@@ -501,7 +501,6 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tools/script_api_doc)  # Phase 27 Day 450: docs/reference/script-api.md (macOS from 2026-11-19: it was left out)
   add_subdirectory(tests/phase_labels)
   add_subdirectory(tests/test_phase_script)
-  message(STATUS "macOS (Phase 21): building everything the Linux build has, with the Metal backend in place of Vulkan (Day 311)")
   return()
 endif()
 
