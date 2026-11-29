@@ -1,4 +1,4 @@
-# Phase 33+ — Feature-Parity Push
+# Phase 34+ — Feature-Parity Push
 
 **Depends on:** a working engine core and at least one real demo (Phase
 29) to ground priorities against real usage rather than a feature
@@ -33,6 +33,6 @@ detail only once reached, against real priorities at that time.
   particles, world streaming, shadows and the rest are not built (`engine/net`
   has delta writers but no replication; `storage` has `Merge` as the
   primitive for cell loading).
-- Deliberately left unscoped. Break this into real phase-NN files (34,
-  35, ...) once Phase 29 is complete and it's clear what the engine
+- Deliberately left unscoped. Break this into real phase-NN files (35,
+  36, ...) once Phase 30 is complete and it's clear what the engine
   actually needs next.

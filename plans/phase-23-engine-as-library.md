@@ -51,4 +51,4 @@ The Linux machine does Days 342-353, 356 and 357's Linux half; **Day 354 is for 
 - Whether the C API is hand-written or generated from the C++ headers' doc comments (the project has `docgen`); recommendation: hand-written first, generated tables for the version check.
 - Windows: one DLL needs the same CRT in the host and the engine only if memory or `FILE*` cross the boundary, which the C API forbids; confirm with a test host built with a different CRT setting.
 - Interaction with `ENGINE_UNITY_BUILD` and with link-time optimization across the static libraries (the static default must not get slower).
-- Not in this phase: a stable C++ ABI, language bindings (Phase 27 uses the C API for scripting), a plugin marketplace, or an editor plugin system (Phase 30).
+- Not in this phase: a stable C++ ABI, language bindings (Phase 27 uses the C API for scripting), a plugin marketplace, or an editor plugin system (Phase 31).

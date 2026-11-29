@@ -1,0 +1,24 @@
+# Phase 29 / Day 535 — The Speed Report and the User's Decision
+
+**Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
+**Depends on:** Day 534.
+
+The user asked to see the numbers before the final decision; this day measures them and waits for it.
+
+## Tasks
+
+- [ ] On each machine (Linux, the PC, the Mac): the four measurements of the baseline (clean build, no-change build, one module file, one foundation header; median of three) for `vsebuild`, for the configurations measured with CMake on Days 506, 532 and 533; the PC and Mac numbers measured there and committed from there.
+- [ ] `docs/superpowers/specs/2026-11-29-build-tool-design.md`, `## Appendix B: speed`: a table, CMake with Ninja beside `vsebuild`, per machine and measurement, with the targets of the spec (no-change under 1 s, clean within 10 percent, one file rebuilds only its users) marked met or not, and for each miss what the profile shows (where the time goes).
+- [ ] The report is shown to the user, with a recommendation (delete CMake, or first fix named slow spots). **Day 536 does not start until the user has decided** (the decision and its date recorded here and in the phase file's Decisions).
+- [ ] If the user asks for speed work first, it is planned as new day files inserted before Day 536 (renumbering the days after it in the same commit).
+- [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated; commit and push (a measuring day: no `/code-review` unless code changed).
+
+**Done:** The speed table is in the spec for all three machines, and the user's decision on deleting CMake is recorded.
+
+## Notes
+
+- Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
+
+## Post-implementation code review
+
+(To be filled in when the day is done.)

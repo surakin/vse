@@ -1,0 +1,28 @@
+# Phase 29 / Day 526 — The Gates in C++ (Part 1) and the Gate Support Library
+
+**Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
+**Depends on:** Day 525.
+
+The checks written as CMake scripts become C++ programs; first the shared support and half of the `tools/*/check.cmake` gates.
+
+## Tasks
+
+- [ ] `tools/gate_support/` (a library for the gates, built on the foundation and on `tools/vsebuild/graph` where a gate needs includes): scan a tree with excludes, read an allow list `path|...|reason` (a reason required, a stale entry fails), report `file:line: message` in the scripts' format, exit codes as today.
+- [ ] Ported, each with the same name, arguments, messages and allow list, each run on its planted fixtures and on the tree with output identical to the script's before the script is deleted: `std_usage_check`, `file_access_check`, `config_access_check`, `cmdline_access_check`, `shared_unit_check`, `shared_state_check`, `platform_neutral_check`, `rhi_boundary_check`, `net_access_check`, `raw_new_check`, `container_use_check` (the eleven with the most callers first; the exact split between Days 526 and 527 follows the inventory).
+- [ ] Each ported gate's ctest switches to the program and its `vsebuild test` entry exists; a gate that read `CMakeLists.txt` files reads build files and the scan's result instead (recorded per gate).
+- [ ] Speed of each gate recorded against the script's.
+- [ ] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `scripts/test-phase.sh --affected` at the end (plain); quote the final `ran X of Y tests (phases ...)` line in this file and never say "all tests pass" for a reduced run. Build clean (warnings are errors) with Clang and GCC, unity on and off, under CMake, and the parts `vsebuild` already builds under `vsebuild` too. `ctest -L docs` when a guide or a public header changed.
+- [ ] **Module rules (CLAUDE.md):** a new module, target or edge updates `ARCHITECTURE.md`, `tools/module_deps_check/modules.txt`, `tests/module_map.txt` and `BUILD.md` in the same commit; every new test file has its line in `tests/phases.txt` (phase 29); the tool is engine code: wrapped types only (no `std`), `os::CommandLine` for its arguments, the file layer for every file access, `build_defs.h` for platform questions, output through `out::Print`/the log; code formatted by `scripts/format.sh <files>`.
+- [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 537.
+- [ ] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a regression test shown to fail without the fix) or decline each finding with a reason; record the count and outcome under "Post-implementation code review" below and in `STATUS.md`.
+- [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated in the same commit; commit and push (standing permission).
+
+**Done:** Eleven gates are C++ programs with output identical to their scripts on the tree and their fixtures, and their scripts are deleted.
+
+## Notes
+
+- Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
+
+## Post-implementation code review
+
+(To be filled in when the day is done.)

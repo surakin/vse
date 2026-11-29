@@ -1,0 +1,30 @@
+# Phase 29 / Day 536 — Deleting CMake
+
+**Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
+**Depends on:** Day 535 and the user's decision to delete.
+
+Every CMake file leaves the repository, and nothing still needs one.
+
+## Tasks
+
+- [ ] Deleted: every `CMakeLists.txt` (ours and `third_party/`'s), `cmake/` (the `.cmake` files, `EngineConfig.cmake.in`, `engine.manifest` if only CMake reads it, the toolchain files), `CMakePresets.json`, `tests/windows/discovery/`'s scratch project, `tools/vsebuild/cmake_differences.txt` and `vsebuild compare-cmake` with its test.
+- [ ] The module map's `target` lines removed and its `syslib` lines rewritten as probe names (the mapping table of Day 511 removed); `module_deps_check` no longer scans `CMakeLists.txt`.
+- [ ] Every remaining mention of CMake, ctest, Ninja or a preset in the repository found by a search and fixed (scripts, `.gitignore`, `.clang-format-ignore`, `.git-blame-ignore-revs` comments, `docs/`, `README.md`, the vendored libraries' `VENDORED.md`), except in dated history (`PLAN.md`'s log, finished day files, dated `STATUS.md` entries) and in `vseConfig.cmake`'s writer.
+- [ ] `BUILD.md`: CMake and Ninja removed from the prerequisites on every platform; `CLAUDE.md`: the coexistence wording removed.
+- [ ] A gate (`no_cmake_check`, phase 29): fails on any `CMakeLists.txt`, `*.cmake` or `CMakePresets.json` in the tree (the writer of `vseConfig.cmake` writes it at install time, not into the tree).
+- [ ] A fresh clone on Linux with CMake uninstalled (a container): bootstrap, build, `vsebuild test --all --flavor all`; the final line recorded. The PC and the Mac rerun their plain suites without CMake on the path; their lines recorded (or the runs listed in `KNOWN-ISSUES.md` for the phase's close).
+- [ ] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `scripts/test-phase.sh --affected` at the end (plain; asan and tsan as well: this day touches concurrency, lifetime or memory code); quote the final `ran X of Y tests (phases ...)` line in this file and never say "all tests pass" for a reduced run. Build clean (warnings are errors) with Clang and GCC, unity on and off, under CMake, and the parts `vsebuild` already builds under `vsebuild` too. `ctest -L docs` when a guide or a public header changed.
+- [ ] **Module rules (CLAUDE.md):** a new module, target or edge updates `ARCHITECTURE.md`, `tools/module_deps_check/modules.txt`, `tests/module_map.txt` and `BUILD.md` in the same commit; every new test file has its line in `tests/phases.txt` (phase 29); the tool is engine code: wrapped types only (no `std`), `os::CommandLine` for its arguments, the file layer for every file access, `build_defs.h` for platform questions, output through `out::Print`/the log; code formatted by `scripts/format.sh <files>`.
+- [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 537.
+- [ ] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a regression test shown to fail without the fix) or decline each finding with a reason; record the count and outcome under "Post-implementation code review" below and in `STATUS.md`.
+- [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated in the same commit; commit and push (standing permission).
+
+**Done:** No CMake file is left in the repository, the gate keeps it so, and a clean machine without CMake builds and tests everything.
+
+## Notes
+
+- Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
+
+## Post-implementation code review
+
+(To be filled in when the day is done.)

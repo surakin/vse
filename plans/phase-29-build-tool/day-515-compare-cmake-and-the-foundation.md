@@ -1,0 +1,29 @@
+# Phase 29 / Day 515 — `vsebuild compare-cmake` and the Foundation Layers
+
+**Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
+**Depends on:** Day 514.
+
+The first layer built by both systems from the same tree, compared command by command.
+
+## Tasks
+
+- [ ] `vsebuild compare-cmake <cmake build dir>` (Day 506's rules): normalizes both `compile_commands.json` files and the CMake link lines (`ninja -C <dir> -t commands` during coexistence), and lists: files only one side compiles, files whose flags differ (the differing flags shown), executables whose set of object files (by source path) or system libraries differs; exit non-zero when a difference is not listed.
+- [ ] `tools/vsebuild/cmake_differences.txt`: one line per intended difference, `<kind>|<path or target>|<reason>` (expected first entries: the foundation's four CMake libraries are map modules; the tool's own unity batching); a stale entry fails, like the gates' allow lists; the file is deleted on Day 536.
+- [ ] Build `base`, `os`, `mem`, `log`, `containers`, `string`, `math`, `bytes`, `io`, `sync`, `cstr`, `lang`, `settings` (not yet `debug`: it needs libbacktrace and sentry, Day 517) with `vsebuild` in plain, asan and tsan, unity on and off, Clang and GCC; run the comparison with unity off for both compilers; fix the tool until the only differences are listed ones.
+- [ ] `compare_cmake_check` (ctest, phase 29, labelled to run only where both trees exist): runs the comparison for the layers moved so far; each later layer day extends its list of targets.
+- [ ] The tool's guide page gets the comparison's command and its file format.
+- [ ] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `scripts/test-phase.sh --affected` at the end (plain); quote the final `ran X of Y tests (phases ...)` line in this file and never say "all tests pass" for a reduced run. Build clean (warnings are errors) with Clang and GCC, unity on and off, under CMake, and the parts `vsebuild` already builds under `vsebuild` too. `ctest -L docs` when a guide or a public header changed.
+- [ ] **Module rules (CLAUDE.md):** a new module, target or edge updates `ARCHITECTURE.md`, `tools/module_deps_check/modules.txt`, `tests/module_map.txt` and `BUILD.md` in the same commit; every new test file has its line in `tests/phases.txt` (phase 29); the tool is engine code: wrapped types only (no `std`), `os::CommandLine` for its arguments, the file layer for every file access, `build_defs.h` for platform questions, output through `out::Print`/the log; code formatted by `scripts/format.sh <files>`.
+- [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 537.
+- [ ] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a regression test shown to fail without the fix) or decline each finding with a reason; record the count and outcome under "Post-implementation code review" below and in `STATUS.md`.
+- [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated in the same commit; commit and push (standing permission).
+
+**Done:** The foundation layers below `debug` build under `vsebuild` in every flavor and both unity modes with both compilers, and the comparison with CMake is clean apart from listed differences.
+
+## Notes
+
+- Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
+
+## Post-implementation code review
+
+(To be filled in when the day is done.)
