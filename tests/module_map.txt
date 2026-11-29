@@ -8,19 +8,19 @@
 # directory cannot be skipped by accident. Separately, --affected always runs everything when a CMakeLists.txt, cmake/,
 # CMakePresets.json, third_party/, a header under engine/foundation or tests/phases.txt changes (the script holds that list).
 
-engine/foundation   0,1,2,3,4,5,7,9,10,11
+engine/foundation   0,1,2,3,4,5,7,9,10,11,29   # 29: tools/vsebuild/bootstrap.cpp compiles foundation sources directly
 engine/foundation/debug 3,7
-engine/foundation/io 0,1,2,3,4,5,7,9,10,11
+engine/foundation/io 0,1,2,3,4,5,7,9,10,11,29   # 29: tools/vsebuild/bootstrap.cpp compiles foundation sources directly
 engine/foundation/io/posix 0,1,2,3,4,5,7,9,10,11,26   # the file layer's backend Linux and macOS share (Phase 21 Day 287)
 engine/foundation/io/macos 9,26
-engine/foundation/settings 3,11
+engine/foundation/settings 3,11,29   # 29: tools/vsebuild/bootstrap.cpp compiles foundation sources directly
 engine/foundation/os/linux/debug 7
-engine/foundation/os/windows 0,13
+engine/foundation/os/windows 0,13,29   # 29: tools/vsebuild/bootstrap.cpp compiles foundation sources directly
 engine/foundation/os/windows/debug 7,13
-engine/foundation/os/macos 0,26
+engine/foundation/os/macos 0,26,29   # 29: tools/vsebuild/bootstrap.cpp compiles foundation sources directly
 engine/foundation/os/macos/debug 7,26
 engine/foundation/os/posix/debug 7,26   # the death-test backend Linux and macOS share (Phase 21 Day 291)
-engine/foundation/os/posix 0,1,2,3,4,5,7,9,10,11,26   # the os backend Linux and macOS share (Phase 21 Day 285)
+engine/foundation/os/posix 0,1,2,3,4,5,7,9,10,11,26,29   # the os backend Linux and macOS share (Phase 21 Day 285); 29: the bootstrap compiles it
 engine/platform     0,1,4,5,8
 engine/jobs         2,3,4,5,17,18,19,20   # ecs, spatial, storage and net schedule on it
 engine/rhi          3,4,5
@@ -54,6 +54,9 @@ tools/resource_server    22
 tools/signal_safety_check 7
 tools/ui_widget_style_check 15
 tools/unicode_data_gen 0,10   # the generator of the committed Unicode tables (strings, Phase 10)
+tools/vsebuild      29   # the build tool (Phase 29)
+bootstrap.sh        29   # builds the build tool (bootstrap_smoke)
+bootstrap.ps1       29   # the Windows bootstrap of the build tool
 tools/metal_mint    21
 tests/asset         22
 assets              3,14,15   # the fonts the text and UI tests and the docs samples open
@@ -141,6 +144,7 @@ tests/types         10
 tests/lang          16
 tests/sync          16
 tests/cstr          16
+tests/vsebuild      29
 tests/settings      11
 tests/database      19
 tests/net           20

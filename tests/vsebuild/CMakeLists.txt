@@ -1,0 +1,36 @@
+# The tests of vsebuild, the engine's build tool (Phase 29): the command layer's unit tests (one Catch2 executable per sanitizer
+# flavor, like tests/cstr: Catch2 needs exceptions, so ENGINE_PRODUCTION_COMPILE_OPTIONS is not applied), and two checks of the
+# bootstrap that run bash scripts (Linux and macOS; on Windows bootstrap.ps1 is checked on the PC).
+find_package(Threads REQUIRED)
+include(Catch)
+
+function(engine_add_vsebuild_tests target lib suffix label)
+  add_executable(${target} cli_test.cpp)
+  target_link_libraries(${target} PRIVATE ${lib} Catch2::Catch2WithMain Threads::Threads)
+  if(label STREQUAL "asan")
+    engine_asan_runtime(${target})
+  endif()
+  engine_discover_tests(${target} TEST_SUFFIX "${suffix}" PROPERTIES LABELS "${label}")
+endfunction()
+
+engine_add_vsebuild_tests(vsebuild_tests vsebuild_lib "" "vsebuild")
+if(ENGINE_HAVE_ASAN)
+  engine_add_vsebuild_tests(vsebuild_tests_asan vsebuild_lib_asan " [asan]" "asan")
+endif()
+if(ENGINE_HAVE_TSAN)
+  engine_add_vsebuild_tests(vsebuild_tests_tsan vsebuild_lib_tsan " [tsan]" "tsan")
+endif()
+
+if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
+  find_program(VSEBUILD_BASH bash REQUIRED)
+  # bootstrap.cpp names exactly the engine sources the tool needs (the list a static linker would pull; bootstrap_sources.sh).
+  add_test(NAME bootstrap_sources_check
+    COMMAND ${VSEBUILD_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/bootstrap_sources.sh --check --cxx ${CMAKE_CXX_COMPILER}
+            --work ${ENGINE_TEST_TMP_DIR}/vsebuild/sources)
+  # bootstrap.sh builds the tool in one command and the tool runs.
+  add_test(NAME bootstrap_smoke
+    COMMAND ${VSEBUILD_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/bootstrap_smoke.sh ${CMAKE_SOURCE_DIR}/bootstrap.sh ${CMAKE_CXX_COMPILER}
+            ${ENGINE_TEST_TMP_DIR}/vsebuild/smoke)
+  set_tests_properties(bootstrap_sources_check bootstrap_smoke PROPERTIES LABELS vsebuild)
+  engine_label_tests(bootstrap_sources_check bootstrap_smoke)
+endif()

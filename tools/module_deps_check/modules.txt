@@ -232,6 +232,7 @@ module tools/asset_mint/ tools/asset_mint 14
 module tools/resource_server/ tools/resource_server 14
 module tools/metal_mint/ tools/metal_mint 14
 module tools/unicode_data_gen/ tools/unicode_data_gen 14
+module tools/vsebuild/ tools/vsebuild 14   # Phase 29: the build tool
 module tools/config_access_check/ tools/gates 14
 module tools/file_access_check/ tools/gates 14
 module tools/net_access_check/ tools/gates 14
@@ -254,13 +255,13 @@ module tools/std_usage_check/ tools/gates 14
 same-layer-ok 14
 
 # --- per-platform code -------------------------------------------------------------------------------------------------
-platform-dir engine/foundation/os/linux/ engine/foundation/os/
+platform-dir engine/foundation/os/linux/ engine/foundation/os/,tools/vsebuild/linux/
 # The Windows file backend uses the Windows OS helpers (os/windows/win32.h, utf16.h): a per-platform directory may include the same
 # platform's directory of a lower layer (ARCHITECTURE.md section 4).
-platform-dir engine/foundation/os/windows/ engine/foundation/os/,engine/foundation/io/windows/,engine/jobs/windows/,engine/foundation/settings/windows/,tools/crash_extract/windows/,engine/platform/windows/,engine/rhi/vulkan/windows/,tools/docgen/src/windows/,tools/shader_mint/windows/,engine/rhi/dx12/,engine/net/windows/,tests/net/windows/,engine/audio/windows/
-platform-dir engine/foundation/os/macos/ engine/foundation/os/
+platform-dir engine/foundation/os/windows/ engine/foundation/os/,engine/foundation/io/windows/,engine/jobs/windows/,engine/foundation/settings/windows/,tools/crash_extract/windows/,engine/platform/windows/,engine/rhi/vulkan/windows/,tools/docgen/src/windows/,tools/shader_mint/windows/,engine/rhi/dx12/,engine/net/windows/,tests/net/windows/,engine/audio/windows/,tools/vsebuild/windows/
+platform-dir engine/foundation/os/macos/ engine/foundation/os/,tools/vsebuild/macos/
 # The half of the os backend Linux and macOS share (Phase 21 Day 285): only their own directories use it.
-platform-dir engine/foundation/os/posix/ engine/foundation/os/linux/,engine/foundation/os/macos/
+platform-dir engine/foundation/os/posix/ engine/foundation/os/linux/,engine/foundation/os/macos/,tools/vsebuild/linux/,tools/vsebuild/macos/
 # The death-test backend Linux and macOS share (Phase 21 Day 291): only their debug directories use it.
 platform-dir engine/foundation/os/posix/debug/ engine/foundation/os/linux/debug/,engine/foundation/os/macos/debug/
 platform-dir engine/foundation/io/linux/ engine/foundation/io/
@@ -365,6 +366,8 @@ target renderer_bench game/renderer_bench
 target ui_demo_lib game/ui_demo
 target ui_demo game/ui_demo
 target crash_extract tools/crash_extract
+target vsebuild tools/vsebuild
+target vsebuild_lib tools/vsebuild
 target shader_mint_lib tools/shader_mint
 target shader_mint tools/shader_mint
 target net_probe tools/net_probe

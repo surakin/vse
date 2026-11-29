@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# bootstrap.sh builds vsebuild into a fresh directory with the given compiler, and the tool it built runs.
+#
+#   tests/vsebuild/bootstrap_smoke.sh <bootstrap.sh> <c++ compiler> <work directory>
+set -euo pipefail
+[ $# -eq 3 ] || { echo "usage: bootstrap_smoke.sh <bootstrap.sh> <c++ compiler> <work directory>" >&2; exit 64; }
+bootstrap=$1 cxx=$2 work=$3
+rm -rf "$work"
+mkdir -p "$work"
+"$bootstrap" --cxx "$cxx" --out "$work/vsebuild"
+[ -x "$work/vsebuild" ] || { echo "bootstrap_smoke: no tool at $work/vsebuild"; exit 1; }
+[ ! -e "$work/vsebuild.tmp" ] || { echo "bootstrap_smoke: the temporary output was left behind"; exit 1; }
+out=$("$work/vsebuild" version)
+echo "$out"
+case "$out" in
+  "vsebuild "*"compiler: "*) ;;
+  *) echo "bootstrap_smoke: 'vsebuild version' printed something else"; exit 1 ;;
+esac
+status=0
+"$work/vsebuild" build >/dev/null 2>&1 || status=$?
+[ $status -eq 69 ] || { echo "bootstrap_smoke: 'vsebuild build' should exit 69 (not yet available), exited $status"; exit 1; }
+status=0
+"$work/vsebuild" no-such-command >/dev/null 2>&1 || status=$?
+[ $status -eq 64 ] || { echo "bootstrap_smoke: an unknown command should exit 64, exited $status"; exit 1; }
+echo "bootstrap_smoke: passed"

@@ -304,6 +304,7 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   add_subdirectory(tests/lang)  # Phase 16 Day 208
   add_subdirectory(tests/sync)  # Phase 16 Day 209
   add_subdirectory(tests/cstr)  # Phase 16 Day 211
+  add_subdirectory(tests/vsebuild)  # Phase 29: the build tool's tests
   add_subdirectory(tests/foundation_sanitized)
   add_subdirectory(tests/windows)
   include(cmake/EngineDeathTests.cmake)
@@ -332,6 +333,7 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   add_subdirectory(tests/io)  # the file layer, Days 151-152 (its asynchronous tests need jobs)
   add_subdirectory(tests/jobs)
   add_subdirectory(tools/crash_extract)  # Day 156: the dump reader the crash scripts use
+  add_subdirectory(tools/vsebuild)  # Phase 29: the build tool, built here while CMake and it coexist
   add_subdirectory(tools/docgen)  # the reference and the documentation checks (Day 157), the samples (Day 161)
   add_subdirectory(tests/debug)  # the debugging facilities, Days 154-156
   add_subdirectory(tests/settings)  # the settings layer and the registry store, Day 157
@@ -466,6 +468,7 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tests/foundation_sanitized)
   add_subdirectory(tests/io)  # the file layer, Days 287-289
   add_subdirectory(tools/crash_extract)  # Day 290: the dump reader (the resolver's macOS branch is Day 292)
+  add_subdirectory(tools/vsebuild)  # Phase 29: the build tool
   include(cmake/EngineDeathTests.cmake)
   add_subdirectory(tests/debug)  # Day 290: stack traces and the crash context; the rest of the backend on Days 291-292
   add_subdirectory(tests/settings)  # Day 293: the settings layer and the user defaults store
@@ -475,6 +478,7 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tests/lang)
   add_subdirectory(tests/sync)
   add_subdirectory(tests/cstr)
+  add_subdirectory(tests/vsebuild)  # Phase 29: the build tool's tests
   add_subdirectory(tests/macos)  # the macOS-only checks (phase 21): build_defs.h on Apple clang, the headers beside AppKit and Metal
   # The source gates are CMake scripts over the tree, the same on every platform (Day 286, as Windows on Phase 13 Day 150).
   foreach(gate rhi_boundary_check raw_new_check file_access_check std_usage_check settings_fixtures_check config_access_check
@@ -580,6 +584,7 @@ add_subdirectory(tools/net_probe)  # Phase 20 Day 281
 add_subdirectory(tools/audio_probe)  # Phase 26 Day 425
 add_subdirectory(tools/script_api_doc)  # Phase 27 Day 450: docs/reference/script-api.md from the binding registry
 add_subdirectory(tools/crash_extract)
+add_subdirectory(tools/vsebuild)  # Phase 29: the build tool, built here while CMake and it coexist
 add_subdirectory(tests/foundation)
 add_subdirectory(tests/jobs)
 add_subdirectory(tests/io)
@@ -587,6 +592,7 @@ add_subdirectory(tests/types)
 add_subdirectory(tests/lang)  # Phase 16 Day 208
 add_subdirectory(tests/sync)  # Phase 16 Day 209
 add_subdirectory(tests/cstr)  # Phase 16 Day 211
+add_subdirectory(tests/vsebuild)  # Phase 29: the build tool's tests
 add_subdirectory(tests/text)  # Phase 14 Day 175
 add_subdirectory(tests/ecs)  # Phase 17 Day 223
 add_subdirectory(tests/spatial)  # Phase 18 Day 238

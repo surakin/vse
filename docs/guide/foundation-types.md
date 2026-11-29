@@ -131,7 +131,7 @@ std::printf("%d %d\n", ok ? 1 : 0, parsed == u128::Max() ? 1 : 0);
 Code asks which system, compiler, processor or sanitizer it is built for through the macros of `engine/foundation/build_defs.h`, never through
 the compiler's own predefined macros (`_WIN32`, `__linux__`, `__clang__`, `_MSC_VER`, `__x86_64__`, `__SANITIZE_ADDRESS__`, `__has_feature`). A
 port to a new platform or compiler changes that header and nothing else; the `platform_neutral_check` gate (rule 6) fails on a raw macro anywhere
-else. Every macro is always defined, as `1` or `0`, so the test is `#if ENGINE_PLATFORM_WINDOWS`, never `#ifdef`.
+else. Every macro is always defined, as `1` or `0` (the two compiler identity strings below excepted), so the test is `#if ENGINE_PLATFORM_WINDOWS`, never `#ifdef`.
 
 | Family | Macros | Notes |
 |---|---|---|
@@ -141,6 +141,7 @@ else. Every macro is always defined, as `1` or `0`, so the test is `#if ENGINE_P
 | processor | `ENGINE_ARCH_X64`, `_X86`, `_ARM64` | exactly one is 1 |
 | sanitizer | `ENGINE_SANITIZER_ADDRESS`, `ENGINE_SANITIZER_THREAD`, `ENGINE_SANITIZED` | 0 or 1; `ENGINE_SANITIZED` is either |
 | builtin | `ENGINE_HAS_BUILTIN(name)` | `__has_builtin`, or 0 where the compiler has no such query |
+| compiler identity | `ENGINE_COMPILER_NAME`, `ENGINE_COMPILER_VERSION_TEXT` | string literals: `"clang"`, `"clang-cl"`, `"gcc"`, `"msvc"`; the compiler's own version text (MSVC: the digits of its full version), for a program that reports what built it |
 
 Compiler-specific constructs (attributes, intrinsics, inline assembly) are in `debug/compiler.h`, which builds on these macros. Two files are
 exempt from the gate: `tests/windows/discovery/` (toolchain probes built outside the engine) and generated code.

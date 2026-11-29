@@ -32,13 +32,13 @@ Arch Linux's, the distribution the development machine uses. `docs/guide/linux.m
 | `libX11` (headers) | any current | Required | X11 fallback backend. | `libx11` |
 | `libXcursor`, `libXi`, `libXfixes` (headers) | 1.2.3, 1.8.4, 6.0.2 | Required | X11 backend: cursor themes and custom cursor images; XInput 2 raw motion for the pointer lock; selection-owner notifications for the clipboard. | `libxcursor`, `libxi`, `libxfixes` |
 | Vulkan loader (`libvulkan.so.1`) and a Vulkan 1.3 GPU driver | | Required to run | Loaded at run time; the build does not link it. | `vulkan-icd-loader`, plus the driver |
-| `bash` | any | Required | `scripts/test-phase.sh` and the scoped-test tooling. | `bash` |
+| `bash` | any | Required | `scripts/test-phase.sh`, the scoped-test tooling and `bootstrap.sh` (the build tool `vsebuild`, `docs/guide/build-tool.md`). | `bash` |
 | Vulkan validation layers | | For checks | `--validation` and the validation-silent checks. | `vulkan-validation-layers` |
 | `slangc` | **exactly v2026.18.2** | For checks | Re-mints shaders. Without it the build uses the committed outputs. A different version produces different bytes, and the minted-output checks fail. | from the Slang GitHub release |
 | `spirv-val` | any current | For checks | Validates minted SPIR-V when `slangc` is present. | `spirv-tools` |
 | `dxc` | | Optional | DXIL step of `shaders_portability`. The Arch package (1.10.2605.37) aborts on these shaders (`KNOWN-ISSUES.md`); Windows' SDK `dxc` is the one that runs. | `directx-shader-compiler` |
 | `lldb`, `gdb` | any current | For checks | Debugging tests that open dumps and cores; they skip without them. | `lldb`, `gdb` |
-| `objcopy`, `strip`, `readelf` | any current | For checks | Split debug info, the crash-script tests, the no-network check. | `binutils` |
+| `objcopy`, `strip`, `readelf`, `nm` | any current | For checks | Split debug info, the crash-script tests, the no-network check; `nm` for `bootstrap_sources_check` (the build tool's bootstrap list). | `binutils` |
 | `systemd-coredump` | | Optional | Where the system stores core dumps (`scripts/open-core.sh`). | part of `systemd` |
 | Python 3 | 3.x | Optional | `scripts/list-aborts.py` only. | `python` |
 | `pipewire` headers (`pipewire/pipewire.h`, `spa/param/audio/format-utils.h`) | 1.6.11 | Optional | The PipeWire audio backend (Phase 26 Day 425); the library itself is loaded at run time, never linked. Without the headers the backend reports itself absent and the ALSA backend (raw system calls) is used. | `pipewire` (headers included) |

@@ -60,6 +60,9 @@ flavors 28  macos: plain,asan,tsan
 flavors 27  linux: plain,asan,tsan # tests/script (Day 445)
 flavors 27  macos: plain,asan,tsan # LuaJIT and the script tests on the Mac (Day 474)
 flavors 27  windows: plain,asan # Day 473: LuaJIT with MSVC and clang-cl (no ThreadSanitizer on Windows)
+flavors 29  linux: plain,asan,tsan # tests/vsebuild (Day 507)
+flavors 29  windows: plain,asan
+flavors 29  macos: plain,asan,tsan
 flavors 15  windows: plain,asan
 # What the Windows build has of each phase (Phase 13 ports one layer per day; each day updates its phases here; `none` = no tests yet).
 # MSVC has no ThreadSanitizer, so no Windows line lists tsan.
@@ -299,6 +302,7 @@ tests/debug/                                     7
 test:platform_neutral_check*                     7
 test:debug_stack_trace_stripped                  7
 test:crash_extract_*                             7
+test:bootstrap_*                                 29   # the bootstrap of the build tool (Phase 29 Day 507)
 test:debug_no_network_*                          7
 
 # --- Phase 9: file handling ---
@@ -311,6 +315,7 @@ test:io_cross_syntax_*                          9
 # --- Phase 10: standard types and containers ---
 tests/types/                                    10
 tests/cstr/                                     16   # the cstr module, scalar math and the os console wrappers (Phase 16 Days 211-214)
+tests/vsebuild/                                 29   # the build tool (Phase 29 Day 507)
 tests/sync/                                     16   # the sync module: Atomic, Mutex, ConditionVariable, Thread (Phase 16 Day 209)
 tests/lang/                                     16   # the lang module: traits, Move, Limits, Ordering, new helpers (Phase 16 Day 208)
 test:types_cross_syntax_*                       10

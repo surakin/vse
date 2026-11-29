@@ -91,6 +91,31 @@
 #define ENGINE_COMPILER_CLANG_FAMILY (ENGINE_COMPILER_CLANG || ENGINE_COMPILER_CLANG_CL)
 #define ENGINE_COMPILER_MSVC_ABI (ENGINE_COMPILER_MSVC || ENGINE_COMPILER_CLANG_CL)
 
+/// The compiler's name, as a string literal: `"clang"`, `"clang-cl"`, `"gcc"`, `"msvc"` or `"unknown"`.
+#if ENGINE_COMPILER_CLANG_CL
+#define ENGINE_COMPILER_NAME "clang-cl"
+#elif ENGINE_COMPILER_CLANG
+#define ENGINE_COMPILER_NAME "clang"
+#elif ENGINE_COMPILER_GCC
+#define ENGINE_COMPILER_NAME "gcc"
+#elif ENGINE_COMPILER_MSVC
+#define ENGINE_COMPILER_NAME "msvc"
+#else
+#define ENGINE_COMPILER_NAME "unknown"
+#endif
+
+/// The compiler's own version text, as a string literal: Clang's and GCC's version string, or the digits of MSVC's full
+/// version number (`_MSC_FULL_VER`).
+#define ENGINE_DETAIL_STRINGIFY_VALUE(value) #value
+#define ENGINE_DETAIL_STRINGIFY(value) ENGINE_DETAIL_STRINGIFY_VALUE(value)
+#if ENGINE_COMPILER_MSVC
+#define ENGINE_COMPILER_VERSION_TEXT ENGINE_DETAIL_STRINGIFY(_MSC_FULL_VER)
+#elif defined(__VERSION__)
+#define ENGINE_COMPILER_VERSION_TEXT __VERSION__
+#else
+#define ENGINE_COMPILER_VERSION_TEXT "unknown"
+#endif
+
 /// Whether the compiler has the named builtin function (`ENGINE_HAS_BUILTIN(__builtin_debugtrap)`); `0` where it cannot
 /// tell.
 #if defined(__has_builtin)
