@@ -125,10 +125,10 @@ builds with a bootstrap script and our tool on all three machines, and every tes
 | Link dependencies | The `#include` edges between modules, resolved the way the gate resolves them (its include directories and longest-path rule); an upward edge or a cycle stops the build with the gate's message. The dependency gate and the build read the same graph. |
 | System libraries | `syslib <prefix> <module>` lines of the module map plus probes (below): a module that includes `<wayland-client.h>` links `wayland-client`. |
 | Platform code | `*/linux/`, `*/posix/`, `*/windows/`, `*/macos/` (the module map's `platform-dir` lines; `engine/rhi/dx12/` and `engine/rhi/metal/` too): compiled only for that platform. `.mm` files are Objective-C++ with ARC. |
-| Programs | A source file that defines an entry point (`main`, `ENGINE_WINDOWED_PROGRAM`, `wWinMain`) is a program, named after its directory (a directory with several entry points names each after its file); `ENGINE_WINDOWED_PROGRAM` sets the GUI subsystem on Windows. |
+| Programs | A source file that defines an entry point (`main`, `ENGINE_WINDOWED_PROGRAM`, `wWinMain`) is a program, named after its directory (a directory with several entry points names each after its file); on Windows every program links as a console program and `ENGINE_WINDOWED_PROGRAM`'s own linker pragma picks the GUI subsystem, as today (inventory engine #49). |
 | Tests | In a test directory under `tests/`, the files without an entry point form its Catch2 executable (one per flavor), and each file with its own entry point (`main`, a crash child, a consumer program) is a program of its own, linked with the modules it includes; each test case's phase comes from `tests/phases.txt` as today. Catch2 cases are listed by running the executable with its list option, as `catch_discover_tests` does. Directories that build the same sources several times with different defines (`tests/engine_library`, 37 executables today; `tests/debug`, 9; parts of `tests/windows` and `tests/macos`) say so in a `build.conf`: those are real variant builds the layout cannot express. |
 | Flavors | By default every library and test executable is built in every flavor its platform has (plain, asan, tsan on Linux and macOS; plain, asan on Windows). The few test directories with fewer today (`tests/foundation`, `tests/model_viewer`, `tests/shader_mint` plain only; `tests/docgen` and `tests/windows` without tsan) say so in one `build.conf` line. The `flavors` lines of `tests/phases.txt` keep checking the result (`test_phase_labels`). |
-| Libraries | One static library per module of the module map (the map's 76 modules), not CMake's 86 targets: the foundation's four CMake libraries become its map modules (`base`, `os`, `mem`, `log`, `containers`, `string`, `io`, `debug`, `settings`, ...). Backends no code includes (`rhi_backends`, the RHI backends a program links) come from a named rule: a program that links `rhi` links every backend the probes found, with the `ENGINE_RHI_HAVE_*` defines. |
+| Libraries | One static library per module of the module map, not CMake's 86 targets; where CMake splits a module today (`platform_input`, `renderer_reflection`, `renderer_passes`, `rhi_vulkan`, `ui_window`, `database_sqlite`, ...) the map gains a module for the part, so the split survives (the `renderer_reflection` split keeps `shader_mint` out of a cycle with the generated shaders; Day 508): the foundation's four CMake libraries become its map modules (`base`, `os`, `mem`, `log`, `containers`, `string`, `io`, `debug`, `settings`, ...). Backends no code includes (`rhi_backends`, the RHI backends a program links) come from a named rule: a program that links `rhi` links every backend the probes found, with the `ENGINE_RHI_HAVE_*` defines. |
 | Compile options | By tree: `engine/`, `game/`, `tools/` get the production options (no exceptions, no RTTI, no stack protector, plus the warning options); `tests/` keeps exceptions for Catch2; `third_party/` gets only what its build file says (the vendored code keeps its own flags). The values are `cmake/EngineCompilerOptions.cmake`'s today, moved into the tool's configuration code. |
 
 ### What the code changes to fit the conventions
@@ -193,9 +193,9 @@ tree, read an allow list with reasons, fail on a stale entry) is written once.
 
 ### The host package
 
-`vsebuild install` writes the headers, the library (static or shared), a `vse.pc` file, and `vseConfig.cmake` / `vseConfigVersion.cmake`
-as plain text, so a host that uses CMake can still `find_package(vse)` (the tool does not need CMake to write them). The
-`install_consumer` test consumes the package through `vse.pc` and the compiler; a variant that consumes it through CMake runs only
+`vsebuild install` writes the headers, the library (static or shared), an `engine.pc` file, and `EngineConfig.cmake` / `EngineConfigVersion.cmake`
+as plain text, so a host that uses CMake can still `find_package(Engine)` (the names of today are kept, like `libengine`) (the tool does not need CMake to write them). The
+`install_consumer` test consumes the package through `engine.pc` and the compiler; a variant that consumes it through CMake runs only
 where CMake is installed and is skipped otherwise (it checks the host path, not our build).
 
 ### Verification during coexistence
@@ -263,7 +263,7 @@ where CMake is installed and is skipped otherwise (it checks the host path, not 
 - The tool runs builds itself (no Ninja or Make output).
 - The module map becomes the build's map as well as the gate's.
 - Paths move from defines to a generated `build_paths.h`; per-test facts to marker lines in the sources.
-- The host package writes `vseConfig.cmake` as text for CMake-using hosts; the CMake consumer test runs only where CMake is installed.
+- The host package writes `EngineConfig.cmake` as text for CMake-using hosts (names kept: `find_package(Engine)`, `engine.pc`); the CMake consumer test runs only where CMake is installed.
 - `.vscode/tasks.json` and `launch.json` are generated, beside `compile_commands.json`.
 - Configurations are data in the tool's code (the six presets), with a per-tree file for a person's choices.
 - One library per module-map module; link comparison by object files and system libraries reaching each executable.
@@ -283,3 +283,175 @@ where CMake is installed and is skipped otherwise (it checks the host path, not 
   `tools/vsebuild/`.
 - Day boundaries and order within the outline above, as long as each layer is compared before the next and every day file meets the
   planning policy.
+
+## Details settled on the first day
+
+### The build file in full
+
+A `build.conf` is read with `settings::ConfigDocument`, so it follows the format of `docs/guide/settings.md` ("The file format"): `#`
+and `;` comments, `[section]` headers, `key = value`, quoted or bare values, UTF-8, lines of at most 4096 bytes. Keys follow
+`settings::Key`: lowercase segments of letters, digits and `_`, at most three segments. That shapes the file:
+
+- **Top-level keys apply to the directory's target** (the one the scan made, or the one `kind` makes). `[variant.<name>]` and
+  `[step.<name>]` sections declare more targets; `[test.<name>]` declares a non-Catch2 test whose command needs build paths;
+  `[flavor.<name>]` (`plain`, `asan`, `tsan`) holds `defines` and `test_exclude_tags` for one flavor only.
+- **A list is one value, its items separated by blanks.** Items with a blank in them are quoted as a whole value only when the list has
+  one item; paths with blanks are not allowed in lists (none exist in the tree; a check refuses one). A list longer than one line
+  continues in keys with a numeric suffix, read in order: `sources`, `sources_2`, `sources_3`, ... (the parser has no multi-line value,
+  and a key written twice is a warning, so repetition is not the way).
+- **Lists add, `sources` and scalars replace.** `defines` and `include_dirs` add to what the scan found; `sources` replaces the scan's
+  file list for the directory; `exclude` removes files after either; a scalar replaces the scanned value.
+- Paths are relative to the directory of the build file, `/`-separated on every platform; `${build}` is the target's build directory
+  and `${source}` the repository root (the only two substitutions; nothing else is expanded).
+- An unknown key, an unknown section kind, a missing file, a value of the wrong type or a key that does not apply to the section is an
+  error with the file, line and column. A build file outside `third_party/` whose first non-blank line is not a comment is a warning.
+
+| Key | Where | Value | Meaning |
+|---|---|---|---|
+| `kind` | top, variant | `library`, `program`, `test`, `module`, `compile_fail`, `none` | what the directory or variant builds; `none` stops the scan from making a target (a directory of headers or fixtures) |
+| `name` | top, variant | identifier | the target's name (default: the module name, the directory name, or the variant's name) |
+| `sources` | top, variant | list of globs | the source files, replacing the scan's list; `*` within a segment, `**` across segments |
+| `exclude` | top, variant | list of globs | files removed from the sources |
+| `defines` | top, variant, step | list of `NAME` or `NAME=value` | compile definitions (private to the target) |
+| `public_defines` | top, variant | list | definitions also given to every target that links this one |
+| `include_dirs` | top, variant | list of paths | private include directories |
+| `public_include_dirs` | top, variant | list of paths | include directories also given to every target that links this one (a vendored library's API headers) |
+| `links` | top, variant | list of target names | extra links the include graph cannot see (a vendored library linking another) |
+| `system_libs` | top, variant | list of probe names | system libraries (`dl`, `pthread`, `m`, a `.pc` name, a framework as `framework:Foundation`) |
+| `platforms` | top, variant, step | list of `linux`, `windows`, `macos` | the target exists only there |
+| `flavors` | top, variant | list of `plain`, `asan`, `tsan` | narrows the default set |
+| `options` | top, variant | list | compiler options beyond the zone's: for vendored code, and in `tests/` for a probe that needs them, with a comment saying why (a check refuses it elsewhere) |
+| `sanitize` | top, variant | `address`, `thread` | builds the target with that sanitizer whatever the flavor (`tsan_canary` in the plain tree) |
+| `linux_sources`, `windows_sources`, `macos_sources` | top, variant | list of globs | files compiled only on that platform, when they cannot sit in a platform directory or carry a platform name |
+| `test_exclude_tags` | top, variant, flavor | list of Catch2 tags | cases with those tags are not tests of this executable (or of this flavor) |
+| `header_check` | top, variant | list of globs | one generated translation unit per header, compiled into the target |
+| `cases` | variant with `kind = compile_fail` | list of numbers | one compile per case with `CASE=<n>`, each a test that passes when the compile fails as expected |
+| `language` | top, variant | `c`, `c++`, `objc++` | overrides the extension's language |
+| `unity` | top, variant | `on`, `off` | `off` takes the target out of unity builds (the third step of `CLAUDE.md`'s unity rule, listed in `KNOWN-ISSUES.md`) |
+| `unity_exclude` | top, variant | list of globs | single files taken out of unity batches (the `SKIP_UNITY_BUILD_INCLUSION` of today) |
+| `program` | step | target name | the host program the step runs (built with the host toolchain) |
+| `arguments` | step | list | its arguments; `${in}`, `${out}` and the two path substitutions |
+| `inputs`, `outputs` | step | lists of paths | what the step reads and writes; outputs under `${build}` only |
+| `run` | test | list | the command of a non-Catch2 test (the first item a target name or `${source}/...` script) |
+| `phase` | test | number | the test's phase, if not from a `test:` line of `tests/phases.txt` |
+| `labels`, `timeout`, `environment` | test | list, seconds, list of `NAME=value` | as the marker line below |
+
+Example (`third_party/luajit/build.conf`, shortened):
+
+```
+# LuaJIT 2.1: two host programs generate the VM before the library compiles (replaces third_party/luajit/CMakeLists.txt).
+kind = library
+name = luajit
+sources = src/lj_*.c src/lib_*.c
+exclude = src/lj_vm*.c
+public_include_dirs = src
+
+[step.minilua]
+program = minilua_host
+arguments = dynasm/dynasm.lua -D JIT -D FFI -D P64 -o ${out} ${in}
+inputs = src/vm_x64.dasc
+outputs = ${build}/buildvm_arch.h
+```
+
+### The test marker line
+
+A comment line in a test source: `// vsebuild: <item> <item> ...`, items from this list:
+
+| Item | Meaning | Today |
+|---|---|---|
+| `soak`, `display`, `crash`, `docs` | the label | `LABELS` |
+| `timeout=<seconds>` | killed after that long | `TIMEOUT` |
+| `env=<NAME>=<value>` | an environment variable for the test (repeatable) | `ENVIRONMENT` |
+| `will_fail` | passes when it fails | `WILL_FAIL` |
+| `skip_return_code=<n>` | that exit code is a skip | `SKIP_RETURN_CODE` |
+| `serial` | runs alone | `RUN_SERIAL` |
+| `lock=<name>` | never at the same time as another test holding the lock | `RESOURCE_LOCK` |
+| `pass_regex="<re>"` | passes when the output matches | `PASS_REGULAR_EXPRESSION` |
+| `fail_regex="<re>"` | fails when the output matches | `FAIL_REGULAR_EXPRESSION` |
+| `skip_regex="<re>"` | a skip when the output matches | `SKIP_REGULAR_EXPRESSION` |
+| `soak_form` | also registers `"<case><suffix> [soak]"`, the one case run with `ENGINE_TEST_SOAK=1`, labelled `soak` | `engine_soak_catch_test` |
+| `build_types=<list>` | the test exists only in those build types | tests registered in Release trees only |
+
+Scope: a marker on the line directly above a `TEST_CASE` (or `TEMPLATE_TEST_CASE`, `SCENARIO`) applies to that case; a marker anywhere
+before the first test case and not directly above one applies to every case of the file. Discovery matches markers to cases by the
+source file and line that Catch2's `--list-tests --reporter xml` reports. A marker item the tool does not know is an error naming the
+file and line. Tests that are not Catch2 cases take the same items as the `labels`, `timeout` and `environment` keys of a `[test]`
+section or of their `test:` line. Properties the inventory (Appendix A) finds that are not in this table are added to it on the day that
+meets them, not invented ahead.
+
+### The state file
+
+- `build/vse-<configuration>/.vsebuild/state`: a header line (format version, tool version), then one record per output: the output
+  path, a 128-bit hash of everything that shapes the command (the command line, the tool version, the environment variables the
+  toolchain reads, the response file content), and the inputs and discovered headers with their sizes and modification times (in
+  nanoseconds where the file system has them).
+- **A journal:** each finished command appends its record to `state.journal` (one write, then a flush), so a killed build keeps every
+  command that finished. On a clean exit the journal is folded into `state`, written to a temporary file and moved over it with
+  `io::WriteFileAtomic`. At start a journal left over is folded in first.
+- **Damage never gives a wrong build:** a header that does not match, a truncated record or a record whose hash cannot be read discards
+  the state (and the journal) with a warning, and the build reruns every command. A record is trusted only whole.
+- The format is the tool's private detail (text or binary decided on the executor's day), never read by anything else, and a new tool
+  version may discard old state.
+
+### The comparison's normalization
+
+`vsebuild compare-cmake` puts both sides' commands into one form before comparing:
+
+- Paths: absolute paths under the repository become `${source}/...`, under either build tree `${build}/...`; `..` and `.` are folded;
+  the compiler's path is reduced to its family and version.
+- Response files (`@file`) are read and expanded in place.
+- Order: kept for `-I`/`-isystem`/`/I` (search order matters) and for libraries on link lines (link order matters on Linux); `-D`
+  definitions are compared as a set (order only matters for a redefinition, which is reported as its own difference); warning flags
+  are compared as a set.
+- Dropped as build-system bookkeeping: object and dependency file names (`-o`, `-MF`, `-MT`, `/Fo`, `/Fd`), `-MD`/`-MMD`/`/showIncludes`,
+  CMake's own definitions (`CMAKE_INTDIR` and similar), and the output name of a unity file.
+- With unity off, each source is compared with its own command; with unity on, the comparison checks only that both sides compile the
+  same set of sources with the same flags (the batches differ on purpose).
+- Link lines are compared as, per executable or shared library: the set of object files (named by source path, whichever library they
+  came in), the system libraries in order, and the link options other than paths.
+- What is left is a difference: listed in `tools/vsebuild/cmake_differences.txt` with a reason, or fixed.
+
+### Changes from the inventory
+
+The inventory (`docs/superpowers/specs/2026-11-29-build-tool-inventory.md`, Appendix A) found these, and the design and day files
+were changed on Day 506 to match what the CMake build really does:
+
+- **Libraries follow the module map, refined:** where CMake splits a module into smaller libraries the map gains modules for them
+  (above, "Libraries").
+- **Windows subsystem:** console always, the source's pragma picks GUI (above, "Programs").
+- **MSVC and SDK directories are passed as flags** (`/external:I` with `/external:W0`, `/imsvc`, `/LIBPATH:`), never read from the
+  `vcvars` environment, in the bootstrap script and in the tool.
+- **Split debug info** is `-g` plus `scripts/split-debug.sh`, not `-gsplit-dwarf`.
+- **Only what CMake links is linked**; libraries found for their headers or loaded at run time stay unlinked.
+- **The host package keeps its names**: `find_package(Engine)`, `engine::engine`, `engine.pc`.
+- **The test layer is about twice what the plan assumed**: about 110 Catch2 executables and 87 programs with their own `main`, about
+  240 non-Catch2 tests, output patterns on about 115 tests, skipped stubs, soak forms, configure-time compile-fail checks. The test runner
+  is two days (519 Catch2 cases; 520 other tests and properties) and the phase is Days 506-538.
+- **`engine.manifest` is not CMake's**: it moves out of `cmake/` on the deletion day instead of being deleted.
+
+## Appendix A: what CMake does today
+
+`docs/superpowers/specs/2026-11-29-build-tool-inventory.md`: about 420 rows from three passes over every `CMakeLists.txt` and
+`.cmake` file, each with the day that replaces it, and a table of resolutions for the rows no day covered.
+
+## Appendix B: speed
+
+### CMake with Ninja, Linux (Day 506, 2026-11-29)
+
+The Linux machine: 32 CPUs, clang 23.1.5 (the compiler the `linux` preset picks), GCC 16.2.1, CMake 4.5.1, Ninja 1.13.2; preset
+`linux` (Debug, unity on, static, plain + asan + tsan), commit `8d7802f0`. Each figure is the median of three runs (all three in
+brackets).
+
+| Measurement | Time |
+|---|---|
+| Configure, fresh tree | 20.9 s (20.9, 20.8, 20.9) |
+| Clean build after configure | 49.3 s (48.9, 49.5, 49.3) |
+| No-change build | 0.05 s (19.5, 0.048, 0.050): the first build after a clean build is not empty and took 19.5 s (something reruns after the first build; Day 515 finds what) |
+| One module file touched (`engine/spatial/static_bvh.cpp`) | 14.8 s (15.1, 14.8, 14.8) |
+| A foundation header touched (`engine/foundation/containers/vector.h`) | 57.1 s (45.8, 61.3, 57.1) |
+
+Size of that build: 1,288 build commands (`ninja -t commands`), 922 compile commands with unity on and 3,723 with unity off, 223
+executables, 131 static libraries and 1 module library; ctest lists 12,489 tests (4,851 plain, 4,007 asan, 3,631 tsan).
+
+The PC's and the Mac's CMake figures are recorded here on Days 533 and 534, before they switch; the `vsebuild` figures on Day 536.
+

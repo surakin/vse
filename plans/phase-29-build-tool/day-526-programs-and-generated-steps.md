@@ -1,20 +1,21 @@
-# Phase 29 / Day 525 — Programs, Tools and the Generated Steps
+# Phase 29 / Day 526 — Programs, Tools and the Generated Steps
 
 **Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
-**Depends on:** Day 524.
+**Depends on:** Day 525.
 
 The tools, demos and the game, and every step that produces files: shaders, docs, the script API page, the Unicode tables, the demo's minted assets.
 
 ## Tasks
 
-- [ ] Every program under `tools/` and `game/` built (the GUI subsystem for `ENGINE_WINDOWED_PROGRAM` on Windows from the entry point the scan found); the comparison clean for them.
+- [ ] Every program under `tools/` and `game/` built (console subsystem, the source's pragma picks GUI, as Day 509 says); the comparison clean for them.
 - [ ] Shaders: the committed `*.spv.inc` used by default; with `slangc` found, the re-mint steps (`shaders/` sources to SPIR-V, DXIL on the PC, the reflection through `tools/shader_mint`) as `[step]`s, giving byte-identical outputs to the CMake re-mint (compared on this machine).
 - [ ] Docs: `vsebuild build docs` runs `docgen` (reference generation, lint with the baseline, link checks), compiles and runs the tagged guide samples (`docs-samples`), and writes `docs/reference/` as the CMake `docs` target does; the `docs` label tests run under `vsebuild test -L docs` with the same results as `ctest -L docs`.
 - [ ] `tools/script_api_doc` writing `docs/reference/script-api.md`, `tools/unicode_data_gen` (on demand), the script demo's minting step (`SCRIPT_DEMO_MINTED_DIR`), and any other custom command of the inventory: each a `[step]` or a built-in rule, rebuilt only when its inputs change.
 - [ ] `vsebuild build` with no target builds what the CMake `all` target builds; the counts of programs, libraries and tests equal (recorded).
+- [ ] The script demo's generated `demo_script.cpp` (it embeds `demo.lua`, written at configure time today) and the `mint_resources_data` step become `[step]`s; the five tests registered only in Release or RelWithDebInfo trees carry a `build_types` property (inventory tools E7, G-rows).
 - [ ] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `scripts/test-phase.sh --affected` at the end (plain); quote the final `ran X of Y tests (phases ...)` line in this file and never say "all tests pass" for a reduced run. Build clean (warnings are errors) with Clang and GCC, unity on and off, under CMake, and the parts `vsebuild` already builds under `vsebuild` too. `ctest -L docs` when a guide or a public header changed.
 - [ ] **Module rules (CLAUDE.md):** a new module, target or edge updates `ARCHITECTURE.md`, `tools/module_deps_check/modules.txt`, `tests/module_map.txt` and `BUILD.md` in the same commit; every new test file has its line in `tests/phases.txt` (phase 29); the tool is engine code: wrapped types only (no `std`), `os::CommandLine` for its arguments, the file layer for every file access, `build_defs.h` for platform questions, output through `out::Print`/the log; code formatted by `scripts/format.sh <files>`.
-- [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 537.
+- [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 538.
 - [ ] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a regression test shown to fail without the fix) or decline each finding with a reason; record the count and outcome under "Post-implementation code review" below and in `STATUS.md`.
 - [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated in the same commit; commit and push (standing permission).
 

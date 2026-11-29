@@ -1,7 +1,7 @@
-# Phase 29 / Day 533 — macOS: `vsebuild` on the Mac
+# Phase 29 / Day 534 — macOS: `vsebuild` on the Mac
 
 **Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
-**Depends on:** Day 532.
+**Depends on:** Day 533.
 
 Build and run everything on the Apple silicon Mac with `vsebuild`, both architectures.
 
