@@ -1,7 +1,7 @@
-# Phase 29 / Day 511 — Probes: System Libraries, SDKs and Feature Defines
+# Phase 29 / Day 512 — Probes: System Libraries, SDKs and Feature Defines
 
 **Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
-**Depends on:** Day 510.
+**Depends on:** Day 511.
 
 What `find_package` and `pkg_check_modules` find today, found by the tool itself.
 
@@ -26,6 +26,7 @@ What `find_package` and `pkg_check_modules` find today, found by the tool itself
 
 ## Notes
 
+- **Was Day 511 until 2026-11-30**, when `os::Process` moved before the configurations.
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
 
 ## Post-implementation code review

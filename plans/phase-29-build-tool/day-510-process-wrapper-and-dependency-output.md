@@ -1,7 +1,7 @@
-# Phase 29 / Day 512 — `os::Process` and the Compilers' Dependency Output
+# Phase 29 / Day 510 — `os::Process` and the Compilers' Dependency Output
 
 **Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
-**Depends on:** Day 511.
+**Depends on:** Day 509.
 
 The executor needs to start compilers and read what headers they used; the foundation has no general child-process API yet (the death tests start their own), so it gets one first (CLAUDE.md: add the wrapper before using it).
 
@@ -23,6 +23,7 @@ The executor needs to start compilers and read what headers they used; the found
 
 ## Notes
 
+- **Moved here from Day 512 on 2026-11-30** (before the configurations, which were Day 510): compiler discovery and the probes run programs (`--version`, vswhere, xcrun, the sanitizer test compiles), so the child-process wrapper comes first.
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
 
 ## Post-implementation code review

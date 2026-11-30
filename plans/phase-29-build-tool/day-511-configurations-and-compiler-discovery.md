@@ -1,7 +1,7 @@
-# Phase 29 / Day 510 — Configurations and Compiler Discovery
+# Phase 29 / Day 511 — Configurations and Compiler Discovery
 
 **Phase:** [Phase 29 — Our Own Build Tool (`vsebuild`)](../phase-29-build-tool.md)
-**Depends on:** Day 509.
+**Depends on:** Day 510 (`os::Process`, to run the compilers).
 
 The six presets as named configurations, and the compilers found without CMake.
 
@@ -27,6 +27,7 @@ The six presets as named configurations, and the compilers found without CMake.
 
 ## Notes
 
+- **Was Day 510 until 2026-11-30**, when `os::Process` moved before it.
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
 
 ## Post-implementation code review

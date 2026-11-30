@@ -687,23 +687,23 @@ C1-C22).
 
 ## Resolutions (Day 506)
 
-Every row marked NONE, WRONG or PARTIAL above, with the day file (current numbers) that now owns it. Design changes these caused
+Every row marked NONE, WRONG or PARTIAL above, with the day file that now owns it (numbers as of 2026-11-30, after `os::Process` moved to Day 510 and the configurations and probes to Days 511 and 512). Design changes these caused
 are in the spec's section "Changes from the inventory".
 
 | Rows | Resolution | Day |
 |---|---|---|
-| engine #9, #10 | `ENGINE_BUILD_CONFIG`, `ENGINE_CRASH_HANDLER_DEFAULT` set by the build type | 510 |
-| engine #5 | `--build-type debug/release/relwithdebinfo/minsizerel` | 510 |
-| engine #33, #34 | MSVC and SDK directories as `/external:I`, `/imsvc`, `/LIBPATH:` flags, never the environment; the Developer Command Prompt check | 507, 510, 533 |
+| engine #9, #10 | `ENGINE_BUILD_CONFIG`, `ENGINE_CRASH_HANDLER_DEFAULT` set by the build type | 511 |
+| engine #5 | `--build-type debug/release/relwithdebinfo/minsizerel` | 511 |
+| engine #33, #34 | MSVC and SDK directories as `/external:I`, `/imsvc`, `/LIBPATH:` flags, never the environment; the Developer Command Prompt check | 507, 511, 533 |
 | engine #12 | split debug info is `-g` plus `scripts/split-debug.sh`, not `-gsplit-dwarf` | 514 |
 | engine #36, #48, #51, #53, tests C3 | `clang_rt.builtins`, `engine.manifest` with `mt.exe`, `--build-id`, same-name sources refused on macOS, module libraries | 514, 533 |
 | engine #48 (deletion) | `engine.manifest` is kept and moved, not deleted with `cmake/` | 537 |
 | engine #49 | console subsystem always; the source pragma picks GUI | 509, 526, 533 |
-| engine #55, #25, #26 | no ASan for clang-cl; `ENGINE_VULKAN_SDK` and the overrides kept | 510 |
+| engine #55, #25, #26 | no ASan for clang-cl; `ENGINE_VULKAN_SDK` and the overrides kept | 511 |
 | engine #57, tests C21 | ASan DLLs copied beside asan executables on Windows | 533 |
 | engine #59, tests A14 | per-flavor build targets, `engine_flavor_targets.txt` | 514, 521 |
 | engine #60, tools A | which vendored libraries have asan/tsan copies | 516 |
-| engine #61, #69, #70 | link exactly what CMake links; the 16 Windows libraries; the filtered Vulkan headers | 511, 533 |
+| engine #61, #69, #70 | link exactly what CMake links; the 16 Windows libraries; the filtered Vulkan headers | 512, 533 |
 | engine #84 | platform-only files outside platform directories: moved, renamed, or `<platform>_sources` keys | 509 |
 | engine #85, #88 | the map gains modules where CMake splits one (`platform_input`, `renderer_reflection`, ...) | 508 |
 | engine #113, #114 | the host package keeps `find_package(Engine)`, `engine::engine`, `engine.pc` | 531 |
@@ -719,7 +719,7 @@ are in the spec's section "Changes from the inventory".
 | tests C7-C9, C12 | compile-fail and expected-failure builds at test time | 520 |
 | tests C11 | header self-containment translation units | 520 |
 | tests D5, D6, B29 | program paths, per-flavor values and `DOCGEN_CXX` in `build_paths.h` and `[flavor]` sections | 522 |
-| tests D7 | program probes: bash, git, strip, nawk, readobj/dumpbin | 511 |
+| tests D7 | program probes: bash, git, strip, nawk, readobj/dumpbin | 512 |
 | tests E30 | build-plan tests assert `vsebuild build` | 521, 530 |
 | tests E36, E39 | skipped stubs keep the test list the same | 520 |
 | tests F1-F5 | labels and the pass, fail and skip patterns | 519, 520 |

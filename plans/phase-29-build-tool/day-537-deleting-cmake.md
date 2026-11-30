@@ -8,7 +8,7 @@ Every CMake file leaves the repository, and nothing still needs one.
 ## Tasks
 
 - [ ] Deleted: every `CMakeLists.txt` (ours and `third_party/`'s), `cmake/` (the `.cmake` files, `EngineConfig.cmake.in`, the toolchain files; `engine.manifest` is not CMake's and moves to `engine/foundation/os/windows/` beside the code it describes, embedded by the tool), `CMakePresets.json`, `tests/windows/discovery/`'s scratch project, `tools/vsebuild/cmake_differences.txt` and `vsebuild compare-cmake` with its test.
-- [ ] The module map's `target` lines removed and its `syslib` lines rewritten as probe names (the mapping table of Day 511 removed); `module_deps_check` no longer scans `CMakeLists.txt`.
+- [ ] The module map's `target` lines removed and its `syslib` lines rewritten as probe names (the mapping table of Day 512 removed); `module_deps_check` no longer scans `CMakeLists.txt`.
 - [ ] Every remaining mention of CMake, ctest, Ninja or a preset in the repository found by a search and fixed (scripts, `.gitignore`, `.clang-format-ignore`, `.git-blame-ignore-revs` comments, `docs/`, `README.md`, the vendored libraries' `VENDORED.md`), except in dated history (`PLAN.md`'s log, finished day files, dated `STATUS.md` entries) and in the writer of `EngineConfig.cmake`.
 - [ ] `BUILD.md`: CMake and Ninja removed from the prerequisites on every platform; `CLAUDE.md`: the coexistence wording removed.
 - [ ] A gate (`no_cmake_check`, phase 29): fails on any `CMakeLists.txt`, `*.cmake` or `CMakePresets.json` in the tree (the writer of `EngineConfig.cmake` writes it at install time, not into the tree).

@@ -16,9 +16,9 @@ Setup and the tool's core (506-514), the comparison and the foundation (515), th
 507. [The Bootstrap Scripts and the Tool's Skeleton](phase-29-build-tool/day-507-bootstrap-and-skeleton.md)
 508. [The Module Map and Include Graph Library; the Dependency Gate in C++](phase-29-build-tool/day-508-module-map-and-include-graph.md)
 509. [The Scan, the Optional Build File and `vsebuild explain`](phase-29-build-tool/day-509-the-scan-and-build-files.md)
-510. [Configurations and Compiler Discovery](phase-29-build-tool/day-510-configurations-and-compiler-discovery.md)
-511. [Probes: System Libraries, SDKs and Feature Defines](phase-29-build-tool/day-511-probes-for-system-libraries-and-features.md)
-512. [`os::Process` and the Compilers' Dependency Output](phase-29-build-tool/day-512-process-wrapper-and-dependency-output.md)
+510. [`os::Process` and the Compilers' Dependency Output](phase-29-build-tool/day-510-process-wrapper-and-dependency-output.md)
+511. [Configurations and Compiler Discovery](phase-29-build-tool/day-511-configurations-and-compiler-discovery.md)
+512. [Probes: System Libraries, SDKs and Feature Defines](phase-29-build-tool/day-512-probes-for-system-libraries-and-features.md)
 513. [The Executor: Job Graph, State and Incremental Builds](phase-29-build-tool/day-513-the-executor.md)
 514. [Compile and Link Rules, Unity Builds, `compile_commands.json` and Self-Hosting](phase-29-build-tool/day-514-compile-link-unity-and-self-hosting.md)
 515. [`vsebuild compare-cmake` and the Foundation Layers](phase-29-build-tool/day-515-compare-cmake-and-the-foundation.md)
@@ -66,6 +66,7 @@ The calls made in the design (the user may overturn any) are listed in the spec 
 ## Notes and open questions
 
 - None for the user now.
+- 2026-11-30: `os::Process` (was Day 512) moved to Day 510, before the configurations (now 511) and the probes (now 512), which run programs.
 - Day 506 split the test runner in two (the inventory showed about 240 non-Catch2 tests and many properties); Days 520-537 became 521-538.
 - The Windows (533) and macOS (534) days run on their machines; Linux work before them writes the Windows and macOS code paths and tests them from fixtures.
 - During coexistence CMake stays the build `CLAUDE.md` names; from Day 535 `vsebuild` is.
