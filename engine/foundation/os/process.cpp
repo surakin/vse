@@ -43,21 +43,80 @@ bool Detail_RelativeProgramWithDirectory(const ProcessOptions& options)
 
 bool Detail_IsWindowsBatchFile(StringView path)
 {
-    while (path.Length() > 0 && (path[path.Length() - 1] == '.' || path[path.Length() - 1] == ' '))
+    // The name Windows would run: `.` and `..` segments folded (`run.bat\.`, `run.bat\x\..`), then the trailing dots
+    // and blanks of that name dropped, as Windows does.
+    Array<StringView, 64> segments;
+    usize count = 0;
+    usize start = 0;
+    for (usize i = 0; i <= path.Length(); ++i)
     {
-        path = path.Substring(0, path.Length() - 1);  // Windows ignores trailing dots and blanks in a name
+        if (i < path.Length() && path[i] != '\\' && path[i] != '/')
+        {
+            continue;
+        }
+        const StringView segment = path.Substring(start, i - start);
+        start = i + 1;
+        if (segment.Length() == 0 || segment == ".")
+        {
+            continue;
+        }
+        if (segment == "..")
+        {
+            count = count > 0 ? count - 1 : 0;
+            continue;
+        }
+        if (count == segments.Size())
+        {
+            return true;  // deeper than any real program path: refuse rather than guess
+        }
+        segments[count++] = segment;
     }
-    if (path.Length() < 4 || path[path.Length() - 4] != '.')
+    if (count == 0)
+    {
+        return false;
+    }
+    StringView name = segments[count - 1];
+    while (name.Length() > 0 && (name[name.Length() - 1] == '.' || name[name.Length() - 1] == ' '))
+    {
+        name = name.Substring(0, name.Length() - 1);
+    }
+    if (name.Length() < 4 || name[name.Length() - 4] != '.')
     {
         return false;
     }
     Array<char, 3> ext;
     for (usize i = 0; i < 3; ++i)
     {
-        const char c = path[path.Length() - 3 + i];
+        const char c = name[name.Length() - 3 + i];
         ext[i] = (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : c;
     }
     return (ext[0] == 'b' && ext[1] == 'a' && ext[2] == 't') || (ext[0] == 'c' && ext[1] == 'm' && ext[2] == 'd');
+}
+
+bool Detail_HasEmbeddedNul(const ProcessOptions& options)
+{
+    auto has_nul = [](StringView text)
+    {
+        for (usize i = 0; i < text.Length(); ++i)
+        {
+            if (text[i] == '\0')
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    bool found = has_nul(options.program) || has_nul(options.working_directory) || has_nul(options.stdout_file) ||
+                 has_nul(options.stderr_file);
+    for (const StringView a : options.arguments)
+    {
+        found = found || has_nul(a);
+    }
+    for (const StringView e : options.environment)
+    {
+        found = found || has_nul(e);
+    }
+    return found;
 }
 
 void AppendWindowsArgument(StringView argument, String<HeapAllocator>* command_line)

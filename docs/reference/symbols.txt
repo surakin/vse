@@ -3218,7 +3218,7 @@ os::Process::Wait(ProcessExit*)	function	platform/os	os-process-wait-processexit
 os::Process::TryWait(bool*,ProcessExit*)	function	platform/os	os-process-trywait-bool-star-processexit-star	platform-os.md	engine/foundation/os/process.h:154
 os::Process::Kill()	function	platform/os	os-process-kill	platform-os.md	engine/foundation/os/process.h:160
 os::Process::Id() const	function	platform/os	os-process-id-const	platform-os.md	engine/foundation/os/process.h:163
-os::AppendWindowsArgument(StringView,String<HeapAllocator>*)	function	platform/os	os-appendwindowsargument-stringview-string-lt-heapallocator-gt-star	platform-os.md	engine/foundation/os/process.h:204
+os::AppendWindowsArgument(StringView,String<HeapAllocator>*)	function	platform/os	os-appendwindowsargument-stringview-string-lt-heapallocator-gt-star	platform-os.md	engine/foundation/os/process.h:213
 os::SessionState	enum	platform/os	os-sessionstate	platform-os.md	engine/foundation/os/session.h:13
 os::SessionState::Active	enumerator	platform/os	os-sessionstate-active	platform-os.md	engine/foundation/os/session.h:15
 os::SessionState::Locked	enumerator	platform/os	os-sessionstate-locked	platform-os.md	engine/foundation/os/session.h:16

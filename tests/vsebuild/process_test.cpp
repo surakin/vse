@@ -224,6 +224,32 @@ TEST_CASE("Process: the batch files Windows would hand to cmd.exe are recognized
     CHECK_FALSE(Detail_IsWindowsBatchFile("bat"));
     CHECK_FALSE(Detail_IsWindowsBatchFile("notabat"));
     CHECK_FALSE(Detail_IsWindowsBatchFile("dir.bat\\tool.exe"));
+    // `.` and `..` segments are folded as Windows folds them before running the name.
+    CHECK(Detail_IsWindowsBatchFile("run.bat\\."));
+    CHECK(Detail_IsWindowsBatchFile("run.bat/."));
+    CHECK(Detail_IsWindowsBatchFile("run.bat\\x\\.."));
+    CHECK(Detail_IsWindowsBatchFile("C:\\a\\run.cmd .\\..\\run.cmd"));
+    CHECK_FALSE(Detail_IsWindowsBatchFile("tools\\run.bat\\..\\cl.exe"));
+}
+
+TEST_CASE("Process: a NUL inside any text of the options is refused", "[process]")
+{
+    const StringView with_nul("run.exe\0.bat", 12);
+    ProcessOptions options;
+    options.program = with_nul;
+    CHECK(vse::os::Detail_HasEmbeddedNul(options));
+    Process child;
+    CHECK(Process::Spawn(options, &child) == SpawnError::BadOptions);
+    options.program = PROCESS_CHILD_PATH;
+    CHECK_FALSE(vse::os::Detail_HasEmbeddedNul(options));
+    const vse::Array<StringView, 2> args{{"exit", StringView("0\0x", 3)}};
+    options.arguments = vse::Span<const StringView>(args.Data(), args.Size());
+    CHECK(Process::Spawn(options, &child) == SpawnError::BadOptions);
+    options.arguments = {};
+    const vse::Array<StringView, 1> env{{StringView("A=1\0B=2", 7)}};
+    options.environment = vse::Span<const StringView>(env.Data(), env.Size());
+    CHECK(Process::Spawn(options, &child) == SpawnError::BadOptions);
+    CHECK_FALSE(child.IsRunning());
 }
 
 TEST_CASE("Process: Windows command-line quoting, checked on every platform", "[process]")

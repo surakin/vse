@@ -56,3 +56,10 @@ The automatic security review of the committed day found 2 issues, both in the W
 
 Not compiled on Windows yet (`KNOWN-ISSUES.md`). The POSIX backend's `posix_spawnp` keeps the platform's own `PATH` rules (an empty entry is the current directory, as for the shell); the build tool passes absolute compiler paths from its discovery (Day 511). Runs after the fix: `vsebuild_tests` `[process]` plain, asan, tsan passed; `ran 4694 of 12617 tests (phases: all; flavors: plain; display: included; crash tests: excluded; soak: excluded) in 97 s`, all passed; `ctest -L docs` 13 of 13; the gates (41) passed; GCC and unity off clean.
 
+The second security review (of the follow-up) found 2 more ways around the batch-file check, both fixed:
+
+3. **Path normalization (validator/consumer differential):** Windows folds `run.bat\.` and `run.bat\x\..` to `run.bat` before running it, but the check saw a name ending in `.` or `..`. `Detail_IsWindowsBatchFile` now folds `.` and `..` segments first, and the Windows backend checks, and passes to `CreateProcessW`, the full path `GetFullPathNameW` gives, so the check and the system see one string. Tests: `run.bat\.`, `run.bat/.`, `run.bat\x\..` and two more cases.
+4. **Embedded NUL:** a `StringView` holding a NUL would be cut short as a C string (`run.exe\0.bat`). `Spawn` refuses a NUL in the program, an argument, an environment entry, the working directory or an output file, on every platform (`Detail_HasEmbeddedNul`). Test: `Process: a NUL inside any text of the options is refused` (the first case reached the system as `run.exe` before).
+
+Runs after the fix: `vsebuild_tests` `[process]` plain, asan, tsan passed (12 cases); `ran 4695 of 12620 tests (phases: all; flavors: plain; display: included; crash tests: excluded; soak: excluded) in 96 s`, all passed; `ctest -L docs` 13 of 13; the gates (41) passed; GCC and unity off clean.
+

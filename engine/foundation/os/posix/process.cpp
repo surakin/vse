@@ -148,7 +148,7 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
     const bool bad_file = (options.stdout_to == ProcessOutput::File && options.stdout_file.Length() == 0) ||
                           (options.stderr_to == ProcessOutput::File && options.stderr_file.Length() == 0);
     if (options.program.Length() == 0 || options.stdout_to == ProcessOutput::Stdout || bad_file ||
-        Detail_RelativeProgramWithDirectory(options))
+        Detail_RelativeProgramWithDirectory(options) || Detail_HasEmbeddedNul(options))
     {
         return SpawnError::BadOptions;
     }

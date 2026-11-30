@@ -186,11 +186,20 @@ bool Detail_RelativeProgramWithDirectory(const ProcessOptions& options);
 /// refuses on Windows: `cmd.exe` reads its command line by its own rules, so arguments quoted for `argv` could run
 /// commands.
 ///
-/// - Returns: true when the path ends in `.bat` or `.cmd`, any case, after the trailing dots and blanks Windows
-/// ignores.
+/// - Returns: true when the name Windows would run ends in `.bat` or `.cmd`, any case: the path's `.` and `..` segments
+///   folded, then the trailing dots and blanks of the name dropped, as Windows does.
 /// - Fails: never.
 /// - Internal: the Windows backend's rule, declared here so it is tested on every platform.
 bool Detail_IsWindowsBatchFile(StringView path);
+
+/// Returns whether any text of the options holds a NUL byte, which [[os::Process::Spawn]] refuses: the system would
+/// read each text only up to it, so a check and the system could see different names.
+///
+/// - Returns: true when the program, an argument, an environment entry, the working directory or an output file holds a
+///   NUL.
+/// - Fails: never.
+/// - Internal: shared by the platform backends.
+bool Detail_HasEmbeddedNul(const ProcessOptions& options);
 
 /// Appends one argument to a Windows command line, quoted as the C runtime's `argv` parser expects.
 ///

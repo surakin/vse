@@ -260,7 +260,7 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
     const bool bad_file = (options.stdout_to == ProcessOutput::File && options.stdout_file.Length() == 0) ||
                           (options.stderr_to == ProcessOutput::File && options.stderr_file.Length() == 0);
     if (options.program.Length() == 0 || options.stdout_to == ProcessOutput::Stdout || bad_file ||
-        Detail_RelativeProgramWithDirectory(options))
+        Detail_RelativeProgramWithDirectory(options) || Detail_HasEmbeddedNul(options))
     {
         return SpawnError::BadOptions;
     }
@@ -272,7 +272,26 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
     {
         return resolved;
     }
-    if (Detail_IsWindowsBatchFile(program.View()))
+    // What Windows will run: the full path as the system folds it. The batch check and CreateProcessW see the same
+    // string.
+    WideBuffer given_w;
+    if (!ToWide(program.View(), &given_w, true))
+    {
+        return SpawnError::BadOptions;
+    }
+    WideBuffer full_w;
+    full_w.Resize(::GetFullPathNameW(given_w.Data(), 0, nullptr, nullptr) + 1);
+    const DWORD full_length = ::GetFullPathNameW(given_w.Data(), static_cast<DWORD>(full_w.Size()), full_w.Data(),
+                                                 nullptr);
+    if (full_length == 0 || full_length >= full_w.Size())
+    {
+        return SpawnError::BadOptions;
+    }
+    Vector<char, HeapAllocator> full_utf8;
+    full_utf8.Resize(windows::Utf16ToUtf8(full_w.Data(), full_length, nullptr, 0) + 1);
+    const usize utf8_length = windows::Utf16ToUtf8(full_w.Data(), full_length, full_utf8.Data(), full_utf8.Size());
+    if (Detail_IsWindowsBatchFile(program.View()) ||
+        Detail_IsWindowsBatchFile(StringView(full_utf8.Data(), utf8_length)))
     {
         return SpawnError::BadOptions;
     }
@@ -284,9 +303,8 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
         AppendWindowsArgument(a, &command);
     }
     WideBuffer command_w;
-    WideBuffer program_w;
     WideBuffer cwd_w;
-    if (!ToWide(command.View(), &command_w, false) || !ToWide(program.View(), &program_w, true) ||
+    if (!ToWide(command.View(), &command_w, false) ||
         (options.working_directory.Length() > 0 && !ToWide(options.working_directory, &cwd_w, true)))
     {
         return SpawnError::BadOptions;
@@ -473,7 +491,7 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
     startup.StartupInfo.hStdError = child_err;
     startup.lpAttributeList = attributes;
     PROCESS_INFORMATION info{};
-    const BOOL created = ::CreateProcessW(program_w.Data(), command_w.Data(), nullptr, nullptr, TRUE,
+    const BOOL created = ::CreateProcessW(full_w.Data(), command_w.Data(), nullptr, nullptr, TRUE,
                                           CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
                                           env_w.Data(), options.working_directory.Length() > 0 ? cwd_w.Data() : nullptr,
                                           &startup.StartupInfo, &info);
