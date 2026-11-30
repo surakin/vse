@@ -2,7 +2,7 @@
 # build it without CMake from bootstrap.cpp, which this file never compiles. The command layer is a library so the unit tests
 # (tests/vsebuild) link it, once per sanitizer flavor.
 set(VSEBUILD_LIB_SOURCES cli.cpp configurations.cpp buildfile/build_file.cpp scan/scan.cpp deps/depfile.cpp toolchain/host.cpp
-    toolchain/toolchain.cpp)
+    toolchain/toolchain.cpp probe/pc_file.cpp probe/probes.cpp probe/cache.cpp probe/syslib_names.cpp)
 if(WIN32)
   list(APPEND VSEBUILD_LIB_SOURCES windows/registry_windows.cpp)  # the registry reads of the compiler discovery
 endif()

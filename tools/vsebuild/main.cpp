@@ -14,12 +14,15 @@
 // by itself, like any program of the tree.
 #include "cli.h"
 #include "configurations.h"
+#include "probe/cache.h"
+#include "probe/probes.h"
 #include "graph/module_map.h"
 #include "scan/scan.h"
 
 #include "log/output.h"
 #include "mem/heap_allocator.h"
 #include "io/file.h"
+#include "io/file_system.h"
 #include "io/path.h"
 #include "os/command_line.h"
 
@@ -137,6 +140,8 @@ int Configure(const Line& line)
         build_dir = vsebuild::JoinPath(vsebuild::NormalizePath(root), leaf);
     }
     vsebuild::SystemHost host;
+    const vsebuild::Text scratch_dir = vsebuild::JoinPath(build_dir, ".vsebuild/probes");
+    host.SetScratchDirectory(scratch_dir);
     const vsebuild::Text choices_path = vsebuild::JoinPath(build_dir, "vsebuild.conf");
     vsebuild::Choices choices;
     vsebuild::Text error = vsebuild::MakeText("");
@@ -171,24 +176,70 @@ int Configure(const Line& line)
         }
     }
     vsebuild::ConfiguredTree tree;
-    const vsebuild::Text probe_dir = vsebuild::JoinPath(build_dir, ".vsebuild/probes");
-    if (!vsebuild::ResolveTree(choices, &host, probe_dir, &tree, &error))
+    vsebuild::ProbeResults probes;
+    const vsebuild::Text cache_path = vsebuild::JoinPath(build_dir, ".vsebuild/configure-cache");
+    vsebuild::Text cache_text = vsebuild::MakeText("");
+    vsebuild::Text stale = vsebuild::MakeText("");
+    bool cached = false;
+    if (!line.HasFlag("fresh") && host.ReadTextFile(cache_path, &cache_text))
     {
-        vse::out::PrintError("vsebuild configure %s: %s\n", configuration->name, error.CStr());
-        return 2;
+        cached = vsebuild::ReadConfigureCache(cache_text, choices, &host, &tree, &probes, &stale);
+    }
+    cache_text.Clear();
+    if (!cached)
+    {
+        // Every question asked of the machine is recorded, so the next configure can tell whether anything changed.
+        vsebuild::RecordingHost recording(&host);
+        // The tool itself is a question too: a rebuilt vsebuild (the same version, other probes) asks everything again.
+        vse::io::Path self;
+        vsebuild::Text self_stamp = vsebuild::MakeText("");
+        if (vse::io::ExecutablePath(&self).Ok())
+        {
+            recording.FileStamp(self.View(), &self_stamp);
+        }
+        const vsebuild::Text probe_dir = vsebuild::JoinPath(build_dir, ".vsebuild/probes");
+        if (!vsebuild::ResolveTree(choices, &recording, probe_dir, &tree, &error) ||
+            !vsebuild::RunProbes(tree, &recording, build_dir, &probes, &error))
+        {
+            vse::out::PrintError("vsebuild configure %s: %s\n", configuration->name, error.CStr());
+            return 2;
+        }
+        vsebuild::WriteConfigureCache(choices, recording, tree, probes, &cache_text);
     }
     vsebuild::Text choices_text = vsebuild::MakeText("");
     vsebuild::WriteChoices(choices, &choices_text);
     vsebuild::Text description = vsebuild::MakeText("");
     vsebuild::DescribeTree(tree, &description);
+    vsebuild::DescribeProbes(probes, &description);
     const vsebuild::Text configured_path = vsebuild::JoinPath(build_dir, ".vsebuild/configured.txt");
-    for (const vsebuild::Text* path : {&choices_path, &configured_path})
+    for (const vsebuild::Text* path : {&choices_path, &configured_path, &cache_path})
     {
-        if (!host.WriteTextFile(*path, path == &choices_path ? choices_text.View() : description.View()))
+        if (path == &cache_path && cached)
+        {
+            continue;
+        }
+        const StringView text = path == &choices_path      ? choices_text.View()
+                                : path == &configured_path ? description.View()
+                                                           : cache_text.View();
+        if (!host.WriteTextFile(*path, text))
         {
             vse::out::PrintError("vsebuild configure: cannot write %s\n", path->CStr());
             return 2;
         }
+    }
+    if (cached)
+    {
+        description.Append("probes:        from the cache (nothing they asked changed; --fresh asks again)\n");
+    }
+    else if (line.HasFlag("fresh"))
+    {
+        description.Append("probes:        asked again (--fresh)\n");
+    }
+    else if (stale.Length() > 0)
+    {
+        description.Append("probes:        asked again: ");
+        description.Append(stale);
+        description.Append('\n');
     }
     description.Append("build tree:    ");
     description.Append(build_dir);

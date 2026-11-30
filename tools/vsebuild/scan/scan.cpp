@@ -1,5 +1,7 @@
 #include "scan/scan.h"
 
+#include "probe/syslib_names.h"
+
 #include "buildfile/build_file.h"
 #include "graph/include_scan.h"
 
@@ -1374,14 +1376,16 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
             }
         }
-        // A module's syslib lines are its library's system libraries.
+        // A module's syslib lines are its library's system libraries, under their probe names (a name the table does
+        // not know stays as written, and configure reports it).
         if (t.kind == TargetKind::Library)
         {
             for (const OwnedName& lib : map.syslibs)
             {
                 if (lib.module == t.module.View())
                 {
-                    AddUnique(&t.system_libs, lib.name.View());
+                    const char* probe = ProbeNameOfSyslib(lib.name);
+                    AddUnique(&t.system_libs, probe != nullptr ? vse::StringView(probe) : lib.name.View());
                 }
             }
         }

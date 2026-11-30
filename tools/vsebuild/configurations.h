@@ -100,7 +100,7 @@ struct ConfigureOption
     bool takes_value;  ///< `--name value`; otherwise a bare flag.
 };
 
-/// The options `vsebuild configure` takes (also `--root` and `--build-dir`, which are not choices).
+/// The options `vsebuild configure` takes (also `--root`, `--build-dir` and `--fresh`, which are not choices).
 vse::Span<const ConfigureOption> ConfigureOptions();
 
 /// Applies one option of the command line to the choices.

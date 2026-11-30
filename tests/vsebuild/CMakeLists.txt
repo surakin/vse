@@ -9,7 +9,7 @@ add_executable(process_child process_child.cpp)
 target_link_libraries(process_child PRIVATE foundation_io)
 
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp fake_host.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp fake_host.cpp)
   add_dependencies(${target} process_child)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
   target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures"

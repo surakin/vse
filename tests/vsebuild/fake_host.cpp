@@ -221,6 +221,27 @@ const FakeHost::Entry* FakeHost::Find(const List<Entry>& list, StringView key) c
     return found;
 }
 
+bool FakeHost::RemoveTree(StringView path)
+{
+    auto inside = [&](StringView p)
+    { return p == path || (p.StartsWith(path) && p.Length() > path.Length() && p[path.Length()] == '/'); };
+    for (usize i = files_.Size(); i > 0; --i)
+    {
+        if (inside(files_[i - 1].key))
+        {
+            files_.Remove(i - 1);
+        }
+    }
+    for (usize i = directories_.Size(); i > 0; --i)
+    {
+        if (inside(directories_[i - 1]))
+        {
+            directories_.Remove(i - 1);
+        }
+    }
+    return true;
+}
+
 bool FakeHost::GetEnvironment(StringView name, Text* out) const
 {
     const Entry* e = Find(environment_, name);
@@ -312,8 +333,9 @@ bool FakeHost::WriteTextFile(StringView path, StringView text)
     return true;
 }
 
-bool FakeHost::Run(StringView program, vse::Span<const StringView> arguments, RunResult* out)
+bool FakeHost::Run(StringView program, vse::Span<const StringView> arguments, vse::u32 timeout_ms, RunResult* out)
 {
+    last_timeout_ms_ = timeout_ms;
     Text call = MakeText(program);
     for (const StringView& a : arguments)
     {

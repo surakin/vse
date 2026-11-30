@@ -1,0 +1,38 @@
+# A Linux machine with the libraries the platform module links, their .pc files as the distributions write them, the
+# PipeWire headers and the programs the tests use (tests/vsebuild/fake_host.h has the format).
+host linux
+env PATH=/usr/bin
+env HOME=/home/u
+file /usr/lib/pkgconfig/wayland-client.pc = prefix=/usr\nincludedir=${prefix}/include\nlibdir=${prefix}/lib\n\ndatarootdir=${prefix}/share\npkgdatadir=${pc_sysrootdir}${datarootdir}/wayland\n\nName: Wayland Client\nDescription: Wayland client side library\nVersion: 1.26.0\nRequires.private: libffi\nLibs: -L${libdir} -lwayland-client -lm\nLibs.private: -pthread -lrt\nCflags: -I${includedir}
+file /usr/lib/pkgconfig/libffi.pc = prefix=/usr\nexec_prefix=${prefix}\nlibdir=${exec_prefix}/lib\nincludedir=${prefix}/include\n\nName: libffi\nVersion: 3.5.2\nLibs: -L${libdir} -lffi\nCflags: -I${includedir}
+file /usr/lib/pkgconfig/xkbcommon.pc = prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\n\nName: xkbcommon\nVersion: 1.13.2\nCflags: -I${includedir}\nLibs: -L${libdir} -lxkbcommon
+file /usr/lib/pkgconfig/x11.pc = prefix=/usr\nexec_prefix=${prefix}\nlibdir=${exec_prefix}/lib\nincludedir=${prefix}/include\nxthreadlib=-lpthread\n\nName: X11\nDescription: X Library\nVersion: 1.8.14\nRequires: xproto\nRequires.private: xcb >= 1.11.1\nCflags: -I${includedir}\nLibs: -L${libdir} -lX11\nLibs.private: -lpthread
+file /usr/share/pkgconfig/xproto.pc = prefix=/usr\nincludedir=${prefix}/include\n\nName: Xproto\nVersion: 7.0.33\nCflags: -I${includedir}
+file /usr/lib/pkgconfig/xcb.pc = prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\n\nName: XCB\nVersion: 1.17.0\nLibs: -L${libdir} -lxcb\nCflags: -I${includedir}
+file /usr/lib/pkgconfig/xcursor.pc = prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\n\nName: Xcursor\nVersion: 1.2.3\nRequires.private: xfixes x11\nCflags: -I${includedir}\nLibs: -L${libdir} -lXcursor
+file /usr/lib/pkgconfig/xi.pc = prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\n\nName: Xi\nVersion: 1.8.4\nRequires: inputproto\nRequires.private: x11 xfixes\nCflags: -I${includedir}\nLibs: -L${libdir} -lXi
+file /usr/share/pkgconfig/inputproto.pc = prefix=/usr\nincludedir=${prefix}/include\n\nName: InputProto\nVersion: 2.3.99.2\nCflags: -I${includedir}
+file /usr/lib/pkgconfig/xfixes.pc = prefix=/usr\nlibdir=${prefix}/lib\nincludedir=${prefix}/include\n\nName: Xfixes\nVersion: 6.0.2\nRequires: xproto >= 7.0.13\nRequires.private: x11\nCflags: -I${includedir}\nLibs: -L${libdir} -lXfixes
+file /usr/lib/libwayland-client.so
+file /usr/lib/libm.so
+file /usr/lib/libffi.so
+file /usr/lib/libxkbcommon.so
+file /usr/lib/libX11.so
+file /usr/lib/libxcb.so
+file /usr/lib/libXcursor.so
+file /usr/lib/libXi.so
+file /usr/lib/libXfixes.so
+file /usr/include/X11/Xlib.h
+file /usr/include/X11/extensions/XInput2.h
+file /usr/include/X11/Xcursor/Xcursor.h
+file /usr/include/X11/extensions/Xfixes.h
+file /usr/include/pipewire-0.3/pipewire/pipewire.h
+file /usr/include/spa-0.2/spa/param/audio/format-utils.h
+file /usr/bin/bash
+file /usr/bin/git
+file /usr/bin/strip
+file /usr/bin/nawk
+file /usr/bin/llvm-readobj
+file /usr/bin/readelf
+file /usr/bin/slangc
+run /usr/bin/slangc | -v => 0 | v2026.18.2

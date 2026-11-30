@@ -35,11 +35,18 @@ public:
     bool ListDirectory(vse::StringView path, List<Text>* names) const override;
     bool ReadTextFile(vse::StringView path, Text* out) const override;
     bool WriteTextFile(vse::StringView path, vse::StringView text) override;
-    bool Run(vse::StringView program, vse::Span<const vse::StringView> arguments, RunResult* out) override;
+    bool Run(vse::StringView program, vse::Span<const vse::StringView> arguments, vse::u32 timeout_ms,
+             RunResult* out) override;
     bool ReadRegistry(vse::StringView key, vse::StringView value, Text* out) const override;
+    bool HasEnvironment(vse::StringView name) const override { return Find(environment_, name) != nullptr; }
+    bool RemoveTree(vse::StringView path) override;
+    /// A file's stamp is its content.
+    bool FileStamp(vse::StringView path, Text* out) const override { return ReadTextFile(path, out); }
 
     /// Every call of Run so far: the program and its arguments, separated by single blanks.
     const List<Text>& Calls() const { return calls_; }
+    /// The timeout of the last call of Run.
+    vse::u32 LastTimeoutMs() const { return last_timeout_ms_; }
 
 private:
     struct Entry
@@ -65,6 +72,7 @@ private:
     List<Entry> registry_;
     List<Rule> rules_;
     List<Text> calls_;
+    vse::u32 last_timeout_ms_ = 0;
 };
 
 /// Reads a fixture file of tests/vsebuild/fixtures/toolchain into a host; fails the test when it cannot.

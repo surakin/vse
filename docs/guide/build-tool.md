@@ -51,7 +51,7 @@ vsebuild <command> [options]
 |---|---|
 | `version` | prints the tool's version (`vsebuild 0.1.0`) and the compiler it was built with (`compiler: clang (...)`) |
 | `help` | lists the commands, marking the ones not yet available |
-| `configure` | chooses a configuration and its options for a build tree, finds the compilers, probes the sanitizers (below) |
+| `configure` | chooses a configuration and its options for a build tree, finds the compilers, probes the sanitizers, the system libraries and the programs (below) |
 | `explain` | what the scan decided about a target, a source or a directory, and why (below) |
 | `build`, `test`, `clean`, `install`, `compdb`, `compare-cmake` | not yet available |
 
@@ -62,7 +62,7 @@ another command); 69 the command is not available in this version; 2 `configure`
 ## Configurations and `vsebuild configure`
 
 ```
-vsebuild configure <configuration> [options] [--root DIR] [--build-dir DIR]
+vsebuild configure <configuration> [options] [--root DIR] [--build-dir DIR] [--fresh]
 ```
 
 A configuration is a target platform and processor, a compiler and defaults; the tool ships with six, the CMake presets
@@ -80,7 +80,7 @@ A configuration is a target platform and processor, a compiler and defaults; the
 The tree is `build/vse-<configuration>/` under the root (or `--build-dir`). Its `vsebuild.conf` keeps the choices, in the
 settings text format: a later `configure` with no options keeps them, one with options changes only those, and every command
 run on the tree reads it. `configure` refuses a tree made for another configuration. `.vsebuild/configured.txt` holds what it
-printed; `.vsebuild/probes/` the sanitizer probe programs.
+printed; `.vsebuild/probes/` the sanitizer probe programs; `.vsebuild/configure-cache` what the last `configure` found (below).
 
 | Option | Meaning (the CMake option of the same meaning) |
 |---|---|
@@ -128,6 +128,75 @@ found and the needed versions. Where several versions are installed (SDKs, compi
 options (the CMake flavors' options); a flavor left out is printed with the reason (the compiler's first line of output). MSVC
 has no ThreadSanitizer, and `clang-cl` never gets AddressSanitizer (its runtime libraries are not wired up), whatever a probe
 says.
+
+### System libraries, programs and feature defines
+
+`tools/vsebuild/probe/` finds what a tree needs besides the compilers: exactly the system libraries the CMake build links, no
+more (a library it only takes headers from, or loads at run time, is not linked).
+
+- **Linux:** `wayland-client`, `xkbcommon`, `x11`, `xcursor`, `xi` and `xfixes` for `platform`, from their `.pc` files, and
+  `-ldl` for `foundation_base` and `audio`. A package without a `.pc` file is looked for as `lib<name>.so` and its main header
+  in the system's directories. The PipeWire and SPA headers (`pipewire/pipewire.h` under `pipewire-0.3`,
+  `spa/param/audio/format-utils.h` under `spa-0.2`, in `/usr/local/include` or `/usr/include`) are optional: without them
+  the PipeWire audio device is left out.
+- **Windows:** the 16 system libraries of the CMake files (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
+  `dbghelp`, `psapi`, `synchronization`, `gdi32`, `d3d12`, `dxgi`, `dxguid`, `avrt`, `ws2_32`, `iphlpapi`), looked for in the
+  MSVC and Windows SDK library directories. With the Vulkan backend, the SDK's `Include/vulkan/` and `Include/vk_video/`
+  headers (`*.h` only) are copied into `<tree>/vulkan_headers` (made again from nothing each time), so its other headers stay
+  off the include path.
+- **macOS:** the frameworks (`Foundation`, `CoreGraphics`, `CoreServices`, `CoreFoundation`, `AppKit`, `QuartzCore`, `Metal`,
+  `AudioToolbox`, `CoreAudio`) in the SDK.
+
+A required library that is missing stops `configure`, every one named at once. The module map's `syslib` lines name the CMake
+imported targets (`PkgConfig::WaylandClient`); the scan reads them as the probe names (`wayland-client`) through a table in
+`probe/syslib_names.cpp`, and keeps a name the table does not know as written.
+
+**`.pc` files** are read by the tool (no `pkg-config` program runs): `name=value` variables with `${name}` expansion (`$$` is
+a `$`, `${pcfiledir}` the file's directory), the `Version`, `Cflags`, `Libs`, `Libs.private`, `Requires` and
+`Requires.private` fields, a line ending in `\` continued on the next, arguments split by blanks with quotes and `\` as pkg-config splits them, and version requirements
+(`=`, `!=`, `<`, `<=`, `>`, `>=`, compared number by number). The search path is each entry of `PKG_CONFIG_PATH`, then each
+entry of `PKG_CONFIG_LIBDIR` when it is set (set to nothing, it leaves `PKG_CONFIG_PATH` alone), else the system's directories that exist, in this order: `/usr/local/lib/pkgconfig`,
+`/usr/local/lib64/pkgconfig`, `/usr/local/share/pkgconfig`, `/usr/lib/x86_64-linux-gnu/pkgconfig` (Debian, Ubuntu),
+`/usr/lib64/pkgconfig` (Fedora), `/usr/lib/pkgconfig` (Arch), `/usr/share/pkgconfig`. A package resolves as
+`pkg_check_modules` uses it: the include directories of the package and of all its requirements, public and private; the link
+items of the package and its public requirements, each package before the ones it requires and each library once, in its last
+place. A `-l` name becomes the library file (`/usr/lib/libX11.so`, a shared library before a static one) from the package's
+`-L` directories, then `/usr/local/lib64`, `/usr/local/lib`, `/usr/lib/x86_64-linux-gnu`, `/lib/x86_64-linux-gnu`,
+`/usr/lib64`, `/lib64`, `/usr/lib`, `/lib`; a name found nowhere stays `-l<name>`. A missing requirement or one whose version
+does not meet a requirement stops with the package and the file named.
+
+**Programs:** `bash` (required; on Windows Git's: beside `git`, else under `C:/Program Files/Git/bin`, else on `PATH` but
+never under the Windows directory, whose `bash.exe` starts WSL), and, optional, `git`,
+`strip` and `nawk`/`original-awk` (Linux and macOS), the binary reader of the tests that check a built program's imports
+(`readelf` on Linux, `link.exe` with MSVC, the `llvm-readobj.exe` beside `clang-cl`), `spirv-val`, and `slangc`.
+
+**`slangc`** is `ENGINE_SLANGC` when set, else `C:/Tools/slang-2026.18.2/bin/slangc.exe` (Windows),
+`~/tools/slang-2026.18.2/bin/slangc`, else on `PATH`. Its `-v` must answer a Slang version (`v2026.18.2`, `2026.18`) within
+10 s, or it is refused (another program of that name exists); a version other than the one `BUILD.md` pins is noted, as its
+minted shaders would differ from the committed ones. Without it, or in a compile-only tree, the committed shader outputs are
+used and shaders are not minted again.
+
+**Feature defines** follow from the probes, each on the target the CMake files set it on:
+
+| Define | Target | When |
+|---|---|---|
+| `ENGINE_RHI_VULKAN_IN_BUILD=1` / `=0` | `rhi` | whether the Vulkan backend is built |
+| `ENGINE_RHI_HAVE_VULKAN=1` (passed on to what links it) | `rhi_vulkan` | the Vulkan backend is built |
+| `ENGINE_RHI_HAVE_DX12=1` | `rhi_backends` | Windows |
+| `ENGINE_RHI_HAVE_METAL=1` | `rhi_backends` | macOS |
+| `ENGINE_AUDIO_HAVE_PIPEWIRE=1` / `=0` | `audio` | Linux: whether the PipeWire and SPA headers were found |
+| `ASSET_MINT_HAVE_LUAJIT=1` | `asset_mint` | always (LuaJIT is built on every platform) |
+
+### The configure cache
+
+`.vsebuild/configure-cache` keeps the last `configure`'s results (the toolchain, the flavors, the probes) with every question
+it asked and the answer it got: the environment variables it read, the files and directories it looked for, the content of the
+files it read (`.pc` files, version files), the size and time of every program it ran, the registry values, what `xcrun`
+answers from (`DEVELOPER_DIR`, `SDKROOT`, the `xcode-select` link) and `vswhere` (Visual Studio's instance directory), and the
+tool's own executable. A later `configure` with the same choices asks the questions again and, when every answer is the same, uses the
+results without running anything; otherwise it probes again and says which answer changed. A cache written by another tool
+version, for other choices, damaged or cut short is not used, nor one whose tree left a sanitizer flavor out (a runtime
+installed since would not show in any answer). `--fresh` ignores it.
 
 ## The module map and the include graph
 
@@ -218,8 +287,8 @@ language and is found once by `DetectShowIncludesPrefix` from a probe compile, a
 
 ## Tests
 
-- `vsebuild_tests` (with `_asan` and `_tsan`): the compiler discovery and the configurations (on the recorded machines of
-  `tests/vsebuild/fixtures/toolchain/`, read by `fake_host.h`), `os::Process` (with the helper program `process_child`), the
+- `vsebuild_tests` (with `_asan` and `_tsan`): the compiler discovery, the configurations, the probes, the `.pc` reader and
+  the configure cache (on the recorded machines of `tests/vsebuild/fixtures/toolchain/`, read by `fake_host.h`), `os::Process` (with the helper program `process_child`), the
   dependency readers,
   the command layer, the module map, the include scanner and the dependency check
   (on the gate's fixture trees), the build file, and the scan on `tests/vsebuild/fixtures/scan` for Linux and Windows (compared

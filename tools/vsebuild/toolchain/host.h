@@ -19,6 +19,7 @@ struct RunResult
     bool started = false;        ///< Whether the program could be started at all.
     int exit_code = -1;          ///< Its exit code (-1 when it did not start or was ended by a signal).
     Text output = MakeText("");  ///< Its standard output and standard error, in the order written.
+    bool timed_out = false;      ///< Whether it was killed for running past its timeout.
 };
 
 /// The machine as the discovery sees it.
@@ -44,7 +45,18 @@ public:
     /// Writes a whole text file, making its directory first; false on failure.
     virtual bool WriteTextFile(vse::StringView path, vse::StringView text) = 0;
     /// Runs a program (never through a shell) and waits for it; false when it could not be started.
-    virtual bool Run(vse::StringView program, vse::Span<const vse::StringView> arguments, RunResult* out) = 0;
+    ///
+    /// - Param timeout_ms: 0 to wait as long as it runs; otherwise a program still running after it is killed, and the
+    ///   result is `started` with `exit_code` -1 and `timed_out`.
+    virtual bool Run(vse::StringView program, vse::Span<const vse::StringView> arguments, vse::u32 timeout_ms,
+                     RunResult* out) = 0;
+    /// Whether an environment variable is set, also to an empty value (`GetEnvironment` answers false for both).
+    virtual bool HasEnvironment(vse::StringView name) const = 0;
+    /// Removes a directory and everything in it; true when it is gone (also when it was never there).
+    virtual bool RemoveTree(vse::StringView path) = 0;
+    /// What changes when a file changes, without reading it (its size and modification time); false when it is not
+    /// there. The configure cache compares it for the programs it ran.
+    virtual bool FileStamp(vse::StringView path, Text* out) const = 0;
     /// Reads a string value of the Windows registry (`HKLM\SOFTWARE\...`); an empty `value` reads the key's default
     /// value. False when it is not there, and always on another platform.
     virtual bool ReadRegistry(vse::StringView key, vse::StringView value, Text* out) const = 0;
@@ -62,8 +74,18 @@ public:
     bool ListDirectory(vse::StringView path, List<Text>* names) const override;
     bool ReadTextFile(vse::StringView path, Text* out) const override;
     bool WriteTextFile(vse::StringView path, vse::StringView text) override;
-    bool Run(vse::StringView program, vse::Span<const vse::StringView> arguments, RunResult* out) override;
+    bool Run(vse::StringView program, vse::Span<const vse::StringView> arguments, vse::u32 timeout_ms,
+             RunResult* out) override;
+    /// Where a run with a timeout puts the program's output (it is read from a file, so the wait can end); without
+    /// one, a timeout is not applied.
+    void SetScratchDirectory(vse::StringView directory) { scratch_ = MakeText(directory); }
+    bool FileStamp(vse::StringView path, Text* out) const override;
     bool ReadRegistry(vse::StringView key, vse::StringView value, Text* out) const override;
+    bool HasEnvironment(vse::StringView name) const override;
+    bool RemoveTree(vse::StringView path) override;
+
+private:
+    Text scratch_ = MakeText("");
 };
 
 /// Looks a program up in the host's `PATH`: the first entry holding `name` (on a Windows host, `name.exe` when the name

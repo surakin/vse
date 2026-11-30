@@ -69,7 +69,7 @@ bool RunTool(DiscoveryHost* host, StringView program, vse::InitializerList<Strin
     {
         list.Push(argument);
     }
-    return host->Run(program, vse::Span<const StringView>(list.Data(), list.Size()), result) && result->started &&
+    return host->Run(program, vse::Span<const StringView>(list.Data(), list.Size()), 0, result) && result->started &&
            result->exit_code == 0;
 }
 
@@ -296,6 +296,12 @@ bool DiscoverLinux(const ToolchainRequest& request, DiscoveryHost* host, Toolcha
 
 bool Xcrun(DiscoveryHost* host, vse::InitializerList<StringView> arguments, Text* out)
 {
+    // What xcrun's answer depends on besides itself, asked so the configure cache sees a change: the developer
+    // directory chosen by the environment or by `xcode-select -s`, and the SDK the environment names.
+    Text ignored = MakeText("");
+    host->GetEnvironment("DEVELOPER_DIR", &ignored);
+    host->GetEnvironment("SDKROOT", &ignored);
+    host->FileStamp("/var/db/xcode_select_link", &ignored);
     RunResult result;
     if (!RunTool(host, "/usr/bin/xcrun", arguments, &result))
     {
@@ -539,6 +545,13 @@ bool DiscoverWindows(const ToolchainRequest& request, DiscoveryHost* host, Toolc
                 error, "no Visual Studio found: ", vswhere,
                 " does not exist. Install the Visual Studio Build Tools (BUILD.md) or set ENGINE_VS_INSTALL_DIR");
         }
+        // vswhere's answer changes when an instance is installed or removed: its instance directory is asked, so the
+        // configure cache sees that.
+        Text program_data = MakeText("C:/ProgramData");
+        Text instances_stamp = MakeText("");
+        host->GetEnvironment("ProgramData", &program_data);
+        host->FileStamp(View(JoinPath(View(NormalizePath(program_data)), "Microsoft/VisualStudio/Packages/_Instances")),
+                        &instances_stamp);
         RunResult result;
         if (!RunTool(host, vswhere,
                      {"-latest", "-products", "*", "-requires", "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
@@ -632,7 +645,7 @@ bool DiscoverWindows(const ToolchainRequest& request, DiscoveryHost* host, Toolc
         RunResult result;
         // cl prints its banner (`... Compiler Version 19.51.36231 for x64`, translated with a language pack) on
         // standard error; with no input it exits nonzero, so only the banner counts.
-        if (!host->Run(t->cxx, vse::Span<const StringView>(), &result) || !result.started ||
+        if (!host->Run(t->cxx, vse::Span<const StringView>(), 0, &result) || !result.started ||
             !FindDottedVersion(result.output, &t->version))
         {
             return Fail(error, "cannot read the version of ", t->cxx, " (its banner)");

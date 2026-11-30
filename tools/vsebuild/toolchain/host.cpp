@@ -7,7 +7,10 @@
 #include "io/file_system.h"
 #include "io/path.h"
 #include "os/console.h"
+#include "os/os.h"
 #include "os/process.h"
+#include "string/string.h"
+#include "sync/thread.h"
 
 namespace vsebuild
 {
@@ -138,6 +141,26 @@ bool SystemHost::GetEnvironment(StringView name, Text* out) const
     return true;
 }
 
+bool SystemHost::HasEnvironment(StringView name) const
+{
+    const Text name_text = MakeText(name);
+    return vse::os::GetEnvironment(name_text.CStr()) != nullptr;
+}
+
+bool SystemHost::RemoveTree(StringView path)
+{
+    vse::io::Path p;
+    if (!ToPath(path, &p))
+    {
+        return false;
+    }
+    if (!DirectoryExists(path))
+    {
+        return !FileExists(path);
+    }
+    return vse::io::RemoveAll(p).Ok();
+}
+
 bool SystemHost::FileExists(StringView path) const
 {
     vse::io::Path p;
@@ -193,7 +216,7 @@ bool SystemHost::WriteTextFile(StringView path, StringView text)
     return vse::io::WriteFileAtomic(p, text.Data(), text.Length(), 0644).Ok();
 }
 
-bool SystemHost::Run(StringView program, vse::Span<const StringView> arguments, RunResult* out)
+bool SystemHost::Run(StringView program, vse::Span<const StringView> arguments, vse::u32 timeout_ms, RunResult* out)
 {
     vse::os::ProcessOptions options;
     options.program = program;
@@ -204,12 +227,56 @@ bool SystemHost::Run(StringView program, vse::Span<const StringView> arguments, 
     vse::os::Process process;
     out->started = false;
     out->exit_code = -1;
+    out->timed_out = false;
     out->output.Clear();
+    // With a timeout the output goes to a file, so the wait can stop when the time is up (a pipe is read until the
+    // program closes it).
+    const Text output_file = JoinPath(scratch_, "run-output.txt");
+    const bool timed = timeout_ms > 0 && scratch_.Length() > 0 && WriteTextFile(output_file, "");
+    if (timed)
+    {
+        options.stdout_to = vse::os::ProcessOutput::File;
+        options.stdout_file = output_file;
+    }
     if (vse::os::Process::Spawn(options, &process) != vse::os::SpawnError::None)
     {
         return false;
     }
     out->started = true;
+    if (timed)
+    {
+        const vse::u64 deadline = vse::os::MonotonicTimeNanos() + vse::u64(timeout_ms) * 1000000ull;
+        vse::os::ProcessExit exit;
+        bool ended = false;
+        for (;;)
+        {
+            if (!process.TryWait(&ended, &exit))
+            {
+                // The wait itself failed: the program is ended here, not left running without its timeout.
+                process.Kill();
+                process.Wait(&exit);
+                return true;  // started, how it ended unknown: exit_code stays -1
+            }
+            if (ended)
+            {
+                break;
+            }
+            if (vse::os::MonotonicTimeNanos() >= deadline)
+            {
+                process.Kill();
+                process.Wait(&exit);
+                out->timed_out = true;
+                return true;
+            }
+            vse::ThisThread::SleepForMilliseconds(5);
+        }
+        if (!ReadTextFile(output_file, &out->output))
+        {
+            return true;  // started, but how it ended or what it printed is unknown: exit_code stays -1
+        }
+        out->exit_code = exit.signaled ? -1 : exit.code;
+        return true;
+    }
     vse::Vector<vse::u8, vse::HeapAllocator> bytes;
     const bool collected = process.CollectOutput(&bytes, nullptr);
     vse::os::ProcessExit exit;
@@ -219,6 +286,20 @@ bool SystemHost::Run(StringView program, vse::Span<const StringView> arguments, 
     }
     out->output.Append(StringView(reinterpret_cast<const char*>(bytes.Data()), bytes.Size()));
     out->exit_code = exit.signaled ? -1 : exit.code;
+    return true;
+}
+
+bool SystemHost::FileStamp(StringView path, Text* out) const
+{
+    vse::io::Path p;
+    vse::io::FileInfo info;
+    if (!ToPath(path, &p) || !vse::io::Stat(p, &info).Ok())
+    {
+        return false;
+    }
+    vse::StringBuilder<vse::HeapAllocator> b(vse::HeapAllocator::Default());
+    b.AppendUInt(info.size).Append(' ').AppendInt(info.modified_unix_ns);
+    *out = MakeText(b.View());
     return true;
 }
 

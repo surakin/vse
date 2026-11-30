@@ -28,7 +28,7 @@ constexpr vse::Array<Configuration, 6> kConfigurations = {{
      Platform::Macos, Arch::Arm64, true, CompilerFamily::AppleClang, false},
 }};
 
-constexpr vse::Array<ConfigureOption, 24> kOptions = {{
+constexpr vse::Array<ConfigureOption, 25> kOptions = {{
     {"build-type", true},
     {"compiler", true},
     {"unity", true},
@@ -53,6 +53,7 @@ constexpr vse::Array<ConfigureOption, 24> kOptions = {{
     {"vulkan-sdk", true},
     {"root", true},
     {"build-dir", true},
+    {"fresh", false},
 }};
 
 bool Problem(Text* error, StringView a, StringView b = StringView(), StringView c = StringView(),
@@ -268,7 +269,7 @@ bool ProbeFlavor(const Toolchain& t, Flavor flavor, DiscoveryHost* host, StringV
         views.Push(arg.View());
     }
     RunResult result;
-    if (!host->Run(t.cxx, vse::Span<const StringView>(views.Data(), views.Size()), &result) || !result.started)
+    if (!host->Run(t.cxx, vse::Span<const StringView>(views.Data(), views.Size()), 0, &result) || !result.started)
     {
         *reason = MakeText("the compiler could not be started for the probe");
         return false;
@@ -385,9 +386,9 @@ vse::Span<const ConfigureOption> ConfigureOptions()
 
 bool ApplyOption(StringView name, StringView value, Choices* choices, Text* error)
 {
-    if (name == StringView("root") || name == StringView("build-dir"))
+    if (name == StringView("root") || name == StringView("build-dir") || name == StringView("fresh"))
     {
-        return true;  // where, not what: not a choice
+        return true;  // where, or how: not a choice
     }
     for (const BoolChoice& choice : kBoolChoices)
     {

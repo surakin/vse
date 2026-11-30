@@ -17,6 +17,10 @@
 #include "scan/scan.cpp"
 #include "toolchain/host.cpp"
 #include "toolchain/toolchain.cpp"
+#include "probe/pc_file.cpp"
+#include "probe/probes.cpp"
+#include "probe/cache.cpp"
+#include "probe/syslib_names.cpp"
 
 // The engine sources the tool needs.
 #include "../../engine/foundation/io/directory.cpp"
