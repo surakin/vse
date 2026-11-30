@@ -3,6 +3,7 @@
 // a job object that kills everything it started when the job is ended or closed, output drained from both pipes without
 // blocking on either (PeekNamedPipe).
 #include "containers/array.h"
+#include "lang/utility.h"
 #include "os/os.h"
 #include "os/process.h"
 #include "os/windows/utf16.h"
@@ -121,6 +122,126 @@ void KeepJobOnClose(void* job)
     }
 }
 
+bool IsAbsoluteWindowsPath(StringView p)
+{
+    return (p.Length() >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/') &&
+            ((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z'))) ||
+           (p.Length() >= 2 && (p[0] == '\\' || p[0] == '/') && (p[1] == '\\' || p[1] == '/'));
+}
+
+bool IsRegularFile(StringView path)
+{
+    WideBuffer path_w;
+    if (!ToWide(path, &path_w, true))
+    {
+        return false;
+    }
+    const DWORD attributes = ::GetFileAttributesW(path_w.Data());
+    return attributes != INVALID_FILE_ATTRIBUTES && (attributes & FILE_ATTRIBUTE_DIRECTORY) == 0;
+}
+
+// The child's PATH: the one the options set, else the parent's.
+String<HeapAllocator> ChildPath(const ProcessOptions& options)
+{
+    for (const StringView o : options.environment)
+    {
+        if (SameNameIgnoringCase(NameOf(o), "PATH"))
+        {
+            return String<HeapAllocator>(HeapAllocator::Default(), o.Substring(5));
+        }
+    }
+    if (options.replace_environment)
+    {
+        return String<HeapAllocator>(HeapAllocator::Default());
+    }
+    Vector<char, HeapAllocator> buffer;
+    buffer.Resize(4096);
+    const usize count = EnvironmentCount();
+    for (usize i = 0; i < count; ++i)
+    {
+        usize length = 0;
+        if (!EnvironmentEntry(i, buffer.Data(), buffer.Size(), &length))
+        {
+            continue;
+        }
+        if (length >= buffer.Size())
+        {
+            buffer.Resize(length + 1);
+            EnvironmentEntry(i, buffer.Data(), buffer.Size(), &length);
+        }
+        const StringView entry(buffer.Data(), length);
+        if (SameNameIgnoringCase(NameOf(entry), "PATH"))
+        {
+            return String<HeapAllocator>(HeapAllocator::Default(), entry.Substring(5));
+        }
+    }
+    return String<HeapAllocator>(HeapAllocator::Default());
+}
+
+// The program to run, as an absolute path when it is searched. A bare name is looked up in the absolute entries of the
+// child's PATH only (never the current directory, the empty or relative entries, or the system directories
+// CreateProcessW would search first), as given and, without an extension, with `.exe`.
+SpawnError ResolveProgram(const ProcessOptions& options, String<HeapAllocator>* program)
+{
+    const StringView name = options.program;
+    bool has_directory = false;
+    bool has_extension = false;
+    for (usize i = 0; i < name.Length(); ++i)
+    {
+        const bool separator = name[i] == '/' || name[i] == '\\';
+        has_directory = has_directory || separator;
+        has_extension = separator ? false : (name[i] == '.' || has_extension);
+    }
+    if (!options.search_path || has_directory)
+    {
+        *program = String<HeapAllocator>(HeapAllocator::Default(), name);
+        return SpawnError::None;
+    }
+    const String<HeapAllocator> path = ChildPath(options);
+    const StringView list = path.View();
+    usize start = 0;
+    for (usize i = 0; i <= list.Length(); ++i)
+    {
+        if (i < list.Length() && list[i] != ';')
+        {
+            continue;
+        }
+        StringView dir = list.Substring(start, i - start);
+        start = i + 1;
+        if (dir.Length() >= 2 && dir[0] == '"' && dir[dir.Length() - 1] == '"')
+        {
+            dir = dir.Substring(1, dir.Length() - 2);
+        }
+        if (!IsAbsoluteWindowsPath(dir))
+        {
+            continue;  // an empty or relative entry would search the current directory
+        }
+        for (int pass = 0; pass < 2; ++pass)
+        {
+            if (pass == 1 && has_extension)
+            {
+                break;
+            }
+            String<HeapAllocator> candidate(HeapAllocator::Default(), dir);
+            if (!dir.EndsWith("\\") && !dir.EndsWith("/"))
+            {
+                candidate.Append('\\');
+            }
+            candidate.Append(name);
+            if (pass == 1)
+            {
+                candidate.Append(".exe");
+            }
+            if (IsRegularFile(candidate.View()))
+            {
+                *program = Move(candidate);
+                return SpawnError::None;
+            }
+        }
+    }
+    return SpawnError::NotFound;
+}
+
 void Decode(DWORD status, ProcessExit* exit)
 {
     exit->signaled = false;
@@ -144,6 +265,18 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
         return SpawnError::BadOptions;
     }
 
+    // The program as an absolute path when searched, and never a batch file (Detail_IsWindowsBatchFile).
+    String<HeapAllocator> program(HeapAllocator::Default());
+    const SpawnError resolved = ResolveProgram(options, &program);
+    if (resolved != SpawnError::None)
+    {
+        return resolved;
+    }
+    if (Detail_IsWindowsBatchFile(program.View()))
+    {
+        return SpawnError::BadOptions;
+    }
+
     String<HeapAllocator> command(HeapAllocator::Default());
     AppendWindowsArgument(options.program, &command);
     for (const StringView a : options.arguments)
@@ -153,8 +286,7 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
     WideBuffer command_w;
     WideBuffer program_w;
     WideBuffer cwd_w;
-    if (!ToWide(command.View(), &command_w, false) ||
-        (!options.search_path && !ToWide(options.program, &program_w, true)) ||
+    if (!ToWide(command.View(), &command_w, false) || !ToWide(program.View(), &program_w, true) ||
         (options.working_directory.Length() > 0 && !ToWide(options.working_directory, &cwd_w, true)))
     {
         return SpawnError::BadOptions;
@@ -341,10 +473,10 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
     startup.StartupInfo.hStdError = child_err;
     startup.lpAttributeList = attributes;
     PROCESS_INFORMATION info{};
-    const BOOL created = ::CreateProcessW(
-        options.search_path ? nullptr : program_w.Data(), command_w.Data(), nullptr, nullptr, TRUE,
-        CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT, env_w.Data(),
-        options.working_directory.Length() > 0 ? cwd_w.Data() : nullptr, &startup.StartupInfo, &info);
+    const BOOL created = ::CreateProcessW(program_w.Data(), command_w.Data(), nullptr, nullptr, TRUE,
+                                          CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT | CREATE_UNICODE_ENVIRONMENT,
+                                          env_w.Data(), options.working_directory.Length() > 0 ? cwd_w.Data() : nullptr,
+                                          &startup.StartupInfo, &info);
     if (!created)
     {
         return fail(::GetLastError());

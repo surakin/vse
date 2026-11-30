@@ -1016,7 +1016,7 @@ The program: a path, or a bare name looked up in `PATH` when `search_path` is se
 bool search_path;
 ```
 
-Whether a bare program name is looked up in `PATH`.
+Whether a bare program name is looked up in `PATH`. On Windows only the absolute entries of the child's `PATH` are searched (never the current directory or the system directories `CreateProcessW` would try first), the name as given and, without an extension, with `.exe`.
 
 ### `arguments` {#os-processoptions-arguments}
 
@@ -1115,7 +1115,7 @@ Why a child could not be started.
 | <a id="os-spawnerror-permissiondenied"></a>`PermissionDenied` |  | The program cannot be run, or a directory or file cannot be used. |
 | <a id="os-spawnerror-toomany"></a>`TooMany` |  | The system or the user is out of processes or descriptors. |
 | <a id="os-spawnerror-outofmemory"></a>`OutOfMemory` |  | The system could not make the process. |
-| <a id="os-spawnerror-badoptions"></a>`BadOptions` |  | The options make no sense (an empty program, `Stdout` for standard output, a missing file). |
+| <a id="os-spawnerror-badoptions"></a>`BadOptions` |  | The options make no sense (an empty program, `Stdout` for standard output, a missing file), or on Windows the program is a batch file (`.bat`, `.cmd`: `cmd.exe` would read the arguments by its own rules, so they could run commands). |
 | <a id="os-spawnerror-failed"></a>`Failed` |  | Any other failure; the `system_code` of [`os::Process::Spawn`](#os-process-spawn-const-processoptions-amp-process-star-int-star) holds the system's code. |
 
 ## `SpawnErrorName(SpawnError)` {#os-spawnerrorname-spawnerror}

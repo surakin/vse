@@ -217,7 +217,9 @@ if (os::Process::Spawn(options, &child) == os::SpawnError::None)
 }
 ```
 
-- **No shell:** each argument reaches the child as it is. On Windows the command line is built with
+- **No shell:** each argument reaches the child as it is. On Windows a batch file (`.bat`, `.cmd`) is refused, because `cmd.exe`
+  would read its command line by its own rules, and a `PATH` search looks only in the absolute entries of the child's `PATH`
+  (never the current directory), trying `.exe` for a name without an extension. On Windows the command line is built with
   `os::AppendWindowsArgument`, which quotes by the rules the C runtime's `argv` parser undoes (the table is tested on every
   platform).
 - **Streams:** standard input is always empty. Standard output and error each go to the parent's console (`Inherit`), a pipe

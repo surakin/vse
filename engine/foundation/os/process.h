@@ -41,7 +41,9 @@ struct ProcessOptions
     /// path with a directory part must be absolute (POSIX and Windows would look for a relative one in different
     /// places).
     StringView program;
-    /// Whether a bare program name is looked up in `PATH`.
+    /// Whether a bare program name is looked up in `PATH`. On Windows only the absolute entries of the child's `PATH`
+    /// are searched (never the current directory or the system directories `CreateProcessW` would try first), the name
+    /// as given and, without an extension, with `.exe`.
     bool search_path = false;
     /// The arguments after the program name (the child's `argv[1]` on). Each is passed as it is: no shell, no globbing.
     Span<const StringView> arguments;
@@ -70,8 +72,11 @@ enum class SpawnError : u8
     PermissionDenied,  ///< The program cannot be run, or a directory or file cannot be used.
     TooMany,           ///< The system or the user is out of processes or descriptors.
     OutOfMemory,       ///< The system could not make the process.
-    BadOptions,        ///< The options make no sense (an empty program, `Stdout` for standard output, a missing file).
-    Failed,            ///< Any other failure; the `system_code` of [[os::Process::Spawn]] holds the system's code.
+    /// The options make no sense (an empty program, `Stdout` for standard output, a missing file), or on Windows the
+    /// program is a batch file (`.bat`, `.cmd`: `cmd.exe` would read the arguments by its own rules, so they could run
+    /// commands).
+    BadOptions,
+    Failed,  ///< Any other failure; the `system_code` of [[os::Process::Spawn]] holds the system's code.
 };
 
 /// Returns a short name for a spawn error (`not_found`, `permission_denied`, ...).
@@ -176,6 +181,16 @@ private:
 /// - Fails: never.
 /// - Internal: shared by the platform backends; declared here so both use one rule.
 bool Detail_RelativeProgramWithDirectory(const ProcessOptions& options);
+
+/// Returns whether Windows would run a program path through `cmd.exe` (a batch file), which [[os::Process::Spawn]]
+/// refuses on Windows: `cmd.exe` reads its command line by its own rules, so arguments quoted for `argv` could run
+/// commands.
+///
+/// - Returns: true when the path ends in `.bat` or `.cmd`, any case, after the trailing dots and blanks Windows
+/// ignores.
+/// - Fails: never.
+/// - Internal: the Windows backend's rule, declared here so it is tested on every platform.
+bool Detail_IsWindowsBatchFile(StringView path);
 
 /// Appends one argument to a Windows command line, quoted as the C runtime's `argv` parser expects.
 ///

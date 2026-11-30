@@ -1,5 +1,6 @@
 #include "os/process.h"
 
+#include "containers/array.h"
 #include "lang/utility.h"
 
 // What every platform shares: names, the Windows quoting rules (tested everywhere), moving and destroying. The rest is
@@ -38,6 +39,25 @@ bool Detail_RelativeProgramWithDirectory(const ProcessOptions& options)
                           (p.Length() >= 3 && p[1] == ':' && (p[2] == '\\' || p[2] == '/') &&
                            ((p[0] >= 'A' && p[0] <= 'Z') || (p[0] >= 'a' && p[0] <= 'z')));
     return has_directory && !absolute;
+}
+
+bool Detail_IsWindowsBatchFile(StringView path)
+{
+    while (path.Length() > 0 && (path[path.Length() - 1] == '.' || path[path.Length() - 1] == ' '))
+    {
+        path = path.Substring(0, path.Length() - 1);  // Windows ignores trailing dots and blanks in a name
+    }
+    if (path.Length() < 4 || path[path.Length() - 4] != '.')
+    {
+        return false;
+    }
+    Array<char, 3> ext;
+    for (usize i = 0; i < 3; ++i)
+    {
+        const char c = path[path.Length() - 3 + i];
+        ext[i] = (c >= 'A' && c <= 'Z') ? static_cast<char>(c + 32) : c;
+    }
+    return (ext[0] == 'b' && ext[1] == 'a' && ext[2] == 't') || (ext[0] == 'c' && ext[1] == 'm' && ext[2] == 'd');
 }
 
 void AppendWindowsArgument(StringView argument, String<HeapAllocator>* command_line)

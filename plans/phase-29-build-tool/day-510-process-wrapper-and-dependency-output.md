@@ -47,3 +47,12 @@ The executor needs to start compilers and read what headers they used; the found
 8. **Nit, fixed:** `ParseDepfile` let a target of another rule (a generated header) be a dependency, and left partial lists on failure. Both fixed; tests `a generated header that is a target is not a dependency` and `... nothing is appended`.
 9. **Nit, fixed:** duplicate checks were quadratic in the number of headers; a hash set now sits beside the ordered list.
 
+### Security review follow-up (2026-11-30, after the day's commit)
+
+The automatic security review of the committed day found 2 issues, both in the Windows backend, both fixed:
+
+1. **Untrusted search path (CWE-426/427):** with `search_path`, `CreateProcessW` got no application name and searched the current directory and the system directories before `PATH`, so a program planted in the current directory could run instead. The backend now resolves a bare name itself, in the absolute entries of the child's `PATH` only (the options' `PATH` if they set one), as given and with `.exe`, and always passes an absolute application name; nothing found is `NotFound`.
+2. **Argument injection through batch files (CWE-78/88):** Windows runs `.bat` and `.cmd` files through `cmd.exe`, which reads the command line by its own rules, so arguments quoted for `argv` could run commands. `Spawn` refuses a batch file (`BadOptions`), checked on the resolved path, any case, after the trailing dots and blanks Windows ignores. The rule (`Detail_IsWindowsBatchFile`) is in the neutral file and tested on every platform: `Process: the batch files Windows would hand to cmd.exe are recognized`.
+
+Not compiled on Windows yet (`KNOWN-ISSUES.md`). The POSIX backend's `posix_spawnp` keeps the platform's own `PATH` rules (an empty entry is the current directory, as for the shell); the build tool passes absolute compiler paths from its discovery (Day 511). Runs after the fix: `vsebuild_tests` `[process]` plain, asan, tsan passed; `ran 4694 of 12617 tests (phases: all; flavors: plain; display: included; crash tests: excluded; soak: excluded) in 97 s`, all passed; `ctest -L docs` 13 of 13; the gates (41) passed; GCC and unity off clean.
+

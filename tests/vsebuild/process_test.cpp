@@ -213,6 +213,19 @@ TEST_CASE("Process: a program that does not exist, and options that make no sens
     CHECK(StringView(vse::os::SpawnErrorName(SpawnError::NotFound)) == StringView("not_found"));
 }
 
+TEST_CASE("Process: the batch files Windows would hand to cmd.exe are recognized, checked on every platform",
+          "[process]")
+{
+    using vse::os::Detail_IsWindowsBatchFile;
+    CHECK(Detail_IsWindowsBatchFile("C:\\tools\\build.bat"));
+    CHECK(Detail_IsWindowsBatchFile("run.CMD"));
+    CHECK(Detail_IsWindowsBatchFile("run.Bat. . "));  // trailing dots and blanks are ignored by Windows
+    CHECK_FALSE(Detail_IsWindowsBatchFile("cl.exe"));
+    CHECK_FALSE(Detail_IsWindowsBatchFile("bat"));
+    CHECK_FALSE(Detail_IsWindowsBatchFile("notabat"));
+    CHECK_FALSE(Detail_IsWindowsBatchFile("dir.bat\\tool.exe"));
+}
+
 TEST_CASE("Process: Windows command-line quoting, checked on every platform", "[process]")
 {
     struct Case
