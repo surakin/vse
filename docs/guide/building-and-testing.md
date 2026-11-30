@@ -356,7 +356,7 @@ add a suppression only with a reason and a reviewer.
 
 The asan flavor builds with `-fno-sanitize=vptr` (the engine libraries are `-fno-rtti`; GCC's vptr check would reference
 typeinfo they do not define), and the asan test binaries keep the Vulkan driver loaded after the instance is destroyed
-(an environment setting made in `lsan_options.cpp`), because a leak in an unloaded driver is reported without a module
+(an environment setting made in `lsan_options_linux.cpp`), because a leak in an unloaded driver is reported without a module
 name and cannot be suppressed.
 
 Time budget for the RHI suite (`ctest -L rhi -j4`): about 15 seconds with a GPU, about one second on a machine without

@@ -68,7 +68,7 @@ images; plug-ins are dylibs. File and line need the dSYM (`engine_dsym`).
 ### `DemangleSymbol`
 `abi::__cxa_demangle`. Groups: *stack trace*.
 
-As built (Day 290): the shared `stack_trace_backtrace.cpp`, unchanged.
+As built (Day 290): the shared `stack_trace_backtrace_posix.cpp`, unchanged.
 
 ### `CurrentThreadId`
 `pthread_threadid_np(nullptr, &id)`. Groups: *crash report*.

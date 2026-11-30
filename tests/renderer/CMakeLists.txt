@@ -43,7 +43,7 @@ set(RENDERER_TEST_SOURCES
 )
 # LeakSanitizer's suppressions and its driver-unloading workaround: Linux only (MSVC's AddressSanitizer has no leak checker).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  list(APPEND RENDERER_TEST_SOURCES lsan_options.cpp)
+  list(APPEND RENDERER_TEST_SOURCES lsan_options_linux.cpp)
 endif()
 
 # Header self-containment: one generated translation unit per public renderer header that includes only that header.

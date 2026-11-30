@@ -51,10 +51,11 @@ vsebuild <command> [options]
 |---|---|
 | `version` | prints the tool's version (`vsebuild 0.1.0`) and the compiler it was built with (`compiler: clang (...)`) |
 | `help` | lists the commands, marking the ones not yet available |
-| `configure`, `build`, `test`, `clean`, `install`, `compdb`, `explain`, `compare-cmake` | not yet available |
+| `explain` | what the scan decided about a target, a source or a directory, and why (below) |
+| `configure`, `build`, `test`, `clean`, `install`, `compdb`, `compare-cmake` | not yet available |
 
 Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument); 69 the command
-is not available in this version.
+is not available in this version; `explain`'s own codes are below.
 
 ## The module map and the include graph
 
@@ -81,9 +82,66 @@ and forbidden edges, platform directories and headers, unresolved includes, unma
 system libraries, the allow list and its stale entries, cycles) are described in `graph/deps_check.h` and in
 [building-and-testing](building-and-testing.md). On the tree it takes about 0.2 s.
 
+## The scan
+
+`vsebuild explain` shows what the scan decided; the rules are in `tools/vsebuild/scan/scan.h`. In short:
+
+- **Sources** are the `.c`, `.cpp`, `.m` and `.mm` files under `engine/`, `game/`, `tools/` and `tests/` (never in a `fixtures/`
+  directory). `.c` is C, `.cpp` C++, `.m` Objective-C and `.mm` Objective-C++, both with ARC. Headers are never compiled.
+- **Platforms:** a file is one platform's when a directory of its path is `linux`, `windows` or `macos` (`posix`: Linux and
+  macOS; `dx12`: Windows; `metal`: macOS; `vulkan`: Linux and Windows), or when its name ends in `_linux`, `_posix`, `_windows`
+  or `_macos` before the extension or before `_test` (`io_windows_test.cpp`, `lsan_options_linux.cpp`).
+- **Entry points:** a line starting with `int main(`, `int wmain(`, `int WINAPI wWinMain(` or `ENGINE_WINDOWED_PROGRAM(`.
+  Windows programs link as console programs; the entry macro's own pragma picks the GUI subsystem.
+- **Targets:** a module of the map without an entry point is a library (none when it has only headers). A module with entry
+  points is one program per entry file, each linking `<dir>_lib`, the module's other files. Under `tests/`, each first-level
+  directory makes a Catch2 test executable `<dir>_tests` of its files without an entry point and a program per file with one;
+  `tests/support` is the library `test_support`; test targets include their own directory and `tests/support`; a test
+  executable that runs death tests (it includes `debug/death_test.h` and calls `RunInChild`) gets
+  `tests/debug/support/death_test_child.cpp`.
+- **Links** follow the includes: every module a target's module includes, transitively, is linked through its library, and
+  `explain` shows the include that caused each link. A module's `syslib` lines are its library's system libraries; a target that
+  links `rhi` also links `rhi/backends`.
+- **Flavors:** every flavor the platform has (Linux and macOS: plain, asan, tsan; Windows: plain, asan); vendored targets plain
+  only.
+- **Test markers:** `// vsebuild: <items>` lines in test sources (`soak`, `display`, `crash`, `docs`, `will_fail`, `serial`,
+  `soak_form`, `timeout=`, `env=`, `skip_return_code=`, `lock=`, `pass_regex=`, `fail_regex=`, `skip_regex=`, `build_types=`) are
+  kept with their file and line; an unknown item is an error.
+
+```
+vsebuild explain <target | source | directory> [--root DIR] [--platform linux|windows|macos]
+```
+
+prints a target's kind, directory, module, zone, why it exists, flavors, sources, links with their reasons, system libraries,
+defines, include directories and markers; for a source, the targets that compile it and why; for a directory, its targets. The
+scan's errors and warnings follow on stderr. Exit status 0 when something matched, 1 when nothing did, 2 when the tree or the
+module map cannot be read. A whole-tree scan takes about half a second.
+
+## The build file
+
+A `build.conf` is optional anywhere: with none the scan decides; one in a directory adds to or overrides what the scan made
+there, and one in a directory the scan made nothing for (`third_party/`) makes a target of its own from its `sources`. Outside
+`third_party/` it starts with a comment saying what the scan got wrong and why the layout was not changed (a warning otherwise).
+The format is the settings system's config text ([settings](settings.md), "The file format"); a list is one value of
+blank-separated items, continued in `sources_2`, `sources_3`, ... when it is long.
+
+- **Top-level keys** describe the directory's target. Lists add (`defines`, `include_dirs`, `links`, ...), `sources` replaces
+  the scanned files, `exclude` removes files, scalars replace. Paths and globs are relative to the build file's directory, or to
+  the root with `${source}/`.
+- In a directory with several targets, `sources`, `kind` and `name` are ambiguous (an error); the other keys apply to every
+  target there.
+- `[variant.<name>]` adds a target built from the same sources with its own keys; `[flavor.<plain|asan|tsan>]` holds `defines`
+  and `test_exclude_tags` for one flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
+- Every key, its meaning and its section are in `docs/superpowers/specs/2026-11-29-build-tool-design.md` ("The build file in
+  full"). A problem is reported as `<file>:<line>:<column>: <what>`.
+
+The tree's first build file is `tools/vsebuild/build.conf`, which keeps the bootstrap files out of the tool's own sources.
+
 ## Tests
 
 - `vsebuild_tests` (with `_asan` and `_tsan`): the command layer, the module map, the include scanner and the dependency check
-  (on the gate's fixture trees).
+  (on the gate's fixture trees), the build file, and the scan on `tests/vsebuild/fixtures/scan` for Linux and Windows (compared
+  with `expected-linux.txt` and `expected-windows.txt`; on a difference the test writes `<name>.actual.txt` in its working
+  directory).
 - `bootstrap_sources_check`: the bootstrap list is exact (Linux and macOS).
 - `bootstrap_smoke`: `bootstrap.sh` builds the tool into a fresh directory and the tool runs (Linux and macOS).

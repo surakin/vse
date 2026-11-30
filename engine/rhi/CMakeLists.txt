@@ -47,7 +47,7 @@ set(RHI_VULKAN_SOURCES
 # The presentation surface of each platform's windows (Phase 13 Day 160): Xlib in its own translation unit on Linux (Wayland's is in
 # vulkan_device_surface.cpp), Win32 under windows/ (it includes <windows.h>).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  list(APPEND RHI_VULKAN_SOURCES vulkan/vk_xlib_surface.cpp)
+  list(APPEND RHI_VULKAN_SOURCES vulkan/linux/vk_xlib_surface.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   list(APPEND RHI_VULKAN_SOURCES vulkan/windows/vk_win32_surface.cpp)
 endif()

@@ -89,7 +89,7 @@ module engine/foundation/os/command_line.cpp os_services 5
 module engine/foundation/os/session.h os_services 5
 module engine/foundation/os/session.cpp os_services 5
 module engine/foundation/os/gpu_driver_probe.h os_services 5
-module engine/foundation/os/gpu_driver_probe.cpp os_services 5
+module engine/foundation/os/vulkan/gpu_driver_probe.cpp os_services 5
 module engine/foundation/os/linux/session.cpp os_services 5
 module engine/foundation/os/linux/vulkan_loader_name.cpp os_services 5
 module engine/foundation/os/windows/session.cpp os_services 5
@@ -321,6 +321,7 @@ platform-dir engine/platform/windows/ engine/platform/
 platform-dir engine/rhi/vulkan/windows/ engine/rhi/vulkan/
 platform-dir engine/platform/macos/ engine/platform/
 platform-dir engine/rhi/vulkan/ engine/rhi/
+platform-dir engine/rhi/vulkan/linux/ engine/rhi/vulkan/   # Phase 29 Day 509: the Xlib surface (vk_xlib_surface.cpp), Linux only
 # The Direct3D 12 backend (Phase 13 Day 164): Windows only; uses os/windows/win32.h and utf16.h.
 platform-dir engine/rhi/dx12/ engine/rhi/
 # The Metal backend (Phase 21 Day 300): macOS only, Objective-C++.

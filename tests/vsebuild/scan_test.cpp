@@ -1,0 +1,220 @@
+// The scan (tools/vsebuild/scan) and the build file (tools/vsebuild/buildfile): the rules one by one, and a small tree
+// (tests/vsebuild/fixtures/scan) described for Linux and Windows and compared with the expected text beside it.
+#include "buildfile/build_file.h"
+#include "graph/module_map.h"
+#include "scan/scan.h"
+
+#include "io/file.h"
+#include "io/path.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+namespace
+{
+
+using vse::StringView;
+using vsebuild::List;
+using vsebuild::Text;
+
+vse::io::Path ScanFixture()
+{
+    return vse::io::Path(StringView(VSEBUILD_SCAN_FIXTURE_DIR));
+}
+
+Text ReadText(const vse::io::Path& path)
+{
+    List<vse::u8> bytes;
+    REQUIRE(vse::io::ReadFile(path, &bytes).Ok());
+    return vsebuild::MakeText(StringView(reinterpret_cast<const char*>(bytes.Data()), bytes.Size()));
+}
+
+vsebuild::TargetSet ScanFixtureFor(vsebuild::Platform platform)
+{
+    vsebuild::ModuleMap map;
+    map.Parse(ReadText(ScanFixture().Join("modules.txt")).View(), "modules.txt");
+    REQUIRE(map.Errors().Size() == 0);
+    vsebuild::TargetSet set;
+    Text error(vse::HeapAllocator::Default());
+    REQUIRE(vsebuild::ScanTree(ScanFixture(), map, platform, &set, &error));
+    return set;
+}
+
+// Compares a description with the expected file; on a difference the actual text is written beside the test's working
+// directory as `<name>.actual.txt`, to diff or to copy over the expected file after checking it.
+void CompareDescription(const Text& described, StringView expected_name)
+{
+    const Text expected = ReadText(ScanFixture().Join(expected_name));
+    if (!(described.View() == expected.View()))
+    {
+        Text actual_name = vsebuild::MakeText(expected_name);
+        actual_name.Append(".actual.txt");
+        const vse::io::Path actual(actual_name.View());
+        REQUIRE(vse::io::WriteFile(
+                    actual, vse::ByteSpan(reinterpret_cast<const vse::u8*>(described.CStr()), described.Length()))
+                    .Ok());
+        UNSCOPED_INFO("the actual description is in " << actual_name.CStr());
+    }
+    CHECK(described.View() == expected.View());
+}
+
+List<vsebuild::BuildFileProblem> ParseProblems(StringView text, vsebuild::BuildFile* file)
+{
+    List<vsebuild::BuildFileProblem> problems;
+    vsebuild::ParseBuildFile("dir/build.conf", text, file, &problems);
+    return problems;
+}
+
+}  // namespace
+
+TEST_CASE("Scan: which platform a path belongs to", "[vsebuild][scan]")
+{
+    using vsebuild::IsForPlatform;
+    using vsebuild::Platform;
+    CHECK(IsForPlatform("engine/os/os.cpp", Platform::Windows));
+    CHECK(IsForPlatform("engine/os/linux/os.cpp", Platform::Linux));
+    CHECK_FALSE(IsForPlatform("engine/os/linux/os.cpp", Platform::Macos));
+    CHECK(IsForPlatform("engine/os/posix/a.cpp", Platform::Macos));
+    CHECK_FALSE(IsForPlatform("engine/os/posix/a.cpp", Platform::Windows));
+    CHECK(IsForPlatform("engine/rhi/dx12/d.cpp", Platform::Windows));
+    CHECK_FALSE(IsForPlatform("engine/rhi/dx12/d.cpp", Platform::Linux));
+    CHECK_FALSE(IsForPlatform("engine/rhi/metal/m.mm", Platform::Linux));
+    CHECK_FALSE(IsForPlatform("engine/rhi/vulkan/v.cpp", Platform::Macos));
+    CHECK_FALSE(IsForPlatform("engine/x/android/a.cpp", Platform::Linux));
+    CHECK(IsForPlatform("tests/io/io_windows_test.cpp", Platform::Windows));
+    CHECK_FALSE(IsForPlatform("tests/io/io_windows_test.cpp", Platform::Linux));
+    CHECK_FALSE(IsForPlatform("tests/rhi/lsan_options_linux.cpp", Platform::Windows));
+    CHECK_FALSE(IsForPlatform("engine/debug/stack_trace_backtrace_posix.cpp", Platform::Windows));
+    CHECK(IsForPlatform("engine/debug/stack_trace_backtrace_posix.cpp", Platform::Macos));
+    CHECK(IsForPlatform("engine/linuxish/a.cpp", Platform::Windows));  // only a whole directory name counts
+    CHECK(IsForPlatform("engine/a/linux.cpp", Platform::Windows));     // a file named linux.cpp has no suffix
+}
+
+TEST_CASE("Scan: what defines an entry point", "[vsebuild][scan]")
+{
+    CHECK(vsebuild::HasEntryPoint("int main(int argc, char** argv)\n{\n}\n"));
+    CHECK(vsebuild::HasEntryPoint("  int main()\n"));
+    CHECK(vsebuild::HasEntryPoint("int wmain(int argc, wchar_t** argv)\n"));
+    CHECK(vsebuild::HasEntryPoint("ENGINE_WINDOWED_PROGRAM(RunDemo)\n"));
+    CHECK_FALSE(vsebuild::HasEntryPoint("// int main() is Catch2's\n"));
+    CHECK_FALSE(vsebuild::HasEntryPoint("static int main_loop();\n"));
+    CHECK_FALSE(vsebuild::HasEntryPoint("int mainly(int x);\n"));
+}
+
+TEST_CASE("Scan: marker lines and an unknown item", "[vsebuild][scan]")
+{
+    List<vsebuild::Marker> markers;
+    List<vsebuild::ScanProblem> problems;
+    vsebuild::ParseMarkers("t.cpp",
+                           "// x\n// vsebuild: soak timeout=600 pass_regex=\"a b\"\n  // vsebuild: frob lock=display\n",
+                           &markers, &problems);
+    REQUIRE(markers.Size() == 2);
+    CHECK(markers[0].line == 2);
+    REQUIRE(markers[0].items.Size() == 3);
+    CHECK(markers[0].items[2].View() == StringView("pass_regex=\"a b\""));
+    CHECK(markers[1].items.Size() == 1);  // `frob` is refused, `lock=display` kept
+    REQUIRE(problems.Size() == 1);
+    CHECK(problems[0].error);
+    CHECK(problems[0].message.View() == StringView("t.cpp:3:1: unknown marker item 'frob'"));
+}
+
+TEST_CASE("Build file: lists, continuations, sections", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    const auto problems = ParseProblems("# what and why\n"
+                                        "sources = a.cpp b.cpp\n"
+                                        "sources_2 = c.cpp\n"
+                                        "defines = X=1\n"
+                                        "[variant.extra]\n"
+                                        "defines = EXTRA\n"
+                                        "[flavor.asan]\n"
+                                        "test_exclude_tags = [gpu]\n",
+                                        &file);
+    CHECK(problems.Size() == 0);
+    CHECK(file.starts_with_comment);
+    CHECK(file.dir.View() == StringView("dir"));
+    const vsebuild::BuildSection::Value* sources = file.top.Find("sources");
+    REQUIRE(sources != nullptr);
+    REQUIRE(sources->items.Size() == 3);
+    CHECK(sources->items[2].View() == StringView("c.cpp"));
+    REQUIRE(file.sections.Size() == 2);
+    CHECK(file.sections[0].kind.View() == StringView("variant"));
+    CHECK(file.sections[0].name.View() == StringView("extra"));
+    CHECK(file.sections[1].Find("test_exclude_tags") != nullptr);
+}
+
+TEST_CASE("Build file: every kind of mistake is reported with its line", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    const auto problems = ParseProblems("frobnicate = 1\n"
+                                        "kind = library program\n"
+                                        "unity = maybe\n"
+                                        "platforms = linux beos\n"
+                                        "links_3 = x\n"
+                                        "[gadget.x]\n"
+                                        "sources = y\n"
+                                        "[flavor.msan]\n"
+                                        "defines = Z\n"
+                                        "[step.gen]\n"
+                                        "sources = a.cpp\n"
+                                        "this line is not a key\n",
+                                        &file);
+    REQUIRE(problems.Size() == 9);
+    CHECK(problems[0].line == 1);
+    CHECK(problems[0].message.View() == StringView("unknown key 'frobnicate' at the top level"));
+    CHECK(problems[1].message.View() == StringView("'kind' takes one value"));
+    CHECK(problems[2].message.View() == StringView("unity is on or off, not 'maybe'"));
+    CHECK(problems[3].message.View() == StringView("platforms are linux, windows or macos, not 'beos'"));
+    CHECK(problems[4].message.View() == StringView("'links_N' continues a list, but there is no 'links'"));
+    CHECK(problems[5].message.View() == StringView("unknown section kind 'gadget' (variant, step, test or flavor)"));
+    CHECK(problems[6].message.View() == StringView("unknown flavor 'msan' (plain, asan or tsan)"));
+    CHECK(problems[7].line == 11);
+    CHECK(problems[7].message.View() == StringView("unknown key 'sources' in a [step] section"));
+    CHECK(problems[8].line == 12);  // the config parser's own error comes in line order with the others
+    CHECK(problems[8].message.View() == StringView("expected key = value"));
+    CHECK_FALSE(file.starts_with_comment);
+}
+
+TEST_CASE("Build file: a gap in a continued list and a repeated key", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    const auto problems = ParseProblems("# x\nsources = a.cpp\nsources_3 = c.cpp\nunity = on\nunity = off\n", &file);
+    REQUIRE(problems.Size() == 2);
+    CHECK(problems[0].line == 3);
+    CHECK_FALSE(problems[0].warning);
+    CHECK(problems[0].message.View() ==
+          StringView("'sources_3' follows no 'sources_2' (the parts of a list are numbered without gaps)"));
+    CHECK(problems[1].line == 5);
+    CHECK(problems[1].warning);  // the config parser's repeated key stays a warning
+    const vsebuild::BuildSection::Value* sources = file.top.Find("sources");
+    REQUIRE(sources != nullptr);
+    CHECK(sources->items.Size() == 1);
+}
+
+TEST_CASE("Scan: the fixture tree for Linux is described as expected", "[vsebuild][scan]")
+{
+    const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Linux);
+    CompareDescription(vsebuild::DescribeTargets(set), "expected-linux.txt");
+}
+
+TEST_CASE("Scan: the fixture tree for Windows is described as expected", "[vsebuild][scan]")
+{
+    const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Windows);
+    CompareDescription(vsebuild::DescribeTargets(set), "expected-windows.txt");
+}
+
+TEST_CASE("Explain: a target, a source, a directory and nothing", "[vsebuild][scan]")
+{
+    const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Linux);
+    Text out(vse::HeapAllocator::Default());
+    CHECK(vsebuild::Explain(set, "gfx2", &out));
+    CHECK(out.View().Find("link: core  <- engine/gfx/gfx.cpp:2 includes \"core/core.h\"") != out.Length());
+    out = vsebuild::MakeText("");
+    CHECK(vsebuild::Explain(set, "game/demo/helper.cpp", &out));
+    CHECK(out.View().StartsWith("game/demo/helper.cpp is compiled by library demo_lib"));
+    out = vsebuild::MakeText("");
+    CHECK(vsebuild::Explain(set, "game", &out));
+    CHECK(out.View().Find("program multi") != out.Length());
+    out = vsebuild::MakeText("");
+    CHECK_FALSE(vsebuild::Explain(set, "nothing/here", &out));
+    CHECK(out.View().StartsWith("nothing matches 'nothing/here'"));
+}

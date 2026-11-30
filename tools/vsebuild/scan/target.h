@@ -1,0 +1,143 @@
+#pragma once
+// What the scan decides: the targets of a tree for one platform, with the reason for each decision, so `vsebuild
+// explain` can say why. The rules are in scan.h.
+#include "common.h"
+
+namespace vsebuild
+{
+
+/// The platform a scan is for.
+enum class Platform : vse::u8
+{
+    Linux,
+    Windows,
+    Macos,
+};
+
+/// Returns `linux`, `windows` or `macos`.
+const char* PlatformName(Platform platform);
+
+/// Parses `linux`, `windows` or `macos`.
+bool ParsePlatform(vse::StringView name, Platform* out);
+
+/// What a target builds.
+enum class TargetKind : vse::u8
+{
+    Library,      ///< A static library of a module.
+    Program,      ///< An executable with its own entry point.
+    Test,         ///< A Catch2 test executable (its `main` comes from Catch2).
+    Module,       ///< A loadable library (a plugin).
+    CompileFail,  ///< Sources that must fail to compile, case by case.
+};
+
+/// Returns the kind as a build file writes it (`library`, `program`, ...).
+const char* TargetKindName(TargetKind kind);
+
+/// The language a source is compiled as.
+enum class Language : vse::u8
+{
+    C,
+    Cxx,
+    ObjC,    ///< Objective-C with ARC.
+    ObjCxx,  ///< Objective-C++ with ARC.
+};
+
+/// Which options a target's own sources get.
+enum class Zone : vse::u8
+{
+    Production,  ///< engine/, game/, tools/: no exceptions, no RTTI, no stack protector, warnings as errors.
+    Test,        ///< tests/: exceptions (Catch2) and warnings as errors.
+    Vendored,    ///< third_party/: only what its build file says.
+};
+
+/// Returns `production`, `test` or `vendored`.
+const char* ZoneName(Zone zone);
+
+/// One source of a target.
+struct Source
+{
+    Text path = MakeText("");  ///< Relative to the root.
+    Language language;         ///< From the extension or the build file.
+    bool entry;                ///< Defines the program's entry point.
+};
+
+/// A library a target links and why.
+struct Link
+{
+    Text target = MakeText("");   ///< The linked target's name.
+    Text because = MakeText("");  ///< `<file>:<line> includes "<path>"`, `rule: ...` or `build.conf: ...`.
+};
+
+/// One `// vsebuild:` marker line of a test source.
+struct Marker
+{
+    Text file = MakeText("");  ///< The source, relative to the root.
+    vse::u32 line;             ///< 1-based.
+    List<Text> items;          ///< `soak`, `timeout=600`, `env=NAME=value`, ...
+};
+
+/// What a `[flavor.<name>]` section gives a target for one flavor only.
+struct FlavorValues
+{
+    Text flavor = MakeText("");    ///< `plain`, `asan` or `tsan`.
+    List<Text> defines;            ///< Extra compile definitions in that flavor.
+    List<Text> test_exclude_tags;  ///< Extra Catch2 tags that are not tests in that flavor.
+};
+
+/// A target and the reasons for it.
+struct Target
+{
+    Text name = MakeText("");  ///< The target's name (flavor suffixes are added later).
+    TargetKind kind = TargetKind::Library;
+    Text dir = MakeText("");     ///< The directory it belongs to (its build file's directory).
+    Text module = MakeText("");  ///< The map module (or `tests/<dir>`) it was made from.
+    Zone zone = Zone::Production;
+    Text why = MakeText("");           ///< Why it exists (the map line, the entry point, the build file).
+    List<Source> sources;              ///< What it compiles, sorted by path.
+    List<Link> links;                  ///< The libraries it links, in dependency order of discovery.
+    List<Text> system_libs;            ///< Probe names (`syslib` lines, `system_libs` keys).
+    List<Text> flavors;                ///< `plain`, `asan`, `tsan`.
+    List<Text> defines;                ///< Private compile definitions.
+    List<Text> public_defines;         ///< Definitions also given to its users.
+    List<Text> include_dirs;           ///< Private include directories, relative to the root.
+    List<Text> public_include_dirs;    ///< Include directories also given to its users.
+    List<Text> options;                ///< Extra compiler options (vendored code, test probes).
+    List<Text> unity_exclude;          ///< Sources kept out of unity batches.
+    bool unity = true;                 ///< Whether its sources may be merged into unity batches.
+    Text sanitize = MakeText("");      ///< `address` or `thread` whatever the flavor; empty normally.
+    List<Text> header_check;           ///< Header globs that get one generated translation unit each.
+    List<Text> cases;                  ///< Compile-fail cases.
+    List<Text> test_exclude_tags;      ///< Catch2 tags that are not tests of this executable.
+    List<Marker> markers;              ///< Marker lines of its sources.
+    List<FlavorValues> flavor_values;  ///< `[flavor.<name>]` values, one entry per flavor named.
+    bool variant = false;              ///< Made by a `[variant.<name>]` section (never a module's library for links).
+};
+
+/// A `[step.<name>]` or `[test.<name>]` section, kept as written for the days that build steps and run tests.
+struct DeclaredSection
+{
+    Text dir = MakeText("");   ///< The build file's directory.
+    Text kind = MakeText("");  ///< `step` or `test`.
+    Text name = MakeText("");  ///< The section's name.
+};
+
+/// A problem the scan found: an error stops a build, a warning does not.
+struct ScanProblem
+{
+    bool error;                   ///< Error or warning.
+    Text message = MakeText("");  ///< `<file>:<line>:<column>: <what>` where a place is known.
+};
+
+/// Everything the scan decided for one platform.
+struct TargetSet
+{
+    Platform platform = Platform::Linux;
+    List<Target> targets;            ///< Sorted by name.
+    List<DeclaredSection> sections;  ///< Steps and non-Catch2 tests declared by build files.
+    List<ScanProblem> problems;      ///< Errors and warnings, in the order found.
+
+    /// Returns the target with this name, or null.
+    const Target* Find(vse::StringView name) const;
+};
+
+}  // namespace vsebuild

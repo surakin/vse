@@ -5,9 +5,10 @@ find_package(Threads REQUIRED)
 include(Catch)
 
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
-  target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures")
+  target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures"
+                                               VSEBUILD_SCAN_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tests/vsebuild/fixtures/scan")
   if(label STREQUAL "asan")
     engine_asan_runtime(${target})
   endif()

@@ -6,14 +6,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     os/posix/os_posix.cpp
     os/linux/os.cpp
     os/linux/session.cpp
-    os/gpu_driver_probe.cpp
+    os/vulkan/gpu_driver_probe.cpp
     os/linux/vulkan_loader_name.cpp
   )
 
   # Phase 7: the per-platform half of the debugging facilities (debug/*.h are the neutral interfaces). Windows and macOS
   # add os/<platform>/debug/ in Phases 13 and 21 (see the BACKEND.md checklists there).
   set(FOUNDATION_DEBUG_PLATFORM_SOURCES
-    debug/stack_trace_backtrace.cpp
+    debug/stack_trace_backtrace_posix.cpp
     os/posix/debug/death_test_posix.cpp
     os/linux/debug/posix_debug_hooks.cpp
     os/linux/debug/debugger.cpp
@@ -46,7 +46,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   )
   # The GPU driver probe is Vulkan's: only in a tree that builds the Vulkan backend (ENGINE_HAVE_VULKAN, the root CMakeLists.txt).
   if(ENGINE_HAVE_VULKAN)
-    list(APPEND FOUNDATION_PLATFORM_SOURCES os/gpu_driver_probe.cpp os/windows/vulkan_loader_name.cpp)
+    list(APPEND FOUNDATION_PLATFORM_SOURCES os/vulkan/gpu_driver_probe.cpp os/windows/vulkan_loader_name.cpp)
   endif()
   # Day 154: stack traces through DbgHelp, the module list, the crash context; Day 155: the crash hook, death tests, fault injection;
   # Day 156: post-mortem dumps (Windows Error Reporting LocalDumps). libbacktrace is not built on Windows.
@@ -97,7 +97,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
   # the crash hook on Breakpad's on_crash, death tests (shared with Linux in os/posix/debug/), fault injection, the debugger check (Day 291).
   # Post-mortem dumps (core_dump_macos.cpp) too, brought forward from Day 292.
   set(FOUNDATION_DEBUG_PLATFORM_SOURCES
-    debug/stack_trace_backtrace.cpp
+    debug/stack_trace_backtrace_posix.cpp
     os/macos/debug/module_list.cpp
     os/macos/debug/crash_context_macos.cpp
     os/macos/debug/crash_hook.cpp
@@ -231,7 +231,7 @@ function(engine_add_foundation_libs suffix)
   target_link_libraries(foundation_io${suffix} PUBLIC foundation_base${suffix})
 
   engine_add_foundation_layer(foundation_debug "${suffix}" ${FOUNDATION_DEBUG_SOURCES})
-  # libbacktrace (third_party/libbacktrace) and sentry-native, used only by debug/stack_trace_backtrace.cpp and crash_handler_sentry.cpp;
+  # libbacktrace (third_party/libbacktrace) and sentry-native, used only by debug/stack_trace_backtrace_posix.cpp and crash_handler_sentry.cpp;
   # one plain build of each for every flavor.
   target_link_libraries(foundation_debug${suffix} PUBLIC foundation_io${suffix} PRIVATE backtrace sentry)
 

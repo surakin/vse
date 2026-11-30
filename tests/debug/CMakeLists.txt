@@ -374,7 +374,7 @@ set_tests_properties(debug_backend_lists_planted_count PROPERTIES
 engine_label_tests(debug_backend_lists debug_backend_lists_clean debug_backend_lists_planted debug_backend_lists_planted_count)
 
 # The neutral headers and the platform-free facade sources must compile for the Windows and macOS targets (clang -fsyntax-only with
-# shim standard headers). Skipped where clang++ is missing. Not covered: stack_trace_backtrace.cpp, crash_handler_sentry.cpp and
+# shim standard headers). Skipped where clang++ is missing. Not covered: stack_trace_backtrace_posix.cpp, crash_handler_sentry.cpp and
 # module_list.cpp (they include libbacktrace's and sentry's headers, which need the target's operating system headers; see
 # KNOWN-ISSUES.md).
 function(engine_cross_syntax_test name triple)

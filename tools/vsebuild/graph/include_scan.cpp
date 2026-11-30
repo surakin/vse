@@ -1,5 +1,7 @@
 #include "graph/include_scan.h"
 
+#include "io/file_system.h"
+
 namespace vsebuild
 {
 namespace
@@ -127,6 +129,83 @@ vse::u32 FindIncludeLine(vse::StringView text, vse::StringView path, bool angled
                     return true;
                 });
     return found;
+}
+
+vse::StringView DirectoryOf(vse::StringView path)
+{
+    for (vse::usize i = path.Length(); i > 0; --i)
+    {
+        if (path[i - 1] == '/')
+        {
+            return path.Substring(0, i - 1);
+        }
+    }
+    return vse::StringView("");
+}
+
+// Joins and folds `.` and `..`, `/`-separated; a `..` that climbs above the start stays (the path is then outside the
+// root, as CMake's file(RELATIVE_PATH) would give it).
+Text JoinNormalized(vse::StringView base, vse::StringView rel)
+{
+    List<vse::StringView> parts;
+    auto push_all = [&parts](vse::StringView text)
+    {
+        vse::usize start = 0;
+        for (vse::usize i = 0; i <= text.Length(); ++i)
+        {
+            if (i == text.Length() || text[i] == '/')
+            {
+                const vse::StringView part = text.Substring(start, i - start);
+                start = i + 1;
+                if (part.Length() == 0 || part == ".")
+                {
+                    continue;
+                }
+                if (part == ".." && parts.Size() > 0 && !(parts[parts.Size() - 1] == ".."))
+                {
+                    parts.Pop();
+                    continue;
+                }
+                parts.Push(part);
+            }
+        }
+    };
+    push_all(base);
+    push_all(rel);
+    Text out(vse::HeapAllocator::Default());
+    for (vse::usize i = 0; i < parts.Size(); ++i)
+    {
+        if (i > 0)
+        {
+            out.Append('/');
+        }
+        out.Append(parts[i]);
+    }
+    return out;
+}
+
+bool ResolveInclude(const vse::io::Path& root, vse::StringView including_file, vse::StringView include,
+                    const List<Text>& include_dirs, Text* out)
+{
+    const vse::StringView dir = DirectoryOf(including_file);
+    for (vse::usize b = 0; b <= include_dirs.Size(); ++b)
+    {
+        const vse::StringView base = b == 0 ? dir : include_dirs[b - 1].View();
+        // The file system answers for the path as written (as the compiler opens it: `ghost/..` needs `ghost`, and a
+        // link is followed); the folded form only names the file.
+        Text written = MakeText(base);
+        if (written.Length() > 0)
+        {
+            written.Append('/');
+        }
+        written.Append(include);
+        if (vse::io::Exists(root.Join(written.View())))
+        {
+            *out = JoinNormalized(base, include);
+            return true;
+        }
+    }
+    return false;
 }
 
 }  // namespace vsebuild

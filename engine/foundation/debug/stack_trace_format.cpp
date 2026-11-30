@@ -1,5 +1,5 @@
 // FormatStackTrace, the same on every platform (Phase 13 Day 154): it is built on ResolveStackTrace, which each
-// platform implements (debug/stack_trace_backtrace.cpp with libbacktrace on Linux,
+// platform implements (debug/stack_trace_backtrace_posix.cpp with libbacktrace on Linux,
 // os/windows/debug/stack_trace_dbghelp.cpp with DbgHelp on Windows).
 #include "debug/stack_trace.h"
 

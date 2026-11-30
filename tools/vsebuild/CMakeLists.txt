@@ -1,7 +1,7 @@
 # vsebuild: the engine's own build tool (Phase 29), built here while CMake and the tool coexist. bootstrap.sh and bootstrap.ps1
 # build it without CMake from bootstrap.cpp, which this file never compiles. The command layer is a library so the unit tests
 # (tests/vsebuild) link it, once per sanitizer flavor.
-set(VSEBUILD_LIB_SOURCES cli.cpp)
+set(VSEBUILD_LIB_SOURCES cli.cpp buildfile/build_file.cpp scan/scan.cpp)
 # The module map and include graph (graph/), shared with tools/module_deps_check.
 set(VSEBUILD_GRAPH_SOURCES graph/module_map.cpp graph/include_scan.cpp graph/deps_check.cpp)
 
@@ -20,7 +20,7 @@ foreach(suffix "" ${_vsebuild_flavors})
   add_library(vsebuild_lib${suffix} STATIC ${VSEBUILD_LIB_SOURCES})
   target_include_directories(vsebuild_lib${suffix} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
   target_compile_options(vsebuild_lib${suffix} PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
-  target_link_libraries(vsebuild_lib${suffix} PUBLIC foundation_base${suffix})
+  target_link_libraries(vsebuild_lib${suffix} PUBLIC vsebuild_graph${suffix} foundation_settings${suffix})
 endforeach()
 
 add_executable(vsebuild main.cpp)

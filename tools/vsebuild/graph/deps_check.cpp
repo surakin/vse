@@ -73,59 +73,6 @@ bool IsExcluded(const ModuleMap& map, StringView rel)
     return false;
 }
 
-StringView DirectoryOf(StringView path)
-{
-    for (usize i = path.Length(); i > 0; --i)
-    {
-        if (path[i - 1] == '/')
-        {
-            return path.Substring(0, i - 1);
-        }
-    }
-    return StringView("");
-}
-
-// Joins and folds `.` and `..`, `/`-separated; a `..` that climbs above the start stays (the path is then outside the
-// root, as CMake's file(RELATIVE_PATH) would give it).
-Text JoinNormalized(StringView base, StringView rel)
-{
-    List<StringView> parts;
-    auto push_all = [&parts](StringView text)
-    {
-        usize start = 0;
-        for (usize i = 0; i <= text.Length(); ++i)
-        {
-            if (i == text.Length() || text[i] == '/')
-            {
-                const StringView part = text.Substring(start, i - start);
-                start = i + 1;
-                if (part.Length() == 0 || part == ".")
-                {
-                    continue;
-                }
-                if (part == ".." && parts.Size() > 0 && !(parts[parts.Size() - 1] == ".."))
-                {
-                    parts.Pop();
-                    continue;
-                }
-                parts.Push(part);
-            }
-        }
-    };
-    push_all(base);
-    push_all(rel);
-    Text out(vse::HeapAllocator::Default());
-    for (usize i = 0; i < parts.Size(); ++i)
-    {
-        if (i > 0)
-        {
-            out.Append('/');
-        }
-        out.Append(parts[i]);
-    }
-    return out;
-}
-
 bool HasSourceExtension(StringView name)
 {
     for (const char* ext : {".h", ".hpp", ".cpp", ".c", ".inc", ".mm"})
@@ -659,7 +606,6 @@ bool RunDepsCheck(const vse::io::Path& root, const ModuleMap& map, StringView al
                 }
             }
         }
-        const StringView dir = DirectoryOf(f.View());
         for (const IncludeLine& inc : includes)
         {
             if (inc.angled)
@@ -667,24 +613,7 @@ bool RunDepsCheck(const vse::io::Path& root, const ModuleMap& map, StringView al
                 continue;
             }
             Text target(vse::HeapAllocator::Default());
-            bool resolved = false;
-            for (usize b = 0; b <= map.include_dirs.Size() && !resolved; ++b)
-            {
-                const StringView base = b == 0 ? dir : map.include_dirs[b - 1].View();
-                // The file system answers for the path as written (as the compiler opens it: `ghost/..` needs `ghost`,
-                // and a link is followed); the folded form only names the module.
-                Text written = MakeText(base);
-                if (written.Length() > 0)
-                {
-                    written.Append('/');
-                }
-                written.Append(inc.path.View());
-                if (vse::io::Exists(root.Join(written.View())))
-                {
-                    target = JoinNormalized(base, inc.path.View());
-                    resolved = true;
-                }
-            }
+            const bool resolved = ResolveInclude(root, f.View(), inc.path.View(), map.include_dirs, &target);
             if (!resolved)
             {
                 if (!map.IsSystemInclude(inc.path.View()))

@@ -21,10 +21,11 @@ using namespace vse;  // the allocation hooks below are global and name the engi
 #define AUDIO_ALLOC_TEST_NO_NEW_COUNTER 1
 #endif
 
-// Counted per thread: other tests' threads (a device's render thread, the job workers) may allocate meanwhile.
+#ifndef AUDIO_ALLOC_TEST_NO_NEW_COUNTER
+// Counted per thread: other tests' threads (a device's render thread, the job workers) may allocate meanwhile. Only
+// where the counting operator new exists: the tsan build has none, and GCC rejects the unused variable there.
 static thread_local unsigned long t_audio_heap_allocations = 0;
 
-#ifndef AUDIO_ALLOC_TEST_NO_NEW_COUNTER
 // Every form is replaced so allocation and release always pair up. A block that needs more than the 16 bytes malloc
 // gives is over-allocated: its start is rounded up to `align` and the pointer of the underlying allocation is kept just
 // before it, which the aligned delete forms read back.

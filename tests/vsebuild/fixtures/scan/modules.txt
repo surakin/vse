@@ -1,0 +1,16 @@
+# The scan fixture's module map.
+scan engine
+scan game
+include-dir engine
+module engine/core/ core 1
+module engine/gfx/ gfx 2
+module engine/hdr/ hdr 1
+module engine/legacy/ legacy 1
+module engine/svc/a.cpp svc 1
+module engine/svc/linux/b.cpp svc 1
+module engine/svc/windows/c.cpp svc 1
+module engine/linuxonly/ linuxonly 1
+module engine/debug/ debug 1
+module game/demo/ game/demo 3
+module game/multi/ game/multi 3
+syslib PkgConfig::Display gfx

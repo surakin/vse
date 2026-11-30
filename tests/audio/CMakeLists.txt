@@ -35,7 +35,7 @@ set(AUDIO_TEST_SOURCES
 
 # LeakSanitizer's suppressions (the PipeWire client library's own allocations): Linux only.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  list(APPEND AUDIO_TEST_SOURCES lsan_options.cpp)
+  list(APPEND AUDIO_TEST_SOURCES lsan_options_linux.cpp)
 endif()
 
 find_package(Threads REQUIRED)

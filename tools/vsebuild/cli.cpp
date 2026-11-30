@@ -23,7 +23,7 @@ constexpr CommandInfo kCommands[] = {
     {Command::Clean, "clean", "remove what a build tree built", false},
     {Command::Install, "install", "copy the engine library, its headers and package files to a prefix", false},
     {Command::Compdb, "compdb", "write compile_commands.json for editors and clang-tidy", false},
-    {Command::Explain, "explain", "say what the scan decided about a file, a target or a directory, and why", false},
+    {Command::Explain, "explain", "say what the scan decided about a file, a target or a directory, and why", true},
     {Command::CompareCmake, "compare-cmake", "compare this build's commands with a CMake build tree's", false},
     {Command::Version, "version", "print the tool's version and the compiler it was built with", true},
     {Command::Help, "help", "print this list", true},

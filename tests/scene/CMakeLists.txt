@@ -16,7 +16,7 @@ set(SCENE_TEST_SOURCES
 
 # The GPU test creates a real device: LeakSanitizer's suppressions and driver-unloading workaround, as for tests/renderer (Linux only).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  list(APPEND SCENE_TEST_SOURCES ${CMAKE_SOURCE_DIR}/tests/renderer/lsan_options.cpp)
+  list(APPEND SCENE_TEST_SOURCES ${CMAKE_SOURCE_DIR}/tests/renderer/lsan_options_linux.cpp)
 endif()
 
 find_package(Threads REQUIRED)

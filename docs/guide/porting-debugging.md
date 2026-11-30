@@ -25,7 +25,7 @@ Read, in order: this page; the checklist for your platform (`engine/foundation/o
 
 ## What you reuse unchanged
 
-The facade (`engine/foundation/debug/*.cpp` outside `stack_trace_backtrace.cpp`'s platform seams), the assert family and handler
+The facade (`engine/foundation/debug/*.cpp` outside `stack_trace_backtrace_posix.cpp`'s platform seams), the assert family and handler
 chain, the report writer, the log ring, the crash state helpers, `StartProgramDebugging`, and every test in `tests/debug` that
 is not in a `*_linux_*` file. The neutral headers and the platform-free sources compile for Windows and macOS today: the ctests
 `debug_cross_syntax_windows` and `debug_cross_syntax_macos` check that they parse for those targets with clang `-fsyntax-only` and

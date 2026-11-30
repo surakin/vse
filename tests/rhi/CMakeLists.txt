@@ -73,7 +73,7 @@ endif()
 
 # LeakSanitizer's suppressions and its driver-unloading workaround: Linux only (MSVC's AddressSanitizer has no leak checker).
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-  list(APPEND RHI_TEST_SOURCES lsan_options.cpp)
+  list(APPEND RHI_TEST_SOURCES lsan_options_linux.cpp)
 endif()
 # The Direct3D 12 backend's own tests (Phase 13, Days 164-172): Windows only, linked through rhi_backends (which links rhi_dx12).
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")

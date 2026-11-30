@@ -1,6 +1,6 @@
 // The stack-trace facade on Windows (Phase 13 Day 154): capture with RtlCaptureStackBackTrace, resolution with DbgHelp
-// from the PDBs. The counterpart of debug/stack_trace_backtrace.cpp (libbacktrace, Linux); FormatStackTrace is the
-// neutral debug/stack_trace_format.cpp.
+// from the PDBs. The counterpart of debug/stack_trace_backtrace_posix.cpp (libbacktrace, Linux); FormatStackTrace is
+// the neutral debug/stack_trace_format.cpp.
 //
 // DbgHelp is single-threaded: every call is made under one lock. DbgHelp is never used while a crash is being reported:
 // the resolver then gives raw addresses and module offsets from the module table (read at initialization, no lock), and
