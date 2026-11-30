@@ -86,6 +86,10 @@ module engine/foundation/bytes/ bytes 5
 # 5 OS services
 module engine/foundation/os/command_line.h os_services 5
 module engine/foundation/os/command_line.cpp os_services 5
+module engine/foundation/os/process.h os_services 5   # Phase 29 Day 510: child processes (they use the containers)
+module engine/foundation/os/process.cpp os_services 5
+module engine/foundation/os/posix/process.cpp os_services 5
+module engine/foundation/os/windows/process.cpp os_services 5
 module engine/foundation/os/session.h os_services 5
 module engine/foundation/os/session.cpp os_services 5
 module engine/foundation/os/gpu_driver_probe.h os_services 5

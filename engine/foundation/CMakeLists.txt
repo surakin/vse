@@ -4,6 +4,7 @@
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(FOUNDATION_PLATFORM_SOURCES
     os/posix/os_posix.cpp
+    os/posix/process.cpp  # Phase 29 Day 510: os::Process
     os/linux/os.cpp
     os/linux/session.cpp
     os/vulkan/gpu_driver_probe.cpp
@@ -41,6 +42,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   # 151-152, the debugging backend (os/windows/debug/BACKEND.md) on Days 154-156.
   set(FOUNDATION_PLATFORM_SOURCES
     os/windows/os.cpp
+    os/windows/process.cpp  # Phase 29 Day 510: os::Process
     os/windows/utf16.cpp
     os/windows/session.cpp
   )
@@ -80,6 +82,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
   # (os/posix/) and macOS's own (os/macos/). No GPU driver probe on macOS (decision 8).
   set(FOUNDATION_PLATFORM_SOURCES
     os/posix/os_posix.cpp
+    os/posix/process.cpp  # Phase 29 Day 510: os::Process
     os/macos/os.cpp
     os/macos/session.mm
   )
@@ -127,6 +130,7 @@ set(FOUNDATION_BASE_SOURCES
   foundation.cpp
   os/session.cpp
   os/command_line.cpp
+  os/process.cpp  # Phase 29 Day 510: os::Process, what every platform shares
   os/terminal.cpp
   mem/arena_allocator.cpp
   mem/pool_allocator.cpp

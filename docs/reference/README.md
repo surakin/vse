@@ -21,7 +21,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Scripting](script.md) | 27 | 851 |
 | [Script physics bindings](script_physics.md) | 3 | 53 |
 | [Script audio and input bindings](script_media.md) | 5 | 139 |
-| [Platform: OS Services](platform-os.md) | 9 | 91 |
+| [Platform: OS Services](platform-os.md) | 10 | 137 |
 | [Platform: Windowing and Input](platform-window-input.md) | 23 | 679 |
 | [Foundation: Debugging](foundation-debug.md) | 15 | 211 |
 | [Text](text.md) | 6 | 221 |

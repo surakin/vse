@@ -137,9 +137,17 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
 
 The tree's first build file is `tools/vsebuild/build.conf`, which keeps the bootstrap files out of the tool's own sources.
 
+## The compilers' dependency output
+
+`tools/vsebuild/deps/` reads which headers a compile used: `ParseDepfile` reads the Make-syntax file Clang and GCC write with
+`-MD -MF` (continuations, escaped blanks and `#`, `$$`, several targets, the empty rules of `-MP`, Windows drive letters), and
+`ParseShowIncludes` takes MSVC's `/showIncludes` lines out of a compile's output, with a prefix that depends on the compiler's
+language and is found once by `DetectShowIncludesPrefix` from a probe compile, as Ninja does.
+
 ## Tests
 
-- `vsebuild_tests` (with `_asan` and `_tsan`): the command layer, the module map, the include scanner and the dependency check
+- `vsebuild_tests` (with `_asan` and `_tsan`): `os::Process` (with the helper program `process_child`), the dependency readers,
+  the command layer, the module map, the include scanner and the dependency check
   (on the gate's fixture trees), the build file, and the scan on `tests/vsebuild/fixtures/scan` for Linux and Windows (compared
   with `expected-linux.txt` and `expected-windows.txt`; on a difference the test writes `<name>.actual.txt` in its working
   directory).

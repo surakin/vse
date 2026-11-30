@@ -194,6 +194,49 @@ ok: yes, root 'some dir', quiet yes, positional 'input.txt'
 
 In a real program you rarely read flags yourself: declare a setting with a `flag` name and the settings system reads it ([Settings](settings.md)).
 
+## Child processes
+
+`os::Process` (`os/process.h`) starts a program and gives back its output and its exit: the build tool runs compilers, linkers
+and tests with it. The death-test helper and the crash tests start their children their own way, under the crash rules.
+
+```cpp
+const StringView args[] = {"--version"};
+os::ProcessOptions options;
+options.program = "clang++";
+options.search_path = true;                       // a bare name is looked up in PATH
+options.arguments = Span<const StringView>(args, 1);
+options.stdout_to = os::ProcessOutput::Pipe;
+options.stderr_to = os::ProcessOutput::Stdout;    // one stream, in the order written
+os::Process child;
+if (os::Process::Spawn(options, &child) == os::SpawnError::None)
+{
+    Vector<u8, HeapAllocator> output;
+    child.CollectOutput(&output, nullptr);
+    os::ProcessExit exit;
+    child.Wait(&exit);                            // exit.Succeeded(), exit.code, exit.signaled
+}
+```
+
+- **No shell:** each argument reaches the child as it is. On Windows the command line is built with
+  `os::AppendWindowsArgument`, which quotes by the rules the C runtime's `argv` parser undoes (the table is tested on every
+  platform).
+- **Streams:** standard input is always empty. Standard output and error each go to the parent's console (`Inherit`), a pipe
+  (`Pipe`), nowhere (`Null`) or a file (`File`); standard error may join standard output (`Stdout`). `CollectOutput` reads both
+  pipes together, so a child that fills both cannot block.
+- **Environment and directory:** `environment` entries (`NAME=value`) are added to the parent's environment, replacing the same
+  names (case-insensitively on Windows), or are the whole environment with `replace_environment`. `working_directory` empty means
+  the parent's; with a working directory, a program path that has a directory part must be absolute (POSIX would look for a
+  relative one from the new directory, Windows from the parent's), and `Spawn` refuses it otherwise.
+- **Killing:** a child runs in its own process group (a job object that ends its processes on Windows), so `Kill` also ends what
+  it started. Destroying a `Process` whose child still runs kills it and waits for it: no child outlives its owner unseen and none
+  is left a zombie. A child that ended normally leaves what it started running, on every platform.
+- **Errors** are values: `Spawn` returns a `SpawnError` (`not_found`, `permission_denied`, `too_many`, `out_of_memory`,
+  `bad_options`, `failed`) and can hand back the system's code.
+- **Threads:** different `Process` objects may be used from different threads at once. Among children started through
+  `os::Process`, a pipe is never inherited by a child it was not made for, even when several threads start children together
+  (close-on-exec pipes on Linux, `POSIX_SPAWN_CLOEXEC_DEFAULT` on macOS, an explicit handle list on Windows); a child started
+  another way at the same moment on macOS or Windows may still inherit one.
+
 ## Dynamic libraries and driver probing
 
 `os::LoadLibrary(path)` opens a shared library and returns a handle (`nullptr` on failure), `os::GetSymbol(handle, "name")` finds a function in it, and

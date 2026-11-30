@@ -8,6 +8,7 @@
 // The tool: every source under tools/vsebuild except the bootstrap files.
 #include "buildfile/build_file.cpp"
 #include "cli.cpp"
+#include "deps/depfile.cpp"
 #include "graph/deps_check.cpp"
 #include "graph/include_scan.cpp"
 #include "graph/module_map.cpp"

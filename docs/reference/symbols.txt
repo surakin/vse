@@ -3173,6 +3173,52 @@ os::UnloadLibrary(DynamicLibraryHandle)	function	platform/os	os-unloadlibrary-dy
 os::EnvironmentCount()	function	platform/os	os-environmentcount	platform-os.md	engine/foundation/os/os.h:190
 os::EnvironmentNamesIgnoreCase()	function	platform/os	os-environmentnamesignorecase	platform-os.md	engine/foundation/os/os.h:196
 os::EnvironmentEntry(usize,char*,usize,usize*)	function	platform/os	os-environmententry-usize-char-star-usize-usize-star	platform-os.md	engine/foundation/os/os.h:216
+os::ProcessOutput	enum	platform/os	os-processoutput	platform-os.md	engine/foundation/os/process.h:26
+os::ProcessOutput::Inherit	enumerator	platform/os	os-processoutput-inherit	platform-os.md	engine/foundation/os/process.h:28
+os::ProcessOutput::Pipe	enumerator	platform/os	os-processoutput-pipe	platform-os.md	engine/foundation/os/process.h:29
+os::ProcessOutput::Null	enumerator	platform/os	os-processoutput-null	platform-os.md	engine/foundation/os/process.h:30
+os::ProcessOutput::File	enumerator	platform/os	os-processoutput-file	platform-os.md	engine/foundation/os/process.h:31
+os::ProcessOutput::Stdout	enumerator	platform/os	os-processoutput-stdout	platform-os.md	engine/foundation/os/process.h:32
+os::ProcessOptions	struct	platform/os	os-processoptions	platform-os.md	engine/foundation/os/process.h:38
+os::ProcessOptions::program	variable	platform/os	os-processoptions-program	platform-os.md	engine/foundation/os/process.h:43
+os::ProcessOptions::search_path	variable	platform/os	os-processoptions-search-path	platform-os.md	engine/foundation/os/process.h:45
+os::ProcessOptions::arguments	variable	platform/os	os-processoptions-arguments	platform-os.md	engine/foundation/os/process.h:47
+os::ProcessOptions::environment	variable	platform/os	os-processoptions-environment	platform-os.md	engine/foundation/os/process.h:50
+os::ProcessOptions::replace_environment	variable	platform/os	os-processoptions-replace-environment	platform-os.md	engine/foundation/os/process.h:52
+os::ProcessOptions::working_directory	variable	platform/os	os-processoptions-working-directory	platform-os.md	engine/foundation/os/process.h:54
+os::ProcessOptions::stdout_to	variable	platform/os	os-processoptions-stdout-to	platform-os.md	engine/foundation/os/process.h:56
+os::ProcessOptions::stderr_to	variable	platform/os	os-processoptions-stderr-to	platform-os.md	engine/foundation/os/process.h:58
+os::ProcessOptions::stdout_file	variable	platform/os	os-processoptions-stdout-file	platform-os.md	engine/foundation/os/process.h:60
+os::ProcessOptions::stderr_file	variable	platform/os	os-processoptions-stderr-file	platform-os.md	engine/foundation/os/process.h:62
+os::SpawnError	enum	platform/os	os-spawnerror	platform-os.md	engine/foundation/os/process.h:66
+os::SpawnError::None	enumerator	platform/os	os-spawnerror-none	platform-os.md	engine/foundation/os/process.h:68
+os::SpawnError::NotFound	enumerator	platform/os	os-spawnerror-notfound	platform-os.md	engine/foundation/os/process.h:69
+os::SpawnError::PermissionDenied	enumerator	platform/os	os-spawnerror-permissiondenied	platform-os.md	engine/foundation/os/process.h:70
+os::SpawnError::TooMany	enumerator	platform/os	os-spawnerror-toomany	platform-os.md	engine/foundation/os/process.h:71
+os::SpawnError::OutOfMemory	enumerator	platform/os	os-spawnerror-outofmemory	platform-os.md	engine/foundation/os/process.h:72
+os::SpawnError::BadOptions	enumerator	platform/os	os-spawnerror-badoptions	platform-os.md	engine/foundation/os/process.h:73
+os::SpawnError::Failed	enumerator	platform/os	os-spawnerror-failed	platform-os.md	engine/foundation/os/process.h:74
+os::SpawnErrorName(SpawnError)	function	platform/os	os-spawnerrorname-spawnerror	platform-os.md	engine/foundation/os/process.h:81
+os::ProcessExit	struct	platform/os	os-processexit	platform-os.md	engine/foundation/os/process.h:84
+os::ProcessExit::signaled	variable	platform/os	os-processexit-signaled	platform-os.md	engine/foundation/os/process.h:86
+os::ProcessExit::code	variable	platform/os	os-processexit-code	platform-os.md	engine/foundation/os/process.h:87
+os::ProcessExit::signal	variable	platform/os	os-processexit-signal	platform-os.md	engine/foundation/os/process.h:88
+os::ProcessExit::Succeeded() const	function	platform/os	os-processexit-succeeded-const	platform-os.md	engine/foundation/os/process.h:91
+os::Process	class	platform/os	os-process	platform-os.md	engine/foundation/os/process.h:100
+os::Process::Process()	function	platform/os	os-process-process	platform-os.md	engine/foundation/os/process.h:104
+os::Process::Process(const Process&)	function	platform/os	os-process-process-const-process-amp	platform-os.md	engine/foundation/os/process.h:105
+os::Process::operator=(const Process&)	function	platform/os	os-process-operator-eq-const-process-amp	platform-os.md	engine/foundation/os/process.h:106
+os::Process::Process(Process&&) noexcept	function	platform/os	os-process-process-process-amp-amp-noexcept	platform-os.md	engine/foundation/os/process.h:108
+os::Process::operator=(Process&&) noexcept	function	platform/os	os-process-operator-eq-process-amp-amp-noexcept	platform-os.md	engine/foundation/os/process.h:110
+os::Process::~Process()	function	platform/os	os-process-tilde-process	platform-os.md	engine/foundation/os/process.h:112
+os::Process::Spawn(const ProcessOptions&,Process*,int*)	function	platform/os	os-process-spawn-const-processoptions-amp-process-star-int-star	platform-os.md	engine/foundation/os/process.h:121
+os::Process::IsRunning() const	function	platform/os	os-process-isrunning-const	platform-os.md	engine/foundation/os/process.h:124
+os::Process::CollectOutput(Vector<u8,HeapAllocator>*,Vector<u8,HeapAllocator>*)	function	platform/os	os-process-collectoutput-vector-lt-u8-heapallocator-gt-star-vector-lt-u8-heapallocator-gt-star	platform-os.md	engine/foundation/os/process.h:134
+os::Process::Wait(ProcessExit*)	function	platform/os	os-process-wait-processexit-star	platform-os.md	engine/foundation/os/process.h:141
+os::Process::TryWait(bool*,ProcessExit*)	function	platform/os	os-process-trywait-bool-star-processexit-star	platform-os.md	engine/foundation/os/process.h:149
+os::Process::Kill()	function	platform/os	os-process-kill	platform-os.md	engine/foundation/os/process.h:155
+os::Process::Id() const	function	platform/os	os-process-id-const	platform-os.md	engine/foundation/os/process.h:158
+os::AppendWindowsArgument(StringView,String<HeapAllocator>*)	function	platform/os	os-appendwindowsargument-stringview-string-lt-heapallocator-gt-star	platform-os.md	engine/foundation/os/process.h:189
 os::SessionState	enum	platform/os	os-sessionstate	platform-os.md	engine/foundation/os/session.h:13
 os::SessionState::Active	enumerator	platform/os	os-sessionstate-active	platform-os.md	engine/foundation/os/session.h:15
 os::SessionState::Locked	enumerator	platform/os	os-sessionstate-locked	platform-os.md	engine/foundation/os/session.h:16

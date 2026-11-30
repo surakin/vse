@@ -66,6 +66,7 @@ module script_media "Script audio and input bindings"
 module platform/os "Platform: OS Services"
   header engine/foundation/os/os.h
   header engine/foundation/os/command_line.h
+  header engine/foundation/os/process.h
   header engine/foundation/os/gpu_driver_probe.h
   header engine/foundation/os/session.h
   header engine/foundation/os/console.h

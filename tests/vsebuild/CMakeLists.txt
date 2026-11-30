@@ -4,11 +4,18 @@
 find_package(Threads REQUIRED)
 include(Catch)
 
+# The child os::Process tests start (process_test.cpp); plain only, it is a program the tests run, not a test.
+add_executable(process_child process_child.cpp)
+target_link_libraries(process_child PRIVATE foundation_io)
+
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp)
+  add_dependencies(${target} process_child)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
   target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures"
-                                               VSEBUILD_SCAN_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tests/vsebuild/fixtures/scan")
+                                               VSEBUILD_SCAN_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tests/vsebuild/fixtures/scan"
+                                               PROCESS_CHILD_PATH="$<TARGET_FILE:process_child>"
+                                               PROCESS_TEST_TMP_DIR="${ENGINE_TEST_TMP_DIR}/vsebuild/process_${label}")
   if(label STREQUAL "asan")
     engine_asan_runtime(${target})
   endif()
