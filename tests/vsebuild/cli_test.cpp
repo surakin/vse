@@ -46,12 +46,13 @@ TEST_CASE("vsebuild: an unknown or near-miss command name is Unknown", "[vsebuil
     CHECK(vse::StringView(vsebuild::CommandName(Command::Unknown)) == vse::StringView("unknown"));
 }
 
-TEST_CASE("vsebuild: only version and help are available so far", "[vsebuild]")
+TEST_CASE("vsebuild: the written commands are available, the others not yet", "[vsebuild]")
 {
     CHECK(vsebuild::IsAvailable(Command::Version));
     CHECK(vsebuild::IsAvailable(Command::Help));
+    CHECK(vsebuild::IsAvailable(Command::Explain));
+    CHECK(vsebuild::IsAvailable(Command::Configure));
     CHECK_FALSE(vsebuild::IsAvailable(Command::Build));
-    CHECK_FALSE(vsebuild::IsAvailable(Command::Configure));
     CHECK_FALSE(vsebuild::IsAvailable(Command::Unknown));
 }
 

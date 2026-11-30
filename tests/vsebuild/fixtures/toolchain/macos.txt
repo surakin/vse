@@ -1,0 +1,19 @@
+# An Intel Mac with the Command Line Tools (tests/vsebuild/fake_host.h has the format). A MacPorts clang first on PATH
+# must not be picked: the discovery asks xcrun.
+host macos
+env PATH=/opt/local/bin:/usr/bin
+file /opt/local/bin/clang++
+file /usr/bin/xcrun
+file /Library/Developer/CommandLineTools/usr/bin/clang++
+file /Library/Developer/CommandLineTools/usr/bin/clang
+file /Library/Developer/CommandLineTools/usr/bin/ar
+file /Library/Developer/CommandLineTools/usr/bin/dsymutil
+dir /Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk
+run /usr/bin/xcrun | --find | clang++ => 0 | /Library/Developer/CommandLineTools/usr/bin/clang++\n
+run /usr/bin/xcrun | --find | clang => 0 | /Library/Developer/CommandLineTools/usr/bin/clang\n
+run /usr/bin/xcrun | --find | ar => 0 | /Library/Developer/CommandLineTools/usr/bin/ar\n
+run /usr/bin/xcrun | --find | dsymutil => 0 | /Library/Developer/CommandLineTools/usr/bin/dsymutil\n
+run /usr/bin/xcrun | --show-sdk-path => 0 | /Library/Developer/CommandLineTools/SDKs/MacOSX15.5.sdk\n
+run /Library/Developer/CommandLineTools/usr/bin/clang++ | --version => 0 | Apple clang version 17.0.0 (clang-1700.0.13.5)\nTarget: x86_64-apple-darwin24.6.0
+run /Library/Developer/CommandLineTools/usr/bin/clang++ | -fsanitize=address,undefined => 0
+run /Library/Developer/CommandLineTools/usr/bin/clang++ | -fsanitize=thread => 0

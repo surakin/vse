@@ -60,7 +60,7 @@ while IFS= read -r f; do candidates+=("$f"); done < <(git ls-files --cached --ot
   grep -Ev '^engine/foundation/debug/|/debug/' | grep -Ev "$other" | sort)
 tool=()
 while IFS= read -r f; do tool+=("$f"); done < <(git ls-files --cached --others --exclude-standard 'tools/vsebuild/*.cpp' |
-  grep -Ev '^tools/vsebuild/bootstrap\.cpp$|^tools/vsebuild/[a-z]+/bootstrap_[a-z]+\.(cpp|mm)$' | sort)
+  grep -Ev '^tools/vsebuild/bootstrap\.cpp$|^tools/vsebuild/[a-z]+/bootstrap_[a-z]+\.(cpp|mm)$' | grep -Ev "$other" | sort)
 
 WORK=$work
 object_of() { printf '%s/obj/%s.o' "$WORK" "$(printf '%s' "$1" | tr '/' '_')"; }
@@ -120,8 +120,11 @@ engine_includes() { [ -f "$1" ] && sed -nE 's@^#include "(\.\./)*(engine/[^"]*\.
 platform_file=tools/vsebuild/$here/bootstrap_$here.cpp
 [ -f "$platform_file" ] || platform_file=tools/vsebuild/$here/bootstrap_$here.mm
 listed=$( { engine_includes tools/vsebuild/bootstrap.cpp; engine_includes "$platform_file"; } | sort)
-# The tool's own sources: bootstrap.cpp includes every one of them (paths relative to tools/vsebuild).
-tool_listed=$(sed -n 's|^#include "\([^."][^"]*\.cpp\)".*|tools/vsebuild/\1|p' tools/vsebuild/bootstrap.cpp | grep -v '/bootstrap_' | sort)
+# The tool's own sources: bootstrap.cpp includes every one of them (paths relative to tools/vsebuild), and the platform
+# file those of its own directory (registry_windows.cpp).
+tool_listed=$( { sed -n 's|^#include "\([^."][^"]*\.cpp\)".*|tools/vsebuild/\1|p' tools/vsebuild/bootstrap.cpp
+  [ -f "$platform_file" ] && sed -n "s|^#include \"\\([^./\"][^/\"]*\\.cpp\\)\".*|tools/vsebuild/$here/\\1|p" "$platform_file"; } |
+  grep -v '/bootstrap_' | sort)
 status=0
 while read -r f; do
   [ -n "$f" ] || continue

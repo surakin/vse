@@ -1,15 +1,19 @@
 // vsebuild: the engine's build tool. It scans the source tree, decides what to build, runs the build and the tests.
 //
 //   vsebuild <command> [options]      `vsebuild help` lists the commands
+//   vsebuild configure <configuration> [options] [--root DIR] [--build-dir DIR]
+//                                     find the compilers and keep the choices of build/vse-<configuration>/
 //   vsebuild explain <query> [--root DIR] [--platform linux|windows|macos]
 //                                     what the scan decided about a target, a source or a directory, and why
 //
 // Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, a missing value); 69 the
-// command is not written yet; 1 `explain` found nothing for the query; 2 the tree or the module map cannot be read.
+// command is not written yet; 1 `explain` found nothing for the query; 2 the tree or the module map cannot be read, or
+// `configure` cannot find what the configuration needs.
 //
 // Built two ways: by bootstrap.sh / bootstrap.ps1 from bootstrap.cpp in one compiler command (no other build tool), and
 // by itself, like any program of the tree.
 #include "cli.h"
+#include "configurations.h"
 #include "graph/module_map.h"
 #include "scan/scan.h"
 
@@ -80,13 +84,153 @@ int Explain(StringView query, StringView root_text, StringView platform_text)
     return found ? vsebuild::kExitOk : 1;
 }
 
+using Line = vse::os::CommandLine<HeapAllocator>;
+
+void ListConfigurations(vsebuild::Text* text)
+{
+    text->Append("configurations:\n");
+    for (const vsebuild::Configuration& c : vsebuild::Configurations())
+    {
+        text->Append("  ");
+        text->Append(c.name);
+        for (vse::usize pad = StringView(c.name).Length(); pad < 20; ++pad)
+        {
+            text->Append(' ');
+        }
+        text->Append(c.summary);
+        text->Append('\n');
+    }
+}
+
+int Configure(const Line& line)
+{
+    if (line.ArgCount() != 2)
+    {
+        vsebuild::Text text = vsebuild::MakeText("usage: vsebuild configure <configuration> [options]\n");
+        ListConfigurations(&text);
+        vse::out::PrintErrorText(text.CStr());
+        return vsebuild::kExitUsage;
+    }
+    const StringView name = line.Arg(1);
+    const vsebuild::Configuration* configuration = vsebuild::FindConfiguration(name);
+    if (configuration == nullptr)
+    {
+        vsebuild::Text text = vsebuild::MakeText("vsebuild configure: unknown configuration '");
+        text.Append(name);
+        text.Append("'\n");
+        ListConfigurations(&text);
+        vse::out::PrintErrorText(text.CStr());
+        return vsebuild::kExitUsage;
+    }
+    StringView root = ".";
+    line.TryGetOption("root", root);
+    vsebuild::Text build_dir = vsebuild::MakeText("");
+    StringView given_dir;
+    if (line.TryGetOption("build-dir", given_dir))
+    {
+        build_dir = vsebuild::NormalizePath(given_dir);
+    }
+    else
+    {
+        vsebuild::Text leaf = vsebuild::MakeText("build/vse-");
+        leaf.Append(configuration->name);
+        build_dir = vsebuild::JoinPath(vsebuild::NormalizePath(root), leaf);
+    }
+    vsebuild::SystemHost host;
+    const vsebuild::Text choices_path = vsebuild::JoinPath(build_dir, "vsebuild.conf");
+    vsebuild::Choices choices;
+    vsebuild::Text error = vsebuild::MakeText("");
+    vsebuild::Text kept = vsebuild::MakeText("");
+    if (host.ReadTextFile(choices_path, &kept))
+    {
+        // The tree's own choices stay; the options of this command line change only what they name.
+        if (!vsebuild::ReadChoices(kept, &choices, &error))
+        {
+            vse::out::PrintError("vsebuild configure: %s: %s\n", choices_path.CStr(), error.CStr());
+            return 2;
+        }
+        if (choices.configuration != name)
+        {
+            vse::out::PrintError("vsebuild configure: %s is a %s tree, not %.*s (give another --build-dir)\n",
+                                 build_dir.CStr(), choices.configuration.CStr(), static_cast<int>(name.Length()),
+                                 name.Data());
+            return 2;
+        }
+    }
+    else
+    {
+        vsebuild::DefaultChoices(*configuration, &choices);
+    }
+    for (vse::usize i = 0; i < line.FlagCount(); ++i)
+    {
+        const StringView value = line.FlagHasValue(i) ? line.FlagValue(i) : StringView();
+        if (!vsebuild::ApplyOption(line.FlagName(i), value, &choices, &error))
+        {
+            vse::out::PrintError("vsebuild configure: %s\n", error.CStr());
+            return vsebuild::kExitUsage;
+        }
+    }
+    vsebuild::ConfiguredTree tree;
+    const vsebuild::Text probe_dir = vsebuild::JoinPath(build_dir, ".vsebuild/probes");
+    if (!vsebuild::ResolveTree(choices, &host, probe_dir, &tree, &error))
+    {
+        vse::out::PrintError("vsebuild configure %s: %s\n", configuration->name, error.CStr());
+        return 2;
+    }
+    vsebuild::Text choices_text = vsebuild::MakeText("");
+    vsebuild::WriteChoices(choices, &choices_text);
+    vsebuild::Text description = vsebuild::MakeText("");
+    vsebuild::DescribeTree(tree, &description);
+    const vsebuild::Text configured_path = vsebuild::JoinPath(build_dir, ".vsebuild/configured.txt");
+    for (const vsebuild::Text* path : {&choices_path, &configured_path})
+    {
+        if (!host.WriteTextFile(*path, path == &choices_path ? choices_text.View() : description.View()))
+        {
+            vse::out::PrintError("vsebuild configure: cannot write %s\n", path->CStr());
+            return 2;
+        }
+    }
+    description.Append("build tree:    ");
+    description.Append(build_dir);
+    description.Append('\n');
+    vse::out::PrintText(description.CStr());
+    return vsebuild::kExitOk;
+}
+
+// Whether a command takes an option of the shared table.
+bool CommandTakes(vsebuild::Command command, StringView option)
+{
+    if (command == vsebuild::Command::Explain)
+    {
+        return option == StringView("root") || option == StringView("platform");
+    }
+    if (command == vsebuild::Command::Configure)
+    {
+        for (const vsebuild::ConfigureOption& o : vsebuild::ConfigureOptions())
+        {
+            if (option == StringView(o.name))
+            {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 }  // namespace
 
 int main(int argc, char** argv)
 {
-    static const vse::os::CommandLineOption options[] = {{"root", true}, {"platform", true}};
-    const vse::os::CommandLine<HeapAllocator> line(HeapAllocator::Default(), argc, argv,
-                                                   vse::Span<const vse::os::CommandLineOption>(options, 2));
+    // One table for every command (the command is the first argument, read after parsing); each command then refuses
+    // the options that are not its own.
+    vse::Vector<vse::os::CommandLineOption, HeapAllocator> options;
+    options.Push({"platform", true});
+    for (const vsebuild::ConfigureOption& o : vsebuild::ConfigureOptions())
+    {
+        options.Push({o.name, o.takes_value});
+    }
+    const Line line(HeapAllocator::Default(), argc, argv,
+                    vse::Span<const vse::os::CommandLineOption>(options.Data(), options.Size()));
     if (!line.Ok())
     {
         vse::out::PrintError("vsebuild: %.*s\n(vsebuild help lists the commands)\n",
@@ -114,8 +258,21 @@ int main(int argc, char** argv)
                              vsebuild::kToolVersion);
         return vsebuild::kExitUnavailable;
     }
+    for (vse::usize i = 0; i < line.FlagCount(); ++i)
+    {
+        if (!CommandTakes(command, line.FlagName(i)))
+        {
+            vse::out::PrintError("vsebuild %s: takes no option --%.*s\n", vsebuild::CommandName(command),
+                                 static_cast<int>(line.FlagName(i).Length()), line.FlagName(i).Data());
+            return vsebuild::kExitUsage;
+        }
+    }
+    if (command == vsebuild::Command::Configure)
+    {
+        return Configure(line);
+    }
     const vse::usize wanted = command == vsebuild::Command::Explain ? 2 : 1;
-    if (line.ArgCount() != wanted || (command != vsebuild::Command::Explain && line.FlagCount() > 0))
+    if (line.ArgCount() != wanted)
     {
         vse::out::PrintError(command == vsebuild::Command::Explain
                                  ? "vsebuild explain: give one target, source or directory to explain\n"

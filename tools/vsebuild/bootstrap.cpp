@@ -8,12 +8,15 @@
 // The tool: every source under tools/vsebuild except the bootstrap files.
 #include "buildfile/build_file.cpp"
 #include "cli.cpp"
+#include "configurations.cpp"
 #include "deps/depfile.cpp"
 #include "graph/deps_check.cpp"
 #include "graph/include_scan.cpp"
 #include "graph/module_map.cpp"
 #include "main.cpp"
 #include "scan/scan.cpp"
+#include "toolchain/host.cpp"
+#include "toolchain/toolchain.cpp"
 
 // The engine sources the tool needs.
 #include "../../engine/foundation/io/directory.cpp"
@@ -24,6 +27,7 @@
 #include "../../engine/foundation/log/output.cpp"
 #include "../../engine/foundation/log/tty_log_device.cpp"
 #include "../../engine/foundation/mem/arena_allocator.cpp"
+#include "../../engine/foundation/os/process.cpp"
 #include "../../engine/foundation/os/terminal.cpp"
 #include "../../engine/foundation/settings/config_text.cpp"
 #include "../../engine/foundation/settings/key.cpp"

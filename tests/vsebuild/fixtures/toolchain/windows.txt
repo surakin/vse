@@ -1,0 +1,33 @@
+# A Windows PC with the Visual Studio Build Tools, two Windows SDKs (and a half-removed third), LLVM in Program Files
+# with two compiler-rt versions, and three Vulkan SDKs (tests/vsebuild/fake_host.h has the format).
+host windows
+env ProgramFiles(x86)=C:\Program Files (x86)
+env ProgramFiles=C:\Program Files
+file C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe
+run C:/Program Files (x86)/Microsoft Visual Studio/Installer/vswhere.exe | -latest | -requires | Microsoft.VisualStudio.Component.VC.Tools.x86.x64 | -property | installationPath => 0 | C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\n
+file C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt = 14.51.36231\n
+file C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe
+file C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/link.exe
+file C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/lib.exe
+run C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe => 2 | Microsoft (R) C/C++ Optimizing Compiler Version 19.51.36231 for x64\nCopyright (C) Microsoft Corporation.  All rights reserved.\n\nusage: cl [ option... ] filename... [ /link linkoption... ]
+run C:/Program Files (x86)/Microsoft Visual Studio/18/BuildTools/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe | /fsanitize=address => 0
+registry HKLM\SOFTWARE\Microsoft\Windows Kits\Installed Roots | KitsRoot10 = C:\Program Files (x86)\Windows Kits\10\
+file C:/Program Files (x86)/Windows Kits/10/Include/10.0.22621.0/um/windows.h
+file C:/Program Files (x86)/Windows Kits/10/Lib/10.0.22621.0/um/x64/kernel32.lib
+file C:/Program Files (x86)/Windows Kits/10/Include/10.0.26100.0/um/windows.h
+file C:/Program Files (x86)/Windows Kits/10/Lib/10.0.26100.0/um/x64/kernel32.lib
+file C:/Program Files (x86)/Windows Kits/10/bin/10.0.26100.0/x64/rc.exe
+file C:/Program Files (x86)/Windows Kits/10/bin/10.0.26100.0/x64/mt.exe
+file C:/Program Files (x86)/Windows Kits/10/bin/10.0.22621.0/x64/rc.exe
+file C:/Program Files (x86)/Windows Kits/10/bin/10.0.22621.0/x64/mt.exe
+# Half removed: headers, no libraries.
+file C:/Program Files (x86)/Windows Kits/10/Include/10.0.99999.0/um/windows.h
+file C:/Program Files/LLVM/bin/clang-cl.exe
+file C:/Program Files/LLVM/bin/lld-link.exe
+file C:/Program Files/LLVM/bin/llvm-lib.exe
+file C:/Program Files/LLVM/lib/clang/9/lib/windows/clang_rt.builtins-x86_64.lib
+file C:/Program Files/LLVM/lib/clang/23/lib/windows/clang_rt.builtins-x86_64.lib
+run C:/Program Files/LLVM/bin/clang-cl.exe | --version => 0 | clang version 23.1.5\nTarget: x86_64-pc-windows-msvc
+file C:/VulkanSDK/1.3.290.0/Include/vulkan/vulkan_core.h
+file C:/VulkanSDK/1.4.363.0/Include/vulkan/vulkan_core.h
+file C:/VulkanSDK/1.4.99.0/Include/vulkan/vulkan_core.h

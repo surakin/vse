@@ -51,11 +51,83 @@ vsebuild <command> [options]
 |---|---|
 | `version` | prints the tool's version (`vsebuild 0.1.0`) and the compiler it was built with (`compiler: clang (...)`) |
 | `help` | lists the commands, marking the ones not yet available |
+| `configure` | chooses a configuration and its options for a build tree, finds the compilers, probes the sanitizers (below) |
 | `explain` | what the scan decided about a target, a source or a directory, and why (below) |
-| `configure`, `build`, `test`, `clean`, `install`, `compdb`, `compare-cmake` | not yet available |
+| `build`, `test`, `clean`, `install`, `compdb`, `compare-cmake` | not yet available |
 
-Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument); 69 the command
-is not available in this version; `explain`'s own codes are below.
+Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument, an option of
+another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs;
+`explain`'s own codes are below.
+
+## Configurations and `vsebuild configure`
+
+```
+vsebuild configure <configuration> [options] [--root DIR] [--build-dir DIR]
+```
+
+A configuration is a target platform and processor, a compiler and defaults; the tool ships with six, the CMake presets
+(`tools/vsebuild/configurations.cpp`):
+
+| Configuration | Target and compiler |
+|---|---|
+| `linux` | Linux x64; Clang when `clang++` and `clang` are on `PATH`, else GCC (`--compiler=clang|gcc` picks; `CXX` and `CC` name the compilers when set and no `--compiler` is given) |
+| `linux-nojit` | the same, with LuaJIT's JIT compiler left out by default |
+| `windows-msvc` | Windows x64 with MSVC |
+| `windows-clang-cl` | Windows x64 with `clang-cl` and `lld-link`, against MSVC's headers and libraries |
+| `macos-clang-x86_64` | macOS x86-64 with Apple clang (under Rosetta 2 on Apple silicon), deployment target 13.3 |
+| `macos-clang-arm64` | macOS arm64: native on Apple silicon, compile-only on an Intel Mac |
+
+The tree is `build/vse-<configuration>/` under the root (or `--build-dir`). Its `vsebuild.conf` keeps the choices, in the
+settings text format: a later `configure` with no options keeps them, one with options changes only those, and every command
+run on the tree reads it. `configure` refuses a tree made for another configuration. `.vsebuild/configured.txt` holds what it
+printed; `.vsebuild/probes/` the sanitizer probe programs.
+
+| Option | Meaning (the CMake option of the same meaning) |
+|---|---|
+| `--build-type debug\|release\|relwithdebinfo\|minsizerel` | the build type (`CMAKE_BUILD_TYPE`); `debug` by default |
+| `--unity=on\|off` | unity builds (`ENGINE_UNITY_BUILD`); on by default |
+| `--shared`, `--no-shared` | the engine as one shared library (`ENGINE_BUILD_SHARED`) |
+| `--compile-only`, `--no-compile-only` | build and run nothing (`ENGINE_COMPILE_ONLY`); forced when the machine cannot run the target |
+| `--split-debug-info`, `--no-split-debug-info` | Linux: split debug files (`ENGINE_SPLIT_DEBUG_INFO`) |
+| `--dsym`, `--no-dsym` | macOS: dSYM bundles (`ENGINE_DSYM`); on by default |
+| `--force-debug-checks`, `--force-slow-checks` (and `--no-...`) | `ENGINE_FORCE_DEBUG_CHECKS`, `ENGINE_FORCE_SLOW_CHECKS` |
+| `--jit=on\|off` | LuaJIT's JIT compiler (`ENGINE_LUAJIT_JIT`) |
+| `--windows-vulkan=auto\|on\|off` | Windows: the Vulkan backend (`ENGINE_WINDOWS_VULKAN`); `on` without a Vulkan SDK is an error |
+| `--compiler=clang\|gcc\|auto` | Linux only |
+| `--vs-install-dir`, `--windows-sdk-dir`, `--windows-sdk-version`, `--llvm-dir`, `--vulkan-sdk` | Windows: the overrides `ENGINE_VS_INSTALL_DIR`, `ENGINE_WINDOWS_SDK_DIR`, `ENGINE_WINDOWS_SDK_VERSION`, `ENGINE_LLVM_DIR`, `ENGINE_VULKAN_SDK` (also read from the environment variables of those names) |
+
+The build-wide defines follow the build type: `ENGINE_BUILD_CONFIG="<build type>"` and `ENGINE_CRASH_HANDLER_DEFAULT` (0 in
+`release` and `minsizerel`, else 1).
+
+### How the compilers are found
+
+`tools/vsebuild/toolchain/` finds the tools without CMake and without a developer prompt. It asks the machine through
+`DiscoveryHost` (environment, files, directories, the registry, programs it runs), so the Windows and macOS rules are tested on
+any machine against recorded ones (`tests/vsebuild/fixtures/toolchain/`).
+
+- **Linux:** `clang++` and `clang` from the absolute `PATH` entries, else `g++` and `gcc`; the version from `--version` (GCC:
+  `-dumpfullversion`); the archiver `llvm-ar` beside Clang (else on `PATH`), else `ar`; programs link through the compiler.
+- **macOS:** Apple clang, `ar`, `dsymutil` and the SDK through `xcrun` (never a MacPorts or Homebrew `clang` first on `PATH`);
+  `-arch`, `-mmacosx-version-min=13.3` and `-isysroot` on every compile and link. arm64 is compile-only unless the Mac runs
+  arm64 (`sysctl hw.optional.arm64`, also from a tool under Rosetta 2).
+- **Windows:** Visual Studio through `vswhere` (or `--vs-install-dir`), the MSVC version from
+  `VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt`, the Windows SDK from the registry's `KitsRoot10` and its newest
+  version with both `um/windows.h` and `um/x64/kernel32.lib`; `clang-cl` from Visual Studio's LLVM, the LLVM installer's
+  registry key or `%ProgramFiles%/LLVM`, with compiler-rt's builtins of the newest `lib/clang/<version>`. The MSVC and SDK
+  include directories are passed as system includes (`/external:I` with `/external:W0` for cl, `/imsvc` for clang-cl), the
+  library directories as `/LIBPATH:`, never read from `INCLUDE` and `LIB`. A Developer Command Prompt whose `VCToolsInstallDir`,
+  `WindowsSdkDir` or `WindowsSDKVersion` names another toolset stops `configure`, unless an override chose the mix (then a
+  warning). The Vulkan SDK: `--vulkan-sdk`/`ENGINE_VULKAN_SDK`, `VULKAN_SDK`, then the newest `C:/VulkanSDK/<version>`.
+
+A compiler older than the minimum of `BUILD.md` (Clang and clang-cl 18, GCC 13, Apple clang 17, cl 19.40) is refused with the
+found and the needed versions. Where several versions are installed (SDKs, compiler-rt, Vulkan SDKs) the newest by number wins.
+
+### Sanitizer flavors
+
+`plain` always. `asan` and `tsan` where the compiler has them and a one-line program compiles and links with the flavor's
+options (the CMake flavors' options); a flavor left out is printed with the reason (the compiler's first line of output). MSVC
+has no ThreadSanitizer, and `clang-cl` never gets AddressSanitizer (its runtime libraries are not wired up), whatever a probe
+says.
 
 ## The module map and the include graph
 
@@ -146,7 +218,9 @@ language and is found once by `DetectShowIncludesPrefix` from a probe compile, a
 
 ## Tests
 
-- `vsebuild_tests` (with `_asan` and `_tsan`): `os::Process` (with the helper program `process_child`), the dependency readers,
+- `vsebuild_tests` (with `_asan` and `_tsan`): the compiler discovery and the configurations (on the recorded machines of
+  `tests/vsebuild/fixtures/toolchain/`, read by `fake_host.h`), `os::Process` (with the helper program `process_child`), the
+  dependency readers,
   the command layer, the module map, the include scanner and the dependency check
   (on the gate's fixture trees), the build file, and the scan on `tests/vsebuild/fixtures/scan` for Linux and Windows (compared
   with `expected-linux.txt` and `expected-windows.txt`; on a difference the test writes `<name>.actual.txt` in its working

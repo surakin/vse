@@ -11,3 +11,4 @@
 #include "../../../engine/foundation/io/posix/posix_error.cpp"
 #include "../../../engine/foundation/os/macos/os.cpp"
 #include "../../../engine/foundation/os/posix/os_posix.cpp"
+#include "../../../engine/foundation/os/posix/process.cpp"

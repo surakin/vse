@@ -21,4 +21,11 @@ inline Text MakeText(vse::StringView view)
     return Text(vse::HeapAllocator::Default(), view);
 }
 
+/// Returns a view of a text, also of a temporary one: the view is valid until the end of the full expression, so use it
+/// only as an argument (`host->FileExists(View(JoinPath(dir, name)))`).
+inline vse::StringView View(const Text& text)
+{
+    return text.View();
+}
+
 }  // namespace vsebuild

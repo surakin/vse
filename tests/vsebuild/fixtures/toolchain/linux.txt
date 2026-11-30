@@ -1,0 +1,17 @@
+# A Linux machine with Clang 23 and GCC 16 (tests/vsebuild/fake_host.h has the format).
+host linux
+env PATH=/usr/local/bin:relative/bin::/usr/bin
+file /usr/bin/clang++
+file /usr/bin/clang
+file /usr/bin/llvm-ar
+file /usr/bin/g++
+file /usr/bin/gcc
+file /usr/bin/ar
+run /usr/bin/clang++ | --version => 0 | clang version 23.1.5\nTarget: x86_64-pc-linux-gnu\nThread model: posix\nInstalledDir: /usr/bin
+run /usr/bin/g++ | --version => 0 | g++ (GCC) 16.2.1 20260810\nCopyright (C) 2026 Free Software Foundation, Inc.
+run /usr/bin/g++ | -dumpfullversion => 0 | 16.2.1
+# The sanitizer probes: every flavor builds.
+run /usr/bin/clang++ | -fsanitize=address,undefined => 0
+run /usr/bin/clang++ | -fsanitize=thread => 0
+run /usr/bin/g++ | -fsanitize=address,undefined => 0
+run /usr/bin/g++ | -fsanitize=thread => 0
