@@ -1,17 +1,21 @@
-# Module dependency gate: see check.cmake and ARCHITECTURE.md. Registered as ctest cases (phase 12).
-set(MODULE_DEPS_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Module dependency gate: see main.cpp, tools/vsebuild/graph/deps_check.h (the rules, shared with the build tool) and
+# ARCHITECTURE.md. Registered as ctest cases (phase 12). A C++ program since Phase 29 Day 508 (it was check.cmake, run with
+# cmake -P; the two gave identical reports on the tree and on every fixture before the script was deleted).
+add_executable(module_deps_check main.cpp)
+target_compile_options(module_deps_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(module_deps_check PRIVATE vsebuild_graph)
 set(MODULE_DEPS_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 # The real tree, with its own module map and allow list. The floor is the number of module edges the gate must find: it was 142 when
 # the gate was written, so a gate that stops resolving includes fails instead of passing on an empty graph.
-add_test(NAME module_deps_check COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -DMODULES=${CMAKE_CURRENT_SOURCE_DIR}/modules.txt
-         -DALLOWLIST=${CMAKE_CURRENT_SOURCE_DIR}/allowlist.txt -DMIN_EDGES=100 -P ${MODULE_DEPS_SCRIPT})
+add_test(NAME module_deps_check COMMAND module_deps_check --root ${CMAKE_SOURCE_DIR} --modules ${CMAKE_CURRENT_SOURCE_DIR}/modules.txt
+         --allowlist ${CMAKE_CURRENT_SOURCE_DIR}/allowlist.txt --min-edges 100)
 
 # A fixture tree is checked with the fixtures' own map; `expect` is a regular expression the output must match (the exit code is
 # not looked at then). The gate prints "module_deps_check: <what>: <from> (<layer>) -> <to> (<layer>): <file>:<line>".
 function(module_deps_fixture name tree allowlist expect)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${MODULE_DEPS_FIXTURES}/${tree} -DMODULES=${MODULE_DEPS_FIXTURES}/modules.txt
-           -DALLOWLIST=${MODULE_DEPS_FIXTURES}/${allowlist} -P ${MODULE_DEPS_SCRIPT})
+  add_test(NAME ${name} COMMAND module_deps_check --root ${MODULE_DEPS_FIXTURES}/${tree} --modules ${MODULE_DEPS_FIXTURES}/modules.txt
+           --allowlist ${MODULE_DEPS_FIXTURES}/${allowlist})
   set_tests_properties(${name} PROPERTIES PASS_REGULAR_EXPRESSION "${expect}")
   list(APPEND MODULE_DEPS_TESTS ${name})
   set(MODULE_DEPS_TESTS ${MODULE_DEPS_TESTS} PARENT_SCOPE)
@@ -33,15 +37,15 @@ module_deps_fixture(module_deps_check_unresolved unresolved unresolved/allowlist
 module_deps_fixture(module_deps_check_unmapped unmapped unmapped/allowlist.txt "no module for engine/newdir/x.h.*no module for the CMake target mystery")
 module_deps_fixture(module_deps_check_stale stale stale/allowlist.txt "stale allow-list entry: edge low -> mid")
 module_deps_fixture(module_deps_check_no_reason no_reason no_reason/allowlist.txt "the entry 'edge low -> mid' needs a reason and the day that removes it")
-module_deps_fixture(module_deps_check_allowed allowed allowed/allowlist.txt "[0-9]+ module edges from includes, 0 problem")
+module_deps_fixture(module_deps_check_allowed allowed allowed/allowlist.txt "3 module edges from includes, 0 problem")
 # A target mapped to a module that has no layer would pass every rule silently.
-add_test(NAME module_deps_check_no_layer COMMAND ${CMAKE_COMMAND} -DROOT=${MODULE_DEPS_FIXTURES}/clean -DMODULES=${MODULE_DEPS_FIXTURES}/modules_no_layer.txt
-         -DALLOWLIST=${MODULE_DEPS_FIXTURES}/clean/allowlist.txt -P ${MODULE_DEPS_SCRIPT})
+add_test(NAME module_deps_check_no_layer COMMAND module_deps_check --root ${MODULE_DEPS_FIXTURES}/clean --modules ${MODULE_DEPS_FIXTURES}/modules_no_layer.txt
+         --allowlist ${MODULE_DEPS_FIXTURES}/clean/allowlist.txt)
 set_tests_properties(module_deps_check_no_layer PROPERTIES PASS_REGULAR_EXPRESSION "the module 'ghost' .* has no layer")
 list(APPEND MODULE_DEPS_TESTS module_deps_check_no_layer)
 # Exit code: a violation must make the gate fail, not only print.
-add_test(NAME module_deps_check_fails COMMAND ${CMAKE_COMMAND} -DROOT=${MODULE_DEPS_FIXTURES}/upward -DMODULES=${MODULE_DEPS_FIXTURES}/modules.txt
-         -DALLOWLIST=${MODULE_DEPS_FIXTURES}/upward/allowlist.txt -P ${MODULE_DEPS_SCRIPT})
+add_test(NAME module_deps_check_fails COMMAND module_deps_check --root ${MODULE_DEPS_FIXTURES}/upward --modules ${MODULE_DEPS_FIXTURES}/modules.txt
+         --allowlist ${MODULE_DEPS_FIXTURES}/upward/allowlist.txt)
 set_tests_properties(module_deps_check_fails PROPERTIES WILL_FAIL TRUE)
 list(APPEND MODULE_DEPS_TESTS module_deps_check_fails)
 

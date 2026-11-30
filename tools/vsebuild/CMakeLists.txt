@@ -2,6 +2,8 @@
 # build it without CMake from bootstrap.cpp, which this file never compiles. The command layer is a library so the unit tests
 # (tests/vsebuild) link it, once per sanitizer flavor.
 set(VSEBUILD_LIB_SOURCES cli.cpp)
+# The module map and include graph (graph/), shared with tools/module_deps_check.
+set(VSEBUILD_GRAPH_SOURCES graph/module_map.cpp graph/include_scan.cpp graph/deps_check.cpp)
 
 set(_vsebuild_flavors "")
 if(ENGINE_HAVE_ASAN)
@@ -11,6 +13,10 @@ if(ENGINE_HAVE_TSAN)
   list(APPEND _vsebuild_flavors "_tsan")
 endif()
 foreach(suffix "" ${_vsebuild_flavors})
+  add_library(vsebuild_graph${suffix} STATIC ${VSEBUILD_GRAPH_SOURCES})
+  target_include_directories(vsebuild_graph${suffix} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+  target_compile_options(vsebuild_graph${suffix} PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+  target_link_libraries(vsebuild_graph${suffix} PUBLIC foundation_io${suffix})
   add_library(vsebuild_lib${suffix} STATIC ${VSEBUILD_LIB_SOURCES})
   target_include_directories(vsebuild_lib${suffix} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
   target_compile_options(vsebuild_lib${suffix} PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})

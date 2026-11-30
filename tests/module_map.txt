@@ -54,7 +54,7 @@ tools/resource_server    22
 tools/signal_safety_check 7
 tools/ui_widget_style_check 15
 tools/unicode_data_gen 0,10   # the generator of the committed Unicode tables (strings, Phase 10)
-tools/vsebuild      29   # the build tool (Phase 29)
+tools/vsebuild      12,29   # the build tool (Phase 29); graph/ is the dependency gate's library (phase 12)
 bootstrap.sh        29   # builds the build tool (bootstrap_smoke)
 bootstrap.ps1       29   # the Windows bootstrap of the build tool
 tools/metal_mint    21
@@ -89,7 +89,7 @@ third_party/luajit 27
 tools/std_usage_check 10
 tools/settings_fixtures_check 11
 tools/config_access_check 11
-tools/module_deps_check 12
+tools/module_deps_check 12,29   # its fixtures are also the build tool's graph tests (phase 29)
 tools/sqlite_boundary_check 19
 tools/luajit_boundary_check 27
 tools/container_use_check 10

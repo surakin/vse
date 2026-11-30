@@ -2,16 +2,10 @@
 // vsebuild's command layer: which command a command line names, whether it is written yet, and the text of the commands
 // that need nothing else (`version`, `help`). main.cpp turns these into output and an exit status; the tests call them
 // directly.
-#include "mem/heap_allocator.h"
-#include "string/string.h"
-#include "string_view.h"
-#include "types.h"
+#include "common.h"
 
 namespace vsebuild
 {
-
-/// The tool's strings: heap-allocated.
-using Text = vse::String<vse::HeapAllocator>;
 
 /// The tool's version: `<major>.<minor>.<patch>`. A change that makes the state of an older build tree unusable raises
 /// it.

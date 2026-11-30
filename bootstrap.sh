@@ -4,7 +4,8 @@
 #   ./bootstrap.sh [--cxx COMPILER] [--out FILE]
 #
 # The compiler: --cxx, else $CXX, else clang++ if installed, else g++ (on macOS the Command Line Tools' clang++). The
-# output: build/bootstrap/vsebuild (--out changes it). The tool is compiled from tools/vsebuild/bootstrap.cpp, which names
+# output: build/bootstrap/vsebuild (--out changes it). The tool is compiled from tools/vsebuild/bootstrap.cpp (on macOS with
+# tools/vsebuild/macos/bootstrap_macos.mm beside it), which names
 # every source it needs, with the options the engine's own code is built with: C++20, no exceptions, no RTTI, warnings
 # as errors. Windows: bootstrap.ps1, from PowerShell (this script refuses to run there: the Windows build needs MSVC's
 # defines, libraries and manifest, which bootstrap.ps1 sets up).
@@ -47,13 +48,19 @@ done
 flags=(-std=c++20 -fno-exceptions -fno-rtti -fno-stack-protector -ffp-contract=off -fno-fast-math -Wall -Wextra -Werror
        -g -O1 -I"$root/engine/foundation" -I"$root/engine" -I"$root/tools/vsebuild")
 libs=(-pthread)
+inputs=("$root/tools/vsebuild/bootstrap.cpp")
 case "$(uname -s)" in
-  Darwin) flags+=(-fasynchronous-unwind-tables) ;;
+  Darwin)
+    # The macOS backends include Objective-C++ (ARC): a second input of the same command, and the frameworks the
+    # foundation links (CoreGraphics and Foundation for the os layer, CoreServices for the file layer).
+    flags+=(-fasynchronous-unwind-tables -fobjc-arc)
+    inputs+=("$root/tools/vsebuild/macos/bootstrap_macos.mm")
+    libs+=(-framework Foundation -framework CoreGraphics -framework CoreServices) ;;
   Linux) libs+=(-ldl) ;;
 esac
 
 mkdir -p "$(dirname "$out")"
-command=("${cxx_words[@]}" "${flags[@]}" "$root/tools/vsebuild/bootstrap.cpp" -o "$out.tmp" "${libs[@]}")
+command=("${cxx_words[@]}" "${flags[@]}" "${inputs[@]}" -o "$out.tmp" "${libs[@]}")
 printf 'bootstrap.sh:'; printf ' %q' "${command[@]}"; printf '\n'
 "${command[@]}"
 mv -f "$out.tmp" "$out"

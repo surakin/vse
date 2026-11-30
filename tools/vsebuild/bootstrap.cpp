@@ -5,22 +5,29 @@
 // in <platform>/bootstrap_<platform>.cpp.
 #include "build_defs.h"
 
-// The tool.
+// The tool: every source under tools/vsebuild except the bootstrap files.
 #include "cli.cpp"
+#include "graph/deps_check.cpp"
+#include "graph/include_scan.cpp"
+#include "graph/module_map.cpp"
 #include "main.cpp"
 
 // The engine sources the tool needs.
+#include "../../engine/foundation/io/directory.cpp"
+#include "../../engine/foundation/io/error.cpp"
+#include "../../engine/foundation/io/file.cpp"
+#include "../../engine/foundation/io/path.cpp"
 #include "../../engine/foundation/log/log.cpp"
 #include "../../engine/foundation/log/output.cpp"
 #include "../../engine/foundation/log/tty_log_device.cpp"
+#include "../../engine/foundation/mem/arena_allocator.cpp"
 #include "../../engine/foundation/os/terminal.cpp"
 
 // The engine's per-platform sources the tool needs, in the tool's own platform directories (the dependency gate lets
-// only an owner directory include a platform directory's files).
+// only an owner directory include a platform directory's files). On macOS they are in macos/bootstrap_macos.mm, which
+// bootstrap.sh compiles as a second input of the same command (some of them are Objective-C++).
 #if ENGINE_PLATFORM_LINUX
 #include "linux/bootstrap_linux.cpp"
-#elif ENGINE_PLATFORM_MACOS
-#include "macos/bootstrap_macos.cpp"
 #elif ENGINE_PLATFORM_WINDOWS
 #include "windows/bootstrap_windows.cpp"
 #endif

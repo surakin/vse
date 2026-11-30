@@ -49,15 +49,18 @@ cd "$root"
 # The flags bootstrap.sh compiles with, minus the output.
 flags=(-std=c++20 -fno-exceptions -fno-rtti -fno-stack-protector -ffp-contract=off -fno-fast-math -Wall -Wextra -Werror
        -O0 -Iengine/foundation -Iengine -Itools/vsebuild)
-[ "$(uname -s)" = Darwin ] && flags+=(-fasynchronous-unwind-tables)
+[ "$(uname -s)" = Darwin ] && flags+=(-fasynchronous-unwind-tables -fobjc-arc)
 
 # bash 3.2 (macOS) has no mapfile: read the lists line by line.
 candidates=()
-while IFS= read -r f; do candidates+=("$f"); done < <(git ls-files --cached --others --exclude-standard 'engine/foundation/*.cpp' 'engine/jobs/*.cpp' |
+# On macOS the Objective-C++ backends (.mm) are candidates too (compiled with ARC, as bootstrap.sh does).
+patterns=('engine/foundation/*.cpp' 'engine/jobs/*.cpp')
+[ "$(uname -s)" = Darwin ] && patterns+=('engine/foundation/*.mm' 'engine/jobs/*.mm')
+while IFS= read -r f; do candidates+=("$f"); done < <(git ls-files --cached --others --exclude-standard "${patterns[@]}" |
   grep -Ev '^engine/foundation/debug/|/debug/' | grep -Ev "$other" | sort)
 tool=()
 while IFS= read -r f; do tool+=("$f"); done < <(git ls-files --cached --others --exclude-standard 'tools/vsebuild/*.cpp' |
-  grep -Ev '^tools/vsebuild/bootstrap\.cpp$|^tools/vsebuild/[a-z]+/bootstrap_[a-z]+\.cpp$' | sort)
+  grep -Ev '^tools/vsebuild/bootstrap\.cpp$|^tools/vsebuild/[a-z]+/bootstrap_[a-z]+\.(cpp|mm)$' | sort)
 
 WORK=$work
 object_of() { printf '%s/obj/%s.o' "$WORK" "$(printf '%s' "$1" | tr '/' '_')"; }
@@ -113,16 +116,28 @@ fi
 
 case "$(uname -s)" in Linux) here=linux ;; Darwin) here=macos ;; *) here=windows ;; esac
 # The engine sources bootstrap.cpp names for this platform: its own includes and those of <platform>/bootstrap_<platform>.cpp.
-engine_includes() { [ -f "$1" ] && sed -n 's|^#include "\(\.\./\)*\(engine/[^"]*\.cpp\)".*|\2|p' "$1"; return 0; }
-listed=$( { engine_includes tools/vsebuild/bootstrap.cpp; engine_includes "tools/vsebuild/$here/bootstrap_$here.cpp"; } | sort)
+engine_includes() { [ -f "$1" ] && sed -nE 's@^#include "(\.\./)*(engine/[^"]*\.(cpp|mm))".*@\2@p' "$1"; return 0; }
+platform_file=tools/vsebuild/$here/bootstrap_$here.cpp
+[ -f "$platform_file" ] || platform_file=tools/vsebuild/$here/bootstrap_$here.mm
+listed=$( { engine_includes tools/vsebuild/bootstrap.cpp; engine_includes "$platform_file"; } | sort)
+# The tool's own sources: bootstrap.cpp includes every one of them (paths relative to tools/vsebuild).
+tool_listed=$(sed -n 's|^#include "\([^."][^"]*\.cpp\)".*|tools/vsebuild/\1|p' tools/vsebuild/bootstrap.cpp | grep -v '/bootstrap_' | sort)
 status=0
 while read -r f; do
   [ -n "$f" ] || continue
-  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp (with $here/bootstrap_$here.cpp) misses $f (the tool needs it)"; status=1
+  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp (with $platform_file) misses $f (the tool needs it)"; status=1
 done < <(comm -23 <(printf '%s\n' "$needed") <(printf '%s\n' "$listed"))
 while read -r f; do
   [ -n "$f" ] || continue
-  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp (with $here/bootstrap_$here.cpp) names $f, which the tool does not need"; status=1
+  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp (with $platform_file) names $f, which the tool does not need"; status=1
 done < <(comm -13 <(printf '%s\n' "$needed") <(printf '%s\n' "$listed"))
+while read -r f; do
+  [ -n "$f" ] || continue
+  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp does not include the tool source $f"; status=1
+done < <(comm -23 <(printf '%s\n' "${tool[@]}") <(printf '%s\n' "$tool_listed"))
+while read -r f; do
+  [ -n "$f" ] || continue
+  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp includes $f, which is not a tool source"; status=1
+done < <(comm -13 <(printf '%s\n' "${tool[@]}") <(printf '%s\n' "$tool_listed"))
 [ $status -eq 0 ] && echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp names exactly the $(printf '%s\n' "$needed" | grep -c .) engine sources the tool needs"
 exit $status

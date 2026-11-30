@@ -1,4 +1,4 @@
-# Known violations of the module rules, each with the reason and the day that removes it (check.cmake describes the format).
+# Known violations of the module rules, each with the reason and the day that removes it (tools/vsebuild/graph/deps_check.h describes the format).
 # Phase 12 deletes these one by one; a line whose violation is gone fails the gate until it is deleted. ARCHITECTURE.md section 2
 # numbers the items.
 #

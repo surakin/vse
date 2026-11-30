@@ -1,0 +1,24 @@
+#pragma once
+// The types every part of vsebuild uses: heap-allocated text and lists.
+#include "containers/vector.h"
+#include "mem/heap_allocator.h"
+#include "string/string.h"
+#include "string_view.h"
+#include "types.h"
+
+namespace vsebuild
+{
+
+/// The tool's strings: heap-allocated.
+using Text = vse::String<vse::HeapAllocator>;
+
+/// The tool's lists: heap-allocated.
+template <typename T> using List = vse::Vector<T, vse::HeapAllocator>;
+
+/// Returns a heap string holding a copy of `view`.
+inline Text MakeText(vse::StringView view)
+{
+    return Text(vse::HeapAllocator::Default(), view);
+}
+
+}  // namespace vsebuild

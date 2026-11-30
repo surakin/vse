@@ -3,7 +3,7 @@
 #   scan <dir>                        a directory whose sources and CMakeLists.txt files are checked
 #   exclude <substring>               a path containing it is neither scanned nor mapped (fixtures, vendored code)
 #   include-dir <dir>                 an include directory, tried after the including file's own directory, in this order
-#   system-include <regex>            a quoted include that is not ours (a system or generated-code header) and need not resolve
+#   system-include <wildcard>         a quoted include that is not ours (a system or generated-code header) and need not resolve
 #   module <path> <name> <layer>      a file, or a directory when the path ends in '/', belongs to the module; the longest path wins
 #   allow <from> <to>                 a same-layer edge a module's row permits (an edge to a lower layer needs no entry)
 #   same-layer-ok <layer>             every module of the layer may use every other (the programs); cycles are still checked
@@ -15,7 +15,7 @@
 #   target <cmake-target> <module>    the module a CMake library or executable belongs to (flavor suffixes _asan/_tsan are
 #                                     stripped before the lookup); every add_library/add_executable under a scan directory needs one
 #   syslib <prefix> <module>          a system library (a CMake imported target) that only this module's targets may link
-#   platform-header <regex>           an angle-bracket system header only per-platform code (a file under a platform-dir) may include
+#   platform-header <wildcard>        an angle-bracket system header only per-platform code (a file under a platform-dir) may include
 #
 # A violation that is known and scheduled goes in allowlist.txt, not here.
 
@@ -39,6 +39,7 @@ include-dir game/render_features_demo
 include-dir game/ui_demo
 include-dir shaders
 include-dir tools/docgen/src
+include-dir tools/vsebuild
 include-dir tools/shader_mint
 include-dir third_party/nlohmann_json
 include-dir third_party/yyjson
@@ -47,7 +48,8 @@ include-dir third_party/libogg   # Phase 26 Day 432: ogg/ogg.h, included only by
 include-dir third_party/libvorbis   # Phase 26 Day 432: vorbis/codec.h, included only by audio/vorbis.cpp
 include-dir third_party/luajit/src   # Phase 27 Day 445: lua.h and friends, included only by engine/script/luajit/ and its smoke test
 include-dir third_party/stb_image   # Phase 22 Day 338: stb_image.h, included only by asset_import/image_decode.cpp
-system-include ^wayland-[a-z-]*\.h$
+# (No `system-include` line: the regex `^wayland-[a-z-]*\.h$` that stood here matched nothing on Phase 29 Day 508, when the
+# map moved to wildcards; the generated Wayland protocol code is vendored and resolves as an ordinary include.)
 
 # --- layers (ARCHITECTURE.md section 1) --------------------------------------------------------------------------------
 # 0 base
@@ -105,6 +107,11 @@ module engine/foundation/os/posix/debug/ debug 7
 module engine/foundation/settings/ settings 8
 # 9 platform: windows and input
 module engine/platform/ platform 9
+# Phase 29 Day 508: the parts CMake builds as separate libraries are modules of their own, so the build tool's "one library per
+# module" keeps each split. platform_input: the pure-data input headers, without the display libraries (ui needs only the types).
+module engine/platform/input.h platform_input 9
+module engine/platform/input_event.h platform_input 9
+allow platform platform_input
 # 10 jobs
 module engine/jobs/ jobs 10
 # 10 text (Phase 14 Day 175): fonts, glyph atlas packing, layout and cursor; the foundation only, FreeType through one file (platform_neutral_check)
@@ -118,6 +125,9 @@ allow spatial ecs
 allow spatial jobs
 # 10 database (Phase 19 Day 251): the database interface, the in-memory implementation and, under sqlite/, the SQLite library (the only files that include sqlite3.h); the foundation only
 module engine/database/ database 10
+# Phase 29 Day 508: database_sqlite (the SQLite implementation of the interface) is a module above database.
+module engine/database/sqlite/ database_sqlite 10
+allow database_sqlite database
 # 11 storage (Phase 19 Day 256): the component registry and the canonical encoding; later the record store and its backends. The foundation, ecs, spatial (the builtin components), jobs and, since Day 262, database (layer 10, below: no allow line needed)
 module engine/storage/ storage 11
 # 11 net (Phase 20 Day 267): addresses, endpoints and the error type; later the socket backends (linux/, windows/), the reactor, the transports. The foundation and, from Day 269, jobs; no ECS, storage or renderer type
@@ -154,6 +164,34 @@ forbid rhi/null rhi/backends
 forbid rhi/vulkan rhi/backends
 # 12 renderer
 module engine/renderer/ renderer 12
+# Phase 29 Day 508: renderer_reflection (shader reflection and permutation keys) is below the renderer: shader_mint links it and
+# must not link the renderer, whose material system embeds shader includes shader_mint generates. renderer_passes (the passes,
+# which embed the committed shader includes) is above it.
+module engine/renderer/shader_reflection.h renderer_reflection 12
+module engine/renderer/shader_reflection.cpp renderer_reflection 12
+module engine/renderer/shader_permutation.h renderer_reflection 12
+module engine/renderer/shader_permutation.cpp renderer_reflection 12
+allow renderer renderer_reflection
+module engine/renderer/gbuffer.h renderer_passes 12
+module engine/renderer/gbuffer.cpp renderer_passes 12
+module engine/renderer/lighting.h renderer_passes 12
+module engine/renderer/lighting.cpp renderer_passes 12
+module engine/renderer/sky.h renderer_passes 12
+module engine/renderer/sky.cpp renderer_passes 12
+module engine/renderer/terrain_pass.h renderer_passes 12
+module engine/renderer/terrain_pass.cpp renderer_passes 12
+module engine/renderer/text_renderer.h renderer_passes 12
+module engine/renderer/text_renderer.cpp renderer_passes 12
+module engine/renderer/ui_renderer.h renderer_passes 12
+module engine/renderer/ui_renderer.cpp renderer_passes 12
+module engine/renderer/viewport_target.h renderer_passes 12
+module engine/renderer/viewport_target.cpp renderer_passes 12
+module engine/renderer/ui_surface_target.h renderer_passes 12
+module engine/renderer/ui_surface_target.cpp renderer_passes 12
+module engine/renderer/scene_frame.h renderer_passes 12
+module engine/renderer/scene_frame.cpp renderer_passes 12
+allow renderer_passes renderer
+allow renderer_passes renderer_reflection
 # 12 ui_window (Phase 15 Day 194): the window adapter, the one module that names both ui and the platform window
 module engine/ui_window/ ui_window 12
 forbid renderer rhi/vulkan
@@ -233,6 +271,8 @@ module tools/resource_server/ tools/resource_server 14
 module tools/metal_mint/ tools/metal_mint 14
 module tools/unicode_data_gen/ tools/unicode_data_gen 14
 module tools/vsebuild/ tools/vsebuild 14   # Phase 29: the build tool
+module tools/vsebuild/graph/ tools/vsebuild_graph 14   # Phase 29 Day 508: the module map and include graph, shared with module_deps_check
+module tools/vsebuild/common.h tools/vsebuild_common 14   # the types every part of the tool uses (below the graph and the tool)
 module tools/config_access_check/ tools/gates 14
 module tools/file_access_check/ tools/gates 14
 module tools/net_access_check/ tools/gates 14
@@ -264,11 +304,11 @@ platform-dir engine/foundation/os/macos/ engine/foundation/os/,tools/vsebuild/ma
 platform-dir engine/foundation/os/posix/ engine/foundation/os/linux/,engine/foundation/os/macos/,tools/vsebuild/linux/,tools/vsebuild/macos/
 # The death-test backend Linux and macOS share (Phase 21 Day 291): only their debug directories use it.
 platform-dir engine/foundation/os/posix/debug/ engine/foundation/os/linux/debug/,engine/foundation/os/macos/debug/
-platform-dir engine/foundation/io/linux/ engine/foundation/io/
+platform-dir engine/foundation/io/linux/ engine/foundation/io/,tools/vsebuild/linux/
 # The file layer's POSIX backend, shared by Linux and macOS (Phase 21 Day 287): only their own directories use it.
-platform-dir engine/foundation/io/posix/ engine/foundation/io/linux/,engine/foundation/io/macos/
-platform-dir engine/foundation/io/macos/ engine/foundation/io/
-platform-dir engine/foundation/io/windows/ engine/foundation/io/
+platform-dir engine/foundation/io/posix/ engine/foundation/io/linux/,engine/foundation/io/macos/,tools/vsebuild/linux/,tools/vsebuild/macos/
+platform-dir engine/foundation/io/macos/ engine/foundation/io/,tools/vsebuild/macos/
+platform-dir engine/foundation/io/windows/ engine/foundation/io/,tools/vsebuild/windows/
 platform-dir engine/jobs/linux/ engine/jobs/
 # The settings stores of each platform (Phase 13 Day 157: the registry store and the policy layers on Windows).
 platform-dir engine/foundation/settings/linux/ engine/foundation/settings/
@@ -326,9 +366,9 @@ target net net
 target asset asset
 target asset_import asset_import
 target animation animation
-target database_sqlite database
+target database_sqlite database_sqlite
 target platform platform
-target platform_input platform
+target platform_input platform_input
 target ui ui
 target ui_window ui_window
 target rhi rhi
@@ -337,8 +377,8 @@ target rhi_dx12 rhi/dx12
 target rhi_metal rhi/metal
 target rhi_backends rhi/backends
 target renderer renderer
-target renderer_passes renderer
-target renderer_reflection renderer
+target renderer_passes renderer_passes
+target renderer_reflection renderer_reflection
 target scene scene
 target rhi_demo game/rhi_demo
 target rhi_bench game/rhi_bench
@@ -368,6 +408,8 @@ target ui_demo game/ui_demo
 target crash_extract tools/crash_extract
 target vsebuild tools/vsebuild
 target vsebuild_lib tools/vsebuild
+target vsebuild_graph tools/vsebuild_graph
+target module_deps_check tools/gates
 target shader_mint_lib tools/shader_mint
 target shader_mint tools/shader_mint
 target net_probe tools/net_probe
@@ -381,11 +423,32 @@ target docgen tools/docgen
 
 # --- system libraries ----------------------------------------------------------------------------------------------------
 # Platform system headers (Phase 13 Day 150): neutral code reaches the OS and the graphics APIs only through the per-platform directories.
-platform-header ^(windows|winternl|wtsapi32|psapi|dbghelp|shlobj|shellapi|knownfolders|objbase|combaseapi|processthreadsapi)\.h$
-platform-header ^(d3d12[a-z0-9_]*|dxgi[a-z0-9_]*|d3dcompiler|dxcapi)\.h$
-platform-header ^(X11|xkbcommon|wayland-[a-z-]+|xcb)/
-platform-header ^wayland-[a-z-]+\.h$
-platform-header ^vulkan/vulkan_(win32|wayland|xlib|xcb|metal|android)\.h$
+platform-header windows.h
+platform-header winternl.h
+platform-header wtsapi32.h
+platform-header psapi.h
+platform-header dbghelp.h
+platform-header shlobj.h
+platform-header shellapi.h
+platform-header knownfolders.h
+platform-header objbase.h
+platform-header combaseapi.h
+platform-header processthreadsapi.h
+platform-header d3d12*.h
+platform-header dxgi*.h
+platform-header d3dcompiler.h
+platform-header dxcapi.h
+platform-header X11/*
+platform-header xkbcommon/*
+platform-header wayland-?*/*
+platform-header xcb/*
+platform-header wayland-?*.h
+platform-header vulkan/vulkan_win32.h
+platform-header vulkan/vulkan_wayland.h
+platform-header vulkan/vulkan_xlib.h
+platform-header vulkan/vulkan_xcb.h
+platform-header vulkan/vulkan_metal.h
+platform-header vulkan/vulkan_android.h
 syslib PkgConfig::WaylandClient platform
 syslib PkgConfig::XkbCommon platform
 syslib PkgConfig::X11Client platform

@@ -109,9 +109,9 @@ foreach ($d in $includeDirs) { $arguments += "/external:I$d" }
 $arguments += @("/I$root\engine\foundation", "/I$root\engine", "/I$root\tools\vsebuild", "/Fo$objDir\vsebuild.obj", "/Fd$objDir\vsebuild.pdb",
     "$root\tools\vsebuild\bootstrap.cpp", "/Fe$tmp", "/link", "/SUBSYSTEM:CONSOLE")
 foreach ($d in $libDirs) { $arguments += "/LIBPATH:$d" }
-# The system libraries the foundation's Windows sources call into (foundation_base links the same: BCryptGenRandom, the
-# session and user calls).
-$arguments += @("bcrypt.lib", "user32.lib", "wtsapi32.lib")
+# The system libraries the foundation's Windows sources call into (foundation_base and foundation_io link the same:
+# BCryptGenRandom, the session and user calls, the registry, the shell's known folders, COM).
+$arguments += @("bcrypt.lib", "user32.lib", "wtsapi32.lib", "advapi32.lib", "shell32.lib", "ole32.lib")
 
 # cl and link also read INCLUDE and LIB: clear them for this process, so only the directories above are used.
 $env:INCLUDE = ""

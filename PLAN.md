@@ -779,6 +779,7 @@ PLAN.md
 
 - [Android and iOS ports](plans/future/android-ios.md): Android reuses the Vulkan backend, iOS the Metal backend from Phase 21; touch input and app-lifecycle platform layers. Moved out of the roadmap 2026-11-23 (the user); phases 33-35 became 31-33.
 - [Console ports](plans/future/consoles.md) (Xbox, PS5): gated on dev kit and NDA access; same RHI, new platform layer. Moved out of the roadmap 2026-11-23 (the user).
+- [A regular-expression module in the foundation](plans/future/foundation-regex.md): a linear-time ERE engine for tools, gates and tests; written down 2026-11-29 (Phase 29 Day 508, the user), decided on Phase 29 Day 527 if the gates' ports need it.
 - [WebAssembly and WebGPU port](plans/future/webgpu-wasm.md): evaluated 2026-11-22, feasible, needs two spikes and three decisions from the user first.
 
 ## Progress log

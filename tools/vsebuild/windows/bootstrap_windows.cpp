@@ -1,5 +1,10 @@
 // The Windows engine sources the bootstrapped vsebuild needs (included by ../bootstrap.cpp). Written on Linux by
-// analogy with linux/bootstrap_linux.cpp (the Windows console output needs the UTF-16 conversions); the PC confirms the
-// list.
+// analogy with linux/bootstrap_linux.cpp (the os and io backends); the PC confirms the list.
 #include "../../../engine/foundation/os/windows/os.cpp"
 #include "../../../engine/foundation/os/windows/utf16.cpp"
+#include "../../../engine/foundation/io/windows/directory.cpp"
+#include "../../../engine/foundation/io/windows/error.cpp"
+#include "../../../engine/foundation/io/windows/file_operations.cpp"
+#include "../../../engine/foundation/io/windows/file_system.cpp"
+#include "../../../engine/foundation/io/windows/local_file.cpp"
+#include "../../../engine/foundation/io/windows/win_path.cpp"

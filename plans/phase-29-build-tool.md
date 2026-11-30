@@ -1,6 +1,6 @@
 # Phase 29 — Our Own Build Tool (`vsebuild`)
 
-**Status: planned (added 2026-11-29, the user; design approved and day files written the same day, Days 506-538). Day 506 done 2026-11-29 (the inventory, the details, the Linux baseline; `CURRENT_PHASE` is 29). Day 507 done 2026-11-29 (the bootstrap scripts, the tool's skeleton, the bootstrap list check). Next: Day 508.**
+**Status: planned (added 2026-11-29, the user; design approved and day files written the same day, Days 506-538). Day 506 done 2026-11-29 (the inventory, the details, the Linux baseline; `CURRENT_PHASE` is 29). Day 507 done 2026-11-29 (the bootstrap scripts, the tool's skeleton, the bootstrap list check). Day 508 done 2026-11-30 (the graph library; `module_deps_check` in C++; wildcards for the map's regex lines; the split modules). Next: Day 509.**
 
 **Depends on:** Phase 12 (module layering: the module map and `module_deps_check`, which the build and the gate now share), Phase 6 (test scoping: phase labels, `tests/module_map.txt`, `scripts/test-phase.sh`, which the tool's test runner takes over), Phase 9 (the file layer), Phase 11 (the settings system's config-text format, used for `build.conf`), Phase 2 (the job scheduler the executor runs on), Phases 13 and 21 (the Windows and macOS builds it must reproduce), Phase 28 complete on Linux.
 **Goal:** the project builds without CMake. `PLAN.md` assumption #8 always said CMake was temporary; the user's reason for doing it now: "I don't want to rely on cmake shenanigans for the future of the project." A bootstrap script compiles `tools/vsebuild` in one compiler command, the tool scans the source tree and decides by itself what to build, uses a `build.conf` where one is present, runs the build itself, and runs the tests with the selection rules of `CLAUDE.md`.
@@ -59,6 +59,7 @@ The calls made in the design (the user may overturn any) are listed in the spec 
 
 ## Later items (not in this phase)
 
+- **A foundation regex module** (`plans/future/foundation-regex.md`, the user, 2026-11-29): the module map's regex lines became wildcards on Day 508; Day 527 decides whether the gate ports need the module.
 - **IDE project generators** (Visual Studio solutions, Xcode projects): the user, 2026-11-29: "we will need IDE project generators at the end. But we can live with compile_commands.json for now." Planned when the user schedules it.
 - The Android, iOS and console configurations (future projects): the configuration shape (target, host toolchain, system root) is built for them; LuaJIT's host steps and the macOS architecture pair prove it.
 
