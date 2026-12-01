@@ -321,6 +321,10 @@ and `;` comments, `[section]` headers, `key = value`, quoted or bare values, UTF
 | `platforms` | top, variant, step | list of `linux`, `windows`, `macos` | the target exists only there |
 | `flavors` | top, variant | list of `plain`, `asan`, `tsan` | narrows the default set |
 | `options` | top, variant, flavor | list | compiler options beyond the zone's: for vendored code, and in `tests/` for a probe that needs them, with a comment saying why (a check refuses it elsewhere). Items with a dash go to every compiler but `cl`, items with a slash to `cl` only (Day 516); a flavor's come after the sanitizer's. `${source}` and `${build}` are replaced in them and in `defines` |
+| `private_links` | top, variant | list of target names | links whose headers and defines reach only this target, not its dependents |
+| `link_options` | top, variant | list | the target's own linker options |
+| `linux_`/`windows_`/`macos_` + `defines`, `public_defines`, `include_dirs`, `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links` | top, variant | as the plain key | the list on that platform only |
+| `plain_`/`asan_`/`tsan_` + `defines`, `options` | top, variant | as the plain key | the list for that flavor of the target only |
 | `sanitize` | top, variant | `address`, `thread` | builds the target with that sanitizer whatever the flavor (`tsan_canary` in the plain tree) |
 | `linux_sources`, `windows_sources`, `macos_sources` | top, variant | list of globs | files compiled only on that platform, when they cannot sit in a platform directory or carry a platform name |
 | `test_exclude_tags` | top, variant, flavor | list of Catch2 tags | cases with those tags are not tests of this executable (or of this flavor) |

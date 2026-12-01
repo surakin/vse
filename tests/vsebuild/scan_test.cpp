@@ -142,6 +142,29 @@ TEST_CASE("Build file: lists, continuations, sections", "[vsebuild][buildfile]")
     CHECK(file.sections[1].Find("test_exclude_tags") != nullptr);
 }
 
+TEST_CASE("Build file: the language may be asm", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    CHECK(ParseProblems("language = asm\n", &file).Size() == 0);
+}
+
+TEST_CASE("Build file: platform, flavor and link keys are known", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    const auto problems = ParseProblems("link_options = -Wl,--wrap=malloc\n"
+                                        "windows_link_options = /STACK:8388608\n"
+                                        "private_links = sentry\n"
+                                        "linux_private_links = backtrace\n"
+                                        "plain_defines = A=1\n"
+                                        "tsan_options = -O1\n",
+                                        &file);
+    CHECK(problems.Size() == 0);
+    CHECK(file.top.Find("windows_link_options") != nullptr);
+    CHECK(file.top.Find("linux_private_links") != nullptr);
+    CHECK(file.top.Find("plain_defines") != nullptr);
+    CHECK(file.top.Find("tsan_options") != nullptr);
+}
+
 TEST_CASE("Build file: every kind of mistake is reported with its line", "[vsebuild][buildfile]")
 {
     vsebuild::BuildFile file;

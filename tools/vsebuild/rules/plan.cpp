@@ -227,10 +227,57 @@ const LibraryProbe* FindProbe(const ProbeResults& probes, StringView name)
     return nullptr;
 }
 
+// The libraries whose public defines and include directories reach a target's compiles: the ones it links itself and
+// what those link, except that a `private_links` entry of a dependency (CMake's PRIVATE) stops there: its headers and
+// defines reach the library that names it, not that library's dependents.
+List<const Target*> CompileClosure(const TargetSet& set, const Target& root, const List<const Target*>& closure)
+{
+    List<const Target*> reached;
+    List<const Target*> queue;
+    queue.Push(&root);
+    for (usize i = 0; i < queue.Size(); ++i)
+    {
+        const Target* from = queue[i];
+        for (const Link& l : from->links)
+        {
+            const Target* dep = set.Find(l.target);
+            if (dep == nullptr || (from != &root && l.is_private))
+            {
+                continue;
+            }
+            bool seen = false;
+            for (const Target* r : reached)
+            {
+                seen = seen || r == dep;
+            }
+            if (!seen)
+            {
+                reached.Push(dep);
+                queue.Push(dep);
+            }
+        }
+    }
+    List<const Target*> out;
+    for (const Target* c : closure)
+    {
+        for (const Target* r : reached)
+        {
+            if (r == c)
+            {
+                out.Push(c);
+                break;
+            }
+        }
+    }
+    return out;
+}
+
 // The compile settings of a target in a flavor (those of every source; the source and object are set per compile).
 void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, const PlanRequest& request,
-                       const Target& t, const List<const Target*>& closure, Flavor flavor, CompileSpec* spec)
+                       const TargetSet& set, const Target& t, const List<const Target*>& closure, Flavor flavor,
+                       CompileSpec* spec)
 {
+    const List<const Target*> visible = CompileClosure(set, t, closure);
     spec->zone = t.zone;
     spec->flavor = flavor;
     spec->sanitize = MakeText(t.sanitize);
@@ -262,7 +309,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
             }
         }
     }
-    for (const Target* dep : closure)
+    for (const Target* dep : visible)
     {
         for (const Text& d : dep->public_defines)
         {
@@ -272,7 +319,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     for (const FeatureDefine& fd : probes.defines)
     {
         bool applies = fd.target == t.name.View();
-        for (const Target* dep : closure)
+        for (const Target* dep : visible)
         {
             applies = applies || (fd.exported && fd.target == dep->name.View());
         }
@@ -289,7 +336,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     {
         AddUniqueText(&spec->include_dirs, View(Join(request.root, d)));
     }
-    for (const Target* dep : closure)
+    for (const Target* dep : visible)
     {
         for (const Text& d : dep->public_include_dirs)
         {
@@ -310,7 +357,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
         }
     };
     probe_dirs(t);
-    for (const Target* dep : closure)
+    for (const Target* dep : visible)
     {
         probe_dirs(*dep);
     }
@@ -338,6 +385,7 @@ StringView UnityExtension(Language language)
     case Language::Cxx: return "cxx";
     case Language::ObjC: return "m";
     case Language::ObjCxx: return "mm";
+    case Language::Asm: return "S";
     }
     return "cxx";
 }
@@ -370,7 +418,7 @@ void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const T
     const Text obj_dir = ObjectDir(request, t, flavor);
     // Vendored code is never merged: it is not ours to rename symbols in when two of its files clash.
     const bool unity = tree.choices.unity && t.unity && t.kind != TargetKind::Module && t.zone != Zone::Vendored;
-    for (const Language language : {Language::C, Language::Cxx, Language::ObjC, Language::ObjCxx})
+    for (const Language language : {Language::C, Language::Cxx, Language::ObjC, Language::ObjCxx, Language::Asm})
     {
         List<Text> batched;
         for (const Source& s : t.sources)
@@ -478,7 +526,7 @@ public:
             return false;
         }
         CompileSpec spec;
-        TargetCompileSpec(tree_, probes_, request_, t, closure.libraries, flavor, &spec);
+        TargetCompileSpec(tree_, probes_, request_, set_, t, closure.libraries, flavor, &spec);
         List<Unit> units;
         TargetUnits(tree_, request_, t, flavor, &units, &out_->generated);
         List<Text> objects;
@@ -501,12 +549,16 @@ public:
         link.objects = vse::Move(objects);
         link.group = closure.cycle;
         link.output = MakeText(output);
+        for (const Text& o : t.link_options)
+        {
+            link.options.Push(Substituted(request_, t, o));
+        }
         List<Text> system_names;
         auto add_system = [&](const Target& from)
         {
             for (const Text& lib : from.system_libs)
             {
-                AddUniqueText(&system_names, lib);
+                system_names.Push(MakeText(lib));  // repeats stay: the last of each is the one that counts
             }
         };
         add_system(t);
@@ -530,8 +582,20 @@ public:
             }
             for (const Text& item : p->link_items)
             {
-                AddUniqueText(&link.system_items, item);
+                link.system_items.Push(MakeText(item));
             }
+        }
+        // A system library is named after everything that uses it, as CMake's link lines do: of a repeated item, the
+        // last one stays (a static library listed later may still need `-ldl`).
+        List<Text> last_only;
+        for (usize i = link.system_items.Size(); i > 0; --i)
+        {
+            AddUniqueText(&last_only, link.system_items[i - 1]);
+        }
+        link.system_items.Clear();
+        for (usize i = last_only.Size(); i > 0; --i)
+        {
+            link.system_items.Push(MakeText(last_only[i - 1]));
         }
         AddLink(t, flavor, link);
         return true;
@@ -812,7 +876,7 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
         Text ignored = MakeText("");
         CollectClosure(set, t, &closure, &ignored);  // an unknown link leaves its flags out, not the entry
         CompileSpec base;
-        TargetCompileSpec(tree, probes, request, t, closure.libraries, Flavor::Plain, &base);
+        TargetCompileSpec(tree, probes, request, set, t, closure.libraries, Flavor::Plain, &base);
         List<Unit> units;
         TargetUnits(tree, request, t, Flavor::Plain, &units, nullptr);
         for (const Unit& u : units)

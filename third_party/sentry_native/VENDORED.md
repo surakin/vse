@@ -72,3 +72,24 @@ uninstrumented build is linked into the plain, ASan and TSan flavors.
 Download the new release's `sentry-native.zip` into an empty directory, repeat the pruning above (keep the same
 directories; for Breakpad take the files named in the new `external/CMakeLists.txt` plus the headers a build includes: build
 once with `ninja -t deps` to list them), update the version and checksum here, and run the Phase 6 tests.
+
+## The vsebuild build files
+
+`build.conf` builds `sentry` (the core with the none transport, the Breakpad backend and the platform's client sources);
+`external/build.conf` builds `breakpad_client`; `vendor/libunwind/build.conf` builds `unwind` (Linux x86-64 only: the sources
+CMake lists for it, the two assembly files included, `src/unwind` left out). `debug` links `sentry` privately, so the
+libraries' headers and defines reach only the two files that include them. Every configure-time check of the CMake build is a
+fixed choice per platform:
+
+| Check | Linux | macOS | Windows |
+|---|---|---|---|
+| unwinder | `SENTRY_WITH_UNWINDER_LIBUNWIND` (vendored libunwind) | `SENTRY_WITH_UNWINDER_LIBUNWIND_MAC` | `SENTRY_WITH_UNWINDER_DBGHELP` |
+| `SIZEOF_LONG` | 8 | 8 | 4 |
+| `copy_file_range` (`SENTRY_HAVE_COPY_FILE_RANGE`) | yes (glibc) | no | no |
+| Breakpad's `getcontext` (`HAVE_GETCONTEXT`) | yes (glibc) | no | no |
+| 64-bit atomics | the compiler's `<stdatomic.h>` | the same | the same |
+| system libraries | `rt`, `dl`, `pthread` | none | `dbghelp`, `shlwapi`, `version`, `synchronization` |
+
+libunwind's own ~32 checks and its two generated headers (`config.h`, `libunwind-common.h`) are committed under
+`vendor/libunwind/engine_config/`, copied from the CMake build's output for x86-64 Linux. The Windows and macOS entries are
+written from the CMake rules and are not yet built on those platforms.

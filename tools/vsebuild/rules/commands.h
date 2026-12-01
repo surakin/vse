@@ -45,8 +45,9 @@ struct LinkSpec
     List<Text> objects;            ///< Absolute.
     List<Text> libraries;          ///< Static libraries, absolute, each before the libraries it uses.
     List<Text> system_items;       ///< From the probes: library files, `-ldl`, `d3d12.lib`, `-framework AppKit`.
-    bool group = false;            ///< The libraries need each other (a cycle): GNU `--start-group` on Linux.
-    Text output = MakeText("");    ///< Absolute.
+    List<Text> options;  ///< The target's own linker options (dashes for the GNU-style linkers, slashes for link).
+    bool group = false;  ///< The libraries need each other (a cycle): GNU `--start-group` on Linux.
+    Text output = MakeText("");  ///< Absolute.
 };
 
 /// The link command of a program, a test program or a loadable module.

@@ -44,3 +44,11 @@ needs no system library.
 Download the archive of the new commit into an empty directory, copy the kept files over the old ones, re-check
 `config.h.in` against the macros the new sources test (`grep -ho 'HAVE_[A-Z_0-9]*' *.c`), rebuild, run the Phase 6 tests,
 and update the commit and checksum above.
+
+## The vsebuild build file
+
+`build.conf` builds the library as `backtrace` (Linux: `elf.c`; macOS: `macho.c`; not Windows, where DbgHelp reads the
+symbols). The configure step's answers are committed files under `engine_config/`: `config.h` and `backtrace-supported.h`
+there pick `linux/` or `macos/` by the platform. `linux/` is a copy of what CMake generates from `config.h.in`; `macos/` is
+written by hand from the same rules (no `link.h` and no `dl_iterate_phdr`, `HAVE_MACH_O_DYLD_H` on; `BACKTRACE_SUPPORTS_DATA`
+0). To regenerate, configure the CMake tree on the platform and copy the two generated headers into the platform's directory.

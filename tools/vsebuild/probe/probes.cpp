@@ -44,7 +44,7 @@ struct NamedSpec
     const char* targets;
 };
 
-constexpr vse::Array<NamedSpec, 16> kWindowsLibraries = {{
+constexpr vse::Array<NamedSpec, 18> kWindowsLibraries = {{
     {"wtsapi32", "foundation_base"},
     {"user32", "foundation_base platform"},
     {"bcrypt", "foundation_base foundation_io"},
@@ -54,6 +54,8 @@ constexpr vse::Array<NamedSpec, 16> kWindowsLibraries = {{
     {"dbghelp", "foundation_debug"},
     {"psapi", "foundation_debug"},
     {"synchronization", "foundation_debug"},
+    {"shlwapi", "sentry"},
+    {"version", "sentry"},
     {"gdi32", "platform"},
     {"d3d12", "rhi_dx12"},
     {"dxgi", "rhi_dx12"},
@@ -566,6 +568,24 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
         maths.link_items.Push(MakeText("-lm"));
     }
     results.libraries.Push(vse::Move(maths));
+    // The POSIX real-time and thread libraries that sentry-native (`rt`) and libunwind (`pthread`) name in CMake:
+    // `-lrt` and `-lpthread` on Linux, nothing elsewhere (macOS has them in the system library).
+    for (const char* name : {"rt", "pthread"})
+    {
+        LibraryProbe posix;
+        posix.name = MakeText(name);
+        posix.cmake_name = MakeText(name);
+        SplitWords(StringView(name) == StringView("rt") ? "sentry" : "unwind", &posix.targets);
+        posix.found = true;
+        posix.source = MakeText(t.platform == Platform::Linux ? "C library" : "the system (nothing to link)");
+        if (t.platform == Platform::Linux)
+        {
+            Text item = MakeText("-l");
+            item.Append(name);
+            posix.link_items.Push(vse::Move(item));
+        }
+        results.libraries.Push(vse::Move(posix));
+    }
     if (t.platform == Platform::Windows && tree.have_vulkan)
     {
         results.vulkan_headers = JoinPath(build_dir, "vulkan_headers");

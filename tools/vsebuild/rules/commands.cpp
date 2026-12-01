@@ -98,28 +98,96 @@ void Append(List<Text>* out, const List<Text>& more)
 }
 
 // A target's own options: the ones written with a dash are for every compiler but cl, the ones with a slash for cl only
-// (a vendored library lists `-w /w`).
-// clang-cl takes the dash ones except the two CMake writes nothing for with the MSVC front end: position-independent
-// code (there is none on Windows) and the C standard (`-std=`).
-void AppendOptions(List<Text>* out, const List<Text>& options, CompilerFamily family)
+// (a vendored library lists `-w /w`). clang-cl takes the dash ones except the two CMake writes nothing for with the
+// MSVC front end: position-independent code (there is none on Windows) and a C standard (`-std=gnu99`); a C++ standard
+// (`-std=c++17`) becomes the form that front end takes (`/std:c++17`). Assembly takes no `-std=` either. An option may
+// be written `c:<option>` or `cxx:<option>` to reach the sources of that language only (a library with C and C++
+// files).
+void AppendOptions(List<Text>* out, const List<Text>& options, CompilerFamily family, Language language)
 {
     const bool cl = family == CompilerFamily::Msvc;
-    for (const Text& o : options)
+    for (const Text& item : options)
     {
-        const bool slash = o.Length() > 0 && o.View()[0] == '/';
-        const bool gnu_only = family == CompilerFamily::ClangCl &&
-                              (o.View() == StringView("-fPIC") || o.View().StartsWith("-std="));
-        if (slash == cl && !gnu_only)
+        StringView o = item.View();
+        bool wanted = true;
+        // Prefixes, in any order: `c:` (C, Objective-C and assembly sources), `cxx:` (C++ and Objective-C++), `gcc:`
+        // (GCC only), `notgcc:` (every other compiler).
+        for (bool prefixed = true; prefixed;)
         {
-            out->Push(MakeText(o));
+            prefixed = false;
+            if (o.StartsWith("c:") || o.StartsWith("cxx:"))
+            {
+                const bool c_only = o.StartsWith("c:");
+                wanted = wanted && c_only != IsCxxLike(language);
+                o = o.Substring(c_only ? 2 : 4);
+                prefixed = true;
+            }
+            else if (o.StartsWith("gcc:") || o.StartsWith("notgcc:"))
+            {
+                const bool gcc_only = o.StartsWith("gcc:");
+                wanted = wanted && gcc_only == (family == CompilerFamily::Gcc);
+                o = o.Substring(gcc_only ? 4 : 7);
+                prefixed = true;
+            }
+        }
+        if (!wanted)
+        {
+            continue;
+        }
+        const bool slash = o.Length() > 0 && o[0] == '/';
+        if (slash != cl)
+        {
+            continue;
+        }
+        if (language == Language::Asm && o.StartsWith("-std="))
+        {
+            continue;
+        }
+        if (family == CompilerFamily::ClangCl)
+        {
+            if (o == StringView("-fPIC"))
+            {
+                continue;
+            }
+            if (o.StartsWith("-std=c++"))
+            {
+                Text translated = MakeText("/std:");
+                translated.Append(o.Substring(5));
+                out->Push(vse::Move(translated));
+                continue;
+            }
+            if (o.StartsWith("-std="))
+            {
+                continue;
+            }
+        }
+        out->Push(MakeText(o));
+    }
+}
+
+// Whether the target's own options name a C++ standard (CMake's CXX_STANDARD on the target replaces the project's): the
+// compile then leaves its default out. `-std=c++N` counts for every compiler but cl, `/std:c++N` for cl.
+bool OwnCxxStandard(const List<Text>& options, CompilerFamily family)
+{
+    List<Text> mine;
+    AppendOptions(&mine, options, family,
+                  Language::Cxx);  // the prefixes and the family's spelling, as the compile reads them
+    for (const Text& o : mine)
+    {
+        if (o.View().StartsWith("-std=c++") || o.View().StartsWith("/std:c++"))
+        {
+            return true;
         }
     }
+    return false;
 }
 
 void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& spec, List<Text>* out)
 {
     const bool ours = spec.zone != Zone::Vendored;
-    Add(out, spec.language == Language::C || spec.language == Language::ObjC ? tc.cc.View() : tc.cxx.View());
+    Add(out, spec.language == Language::C || spec.language == Language::ObjC || spec.language == Language::Asm
+                 ? tc.cc.View()
+                 : tc.cxx.View());
     for (const Text& d : spec.defines)
     {
         AddJoined(out, "-D", d);
@@ -133,7 +201,7 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
     {
         Add(out, "-g");  // the release symbols of a split build (scripts/split-debug.sh takes them out of programs)
     }
-    if (IsCxxLike(spec.language))
+    if (IsCxxLike(spec.language) && !OwnCxxStandard(spec.options, tc.family))
     {
         Add(out, "-std=c++20");
     }
@@ -158,12 +226,12 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
         }
         Add(out, "-D__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=0");
     }
-    AppendOptions(out, spec.options, tc.family);
+    AppendOptions(out, spec.options, tc.family, spec.language);
     List<Text> sanitizer_compile;
     List<Text> sanitizer_link;
     FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
     Append(out, sanitizer_compile);
-    AppendOptions(out, spec.flavor_options, tc.family);
+    AppendOptions(out, spec.flavor_options, tc.family, spec.language);
     if (spec.pic)
     {
         Add(out, "-fPIC");
@@ -190,8 +258,9 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
 {
     const bool ours = spec.zone != Zone::Vendored;
     const bool clang_cl = tc.family == CompilerFamily::ClangCl;
-    Add(out, spec.language == Language::C ? tc.cc.View() : tc.cxx.View());
-    AddAll(out, {"/nologo", spec.language == Language::C ? "/TC" : "/TP", "/DWIN32", "/D_WINDOWS"});
+    Add(out, spec.language == Language::C || spec.language == Language::Asm ? tc.cc.View() : tc.cxx.View());
+    AddAll(out, {"/nologo", spec.language == Language::C || spec.language == Language::Asm ? "/TC" : "/TP", "/DWIN32",
+                 "/D_WINDOWS"});
     for (const Text& d : spec.defines)
     {
         AddJoined(out, "/D", d);
@@ -202,7 +271,7 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     }
     AddAll(out, {"/Zi", "/FS"});
     BuildTypeCompileFlags(tc.family, choices.build_type, out);
-    if (spec.language == Language::Cxx)
+    if (spec.language == Language::Cxx && !OwnCxxStandard(spec.options, tc.family))
     {
         Add(out, "/std:c++20");
     }
@@ -233,12 +302,12 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     {
         Add(out, "/EHsc");
     }
-    AppendOptions(out, spec.options, tc.family);
+    AppendOptions(out, spec.options, tc.family, spec.language);
     List<Text> sanitizer_compile;
     List<Text> sanitizer_link;
     FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
     Append(out, sanitizer_compile);
-    AppendOptions(out, spec.flavor_options, tc.family);
+    AppendOptions(out, spec.flavor_options, tc.family, spec.language);
     Add(out, "/showIncludes");
     AddJoined(out, "/Fo", spec.object);
     Text pdb = MakeText(spec.object);
@@ -328,6 +397,8 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
         Append(out, toolchain.link_libraries);
         AddJoined(out, "/OUT:", spec.output);
         AddAll(out, {"/DEBUG:FULL", "/INCREMENTAL:NO", "/machine:x64"});
+        // link.exe and lld-link both read slash options.
+        AppendOptions(out, spec.options, CompilerFamily::Msvc, Language::Cxx);
         // Every program links as a console program; ENGINE_WINDOWED_PROGRAM's own linker pragma picks the GUI
         // subsystem (a test's `main` is in Catch2's library: without the flag the linker stops before it searches).
         Add(out, spec.kind == TargetKind::Module ? "/DLL" : "/subsystem:console");
@@ -345,6 +416,7 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
     {
         Add(out, "-Wl,--build-id");  // a crash report and a minidump name the exact binary
     }
+    AppendOptions(out, spec.options, toolchain.family, Language::Cxx);  // after --build-id, as CMake puts them
     Append(out, sanitizer_link);  // after the tree's linker flags, as CMake puts a target's link options
     Append(out, toolchain.link_flags);
     Append(out, spec.objects);

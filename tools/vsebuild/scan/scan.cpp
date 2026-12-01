@@ -72,8 +72,8 @@ bool IsCompiled(StringView path, Language* language)
         const char* suffix;
         Language language;
     };
-    constexpr Extension kExtensions[] = {
-        {".cpp", Language::Cxx}, {".c", Language::C}, {".mm", Language::ObjCxx}, {".m", Language::ObjC}};
+    constexpr Extension kExtensions[] = {{".cpp", Language::Cxx},   {".cc", Language::Cxx}, {".c", Language::C},
+                                         {".mm", Language::ObjCxx}, {".m", Language::ObjC}, {".S", Language::Asm}};
     for (const Extension& e : kExtensions)
     {
         if (path.EndsWith(StringView(e.suffix)))
@@ -495,14 +495,81 @@ int KeyPhase(StringView key)
     return key == "exclude" ? 1 : key == "language" ? 2 : 3;
 }
 
+struct PlatformPrefix
+{
+    const char* prefix;
+    Platform platform;
+};
+constexpr PlatformPrefix kPlatformPrefixes[] = {
+    {"linux_", Platform::Linux}, {"windows_", Platform::Windows}, {"macos_", Platform::Macos}};
+
 bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* target)
 {
     for (int phase = 0; phase < 4; ++phase)
     {
         for (const BuildSection::Value& v : section.values)
         {
-            const StringView key = v.key.View();
+            StringView key = v.key.View();
             if (KeyPhase(key) != phase)
+            {
+                continue;
+            }
+            // `linux_defines`, `windows_options`, `macos_system_libs`, ...: the list for one platform only.
+            bool platform_key = false;
+            for (const PlatformPrefix& p : kPlatformPrefixes)
+            {
+                if (key.StartsWith(p.prefix) && !key.EndsWith("sources"))
+                {
+                    if (ctx.platform != p.platform)
+                    {
+                        platform_key = true;
+                        break;
+                    }
+                    key = key.Substring(StringView(p.prefix).Length());
+                    break;
+                }
+            }
+            if (platform_key)
+            {
+                continue;
+            }
+            // `plain_defines`, `asan_options`, ...: the list for one flavor of this target only (a `[flavor.x]` section
+            // reaches every target of the file, variants included).
+            bool flavor_key = false;
+            for (const char* flavor : {"plain", "asan", "tsan"})
+            {
+                Text prefix = MakeText(flavor);
+                prefix.Append('_');
+                if (key.StartsWith(prefix.View()) && (key.EndsWith("_defines") || key.EndsWith("_options")))
+                {
+                    FlavorValues* values = nullptr;
+                    for (FlavorValues& fv : target->flavor_values)
+                    {
+                        values = fv.flavor == StringView(flavor) ? &fv : values;
+                    }
+                    if (values == nullptr)
+                    {
+                        target->flavor_values.Push(FlavorValues{MakeText(flavor), {}, {}, {}});
+                        values = &target->flavor_values[target->flavor_values.Size() - 1];
+                    }
+                    if (key.EndsWith("_options") && target->zone == Zone::Production)
+                    {
+                        Report(
+                            ctx.set, true,
+                            Concat({Where(*ctx.file, v.line).View(),
+                                    "`options` is for vendored code and test probes, not engine, game or tool code"}));
+                        flavor_key = true;
+                        break;
+                    }
+                    for (const Text& item : v.items)
+                    {
+                        AddUnique(key.EndsWith("_defines") ? &values->defines : &values->options, item.View());
+                    }
+                    flavor_key = true;
+                    break;
+                }
+            }
+            if (flavor_key)
             {
                 continue;
             }
@@ -579,6 +646,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                 const Language language = l == "c"        ? Language::C
                                           : l == "objc"   ? Language::ObjC
                                           : l == "objc++" ? Language::ObjCxx
+                                          : l == "asm"    ? Language::Asm
                                                           : Language::Cxx;
                 for (Source& s : target->sources)
                 {
@@ -599,11 +667,12 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                        Concat({Where(*ctx.file, v.line).View(),
                                "`options` is for vendored code and test probes, not engine, game or tool code"}));
             }
-            else if (key == "links")
+            else if (key == "links" || key == "private_links")
             {
                 for (const Text& item : v.items)
                 {
-                    target->links.Push(Link{MakeText(item.View()), Concat({ctx.file->path.View(), ": links"})});
+                    target->links.Push(Link{MakeText(item.View()), Concat({ctx.file->path.View(), ": ", key}),
+                                            key == "private_links"});
                 }
             }
             else
@@ -621,6 +690,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     {"public_include_dirs", &Target::public_include_dirs, true},
                     {"system_libs", &Target::system_libs, false},
                     {"options", &Target::options, false},
+                    {"link_options", &Target::link_options, false},
                     {"unity_exclude", &Target::unity_exclude, true},
                     {"test_exclude_tags", &Target::test_exclude_tags, false},
                     {"header_check", &Target::header_check, true},
@@ -666,7 +736,7 @@ Target CloneTarget(const Target& from)
     }
     for (const Link& l : from.links)
     {
-        t.links.Push(Link{MakeText(l.target.View()), MakeText(l.because.View())});
+        t.links.Push(Link{MakeText(l.target.View()), MakeText(l.because.View()), l.is_private});
     }
     t.system_libs = CopyTexts(from.system_libs);
     t.flavors = CopyTexts(from.flavors);
@@ -676,6 +746,7 @@ Target CloneTarget(const Target& from)
     t.public_include_dirs = CopyTexts(from.public_include_dirs);
     t.compile_include_dirs = CopyTexts(from.compile_include_dirs);
     t.options = CopyTexts(from.options);
+    t.link_options = CopyTexts(from.link_options);
     t.unity_exclude = CopyTexts(from.unity_exclude);
     t.unity = from.unity;
     t.sanitize = MakeText(from.sanitize.View());
@@ -1558,6 +1629,7 @@ const char* LanguageName(Language language)
     case Language::Cxx: return "c++";
     case Language::ObjC: return "objc";
     case Language::ObjCxx: return "objc++";
+    case Language::Asm: return "asm";
     }
     return "c++";
 }
@@ -1622,6 +1694,7 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
     AppendList(out, "public include dirs", t.public_include_dirs);
     AppendList(out, "compile include dirs", t.compile_include_dirs);
     AppendList(out, "options", t.options);
+    AppendList(out, "link options", t.link_options);
     if (!t.unity)
     {
         out->Append("  unity: off\n");

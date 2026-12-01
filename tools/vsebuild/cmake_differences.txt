@@ -23,17 +23,48 @@ order|tools/* include_dirs|as for engine/: the module map's order, not CMake's t
 flag-vsebuild|* -I${source}/tests/support|every test target gets tests/support, the tests' shared headers; CMake names it only for the tests that include from it
 flag-cmake|tools/vsebuild/main.cpp -I${source}/engine|a file gets a module's include directory when its includes reach that module: main.cpp includes no jobs header, and CMake hands jobs' directory to every user of vsebuild_lib
 
-# The crash layer's vendored libraries: libbacktrace and sentry-native (with breakpad and libunwind) get their build
-# files with the crash layer (Day 517); until then vsebuild compiles none of them, links none of them into the tool
-# (it builds the tool with unity off, KNOWN-ISSUES.md), and the debug library's build file names their include
-# directories itself, ahead of the module's own.
-only-cmake|third_party/libbacktrace/*|libbacktrace's build file comes with the crash layer
-only-cmake|third_party/sentry_native/*|sentry-native's build file comes with the crash layer
-object-cmake|vsebuild third_party/*|the tool links no vendored crash library until the crash layer's build files
-link-cmake|* -lrt|sentry-native links rt: its build file decides it, with the crash layer
-link-cmake|* -lpthread|sentry-native's libunwind links pthread: the crash layer's build files decide it
-object-cmake|*_tests* third_party/*|the tests link the vendored crash libraries only once those have build files
+# The crash layer's vendored libraries: the headers CMake generates into the build tree (libbacktrace's config.h and
+# backtrace-supported.h, libunwind's config.h and libunwind-common.h) are committed per platform under engine_config/, found
+# through a directory of the source tree (VENDORED.md of each library lists the configure checks and their answers).
+flag-cmake|* -I${build}/third_party/libbacktrace/generated|CMake generates libbacktrace's two headers into the build tree; third_party/libbacktrace/engine_config holds the committed copies
+flag-vsebuild|* -I${source}/third_party/libbacktrace/engine_config|the committed copies of libbacktrace's generated headers
+flag-cmake|* -I${build}/third_party/sentry_native/vendor/libunwind/include|CMake generates libunwind's config.h and libunwind-common.h into the build tree; engine_config holds the committed copies
+flag-vsebuild|* -I${source}/third_party/sentry_native/vendor/libunwind/engine_config|the committed copies of libunwind's generated headers
+# The crash layer is linked into the tests whose includes reach it. CMake's io_tests links jobs, which links the whole
+# foundation (so the crash layer's libraries); the scan links what the includes reach, and io_tests reaches no crash header.
+object-cmake|io_tests* third_party/*|CMake's jobs links the whole foundation, the crash layer's vendored libraries too; the scan links the layers a test's includes reach
+order|settings_tests* system_libs|`-lrt -ldl -lpthread` in CMake, `-lrt -lpthread -ldl` here: both name each library after everything that uses it; the order among the three is not a dependency
+link-cmake|io_tests* -lrt|sentry-native's `-lrt` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
+link-cmake|io_tests* -lpthread|libunwind's `-lpthread` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
+flag-cmake|third_party/sentry_native/src/sentry_mpack.c -w|CMake silences the one file (mpack); vsebuild gives it the library's flags like the others (it compiles without a warning)
 
 # Catch2's generated configuration header: CMake writes it into the build tree, the tool uses the committed copy.
 flag-cmake|* -I${build}/third_party/catch2/generated-includes|CMake generates catch_user_config.hpp into the build tree; third_party/catch2/engine_config holds the committed copy
 flag-vsebuild|* -I${source}/third_party/catch2/engine_config|the committed copy of the generated catch_user_config.hpp (third_party/catch2/VENDORED.md)
+
+# The debug tests (tests/debug/build.conf). The paths of the programs the tests run are written relative to the test's own
+# build directory in the build file (`${build}/../../tools/...`); CMake writes the program's own path.
+flag-cmake|* -DENGINE_CRASH_EXTRACT_PATH=*|CMake writes the program's build path; the build file writes it relative to the test's directory
+flag-vsebuild|* -DENGINE_CRASH_EXTRACT_PATH=*|the same path, relative to the test's build directory
+flag-cmake|* -DENGINE_PROGRAM_*|CMake writes the program's build path; the build file writes it relative to the test's directory
+flag-vsebuild|* -DENGINE_PROGRAM_*|the same path, relative to the test's build directory
+# The scan resolves `#include "envelope.h"` of the crash_extract sources through the module map's directories first and
+# finds libvorbis' header of the same name; the compiler still finds the right one (the file's own directory comes first).
+flag-vsebuild|* -I${source}/third_party/libvorbis|a header name shared with libvorbis (envelope.h) makes the scan list its directory for the debug tests; the file's own directory is searched first, so no compile changes
+# crash_extract's three sources are compiled into the sanitized test executables: CMake compiles them with the test
+# executable's flags, the scan compiles a file with the flags of its own directory's zone (a tool).
+flag-cmake|tools/crash_extract/* *|compiled with the test executable's flags in CMake (its defines and include directories)
+flag-vsebuild|tools/crash_extract/* -fno-*|the tool zone's flags: a file takes the zone of its own directory
+flag-vsebuild|tools/crash_extract/* -fno-stack-protector|the tool zone's flags: a file takes the zone of its own directory
+only-vsebuild|tools/crash_extract/*|the sanitized test executables compile crash_extract's sources themselves in the scan (CMake: the same sources, listed per target)
+only-cmake|crash_extract*|crash_extract is built as a program by the scan under its own configuration; checked separately
+only-cmake|renderer_*|programs without build files yet
+only-cmake|rhi_*|programs without build files yet
+object-vsebuild|libdebug_test_plugin.so *|the plugin's own copies of the foundation base sources: CMake's plugin links nothing, the scan links the base layer it includes
+order|tests/debug/plugin.cpp options|-fvisibility=default placement
+only-cmake|engine/*|CMake's debug_tests depends on the demo and bench programs it runs (add_dependencies), which pulls the renderer's layers into the compared set; they have no build files yet
+only-cmake|game/*|the demo and bench programs the debug tests run: no build files yet
+only-cmake|tools/crash_extract/main.cpp|crash_extract's program is not in the compared list of this tree
+flag-cmake|tests/debug/plugin.cpp -Ddebug_test_plugin_EXPORTS|CMake's define for a shared library's own symbols; nothing reads it
+flag-vsebuild|tests/debug/* -I${source}/tests/debug|the scan adds the test directory to the include directories of every test target, CMake only where the target names it
+link-cmake|libdebug_test_plugin.so -fPIC|CMake marks the module position independent on its link line; the compile flags carry -fPIC here

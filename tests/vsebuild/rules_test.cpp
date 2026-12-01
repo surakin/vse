@@ -173,6 +173,64 @@ TEST_CASE("a target's options: dashes for every compiler but cl, slashes for cl,
     CHECK_FALSE(clang_cl.View().Contains("-fPIC"));
     CHECK_FALSE(clang_cl.View().Contains("-std=gnu99"));
     CHECK(CompileLine(LinuxClang(), spec).View().Contains("-std=gnu99"));
+    // A C++ standard is spelled the MSVC front end's way for clang-cl.
+    CompileSpec cxx = Spec(Language::Cxx, Zone::Vendored, "C:/r/v.cc", "C:/b/v.obj");
+    cxx.options.Push(MakeText("-std=c++17"));
+    CHECK(CompileLine(WindowsMsvc(CompilerFamily::ClangCl), cxx).View().Contains(" /std:c++17 "));
+    CHECK_FALSE(CompileLine(WindowsMsvc(CompilerFamily::ClangCl), cxx).View().Contains("-std=c++17"));
+    CHECK(CompileLine(LinuxClang(), cxx).View().Contains(" -std=c++17 "));
+    // The target's own standard replaces the default, rather than following it.
+    CHECK_FALSE(CompileLine(LinuxClang(), cxx).View().Contains("-std=c++20"));
+    CHECK_FALSE(CompileLine(WindowsMsvc(CompilerFamily::ClangCl), cxx).View().Contains("/std:c++20"));
+    CompileSpec cl_cxx = Spec(Language::Cxx, Zone::Vendored, "C:/r/v.cc", "C:/b/v.obj");
+    cl_cxx.options.Push(MakeText("/std:c++17"));
+    CHECK(CompileLine(WindowsMsvc(), cl_cxx).View().Contains(" /std:c++17 "));
+    CHECK_FALSE(CompileLine(WindowsMsvc(), cl_cxx).View().Contains("/std:c++20"));
+    // A standard behind a compiler prefix replaces the default too, where the prefix lets it through.
+    CompileSpec prefixed = Spec(Language::Cxx, Zone::Vendored, "/r/p.cc", "/b/p.o");
+    prefixed.options.Push(MakeText("notgcc:-std=c++17"));
+    CHECK(CompileLine(LinuxClang(), prefixed).View().Contains(" -std=c++17 "));
+    CHECK_FALSE(CompileLine(LinuxClang(), prefixed).View().Contains("-std=c++20"));
+    // Assembly goes to cl as C, not C++.
+    CompileSpec asm_spec = Spec(Language::Asm, Zone::Vendored, "C:/r/a.S", "C:/b/a.obj");
+    CHECK(CompileLine(WindowsMsvc(), asm_spec).View().Contains(" /TC "));
+    // A language prefix keeps an option to its sources.
+    CompileSpec c_file = Spec(Language::C, Zone::Vendored, "/r/v.c", "/b/v.o");
+    CompileSpec cxx_file = Spec(Language::Cxx, Zone::Vendored, "/r/v.cc", "/b/v.o");
+    for (CompileSpec* f : {&c_file, &cxx_file})
+    {
+        f->options.Push(MakeText("c:-std=gnu11"));
+        f->options.Push(MakeText("cxx:-std=c++20"));
+        f->options.Push(MakeText("c:-fvisibility=hidden"));
+    }
+    const Text c_line = CompileLine(LinuxClang(), c_file);
+    const Text cxx_line = CompileLine(LinuxClang(), cxx_file);
+    CHECK(c_line.View().Contains(" -std=gnu11 -fvisibility=hidden "));
+    CHECK_FALSE(c_line.View().Contains("c++20"));
+    CHECK(cxx_line.View().Contains(" -std=c++20 "));
+    CHECK_FALSE(cxx_line.View().Contains("gnu11"));
+    CHECK_FALSE(cxx_line.View().Contains("visibility"));
+    // A compiler prefix keeps an option to GCC, or from it.
+    CompileSpec gnu = Spec(Language::C, Zone::Vendored, "/r/v.c", "/b/v.o");
+    gnu.options.Push(MakeText("notgcc:-Wno-gnu-include-next"));
+    gnu.options.Push(MakeText("gcc:-Wno-format"));
+    gnu.options.Push(MakeText("c:notgcc:-Wno-multichar"));
+    vsebuild::Toolchain gcc = LinuxClang();
+    gcc.family = CompilerFamily::Gcc;
+    CHECK(CompileLine(LinuxClang(), gnu).View().Contains(" -Wno-gnu-include-next "));
+    CHECK(CompileLine(LinuxClang(), gnu).View().Contains(" -Wno-multichar "));
+    CHECK_FALSE(CompileLine(LinuxClang(), gnu).View().Contains("-Wno-format"));
+    CHECK_FALSE(CompileLine(gcc, gnu).View().Contains("-Wno-gnu-include-next"));
+    CHECK_FALSE(CompileLine(gcc, gnu).View().Contains("-Wno-multichar"));
+    CHECK(CompileLine(gcc, gnu).View().Contains(" -Wno-format "));
+    // Assembly takes no standard.
+    CompileSpec assembly = Spec(Language::Asm, Zone::Vendored, "/r/a.S", "/b/a.o");
+    assembly.options.Push(MakeText("-std=gnu99"));
+    assembly.options.Push(MakeText("-fPIC"));
+    const Text asm_line = CompileLine(LinuxClang(), assembly);
+    CHECK(asm_line.View().StartsWith("/usr/bin/clang "));
+    CHECK_FALSE(asm_line.View().Contains("-std="));
+    CHECK(asm_line.View().Contains(" -fPIC "));
 }
 
 TEST_CASE("macOS compiles add ARC to Objective-C and the unwind tables of production code", "[rules]")
@@ -239,6 +297,15 @@ TEST_CASE("links put libraries in dependency order, then the system's", "[rules]
     CHECK(Joined(command) == StringView("/usr/bin/clang++ -g -Wl,--build-id -fsanitize=thread /b/main.o -o /b/app "
                                         "/b/libapp.a /b/libio.a -ldl"));
 
+    // The target's own linker options come before the sanitizer's flags (GNU) and after the fixed ones (link).
+    link.flavor = Flavor::Plain;
+    link.options.Push(MakeText("-Wl,--wrap=malloc"));
+    link.options.Push(MakeText("/STACK:8388608"));
+    vsebuild::LinkCommand(LinuxClang(), vsebuild::Choices(), link, &command);
+    CHECK(Joined(command) == StringView("/usr/bin/clang++ -g -Wl,--build-id -Wl,--wrap=malloc /b/main.o -o /b/app "
+                                        "/b/libapp.a /b/libio.a -ldl"));
+    link.options.Clear();
+
     LinkSpec module;
     module.kind = TargetKind::Module;
     module.objects.Push(MakeText("/b/p.o"));
@@ -256,6 +323,11 @@ TEST_CASE("links put libraries in dependency order, then the system's", "[rules]
     CHECK(Joined(command) == StringView("C:/LLVM/bin/lld-link.exe /nologo C:/b/t.obj C:/b/io.lib d3d12.lib "
                                         "C:/LLVM/lib/clang_rt.builtins-x86_64.lib /OUT:C:/b/t.exe /DEBUG:FULL "
                                         "/INCREMENTAL:NO /machine:x64 /subsystem:console"));
+    win.options.Push(MakeText("/STACK:8388608"));
+    win.options.Push(MakeText("-Wl,--wrap=malloc"));
+    vsebuild::LinkCommand(WindowsMsvc(CompilerFamily::ClangCl), vsebuild::Choices(), win, &command);
+    CHECK(Joined(command).View().Contains("/machine:x64 /STACK:8388608 /subsystem:console"));
+    CHECK(!Joined(command).View().Contains("--wrap"));
 }
 
 TEST_CASE("output file names follow the platform and the flavor", "[rules]")
@@ -504,6 +576,119 @@ TEST_CASE("a plan substitutes ${source} and ${build}, and never merges vendored 
     CHECK(line.View().Contains("-DOUT=/b/third_party/vend/gen"));
     CHECK(line.View().Contains("-ffile-prefix-map=/r/third_party/vend/="));
     CHECK_FALSE(line.View().Contains("${"));
+}
+
+TEST_CASE("a private link's headers and defines reach the library that names it, not that library's dependents",
+          "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    tree.toolchain = LinuxClang();
+    tree.flavors.Push(Flavor::Plain);
+    tree.choices.unity = false;
+    auto make = [](const char* name, const char* dir, Zone zone, const char* source, Language language)
+    {
+        vsebuild::Target t;
+        t.name = MakeText(name);
+        t.kind = TargetKind::Library;
+        t.dir = MakeText(dir);
+        t.module = MakeText(name);
+        t.zone = zone;
+        t.sources.Push(vsebuild::Source{MakeText(source), language, false});
+        t.flavors.Push(MakeText("plain"));
+        return t;
+    };
+    vsebuild::Target vend = make("vend", "third_party/vend", Zone::Vendored, "third_party/vend/v.c", Language::C);
+    vend.public_include_dirs.Push(MakeText("third_party/vend/include"));
+    vend.public_defines.Push(MakeText("VEND_STATIC"));
+    vsebuild::Target mid = make("mid", "engine/mid", Zone::Production, "engine/mid/m.cpp", Language::Cxx);
+    mid.links.Push(vsebuild::Link{MakeText("vend"), MakeText("test"), true});
+    vsebuild::Target open = make("open", "engine/open", Zone::Production, "engine/open/o.cpp", Language::Cxx);
+    open.links.Push(vsebuild::Link{MakeText("vend"), MakeText("test"), false});
+    vsebuild::Target top = make("top", "engine/top", Zone::Production, "engine/top/t.cpp", Language::Cxx);
+    top.links.Push(vsebuild::Link{MakeText("mid"), MakeText("test"), false});
+    vsebuild::Target top2 = make("top2", "engine/top2", Zone::Production, "engine/top2/t.cpp", Language::Cxx);
+    top2.links.Push(vsebuild::Link{MakeText("open"), MakeText("test"), false});
+    set.targets.Push(vse::Move(vend));
+    set.targets.Push(vse::Move(mid));
+    set.targets.Push(vse::Move(open));
+    set.targets.Push(vse::Move(top));
+    set.targets.Push(vse::Move(top2));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    vsebuild::PlanRequest request = Request();
+    for (const char* name : {"top", "top2"})
+    {
+        request.targets.Push(MakeText(name));
+    }
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    auto line = [&](const char* description)
+    {
+        const vsebuild::BuildNode* n = NodeNamed(plan, description);
+        REQUIRE(n != nullptr);
+        return Joined(n->command);
+    };
+    // The library that names it privately sees it; its dependent does not; a public link passes it on.
+    CHECK(line("compile engine/mid/m.cpp").View().Contains("-I/r/third_party/vend/include"));
+    CHECK(line("compile engine/mid/m.cpp").View().Contains("-DVEND_STATIC"));
+    CHECK_FALSE(line("compile engine/top/t.cpp").View().Contains("vend"));
+    CHECK_FALSE(line("compile engine/top/t.cpp").View().Contains("VEND_STATIC"));
+    CHECK(line("compile engine/top2/t.cpp").View().Contains("-I/r/third_party/vend/include"));
+}
+
+TEST_CASE("a system library repeated along a link is named once, after everything that uses it", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    tree.toolchain = LinuxClang();
+    tree.flavors.Push(Flavor::Plain);
+    tree.choices.unity = false;
+    auto make = [](const char* name, const char* dir, TargetKind kind, const char* source)
+    {
+        vsebuild::Target t;
+        t.name = MakeText(name);
+        t.kind = kind;
+        t.dir = MakeText(dir);
+        t.module = MakeText(name);
+        t.zone = Zone::Production;
+        t.sources.Push(vsebuild::Source{MakeText(source), Language::Cxx, false});
+        t.flavors.Push(MakeText("plain"));
+        return t;
+    };
+    // prog -> first -> second; `first` needs dl, `second` needs m and dl again: dl comes last, as CMake writes it.
+    vsebuild::Target second = make("second", "engine/second", TargetKind::Library, "engine/second/s.cpp");
+    second.system_libs.Push(MakeText("m"));
+    second.system_libs.Push(MakeText("dl"));
+    vsebuild::Target first = make("first", "engine/first", TargetKind::Library, "engine/first/f.cpp");
+    first.system_libs.Push(MakeText("dl"));
+    first.links.Push(vsebuild::Link{MakeText("second"), MakeText("test"), false});
+    vsebuild::Target prog = make("prog", "game/prog", TargetKind::Program, "game/prog/p.cpp");
+    prog.links.Push(vsebuild::Link{MakeText("first"), MakeText("test"), false});
+    set.targets.Push(vse::Move(second));
+    set.targets.Push(vse::Move(first));
+    set.targets.Push(vse::Move(prog));
+    vsebuild::ProbeResults probes;
+    for (const char* name : {"dl", "m"})
+    {
+        vsebuild::LibraryProbe p;
+        p.name = MakeText(name);
+        p.found = true;
+        Text item = MakeText("-l");
+        item.Append(name);
+        p.link_items.Push(vse::Move(item));
+        probes.libraries.Push(vse::Move(p));
+    }
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("prog"));
+    INFO(error.CStr());
+    REQUIRE(vsebuild::PlanBuild(set, tree, probes, request, &plan, &error));
+    const vsebuild::BuildNode* link = NodeNamed(plan, "link prog");
+    REQUIRE(link != nullptr);
+    const Text line = Joined(link->command);
+    CHECK(line.View().Contains(" -lm -ldl"));
+    CHECK_FALSE(line.View().Contains("-ldl -lm"));
 }
 
 TEST_CASE("a substituted path has forward slashes, whatever the root's spelling", "[rules]")

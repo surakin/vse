@@ -31,7 +31,7 @@ unity=on
 
 # The layers below debug in every flavor, and the tool (plain only in CMake).
 ours=() theirs=()
-for t in base os mem log math string io os_services settings; do
+for t in base os mem log math string io os_services debug settings; do
   ours+=("$t" "${t}_asan" "${t}_tsan")
 done
 for t in foundation_base foundation_io foundation_debug foundation_settings; do
@@ -44,7 +44,7 @@ for t in zlib png ogg vorbis yyjson stb_jpeg; do
   ours+=("$t" "${t}_asan" "${t}_tsan")
   theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
 done
-for t in sqlite3 freetype Catch2 Catch2WithMain; do
+for t in sqlite3 freetype Catch2 Catch2WithMain backtrace breakpad_client unwind sentry; do
   ours+=("$t")
   theirs+=(--cmake-target "$t")
 done
@@ -56,6 +56,14 @@ for t in cstr_tests foundation_sanitized_tests io_tests lang_tests settings_test
 done
 ours+=(foundation_base_tests types_tests_portable)
 theirs+=(--cmake-target foundation_base_tests --cmake-target types_tests_portable)
+# The crash layer's tests: the Catch2 tests and the allocation-counting ones in every flavor, the checks-off executable and
+# the plugin the stack-trace tests load (plain only).
+for t in debug_tests debug_alloc_tests; do
+  ours+=("$t" "${t}_asan" "${t}_tsan")
+  theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
+done
+ours+=(debug_checks_off_tests debug_test_plugin)
+theirs+=(--cmake-target debug_checks_off_tests --cmake-target debug_test_plugin)
 
 rm -rf "$work"
 mkdir -p "$work"

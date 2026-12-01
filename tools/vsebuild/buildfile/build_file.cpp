@@ -40,9 +40,44 @@ constexpr KeyRule kTargetKeys[] = {
     {"unity", true},
     {"unity_exclude", false},
     {"sanitize", true},
+    {"private_links", false},
+    {"plain_defines", false},
+    {"asan_defines", false},
+    {"tsan_defines", false},
+    {"plain_options", false},
+    {"asan_options", false},
+    {"tsan_options", false},
+    {"link_options", false},
     {"linux_sources", false},
     {"windows_sources", false},
     {"macos_sources", false},
+    {"linux_defines", false},
+    {"linux_public_defines", false},
+    {"linux_include_dirs", false},
+    {"linux_public_include_dirs", false},
+    {"linux_system_libs", false},
+    {"linux_options", false},
+    {"linux_link_options", false},
+    {"linux_links", false},
+    {"linux_private_links", false},
+    {"windows_defines", false},
+    {"windows_public_defines", false},
+    {"windows_include_dirs", false},
+    {"windows_public_include_dirs", false},
+    {"windows_system_libs", false},
+    {"windows_options", false},
+    {"windows_link_options", false},
+    {"windows_links", false},
+    {"windows_private_links", false},
+    {"macos_defines", false},
+    {"macos_public_defines", false},
+    {"macos_include_dirs", false},
+    {"macos_public_include_dirs", false},
+    {"macos_system_libs", false},
+    {"macos_options", false},
+    {"macos_link_options", false},
+    {"macos_links", false},
+    {"macos_private_links", false},
     {"test_exclude_tags", false},
     {"header_check", false},
     {"cases", false},
@@ -199,9 +234,9 @@ Text CheckScalar(StringView key, StringView value)
     {
         return Cat({"kind is library, program, test, module, compile_fail or none, not '", value, "'"});
     }
-    if (key == "language" && !IsOneOf(value, {"c", "c++", "objc", "objc++"}))
+    if (key == "language" && !IsOneOf(value, {"c", "c++", "objc", "objc++", "asm"}))
     {
-        return Cat({"language is c, c++, objc or objc++, not '", value, "'"});
+        return Cat({"language is c, c++, objc, objc++ or asm, not '", value, "'"});
     }
     if (key == "unity" && !IsOneOf(value, {"on", "off"}))
     {

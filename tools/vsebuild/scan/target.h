@@ -40,6 +40,7 @@ enum class Language : vse::u8
     Cxx,
     ObjC,    ///< Objective-C with ARC.
     ObjCxx,  ///< Objective-C++ with ARC.
+    Asm,     ///< Assembly with the C preprocessor (`.S`), compiled by the C compiler without a language standard.
 };
 
 /// Which options a target's own sources get.
@@ -66,6 +67,8 @@ struct Link
 {
     Text target = MakeText("");   ///< The linked target's name.
     Text because = MakeText("");  ///< `<file>:<line> includes "<path>"`, `rule: ...` or `build.conf: ...`.
+    bool is_private = false;  ///< A `private_links` entry: linked, but its headers and defines go no further (CMake's
+                              ///< PRIVATE).
 };
 
 /// One `// vsebuild:` marker line of a test source.
@@ -105,14 +108,15 @@ struct Target
     /// What its compiles pass as include directories: `include_dirs`, then the map's `include-dir` lines its sources'
     /// quoted includes (and theirs, transitively) are found through, in the map's order.
     List<Text> compile_include_dirs;
-    List<Text> options;                ///< Extra compiler options (vendored code, test probes).
-    List<Text> unity_exclude;          ///< Sources kept out of unity batches.
-    bool unity = true;                 ///< Whether its sources may be merged into unity batches.
-    Text sanitize = MakeText("");      ///< `address` or `thread` whatever the flavor; empty normally.
-    List<Text> header_check;           ///< Header globs that get one generated translation unit each.
-    List<Text> cases;                  ///< Compile-fail cases.
-    List<Text> test_exclude_tags;      ///< Catch2 tags that are not tests of this executable.
-    List<Marker> markers;              ///< Marker lines of its sources.
+    List<Text> options;            ///< Extra compiler options (vendored code, test probes).
+    List<Text> link_options;       ///< Extra linker options of a program or test (`-Wl,--wrap=malloc`, `/STACK:...`).
+    List<Text> unity_exclude;      ///< Sources kept out of unity batches.
+    bool unity = true;             ///< Whether its sources may be merged into unity batches.
+    Text sanitize = MakeText("");  ///< `address` or `thread` whatever the flavor; empty normally.
+    List<Text> header_check;       ///< Header globs that get one generated translation unit each.
+    List<Text> cases;              ///< Compile-fail cases.
+    List<Text> test_exclude_tags;  ///< Catch2 tags that are not tests of this executable.
+    List<Marker> markers;          ///< Marker lines of its sources.
     List<FlavorValues> flavor_values;  ///< `[flavor.<name>]` values, one entry per flavor named.
     bool variant = false;              ///< Made by a `[variant.<name>]` section (never a module's library for links).
 };

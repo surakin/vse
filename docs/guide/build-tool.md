@@ -144,10 +144,10 @@ more (a library it only takes headers from, or loads at run time, is not linked)
   in the system's directories. The PipeWire and SPA headers (`pipewire/pipewire.h` under `pipewire-0.3`,
   `spa/param/audio/format-utils.h` under `spa-0.2`, in `/usr/local/include` or `/usr/include`) are optional: without them
   the PipeWire audio device is left out.
-- **Every platform:** `m` and `dl` are there to name (in a build file's `system_libs`). `m` links `-lm` on Linux and macOS
-  and nothing on Windows; `dl` links `-ldl` on Linux and nothing on Windows and macOS, where the system library holds it.
-- **Windows:** the 16 system libraries of the CMake files (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
-  `dbghelp`, `psapi`, `synchronization`, `gdi32`, `d3d12`, `dxgi`, `dxguid`, `avrt`, `ws2_32`, `iphlpapi`), looked for in the
+- **Every platform:** `m`, `dl`, `rt` and `pthread` are there to name (in a build file's `system_libs`). `m` links `-lm` on Linux and macOS
+  and nothing on Windows; `dl` links `-ldl` on Linux and nothing on Windows and macOS, where the system library holds it. `rt` and `pthread` link `-lrt` and `-lpthread` on Linux and nothing elsewhere. A library named twice on a link line is written once, at its last place (a library comes after everything that uses it).
+- **Windows:** the 18 system libraries of the CMake files (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
+  `dbghelp`, `psapi`, `synchronization`, `gdi32`, `d3d12`, `dxgi`, `dxguid`, `avrt`, `ws2_32`, `iphlpapi`, `shlwapi`, `version`), looked for in the
   MSVC and Windows SDK library directories. With the Vulkan backend, the SDK's `Include/vulkan/` and `Include/vk_video/`
   headers (`*.h` only) are copied into `<tree>/vulkan_headers` (made again from nothing each time), so its other headers stay
   off the include path.
@@ -283,9 +283,19 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
 - `[variant.<name>]` adds a target built from the same sources with its own keys (the section name is lowercase; `name`
   gives the target another); `[flavor.<plain|asan|tsan>]` holds `defines`, `options` and `test_exclude_tags` for one
   flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
+- **Platform keys.** `linux_`, `windows_` and `macos_` before `defines`, `public_defines`, `include_dirs`,
+  `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links` or `sources` give the list on that
+  platform only. `plain_`, `asan_` and `tsan_` before `defines` or `options` give the list for that flavor of this target only
+  (a `[flavor.x]` section reaches every target of the file).
+- **`private_links`** link a library whose headers and defines reach only the target that names it, not that target's
+  dependents (the crash layer's vendored libraries: only `debug` sees them). The library is still on the link line.
+- **`link_options`** are the target's own linker options (`-Wl,--wrap=malloc`; `/STACK:8388608` for `link`).
 - **Defines and options may name `${source}` (the root) and `${build}` (the target's build directory).**
 - **`options` are the target's own compiler options** (vendored code, test probes): the ones written with a dash go to every
-  compiler but `cl`, the ones with a slash to `cl` only, so a library writes `-w /w` once. They come after the zone's
+  compiler but `cl`, the ones with a slash to `cl` only, so a library writes `-w /w` once. A prefix narrows an option: `c:`
+  (C files only), `cxx:` (C++ only), `gcc:` (GCC only), `notgcc:` (not GCC), combinable (`c:-std=gnu11`). A target's own
+  `-std=c++N` (`/std:c++N` for `cl`) replaces the default C++ standard. `.S` files are assembly, compiled by the C compiler;
+  `.cc` is C++. They come after the zone's
   options and before the sanitizer's; a flavor's `options` come after the sanitizer's.
 - **A vendored library** (`third_party/`) gets no options of the engine's and is never merged into unity files; its
   build file is its whole description (`sources`, `name`, `public_include_dirs`, `public_defines`, `links`, `flavors`).

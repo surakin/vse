@@ -4,9 +4,8 @@
 #
 #   tests/vsebuild/self_host_check.sh <source root> <c++ compiler> <work directory>
 #
-# The tree is configured with unity builds off for now: a unity object of the debug library holds the whole crash layer,
-# whose vendored libraries have no build files yet; one object per source lets the static link take only what the tool
-# uses, as bootstrap.cpp does.
+# The tree is configured with unity builds on, as the default tree is: the debug library's unity objects carry the crash
+# layer, whose vendored libraries have build files.
 set -euo pipefail
 [ $# -eq 3 ] || { echo "usage: self_host_check.sh <source root> <c++ compiler> <work directory>" >&2; exit 64; }
 root=$1 cxx=$2 work=$3
@@ -18,7 +17,7 @@ boot="$work/boot/vsebuild"
 tree="$work/tree"
 # Configured from the work directory with a relative --build-dir: configure keeps the tree's absolute path (its probes and
 # cache name files under it, which a build run from elsewhere must find).
-out=$(cd "$work" && "$boot" configure linux --root "$root" --build-dir tree --unity off)
+out=$(cd "$work" && "$boot" configure linux --root "$root" --build-dir tree --unity on)
 case "$out" in
   *"build tree:    $tree"*) ;;
   *) echo "$out"; echo "self_host_check: configure did not make the build tree absolute"; exit 1 ;;

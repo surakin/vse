@@ -102,8 +102,9 @@ vsebuild::ConfiguredTree LinuxTree()
 Text WindowsLibraryLines()
 {
     Text text = MakeText("");
-    for (const char* lib : {"wtsapi32", "user32", "bcrypt", "advapi32", "shell32", "ole32", "dbghelp", "psapi",
-                            "synchronization", "gdi32", "d3d12", "dxgi", "dxguid", "avrt", "ws2_32", "iphlpapi"})
+    for (const char* lib :
+         {"wtsapi32", "user32", "bcrypt", "advapi32", "shell32", "ole32", "dbghelp", "psapi", "synchronization",
+          "shlwapi", "version", "gdi32", "d3d12", "dxgi", "dxguid", "avrt", "ws2_32", "iphlpapi"})
     {
         text.Append("file C:/SDK/um/x64/");
         text.Append(lib);
@@ -311,7 +312,8 @@ TEST_CASE("Linux probes: the libraries CMake links, PipeWire, programs and defin
     Text error = MakeText("");
     INFO(error.CStr());
     REQUIRE(vsebuild::RunProbes(LinuxTree(), &host, "/b", &r, &error));
-    for (const char* name : {"wayland-client", "xkbcommon", "x11", "xcursor", "xi", "xfixes", "dl", "m"})
+    for (const char* name :
+         {"wayland-client", "xkbcommon", "x11", "xcursor", "xi", "xfixes", "dl", "m", "rt", "pthread"})
     {
         const LibraryProbe* l = FindLibrary(r, name);
         INFO(name);
@@ -323,6 +325,8 @@ TEST_CASE("Linux probes: the libraries CMake links, PipeWire, programs and defin
     CHECK(Listed(FindLibrary(r, "dl")->link_items, "-ldl"));
     CHECK(Listed(FindLibrary(r, "dl")->targets, "audio"));
     CHECK(Listed(FindLibrary(r, "m")->link_items, "-lm"));
+    CHECK(Listed(FindLibrary(r, "rt")->link_items, "-lrt"));
+    CHECK(Listed(FindLibrary(r, "pthread")->link_items, "-lpthread"));
     CHECK(Listed(FindLibrary(r, "pipewire")->include_dirs, "/usr/include/pipewire-0.3"));
     CHECK(Listed(FindLibrary(r, "spa")->include_dirs, "/usr/include/spa-0.2"));
     CHECK(r.have_pipewire);
@@ -410,8 +414,9 @@ TEST_CASE("Windows probes: the SDK's libraries, Git's bash and the filtered Vulk
                          "file C:/Program Files/Git/bin/bash.exe\nfile C:/MSVC/bin/link.exe\n"
                          "file C:/V/Include/vulkan/vulkan.h = vk\nfile C:/V/Include/vulkan/vulkan.hpp\n"
                          "file C:/V/Include/vk_video/vulkan_video_codec_h264std.h\nfile C:/V/Include/slang/slang.h\n");
-    for (const char* lib : {"wtsapi32", "user32", "bcrypt", "advapi32", "shell32", "ole32", "dbghelp", "psapi",
-                            "synchronization", "gdi32", "d3d12", "dxgi", "dxguid", "avrt", "ws2_32"})
+    for (const char* lib :
+         {"wtsapi32", "user32", "bcrypt", "advapi32", "shell32", "ole32", "dbghelp", "psapi", "synchronization",
+          "shlwapi", "version", "gdi32", "d3d12", "dxgi", "dxguid", "avrt", "ws2_32"})
     {
         text.Append("file C:/SDK/um/x64/");
         text.Append(lib);
@@ -440,6 +445,9 @@ TEST_CASE("Windows probes: the SDK's libraries, Git's bash and the filtered Vulk
     CHECK(FindLibrary(r, "dl")->link_items.Size() == 0);
     REQUIRE(FindLibrary(r, "m") != nullptr);
     CHECK(FindLibrary(r, "m")->link_items.Size() == 0);
+    REQUIRE(FindLibrary(r, "rt") != nullptr);
+    CHECK(FindLibrary(r, "rt")->link_items.Size() == 0);
+    CHECK(FindLibrary(r, "pthread")->link_items.Size() == 0);
     CHECK(FindProgram(r, "bash")->path == StringView("C:/Program Files/Git/bin/bash.exe"));
     CHECK(FindProgram(r, "strip") == nullptr);
     CHECK(FindProgram(r, "readobj")->path == StringView("C:/MSVC/bin/link.exe"));
