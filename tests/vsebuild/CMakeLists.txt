@@ -12,7 +12,7 @@ add_executable(fake_compiler fake_compiler.cpp)
 target_link_libraries(fake_compiler PRIVATE foundation_io)
 
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp fake_host.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp fake_host.cpp)
   add_dependencies(${target} process_child fake_compiler)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
   target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures"
@@ -48,4 +48,13 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
             ${ENGINE_TEST_TMP_DIR}/vsebuild/smoke)
   set_tests_properties(bootstrap_sources_check bootstrap_smoke PROPERTIES LABELS vsebuild)
   engine_label_tests(bootstrap_sources_check bootstrap_smoke)
+  # The tool builds itself from the scan and its own rules, and plans what the bootstrapped tool plans (the linux
+  # configuration; the executor runs on Linux only so far, KNOWN-ISSUES.md).
+  if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_test(NAME self_host_check
+      COMMAND ${VSEBUILD_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/self_host_check.sh ${CMAKE_SOURCE_DIR} ${CMAKE_CXX_COMPILER}
+              ${ENGINE_TEST_TMP_DIR}/vsebuild/self_host)
+    set_tests_properties(self_host_check PROPERTIES LABELS vsebuild)
+    engine_label_tests(self_host_check)
+  endif()
 endif()

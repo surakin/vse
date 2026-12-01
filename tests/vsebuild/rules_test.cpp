@@ -1,0 +1,505 @@
+// The rules of vsebuild (tools/vsebuild/rules): the command lines of each compiler family from fixture toolchains,
+// unity batching, response files, compile_commands.json and the plan of a small tree.
+#include "rules/commands.h"
+#include "rules/plan.h"
+
+#include "lang/initializer_list.h"
+#include "string/string.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+namespace
+{
+
+using vse::StringView;
+using vse::usize;
+using vsebuild::CompilerFamily;
+using vsebuild::CompileSpec;
+using vsebuild::DepsKind;
+using vsebuild::Flavor;
+using vsebuild::Language;
+using vsebuild::LinkSpec;
+using vsebuild::List;
+using vsebuild::MakeText;
+using vsebuild::Platform;
+using vsebuild::TargetKind;
+using vsebuild::Text;
+using vsebuild::Toolchain;
+using vsebuild::Zone;
+
+Toolchain LinuxClang()
+{
+    Toolchain t;
+    t.family = CompilerFamily::Clang;
+    t.platform = Platform::Linux;
+    t.cxx = MakeText("/usr/bin/clang++");
+    t.cc = MakeText("/usr/bin/clang");
+    t.archiver = MakeText("/usr/bin/llvm-ar");
+    t.linker = MakeText("/usr/bin/clang++");
+    return t;
+}
+
+Toolchain WindowsMsvc(CompilerFamily family = CompilerFamily::Msvc)
+{
+    Toolchain t;
+    t.family = family;
+    t.platform = Platform::Windows;
+    const bool clang_cl = family == CompilerFamily::ClangCl;
+    t.cxx = MakeText(clang_cl ? "C:/LLVM/bin/clang-cl.exe" : "C:/VS/bin/cl.exe");
+    t.cc = MakeText(t.cxx);
+    t.archiver = MakeText(clang_cl ? "C:/LLVM/bin/llvm-lib.exe" : "C:/VS/bin/lib.exe");
+    t.linker = MakeText(clang_cl ? "C:/LLVM/bin/lld-link.exe" : "C:/VS/bin/link.exe");
+    t.manifest_tool = MakeText("C:/Kits/bin/mt.exe");
+    if (clang_cl)
+    {
+        t.link_libraries.Push(MakeText("C:/LLVM/lib/clang_rt.builtins-x86_64.lib"));
+    }
+    return t;
+}
+
+Toolchain MacosClang()
+{
+    Toolchain t;
+    t.family = CompilerFamily::AppleClang;
+    t.platform = Platform::Macos;
+    t.cxx = MakeText("/usr/bin/clang++");
+    t.cc = MakeText("/usr/bin/clang");
+    t.archiver = MakeText("/usr/bin/ar");
+    t.linker = MakeText("/usr/bin/clang++");
+    return t;
+}
+
+Text Joined(const List<Text>& command)
+{
+    Text out = MakeText("");
+    for (usize i = 0; i < command.Size(); ++i)
+    {
+        if (i > 0)
+        {
+            out.Append(' ');
+        }
+        out.Append(command[i]);
+    }
+    return out;
+}
+
+CompileSpec Spec(Language language, Zone zone, StringView source, StringView object)
+{
+    CompileSpec s;
+    s.language = language;
+    s.zone = zone;
+    s.defines.Push(MakeText("A=1"));
+    s.include_dirs.Push(MakeText("/r/engine"));
+    s.source = MakeText(source);
+    s.object = MakeText(object);
+    s.depfile = MakeText(object);
+    s.depfile.Append(".d");
+    return s;
+}
+
+Text CompileLine(const Toolchain& t, const CompileSpec& spec, DepsKind* deps = nullptr)
+{
+    List<Text> command;
+    DepsKind kind = DepsKind::None;
+    vsebuild::CompileCommand(t, vsebuild::Choices(), spec, &command, &kind);
+    if (deps != nullptr)
+    {
+        *deps = kind;
+    }
+    return Joined(command);
+}
+
+}  // namespace
+
+TEST_CASE("GCC-like compiles carry the engine's options in CMake's order", "[rules]")
+{
+    DepsKind deps = DepsKind::None;
+    CHECK(CompileLine(LinuxClang(), Spec(Language::Cxx, Zone::Production, "/r/x.cpp", "/b/x.o"), &deps) ==
+          StringView("/usr/bin/clang++ -DA=1 -I/r/engine -g -std=c++20 -Wall -Wextra -Werror -ffp-contract=off "
+                     "-fno-fast-math -fno-exceptions -fno-rtti -fno-stack-protector -MD -MT /b/x.o -MF /b/x.o.d -o "
+                     "/b/x.o -c /r/x.cpp"));
+    CHECK(deps == DepsKind::Depfile);
+    // Tests keep exceptions and RTTI (Catch2); vendored code gets none of the engine's warnings.
+    CHECK(CompileLine(LinuxClang(), Spec(Language::Cxx, Zone::Test, "/r/t.cpp", "/b/t.o")) ==
+          StringView("/usr/bin/clang++ -DA=1 -I/r/engine -g -std=c++20 -Wall -Wextra -Werror -ffp-contract=off "
+                     "-fno-fast-math -MD -MT /b/t.o -MF /b/t.o.d -o /b/t.o -c /r/t.cpp"));
+    CHECK(CompileLine(LinuxClang(), Spec(Language::C, Zone::Vendored, "/r/v.c", "/b/v.o")) ==
+          StringView("/usr/bin/clang -DA=1 -I/r/engine -g -MD -MT /b/v.o -MF /b/v.o.d -o /b/v.o -c /r/v.c"));
+
+    CompileSpec asan = Spec(Language::Cxx, Zone::Test, "/r/t.cpp", "/b/t.o");
+    asan.flavor = Flavor::Asan;
+    asan.pic = true;
+    asan.hidden = true;
+    CHECK(CompileLine(LinuxClang(), asan) ==
+          StringView("/usr/bin/clang++ -DA=1 -I/r/engine -g -std=c++20 -Wall -Wextra -Werror -ffp-contract=off "
+                     "-fno-fast-math -fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer -g -fPIC "
+                     "-fvisibility=hidden -fvisibility-inlines-hidden -MD -MT /b/t.o -MF /b/t.o.d -o /b/t.o -c "
+                     "/r/t.cpp"));
+    // A target's own sanitizer whatever the flavor.
+    CompileSpec own = Spec(Language::C, Zone::Vendored, "/r/v.c", "/b/v.o");
+    own.sanitize = MakeText("thread");
+    CHECK(CompileLine(LinuxClang(), own) ==
+          StringView("/usr/bin/clang -DA=1 -I/r/engine -g -fsanitize=thread -fno-omit-frame-pointer -g -MD -MT /b/v.o "
+                     "-MF /b/v.o.d -o /b/v.o -c /r/v.c"));
+}
+
+TEST_CASE("macOS compiles add ARC to Objective-C and the unwind tables of production code", "[rules]")
+{
+    CHECK(CompileLine(MacosClang(), Spec(Language::ObjCxx, Zone::Production, "/r/w.mm", "/b/w.o")) ==
+          StringView("/usr/bin/clang++ -DA=1 -I/r/engine -g -std=c++20 -Wall -Wextra -Werror -ffp-contract=off "
+                     "-fno-fast-math -fno-exceptions -fno-rtti -fno-stack-protector -fasynchronous-unwind-tables "
+                     "-fobjc-arc -D__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=0 -MD -MT /b/w.o -MF /b/w.o.d "
+                     "-o /b/w.o -c /r/w.mm"));
+}
+
+TEST_CASE("MSVC-like compiles report their headers with /showIncludes", "[rules]")
+{
+    DepsKind deps = DepsKind::None;
+    CHECK(CompileLine(WindowsMsvc(), Spec(Language::Cxx, Zone::Production, "C:/r/x.cpp", "C:/b/x.obj"), &deps) ==
+          StringView("C:/VS/bin/cl.exe /nologo /TP /DWIN32 /D_WINDOWS /DA=1 /I/r/engine /Zi /FS /Ob0 /Od /MDd "
+                     "/std:c++20 /utf-8 /permissive- /Zc:__cplusplus /Zc:preprocessor /DNOMINMAX /DWIN32_LEAN_AND_MEAN "
+                     "/DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS /W4 /WX /wd4324 /fp:precise /EHs-c- /GR- /GS- "
+                     "/D_HAS_EXCEPTIONS=0 /showIncludes /FoC:/b/x.obj /FdC:/b/x.obj.pdb /c C:/r/x.cpp"));
+    CHECK(deps == DepsKind::ShowIncludes);
+    CompileSpec asan = Spec(Language::Cxx, Zone::Test, "C:/r/t.cpp", "C:/b/t.obj");
+    asan.flavor = Flavor::Asan;
+    CHECK(
+        CompileLine(WindowsMsvc(CompilerFamily::ClangCl), asan) ==
+        StringView("C:/LLVM/bin/clang-cl.exe /nologo /TP /DWIN32 /D_WINDOWS /DA=1 /I/r/engine /Zi /FS /Ob0 /Od /MDd "
+                   "/std:c++20 /utf-8 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS "
+                   "/W4 /WX /wd4324 /clang:-ffp-contract=off /clang:-fno-fast-math /EHsc /showIncludes "
+                   "/FoC:/b/t.obj /FdC:/b/t.obj.pdb /c C:/r/t.cpp"));
+}
+
+TEST_CASE("archives are written whole to a fresh name", "[rules]")
+{
+    List<Text> objects;
+    objects.Push(MakeText("/b/a.o"));
+    objects.Push(MakeText("/b/b.o"));
+    List<Text> command;
+    vsebuild::ArchiveCommand(LinuxClang(), objects, "/b/liba.a.tmp", &command);
+    CHECK(Joined(command) == StringView("/usr/bin/llvm-ar qcs /b/liba.a.tmp /b/a.o /b/b.o"));
+    vsebuild::ArchiveCommand(WindowsMsvc(), objects, "C:/b/a.lib.tmp", &command);
+    CHECK(Joined(command) == StringView("C:/VS/bin/lib.exe /nologo /OUT:C:/b/a.lib.tmp /b/a.o /b/b.o"));
+}
+
+TEST_CASE("links put libraries in dependency order, then the system's", "[rules]")
+{
+    LinkSpec link;
+    link.kind = TargetKind::Program;
+    link.objects.Push(MakeText("/b/main.o"));
+    link.libraries.Push(MakeText("/b/libapp.a"));
+    link.libraries.Push(MakeText("/b/libio.a"));
+    link.system_items.Push(MakeText("-ldl"));
+    link.output = MakeText("/b/app");
+    List<Text> command;
+    vsebuild::LinkCommand(LinuxClang(), vsebuild::Choices(), link, &command);
+    CHECK(Joined(command) ==
+          StringView("/usr/bin/clang++ -g -Wl,--build-id /b/main.o -o /b/app /b/libapp.a /b/libio.a -ldl"));
+    // Libraries that need each other are grouped (only where the linker reads an archive once).
+    link.group = true;
+    vsebuild::LinkCommand(LinuxClang(), vsebuild::Choices(), link, &command);
+    CHECK(Joined(command) == StringView("/usr/bin/clang++ -g -Wl,--build-id /b/main.o -o /b/app -Wl,--start-group "
+                                        "/b/libapp.a /b/libio.a -Wl,--end-group -ldl"));
+    link.group = false;
+    link.flavor = Flavor::Tsan;
+    vsebuild::LinkCommand(LinuxClang(), vsebuild::Choices(), link, &command);
+    CHECK(Joined(command) == StringView("/usr/bin/clang++ -g -fsanitize=thread -Wl,--build-id /b/main.o -o /b/app "
+                                        "/b/libapp.a /b/libio.a -ldl"));
+
+    LinkSpec module;
+    module.kind = TargetKind::Module;
+    module.objects.Push(MakeText("/b/p.o"));
+    module.output = MakeText("/b/libp.dylib");
+    vsebuild::LinkCommand(MacosClang(), vsebuild::Choices(), module, &command);
+    CHECK(Joined(command) == StringView("/usr/bin/clang++ -g -dynamiclib /b/p.o -o /b/libp.dylib"));
+
+    LinkSpec win;
+    win.kind = TargetKind::Test;
+    win.objects.Push(MakeText("C:/b/t.obj"));
+    win.libraries.Push(MakeText("C:/b/io.lib"));
+    win.system_items.Push(MakeText("d3d12.lib"));
+    win.output = MakeText("C:/b/t.exe");
+    vsebuild::LinkCommand(WindowsMsvc(CompilerFamily::ClangCl), vsebuild::Choices(), win, &command);
+    CHECK(Joined(command) == StringView("C:/LLVM/bin/lld-link.exe /nologo C:/b/t.obj C:/b/io.lib d3d12.lib "
+                                        "C:/LLVM/lib/clang_rt.builtins-x86_64.lib /OUT:C:/b/t.exe /DEBUG:FULL "
+                                        "/INCREMENTAL:NO /machine:x64 /subsystem:console"));
+}
+
+TEST_CASE("output file names follow the platform and the flavor", "[rules]")
+{
+    CHECK(vsebuild::OutputFileName(LinuxClang(), TargetKind::Library, "io") == StringView("libio.a"));
+    CHECK(vsebuild::OutputFileName(LinuxClang(), TargetKind::Module, "p") == StringView("libp.so"));
+    CHECK(vsebuild::OutputFileName(LinuxClang(), TargetKind::Test, "io_tests_asan") == StringView("io_tests_asan"));
+    CHECK(vsebuild::OutputFileName(WindowsMsvc(), TargetKind::Library, "io") == StringView("io.lib"));
+    CHECK(vsebuild::OutputFileName(WindowsMsvc(), TargetKind::Program, "demo") == StringView("demo.exe"));
+    CHECK(vsebuild::OutputFileName(WindowsMsvc(), TargetKind::Module, "p") == StringView("p.dll"));
+    CHECK(vsebuild::OutputFileName(MacosClang(), TargetKind::Module, "p") == StringView("libp.dylib"));
+    CHECK(vsebuild::FlavorSuffix(Flavor::Plain) == StringView(""));
+    CHECK(vsebuild::FlavorSuffix(Flavor::Asan) == StringView("_asan"));
+    CHECK(vsebuild::FlavorSuffix(Flavor::Tsan) == StringView("_tsan"));
+}
+
+TEST_CASE("a long command passes its arguments in a quoted response file", "[rules]")
+{
+    const Toolchain t = WindowsMsvc();
+    List<Text> command;
+    command.Push(MakeText("C:/VS/bin/link.exe"));
+    command.Push(MakeText("/nologo"));
+    command.Push(MakeText("C:/a dir/x.obj"));
+    command.Push(MakeText("/DNAME=\"v\""));
+    Text rsp = MakeText("");
+    REQUIRE_FALSE(vsebuild::UseResponseFile(t, &command, "C:/b/link.rsp", &rsp));
+    REQUIRE(command.Size() == 4);
+    Text big = MakeText("");
+    for (usize i = 0; i < vsebuild::ResponseFileLimit(t); ++i)
+    {
+        big.Append('o');
+    }
+    command.Push(vse::Move(big));
+    REQUIRE(vsebuild::UseResponseFile(t, &command, "C:/b/link.rsp", &rsp));
+    REQUIRE(command.Size() == 2);
+    CHECK(command[0] == StringView("C:/VS/bin/link.exe"));
+    CHECK(command[1] == StringView("@C:/b/link.rsp"));
+    CHECK(rsp.View().StartsWith("\"/nologo\"\n\"C:/a dir/x.obj\"\n\"/DNAME=\\\"v\\\"\"\n\"ooo"));
+
+    // The Microsoft rules: backslashes are doubled only before a quote and before the closing quote.
+    List<Text> win;
+    win.Push(MakeText("C:/VS/bin/cl.exe"));
+    win.Push(MakeText("/IC:\\dir\\"));
+    win.Push(MakeText("/DX=\"C:\\a\\\""));
+    win.Push(MakeText("C:\\plain\\x.cpp"));
+    Text filler = MakeText("");
+    for (usize i = 0; i < vsebuild::ResponseFileLimit(t); ++i)
+    {
+        filler.Append('f');
+    }
+    win.Push(vse::Move(filler));
+    REQUIRE(vsebuild::UseResponseFile(t, &win, "C:/b/x.rsp", &rsp));
+    CHECK(rsp.View().StartsWith("\"/IC:\\dir\\\\\"\n\"/DX=\\\"C:\\a\\\\\\\"\"\n\"C:\\plain\\x.cpp\"\n"));
+
+    // GCC-like tools read `\` as an escape too.
+    const Toolchain g = LinuxClang();
+    List<Text> gnu;
+    gnu.Push(MakeText("/usr/bin/clang++"));
+    gnu.Push(MakeText("a\\b"));
+    Text long_arg = MakeText("");
+    for (usize i = 0; i < vsebuild::ResponseFileLimit(g); ++i)
+    {
+        long_arg.Append('x');
+    }
+    gnu.Push(vse::Move(long_arg));
+    REQUIRE(vsebuild::UseResponseFile(g, &gnu, "/b/x.rsp", &rsp));
+    CHECK(rsp.View().StartsWith("\"a\\\\b\"\n\"xxx"));
+}
+
+TEST_CASE("unity batches hold 16 sources and stay put when a source is added at the end", "[rules]")
+{
+    List<Text> sources;
+    for (usize i = 0; i < 16; ++i)
+    {
+        vse::StringBuilder<vse::HeapAllocator> name(vse::HeapAllocator::Default());
+        name.Append("src/f").AppendUInt(10 + i).Append(".cpp");
+        sources.Push(MakeText(name.View()));
+    }
+    List<List<Text>> batches;
+    vsebuild::UnityBatches(sources, &batches);
+    REQUIRE(batches.Size() == 1);
+    REQUIRE(batches[0].Size() == 16);
+    sources.Push(MakeText("src/zz.cpp"));
+    List<List<Text>> more;
+    vsebuild::UnityBatches(sources, &more);
+    REQUIRE(more.Size() == 2);
+    for (usize i = 0; i < 16; ++i)
+    {
+        CHECK(more[0][i] == batches[0][i].View());
+    }
+    REQUIRE(more[1].Size() == 1);
+    CHECK(more[1][0] == StringView("src/zz.cpp"));
+}
+
+namespace
+{
+
+// A tree of two targets: `lib` (`count` C++ sources, src/f10.cpp left out of unity builds) and `app`, which links it.
+void SmallTree(usize count, vsebuild::TargetSet* set, vsebuild::ConfiguredTree* tree)
+{
+    vsebuild::Target app;
+    app.name = MakeText("app");
+    app.kind = TargetKind::Program;
+    app.dir = MakeText("game/app");
+    app.module = MakeText("app");
+    app.sources.Push(vsebuild::Source{MakeText("game/app/main.cpp"), Language::Cxx, true});
+    app.links.Push(vsebuild::Link{MakeText("lib"), MakeText("game/app/main.cpp:1 includes \"lib/lib.h\"")});
+    app.flavors.Push(MakeText("plain"));
+    app.compile_include_dirs.Push(MakeText("engine"));
+    vsebuild::Target lib;
+    lib.name = MakeText("lib");
+    lib.kind = TargetKind::Library;
+    lib.dir = MakeText("engine/lib");
+    lib.module = MakeText("lib");
+    for (usize i = 0; i < count; ++i)
+    {
+        vse::StringBuilder<vse::HeapAllocator> name(vse::HeapAllocator::Default());
+        name.Append("engine/lib/src/f").AppendUInt(10 + i).Append(".cpp");
+        lib.sources.Push(vsebuild::Source{MakeText(name.View()), Language::Cxx, false});
+    }
+    lib.unity_exclude.Push(MakeText("engine/lib/src/f10.cpp"));
+    lib.flavors.Push(MakeText("plain"));
+    lib.public_defines.Push(MakeText("LIB_STATIC=1"));
+    set->targets.Push(vse::Move(app));
+    set->targets.Push(vse::Move(lib));
+    tree->toolchain = LinuxClang();
+    tree->flavors.Push(Flavor::Plain);
+    tree->defines.Push(MakeText("ENGINE_BUILD_CONFIG=\"debug\""));
+}
+
+vsebuild::PlanRequest Request()
+{
+    vsebuild::PlanRequest r;
+    r.root = MakeText("/r");
+    r.build_dir = MakeText("/b");
+    r.flavors.Push(Flavor::Plain);
+    return r;
+}
+
+const vsebuild::BuildNode* NodeNamed(const vsebuild::BuildPlan& plan, StringView description)
+{
+    for (usize i = 0; i < plan.graph.Size(); ++i)
+    {
+        if (plan.graph.Node(i).description == description)
+        {
+            return &plan.graph.Node(i);
+        }
+    }
+    return nullptr;
+}
+
+}  // namespace
+
+TEST_CASE("a plan compiles unity batches and excluded sources, archives and links", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(17, &set, &tree);
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("app"));
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    // lib: one batch of the 16 unity sources and f10 alone, then the archive; app: its batch and the link.
+    REQUIRE(plan.graph.Size() == 5);
+    const vsebuild::BuildNode* alone = NodeNamed(plan, "compile engine/lib/src/f10.cpp");
+    REQUIRE(alone != nullptr);
+    CHECK(alone->outputs[0] == StringView("/b/engine/lib/lib.dir/engine/lib/src/f10.cpp.o"));
+    REQUIRE(NodeNamed(plan, "archive liblib.a") != nullptr);
+    const vsebuild::BuildNode* link = NodeNamed(plan, "link app");
+    REQUIRE(link != nullptr);
+    CHECK(Joined(link->command) ==
+          StringView("/usr/bin/clang++ -g -Wl,--build-id /b/game/app/app.dir/unity_0_cxx.cxx.o -o /b/game/app/app "
+                     "/b/engine/lib/liblib.a"));
+    // The user of lib compiles with lib's public define.
+    const vsebuild::BuildNode* app_compile = NodeNamed(plan, "compile /b/game/app/app.dir/unity_0_cxx.cxx");
+    REQUIRE(app_compile != nullptr);
+    CHECK(Joined(app_compile->command).View().Find("-DLIB_STATIC=1") != Joined(app_compile->command).Length());
+    REQUIRE(plan.generated.Size() == 2);
+    CHECK(plan.generated[0].path == StringView("/b/engine/lib/lib.dir/unity_0_cxx.cxx"));
+    CHECK(plan.generated[0].text.View().Find("#include \"/r/engine/lib/src/f10.cpp\"") ==
+          plan.generated[0].text.Length());
+    CHECK(plan.generated[0].text.View().Find("#include \"/r/engine/lib/src/f11.cpp\"\n") !=
+          plan.generated[0].text.Length());
+
+    // A split-debug build splits the programs under game/ after the link; the script is an input of the link.
+    tree.choices.split_debug_info = true;
+    vsebuild::BuildPlan split;
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &split, &error));
+    const vsebuild::BuildNode* split_link = NodeNamed(split, "link app");
+    REQUIRE(split_link != nullptr);
+    REQUIRE(split_link->post_commands.Size() == 1);
+    CHECK(Joined(split_link->post_commands[0]) == StringView("/r/scripts/split-debug.sh /b/game/app/app"));
+    CHECK(split_link->outputs[1] == StringView("/b/game/app/app.debug"));
+    bool script_is_input = false;
+    for (const Text& in : split_link->inputs)
+    {
+        script_is_input = script_is_input || in == StringView("/r/scripts/split-debug.sh");
+    }
+    CHECK(script_is_input);
+    tree.choices.split_debug_info = false;
+
+    // The plan is the same every time, and its digest changes with a command.
+    vsebuild::BuildPlan again;
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &again, &error));
+    CHECK(vsebuild::PlanDigest(plan) == vsebuild::PlanDigest(again).View());
+    CHECK(vsebuild::PlanDigest(plan).Length() == 16);
+    tree.defines.Push(MakeText("MORE=1"));
+    vsebuild::BuildPlan changed;
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &changed, &error));
+    CHECK_FALSE(vsebuild::PlanDigest(plan) == vsebuild::PlanDigest(changed).View());
+}
+
+TEST_CASE("a plan refuses unknown targets, unknown links and flavors the tree does not build", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    Text error = MakeText("");
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("nothing"));
+    vsebuild::BuildPlan plan;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    CHECK(error.View().StartsWith("no target named nothing"));
+
+    request.targets.Clear();
+    request.targets.Push(MakeText("app_asan"));
+    vsebuild::BuildPlan asan;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &asan, &error));
+    CHECK(error == StringView("target app is not built in the asan flavor here"));
+
+    // `--flavor all`: every flavor the tree builds, each named target in those it has.
+    tree.flavors.Push(Flavor::Asan);
+    request.targets.Clear();
+    request.targets.Push(MakeText("app"));
+    request.flavors.Push(Flavor::Asan);
+    vsebuild::BuildPlan named_asan;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &named_asan, &error));
+    CHECK(error == StringView("target app is not built in the asan flavor here"));
+    request.all_flavors = true;
+    vsebuild::BuildPlan all;
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &all, &error));
+    CHECK(all.outputs.Size() == 2);  // app and lib, plain
+    request.flavors.Clear();
+    request.flavors.Push(Flavor::Asan);
+    vsebuild::BuildPlan none;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &none, &error));
+    CHECK(error == StringView("target app is built in none of the flavors asked"));
+    request.all_flavors = false;
+    request.flavors.Clear();
+    request.flavors.Push(Flavor::Plain);
+
+    set.targets[0].links.Push(vsebuild::Link{MakeText("ghost"), MakeText("a rule")});
+    request.targets.Clear();
+    request.targets.Push(MakeText("app"));
+    vsebuild::BuildPlan unknown;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &unknown, &error));
+    CHECK(error.View().StartsWith("target app links ghost (a rule)"));
+}
+
+TEST_CASE("compile_commands.json has one entry per source with its unit's flags", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(3, &set, &tree);
+    List<vsebuild::CompdbEntry> entries;
+    vsebuild::CompdbEntries(set, tree, vsebuild::ProbeResults(), Request(), &entries);
+    REQUIRE(entries.Size() == 4);  // app's main.cpp and lib's three
+    for (const vsebuild::CompdbEntry& e : entries)
+    {
+        CHECK(e.arguments[e.arguments.Size() - 1] == e.file.View());
+    }
+    Text json = MakeText("");
+    vsebuild::WriteCompdb(entries, "/b", &json);
+    CHECK(json.View().StartsWith("[\n  {\"directory\": \"/b\", \"file\": \"/r/game/app/main.cpp\", \"output\": "
+                                 "\"/b/game/app/app.dir/unity_0_cxx.cxx.o\", \"arguments\": [\"/usr/bin/clang++\", "
+                                 "\"-DENGINE_BUILD_CONFIG=\\\"debug\\\"\""));
+    CHECK(json.View().EndsWith("]}\n]\n"));
+}

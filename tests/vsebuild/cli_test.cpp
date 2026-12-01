@@ -52,7 +52,9 @@ TEST_CASE("vsebuild: the written commands are available, the others not yet", "[
     CHECK(vsebuild::IsAvailable(Command::Help));
     CHECK(vsebuild::IsAvailable(Command::Explain));
     CHECK(vsebuild::IsAvailable(Command::Configure));
-    CHECK_FALSE(vsebuild::IsAvailable(Command::Build));
+    CHECK(vsebuild::IsAvailable(Command::Build));
+    CHECK(vsebuild::IsAvailable(Command::Compdb));
+    CHECK_FALSE(vsebuild::IsAvailable(Command::Test));
     CHECK_FALSE(vsebuild::IsAvailable(Command::Unknown));
 }
 
@@ -71,6 +73,8 @@ TEST_CASE("vsebuild: help lists every command and marks the unwritten ones", "[v
     vsebuild::AppendHelpText(&text);
     CHECK(Contains(text, "usage: vsebuild <command>"));
     CHECK(Contains(text, "  compare-cmake  compare this build's commands"));
-    CHECK(Contains(text, "  build          build targets (all of them by default) (not yet available)\n"));
+    CHECK(Contains(text, "  build          build targets (all of them by default)\n"));
+    CHECK(Contains(
+        text, "  test           build and run tests, selected by phase, label or what changed (not yet available)\n"));
     CHECK(Contains(text, "  version        print the tool's version and the compiler it was built with\n"));
 }

@@ -92,15 +92,18 @@ struct Target
     Text dir = MakeText("");     ///< The directory it belongs to (its build file's directory).
     Text module = MakeText("");  ///< The map module (or `tests/<dir>`) it was made from.
     Zone zone = Zone::Production;
-    Text why = MakeText("");           ///< Why it exists (the map line, the entry point, the build file).
-    List<Source> sources;              ///< What it compiles, sorted by path.
-    List<Link> links;                  ///< The libraries it links, in dependency order of discovery.
-    List<Text> system_libs;            ///< Probe names (`syslib` lines, `system_libs` keys).
-    List<Text> flavors;                ///< `plain`, `asan`, `tsan`.
-    List<Text> defines;                ///< Private compile definitions.
-    List<Text> public_defines;         ///< Definitions also given to its users.
-    List<Text> include_dirs;           ///< Private include directories, relative to the root.
-    List<Text> public_include_dirs;    ///< Include directories also given to its users.
+    Text why = MakeText("");         ///< Why it exists (the map line, the entry point, the build file).
+    List<Source> sources;            ///< What it compiles, sorted by path.
+    List<Link> links;                ///< The libraries it links, in dependency order of discovery.
+    List<Text> system_libs;          ///< Probe names (`syslib` lines, `system_libs` keys).
+    List<Text> flavors;              ///< `plain`, `asan`, `tsan`.
+    List<Text> defines;              ///< Private compile definitions.
+    List<Text> public_defines;       ///< Definitions also given to its users.
+    List<Text> include_dirs;         ///< Private include directories, relative to the root.
+    List<Text> public_include_dirs;  ///< Include directories also given to its users.
+    /// What its compiles pass as include directories: `include_dirs`, then the map's `include-dir` lines its sources'
+    /// quoted includes (and theirs, transitively) are found through, in the map's order.
+    List<Text> compile_include_dirs;
     List<Text> options;                ///< Extra compiler options (vendored code, test probes).
     List<Text> unity_exclude;          ///< Sources kept out of unity batches.
     bool unity = true;                 ///< Whether its sources may be merged into unity batches.

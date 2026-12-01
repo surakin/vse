@@ -24,6 +24,21 @@ namespace vsebuild
 namespace
 {
 
+// How a command ended, for a failure message: `exit status <n>` or `ended by signal <n>`.
+void AppendExit(const vse::os::ProcessExit& exit, Text* out)
+{
+    vse::StringBuilder<vse::HeapAllocator> b(vse::HeapAllocator::Default());
+    if (exit.signaled)
+    {
+        b.Append("ended by signal ").AppendInt(exit.signal);
+    }
+    else
+    {
+        b.Append("exit status ").AppendInt(exit.code);
+    }
+    out->Append(b.View());
+}
+
 using vse::StringView;
 using vse::usize;
 
@@ -374,6 +389,68 @@ private:
         }
     }
 
+    enum class RunState : vse::u8
+    {
+        Ended,    // the command ran to its end (`exit` says how)
+        Failed,   // it could not start, or waiting for it failed (`why` says which)
+        Stopped,  // a stop request killed it
+    };
+
+    // Runs one command with its output in `output_file`, polling so a stop request is seen while it runs (the Process
+    // is used by this thread only).
+    RunState RunCommand(const List<Text>& command, const Text& output_file, vse::os::ProcessExit* exit, Text* why)
+    {
+        List<StringView> arguments;
+        for (usize i = 1; i < command.Size(); ++i)
+        {
+            arguments.Push(command[i]);
+        }
+        vse::os::ProcessOptions po;
+        po.program = command[0];
+        po.search_path = command[0].View().IndexOf('/') == command[0].Length() &&
+                         command[0].View().IndexOf('\\') == command[0].Length();
+        po.arguments = vse::Span<const StringView>(arguments.Data(), arguments.Size());
+        po.stdout_to = vse::os::ProcessOutput::File;
+        po.stdout_file = output_file;
+        po.stderr_to = vse::os::ProcessOutput::Stdout;
+        vse::os::Process process;
+        const vse::os::SpawnError spawn = vse::os::Process::Spawn(po, &process);
+        if (spawn != vse::os::SpawnError::None)
+        {
+            *why = MakeText("cannot start ");
+            why->Append(command[0]);
+            why->Append(": ");
+            why->Append(vse::os::SpawnErrorName(spawn));
+            return RunState::Failed;
+        }
+        bool ended = false;
+        vse::u64 nap_us = 100;
+        for (;;)
+        {
+            if (!process.TryWait(&ended, exit))
+            {
+                process.Kill();
+                process.Wait(exit);
+                RemoveFile(output_file);
+                *why = MakeText("lost track of the command (waiting for it failed)");
+                return RunState::Failed;
+            }
+            if (ended)
+            {
+                return RunState::Ended;
+            }
+            if (StopRequested())
+            {
+                process.Kill();
+                process.Wait(exit);
+                RemoveFile(output_file);
+                return RunState::Stopped;
+            }
+            vse::ThisThread::SleepForMicroseconds(nap_us);
+            nap_us = nap_us < 8000 ? nap_us * 2 : nap_us;
+        }
+    }
+
     bool UpToDate(usize node, vse::u64 low, vse::u64 high)
     {
         const BuildNode& n = graph_.Node(node);
@@ -499,6 +576,10 @@ private:
             MakeParentDirectories(n.depfile);
             RemoveFile(n.depfile);  // never read a stale one
         }
+        for (usize i = 0; i + 1 < n.renames.Size(); i += 2)
+        {
+            RemoveFile(n.renames[i]);  // an archiver appends to what a killed run left
+        }
 
         ShowStart(node);
         vse::StringBuilder<vse::HeapAllocator> out_name(vse::HeapAllocator::Default());
@@ -506,20 +587,6 @@ private:
         const Text output_file = MakeText(out_name.View());
         MakeParentDirectories(output_file);
 
-        List<StringView> arguments;
-        for (usize i = 1; i < n.command.Size(); ++i)
-        {
-            arguments.Push(n.command[i]);
-        }
-        vse::os::ProcessOptions po;
-        po.program = n.command[0];
-        po.search_path = n.command[0].View().IndexOf('/') == n.command[0].Length() &&
-                         n.command[0].View().IndexOf('\\') == n.command[0].Length();
-        po.arguments = vse::Span<const StringView>(arguments.Data(), arguments.Size());
-        po.stdout_to = vse::os::ProcessOutput::File;
-        po.stdout_file = output_file;
-        po.stderr_to = vse::os::ProcessOutput::Stdout;
-        vse::os::Process process;
         const vse::u64 started = vse::os::MonotonicTimeNanos();
         // A header the command reports is stamped after it ends; one changed after this moment may have been read
         // before the change (the margin covers file systems whose times lag the clock by a tick).
@@ -527,43 +594,17 @@ private:
         const vse::i64 changed_since_ns = static_cast<vse::i64>(wall_ms > kHeaderMarginMs ? wall_ms - kHeaderMarginMs
                                                                                           : 0) *
                                           1000000;
-        const vse::os::SpawnError spawn = vse::os::Process::Spawn(po, &process);
-        if (spawn != vse::os::SpawnError::None)
-        {
-            Text why = MakeText("cannot start ");
-            why.Append(n.command[0]);
-            why.Append(": ");
-            why.Append(vse::os::SpawnErrorName(spawn));
-            return Fail(node, why, "");
-        }
-        // Waited for by polling, so a stop request is seen while the command runs (the Process is used by this
-        // thread only).
         vse::os::ProcessExit exit;
-        bool ended = false;
-        vse::u64 nap_us = 100;
-        for (;;)
+        Text why = MakeText("");
+        const RunState ran = RunCommand(n.command, output_file, &exit, &why);
+        if (ran == RunState::Stopped)
         {
-            if (!process.TryWait(&ended, &exit))
-            {
-                process.Kill();
-                process.Wait(&exit);
-                RemoveFile(output_file);
-                return Fail(node, "lost track of the command (waiting for it failed)", "");
-            }
-            if (ended)
-            {
-                break;
-            }
-            if (StopRequested())
-            {
-                process.Kill();
-                process.Wait(&exit);
-                RemoveFile(output_file);
-                RemoveOutputs(n);
-                return Outcome::Interrupted;
-            }
-            vse::ThisThread::SleepForMicroseconds(nap_us);
-            nap_us = nap_us < 8000 ? nap_us * 2 : nap_us;
+            RemoveOutputs(n);
+            return Outcome::Interrupted;
+        }
+        if (ran == RunState::Failed)
+        {
+            return Fail(node, why, "");
         }
         record.duration_ms = (vse::os::MonotonicTimeNanos() - started) / 1000000;
         Text output = MakeText("");
@@ -585,16 +626,9 @@ private:
         }
         if (!exit.Succeeded())
         {
-            vse::StringBuilder<vse::HeapAllocator> b(vse::HeapAllocator::Default());
-            if (exit.signaled)
-            {
-                b.Append("ended by signal ").AppendInt(exit.signal);
-            }
-            else
-            {
-                b.Append("exit status ").AppendInt(exit.code);
-            }
-            return Fail(node, b.View(), output);
+            Text why = MakeText("");
+            AppendExit(exit, &why);
+            return Fail(node, why, output);
         }
         for (usize i = 0; i + 1 < n.renames.Size(); i += 2)
         {
@@ -605,6 +639,34 @@ private:
                 why.Append(" to ");
                 why.Append(n.renames[i + 1]);
                 return Fail(node, why, output);
+            }
+        }
+        for (const List<Text>& post : n.post_commands)
+        {
+            vse::os::ProcessExit post_exit;
+            Text post_why = MakeText("");
+            const RunState post_ran = RunCommand(post, output_file, &post_exit, &post_why);
+            Text post_output = MakeText("");
+            ReadWholeFile(output_file, &post_output);
+            RemoveFile(output_file);
+            output.Append(post_output);
+            if (post_ran == RunState::Stopped ||
+                (post_ran == RunState::Ended && !post_exit.Succeeded() && StopRequested()))
+            {
+                // Stopped, or ended by the same Ctrl-C before the wait noticed the stop: not a failure.
+                RemoveOutputs(n);
+                return Outcome::Interrupted;
+            }
+            if (post_ran == RunState::Failed || !post_exit.Succeeded())
+            {
+                if (post_ran == RunState::Ended)
+                {
+                    post_why = MakeText("");
+                    AppendCommandLine(post, &post_why);
+                    post_why.Append(": ");
+                    AppendExit(post_exit, &post_why);
+                }
+                return Fail(node, post_why, output);
             }
         }
         for (const Text& o : n.outputs)
@@ -711,6 +773,12 @@ void HashNode(const BuildNode& node, StringView tool_version, vse::u64* low, vse
     AddHashedList(&a, &b, node.inputs);
     AddHashedList(&a, &b, node.outputs);
     AddHashedList(&a, &b, node.renames);
+    for (const List<Text>& post : node.post_commands)
+    {
+        AddHashedList(&a, &b, post);
+    }
+    a.AddByte(2);
+    b.AddByte(2);
     a.AddByte(static_cast<vse::u8>(node.deps));
     b.AddByte(static_cast<vse::u8>(node.deps));
     AddHashed(&a, &b, node.depfile);
@@ -827,6 +895,15 @@ bool RunBuild(const BuildGraph& graph, const ExecOptions& options, BuildResult* 
         }
     }
     Text compact_error = MakeText("");
+    if (options.known_outputs != nullptr)
+    {
+        vse::HashMap<Text, bool, vse::HeapAllocator> keep(vse::HeapAllocator::Default());
+        for (const Text& o : *options.known_outputs)
+        {
+            keep.Insert(MakeText(o), true);
+        }
+        run.state.Retain(keep);
+    }
     if (!run.state.Compact(&compact_error))
     {
         *error = vse::Move(compact_error);

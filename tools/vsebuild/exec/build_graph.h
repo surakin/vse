@@ -30,6 +30,9 @@ struct BuildNode
     /// Pairs: a temporary file the command writes, then the output it becomes when the command succeeds (renamed, so a
     /// failed or killed command never leaves a half-written output under the real name).
     List<Text> renames;
+    /// Commands run one after the other once the command succeeded and its renames are done (embedding a manifest,
+    /// splitting debug information out of a program); a failed one fails the node. Part of the hash.
+    List<List<Text>> post_commands;
     /// Whatever else shapes what the command does (the environment variables the toolchain reads, a response file's
     /// content): part of the command's hash.
     Text hash_extra = MakeText("");

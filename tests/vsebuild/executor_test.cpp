@@ -828,3 +828,111 @@ TEST_CASE("Executor: 10,000 nodes are linked and scheduled without quadratic cos
     // under the sanitizers.
     CHECK(elapsed_ms < 3000);
 }
+
+namespace
+{
+
+// The number of records a state directory holds, as the next build would load them.
+usize StateRecords(const Sandbox& s)
+{
+    vsebuild::BuildState state;
+    Text note = MakeText("");
+    Text error = MakeText("");
+    REQUIRE(state.Open(vsebuild::View(s.At(".vsebuild")), "test", &note, &error));
+    const usize size = state.Size();
+    REQUIRE(state.Compact(&error));
+    return size;
+}
+
+}  // namespace
+
+TEST_CASE("a build told the tree's outputs drops the records of outputs the tree no longer has", "[exec]")
+{
+    Sandbox s("prune");
+    Sources(s);
+    Captured captured;
+    {
+        BuildGraph g;
+        SmallProgram(s, &g);
+        const BuildResult r = Build(g, Options(s, &captured));
+        REQUIRE(r.ran == 3);
+    }
+    REQUIRE(StateRecords(s) == 3);
+
+    // b.c went away: the graph has a.o and the program; a build of a part of the tree keeps every record.
+    BuildGraph part;
+    part.Add(Compile(s, "obj/a.o", {"a.c"}, {"h.h"}));
+    part.Add(Compile(s, "app", {"obj/a.o"}));
+    Text error = MakeText("");
+    REQUIRE(part.Finalize(&error));
+    REQUIRE(Build(part, Options(s, &captured)).failed == 0);
+    REQUIRE(StateRecords(s) == 3);
+
+    // Told what the whole tree produces, the build drops obj/b.o's record.
+    const List<Text> known = [&]
+    {
+        List<Text> k;
+        k.Push(s.At("obj/a.o"));
+        k.Push(s.At("app"));
+        return k;
+    }();
+    ExecOptions o = Options(s, &captured);
+    o.known_outputs = &known;
+    REQUIRE(Build(part, o).failed == 0);
+    REQUIRE(StateRecords(s) == 2);
+    vsebuild::BuildState state;
+    Text note = MakeText("");
+    REQUIRE(state.Open(vsebuild::View(s.At(".vsebuild")), "test", &note, &error));
+    CHECK(state.Find(vsebuild::View(s.At("obj/b.o"))) == nullptr);
+    CHECK(state.Find(vsebuild::View(s.At("obj/a.o"))) != nullptr);
+    REQUIRE(state.Compact(&error));
+}
+
+TEST_CASE("a node's post commands run after it, and one that fails fails the node", "[exec]")
+{
+    Sandbox s("post");
+    s.Write("a.c", "a\n");
+    Captured captured;
+    auto node = [&](vse::InitializerList<StringView> post)
+    {
+        BuildNode n = Compile(s, "app", {"a.c"});
+        List<Text> command;
+        for (const StringView a : post)
+        {
+            command.Push(MakeText(a));
+        }
+        n.post_commands.Push(vse::Move(command));
+        return n;
+    };
+    {
+        // The post command writes beside the output (as split-debug.sh writes <program>.debug).
+        BuildGraph g;
+        g.Add(node(
+            {FAKE_COMPILER_PATH, "--out", vsebuild::View(s.At("app.debug")), "--in", vsebuild::View(s.At("app"))}));
+        Text error = MakeText("");
+        REQUIRE(g.Finalize(&error));
+        const BuildResult r = Build(g, Options(s, &captured));
+        CHECK(r.ran == 1);
+        CHECK(s.Exists("app.debug"));
+    }
+    {
+        BuildGraph g;
+        g.Add(node({"/bin/sh", "-c", "exit 3"}));
+        Text error = MakeText("");
+        REQUIRE(g.Finalize(&error));
+        const BuildResult r = Build(g, Options(s, &captured));
+        CHECK(r.failed == 1);
+        CHECK(captured.text.View().Contains("/bin/sh -c 'exit 3': exit status 3"));
+        CHECK_FALSE(s.Exists("app"));  // a failed node's outputs are deleted
+    }
+    {
+        // Ended by a signal: said so, not as an exit status.
+        BuildGraph g;
+        g.Add(node({"/bin/sh", "-c", "kill -TERM $$"}));
+        Text error = MakeText("");
+        REQUIRE(g.Finalize(&error));
+        const BuildResult r = Build(g, Options(s, &captured));
+        CHECK(r.failed == 1);
+        CHECK(captured.text.View().Contains("ended by signal 15"));
+    }
+}

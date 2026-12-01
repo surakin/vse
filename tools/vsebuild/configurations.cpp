@@ -28,7 +28,7 @@ constexpr vse::Array<Configuration, 6> kConfigurations = {{
      Platform::Macos, Arch::Arm64, true, CompilerFamily::AppleClang, false},
 }};
 
-constexpr vse::Array<ConfigureOption, 25> kOptions = {{
+constexpr vse::Array<ConfigureOption, 26> kOptions = {{
     {"build-type", true},
     {"compiler", true},
     {"unity", true},
@@ -54,6 +54,7 @@ constexpr vse::Array<ConfigureOption, 25> kOptions = {{
     {"root", true},
     {"build-dir", true},
     {"fresh", false},
+    {"link-root", false},
 }};
 
 bool Problem(Text* error, StringView a, StringView b = StringView(), StringView c = StringView(),
@@ -386,7 +387,8 @@ vse::Span<const ConfigureOption> ConfigureOptions()
 
 bool ApplyOption(StringView name, StringView value, Choices* choices, Text* error)
 {
-    if (name == StringView("root") || name == StringView("build-dir") || name == StringView("fresh"))
+    if (name == StringView("root") || name == StringView("build-dir") || name == StringView("fresh") ||
+        name == StringView("link-root"))
     {
         return true;  // where, or how: not a choice
     }

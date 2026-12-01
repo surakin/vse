@@ -303,6 +303,7 @@ test:platform_neutral_check*                     7
 test:debug_stack_trace_stripped                  7
 test:crash_extract_*                             7
 test:bootstrap_*                                 29   # the bootstrap of the build tool (Phase 29 Day 507)
+test:self_host_check                             29   # the build tool builds itself (Phase 29 Day 514)
 test:debug_no_network_*                          7
 
 # --- Phase 9: file handling ---

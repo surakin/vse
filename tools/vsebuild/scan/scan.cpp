@@ -28,16 +28,6 @@ constexpr vse::u64 kMaxScanFileBytes = vse::u64{64} * 1024 * 1024;
 constexpr const char* kScanRoots[] = {"engine", "game", "tools", "tests"};
 constexpr const char* kDeathTestChild = "tests/debug/support/death_test_child.cpp";
 
-Text Concat(vse::InitializerList<StringView> parts)
-{
-    Text out(vse::HeapAllocator::Default());
-    for (StringView part : parts)
-    {
-        out.Append(part);
-    }
-    return out;
-}
-
 Text NumberText(vse::u64 value)
 {
     vse::Array<char, 24> buffer;
@@ -136,6 +126,7 @@ struct FileUse
 {
     usize file;    // the included file
     Text because;  // `<file>:<line> includes "<path>"`
+    Text dir;      // the include directory it was found through; empty for the including file's own directory
 };
 
 struct ScannedFile
@@ -146,7 +137,8 @@ struct ScannedFile
     bool compiled = false;
     Language language = Language::Cxx;
     bool entry = false;
-    List<FileUse> uses;  // the resolved quoted includes
+    List<FileUse> uses;       // the resolved quoted includes of scanned files
+    List<Text> outside_dirs;  // the include directories of its includes found outside the scanned trees
 };
 
 struct CollectContext
@@ -682,6 +674,7 @@ Target CloneTarget(const Target& from)
     t.public_defines = CopyTexts(from.public_defines);
     t.include_dirs = CopyTexts(from.include_dirs);
     t.public_include_dirs = CopyTexts(from.public_include_dirs);
+    t.compile_include_dirs = CopyTexts(from.compile_include_dirs);
     t.options = CopyTexts(from.options);
     t.unity_exclude = CopyTexts(from.unity_exclude);
     t.unity = from.unity;
@@ -981,11 +974,31 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             {
                 continue;
             }
+            // The directory the compiler finds it through, as ResolveInclude tried them: the file's own first.
+            Text through = MakeText("");
+            if (!(JoinNormalized(DirectoryOf(file.path.View()), inc.path.View()) == target.View()))
+            {
+                for (const Text& d : dirs)
+                {
+                    if (JoinNormalized(d.View(), inc.path.View()) == target.View())
+                    {
+                        through = MakeText(d.View());
+                        break;
+                    }
+                }
+            }
             const usize* hit = file_index.Find(target);
             if (hit != nullptr)
             {
-                file.uses.Push(FileUse{*hit, Concat({file.path.View(), ":", NumberText(inc.line).View(), " includes \"",
-                                                     inc.path.View(), "\""})});
+                file.uses.Push(FileUse{
+                    *hit,
+                    Concat({file.path.View(), ":", NumberText(inc.line).View(), " includes \"", inc.path.View(), "\""}),
+                    vse::Move(through)});
+            }
+            else if (through.Length() > 0)
+            {
+                // A file outside the scanned trees (shaders/, include/, third_party/): no link, but its directory.
+                AddUnique(&file.outside_dirs, through.View());
             }
         }
     }
@@ -1391,6 +1404,59 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         }
     }
 
+    // The include directories each target's compiles use: those its own sources' includes, and what those include in
+    // turn, were found through, in the map's order (a test directory's own directories first).
+    for (Target& t : targets)
+    {
+        List<usize> queue;
+        List<bool> queued;
+        queued.Resize(files.Size());
+        for (usize i = 0; i < queued.Size(); ++i)
+        {
+            queued[i] = false;
+        }
+        for (const Source& src : t.sources)
+        {
+            const usize* at = file_index.Find(src.path);
+            if (at != nullptr && !queued[*at])
+            {
+                queued[*at] = true;
+                queue.Push(*at);
+            }
+        }
+        List<Text> used;
+        for (usize head = 0; head < queue.Size(); ++head)
+        {
+            for (const Text& d : files[queue[head]].outside_dirs)
+            {
+                AddUnique(&used, d.View());
+            }
+            for (const FileUse& use : files[queue[head]].uses)
+            {
+                if (use.dir.Length() > 0)
+                {
+                    AddUnique(&used, use.dir.View());
+                }
+                if (!queued[use.file])
+                {
+                    queued[use.file] = true;
+                    queue.Push(use.file);
+                }
+            }
+        }
+        for (const Text& d : t.include_dirs)
+        {
+            AddUnique(&t.compile_include_dirs, d.View());
+        }
+        for (const Text& d : map.include_dirs)
+        {
+            if (InList(used, d.View()))
+            {
+                AddUnique(&t.compile_include_dirs, d.View());
+            }
+        }
+    }
+
     // Test targets, from their final sources: the death-test child, and the marker lines (each file's parsed once, so a
     // file two targets compile reports its problems once).
     vse::HashMap<Text, List<Marker>, vse::HeapAllocator> markers_of(vse::HeapAllocator::Default());
@@ -1524,6 +1590,7 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
     AppendList(out, "public defines", t.public_defines);
     AppendList(out, "include dirs", t.include_dirs);
     AppendList(out, "public include dirs", t.public_include_dirs);
+    AppendList(out, "compile include dirs", t.compile_include_dirs);
     AppendList(out, "options", t.options);
     if (!t.unity)
     {

@@ -1,0 +1,435 @@
+#include "rules/commands.h"
+
+#include "lang/initializer_list.h"
+#include "string/string.h"
+
+namespace vsebuild
+{
+namespace
+{
+
+using vse::StringView;
+using vse::usize;
+
+void Add(List<Text>* out, StringView arg)
+{
+    out->Push(MakeText(arg));
+}
+
+void AddAll(List<Text>* out, vse::InitializerList<StringView> args)
+{
+    for (const StringView a : args)
+    {
+        Add(out, a);
+    }
+}
+
+void AddJoined(List<Text>* out, StringView a, StringView b)
+{
+    Text t = MakeText(a);
+    t.Append(b);
+    out->Push(vse::Move(t));
+}
+
+bool IsGnuLike(CompilerFamily family)
+{
+    return !IsMsvcLike(family);
+}
+
+bool IsCxxLike(Language language)
+{
+    return language == Language::Cxx || language == Language::ObjCxx;
+}
+
+bool IsObjC(Language language)
+{
+    return language == Language::ObjC || language == Language::ObjCxx;
+}
+
+// What the build type adds to a compile: CMake's defaults per configuration (MSVC's /RTC1 removed, as the root does).
+void BuildTypeCompileFlags(CompilerFamily family, BuildType type, List<Text>* out)
+{
+    if (IsMsvcLike(family))
+    {
+        switch (type)
+        {
+        case BuildType::Debug: AddAll(out, {"/Ob0", "/Od", "/MDd"}); break;
+        case BuildType::Release: AddAll(out, {"/O2", "/Ob2", "/DNDEBUG", "/MD"}); break;
+        case BuildType::RelWithDebInfo: AddAll(out, {"/O2", "/Ob1", "/DNDEBUG", "/MD"}); break;
+        case BuildType::MinSizeRel: AddAll(out, {"/O1", "/Ob1", "/DNDEBUG", "/MD"}); break;
+        }
+        return;
+    }
+    switch (type)
+    {
+    case BuildType::Debug: Add(out, "-g"); break;
+    case BuildType::Release: AddAll(out, {"-O3", "-DNDEBUG"}); break;
+    case BuildType::RelWithDebInfo: AddAll(out, {"-O2", "-g", "-DNDEBUG"}); break;
+    case BuildType::MinSizeRel: AddAll(out, {"-Os", "-DNDEBUG"}); break;
+    }
+}
+
+bool HasDebugInfo(const Choices& choices)
+{
+    return choices.build_type == BuildType::Debug || choices.build_type == BuildType::RelWithDebInfo;
+}
+
+// The flavor's sanitizer options, or the target's own sanitizer (`sanitize`) whatever the flavor.
+void FlavorFlags(CompilerFamily family, Flavor flavor, StringView sanitize, List<Text>* compile, List<Text>* link)
+{
+    Flavor effective = flavor;
+    if (sanitize == StringView("address"))
+    {
+        effective = Flavor::Asan;
+    }
+    else if (sanitize == StringView("thread"))
+    {
+        effective = Flavor::Tsan;
+    }
+    SanitizerOptions(family, effective, compile, link);
+}
+
+void Append(List<Text>* out, const List<Text>& more)
+{
+    for (const Text& t : more)
+    {
+        out->Push(MakeText(t));
+    }
+}
+
+void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& spec, List<Text>* out)
+{
+    const bool ours = spec.zone != Zone::Vendored;
+    Add(out, spec.language == Language::C || spec.language == Language::ObjC ? tc.cc.View() : tc.cxx.View());
+    for (const Text& d : spec.defines)
+    {
+        AddJoined(out, "-D", d);
+    }
+    for (const Text& i : spec.include_dirs)
+    {
+        AddJoined(out, "-I", i);
+    }
+    BuildTypeCompileFlags(tc.family, choices.build_type, out);
+    if (choices.split_debug_info && tc.platform == Platform::Linux && !HasDebugInfo(choices))
+    {
+        Add(out, "-g");  // the release symbols of a split build (scripts/split-debug.sh takes them out of programs)
+    }
+    if (IsCxxLike(spec.language))
+    {
+        Add(out, "-std=c++20");
+    }
+    Append(out, tc.compile_flags);
+    if (ours)
+    {
+        AddAll(out, {"-Wall", "-Wextra", "-Werror", "-ffp-contract=off", "-fno-fast-math"});
+    }
+    if (spec.zone == Zone::Production)
+    {
+        AddAll(out, {"-fno-exceptions", "-fno-rtti", "-fno-stack-protector"});
+        if (tc.platform == Platform::Macos)
+        {
+            Add(out, "-fasynchronous-unwind-tables");
+        }
+    }
+    if (tc.platform == Platform::Macos && ours)
+    {
+        if (IsObjC(spec.language))
+        {
+            Add(out, "-fobjc-arc");
+        }
+        Add(out, "-D__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=0");
+    }
+    List<Text> sanitizer_compile;
+    List<Text> sanitizer_link;
+    FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
+    Append(out, sanitizer_compile);
+    if (spec.pic)
+    {
+        Add(out, "-fPIC");
+    }
+    if (spec.hidden)
+    {
+        Add(out, "-fvisibility=hidden");
+        if (IsCxxLike(spec.language))
+        {
+            Add(out, "-fvisibility-inlines-hidden");
+        }
+    }
+    Append(out, spec.options);
+    AddAll(out, {"-MD", "-MT"});
+    Add(out, spec.object);
+    Add(out, "-MF");
+    Add(out, spec.depfile);
+    Add(out, "-o");
+    Add(out, spec.object);
+    Add(out, "-c");
+    Add(out, spec.source);
+}
+
+void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& spec, List<Text>* out)
+{
+    const bool ours = spec.zone != Zone::Vendored;
+    const bool clang_cl = tc.family == CompilerFamily::ClangCl;
+    Add(out, spec.language == Language::C ? tc.cc.View() : tc.cxx.View());
+    AddAll(out, {"/nologo", spec.language == Language::C ? "/TC" : "/TP", "/DWIN32", "/D_WINDOWS"});
+    for (const Text& d : spec.defines)
+    {
+        AddJoined(out, "/D", d);
+    }
+    for (const Text& i : spec.include_dirs)
+    {
+        AddJoined(out, "/I", i);
+    }
+    AddAll(out, {"/Zi", "/FS"});
+    BuildTypeCompileFlags(tc.family, choices.build_type, out);
+    if (spec.language == Language::Cxx)
+    {
+        Add(out, "/std:c++20");
+    }
+    Append(out, tc.compile_flags);
+    if (ours)
+    {
+        Add(out, "/utf-8");
+        if (!clang_cl && spec.language == Language::Cxx)
+        {
+            AddAll(out, {"/permissive-", "/Zc:__cplusplus", "/Zc:preprocessor"});
+        }
+        AddAll(out, {"/DNOMINMAX", "/DWIN32_LEAN_AND_MEAN", "/DUNICODE", "/D_UNICODE", "/D_CRT_SECURE_NO_WARNINGS"});
+        AddAll(out, {"/W4", "/WX", "/wd4324"});
+        if (clang_cl)
+        {
+            AddAll(out, {"/clang:-ffp-contract=off", "/clang:-fno-fast-math"});
+        }
+        else
+        {
+            Add(out, "/fp:precise");
+        }
+    }
+    if (spec.zone == Zone::Production)
+    {
+        AddAll(out, {"/EHs-c-", "/GR-", "/GS-", "/D_HAS_EXCEPTIONS=0"});
+    }
+    else
+    {
+        Add(out, "/EHsc");
+    }
+    List<Text> sanitizer_compile;
+    List<Text> sanitizer_link;
+    FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
+    Append(out, sanitizer_compile);
+    Append(out, spec.options);
+    Add(out, "/showIncludes");
+    AddJoined(out, "/Fo", spec.object);
+    Text pdb = MakeText(spec.object);
+    pdb.Append(".pdb");
+    AddJoined(out, "/Fd", pdb);
+    Add(out, "/c");
+    Add(out, spec.source);
+}
+
+// One argument quoted as the Microsoft C runtime reads it back (CommandLineToArgvW): backslashes are literal except
+// before a quote, where 2n backslashes and a quote stand for n backslashes and the end of the argument, so the
+// backslashes before an escaped quote and before the closing quote are doubled.
+void AppendWindowsQuoted(StringView a, Text* out)
+{
+    out->Append('"');
+    usize backslashes = 0;
+    for (usize k = 0; k < a.Length(); ++k)
+    {
+        if (a[k] == '\\')
+        {
+            ++backslashes;
+            continue;
+        }
+        const usize repeat = a[k] == '"' ? 2 * backslashes + 1 : backslashes;
+        for (usize r = 0; r < repeat; ++r)
+        {
+            out->Append('\\');
+        }
+        backslashes = 0;
+        out->Append(a[k]);
+    }
+    for (usize r = 0; r < 2 * backslashes; ++r)
+    {
+        out->Append('\\');
+    }
+    out->Append('"');
+}
+
+}  // namespace
+
+void CompileCommand(const Toolchain& toolchain, const Choices& choices, const CompileSpec& spec, List<Text>* out,
+                    DepsKind* deps)
+{
+    out->Clear();
+    if (IsGnuLike(toolchain.family))
+    {
+        GnuCompile(toolchain, choices, spec, out);
+        *deps = DepsKind::Depfile;
+    }
+    else
+    {
+        MsvcCompile(toolchain, choices, spec, out);
+        *deps = DepsKind::ShowIncludes;
+    }
+}
+
+void ArchiveCommand(const Toolchain& toolchain, const List<Text>& objects, StringView output, List<Text>* out)
+{
+    out->Clear();
+    Add(out, toolchain.archiver);
+    if (IsMsvcLike(toolchain.family))
+    {
+        Add(out, "/nologo");
+        AddJoined(out, "/OUT:", output);
+    }
+    else
+    {
+        Add(out, "qcs");
+        Add(out, output);
+    }
+    Append(out, objects);
+}
+
+void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkSpec& spec, List<Text>* out)
+{
+    out->Clear();
+    List<Text> sanitizer_compile;
+    List<Text> sanitizer_link;
+    FlavorFlags(toolchain.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
+    if (IsMsvcLike(toolchain.family))
+    {
+        Add(out, toolchain.linker);
+        Add(out, "/nologo");
+        Append(out, spec.objects);
+        Append(out, spec.libraries);
+        Append(out, spec.system_items);
+        Append(out, toolchain.link_libraries);
+        AddJoined(out, "/OUT:", spec.output);
+        AddAll(out, {"/DEBUG:FULL", "/INCREMENTAL:NO", "/machine:x64"});
+        // Every program links as a console program; ENGINE_WINDOWED_PROGRAM's own linker pragma picks the GUI
+        // subsystem (a test's `main` is in Catch2's library: without the flag the linker stops before it searches).
+        Add(out, spec.kind == TargetKind::Module ? "/DLL" : "/subsystem:console");
+        Append(out, sanitizer_link);
+        Append(out, toolchain.link_flags);
+        return;
+    }
+    Add(out, toolchain.linker);
+    BuildTypeCompileFlags(toolchain.family, choices.build_type, out);
+    if (spec.kind == TargetKind::Module)
+    {
+        Add(out, toolchain.platform == Platform::Macos ? "-dynamiclib" : "-shared");
+    }
+    Append(out, sanitizer_link);
+    if (toolchain.platform == Platform::Linux)
+    {
+        Add(out, "-Wl,--build-id");  // a crash report and a minidump name the exact binary
+    }
+    Append(out, toolchain.link_flags);
+    Append(out, spec.objects);
+    Add(out, "-o");
+    Add(out, spec.output);
+    const bool group = spec.group && toolchain.platform == Platform::Linux;
+    if (group)
+    {
+        Add(out, "-Wl,--start-group");
+    }
+    Append(out, spec.libraries);
+    if (group)
+    {
+        Add(out, "-Wl,--end-group");
+    }
+    Append(out, spec.system_items);
+    Append(out, toolchain.link_libraries);
+}
+
+Text OutputFileName(const Toolchain& toolchain, TargetKind kind, StringView name)
+{
+    const bool windows = toolchain.platform == Platform::Windows;
+    Text out = MakeText("");
+    switch (kind)
+    {
+    case TargetKind::Library:
+        out = MakeText(windows ? "" : "lib");
+        out.Append(name);
+        out.Append(windows ? ".lib" : ".a");
+        break;
+    case TargetKind::Module:
+        out = MakeText(windows ? "" : "lib");
+        out.Append(name);
+        out.Append(windows ? ".dll" : toolchain.platform == Platform::Macos ? ".dylib" : ".so");
+        break;
+    case TargetKind::Program:
+    case TargetKind::Test:
+    case TargetKind::CompileFail:
+        out = MakeText(name);
+        if (windows)
+        {
+            out.Append(".exe");
+        }
+        break;
+    }
+    return out;
+}
+
+StringView FlavorSuffix(Flavor flavor)
+{
+    switch (flavor)
+    {
+    case Flavor::Plain: return "";
+    case Flavor::Asan: return "_asan";
+    case Flavor::Tsan: return "_tsan";
+    }
+    return "";
+}
+
+usize ResponseFileLimit(const Toolchain& toolchain)
+{
+    // CreateProcess takes 32,767 characters; Linux and macOS take far more (ARG_MAX), but a line that long is
+    // unreadable in an error, so it goes to a file as well.
+    return toolchain.platform == Platform::Windows ? 8000 : 100000;
+}
+
+bool UseResponseFile(const Toolchain& toolchain, List<Text>* command, StringView rsp_path, Text* rsp_text)
+{
+    usize length = 0;
+    for (const Text& a : *command)
+    {
+        length += a.Length() + 1;
+    }
+    if (length <= ResponseFileLimit(toolchain) || command->Size() < 2)
+    {
+        return false;
+    }
+    rsp_text->Clear();
+    for (usize i = 1; i < command->Size(); ++i)
+    {
+        const StringView a = (*command)[i];
+        if (IsMsvcLike(toolchain.family))
+        {
+            AppendWindowsQuoted(a, rsp_text);
+        }
+        else
+        {
+            // Quoted, with `\` and `"` escaped: what GCC, Clang and ar read back.
+            rsp_text->Append('"');
+            for (usize k = 0; k < a.Length(); ++k)
+            {
+                if (a[k] == '"' || a[k] == '\\')
+                {
+                    rsp_text->Append('\\');
+                }
+                rsp_text->Append(a[k]);
+            }
+            rsp_text->Append('"');
+        }
+        rsp_text->Append('\n');
+    }
+    Text program = MakeText((*command)[0]);
+    command->Clear();
+    command->Push(vse::Move(program));
+    AddJoined(command, "@", rsp_path);
+    return true;
+}
+
+}  // namespace vsebuild

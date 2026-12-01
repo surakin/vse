@@ -1,6 +1,7 @@
 #pragma once
 // The types every part of vsebuild uses: heap-allocated text and lists.
 #include "containers/vector.h"
+#include "lang/initializer_list.h"
 #include "mem/heap_allocator.h"
 #include "string/string.h"
 #include "string_view.h"
@@ -26,6 +27,17 @@ inline Text MakeText(vse::StringView view)
 inline vse::StringView View(const Text& text)
 {
     return text.View();
+}
+
+/// Returns the parts joined into one text (`Concat({"target ", name, " links ", other})`).
+inline Text Concat(vse::InitializerList<vse::StringView> parts)
+{
+    Text out(vse::HeapAllocator::Default());
+    for (const vse::StringView part : parts)
+    {
+        out.Append(part);
+    }
+    return out;
 }
 
 }  // namespace vsebuild

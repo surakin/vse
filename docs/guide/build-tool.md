@@ -53,11 +53,14 @@ vsebuild <command> [options]
 | `help` | lists the commands, marking the ones not yet available |
 | `configure` | chooses a configuration and its options for a build tree, finds the compilers, probes the sanitizers, the system libraries and the programs (below) |
 | `explain` | what the scan decided about a target, a source or a directory, and why (below) |
-| `build`, `test`, `clean`, `install`, `compdb`, `compare-cmake` | not yet available |
+| `build` | builds targets in a configured tree (below) |
+| `compdb` | writes the tree's `compile_commands.json` (below) |
+| `test`, `clean`, `install`, `compare-cmake` | not yet available |
 
 Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument, an option of
-another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs;
-`explain`'s own codes are below.
+another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs,
+or `build` cannot plan the build (an unknown target, a link to a target no build file makes, a flavor the tree does not
+build); 1 a build failed; 130 a build was stopped (Ctrl-C); `explain`'s own codes are below.
 
 ## Configurations and `vsebuild configure`
 
@@ -331,15 +334,89 @@ was cut short (a build killed while writing it), which loses that record only. A
 discarded with a note. A discarded state is replaced on disk at once, so a build stopped before it ends keeps its journal.
 The format is private to the tool.
 
+A build told every output its tree can produce (`vsebuild build` always is: the outputs of every target in every flavor the
+tree builds) drops the records of any other output when it writes the state, so the state does not keep the records of
+removed sources and targets. A graph run without that list keeps every record.
+
+## Building: `vsebuild build`
+
+```
+vsebuild build [target...] [--config NAME | --build-dir DIR] [--root DIR] [--flavor plain|asan|tsan|all]...
+               [--jobs N] [--keep-going N] [--verbose] [--dry-run] [--plan-digest]
+```
+
+The tree is `build/vse-<configuration>` under the root (`--config`, the platform's first configuration by default:
+`linux`, `windows-msvc`, or the macOS one of the processor), or `--build-dir` (with `--config` as well, the tree must be of
+that configuration); it must have been configured. The command
+reads the tree's choices and asks the machine again when the configure cache is stale (another tool binary, a compiler or
+library that changed; the tree's `vsebuild.conf` and description are rewritten only when they change), scans the source
+tree for the configuration's platform, and plans:
+
+- **Targets:** those named, with everything they link, each a flavor suffix allowed (`io_tests_asan`); none named builds
+  every target of the flavors asked (compile-fail targets are the test runner's). `--flavor` (repeatable) gives the flavors of
+  the targets named without a suffix, `plain` by default; a named target that lacks a flavor named is refused. `all` is
+  every flavor the tree builds, each named target in those it has. A library a target
+  links is built in the target's flavor when it has it, else plain (vendored code built once).
+- **Compiles:** one per translation unit. With unity builds on (the default; never for a loadable module) a target's sources
+  of one language, sorted by path, are batched 16 to a file `<build>/<dir>/<target>.dir/unity_<n>_<lang>.<ext>` that
+  includes them by absolute path; a file is written only when its contents change, so an unchanged batch compiles nothing,
+  and a source added at the end of the order leaves the earlier batches as they were. A source matched by the build file's
+  `unity_exclude` compiles alone. Objects are `<target>.dir/<source path>.o` (`.obj` on Windows).
+- **Options:** the CMake build's, in its order. GCC-like compilers: the defines (the tree's, the target's, its public ones
+  and those of what it links, the feature defines of its probes), the include directories (the build file's, then the
+  module map's `include-dir` lines its sources' quoted includes are found through, transitively, in map order (also
+  for headers outside the scanned trees: `shaders/`, `include/`, `third_party/`), then those
+  its links export and its system libraries' directories), the build type's options, `-std=c++20` for C++ and
+  Objective-C++, the toolchain's own, the engine's warnings and floating-point options for code that is not vendored, no
+  exceptions, RTTI or stack protector for engine, game and tool code (tests keep them for Catch2), ARC for Objective-C on
+  macOS, the flavor's sanitizer (or the target's own `sanitize`), `-fPIC` and hidden visibility in the shared build, the
+  target's `options`, then `-MD -MT <object> -MF <object>.d`. MSVC and clang-cl: `/nologo`, `/TP` or `/TC`, the defines and
+  directories, `/Zi /FS`, the build type's, `/std:c++20`, `/utf-8` and the engine's `/W4 /WX /wd4324` and defines,
+  `/fp:precise` (clang-cl: `/clang:-ffp-contract=off /clang:-fno-fast-math`), `/EHs-c- /GR- /GS-` or `/EHsc` for tests,
+  the ASan options (MSVC only), and `/showIncludes`.
+- **Archives:** `llvm-ar`/`ar qcs` (or `lib.exe /OUT:`) into a temporary name renamed over the library when the archiver
+  succeeds (a GNU archiver adds to an existing archive; the temporary is removed before each run).
+- **Links:** the objects, then the libraries the target links, each before the libraries it uses (grouped with
+  `--start-group` on Linux only when two need each other), then the system libraries its probes found, then the
+  toolchain's own (clang-cl: compiler-rt's builtins). Every Linux link has `-Wl,--build-id`; a module links with `-shared`
+  (`-dynamiclib` on macOS, `/DLL` on Windows); a Windows program links as a console program (`ENGINE_WINDOWED_PROGRAM`'s
+  linker pragma picks the GUI subsystem) with `/DEBUG:FULL`, and `mt.exe` embeds `cmake/engine.manifest` after the link.
+  With `--split-debug-info` on Linux, the programs under `game/` are split by `scripts/split-debug.sh` after the link
+  (`<program>.debug` beside it); an edited script splits them again.
+- **Response files:** a command line longer than 8,000 characters on Windows (100,000 elsewhere) passes its arguments in
+  `<object>.rsp`, `archive.rsp` or `link.rsp` (`@file`, one quoted argument a line, quoted as the program reads it back:
+  `\` escapes for GCC-like tools, the Microsoft C runtime's rules for the Microsoft ones).
+- **macOS:** two sources with the same file name in one library are refused (the archive keeps one member per name).
+
+Outputs are `<build>/<target dir>/<file>` (`libio.a`, `io.lib`, `vsebuild`, `io_tests_asan`, `libp.so`). Before running,
+the build writes `<build>/flavor_targets.txt`: every program and test program in every flavor the tree builds, one
+`<flavor>|<name>|<file>` line each, sorted. `--dry-run` prints the command lines instead of running them; `--plan-digest`
+prints a 16-digit hash of every command, output and generated file of the plan (two tools that print the same digest plan
+the same build). The build ends with `vsebuild build: <n> ran, <n> up to date, <n> failed, <n> not run`.
+
+## `compile_commands.json`
+
+Every `vsebuild configure` and `vsebuild compdb` writes `<build>/compile_commands.json`: one entry per source of every
+target the scan made (also those whose links cannot be built yet), plain flavor, with the options of the translation unit
+that compiles it (its unity file's options when it is batched; `output` is that unity file's object), as an `arguments`
+array, and the build tree as `directory`. `--link-root` (to either command) also writes a copy at the root, refreshed by
+every later configure and `compdb` of that tree (the file layer makes no symbolic links).
+
 ## Tests
 
 - `vsebuild_tests` (with `_asan` and `_tsan`): the executor and the build state (with the helper program `fake_compiler`,
   which writes its outputs from its inputs, writes a depfile or `/showIncludes` lines, sleeps or fails on request), the compiler discovery, the configurations, the probes, the `.pc` reader and
   the configure cache (on the recorded machines of `tests/vsebuild/fixtures/toolchain/`, read by `fake_host.h`), `os::Process` (with the helper program `process_child`), the
   dependency readers,
-  the command layer, the module map, the include scanner and the dependency check
+  the command layer, the rules (each family's command lines from fixture toolchains, unity batching, response files,
+  `compile_commands.json` and the plan of a small tree), the module map, the include scanner and the dependency check
   (on the gate's fixture trees), the build file, and the scan on `tests/vsebuild/fixtures/scan` for Linux and Windows (compared
   with `expected-linux.txt` and `expected-windows.txt`; on a difference the test writes `<name>.actual.txt` in its working
   directory).
 - `bootstrap_sources_check`: the bootstrap list is exact (Linux and macOS).
 - `bootstrap_smoke`: `bootstrap.sh` builds the tool into a fresh directory and the tool runs (Linux and macOS).
+- `self_host_check` (Linux): the bootstrapped tool configures a `linux` tree, builds the target `vsebuild` from the scan
+  and its rules, the tool it built prints the same `--plan-digest`, and a second build runs nothing. The tree is
+  configured with unity builds off: a unity object of the `debug` library carries the whole crash layer, whose vendored
+  libraries are not built by the tool yet, while one object per source lets the static link take only what the tool
+  uses.

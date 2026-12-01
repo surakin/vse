@@ -5,6 +5,7 @@ test bad_tests
   flavors: plain asan
   source: tests/bad/bad_test.cpp
   include dirs: tests/bad tests/support
+  compile include dirs: tests/bad tests/support
   unity: off
   marker: tests/bad/bad_test.cpp:2 soak
 library core
@@ -14,6 +15,7 @@ library core
   flavors: plain asan
   source: engine/core/core.cpp
   source: engine/core/windows/core_windows.cpp
+  compile include dirs: engine
 program crash_child
   dir: tests/widget
   module: tests/widget
@@ -21,6 +23,7 @@ program crash_child
   flavors: plain asan
   source: tests/widget/crash_child.cpp (entry point)
   include dirs: tests/widget tests/support
+  compile include dirs: tests/widget tests/support
   marker: tests/widget/crash_child.cpp:1 lock=display env=A=1
 test debug_tests
   dir: tests/debug
@@ -29,6 +32,7 @@ test debug_tests
   flavors: plain asan
   source: tests/debug/support/death_test_child.cpp
   include dirs: tests/debug tests/support
+  compile include dirs: tests/debug tests/support
 program demo
   dir: game/demo
   module: game/demo
@@ -46,6 +50,7 @@ library demo_lib
   source: game/demo/helper.cpp
   link: gfx2
   link: core
+  compile include dirs: engine
 library gfx2
   dir: engine/gfx
   module: gfx
@@ -55,6 +60,7 @@ library gfx2
   link: core
   system libraries: PkgConfig::Display
   defines: GFX_EXTRA=1
+  compile include dirs: engine shaders
   asan defines: GFX_ASAN=1
 library legacy
   dir: engine/legacy
@@ -79,6 +85,7 @@ library multi_lib
   source: game/multi/shared.cpp
   link: core
   defines: MULTI=1
+  compile include dirs: engine
 program multi_tool
   dir: game/multi
   module: game/multi
@@ -95,6 +102,7 @@ test odd
   flavors: plain asan
   source: tests/bad/bad_test.cpp
   include dirs: tests/bad tests/support
+  compile include dirs: tests/bad tests/support
   unity: off
   variant: yes
   marker: tests/bad/bad_test.cpp:2 soak
@@ -107,6 +115,7 @@ test solo_tests
   source: tests/solo/runs_child.cpp
   source: tests/solo/solo_test.cpp
   include dirs: tests/solo tests/support
+  compile include dirs: tests/solo tests/support engine
   marker: tests/solo/runs_child.cpp:2 crash
 library svc
   dir: engine/svc
@@ -123,6 +132,7 @@ library test_support
   flavors: plain asan
   source: tests/support/support_helper.cpp
   include dirs: tests/support
+  compile include dirs: tests/support
 library vend
   dir: third_party/vend
   zone: vendored
@@ -163,6 +173,7 @@ test widget_tests
   source: tests/widget/widget_test.cpp
   link: core
   include dirs: tests/widget tests/support
+  compile include dirs: tests/widget tests/support engine
   marker: tests/widget/widget_test.cpp:3 soak timeout=600
 error: game/multi/build.conf:3:1: `sources` is ambiguous: game/multi has 3 targets (multi_lib, multi, multi_tool); give the target its own directory or a [variant] section
 error: tests/bad/build.conf:1:1: unknown key 'frobnicate' at the top level

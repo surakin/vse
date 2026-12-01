@@ -67,6 +67,10 @@ public:
     /// - Returns: false with `error` when it could not.
     bool Compact(Text* error);
 
+    /// Drops the records whose key is not in `keep` (outputs the tree can no longer produce); the next `Compact` writes
+    /// what is left. Call between `Open` and `Compact`, with nothing appending.
+    void Retain(const vse::HashMap<Text, bool, vse::HeapAllocator>& keep);
+
     /// The number of records loaded (and, after `Compact`, folded in).
     vse::usize Size() const { return records_.Size(); }
 

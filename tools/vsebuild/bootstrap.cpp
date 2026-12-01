@@ -26,6 +26,8 @@
 #include "exec/build_state.cpp"
 #include "exec/executor.cpp"
 #include "exec/files.cpp"
+#include "rules/commands.cpp"
+#include "rules/plan.cpp"
 
 // The engine sources the tool needs.
 #include "../../engine/foundation/io/directory.cpp"

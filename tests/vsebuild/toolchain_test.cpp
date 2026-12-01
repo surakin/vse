@@ -432,6 +432,12 @@ TEST_CASE("Choices: options change them, the file keeps them, a bad line is refu
     REQUIRE(vsebuild::ApplyOption("compiler", "gcc", &c, &error));
     REQUIRE(vsebuild::ApplyOption("windows-vulkan", "off", &c, &error));
     REQUIRE(vsebuild::ApplyOption("llvm-dir", "D:\\LLVM\\", &c, &error));
+    // The options of the command, not of the tree, change no choice.
+    for (const char* not_a_choice : {"root", "build-dir", "fresh", "link-root"})
+    {
+        INFO(not_a_choice);
+        CHECK(vsebuild::ApplyOption(not_a_choice, "", &c, &error));
+    }
     CHECK_FALSE(vsebuild::ApplyOption("unity", "maybe", &c, &error));
     CHECK_FALSE(vsebuild::ApplyOption("compiler", "msvc", &c, &error));
     CHECK_FALSE(vsebuild::ApplyOption("build-type", "fast", &c, &error));

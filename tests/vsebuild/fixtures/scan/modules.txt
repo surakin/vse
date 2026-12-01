@@ -2,6 +2,7 @@
 scan engine
 scan game
 include-dir engine
+include-dir shaders
 module engine/core/ core 1
 module engine/gfx/ gfx 2
 module engine/hdr/ hdr 1

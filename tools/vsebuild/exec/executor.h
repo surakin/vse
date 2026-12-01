@@ -24,6 +24,10 @@ struct ExecOptions
     /// Where printed text goes (each piece whole); null for the program's standard output.
     void (*print)(void* user, vse::StringView text) = nullptr;
     void* print_user = nullptr;
+    /// Every output the tree can produce (its full graph, every flavor), when the caller knows it: at the end the build
+    /// state drops the records of any other output, so it does not grow with outputs that went away. Null keeps every
+    /// record (a graph that is part of a tree).
+    const List<Text>* known_outputs = nullptr;
     /// Called after each node ends, from the thread that ran it (tests use it to stop a build part way).
     void (*node_done)(void* user, vse::usize node) = nullptr;
     void* node_done_user = nullptr;

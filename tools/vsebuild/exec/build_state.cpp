@@ -340,6 +340,34 @@ bool BuildState::Append(NodeRecord record)
     return journal_ && journal_->Write(text.CStr(), text.Length()).Ok() && journal_->Flush().Ok();
 }
 
+void BuildState::Retain(const vse::HashMap<Text, bool, vse::HeapAllocator>& keep)
+{
+    vse::LockGuard<vse::Mutex> lock(mutex_);
+    List<NodeRecord> kept;
+    for (NodeRecord& r : records_)
+    {
+        if (keep.Find(r.key) != nullptr)
+        {
+            kept.Push(vse::Move(r));
+        }
+    }
+    List<NodeRecord> kept_added;
+    for (NodeRecord& r : added_)
+    {
+        if (keep.Find(r.key) != nullptr)
+        {
+            kept_added.Push(vse::Move(r));
+        }
+    }
+    records_ = vse::Move(kept);
+    added_ = vse::Move(kept_added);
+    index_.Clear();
+    for (usize i = 0; i < records_.Size(); ++i)
+    {
+        index_.Insert(MakeText(records_[i].key), i);
+    }
+}
+
 bool BuildState::Compact(Text* error)
 {
     vse::LockGuard<vse::Mutex> lock(mutex_);
