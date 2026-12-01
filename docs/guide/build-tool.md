@@ -290,6 +290,14 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
 - **`private_links`** link a library whose headers and defines reach only the target that names it, not that target's
   dependents (the crash layer's vendored libraries: only `debug` sees them). The library is still on the link line.
 - **`link_options`** are the target's own linker options (`-Wl,--wrap=malloc`; `/STACK:8388608` for `link`).
+- **Host programs and steps.** `host = on` builds a program with the host toolchain (the target's own on a native build); `[step.<name>]` runs
+  one: `program` (a target name), `arguments`, `inputs` (relative to the build file's directory, or `${source}/...`), `outputs` (`${build}/...`, the
+  build file's directory in the build tree), `target` (the target whose compiles wait for the outputs) and `platforms`. In `arguments`, `${in}` and
+  `${out}` stand for the inputs and outputs (one argument each), `${dir}` for the build file's source directory, `${source}`, `${build}`, and
+  `${jit_arguments}` for the step's `jit_arguments` where the tree builds the JIT compiler (nothing otherwise). A step runs again when its program,
+  an input or its arguments change. A target lists what steps write for it in `generated_sources`: `.S` and `.c` files are compiled, `.obj` and `.o`
+  files are linked as they are; `include_dirs` and `public_include_dirs` may start with `${build}/`. `nojit_defines` and `nojit_public_defines` apply
+  only where the tree builds without the JIT compiler. A program whose sources and libraries are all C is linked by the C compiler.
 - **Defines and options may name `${source}` (the root) and `${build}` (the target's build directory).**
 - **`options` are the target's own compiler options** (vendored code, test probes): the ones written with a dash go to every
   compiler but `cl`, the ones with a slash to `cl` only, so a library writes `-w /w` once. A prefix narrows an option: `c:`

@@ -48,6 +48,13 @@ constexpr KeyRule kTargetKeys[] = {
     {"asan_options", false},
     {"tsan_options", false},
     {"link_options", false},
+    {"nojit_defines", false},
+    {"nojit_public_defines", false},
+    {"generated_sources", false},
+    {"linux_generated_sources", false},
+    {"windows_generated_sources", false},
+    {"macos_generated_sources", false},
+    {"host", true},
     {"linux_sources", false},
     {"windows_sources", false},
     {"macos_sources", false},
@@ -83,8 +90,8 @@ constexpr KeyRule kTargetKeys[] = {
     {"cases", false},
 };
 constexpr KeyRule kStepKeys[] = {
-    {"program", true},  {"arguments", false}, {"inputs", false},
-    {"outputs", false}, {"defines", false},   {"platforms", false},
+    {"program", true},  {"arguments", false}, {"inputs", false},        {"outputs", false},
+    {"defines", false}, {"platforms", false}, {"jit_arguments", false}, {"target", true},
 };
 constexpr KeyRule kTestKeys[] = {
     {"run", false}, {"phase", true}, {"labels", false}, {"timeout", true}, {"environment", false}, {"platforms", false},
@@ -237,6 +244,10 @@ Text CheckScalar(StringView key, StringView value)
     if (key == "language" && !IsOneOf(value, {"c", "c++", "objc", "objc++", "asm"}))
     {
         return Cat({"language is c, c++, objc, objc++ or asm, not '", value, "'"});
+    }
+    if (key == "host" && !IsOneOf(value, {"on", "off"}))
+    {
+        return Cat({"host is on or off, not '", value, "'"});
     }
     if (key == "unity" && !IsOneOf(value, {"on", "off"}))
     {

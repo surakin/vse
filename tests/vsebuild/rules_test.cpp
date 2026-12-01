@@ -784,3 +784,124 @@ TEST_CASE("compile_commands.json has one entry per source with its unit's flags"
                                  "\"-DENGINE_BUILD_CONFIG=\\\"debug\\\"\""));
     CHECK(json.View().EndsWith("]}\n]\n"));
 }
+
+TEST_CASE("a step runs its host program before the target's compiles, and its arguments follow the JIT choice",
+          "[rules]")
+{
+    auto make = [](bool jit, vsebuild::BuildPlan* plan, vsebuild::TargetSet* set)
+    {
+        vsebuild::ConfiguredTree tree;
+        tree.toolchain = LinuxClang();
+        tree.flavors.Push(Flavor::Plain);
+        tree.choices.unity = false;
+        tree.choices.jit = jit;
+        vsebuild::Target gen;
+        gen.name = MakeText("gen");
+        gen.kind = TargetKind::Program;
+        gen.dir = MakeText("third_party/v/host");
+        gen.module = MakeText("gen");
+        gen.zone = Zone::Vendored;
+        gen.host = true;
+        gen.sources.Push(vsebuild::Source{MakeText("third_party/v/host/gen.c"), Language::C, false});
+        gen.flavors.Push(MakeText("plain"));
+        vsebuild::Target lib;
+        lib.name = MakeText("vlib");
+        lib.kind = TargetKind::Library;
+        lib.dir = MakeText("third_party/v");
+        lib.module = MakeText("vlib");
+        lib.zone = Zone::Vendored;
+        lib.sources.Push(vsebuild::Source{MakeText("third_party/v/a.c"), Language::C, false});
+        lib.generated_sources.Push(MakeText("${build}/gen/vm.S"));
+        lib.nojit_public_defines.Push(MakeText("NO_JIT"));
+        lib.public_include_dirs.Push(MakeText("${build}/gen"));
+        lib.flavors.Push(MakeText("plain"));
+        set->targets.Push(vse::Move(gen));
+        set->targets.Push(vse::Move(lib));
+        vsebuild::Step step;
+        step.name = MakeText("vm");
+        step.dir = MakeText("third_party/v");
+        step.program = MakeText("gen");
+        step.target = MakeText("vlib");
+        step.arguments.Push(MakeText("-m"));
+        step.arguments.Push(MakeText("${jit_arguments}"));
+        step.arguments.Push(MakeText("${dir}/in.txt"));
+        step.arguments.Push(MakeText("-o"));
+        step.arguments.Push(MakeText("${out}"));
+        step.jit_arguments.Push(MakeText("-D"));
+        step.jit_arguments.Push(MakeText("JIT=${dir}"));
+        step.inputs.Push(MakeText("third_party/v/in.txt"));
+        step.outputs.Push(MakeText("${build}/gen/vm.S"));
+        set->steps.Push(vse::Move(step));
+        vsebuild::PlanRequest request = Request();
+        request.targets.Push(MakeText("vlib"));
+        Text error = MakeText("");
+        REQUIRE(vsebuild::PlanBuild(*set, tree, vsebuild::ProbeResults(), request, plan, &error));
+    };
+    vsebuild::TargetSet set_jit;
+    vsebuild::BuildPlan jit;
+    make(true, &jit, &set_jit);
+    const vsebuild::BuildNode* step = NodeNamed(jit, "generate third_party/v: vm");
+    REQUIRE(step != nullptr);
+    CHECK(
+        Joined(step->command) ==
+        StringView(
+            "/b/third_party/v/host/gen -m -D JIT=/r/third_party/v /r/third_party/v/in.txt -o /b/third_party/v/gen/vm.S"));
+    // The program is an input (a rebuilt program reruns the step), as is each file the step reads.
+    CHECK(step->inputs.Size() == 2);
+    CHECK(step->inputs[1] == StringView("/b/third_party/v/host/gen"));
+    REQUIRE(step->outputs.Size() == 1);
+    // The library's compiles wait for what the step writes; the generated source is compiled from the build tree.
+    const vsebuild::BuildNode* a = NodeNamed(jit, "compile third_party/v/a.c");
+    REQUIRE(a != nullptr);
+    REQUIRE(a->order_only.Size() == 1);
+    CHECK(a->order_only[0] == StringView("/b/third_party/v/gen/vm.S"));
+    CHECK(a->deps == DepsKind::Depfile);
+    CHECK_FALSE(Joined(a->command).View().Contains("NO_JIT"));
+    CHECK(Joined(a->command).View().Contains("-I/b/third_party/v/gen"));
+    CHECK(NodeNamed(jit, "compile /b/third_party/v/gen/vm.S") != nullptr);
+    // The host program is built and the step's output has a producer, so the graph orders them.
+    CHECK(jit.graph.Producer("/b/third_party/v/gen/vm.S") != vsebuild::BuildGraph::kNoNode);
+    vsebuild::TargetSet set_nojit;
+    vsebuild::BuildPlan nojit;
+    make(false, &nojit, &set_nojit);
+    const vsebuild::BuildNode* plain = NodeNamed(nojit, "generate third_party/v: vm");
+    REQUIRE(plain != nullptr);
+    CHECK(Joined(plain->command) ==
+          StringView("/b/third_party/v/host/gen -m /r/third_party/v/in.txt -o /b/third_party/v/gen/vm.S"));
+    CHECK(Joined(NodeNamed(nojit, "compile third_party/v/a.c")->command).View().Contains("-DNO_JIT"));
+}
+
+TEST_CASE(
+    "an object a step writes is linked as it is, never compiled or listed in compile_commands.json; C programs link with the C compiler",
+    "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    tree.toolchain = LinuxClang();
+    tree.flavors.Push(Flavor::Plain);
+    tree.choices.unity = false;
+    vsebuild::Target prog;
+    prog.name = MakeText("cprog");
+    prog.kind = TargetKind::Program;
+    prog.dir = MakeText("third_party/c");
+    prog.module = MakeText("cprog");
+    prog.zone = Zone::Vendored;
+    prog.sources.Push(vsebuild::Source{MakeText("third_party/c/main.c"), Language::C, true});
+    prog.generated_sources.Push(MakeText("${build}/gen/vm.o"));
+    prog.flavors.Push(MakeText("plain"));
+    set.targets.Push(vse::Move(prog));
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("cprog"));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    CHECK(NodeNamed(plan, "compile /b/third_party/c/gen/vm.o") == nullptr);
+    const vsebuild::BuildNode* link = NodeNamed(plan, "link cprog");
+    REQUIRE(link != nullptr);
+    CHECK(link->command[0] == StringView("/usr/bin/clang"));
+    CHECK(Joined(link->command).View().Contains("/b/third_party/c/gen/vm.o"));
+    List<vsebuild::CompdbEntry> entries;
+    vsebuild::CompdbEntries(set, tree, vsebuild::ProbeResults(), request, &entries);
+    REQUIRE(entries.Size() == 1);
+    CHECK(entries[0].file == StringView("/r/third_party/c/main.c"));
+}

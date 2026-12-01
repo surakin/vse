@@ -68,3 +68,10 @@ only-cmake|tools/crash_extract/main.cpp|crash_extract's program is not in the co
 flag-cmake|tests/debug/plugin.cpp -Ddebug_test_plugin_EXPORTS|CMake's define for a shared library's own symbols; nothing reads it
 flag-vsebuild|tests/debug/* -I${source}/tests/debug|the scan adds the test directory to the include directories of every test target, CMake only where the target names it
 link-cmake|libdebug_test_plugin.so -fPIC|CMake marks the module position independent on its link line; the compile flags carry -fPIC here
+
+# LuaJIT (third_party/luajit): CMake marks the library's public include directories as system headers.
+flag-cmake|* -isystem ${source}/third_party/luajit/src|CMake gives a vendored library's public include directories as system directories; the build file gives them as -I
+flag-cmake|* -isystem ${build}/third_party/luajit/gen|the same, for the directory the steps write into
+flag-vsebuild|* -I${source}/third_party/luajit/src|the same directory as -I
+flag-vsebuild|* -I${build}/third_party/luajit/gen|the same directory as -I
+link-vsebuild|luajit_buildvm -lm|buildvm is a variant of minilua in one directory and takes its `-lm`; CMake's buildvm has none

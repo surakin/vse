@@ -14,3 +14,12 @@ Built by `CMakeLists.txt` as the static library `luajit`, without `make`: the ho
 (`lj_vm.S`, `lj_bcdef.h`, ..., `luajit.h`) to the build tree. The build uses 64-bit GC objects (`LJ_GC64`, LuaJIT's default on x86-64 and arm64), so
 `lua_newstate` accepts the engine's allocator. `ENGINE_LUAJIT_JIT=OFF` builds with `LUAJIT_DISABLE_JIT`. Warnings are off for the target (third-party C). Only
 `engine/script/luajit/` includes its headers (gate `luajit_boundary_check`). Linux x86-64, and macOS x86-64 and arm64 (Day 474; arm64 compile-only); Windows: Phase 27 Day 473.
+
+## The vsebuild build files
+
+`build.conf` builds `luajit` (the static library); `src/host/build.conf` builds the two host programs `luajit_minilua` and `luajit_buildvm` (with the host
+toolchain). The `[step.*]` sections of `build.conf` run them: DynASM over `vm_x64.dasc` (`buildvm_arch.h`; `-D WIN` on Windows; `-D JIT` only where the tree
+builds the JIT compiler), `genversion.lua` (`luajit.h`), and `buildvm` for the VM (`elfasm` on Linux, `machasm` on macOS, `peobj` on Windows) and the library
+tables. Everything they write is under `<build>/third_party/luajit/gen`. The generated files are byte-identical to the CMake build's on Linux x86-64, JIT on and
+off. A tree without the JIT (`--jit=off`, the `linux-nojit` configuration) defines `LUAJIT_DISABLE_JIT` for the library, its users and buildvm. arm64 (macOS) has no
+step yet (its DynASM flags are in `CMakeLists.txt`).

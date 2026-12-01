@@ -125,6 +125,10 @@ struct ConfiguredTree
 {
     Choices choices;
     Toolchain toolchain;
+    /// The toolchain that builds the programs that run during the build (`host = on` targets, the steps' programs),
+    /// where it is not the target's own (a cross build sets it and `has_host_toolchain`).
+    Toolchain host_toolchain;
+    bool has_host_toolchain = false;
     List<Flavor> flavors;        ///< The flavors it builds, `Plain` first.
     List<Text> dropped_flavors;  ///< `asan: <why>` for each flavor left out.
     bool compile_only = false;   ///< The choice, or forced when the host cannot run the target.

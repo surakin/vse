@@ -87,7 +87,7 @@ third_party/libpng 22,29
 third_party/stb_image 22,29
 third_party/libogg 26,29
 third_party/libvorbis 26,29
-third_party/luajit 27
+third_party/luajit 27,29
 third_party/catch2 29   # its build.conf makes the test executables link under vsebuild
 third_party/freetype 14,29
 third_party/sqlite 19,29

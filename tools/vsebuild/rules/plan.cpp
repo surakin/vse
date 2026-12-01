@@ -105,6 +105,43 @@ Text Substituted(const PlanRequest& request, const Target& t, StringView text)
     return out;
 }
 
+// An include directory of a build file: from the root, or `${build}/...` under the target's build directory.
+Text IncludeDir(const PlanRequest& request, const Target& t, StringView dir)
+{
+    if (dir.StartsWith("${build}"))
+    {
+        return Substituted(request, t, dir);
+    }
+    return Join(request.root, dir);
+}
+
+// A path of a step: from the root, or `${build}/...` under the step's directory in the build tree.
+Text StepPath(const PlanRequest& request, const Step& step, StringView path)
+{
+    if (path.StartsWith("${build}"))
+    {
+        Text out = Join(request.build_dir, step.dir);
+        out.Append(path.Substring(8));
+        return NormalizePath(View(out));
+    }
+    return Join(request.root, path);
+}
+
+// The files the steps of a target write: its compiles wait for them.
+void StepOutputs(const TargetSet& set, const PlanRequest& request, const Target& t, List<Text>* out)
+{
+    for (const Step& s : set.steps)
+    {
+        if (s.target == t.name.View())
+        {
+            for (const Text& o : s.outputs)
+            {
+                out->Push(StepPath(request, s, o.View()));
+            }
+        }
+    }
+}
+
 Text FlavoredName(const Target& t, Flavor flavor)
 {
     Text name = MakeText(t.name);
@@ -299,6 +336,17 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     {
         AddUniqueText(&spec->defines, View(Substituted(request, t, d)));
     }
+    if (!tree.choices.jit)
+    {
+        for (const Text& d : t.nojit_defines)
+        {
+            AddUniqueText(&spec->defines, View(Substituted(request, t, d)));
+        }
+        for (const Text& d : t.nojit_public_defines)
+        {
+            AddUniqueText(&spec->defines, View(Substituted(request, t, d)));
+        }
+    }
     for (const FlavorValues& fv : t.flavor_values)
     {
         if (fv.flavor == StringView(FlavorName(flavor)))
@@ -315,6 +363,13 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
         {
             AddUniqueText(&spec->defines, View(Substituted(request, *dep, d)));
         }
+        if (!tree.choices.jit)
+        {
+            for (const Text& d : dep->nojit_public_defines)
+            {
+                AddUniqueText(&spec->defines, View(Substituted(request, *dep, d)));
+            }
+        }
     }
     for (const FeatureDefine& fd : probes.defines)
     {
@@ -330,17 +385,17 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     }
     for (const Text& d : t.compile_include_dirs)
     {
-        AddUniqueText(&spec->include_dirs, View(Join(request.root, d)));
+        AddUniqueText(&spec->include_dirs, View(IncludeDir(request, t, d)));
     }
     for (const Text& d : t.public_include_dirs)
     {
-        AddUniqueText(&spec->include_dirs, View(Join(request.root, d)));
+        AddUniqueText(&spec->include_dirs, View(IncludeDir(request, t, d)));
     }
     for (const Target* dep : visible)
     {
         for (const Text& d : dep->public_include_dirs)
         {
-            AddUniqueText(&spec->include_dirs, View(Join(request.root, d)));
+            AddUniqueText(&spec->include_dirs, View(IncludeDir(request, *dep, d)));
         }
     }
     auto probe_dirs = [&](const Target& from)
@@ -410,6 +465,7 @@ struct Unit
     List<Text> sources;        // absolute
     Text object = MakeText("");
     bool unity = false;
+    bool prebuilt = false;  // an object a step writes: linked as it is, compiled by no command
 };
 
 void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const Target& t, Flavor flavor,
@@ -418,6 +474,25 @@ void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const T
     const Text obj_dir = ObjectDir(request, t, flavor);
     // Vendored code is never merged: it is not ours to rename symbols in when two of its files clash.
     const bool unity = tree.choices.unity && t.unity && t.kind != TargetKind::Module && t.zone != Zone::Vendored;
+    // What steps write and the target compiles (`.S`, `.c`) or links as it is (`.obj`, `.o`): never batched.
+    for (const Text& g : t.generated_sources)
+    {
+        const StringView path = g.View();
+        const StringView rel = path.StartsWith("${build}/") ? path.Substring(9) : path;
+        Unit u;
+        u.file = Substituted(request, t, path);
+        u.sources.Push(MakeText(u.file));
+        u.prebuilt = path.EndsWith(".obj") || path.EndsWith(".o");
+        u.language = path.EndsWith(".S")                                                        ? Language::Asm
+                     : (path.EndsWith(".cpp") || path.EndsWith(".cc") || path.EndsWith(".cxx")) ? Language::Cxx
+                                                                                                : Language::C;
+        u.object = u.prebuilt ? MakeText(u.file) : Join(obj_dir, rel);
+        if (!u.prebuilt)
+        {
+            u.object.Append(ObjectExtension(tree));
+        }
+        units->Push(vse::Move(u));
+    }
     for (const Language language : {Language::C, Language::Cxx, Language::ObjC, Language::ObjCxx, Language::Asm})
     {
         List<Text> batched;
@@ -477,6 +552,26 @@ void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const T
     }
 }
 
+// Whether every source of a target is C or assembly (CMake links such a program with the C compiler).
+bool IsCOnly(const Target& t)
+{
+    for (const Source& s : t.sources)
+    {
+        if (s.language != Language::C && s.language != Language::Asm)
+        {
+            return false;
+        }
+    }
+    for (const Text& g : t.generated_sources)
+    {
+        if (g.View().EndsWith(".cpp") || g.View().EndsWith(".cc") || g.View().EndsWith(".cxx"))
+        {
+            return false;
+        }
+    }
+    return t.sources.Size() > 0 || t.generated_sources.Size() > 0;
+}
+
 bool IsExecutable(TargetKind kind)
 {
     return kind == TargetKind::Program || kind == TargetKind::Test;
@@ -493,6 +588,14 @@ public:
 
     // Plans a target in a flavor (and, first, what it links). Returns false with `error`.
     bool Plan(const Target& t, Flavor flavor, Text* error)
+    {
+        const bool outer_host = cur_host_;
+        const bool ok = PlanOne(t, flavor, error);
+        cur_host_ = outer_host;
+        return ok;
+    }
+
+    bool PlanOne(const Target& t, Flavor flavor, Text* error)
     {
         const Text key = Concat({t.name, "|", FlavorName(flavor)});
         if (planned_.Find(key) != nullptr)
@@ -530,10 +633,20 @@ public:
         List<Unit> units;
         TargetUnits(tree_, request_, t, flavor, &units, &out_->generated);
         List<Text> objects;
+        cur_host_ = t.host;
+        cur_order_only_.Clear();
+        StepOutputs(set_, request_, t, &cur_order_only_);
         for (Unit& u : units)
         {
-            AddCompile(spec, u);
+            if (!u.prebuilt)
+            {
+                AddCompile(spec, u);
+            }
             objects.Push(MakeText(u.object));
+        }
+        if (!PlanSteps(t, error))
+        {
+            return false;
         }
         const Text output = OutputPath(request_, tree_, t, flavor);
         out_->outputs.Push(PlannedOutput{FlavoredName(t, flavor), t.kind, flavor, MakeText(output)});
@@ -548,6 +661,11 @@ public:
         link.sanitize = MakeText(t.sanitize);
         link.objects = vse::Move(objects);
         link.group = closure.cycle;
+        link.c_only = IsCOnly(t);
+        for (const Target* dep : closure.libraries)
+        {
+            link.c_only = link.c_only && IsCOnly(*dep);
+        }
         link.output = MakeText(output);
         for (const Text& o : t.link_options)
         {
@@ -602,6 +720,116 @@ public:
     }
 
 private:
+    const Toolchain& Tc() const
+    {
+        return cur_host_ && tree_.has_host_toolchain ? tree_.host_toolchain : tree_.toolchain;
+    }
+
+    // The steps that write what `t` needs: each once, after the host program it runs is planned.
+    bool PlanSteps(const Target& t, Text* error)
+    {
+        for (const Step& s : set_.steps)
+        {
+            if (s.target != t.name.View() || planned_steps_.Find(Concat({s.dir, "|", s.name})) != nullptr)
+            {
+                continue;
+            }
+            planned_steps_.Insert(Concat({s.dir, "|", s.name}), true);
+            const Target* program = set_.Find(s.program);
+            if (program == nullptr || program->kind != TargetKind::Program)
+            {
+                *error = Concat(
+                    {"step ", s.name, " (", s.dir, ") runs ", s.program, ", which is not a program target"});
+                return false;
+            }
+            const bool saved_host = cur_host_;
+            List<Text> saved_order = vse::Move(cur_order_only_);
+            const bool ok = Plan(*program, Flavor::Plain, error);
+            cur_host_ = saved_host;
+            cur_order_only_ = vse::Move(saved_order);
+            if (!ok)
+            {
+                return false;
+            }
+            const Text exe = OutputPath(request_, tree_, *program, Flavor::Plain);
+            BuildNode n;
+            n.command.Push(MakeText(exe));
+            for (const Text& i : s.inputs)
+            {
+                n.inputs.Push(StepPath(request_, s, i.View()));
+            }
+            n.inputs.Push(MakeText(exe));
+            for (const Text& o : s.outputs)
+            {
+                n.outputs.Push(StepPath(request_, s, o.View()));
+            }
+            const Text build = NormalizePath(View(Join(request_.build_dir, s.dir)));
+            const Text dir = NormalizePath(View(Join(request_.root, s.dir)));
+            const Text root = NormalizePath(request_.root);
+            auto expand = [&](StringView item, List<Text>* out)
+            {
+                if (item == StringView("${in}"))
+                {
+                    for (usize k = 0; k + 1 < n.inputs.Size(); ++k)
+                    {
+                        out->Push(MakeText(n.inputs[k]));
+                    }
+                    return;
+                }
+                if (item == StringView("${out}"))
+                {
+                    for (const Text& o : n.outputs)
+                    {
+                        out->Push(MakeText(o));
+                    }
+                    return;
+                }
+                Text text = MakeText("");
+                for (usize i = 0; i < item.Length();)
+                {
+                    if (item.Substring(i).StartsWith("${source}"))
+                    {
+                        text.Append(root);
+                        i += 9;
+                    }
+                    else if (item.Substring(i).StartsWith("${build}"))
+                    {
+                        text.Append(build);
+                        i += 8;
+                    }
+                    else if (item.Substring(i).StartsWith("${dir}"))
+                    {
+                        text.Append(dir);
+                        i += 6;
+                    }
+                    else
+                    {
+                        text.Append(item[i]);
+                        ++i;
+                    }
+                }
+                out->Push(vse::Move(text));
+            };
+            // `${jit_arguments}` stands for the step's JIT arguments (nothing without the JIT), each expanded like the
+            // others.
+            for (const Text& a : s.arguments)
+            {
+                if (a.View() == StringView("${jit_arguments}"))
+                {
+                    for (usize k = 0; tree_.choices.jit && k < s.jit_arguments.Size(); ++k)
+                    {
+                        expand(s.jit_arguments[k].View(), &n.command);
+                    }
+                    continue;
+                }
+                expand(a.View(), &n.command);
+            }
+            n.description = Concat({"generate ", s.dir, ": ", s.name});
+            out_->graph.Add(vse::Move(n));
+        }
+        return true;
+    }
+
     bool UniqueBaseNames(const Target& t, Text* error)
     {
         // libtool and dsymutil keep one member per file name: two sources with the same name in one library lose one.
@@ -627,7 +855,7 @@ private:
     void Rsp(StringView rsp_path, BuildNode* node)
     {
         Text text = MakeText("");
-        if (UseResponseFile(tree_.toolchain, &node->command, rsp_path, &text))
+        if (UseResponseFile(Tc(), &node->command, rsp_path, &text))
         {
             node->hash_extra.Append(text);
             out_->generated.Push(GeneratedFile{MakeText(rsp_path), vse::Move(text)});
@@ -664,7 +892,7 @@ private:
         spec.depfile = MakeText(u.object);
         spec.depfile.Append(".d");
         BuildNode n;
-        CompileCommand(tree_.toolchain, tree_.choices, spec, &n.command, &n.deps);
+        CompileCommand(Tc(), tree_.choices, spec, &n.command, &n.deps);
         if (n.deps == DepsKind::Depfile)
         {
             n.depfile = MakeText(spec.depfile);
@@ -693,6 +921,10 @@ private:
             }
         }
         n.outputs.Push(MakeText(u.object));
+        for (const Text& o : cur_order_only_)
+        {
+            n.order_only.Push(MakeText(o));
+        }
         out_->graph.Add(vse::Move(n));
     }
 
@@ -701,7 +933,7 @@ private:
         BuildNode n;
         Text temp = MakeText(output);
         temp.Append(".tmp");
-        ArchiveCommand(tree_.toolchain, objects, temp, &n.command);
+        ArchiveCommand(Tc(), objects, temp, &n.command);
         Text rsp = ObjectDir(request_, t, flavor);
         rsp.Append("/archive.rsp");
         Rsp(rsp, &n);
@@ -720,7 +952,7 @@ private:
     void AddLink(const Target& t, Flavor flavor, const LinkSpec& link)
     {
         BuildNode n;
-        LinkCommand(tree_.toolchain, tree_.choices, link, &n.command);
+        LinkCommand(Tc(), tree_.choices, link, &n.command);
         Text rsp = ObjectDir(request_, t, flavor);
         rsp.Append("/link.rsp");
         Rsp(rsp, &n);
@@ -735,7 +967,7 @@ private:
             n.inputs.Push(MakeText(l));
         }
         n.outputs.Push(MakeText(link.output));
-        const Toolchain& tc = tree_.toolchain;
+        const Toolchain& tc = Tc();
         if (tc.platform == Platform::Windows && IsExecutable(t.kind) && tc.manifest_tool.Length() > 0)
         {
             // Every program carries cmake/engine.manifest (UTF-8 code page, long paths, DPI, supported versions).
@@ -770,6 +1002,9 @@ private:
     const PlanRequest& request_;
     BuildPlan* out_;
     vse::HashMap<Text, bool, vse::HeapAllocator> planned_{vse::HeapAllocator::Default()};
+    vse::HashMap<Text, bool, vse::HeapAllocator> planned_steps_{vse::HeapAllocator::Default()};
+    bool cur_host_ = false;      // the target being planned is built with the host toolchain
+    List<Text> cur_order_only_;  // what its compiles wait for: its steps' outputs
 };
 
 }  // namespace
@@ -881,6 +1116,10 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
         TargetUnits(tree, request, t, Flavor::Plain, &units, nullptr);
         for (const Unit& u : units)
         {
+            if (u.prebuilt)
+            {
+                continue;  // an object a step writes: no compile
+            }
             for (const Text& s : u.sources)
             {
                 CompileSpec alone;
@@ -922,6 +1161,13 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
 
 void KnownOutputs(const TargetSet& set, const ConfiguredTree& tree, const PlanRequest& request, List<Text>* out)
 {
+    for (const Step& s : set.steps)
+    {
+        for (const Text& o : s.outputs)
+        {
+            out->Push(StepPath(request, s, o.View()));
+        }
+    }
     for (const Target& t : set.targets)
     {
         if (t.kind == TargetKind::CompileFail)

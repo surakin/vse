@@ -406,7 +406,7 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
         Append(out, toolchain.link_flags);
         return;
     }
-    Add(out, toolchain.linker);
+    Add(out, spec.c_only ? toolchain.cc.View() : toolchain.linker.View());
     BuildTypeCompileFlags(toolchain.family, choices.build_type, out);
     if (spec.kind == TargetKind::Module)
     {

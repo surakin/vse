@@ -356,6 +356,10 @@ Text Where(const BuildFile& file, vse::u32 line)
 Text ResolveBuildPath(StringView dir, StringView item)
 {
     const StringView source("${source}/");
+    if (item.StartsWith("${build}"))
+    {
+        return MakeText(item);  // the build tree's, resolved by the plan
+    }
     if (item.StartsWith(source))
     {
         return MakeText(item.Substring(source.Length()));
@@ -518,7 +522,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             bool platform_key = false;
             for (const PlatformPrefix& p : kPlatformPrefixes)
             {
-                if (key.StartsWith(p.prefix) && !key.EndsWith("sources"))
+                if (key.StartsWith(p.prefix) && !(key.EndsWith("sources") && !key.EndsWith("generated_sources")))
                 {
                     if (ctx.platform != p.platform)
                     {
@@ -657,6 +661,10 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             {
                 target->unity = v.items[0] == "on";
             }
+            else if (key == "host")
+            {
+                target->host = v.items[0] == "on";
+            }
             else if (key == "sanitize")
             {
                 target->sanitize = MakeText(v.items[0].View());
@@ -695,6 +703,9 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     {"test_exclude_tags", &Target::test_exclude_tags, false},
                     {"header_check", &Target::header_check, true},
                     {"cases", &Target::cases, false},
+                    {"nojit_defines", &Target::nojit_defines, false},
+                    {"nojit_public_defines", &Target::nojit_public_defines, false},
+                    {"generated_sources", &Target::generated_sources, true},
                 };
                 for (const ListKey& lk : kLists)
                 {
@@ -719,6 +730,62 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
         }
     }
     return true;
+}
+
+const Target* FindTarget(const TargetSet& set, StringView name)
+{
+    for (const Target& t : set.targets)
+    {
+        if (t.name.View() == name)
+        {
+            return &t;
+        }
+    }
+    return nullptr;
+}
+
+// A `[step.<name>]` section of this platform's, kept for the plan.
+void AddStep(const BuildFile& file, const BuildSection& section, Platform platform, TargetSet* out)
+{
+    if (const BuildSection::Value* platforms = section.Find("platforms"))
+    {
+        bool here = false;
+        for (const Text& p : platforms->items)
+        {
+            here = here || p.View() == StringView(platform == Platform::Linux     ? "linux"
+                                                  : platform == Platform::Windows ? "windows"
+                                                                                  : "macos");
+        }
+        if (!here)
+        {
+            return;
+        }
+    }
+    Step step;
+    step.name = MakeText(section.name.View());
+    step.dir = MakeText(file.dir.View());
+    auto text = [&](const char* key)
+    {
+        const BuildSection::Value* v = section.Find(key);
+        return v == nullptr || v->items.Size() == 0 ? MakeText("") : MakeText(v->items[0].View());
+    };
+    step.program = text("program");
+    step.target = text("target");
+    auto list = [&](const char* key, List<Text>* dest, bool path)
+    {
+        if (const BuildSection::Value* v = section.Find(key))
+        {
+            for (const Text& item : v->items)
+            {
+                dest->Push(path ? ResolveBuildPath(file.dir.View(), item.View()) : MakeText(item.View()));
+            }
+        }
+    };
+    list("arguments", &step.arguments, false);
+    list("jit_arguments", &step.jit_arguments, false);
+    list("inputs", &step.inputs, true);
+    list("outputs", &step.outputs, true);
+    out->steps.Push(vse::Move(step));
 }
 
 Target CloneTarget(const Target& from)
@@ -747,6 +814,10 @@ Target CloneTarget(const Target& from)
     t.compile_include_dirs = CopyTexts(from.compile_include_dirs);
     t.options = CopyTexts(from.options);
     t.link_options = CopyTexts(from.link_options);
+    t.nojit_defines = CopyTexts(from.nojit_defines);
+    t.nojit_public_defines = CopyTexts(from.nojit_public_defines);
+    t.generated_sources = CopyTexts(from.generated_sources);
+    t.host = from.host;
     t.unity_exclude = CopyTexts(from.unity_exclude);
     t.unity = from.unity;
     t.sanitize = MakeText(from.sanitize.View());
@@ -1354,6 +1425,10 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             }
             else if (section.kind == "step" || section.kind == "test")
             {
+                if (section.kind == "step")
+                {
+                    AddStep(file, section, platform, out);
+                }
                 out->sections.Push(DeclaredSection{MakeText(file.dir.View()), MakeText(section.kind.View()),
                                                    MakeText(section.name.View())});
             }
@@ -1364,6 +1439,20 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         if (targets[i - 1].name.Length() == 0)
         {
             targets.Remove(i - 1);
+        }
+    }
+
+    // A step names a program and the target that waits for it, both targets of this platform, and writes something.
+    for (const Step& step : out->steps)
+    {
+        const Target* program = FindTarget(*out, step.program.View());
+        const Target* target = FindTarget(*out, step.target.View());
+        if (program == nullptr || program->kind != TargetKind::Program || target == nullptr || step.outputs.Size() == 0)
+        {
+            Report(out, true,
+                   Concat({step.dir.View(), "/build.conf: [step.", step.name.View(),
+                           "] needs `program` (a program target), `target` (a target) and `outputs`; program '",
+                           step.program.View(), "', target '", step.target.View(), "'"}));
         }
     }
 

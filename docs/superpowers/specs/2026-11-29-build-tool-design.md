@@ -325,6 +325,10 @@ and `;` comments, `[section]` headers, `key = value`, quoted or bare values, UTF
 | `link_options` | top, variant | list | the target's own linker options |
 | `linux_`/`windows_`/`macos_` + `defines`, `public_defines`, `include_dirs`, `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links` | top, variant | as the plain key | the list on that platform only |
 | `plain_`/`asan_`/`tsan_` + `defines`, `options` | top, variant | as the plain key | the list for that flavor of the target only |
+| `host` | top, variant | `on`, `off` | a program built with the host toolchain (the steps' programs) |
+| `generated_sources` (also `linux_`, `windows_`, `macos_`) | top, variant | list of `${build}/...` paths | files steps write that the target compiles (`.S`, `.c`) or links as they are (`.obj`, `.o`) |
+| `nojit_defines`, `nojit_public_defines` | top, variant | list | definitions only where the tree builds without the JIT compiler |
+| `jit_arguments`, `target` | step | list, target name | arguments for `${jit_arguments}`; the target whose compiles wait for the step |
 | `sanitize` | top, variant | `address`, `thread` | builds the target with that sanitizer whatever the flavor (`tsan_canary` in the plain tree) |
 | `linux_sources`, `windows_sources`, `macos_sources` | top, variant | list of globs | files compiled only on that platform, when they cannot sit in a platform directory or carry a platform name |
 | `test_exclude_tags` | top, variant, flavor | list of Catch2 tags | cases with those tags are not tests of this executable (or of this flavor) |

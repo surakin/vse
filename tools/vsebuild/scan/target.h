@@ -108,15 +108,21 @@ struct Target
     /// What its compiles pass as include directories: `include_dirs`, then the map's `include-dir` lines its sources'
     /// quoted includes (and theirs, transitively) are found through, in the map's order.
     List<Text> compile_include_dirs;
-    List<Text> options;            ///< Extra compiler options (vendored code, test probes).
-    List<Text> link_options;       ///< Extra linker options of a program or test (`-Wl,--wrap=malloc`, `/STACK:...`).
-    List<Text> unity_exclude;      ///< Sources kept out of unity batches.
-    bool unity = true;             ///< Whether its sources may be merged into unity batches.
-    Text sanitize = MakeText("");  ///< `address` or `thread` whatever the flavor; empty normally.
-    List<Text> header_check;       ///< Header globs that get one generated translation unit each.
-    List<Text> cases;              ///< Compile-fail cases.
-    List<Text> test_exclude_tags;  ///< Catch2 tags that are not tests of this executable.
-    List<Marker> markers;          ///< Marker lines of its sources.
+    List<Text> options;        ///< Extra compiler options (vendored code, test probes).
+    List<Text> link_options;   ///< Extra linker options of a program or test (`-Wl,--wrap=malloc`, `/STACK:...`).
+    List<Text> nojit_defines;  ///< Definitions added when the tree builds LuaJIT without its JIT compiler.
+    List<Text> nojit_public_defines;  ///< `nojit_defines`, also given to its users.
+    /// Files a step writes that the target compiles (`${build}/gen/lj_vm.S`) or links as they are (`.obj`); absolute
+    /// once `${build}` is replaced.
+    List<Text> generated_sources;
+    bool host = false;                 ///< A program that runs during the build: built with the host toolchain.
+    List<Text> unity_exclude;          ///< Sources kept out of unity batches.
+    bool unity = true;                 ///< Whether its sources may be merged into unity batches.
+    Text sanitize = MakeText("");      ///< `address` or `thread` whatever the flavor; empty normally.
+    List<Text> header_check;           ///< Header globs that get one generated translation unit each.
+    List<Text> cases;                  ///< Compile-fail cases.
+    List<Text> test_exclude_tags;      ///< Catch2 tags that are not tests of this executable.
+    List<Marker> markers;              ///< Marker lines of its sources.
     List<FlavorValues> flavor_values;  ///< `[flavor.<name>]` values, one entry per flavor named.
     bool variant = false;              ///< Made by a `[variant.<name>]` section (never a module's library for links).
 };
@@ -127,6 +133,19 @@ struct DeclaredSection
     Text dir = MakeText("");   ///< The build file's directory.
     Text kind = MakeText("");  ///< `step` or `test`.
     Text name = MakeText("");  ///< The section's name.
+};
+
+/// A `[step.<name>]` section: a program run during the build to write files the target named in `target` needs.
+struct Step
+{
+    Text name = MakeText("");
+    Text dir = MakeText("");      ///< The build file's directory, relative to the root.
+    Text program = MakeText("");  ///< The name of a host program target.
+    Text target = MakeText("");   ///< The target whose compiles wait for the step's outputs.
+    List<Text> arguments;         ///< `${source}`, `${build}`, `${dir}`, `${in}`, `${out}`, `${jit_arguments}` allowed.
+    List<Text> jit_arguments;     ///< What `${jit_arguments}` stands for when the tree builds the JIT compiler.
+    List<Text> inputs;            ///< Relative to `dir`, or `${source}/...`.
+    List<Text> outputs;           ///< Under `${build}` (the build tree's directory of `dir`).
 };
 
 /// A problem the scan found: an error stops a build, a warning does not.
@@ -142,6 +161,7 @@ struct TargetSet
     Platform platform = Platform::Linux;
     List<Target> targets;            ///< Sorted by name.
     List<DeclaredSection> sections;  ///< Steps and non-Catch2 tests declared by build files.
+    List<Step> steps;                ///< The steps of this platform.
     List<ScanProblem> problems;      ///< Errors and warnings, in the order found.
 
     /// Returns the target with this name, or null.
