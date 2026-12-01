@@ -6,7 +6,7 @@ set(CSTR_TEST_SOURCES
   parse_double_test.cpp  # ParseDoubleExact's contract, and on Linux the macOS parser against std::from_chars (Phase 21 Day 284)
 )
 if(NOT ENGINE_MSVC_LIKE AND NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
-  list(APPEND CSTR_TEST_SOURCES os_console_test.cpp)  # redirects descriptors with POSIX calls; the Windows run covers the console wrappers through the ports
+  list(APPEND CSTR_TEST_SOURCES os_console_posix_test.cpp)  # redirects descriptors with POSIX calls; the Windows run covers the console wrappers through the ports
 endif()
 
 find_package(Threads REQUIRED)

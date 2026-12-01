@@ -223,16 +223,6 @@ void ProbeLinuxLibraries(DiscoveryHost* host, ProbeResults* out)
         }
         out->libraries.Push(vse::Move(probe));
     }
-    // libdl: CMake's CMAKE_DL_LIBS, linked by name (os::LoadLibrary, the audio backends' dlopen).
-    LibraryProbe dl;
-    dl.name = MakeText("dl");
-    dl.cmake_name = MakeText("${CMAKE_DL_LIBS}");
-    SplitWords("foundation_base audio", &dl.targets);
-    dl.found = true;
-    dl.source = MakeText("C library");
-    dl.link_items.Push(MakeText("-ldl"));
-    out->libraries.Push(vse::Move(dl));
-
     // The PipeWire and SPA client headers: optional (libpipewire is loaded at run time, never linked).
     struct HeaderSpec
     {
@@ -551,6 +541,19 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
     case Platform::Windows: ProbeWindowsLibraries(t, host, &results); break;
     case Platform::Macos: ProbeMacosFrameworks(t, host, &results); break;
     }
+    // libdl: CMake's CMAKE_DL_LIBS (os::LoadLibrary, the audio backends' dlopen): `-ldl` on Linux, nothing on Windows
+    // and macOS (where CMake's variable is empty), so a build file names it on every platform.
+    LibraryProbe dl;
+    dl.name = MakeText("dl");
+    dl.cmake_name = MakeText("${CMAKE_DL_LIBS}");
+    SplitWords("foundation_base audio", &dl.targets);
+    dl.found = true;
+    dl.source = MakeText(t.platform == Platform::Linux ? "C library" : "the system (nothing to link)");
+    if (t.platform == Platform::Linux)
+    {
+        dl.link_items.Push(MakeText("-ldl"));
+    }
+    results.libraries.Push(vse::Move(dl));
     if (t.platform == Platform::Windows && tree.have_vulkan)
     {
         results.vulkan_headers = JoinPath(build_dir, "vulkan_headers");

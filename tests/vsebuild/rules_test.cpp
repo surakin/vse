@@ -204,7 +204,7 @@ TEST_CASE("links put libraries in dependency order, then the system's", "[rules]
     link.group = false;
     link.flavor = Flavor::Tsan;
     vsebuild::LinkCommand(LinuxClang(), vsebuild::Choices(), link, &command);
-    CHECK(Joined(command) == StringView("/usr/bin/clang++ -g -fsanitize=thread -Wl,--build-id /b/main.o -o /b/app "
+    CHECK(Joined(command) == StringView("/usr/bin/clang++ -g -Wl,--build-id -fsanitize=thread /b/main.o -o /b/app "
                                         "/b/libapp.a /b/libio.a -ldl"));
 
     LinkSpec module;

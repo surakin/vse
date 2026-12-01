@@ -433,6 +433,10 @@ TEST_CASE("Windows probes: the SDK's libraries, Git's bash and the filtered Vulk
     REQUIRE(vsebuild::RunProbes(tree, &host, "C:/b", &r, &error));
     CHECK(Listed(FindLibrary(r, "d3d12")->link_items, "d3d12.lib"));
     CHECK(Listed(FindLibrary(r, "ole32")->targets, "audio"));
+    // dl is there to name on every platform; only Linux links something for it.
+    REQUIRE(FindLibrary(r, "dl") != nullptr);
+    CHECK(FindLibrary(r, "dl")->found);
+    CHECK(FindLibrary(r, "dl")->link_items.Size() == 0);
     CHECK(FindProgram(r, "bash")->path == StringView("C:/Program Files/Git/bin/bash.exe"));
     CHECK(FindProgram(r, "strip") == nullptr);
     CHECK(FindProgram(r, "readobj")->path == StringView("C:/MSVC/bin/link.exe"));
@@ -497,6 +501,8 @@ TEST_CASE("macOS probes: the frameworks in the SDK", "[vsebuild][probe]")
     REQUIRE(vsebuild::RunProbes(tree, &host, "/b", &r, &error));
     CHECK(Listed(FindLibrary(r, "AppKit")->targets, "engine_c"));
     CHECK(Listed(FindLibrary(r, "Metal")->link_items, "-framework"));
+    REQUIRE(FindLibrary(r, "dl") != nullptr);
+    CHECK(FindLibrary(r, "dl")->link_items.Size() == 0);
     CHECK(HasDefine(r, "ENGINE_RHI_HAVE_METAL=1", "rhi_backends"));
     CHECK(HasDefine(r, "ENGINE_RHI_VULKAN_IN_BUILD=0", "rhi"));
     CHECK_FALSE(HasDefine(r, "ENGINE_RHI_HAVE_VULKAN=1", "rhi_vulkan"));

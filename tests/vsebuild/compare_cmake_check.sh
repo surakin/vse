@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# The layers vsebuild builds so far, compared command by command with the CMake build tree this test runs in: a vsebuild
+# tree is configured like it (the same compiler family and unity mode), and `vsebuild compare-cmake` must find no
+# difference that tools/vsebuild/cmake_differences.txt does not list, and no stale entry there.
+#
+#   tests/vsebuild/compare_cmake_check.sh <source root> <cmake build dir> <vsebuild> <work directory>
+#
+# Exit 77 (skipped) for a tree the comparison does not cover yet: not a Ninja tree, or the shared-library build.
+# Each layer's day adds its targets to the lists below.
+set -euo pipefail
+[ $# -eq 4 ] || { echo "usage: compare_cmake_check.sh <source root> <cmake build dir> <vsebuild> <work directory>" >&2; exit 64; }
+root=$1 cmake_dir=$2 tool=$3 work=$4
+cache="$cmake_dir/CMakeCache.txt"
+[ -f "$cmake_dir/build.ninja" ] || { echo "compare_cmake_check: $cmake_dir is not a Ninja tree: skipped"; exit 77; }
+value() { sed -n "s/^$1:[A-Z]*=//p" "$cache" | head -n 1; }
+if [ "$(value ENGINE_BUILD_SHARED)" = "ON" ]; then
+  echo "compare_cmake_check: the shared-library build is compared on a later day: skipped"
+  exit 77
+fi
+# The compiler family from CMake's own identification (the compiler's file name may be `c++` for either).
+# (from the directory of the CMake version that configured the tree, not one an older CMake left)
+version="$(value CMAKE_CACHE_MAJOR_VERSION).$(value CMAKE_CACHE_MINOR_VERSION).$(value CMAKE_CACHE_PATCH_VERSION)"
+id=$(sed -n 's/^set(CMAKE_CXX_COMPILER_ID "\(.*\)")$/\1/p' "$cmake_dir/CMakeFiles/$version/CMakeCXXCompiler.cmake")
+case "$id" in
+  GNU) compiler=gcc ;;
+  Clang) compiler=clang ;;
+  *) echo "compare_cmake_check: the CMake tree's compiler '$id' is not compared yet: skipped"; exit 77 ;;
+esac
+unity=on
+[ "$(value ENGINE_UNITY_BUILD)" = "OFF" ] && unity=off
+
+# The layers below debug in every flavor, and the tool (plain only in CMake).
+ours=() theirs=()
+for t in base os mem log math string io os_services settings; do
+  ours+=("$t" "${t}_asan" "${t}_tsan")
+done
+for t in foundation_base foundation_io foundation_debug foundation_settings; do
+  theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
+done
+ours+=(vsebuild)
+theirs+=(--cmake-target vsebuild)
+# The tests of those layers (their links to Catch2 come with its build file). foundation_tests (the file-layer and window
+# tests) waits for the platform layer.
+for t in cstr_tests foundation_sanitized_tests io_tests lang_tests settings_tests sync_tests types_tests; do
+  ours+=("$t" "${t}_asan" "${t}_tsan")
+  theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
+done
+ours+=(foundation_base_tests types_tests_portable)
+theirs+=(--cmake-target foundation_base_tests --cmake-target types_tests_portable)
+
+rm -rf "$work"
+mkdir -p "$work"
+"$tool" configure linux --root "$root" --build-dir "$work/tree" --compiler "$compiler" --unity "$unity" >/dev/null
+"$tool" compare-cmake "$cmake_dir" "${ours[@]}" --root "$root" --build-dir "$work/tree" "${theirs[@]}"

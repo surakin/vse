@@ -448,9 +448,21 @@ brackets).
 |---|---|
 | Configure, fresh tree | 20.9 s (20.9, 20.8, 20.9) |
 | Clean build after configure | 49.3 s (48.9, 49.5, 49.3) |
-| No-change build | 0.05 s (19.5, 0.048, 0.050): the first build after a clean build is not empty and took 19.5 s (something reruns after the first build; Day 515 finds what) |
+| No-change build | 0.05 s (19.5, 0.048, 0.050): the first build after a clean build is not empty and took 19.5 s (below) |
 | One module file touched (`engine/spatial/static_bvh.cpp`) | 14.8 s (15.1, 14.8, 14.8) |
 | A foundation header touched (`engine/foundation/containers/vector.h`) | 57.1 s (45.8, 61.3, 57.1) |
+
+**Why the first build after a clean build is not empty (found on Day 515).** With `slangc` installed, `shaders/CMakeLists.txt`
+declares the committed `shaders/*.spv.inc` and `*.refl.inc` files as outputs of the shader mint commands, which depend on
+the `shader_mint` program and are not part of the default target. The clean build does not run them, but every compile that
+includes a minted shader records the file in its depfile. The next build therefore reaches the mint commands through those
+headers, finds each output older than `shader_mint` (linked during the clean build), runs every mint again (it writes the
+same bytes, so the committed files only get new times) and recompiles every object that includes a shader. Reproduced on
+2026-12-01 in a fresh `linux` tree: the clean build 49.9 s, the next build 33.0 s with 205 commands (`ninja -d explain`:
+`output shaders/<name>.spv.inc older than most recent input tools/shader_mint/shader_mint`), the build after 0.04 s. Without
+`slangc` there are no mint commands and the second build is empty. The speed comparison (Day 536) therefore takes CMake's
+no-change build from the third build after a clean one, and measures `vsebuild`'s the same way; how `vsebuild` runs the
+mint is Day 526's (its generated steps).
 
 Size of that build: 1,288 build commands (`ninja -t commands`), 922 compile commands with unity on and 3,723 with unity off, 223
 executables, 131 static libraries and 1 module library; ctest lists 12,489 tests (4,851 plain, 4,007 asan, 3,631 tsan).

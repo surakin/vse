@@ -17,6 +17,10 @@ The user asked to see the numbers before the final decision; this day measures t
 
 ## Notes
 
+- **From Day 515:** with `slangc` installed, CMake's first build after a clean build re-runs every shader mint and
+  recompiles what includes the shaders (Appendix B). Take the no-change figure from the third build after a clean one, for
+  both tools.
+
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
 
 ## Post-implementation code review

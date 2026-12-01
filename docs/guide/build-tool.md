@@ -55,12 +55,14 @@ vsebuild <command> [options]
 | `explain` | what the scan decided about a target, a source or a directory, and why (below) |
 | `build` | builds targets in a configured tree (below) |
 | `compdb` | writes the tree's `compile_commands.json` (below) |
-| `test`, `clean`, `install`, `compare-cmake` | not yet available |
+| `compare-cmake` | compares the tree's commands with a CMake build tree's (below) |
+| `test`, `clean`, `install` | not yet available |
 
 Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument, an option of
 another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs,
 or `build` cannot plan the build (an unknown target, a link to a target no build file makes, a flavor the tree does not
-build); 1 a build failed; 130 a build was stopped (Ctrl-C); `explain`'s own codes are below.
+build); 1 a build failed, or `compare-cmake` found differences that are not listed; 130 a build was stopped (Ctrl-C);
+`explain`'s own codes are below.
 
 ## Configurations and `vsebuild configure`
 
@@ -138,10 +140,12 @@ says.
 more (a library it only takes headers from, or loads at run time, is not linked).
 
 - **Linux:** `wayland-client`, `xkbcommon`, `x11`, `xcursor`, `xi` and `xfixes` for `platform`, from their `.pc` files, and
-  `-ldl` for `foundation_base` and `audio`. A package without a `.pc` file is looked for as `lib<name>.so` and its main header
+  `-ldl` for the `os` module (its build file names `dl`) and `audio`. A package without a `.pc` file is looked for as `lib<name>.so` and its main header
   in the system's directories. The PipeWire and SPA headers (`pipewire/pipewire.h` under `pipewire-0.3`,
   `spa/param/audio/format-utils.h` under `spa-0.2`, in `/usr/local/include` or `/usr/include`) are optional: without them
   the PipeWire audio device is left out.
+- **Every platform:** `dl` is there to name (in a build file's `system_libs`); it links `-ldl` on Linux and nothing on
+  Windows and macOS, where the system library holds it.
 - **Windows:** the 16 system libraries of the CMake files (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
   `dbghelp`, `psapi`, `synchronization`, `gdi32`, `d3d12`, `dxgi`, `dxguid`, `avrt`, `ws2_32`, `iphlpapi`), looked for in the
   MSVC and Windows SDK library directories. With the Vulkan backend, the SDK's `Include/vulkan/` and `Include/vk_video/`
@@ -240,7 +244,9 @@ system libraries, the allow list and its stale entries, cycles) are described in
 - **Targets:** a module of the map without an entry point is a library (none when it has only headers). A module with entry
   points is one program per entry file, each linking `<dir>_lib`, the module's other files. Under `tests/`, each first-level
   directory makes a Catch2 test executable `<dir>_tests` of its files without an entry point and a program per file with one;
-  `tests/support` is the library `test_support`; test targets include their own directory and `tests/support`; a test
+  `tests/support` would be the library `test_support`, but its build file makes none (its two sources register themselves
+  with static initializers, which a static library would drop, so the tests that need them compile them); test targets
+  include their own directory and `tests/support`; a test
   executable that runs death tests (it includes `debug/death_test.h` and calls `RunInChild`) gets
   `tests/debug/support/death_test_child.cpp`.
 - **Links** follow the includes: every module a target's module includes, transitively, is linked through its library, and
@@ -279,7 +285,17 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
 - Every key, its meaning and its section are in `docs/superpowers/specs/2026-11-29-build-tool-design.md` ("The build file in
   full"). A problem is reported as `<file>:<line>:<column>: <what>`.
 
-The tree's first build file is `tools/vsebuild/build.conf`, which keeps the bootstrap files out of the tool's own sources.
+The tree's build files so far, each saying why in its first comment:
+
+| Build file | What it adds |
+|---|---|
+| `tools/vsebuild/build.conf` | keeps the bootstrap files out of the tool's own sources |
+| `engine/foundation/debug/build.conf` | the include directories and define of the crash layer's vendored libraries |
+| `engine/foundation/os/build.conf` | `dl` (`os::LoadLibrary`) |
+| `tests/foundation/build.conf` | two executables, `foundation_tests` (the file-layer and window tests, plain only) and `foundation_base_tests` |
+| `tests/types/build.conf` | `types_tests_portable`, the same cases with the portable 128-bit integer (Linux and macOS) |
+| `tests/io/build.conf`, `tests/settings/build.conf` | leave out `cross_syntax/` (compiled by other tests for other targets); the settings tests' fixture directory and `tests/io` helpers |
+| `tests/support/build.conf` | makes no library (above) |
 
 ## The compilers' dependency output
 
@@ -402,6 +418,51 @@ that compiles it (its unity file's options when it is batched; `output` is that 
 array, and the build tree as `directory`. `--link-root` (to either command) also writes a copy at the root, refreshed by
 every later configure and `compdb` of that tree (the file layer makes no symbolic links).
 
+## Comparing with CMake: `vsebuild compare-cmake`
+
+```
+vsebuild compare-cmake <cmake build dir> [target...] [--config NAME | --build-dir DIR] [--root DIR]
+                       [--flavor plain|asan|tsan|all]... [--cmake-target NAME]... [--differences FILE] [--partial]
+```
+
+While both build systems exist, this checks that the tool runs the commands the CMake build runs. It plans the targets in
+the tree as `build` would (the same targets, flavors and tree options), reads the commands the CMake tree's Ninja would run
+for `--cmake-target` (the same names when none is given; `ninja -t commands`, run with the make program the CMake tree's
+cache names, so the CMake tree must be a Ninja tree), puts both sides into one form and compares them:
+
+- **Paths** under either build tree are `${build}/...`, under the root `${source}/...`, with `.` and `..` folded; the compiler
+  is its name without directory, version suffix or `.exe`. Command lines are split with a POSIX shell's quoting, or with
+  the Windows command line's for an MSVC or clang-cl tree (there, a line run through `cmd /C "..."` is the commands inside
+  the quotes, and CMake's `cmake -E vs_link_exe ... --` is the link after `--`). Response files are read in place; a unity file (the tool's or
+  CMake's) is the sources it includes, each compared with that file's flags, so trees with unity builds on compare too.
+- **A compile** is its source and flavor (from `-fsanitize=`), its defines and warnings as sets, its include directories and
+  its other options in order. The object and dependency file names, `-c`, `-MD`, `-MMD` and `/showIncludes` are left out,
+  and so is CMake's `CMAKE_INTDIR`. A command that only preprocesses (`-E`, `-S`, `/E`, `/P`) or compiles a file that is
+  not a C, C++, Objective-C or assembly source (a precompiled header) is not compared.
+- **A link** is its output's file name and flavor (links of one name pair in order), the sources whose objects reach it (directly or through a library of either build),
+  its system libraries in order (each once) and its other options. `-o`, the group options and the linker's dependency file
+  are left out.
+
+What is left is a difference, printed as `<kind>|<subject>`, with the flavors it was seen in:
+
+| Kind | Subject | What differs |
+|---|---|---|
+| `only-cmake`, `only-vsebuild` | `<source>` or `<program>` | one side compiles the source or links the program |
+| `flag-cmake`, `flag-vsebuild` | `<source> <flag>` | a define, warning, include directory or option of one side only |
+| `order` | `<source> include_dirs`, `<source> options`, `<program> system_libs`, `<program> link_options` | the same items in another order |
+| `object-cmake`, `object-vsebuild` | `<program> <source>` | an object only one side's link takes |
+| `link-cmake`, `link-vsebuild` | `<program> <item>` | a system library or link option of one side only |
+
+`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, one `<kind>|<pattern>|<reason>` line
+each, `#` comments; the pattern matches the subject with `*` (any run of characters) and `?`. A line that matches no
+difference is stale when the part of its pattern before the first blank matches a source or program that was compared (a
+line about something outside the comparison is not judged; with `--partial`, for a comparison of some of the targets, no
+line is judged stale). Every line that matches a difference counts as used, so a narrow line under a broad one is not
+stale. The command prints each difference no line lists, each stale
+line, and `compare-cmake: <n> compiles and <n> links compared; <n> listed differences, <n> not listed, <n> stale entries`;
+it exits 0 when nothing is unlisted or stale, 1 otherwise, 2 when the tree, the differences file or the CMake tree's
+commands cannot be read.
+
 ## Tests
 
 - `vsebuild_tests` (with `_asan` and `_tsan`): the executor and the build state (with the helper program `fake_compiler`,
@@ -409,10 +470,14 @@ every later configure and `compdb` of that tree (the file layer makes no symboli
   the configure cache (on the recorded machines of `tests/vsebuild/fixtures/toolchain/`, read by `fake_host.h`), `os::Process` (with the helper program `process_child`), the
   dependency readers,
   the command layer, the rules (each family's command lines from fixture toolchains, unity batching, response files,
-  `compile_commands.json` and the plan of a small tree), the module map, the include scanner and the dependency check
+  `compile_commands.json` and the plan of a small tree), the comparison with CMake (reading Ninja's commands, the compared
+  form, the differences and the differences file), the module map, the include scanner and the dependency check
   (on the gate's fixture trees), the build file, and the scan on `tests/vsebuild/fixtures/scan` for Linux and Windows (compared
   with `expected-linux.txt` and `expected-windows.txt`; on a difference the test writes `<name>.actual.txt` in its working
   directory).
+- `compare_cmake_check` (Linux): configures a tree like the CMake tree the test runs in (its compiler family and unity mode)
+  and compares the layers the tool builds so far, with their tests, in every flavor; skipped (77) in a tree it does not
+  cover yet (not Ninja, or the shared-library build).
 - `bootstrap_sources_check`: the bootstrap list is exact (Linux and macOS).
 - `bootstrap_smoke`: `bootstrap.sh` builds the tool into a fresh directory and the tool runs (Linux and macOS).
 - `self_host_check` (Linux): the bootstrapped tool configures a `linux` tree, builds the target `vsebuild` from the scan

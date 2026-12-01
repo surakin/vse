@@ -22,6 +22,12 @@ The layers that bring windows, the GPU and shaders, compared and tested under bo
 
 ## Notes
 
+- **Found by Day 515's comparison** (`foundation_tests`, which links `platform`, was left out of `compare_cmake_check` until
+  today): vsebuild compiles the Wayland protocol `.c` files with the C++-only `-fno-exceptions -fno-rtti
+  -fno-stack-protector` and passes `-I/usr/include` (from the probes' library search) where CMake does not, and links
+  `/usr/lib/libm.so` and no `libXi`, `libXfixes`, `libXcursor` where CMake links them and `-lm`. `foundation_tests` joins the
+  comparison with this layer.
+
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
 
 ## Post-implementation code review

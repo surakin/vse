@@ -28,6 +28,7 @@
 #include "exec/files.cpp"
 #include "rules/commands.cpp"
 #include "rules/plan.cpp"
+#include "compare/compare.cpp"
 
 // The engine sources the tool needs.
 #include "../../engine/foundation/io/directory.cpp"

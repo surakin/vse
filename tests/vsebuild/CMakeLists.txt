@@ -12,7 +12,7 @@ add_executable(fake_compiler fake_compiler.cpp)
 target_link_libraries(fake_compiler PRIVATE foundation_io)
 
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp fake_host.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp compare_test.cpp fake_host.cpp)
   add_dependencies(${target} process_child fake_compiler)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
   target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures"
@@ -56,5 +56,12 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
               ${ENGINE_TEST_TMP_DIR}/vsebuild/self_host)
     set_tests_properties(self_host_check PROPERTIES LABELS vsebuild)
     engine_label_tests(self_host_check)
+    # The layers vsebuild builds so far, compared command by command with this CMake tree (tools/vsebuild/cmake_differences.txt
+    # lists the intended differences); skipped (77) in a tree it does not cover yet.
+    add_test(NAME compare_cmake_check
+      COMMAND ${VSEBUILD_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/compare_cmake_check.sh ${CMAKE_SOURCE_DIR} ${CMAKE_BINARY_DIR}
+              $<TARGET_FILE:vsebuild> ${ENGINE_TEST_TMP_DIR}/vsebuild/compare_cmake)
+    set_tests_properties(compare_cmake_check PROPERTIES LABELS vsebuild SKIP_RETURN_CODE 77)
+    engine_label_tests(compare_cmake_check)
   endif()
 endif()

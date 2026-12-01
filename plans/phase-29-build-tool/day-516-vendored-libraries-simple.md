@@ -23,6 +23,12 @@ Ten of the thirteen vendored libraries have plain source lists and a few defines
 
 ## Notes
 
+- **From Day 515:** the foundation's test directories have their build files (`tests/foundation`, `tests/types` with
+  `types_tests_portable`, `tests/io`, `tests/settings`, `tests/support`) and their compile commands equal CMake's apart from
+  Catch2's include directories; they compile and link here, with Catch2's build file. The CMake tests link
+  `Threads::Threads` (`-lpthread`): decide it with Catch2's links (`tools/vsebuild/cmake_differences.txt` lists it). The
+  Catch2 entries of that file go stale today and are removed.
+
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
 
 ## Post-implementation code review

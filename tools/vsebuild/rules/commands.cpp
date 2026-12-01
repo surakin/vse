@@ -320,11 +320,11 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
     {
         Add(out, toolchain.platform == Platform::Macos ? "-dynamiclib" : "-shared");
     }
-    Append(out, sanitizer_link);
     if (toolchain.platform == Platform::Linux)
     {
         Add(out, "-Wl,--build-id");  // a crash report and a minidump name the exact binary
     }
+    Append(out, sanitizer_link);  // after the tree's linker flags, as CMake puts a target's link options
     Append(out, toolchain.link_flags);
     Append(out, spec.objects);
     Add(out, "-o");
