@@ -1,0 +1,385 @@
+#include "exec/build_state.h"
+
+#include "exec/files.h"
+#include "text_fields.h"
+
+#include "containers/hash.h"
+#include "io/path.h"
+#include "lang/initializer_list.h"
+#include "string/string.h"
+
+namespace vsebuild
+{
+namespace
+{
+
+using vse::StringView;
+using vse::usize;
+
+const StringView kStateHeader = "vsebuild-state";
+const StringView kStateFormat = "1";
+
+vse::u64 Checksum(StringView text)
+{
+    return vse::Fnv1a64Builder().AddText(text).Value();
+}
+
+void AppendDecimal(Text* out, vse::u64 value)
+{
+    vse::StringBuilder<vse::HeapAllocator> b(vse::HeapAllocator::Default());
+    b.AppendUInt(value);
+    out->Append(b.View());
+}
+
+void AppendSigned(Text* out, vse::i64 value)
+{
+    vse::StringBuilder<vse::HeapAllocator> b(vse::HeapAllocator::Default());
+    b.AppendInt(value);
+    out->Append(b.View());
+}
+
+void HeaderLine(StringView tool_version, Text* out)
+{
+    out->Append(kStateHeader);
+    AppendTabField(out, kStateFormat);
+    AppendTabField(out, tool_version);
+    out->Append('\n');
+}
+
+// Splits text into its first line (without the line break) and the rest; false when there is no complete line.
+bool FirstLine(StringView text, StringView* line, StringView* rest)
+{
+    const usize end = text.IndexOf('\n');
+    if (end == text.Length())
+    {
+        return false;
+    }
+    *line = text.Substring(0, end);
+    *rest = text.Substring(end + 1);
+    return true;
+}
+
+bool FileUrl(StringView dir, StringView name, Text* out)
+{
+    *out = MakeText(dir);
+    if (out->Length() > 0 && !out->View().EndsWith("/"))
+    {
+        out->Append('/');
+    }
+    out->Append(name);
+    return true;
+}
+
+}  // namespace
+
+void WriteNodeRecord(const NodeRecord& record, Text* out)
+{
+    Text body = MakeText("r");
+    AppendTabField(&body, record.key);
+    Text hash = MakeText("");
+    AppendHex64(&hash, record.hash_high);
+    AppendHex64(&hash, record.hash_low);
+    AppendTabField(&body, hash);
+    Text number = MakeText("");
+    AppendDecimal(&number, record.duration_ms);
+    AppendTabField(&body, number);
+    number.Clear();
+    AppendDecimal(&number, record.files.Size());
+    AppendTabField(&body, number);
+    body.Append('\n');
+    for (const StampedFile& f : record.files)
+    {
+        body.Append('f');
+        AppendTabField(&body, f.header ? StringView("h") : StringView("i"));
+        AppendTabField(&body, f.path);
+        number.Clear();
+        AppendDecimal(&number, f.size);
+        AppendTabField(&body, number);
+        number.Clear();
+        AppendSigned(&number, f.modified_ns);
+        AppendTabField(&body, number);
+        body.Append('\n');
+    }
+    out->Append(body);
+    out->Append('e');
+    Text sum = MakeText("");
+    AppendHex64(&sum, Checksum(body));
+    AppendTabField(out, sum);
+    out->Append('\n');
+}
+
+bool ReadNodeRecords(StringView text, List<NodeRecord>* out, Text* error, bool* cut_short)
+{
+    if (cut_short != nullptr)
+    {
+        *cut_short = false;
+    }
+    List<Text> fields;
+    vse::u32 line_number = 1;  // the header was line 1
+    StringView rest = text;
+    auto damaged = [&](StringView what) -> bool
+    {
+        vse::StringBuilder<vse::HeapAllocator> b(vse::HeapAllocator::Default());
+        b.Append("line ").AppendUInt(line_number).Append(": ").Append(what);
+        *error = MakeText(b.View());
+        return false;
+    };
+    while (rest.Length() > 0)
+    {
+        const StringView record_start = rest;
+        StringView line;
+        if (!FirstLine(rest, &line, &rest))
+        {
+            ++line_number;
+            if (cut_short != nullptr)
+            {
+                *cut_short = true;
+            }
+            return damaged("a record cut short");
+        }
+        ++line_number;
+        SplitTabFields(line, &fields);
+        NodeRecord record;
+        vse::u64 count = 0;
+        if (fields.Size() != 5 || !(fields[0] == StringView("r")) || fields[2].Length() != 32 ||
+            !ParseHex64Field(fields[2].View().Substring(0, 16), &record.hash_high) ||
+            !ParseHex64Field(fields[2].View().Substring(16), &record.hash_low) ||
+            !ParseDecimalField(fields[3], &record.duration_ms) || !ParseDecimalField(fields[4], &count))
+        {
+            return damaged("not the start of a record");
+        }
+        record.key = vse::Move(fields[1]);
+        for (vse::u64 i = 0; i < count; ++i)
+        {
+            if (!FirstLine(rest, &line, &rest))
+            {
+                ++line_number;
+                if (cut_short != nullptr)
+                {
+                    *cut_short = true;
+                }
+                return damaged("a record cut short");
+            }
+            ++line_number;
+            SplitTabFields(line, &fields);
+            StampedFile f;
+            if (fields.Size() != 5 || !(fields[0] == StringView("f")) ||
+                !(fields[1] == StringView("i") || fields[1] == StringView("h")) ||
+                !ParseDecimalField(fields[3], &f.size) || !ParseSignedField(fields[4], &f.modified_ns))
+            {
+                return damaged("not a file of a record");
+            }
+            f.header = fields[1] == StringView("h");
+            f.path = vse::Move(fields[2]);
+            record.files.Push(vse::Move(f));
+        }
+        const usize body_length = record_start.Length() - rest.Length();
+        if (!FirstLine(rest, &line, &rest))
+        {
+            ++line_number;
+            if (cut_short != nullptr)
+            {
+                *cut_short = true;
+            }
+            return damaged("a record cut short");
+        }
+        ++line_number;
+        SplitTabFields(line, &fields);
+        vse::u64 sum = 0;
+        if (fields.Size() != 2 || !(fields[0] == StringView("e")) || !ParseHex64Field(fields[1], &sum))
+        {
+            return damaged("a record without its end");
+        }
+        if (sum != Checksum(record_start.Substring(0, body_length)))
+        {
+            return damaged("a record whose checksum does not match");
+        }
+        out->Push(vse::Move(record));
+    }
+    return true;
+}
+
+BuildState::~BuildState()
+{
+    if (journal_)
+    {
+        journal_->Close();
+    }
+}
+
+bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text* error)
+{
+    dir_ = MakeText(dir);
+    tool_version_ = MakeText(tool_version);
+    note->Clear();
+    records_.Clear();
+    index_.Clear();
+    added_.Clear();
+    if (!MakeDirectories(dir))
+    {
+        *error = MakeText("cannot make ");
+        error->Append(dir);
+        return false;
+    }
+    Text state_path = MakeText("");
+    Text journal_path = MakeText("");
+    FileUrl(dir, "state", &state_path);
+    FileUrl(dir, "state.journal", &journal_path);
+
+    // The state, then the journal of a build that did not finish (its records are newer).
+    List<NodeRecord> loaded;
+    Text expected_header = MakeText("");
+    HeaderLine(tool_version, &expected_header);
+    bool drop = false;
+    for (const Text* path : {&state_path, &journal_path})
+    {
+        Text text = MakeText("");
+        if (drop || !ReadWholeFile(*path, &text) || text.Length() == 0)
+        {
+            continue;
+        }
+        StringView header;
+        StringView rest;
+        List<Text> fields;
+        if (!FirstLine(text, &header, &rest))
+        {
+            *note = MakeText("the build state was damaged (");
+            note->Append(*path);
+            note->Append(": no header); every command runs again");
+            drop = true;
+            continue;
+        }
+        SplitTabFields(header, &fields);
+        if (fields.Size() != 3 || !(fields[0] == kStateHeader) || !(fields[1] == kStateFormat))
+        {
+            *note = MakeText("the build state was damaged (");
+            note->Append(*path);
+            note->Append(": not a state file); every command runs again");
+            drop = true;
+            continue;
+        }
+        if (!(fields[2] == tool_version))
+        {
+            *note = MakeText("the build state is from another version of the tool; every command runs again");
+            drop = true;
+            continue;
+        }
+        Text why = MakeText("");
+        bool cut_short = false;
+        if (!ReadNodeRecords(rest, &loaded, &why, &cut_short) && !(cut_short && path == &journal_path))
+        {
+            *note = MakeText("the build state was damaged (");
+            note->Append(*path);
+            note->Append(", ");
+            note->Append(why);
+            note->Append("); every command runs again");
+            drop = true;
+        }
+    }
+    if (drop)
+    {
+        loaded.Clear();
+        // Replaced now, not at Compact: a build stopped before it would find the dropped state again next time and
+        // drop the journal of what it finished with it.
+        Text empty = MakeText("");
+        HeaderLine(tool_version, &empty);
+        if (!WriteFileReplacing(state_path, empty))
+        {
+            *error = MakeText("cannot write the build state ");
+            error->Append(state_path);
+            return false;
+        }
+    }
+    for (NodeRecord& r : loaded)
+    {
+        usize* at = index_.Find(r.key);
+        if (at != nullptr)
+        {
+            records_[*at] = vse::Move(r);
+        }
+        else
+        {
+            index_.Insert(MakeText(r.key), records_.Size());
+            records_.Push(vse::Move(r));
+        }
+    }
+
+    // The journal starts again from what was loaded: written whole, then appended to.
+    Text journal_text = MakeText("");
+    HeaderLine(tool_version, &journal_text);
+    for (const NodeRecord& r : records_)
+    {
+        WriteNodeRecord(r, &journal_text);
+    }
+    vse::io::Path journal_native;
+    if (!WriteFileReplacing(journal_path, journal_text) ||
+        !vse::io::Path::Parse(journal_path, vse::io::NativePathStyle(), &journal_native) ||
+        !vse::io::File::Open(journal_native, vse::io::OpenMode::Append, 0, &journal_).Ok())
+    {
+        *error = MakeText("cannot write the build state's journal ");
+        error->Append(journal_path);
+        return false;
+    }
+    return true;
+}
+
+const NodeRecord* BuildState::Find(StringView key) const
+{
+    const Text k = MakeText(key);
+    const usize* at = index_.Find(k);
+    return at == nullptr ? nullptr : &records_[*at];
+}
+
+bool BuildState::Append(NodeRecord record)
+{
+    Text text = MakeText("");
+    WriteNodeRecord(record, &text);
+    vse::LockGuard<vse::Mutex> lock(mutex_);
+    added_.Push(vse::Move(record));
+    // One write, then a flush: a build killed after it keeps the record whole, one killed during it loses only it.
+    return journal_ && journal_->Write(text.CStr(), text.Length()).Ok() && journal_->Flush().Ok();
+}
+
+bool BuildState::Compact(Text* error)
+{
+    vse::LockGuard<vse::Mutex> lock(mutex_);
+    for (NodeRecord& r : added_)
+    {
+        usize* at = index_.Find(r.key);
+        if (at != nullptr)
+        {
+            records_[*at] = vse::Move(r);
+        }
+        else
+        {
+            index_.Insert(MakeText(r.key), records_.Size());
+            records_.Push(vse::Move(r));
+        }
+    }
+    added_.Clear();
+    Text text = MakeText("");
+    HeaderLine(tool_version_, &text);
+    for (const NodeRecord& r : records_)
+    {
+        WriteNodeRecord(r, &text);
+    }
+    Text state_path = MakeText("");
+    Text journal_path = MakeText("");
+    FileUrl(dir_, "state", &state_path);
+    FileUrl(dir_, "state.journal", &journal_path);
+    if (!WriteFileReplacing(state_path, text))
+    {
+        *error = MakeText("cannot write the build state ");
+        error->Append(state_path);
+        return false;
+    }
+    if (journal_)
+    {
+        journal_->Close();
+        journal_.Reset();
+    }
+    RemoveFile(journal_path);
+    return true;
+}
+
+}  // namespace vsebuild

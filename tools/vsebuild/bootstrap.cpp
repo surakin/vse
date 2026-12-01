@@ -8,6 +8,7 @@
 // The tool: every source under tools/vsebuild except the bootstrap files.
 #include "buildfile/build_file.cpp"
 #include "cli.cpp"
+#include "text_fields.cpp"
 #include "configurations.cpp"
 #include "deps/depfile.cpp"
 #include "graph/deps_check.cpp"
@@ -21,6 +22,10 @@
 #include "probe/probes.cpp"
 #include "probe/cache.cpp"
 #include "probe/syslib_names.cpp"
+#include "exec/build_graph.cpp"
+#include "exec/build_state.cpp"
+#include "exec/executor.cpp"
+#include "exec/files.cpp"
 
 // The engine sources the tool needs.
 #include "../../engine/foundation/io/directory.cpp"
@@ -36,6 +41,11 @@
 #include "../../engine/foundation/settings/config_text.cpp"
 #include "../../engine/foundation/settings/key.cpp"
 #include "../../engine/foundation/string/utf8_codec.cpp"
+#include "../../engine/jobs/async_io.cpp"
+#include "../../engine/jobs/frame_pool.cpp"
+#include "../../engine/jobs/scheduler.cpp"
+#include "../../engine/jobs/topology.cpp"
+#include "../../engine/jobs/worker_pool.cpp"
 
 // The engine's per-platform sources the tool needs, in the tool's own platform directories (the dependency gate lets
 // only an owner directory include a platform directory's files). On macOS they are in macos/bootstrap_macos.mm, which

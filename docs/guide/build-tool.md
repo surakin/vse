@@ -285,9 +285,56 @@ The tree's first build file is `tools/vsebuild/build.conf`, which keeps the boot
 `ParseShowIncludes` takes MSVC's `/showIncludes` lines out of a compile's output, with a prefix that depends on the compiler's
 language and is found once by `DetectShowIncludesPrefix` from a probe compile, as Ninja does.
 
+## The executor
+
+`tools/vsebuild/exec/` runs a build. A `BuildGraph` holds the commands (`BuildNode`: the command line, inputs, order-only
+inputs, outputs, how its headers are reported, temporary outputs to rename, extra text for its hash); `Finalize` links each
+input to the command that writes it and refuses two commands writing one file and a cycle, naming the commands on it in build
+order from the one added first (`a cycle: 'P' -> 'Q' -> 'R' -> 'P'`). A node with no command is a group: it runs nothing,
+and its outputs are names other nodes wait for, not files.
+
+`RunBuild` runs a finalized graph on the job scheduler, at most `jobs` commands at once (the number of processors by
+default; the calling thread runs commands too), the node with the longest remaining chain of recorded durations first.
+Each command runs as its own process with its standard output and error in one file under the state directory, printed
+whole when it ends (never interleaved with another command's output); `--verbose` prints each command line first, and on a
+terminal a one-line counter (nodes ended of all nodes, and the command starting) is rewritten in place.
+
+- **Up to date:** a node is not run again when its record in the build state has the same hash (two 64-bit FNV-1a hashes
+  of the tool version, the command line, the input, output and rename lists, the dependency style and the node's extra
+  text: the caller puts there what else shapes the command, such as the environment variables the toolchain reads), every
+  input and header it recorded has the size and modification time it recorded (a file recorded as absent is still absent)
+  and every output exists. A command that leaves its output untouched leaves the readers of that output up to date, as
+  Ninja's `restat` does, because the readers compare the output's time with their own record.
+- **Headers:** read after the command from its depfile (removed before the command and after it is read) or from its
+  `/showIncludes` lines, which are taken out of the output printed. A header modified after the command started (or in
+  the 20 ms before, for file systems whose times lag the clock) may have been read before the change, so it is recorded
+  so that the command runs again next time.
+- **Failure:** a failed command's outputs and temporary files are deleted, so the next build runs it again; the message
+  is `FAILED:` with the description, the full command line (quoted for a POSIX shell), the command's output and the exit status. After `keep_going`
+  failures (1 by default; 0 never stops) no command is started; what waits for a failed command is skipped. An input that
+  is missing when its command would start fails the command and names the file.
+- **Renames:** a command that writes a temporary name has its output renamed to the final name only when it succeeds.
+- **Stopping:** while a stop flag is set (`InstallInterruptHandlers` sets it on Ctrl-C or `SIGTERM`), running commands are
+  killed and their outputs deleted, and nothing more starts; every command that finished is kept. A command that fails
+  while the flag is set counts as stopped, not failed (on Windows the console sends Ctrl-C to the commands too). A second Ctrl-C ends
+  the tool at once with status 130, without waiting for its children, which may run on and leave their outputs.
+
+### The build state
+
+`<state directory>/state` holds one record per command (by its first output): the hash, the last duration, and each input
+and header with its size and modification time in nanoseconds. Each finished command appends its record to
+`state.journal` (one write, then a flush), so a build that is killed keeps every command that finished; a journal left
+over is folded in when the next build starts, and at the end the records are written to `state` atomically and the journal
+removed. Each record ends with a checksum. A header that does not match, a record cut short or a checksum that does not
+match discards the state and the journal with a warning, and every command runs again, except a journal whose last record
+was cut short (a build killed while writing it), which loses that record only. A state from another version of the tool is
+discarded with a note. A discarded state is replaced on disk at once, so a build stopped before it ends keeps its journal.
+The format is private to the tool.
+
 ## Tests
 
-- `vsebuild_tests` (with `_asan` and `_tsan`): the compiler discovery, the configurations, the probes, the `.pc` reader and
+- `vsebuild_tests` (with `_asan` and `_tsan`): the executor and the build state (with the helper program `fake_compiler`,
+  which writes its outputs from its inputs, writes a depfile or `/showIncludes` lines, sleeps or fails on request), the compiler discovery, the configurations, the probes, the `.pc` reader and
   the configure cache (on the recorded machines of `tests/vsebuild/fixtures/toolchain/`, read by `fake_host.h`), `os::Process` (with the helper program `process_child`), the
   dependency readers,
   the command layer, the module map, the include scanner and the dependency check

@@ -1,6 +1,9 @@
 #include "probe/cache.h"
 
+#include "containers/hash.h"
+
 #include "cli.h"
+#include "text_fields.h"
 
 #include "containers/array.h"
 #include "lang/initializer_list.h"
@@ -17,58 +20,6 @@ using vse::usize;
 const StringView kHeader = "vsebuild-configure-cache";
 const StringView kFormat = "1";
 
-// Fields are separated by tabs; a field's own tab, line break, carriage return and backslash are escaped.
-void AppendField(Text* line, StringView field)
-{
-    line->Append('\t');
-    for (usize i = 0; i < field.Length(); ++i)
-    {
-        const char c = field[i];
-        if (c == '\\')
-        {
-            line->Append("\\\\");
-        }
-        else if (c == '\t')
-        {
-            line->Append("\\t");
-        }
-        else if (c == '\n')
-        {
-            line->Append("\\n");
-        }
-        else if (c == '\r')
-        {
-            line->Append("\\r");
-        }
-        else
-        {
-            line->Append(c);
-        }
-    }
-}
-
-void SplitFields(StringView line, List<Text>* out)
-{
-    out->Clear();
-    Text field = MakeText("");
-    for (usize i = 0; i <= line.Length(); ++i)
-    {
-        if (i == line.Length() || line[i] == '\t')
-        {
-            out->Push(vse::Move(field));
-            field = MakeText("");
-            continue;
-        }
-        if (line[i] == '\\' && i + 1 < line.Length())
-        {
-            const char n = line[++i];
-            field.Append(n == 't' ? '\t' : (n == 'n' ? '\n' : (n == 'r' ? '\r' : n)));
-            continue;
-        }
-        field.Append(line[i]);
-    }
-}
-
 void AddLine(Text* line, vse::InitializerList<StringView> fields)
 {
     bool first = true;
@@ -81,7 +32,7 @@ void AddLine(Text* line, vse::InitializerList<StringView> fields)
         }
         else
         {
-            AppendField(line, f);
+            AppendTabField(line, f);
         }
     }
     line->Append('\n');
@@ -95,12 +46,7 @@ StringView Bool(bool value)
 // FNV-1a over a file's content: a read file is compared by what it says.
 Text Hash(StringView text)
 {
-    vse::u64 h = 14695981039346656037ull;
-    for (usize i = 0; i < text.Length(); ++i)
-    {
-        h ^= static_cast<vse::u8>(text[i]);
-        h *= 1099511628211ull;
-    }
+    const vse::u64 h = vse::Fnv1a64Builder().AddText(text).Value();
     vse::StringBuilder<vse::HeapAllocator> b(vse::HeapAllocator::Default());
     b.AppendHex(h, 16);
     return MakeText(b.View());
@@ -236,21 +182,21 @@ bool SameAnswer(const List<Text>& q, DiscoveryHost* host)
 void RecordingHost::Record(StringView kind, StringView a, bool answer, StringView b, StringView c) const
 {
     Text line = MakeText("q");
-    AppendField(&line, kind);
-    AppendField(&line, a);
+    AppendTabField(&line, kind);
+    AppendTabField(&line, a);
     if (kind == StringView("reg"))
     {
-        AppendField(&line, b);  // the value name comes before the answer
-        AppendField(&line, Bool(answer));
-        AppendField(&line, c);
+        AppendTabField(&line, b);  // the value name comes before the answer
+        AppendTabField(&line, Bool(answer));
+        AppendTabField(&line, c);
     }
     else
     {
-        AppendField(&line, Bool(answer));
+        AppendTabField(&line, Bool(answer));
         if (b.Length() > 0 || kind == StringView("env") || kind == StringView("list") || kind == StringView("read") ||
             kind == StringView("stamp"))
         {
-            AppendField(&line, b);
+            AppendTabField(&line, b);
         }
     }
     line.Append('\n');
@@ -440,7 +386,7 @@ bool ReadConfigureCache(StringView text, const Choices& choices, DiscoveryHost* 
         {
             ++end;
         }
-        SplitFields(text.Substring(start, end - start), &f);
+        SplitTabFields(text.Substring(start, end - start), &f);
         start = end + 1;
         ++line_number;
         const StringView kind = f[0];

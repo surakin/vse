@@ -389,7 +389,9 @@ meets them, not invented ahead.
   command that finished. On a clean exit the journal is folded into `state`, written to a temporary file and moved over it with
   `io::WriteFileAtomic`. At start a journal left over is folded in first.
 - **Damage never gives a wrong build:** a header that does not match, a truncated record or a record whose hash cannot be read discards
-  the state (and the journal) with a warning, and the build reruns every command. A record is trusted only whole.
+  the state (and the journal) with a warning, and the build reruns every command. A record is trusted only whole. (Day 513, from the
+  review: the one exception is the journal's last record cut short, the shape a build killed during its write leaves; that record
+  alone is dropped, as the one-write-then-flush rule intends. A discarded state is replaced on disk at once.)
 - The format is the tool's private detail (text or binary decided on the executor's day), never read by anything else, and a new tool
   version may discard old state.
 

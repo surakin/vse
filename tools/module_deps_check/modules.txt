@@ -313,12 +313,12 @@ platform-dir engine/foundation/io/linux/ engine/foundation/io/,tools/vsebuild/li
 platform-dir engine/foundation/io/posix/ engine/foundation/io/linux/,engine/foundation/io/macos/,tools/vsebuild/linux/,tools/vsebuild/macos/
 platform-dir engine/foundation/io/macos/ engine/foundation/io/,tools/vsebuild/macos/
 platform-dir engine/foundation/io/windows/ engine/foundation/io/,tools/vsebuild/windows/
-platform-dir engine/jobs/linux/ engine/jobs/
+platform-dir engine/jobs/linux/ engine/jobs/,tools/vsebuild/linux/
 # The settings stores of each platform (Phase 13 Day 157: the registry store and the policy layers on Windows).
 platform-dir engine/foundation/settings/linux/ engine/foundation/settings/
 platform-dir engine/foundation/settings/windows/ engine/foundation/settings/
 platform-dir engine/foundation/settings/macos/ engine/foundation/settings/
-platform-dir engine/jobs/windows/ engine/jobs/
+platform-dir engine/jobs/windows/ engine/jobs/,tools/vsebuild/windows/
 platform-dir engine/platform/linux/ engine/platform/
 platform-dir engine/platform/windows/ engine/platform/
 # The Vulkan backend's Win32 surface (Phase 13 Day 160), the one file of the backend that includes <windows.h>.

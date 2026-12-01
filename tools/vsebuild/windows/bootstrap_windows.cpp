@@ -11,4 +11,5 @@
 #include "../../../engine/foundation/io/windows/win_path.cpp"
 
 // The tool's own Windows source (the registry reads of the compiler discovery).
+#include "../../../engine/jobs/windows/thread_platform.cpp"
 #include "registry_windows.cpp"
