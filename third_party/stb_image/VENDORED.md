@@ -29,3 +29,7 @@ abort), and the decoder is exercised by a fuzz-style test of mutated and truncat
 One static C library per flavor (`stb_jpeg`, `stb_jpeg_asan`, `stb_jpeg_tsan`): `STBI_ONLY_JPEG` (no other format), `STBI_NO_STDIO` (**no `fopen`**: all file
 access goes through `io::`), `STBI_NO_SIMD`, `STBI_NO_LINEAR`, `STBI_NO_HDR`, `STBI_MAX_DIMENSIONS=16384`; compiled with `-fwrapv` (not on MSVC, where integer overflow wraps) because the integer IDCT of a corrupt file overflows `int` (`stbi__idct_block`, lines 2563 and 2576 of v2.32: found by UBSan in `asset_tests_asan "[gltf]"`), so the wrap is defined and the same at every optimization level. Only `engine/asset_import/image_decode.cpp`
 includes `stb_image.h`.
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). `-fwrapv` stays in `options` for every compiler but cl. It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

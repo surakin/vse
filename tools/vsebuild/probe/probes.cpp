@@ -554,6 +554,18 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
         dl.link_items.Push(MakeText("-ldl"));
     }
     results.libraries.Push(vse::Move(dl));
+    // The maths library (`m` in CMake's link lines of UNIX systems, libvorbis's): `-lm` on Linux and macOS.
+    LibraryProbe maths;
+    maths.name = MakeText("m");
+    maths.cmake_name = MakeText("m");
+    SplitWords("vorbis", &maths.targets);
+    maths.found = true;
+    maths.source = MakeText(t.platform == Platform::Windows ? "the system (nothing to link)" : "C library");
+    if (t.platform != Platform::Windows)
+    {
+        maths.link_items.Push(MakeText("-lm"));
+    }
+    results.libraries.Push(vse::Move(maths));
     if (t.platform == Platform::Windows && tree.have_vulkan)
     {
         results.vulkan_headers = JoinPath(build_dir, "vulkan_headers");

@@ -79,13 +79,17 @@ abi 23
 engine/engine_c 23
 include 23
 engine/asset_import 22
-third_party/yyjson 22
-third_party/zlib 22
-third_party/libpng 22
-third_party/stb_image 22
-third_party/libogg 26
-third_party/libvorbis 26
+third_party/yyjson 22,29   # 29: its build.conf is compared with CMake (compare_cmake_check)
+third_party/zlib 22,29
+third_party/libpng 22,29
+third_party/stb_image 22,29
+third_party/libogg 26,29
+third_party/libvorbis 26,29
 third_party/luajit 27
+third_party/catch2 29   # its build.conf makes the test executables link under vsebuild
+third_party/freetype 14,29
+third_party/sqlite 19,29
+third_party/nlohmann_json 22,29
 tools/std_usage_check 10
 tools/settings_fixtures_check 11
 tools/config_access_check 11

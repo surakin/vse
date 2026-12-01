@@ -14,3 +14,7 @@ the size limits before decoding) and then reads the PNG strikes of FreeType's co
 
 Built by `CMakeLists.txt` as one static C library per flavor (`png`, `png_asan`, `png_tsan`) over the vendored zlib; the SIMD filter paths are switched off
 (`PNG_ARM_NEON_OPT=0` and the like), so one portable C code path decodes the same bytes everywhere. Warnings are off for the target (third-party C).
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). `pnglibconf.h` is the committed one (the portable C paths, no generated header). It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

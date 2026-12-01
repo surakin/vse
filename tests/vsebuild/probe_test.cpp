@@ -311,7 +311,7 @@ TEST_CASE("Linux probes: the libraries CMake links, PipeWire, programs and defin
     Text error = MakeText("");
     INFO(error.CStr());
     REQUIRE(vsebuild::RunProbes(LinuxTree(), &host, "/b", &r, &error));
-    for (const char* name : {"wayland-client", "xkbcommon", "x11", "xcursor", "xi", "xfixes", "dl"})
+    for (const char* name : {"wayland-client", "xkbcommon", "x11", "xcursor", "xi", "xfixes", "dl", "m"})
     {
         const LibraryProbe* l = FindLibrary(r, name);
         INFO(name);
@@ -322,6 +322,7 @@ TEST_CASE("Linux probes: the libraries CMake links, PipeWire, programs and defin
     CHECK(FindLibrary(r, "x11")->version == StringView("1.8.14"));
     CHECK(Listed(FindLibrary(r, "dl")->link_items, "-ldl"));
     CHECK(Listed(FindLibrary(r, "dl")->targets, "audio"));
+    CHECK(Listed(FindLibrary(r, "m")->link_items, "-lm"));
     CHECK(Listed(FindLibrary(r, "pipewire")->include_dirs, "/usr/include/pipewire-0.3"));
     CHECK(Listed(FindLibrary(r, "spa")->include_dirs, "/usr/include/spa-0.2"));
     CHECK(r.have_pipewire);
@@ -437,6 +438,8 @@ TEST_CASE("Windows probes: the SDK's libraries, Git's bash and the filtered Vulk
     REQUIRE(FindLibrary(r, "dl") != nullptr);
     CHECK(FindLibrary(r, "dl")->found);
     CHECK(FindLibrary(r, "dl")->link_items.Size() == 0);
+    REQUIRE(FindLibrary(r, "m") != nullptr);
+    CHECK(FindLibrary(r, "m")->link_items.Size() == 0);
     CHECK(FindProgram(r, "bash")->path == StringView("C:/Program Files/Git/bin/bash.exe"));
     CHECK(FindProgram(r, "strip") == nullptr);
     CHECK(FindProgram(r, "readobj")->path == StringView("C:/MSVC/bin/link.exe"));

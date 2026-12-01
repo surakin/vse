@@ -31,3 +31,7 @@ function of the input's length, whatever the input says; it never calls `malloc`
 
 To update the pin: replace `yyjson.c`, `yyjson.h` and `LICENSE` from the new tag, update the version, commit and checksums above, and run the
 hostile-input tests of `tests/asset/gltf_json_test.cpp` under asan.
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). The definitions in `public_defines` are the ones the `How it is built` section above explains. It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

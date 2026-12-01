@@ -294,7 +294,7 @@ and `;` comments, `[section]` headers, `key = value`, quoted or bare values, UTF
 
 - **Top-level keys apply to the directory's target** (the one the scan made, or the one `kind` makes). `[variant.<name>]` and
   `[step.<name>]` sections declare more targets; `[test.<name>]` declares a non-Catch2 test whose command needs build paths;
-  `[flavor.<name>]` (`plain`, `asan`, `tsan`) holds `defines` and `test_exclude_tags` for one flavor only.
+  `[flavor.<name>]` (`plain`, `asan`, `tsan`) holds `defines`, `options` and `test_exclude_tags` for one flavor only.
 - **A list is one value, its items separated by blanks.** Items with a blank in them are quoted as a whole value only when the list has
   one item; paths with blanks are not allowed in lists (none exist in the tree; a check refuses one). A list longer than one line
   continues in keys with a numeric suffix, read in order: `sources`, `sources_2`, `sources_3`, ... (the parser has no multi-line value,
@@ -320,7 +320,7 @@ and `;` comments, `[section]` headers, `key = value`, quoted or bare values, UTF
 | `system_libs` | top, variant | list of probe names | system libraries (`dl`, `pthread`, `m`, a `.pc` name, a framework as `framework:Foundation`) |
 | `platforms` | top, variant, step | list of `linux`, `windows`, `macos` | the target exists only there |
 | `flavors` | top, variant | list of `plain`, `asan`, `tsan` | narrows the default set |
-| `options` | top, variant | list | compiler options beyond the zone's: for vendored code, and in `tests/` for a probe that needs them, with a comment saying why (a check refuses it elsewhere) |
+| `options` | top, variant, flavor | list | compiler options beyond the zone's: for vendored code, and in `tests/` for a probe that needs them, with a comment saying why (a check refuses it elsewhere). Items with a dash go to every compiler but `cl`, items with a slash to `cl` only (Day 516); a flavor's come after the sanitizer's. `${source}` and `${build}` are replaced in them and in `defines` |
 | `sanitize` | top, variant | `address`, `thread` | builds the target with that sanitizer whatever the flavor (`tsan_canary` in the plain tree) |
 | `linux_sources`, `windows_sources`, `macos_sources` | top, variant | list of globs | files compiled only on that platform, when they cannot sit in a platform directory or carry a platform name |
 | `test_exclude_tags` | top, variant, flavor | list of Catch2 tags | cases with those tags are not tests of this executable (or of this flavor) |

@@ -37,3 +37,7 @@ It builds on Linux (Clang, GCC); the Windows PC checks MSVC and clang-cl.
 
 Download the new release, check its hash, replace `include/` and the kept `src/` directories, re-apply the two engine files above, update the version and
 hash here and in `PLAN.md` assumption #17, and run the text tests (`tests/text/library_test.cpp` checks the version).
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). `include/freetype/config/ftmodule.h` and `engine_config/engine_ftoption.h` are committed, so no generated header is needed. It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

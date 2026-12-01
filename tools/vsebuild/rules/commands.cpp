@@ -97,6 +97,25 @@ void Append(List<Text>* out, const List<Text>& more)
     }
 }
 
+// A target's own options: the ones written with a dash are for every compiler but cl, the ones with a slash for cl only
+// (a vendored library lists `-w /w`).
+// clang-cl takes the dash ones except the two CMake writes nothing for with the MSVC front end: position-independent
+// code (there is none on Windows) and the C standard (`-std=`).
+void AppendOptions(List<Text>* out, const List<Text>& options, CompilerFamily family)
+{
+    const bool cl = family == CompilerFamily::Msvc;
+    for (const Text& o : options)
+    {
+        const bool slash = o.Length() > 0 && o.View()[0] == '/';
+        const bool gnu_only = family == CompilerFamily::ClangCl &&
+                              (o.View() == StringView("-fPIC") || o.View().StartsWith("-std="));
+        if (slash == cl && !gnu_only)
+        {
+            out->Push(MakeText(o));
+        }
+    }
+}
+
 void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& spec, List<Text>* out)
 {
     const bool ours = spec.zone != Zone::Vendored;
@@ -139,10 +158,12 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
         }
         Add(out, "-D__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=0");
     }
+    AppendOptions(out, spec.options, tc.family);
     List<Text> sanitizer_compile;
     List<Text> sanitizer_link;
     FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
     Append(out, sanitizer_compile);
+    AppendOptions(out, spec.flavor_options, tc.family);
     if (spec.pic)
     {
         Add(out, "-fPIC");
@@ -155,7 +176,6 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
             Add(out, "-fvisibility-inlines-hidden");
         }
     }
-    Append(out, spec.options);
     AddAll(out, {"-MD", "-MT"});
     Add(out, spec.object);
     Add(out, "-MF");
@@ -213,11 +233,12 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     {
         Add(out, "/EHsc");
     }
+    AppendOptions(out, spec.options, tc.family);
     List<Text> sanitizer_compile;
     List<Text> sanitizer_link;
     FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
     Append(out, sanitizer_compile);
-    Append(out, spec.options);
+    AppendOptions(out, spec.flavor_options, tc.family);
     Add(out, "/showIncludes");
     AddJoined(out, "/Fo", spec.object);
     Text pdb = MakeText(spec.object);

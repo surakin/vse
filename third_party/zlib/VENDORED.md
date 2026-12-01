@@ -12,3 +12,7 @@ offline and the same on Windows, Linux and macOS. Nothing but libpng includes `z
 
 Built by `CMakeLists.txt` as one static C library per flavor (`zlib`, `zlib_asan`, `zlib_tsan`), warnings off for the target (third-party C), with `Z_SOLO`
 (no `gz*` files, no default allocator: libpng gives zlib its own allocation functions). `compress.c` and `uncompr.c` are in the directory but not built.
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

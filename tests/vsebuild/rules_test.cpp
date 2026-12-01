@@ -143,6 +143,38 @@ TEST_CASE("GCC-like compiles carry the engine's options in CMake's order", "[rul
                      "-MF /b/v.o.d -o /b/v.o -c /r/v.c"));
 }
 
+TEST_CASE("a target's options: dashes for every compiler but cl, slashes for cl, a flavor's after the sanitizer's",
+          "[rules]")
+{
+    CompileSpec spec = Spec(Language::C, Zone::Vendored, "/r/v.c", "/b/v.o");
+    spec.options.Push(MakeText("-fPIC"));
+    spec.options.Push(MakeText("-w"));
+    spec.options.Push(MakeText("/w"));
+    spec.flavor_options.Push(MakeText("-fno-sanitize=undefined"));
+    spec.flavor_options.Push(MakeText("/wd1"));
+    CHECK(CompileLine(LinuxClang(), spec) ==
+          StringView("/usr/bin/clang -DA=1 -I/r/engine -g -fPIC -w -fno-sanitize=undefined -MD -MT /b/v.o -MF /b/v.o.d "
+                     "-o /b/v.o -c /r/v.c"));
+    spec.flavor = Flavor::Asan;
+    CHECK(CompileLine(LinuxClang(), spec) ==
+          StringView("/usr/bin/clang -DA=1 -I/r/engine -g -fPIC -w -fsanitize=address,undefined -fno-sanitize=vptr "
+                     "-fno-omit-frame-pointer -g -fno-sanitize=undefined -MD -MT /b/v.o -MF /b/v.o.d -o /b/v.o -c "
+                     "/r/v.c"));
+    const Text cl = CompileLine(WindowsMsvc(), spec);
+    CHECK(cl.View().Contains(" /w "));
+    CHECK(cl.View().Contains(" /wd1 "));
+    CHECK_FALSE(cl.View().Contains("-fPIC"));
+    CHECK_FALSE(cl.View().Contains("-w "));
+    spec.options.Push(MakeText("-std=gnu99"));
+    const Text clang_cl = CompileLine(WindowsMsvc(CompilerFamily::ClangCl), spec);
+    CHECK(clang_cl.View().Contains(" -w "));
+    CHECK_FALSE(clang_cl.View().Contains(" /w "));
+    // CMake writes no position-independent code and no C standard for the MSVC front end.
+    CHECK_FALSE(clang_cl.View().Contains("-fPIC"));
+    CHECK_FALSE(clang_cl.View().Contains("-std=gnu99"));
+    CHECK(CompileLine(LinuxClang(), spec).View().Contains("-std=gnu99"));
+}
+
 TEST_CASE("macOS compiles add ARC to Objective-C and the unwind tables of production code", "[rules]")
 {
     CHECK(CompileLine(MacosClang(), Spec(Language::ObjCxx, Zone::Production, "/r/w.mm", "/b/w.o")) ==
@@ -435,6 +467,70 @@ TEST_CASE("a plan compiles unity batches and excluded sources, archives and link
     vsebuild::BuildPlan changed;
     REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &changed, &error));
     CHECK_FALSE(vsebuild::PlanDigest(plan) == vsebuild::PlanDigest(changed).View());
+}
+
+TEST_CASE("a plan substitutes ${source} and ${build}, and never merges vendored sources", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    tree.toolchain = LinuxClang();
+    tree.flavors.Push(Flavor::Plain);
+    tree.choices.unity = true;
+    vsebuild::Target vendor;
+    vendor.name = MakeText("vend");
+    vendor.kind = TargetKind::Library;
+    vendor.dir = MakeText("third_party/vend");
+    vendor.module = MakeText("vend");
+    vendor.zone = Zone::Vendored;
+    vendor.sources.Push(vsebuild::Source{MakeText("third_party/vend/a.c"), Language::C, false});
+    vendor.sources.Push(vsebuild::Source{MakeText("third_party/vend/b.c"), Language::C, false});
+    vendor.flavors.Push(MakeText("plain"));
+    vendor.defines.Push(MakeText("FIXTURES=\"${source}/tests/fixtures\""));
+    vendor.public_defines.Push(MakeText("OUT=${build}/gen"));
+    vendor.options.Push(MakeText("-ffile-prefix-map=${source}/third_party/vend/="));
+    set.targets.Push(vse::Move(vendor));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("vend"));
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    // Two compiles (no unity file), each with the substituted define and option, then the archive.
+    REQUIRE(plan.graph.Size() == 3);
+    CHECK(plan.generated.Size() == 0);
+    const vsebuild::BuildNode* a = NodeNamed(plan, "compile third_party/vend/a.c");
+    REQUIRE(a != nullptr);
+    const Text line = Joined(a->command);
+    CHECK(line.View().Contains("-DFIXTURES=\"/r/tests/fixtures\""));
+    CHECK(line.View().Contains("-DOUT=/b/third_party/vend/gen"));
+    CHECK(line.View().Contains("-ffile-prefix-map=/r/third_party/vend/="));
+    CHECK_FALSE(line.View().Contains("${"));
+}
+
+TEST_CASE("a substituted path has forward slashes, whatever the root's spelling", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    tree.toolchain = LinuxClang();
+    tree.flavors.Push(Flavor::Plain);
+    vsebuild::Target vendor;
+    vendor.name = MakeText("vend");
+    vendor.kind = TargetKind::Library;
+    vendor.dir = MakeText("third_party/vend");
+    vendor.module = MakeText("vend");
+    vendor.zone = Zone::Vendored;
+    vendor.sources.Push(vsebuild::Source{MakeText("third_party/vend/a.c"), Language::C, false});
+    vendor.flavors.Push(MakeText("plain"));
+    vendor.defines.Push(MakeText("DIR=\"${source}/x\""));
+    set.targets.Push(vse::Move(vendor));
+    vsebuild::PlanRequest request = Request();
+    request.root = MakeText("C:\\src\\re");
+    request.targets.Push(MakeText("vend"));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    const vsebuild::BuildNode* a = NodeNamed(plan, "compile third_party/vend/a.c");
+    REQUIRE(a != nullptr);
+    CHECK(Joined(a->command).View().Contains("-DDIR=\"C:/src/re/x\""));
 }
 
 TEST_CASE("a plan refuses unknown targets, unknown links and flavors the tree does not build", "[rules]")

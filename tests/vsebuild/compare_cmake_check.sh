@@ -39,6 +39,15 @@ for t in foundation_base foundation_io foundation_debug foundation_settings; do
 done
 ours+=(vsebuild)
 theirs+=(--cmake-target vsebuild)
+# The vendored libraries with plain build files: in every flavor, or built once (plain) for all of them.
+for t in zlib png ogg vorbis yyjson stb_jpeg; do
+  ours+=("$t" "${t}_asan" "${t}_tsan")
+  theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
+done
+for t in sqlite3 freetype Catch2 Catch2WithMain; do
+  ours+=("$t")
+  theirs+=(--cmake-target "$t")
+done
 # The tests of those layers (their links to Catch2 come with its build file). foundation_tests (the file-layer and window
 # tests) waits for the platform layer.
 for t in cstr_tests foundation_sanitized_tests io_tests lang_tests settings_tests sync_tests types_tests; do

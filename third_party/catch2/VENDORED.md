@@ -33,3 +33,7 @@ name). Re-apply it when updating the pin.
 
 To update the pin: repeat this pruning against a newer release tarball
 and update the version above.
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). The one header CMake generates, `catch2/catch_user_config.hpp` (from `src/catch2/catch_user_config.hpp.in` with Catch2's default options), is committed as `engine_config/catch2/catch_user_config.hpp`: after an update, configure a CMake tree, copy `<build>/third_party/catch2/generated-includes/catch2/catch_user_config.hpp` over it, and check `git diff` shows only upstream's changes. It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

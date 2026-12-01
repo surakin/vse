@@ -31,10 +31,9 @@ only-cmake|third_party/libbacktrace/*|libbacktrace's build file comes with the c
 only-cmake|third_party/sentry_native/*|sentry-native's build file comes with the crash layer
 object-cmake|vsebuild third_party/*|the tool links no vendored crash library until the crash layer's build files
 link-cmake|* -lrt|sentry-native links rt: its build file decides it, with the crash layer
-link-cmake|* -lpthread|sentry-native's libunwind links pthread, and CMake's tests link Threads::Threads: the crash layer's and Catch2's build files decide it
-object-cmake|*_tests* third_party/*|the tests link the vendored crash libraries and Catch2 only once those have build files
+link-cmake|* -lpthread|sentry-native's libunwind links pthread: the crash layer's build files decide it
+object-cmake|*_tests* third_party/*|the tests link the vendored crash libraries only once those have build files
 
-# The test executables before Catch2's build file: vsebuild builds no Catch2 and passes none of its include directories.
-only-cmake|third_party/catch2/*|Catch2's build file comes with the simple vendored libraries (Day 516)
-flag-cmake|* -I${source}/third_party/catch2/src|Catch2's include directories come with its build file (Day 516)
-flag-cmake|* -I${build}/third_party/catch2/generated-includes|Catch2's generated configuration header comes with its build file (Day 516)
+# Catch2's generated configuration header: CMake writes it into the build tree, the tool uses the committed copy.
+flag-cmake|* -I${build}/third_party/catch2/generated-includes|CMake generates catch_user_config.hpp into the build tree; third_party/catch2/engine_config holds the committed copy
+flag-vsebuild|* -I${source}/third_party/catch2/engine_config|the committed copy of the generated catch_user_config.hpp (third_party/catch2/VENDORED.md)

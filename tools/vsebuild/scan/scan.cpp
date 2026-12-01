@@ -688,8 +688,8 @@ Target CloneTarget(const Target& from)
     }
     for (const FlavorValues& fv : from.flavor_values)
     {
-        t.flavor_values.Push(
-            FlavorValues{MakeText(fv.flavor.View()), CopyTexts(fv.defines), CopyTexts(fv.test_exclude_tags)});
+        t.flavor_values.Push(FlavorValues{MakeText(fv.flavor.View()), CopyTexts(fv.defines), CopyTexts(fv.options),
+                                          CopyTexts(fv.test_exclude_tags)});
     }
     t.variant = from.variant;
     return t;
@@ -1243,14 +1243,17 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
                 if (values == nullptr)
                 {
-                    targets[i].flavor_values.Push(FlavorValues{MakeText(section.name.View()), {}, {}});
+                    targets[i].flavor_values.Push(FlavorValues{MakeText(section.name.View()), {}, {}, {}});
                     values = &targets[i].flavor_values[targets[i].flavor_values.Size() - 1];
                 }
                 for (const BuildSection::Value& v : section.values)
                 {
                     for (const Text& item : v.items)
                     {
-                        AddUnique(v.key == "defines" ? &values->defines : &values->test_exclude_tags, item.View());
+                        AddUnique(v.key == "defines"   ? &values->defines
+                                  : v.key == "options" ? &values->options
+                                                       : &values->test_exclude_tags,
+                                  item.View());
                     }
                 }
             }
@@ -1457,6 +1460,33 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         }
     }
 
+    // A test executable links Catch2's main where a build file made Catch2's targets. (CMake's `Threads::Threads`,
+    // which every Catch2 executable also links, adds nothing where the C library holds the thread functions.)
+    bool have_catch_main = false;
+    for (const Target& t : targets)
+    {
+        have_catch_main = have_catch_main || t.name == StringView("Catch2WithMain");
+    }
+    if (have_catch_main)
+    {
+        for (Target& t : targets)
+        {
+            if (t.kind == TargetKind::Test)
+            {
+                bool linked = false;
+                for (const Link& l : t.links)
+                {
+                    linked = linked || l.target == StringView("Catch2WithMain");
+                }
+                if (!linked)
+                {
+                    t.links.Push(
+                        Link{MakeText("Catch2WithMain"), MakeText("rule: a test executable links Catch2's main")});
+                }
+            }
+        }
+    }
+
     // Test targets, from their final sources: the death-test child, and the marker lines (each file's parsed once, so a
     // file two targets compile reports its problems once).
     vse::HashMap<Text, List<Marker>, vse::HeapAllocator> markers_of(vse::HeapAllocator::Default());
@@ -1604,6 +1634,7 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
     for (const FlavorValues& fv : t.flavor_values)
     {
         AppendList(out, Concat({fv.flavor.View(), " defines"}).View(), fv.defines);
+        AppendList(out, Concat({fv.flavor.View(), " options"}).View(), fv.options);
         AppendList(out, Concat({fv.flavor.View(), " test exclude tags"}).View(), fv.test_exclude_tags);
     }
     if (t.variant)

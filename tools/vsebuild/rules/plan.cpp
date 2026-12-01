@@ -75,6 +75,36 @@ void AddUniqueText(List<Text>* list, StringView value)
     list->Push(MakeText(value));
 }
 
+// A define or option of a build file with `${source}` (the root) and `${build}` (the target's build directory)
+// replaced.
+Text Substituted(const PlanRequest& request, const Target& t, StringView text)
+{
+    // With `/` separators: a define is often a C string, where a backslash would be an escape.
+    const Text build = NormalizePath(View(Join(request.build_dir, t.dir)));
+    const Text root = NormalizePath(request.root);
+    Text out = MakeText("");
+    usize i = 0;
+    while (i < text.Length())
+    {
+        if (text.Substring(i).StartsWith("${source}"))
+        {
+            out.Append(root);
+            i += 9;
+        }
+        else if (text.Substring(i).StartsWith("${build}"))
+        {
+            out.Append(build);
+            i += 8;
+        }
+        else
+        {
+            out.Append(text[i]);
+            ++i;
+        }
+    }
+    return out;
+}
+
 Text FlavoredName(const Target& t, Flavor flavor)
 {
     Text name = MakeText(t.name);
@@ -209,17 +239,18 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     spec->defines.Clear();
     spec->include_dirs.Clear();
     spec->options.Clear();
+    spec->flavor_options.Clear();
     for (const Text& d : tree.defines)
     {
         AddUniqueText(&spec->defines, d);
     }
     for (const Text& d : t.defines)
     {
-        AddUniqueText(&spec->defines, d);
+        AddUniqueText(&spec->defines, View(Substituted(request, t, d)));
     }
     for (const Text& d : t.public_defines)
     {
-        AddUniqueText(&spec->defines, d);
+        AddUniqueText(&spec->defines, View(Substituted(request, t, d)));
     }
     for (const FlavorValues& fv : t.flavor_values)
     {
@@ -227,7 +258,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
         {
             for (const Text& d : fv.defines)
             {
-                AddUniqueText(&spec->defines, d);
+                AddUniqueText(&spec->defines, View(Substituted(request, t, d)));
             }
         }
     }
@@ -235,7 +266,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     {
         for (const Text& d : dep->public_defines)
         {
-            AddUniqueText(&spec->defines, d);
+            AddUniqueText(&spec->defines, View(Substituted(request, *dep, d)));
         }
     }
     for (const FeatureDefine& fd : probes.defines)
@@ -285,7 +316,17 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     }
     for (const Text& o : t.options)
     {
-        spec->options.Push(MakeText(o));
+        spec->options.Push(Substituted(request, t, o));
+    }
+    for (const FlavorValues& fv : t.flavor_values)
+    {
+        if (fv.flavor == StringView(FlavorName(flavor)))
+        {
+            for (const Text& o : fv.options)
+            {
+                spec->flavor_options.Push(Substituted(request, t, o));
+            }
+        }
     }
 }
 
@@ -327,7 +368,8 @@ void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const T
                  List<Unit>* units, List<GeneratedFile>* generated)
 {
     const Text obj_dir = ObjectDir(request, t, flavor);
-    const bool unity = tree.choices.unity && t.unity && t.kind != TargetKind::Module;
+    // Vendored code is never merged: it is not ours to rename symbols in when two of its files clash.
+    const bool unity = tree.choices.unity && t.unity && t.kind != TargetKind::Module && t.zone != Zone::Vendored;
     for (const Language language : {Language::C, Language::Cxx, Language::ObjC, Language::ObjCxx})
     {
         List<Text> batched;
@@ -548,6 +590,10 @@ private:
         for (const Text& o : base.options)
         {
             spec.options.Push(MakeText(o));
+        }
+        for (const Text& o : base.flavor_options)
+        {
+            spec.flavor_options.Push(MakeText(o));
         }
         spec.source = MakeText(u.file);
         spec.object = MakeText(u.object);
@@ -791,6 +837,10 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
                 for (const Text& o : base.options)
                 {
                     alone.options.Push(MakeText(o));
+                }
+                for (const Text& o : base.flavor_options)
+                {
+                    alone.flavor_options.Push(MakeText(o));
                 }
                 alone.source = MakeText(s);
                 alone.object = MakeText(u.object);

@@ -56,6 +56,7 @@ constexpr KeyRule kTestKeys[] = {
 };
 constexpr KeyRule kFlavorKeys[] = {
     {"defines", false},
+    {"options", false},
     {"test_exclude_tags", false},
 };
 

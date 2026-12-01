@@ -16,7 +16,8 @@ struct CompileSpec
     Flavor flavor = Flavor::Plain;
     List<Text> defines;            ///< `NAME` or `NAME=value`: the tree's, the target's, those of what it links.
     List<Text> include_dirs;       ///< Absolute, in search order.
-    List<Text> options;            ///< The target's own extra options (vendored code).
+    List<Text> options;            ///< The target's own extra options (vendored code), before the sanitizer's.
+    List<Text> flavor_options;     ///< Its extra options for this flavor, after the sanitizer's.
     Text sanitize = MakeText("");  ///< `address` or `thread`: the target's sanitizer whatever the flavor.
     Text source = MakeText("");    ///< Absolute.
     Text object = MakeText("");    ///< Absolute.

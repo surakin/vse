@@ -13,3 +13,7 @@ offline and reproducible (same pattern as Catch2, assumption #16).
 
 To update the pin: replace the two files from the new release tag and update the
 version and checksum above.
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). The library is header-only, so the file makes no target: tools that include it reach it through the module map's `include-dir` line. It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

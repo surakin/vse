@@ -1,9 +1,15 @@
+library Catch2WithMain
+  dir: third_party/catch2
+  zone: vendored
+  flavors: plain
+  source: third_party/catch2/main.cpp
 test bad_tests
   dir: tests/bad
   module: tests/bad
   zone: test
   flavors: plain asan tsan
   source: tests/bad/bad_test.cpp
+  link: Catch2WithMain
   include dirs: tests/bad tests/support
   compile include dirs: tests/bad tests/support
   unity: off
@@ -31,6 +37,7 @@ test debug_tests
   zone: test
   flavors: plain asan tsan
   source: tests/debug/support/death_test_child.cpp
+  link: Catch2WithMain
   include dirs: tests/debug tests/support
   compile include dirs: tests/debug tests/support
 program demo
@@ -110,6 +117,7 @@ test odd
   zone: test
   flavors: plain asan tsan
   source: tests/bad/bad_test.cpp
+  link: Catch2WithMain
   include dirs: tests/bad tests/support
   compile include dirs: tests/bad tests/support
   unity: off
@@ -123,6 +131,7 @@ test solo_tests
   source: tests/debug/support/death_test_child.cpp
   source: tests/solo/runs_child.cpp
   source: tests/solo/solo_test.cpp
+  link: Catch2WithMain
   include dirs: tests/solo tests/support
   compile include dirs: tests/solo tests/support engine
   marker: tests/solo/runs_child.cpp:2 crash
@@ -151,6 +160,7 @@ library vend
   defines: VEND_STATIC=1
   public include dirs: third_party/vend/src
   plain defines: VEND_PLAIN=1
+  plain options: -fplain-only
 library vend_all
   dir: third_party/vend
   zone: vendored
@@ -161,6 +171,7 @@ library vend_all
   defines: VEND_STATIC=1
   public include dirs: third_party/vend/src
   plain defines: VEND_PLAIN=1
+  plain options: -fplain-only
   variant: yes
 library vend_debug
   dir: third_party/vend
@@ -171,6 +182,7 @@ library vend_debug
   defines: VEND_STATIC=1 VEND_DEBUG=1
   public include dirs: third_party/vend/src
   plain defines: VEND_PLAIN=1
+  plain options: -fplain-only
   variant: yes
 test widget_tests
   dir: tests/widget
@@ -180,6 +192,7 @@ test widget_tests
   source: tests/debug/support/death_test_child.cpp
   source: tests/widget/widget_test.cpp
   link: core
+  link: Catch2WithMain
   include dirs: tests/widget tests/support
   compile include dirs: tests/widget tests/support engine
   marker: tests/widget/widget_test.cpp:3 soak timeout=600

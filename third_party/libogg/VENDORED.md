@@ -11,3 +11,7 @@ Per `PLAN.md` assumption #30 (the user, 2026-11-17) libogg and libvorbis decode 
 vendor, so builds are offline and the same on Windows, Linux and macOS. Nothing but `engine/audio/vorbis.cpp` includes `ogg/ogg.h`.
 
 Built by `CMakeLists.txt` as one static C library per flavor (`ogg`, `ogg_asan`, `ogg_tsan`), warnings off for the target (third-party C).
+
+## The build tool's build file (`build.conf`)
+
+`build.conf` in this directory is what `vsebuild` builds the library from (it replaces `CMakeLists.txt` when CMake goes; both exist while they are compared with `vsebuild compare-cmake`). `ogg/config_types.h` is the committed one. It carries the library's source list, definitions and options, each with the reason in its first comment. **When the library is updated** (a new upstream version, a file added or removed), change its source list in `build.conf` and in `CMakeLists.txt` together, and run `compare_cmake_check` (ctest, `vsebuild` label): it reports any difference between the two builds that `tools/vsebuild/cmake_differences.txt` does not list.

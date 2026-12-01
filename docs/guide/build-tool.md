@@ -144,8 +144,8 @@ more (a library it only takes headers from, or loads at run time, is not linked)
   in the system's directories. The PipeWire and SPA headers (`pipewire/pipewire.h` under `pipewire-0.3`,
   `spa/param/audio/format-utils.h` under `spa-0.2`, in `/usr/local/include` or `/usr/include`) are optional: without them
   the PipeWire audio device is left out.
-- **Every platform:** `dl` is there to name (in a build file's `system_libs`); it links `-ldl` on Linux and nothing on
-  Windows and macOS, where the system library holds it.
+- **Every platform:** `m` and `dl` are there to name (in a build file's `system_libs`). `m` links `-lm` on Linux and macOS
+  and nothing on Windows; `dl` links `-ldl` on Linux and nothing on Windows and macOS, where the system library holds it.
 - **Windows:** the 16 system libraries of the CMake files (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
   `dbghelp`, `psapi`, `synchronization`, `gdi32`, `d3d12`, `dxgi`, `dxguid`, `avrt`, `ws2_32`, `iphlpapi`), looked for in the
   MSVC and Windows SDK library directories. With the Vulkan backend, the SDK's `Include/vulkan/` and `Include/vk_video/`
@@ -280,8 +280,17 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   the root with `${source}/`.
 - In a directory with several targets, `sources`, `kind` and `name` are ambiguous (an error); the other keys apply to every
   target there.
-- `[variant.<name>]` adds a target built from the same sources with its own keys; `[flavor.<plain|asan|tsan>]` holds `defines`
-  and `test_exclude_tags` for one flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
+- `[variant.<name>]` adds a target built from the same sources with its own keys (the section name is lowercase; `name`
+  gives the target another); `[flavor.<plain|asan|tsan>]` holds `defines`, `options` and `test_exclude_tags` for one
+  flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
+- **Defines and options may name `${source}` (the root) and `${build}` (the target's build directory).**
+- **`options` are the target's own compiler options** (vendored code, test probes): the ones written with a dash go to every
+  compiler but `cl`, the ones with a slash to `cl` only, so a library writes `-w /w` once. They come after the zone's
+  options and before the sanitizer's; a flavor's `options` come after the sanitizer's.
+- **A vendored library** (`third_party/`) gets no options of the engine's and is never merged into unity files; its
+  build file is its whole description (`sources`, `name`, `public_include_dirs`, `public_defines`, `links`, `flavors`).
+  Built once, in the plain flavor only, it is linked into every flavor of what uses it. A test executable links
+  `Catch2WithMain` when a build file makes that target.
 - Every key, its meaning and its section are in `docs/superpowers/specs/2026-11-29-build-tool-design.md` ("The build file in
   full"). A problem is reported as `<file>:<line>:<column>: <what>`.
 
@@ -296,6 +305,7 @@ The tree's build files so far, each saying why in its first comment:
 | `tests/types/build.conf` | `types_tests_portable`, the same cases with the portable 128-bit integer (Linux and macOS) |
 | `tests/io/build.conf`, `tests/settings/build.conf` | leave out `cross_syntax/` (compiled by other tests for other targets); the settings tests' fixture directory and `tests/io` helpers |
 | `tests/support/build.conf` | makes no library (above) |
+| `third_party/<library>/build.conf` | the vendored libraries (`catch2`, `zlib`, `libpng`, `libogg`, `libvorbis`, `yyjson`, `sqlite`, `stb_image`, `freetype`; `nlohmann_json` is header-only and makes no target): the targets `Catch2`, `Catch2WithMain`, `zlib`, `png`, `ogg`, `vorbis`, `yyjson`, `sqlite3`, `stb_jpeg`, `freetype`, in the flavors CMake builds them in |
 
 ## The compilers' dependency output
 

@@ -81,6 +81,7 @@ struct FlavorValues
 {
     Text flavor = MakeText("");    ///< `plain`, `asan` or `tsan`.
     List<Text> defines;            ///< Extra compile definitions in that flavor.
+    List<Text> options;            ///< Extra compiler options in that flavor, after the target's.
     List<Text> test_exclude_tags;  ///< Extra Catch2 tags that are not tests in that flavor.
 };
 

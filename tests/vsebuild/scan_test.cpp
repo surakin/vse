@@ -202,6 +202,15 @@ TEST_CASE("Scan: the fixture tree for Windows is described as expected", "[vsebu
     CompareDescription(vsebuild::DescribeTargets(set), "expected-windows.txt");
 }
 
+TEST_CASE("Build file: a flavor section takes options, and a key it does not know is an error", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    CHECK(ParseProblems("[flavor.asan]\noptions = -fno-sanitize=undefined\n", &file).Size() == 0);
+    const List<vsebuild::BuildFileProblem> problems = ParseProblems("[flavor.asan]\nsources = x.c\n", &file);
+    REQUIRE(problems.Size() == 1);
+    CHECK(problems[0].message.View().Contains("sources"));
+}
+
 TEST_CASE("Explain: a target, a source, a directory and nothing", "[vsebuild][scan]")
 {
     const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Linux);
