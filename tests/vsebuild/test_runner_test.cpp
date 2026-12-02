@@ -358,6 +358,14 @@ TEST_CASE("vsebuild test: output rules judge a test as ctest's regular expressio
     CHECK(run.results[5].outcome == vsebuild::TestOutcome::Passed);
     CHECK(run.results[6].outcome == vsebuild::TestOutcome::Skipped);
     CHECK(run.results[6].detail.View() == "needs the shared build");
+    vsebuild::TestItem typo = ChildTest("typo", "exit", "0");
+    vsebuild::List<Text> typo_items;
+    typo_items.Push(MakeText("timout=30"));
+    CHECK_FALSE(vsebuild::ApplyMarkerItems(typo_items, &typo, &error));
+    CHECK(error.View().Contains("unknown item"));
+    vsebuild::List<Text> empty_stub;
+    empty_stub.Push(MakeText("stub=\"\""));
+    CHECK_FALSE(vsebuild::ApplyMarkerItems(empty_stub, &typo, &error));
     vsebuild::TestItem bad = ChildTest("bad", "exit", "0");
     vsebuild::List<Text> bad_items;
     bad_items.Push(MakeText("pass_regex=\"(\""));
@@ -398,6 +406,7 @@ TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built pr
     request.set = &set;
     request.root = MakeText("/src");
     request.phases = &phases;
+    request.flavors.Push(vsebuild::Flavor::Plain);
     vsebuild::Catalog catalog;
     request.build_dir = MakeText(build.View());
     REQUIRE(vsebuild::BuildCatalog(request, &catalog, &error));
@@ -411,6 +420,16 @@ TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built pr
           vsebuild::Concat({"/src/tests/probe|", build.View(), "/tests/probe"}).View());
     CHECK(catalog.tests[0].labels.Size() == 3);
     CHECK(catalog.tests[1].stub.View() == "needs the shared build");
+    // Program tests are plain-flavor tests: an asan-only run lists none of them.
+    vsebuild::CatalogRequest asan;
+    asan.set = &set;
+    asan.root = MakeText("/src");
+    asan.build_dir = MakeText(build.View());
+    asan.phases = &phases;
+    asan.flavors.Push(vsebuild::Flavor::Asan);
+    vsebuild::Catalog asan_catalog;
+    REQUIRE(vsebuild::BuildCatalog(asan, &asan_catalog, &error));
+    CHECK(asan_catalog.tests.Size() == 0);
 }
 
 TEST_CASE("vsebuild test: a test's output is kept whole and its environment and directory are its own", "[vsebuild]")

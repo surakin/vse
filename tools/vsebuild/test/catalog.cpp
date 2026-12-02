@@ -429,7 +429,16 @@ bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
                           : name == vse::StringView("fail_regex") ? &test->fail_regex
                           : name == vse::StringView("skip_regex") ? &test->skip_regex
                                                                   : &test->stub;
+            if (text.Length() == 0 && name == vse::StringView("stub"))
+            {
+                *error = MakeText("stub needs a reason");
+                return false;
+            }
             *field = MakeText(text);
+        }
+        else if (name == vse::StringView("build_types"))
+        {
+            // Read by the build, not by the runner.
         }
         else if (name == vse::StringView("soak_form"))
         {
@@ -452,6 +461,11 @@ bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
                 return false;
             }
             test->skip_return_code = static_cast<vse::i32>(code);
+        }
+        else
+        {
+            *error = Concat({"unknown item '", name, "'"});
+            return false;
         }
     }
     return true;
@@ -572,7 +586,7 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         bool stubbed = false;
         for (const Text& item : spec.items)
         {
-            stubbed = stubbed || item.View().StartsWith("stub=");
+            stubbed = stubbed || (item.View().StartsWith("stub=") && item.Length() > 5);
         }
         if (!stubbed && (!FindProgram(listing, "plain", spec.program.View(), &program) || !PathExists(program.View())))
         {
@@ -835,7 +849,12 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
             }
         }
     }
-    if (request.targets.Size() == 0 && !AddProgramTests(request, listing, out, error))
+    bool plain = false;
+    for (const Flavor f : request.flavors)
+    {
+        plain = plain || f == Flavor::Plain;
+    }
+    if (request.targets.Size() == 0 && plain && !AddProgramTests(request, listing, out, error))
     {
         return false;
     }

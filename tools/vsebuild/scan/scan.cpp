@@ -1521,7 +1521,21 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
     for (const TestSpec& test : out->tests)
     {
         const Target* program = FindTarget(*out, test.program.View());
-        if (program == nullptr || program->kind != TargetKind::Program)
+        bool stubbed = false;
+        for (const Text& item : test.items)
+        {
+            stubbed = stubbed || item.View().StartsWith("stub=");
+        }
+        for (const TestSpec& other : out->tests)
+        {
+            if (&other != &test && other.name == test.name)
+            {
+                Report(out, true,
+                       Concat({test.dir.View(), "/build.conf: the test '", test.name.View(), "' is declared twice"}));
+                break;
+            }
+        }
+        if (!stubbed && (program == nullptr || program->kind != TargetKind::Program))
         {
             Report(out, true,
                    Concat({test.dir.View(), "/build.conf: [test.", test.name.View(),
