@@ -195,6 +195,49 @@ used and shaders are not minted again.
 | `ENGINE_AUDIO_HAVE_PIPEWIRE=1` / `=0` | `audio` | Linux: whether the PipeWire and SPA headers were found |
 | `ASSET_MINT_HAVE_LUAJIT=1` | `asset_mint` | always (LuaJIT is built on every platform) |
 
+### Paths: `build_paths.h`
+
+A program or a test that needs a path of the source tree or the build tree (a font, a fixture directory, the file of a program it starts)
+includes `build_paths.h` and reads `vse::build_paths::<NAME>`, an `inline constexpr char[]`; no target passes a path as a compile
+definition. Both build systems write the header from one table, `tools/vsebuild/build_paths.txt`, one header per flavor in
+`<build>/generated/<flavor>/build_paths.h`, and give every target of ours (not `third_party/`) that directory as an include directory.
+
+Each line of the table is `NAME kind value [wide] [prefix=TEXT]`:
+
+| Kind | Value |
+|---|---|
+| `source <path>` | `<source root>/<path>` (`.` is the root) |
+| `build <path>` | `<build tree>/<path>`; `{flavor}` is `plain`, `asan` or `tsan`, `{suffix}` is empty, `_asan` or `_tsan` |
+| `program <target>` | the file of the target's plain build (a program a test starts is not sanitized); left out where no such target exists |
+| `compiler` | the configured C++ compiler |
+| `sdk` | the macOS SDK path, empty elsewhere |
+
+`wide` also writes `NAME_W`, a `wchar_t` string of the same path (Windows tests start programs by wide paths); `prefix=` writes text before
+the path (`suppressions=<file>` for a sanitizer option that is read before any code can join strings). Paths have forward slashes.
+A path is named once; the C programs of the engine-library tests cannot include a C++ header and keep their paths as definitions.
+
+A target that reads the file of a program or module by path names it in the build file with `uses = <target> ...` (`plain_uses`,
+`asan_uses`, `tsan_uses` for one flavor): the target's compiles wait for the used target's plain build, which is built even when the
+target does not link it.
+
+### Named features
+
+What CMake wrote as variables and per-target definitions is a named choice of the tool, listed here with what it sets:
+
+| Feature | Chosen by | What it sets |
+|---|---|---|
+| debug checks, slow checks | `--force-debug-checks`, `--force-slow-checks` | `ENGINE_FORCE_DEBUG_CHECKS`, `ENGINE_FORCE_SLOW_CHECKS` for the tree |
+| the checks-off tests | `defines = ENGINE_DEBUG_CHECKS=0 ENGINE_SLOW_CHECKS=0` of a `[variant]` | one executable with the macros defined off (`tests/debug/build.conf`) |
+| JIT on or off | the `linux-nojit` configuration; `nojit_defines`, `nojit_public_defines` | LuaJIT built without its JIT compiler, scripts interpreted |
+| the RHI backends | the probes (above) | `ENGINE_RHI_VULKAN_IN_BUILD`, `ENGINE_RHI_HAVE_VULKAN`, `ENGINE_RHI_HAVE_DX12`, `ENGINE_RHI_HAVE_METAL` |
+| PipeWire, LuaJIT in the asset minter | the probes (above) | `ENGINE_AUDIO_HAVE_PIPEWIRE`, `ASSET_MINT_HAVE_LUAJIT` |
+| a test variant | `[variant.<name>]` | a second executable of the same sources with its own `defines`, `sources`, `links` and `test_suffix` |
+| a flavor's values | `[flavor.<name>]`, `plain_`/`asan_`/`tsan_` keys | `defines`, `options`, `test_exclude_tags`, `uses` of one flavor |
+
+The defines a target still carries are these (a build file lists them under `defines`): the checks and probe results above,
+`ENGINE_FORCE_PORTABLE_INT128=1` (the portable integer test), `ENGINE_TEST_EXPECT_ASAN`/`TSAN` (the macOS build-definition tests),
+and the per-test switches of the engine-library hosts, which are C programs.
+
 ### The configure cache
 
 `.vsebuild/configure-cache` keeps the last `configure`'s results (the toolchain, the flavors, the probes) with every question

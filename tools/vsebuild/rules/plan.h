@@ -28,6 +28,10 @@ struct PlanRequest
     /// The flavors are "every flavor the tree builds" (`--flavor all`): a target named without a suffix is built in
     /// those it has and the others are skipped, where a flavor asked by name that a named target lacks is refused.
     bool all_flavors = false;
+    /// The text of `tools/vsebuild/build_paths.txt`, empty when the tree has none: the plan then writes
+    /// `<build>/generated/<flavor>/build_paths.h` for each flavor it plans and gives the targets of ours that directory
+    /// as an include directory.
+    Text build_paths_table = MakeText("");
 };
 
 /// A file the plan needs written before the build (a unity file, a response file): written only when its contents

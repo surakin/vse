@@ -8,6 +8,7 @@
 #include "ui/update_policy.h"
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/text_field.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -54,7 +55,8 @@ void SiCount(void* user, Button*)
 
 struct SiRig
 {
-    SiRig(f32 scale = 1.0f) : h(200, 100, scale, StringView(UI_TEST_FONT_FILE)), input(&h.GetSurface())
+    SiRig(f32 scale = 1.0f)
+        : h(200, 100, scale, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE)), input(&h.GetSurface())
     {
         UniquePtr<Button> b = MakeUnique<Button>(StringView("go"), StringView("Go"));
         button = b.Get();

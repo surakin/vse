@@ -46,6 +46,7 @@
 #include "types.h"
 #include "cstr/mem_ops.h"
 #include "cstr/number.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::renderer;
@@ -219,7 +220,7 @@ Run RunScene(const Options& o, u32 objects, u32 lights, bool use_jobs)
         renderer_demo::SceneOptions so;
         so.objects = objects;
         so.lights = lights;
-        so.asset_dir = RENDERER_DEMO_ASSET_DIR;
+        so.asset_dir = vse::build_paths::RENDERER_DEMO_ASSET_DIR;
         if (target.IsValid() && frame.Create(fs) && scene.Create(device, frame.Materials(), frame.Templates(), so))
         {
             scene.Animate(0.5f);
@@ -376,7 +377,7 @@ void BenchText()
     out::Print("# text: Liberation Sans, CPU work, no GPU (layout, atlas lookups, quad building)\n");
     text::FontLibrary library;
     text::Font font;
-    const char* file = RENDERER_DEMO_FONT_FILE;
+    const char* file = vse::build_paths::LIBERATION_SANS_FONT_FILE;
     if (!library.Initialize().Ok() ||
         !text::Font::OpenFile(library, io::Path(StringView(file, CStrLength(file))), text::FontOptions{}, &font).Ok())
     {
@@ -533,7 +534,8 @@ private:
 void BenchUiTree(u32 count)
 {
     const u32 rows = (count + 9) / 10;
-    ui::Harness h(1280, static_cast<f32>(rows) * 28.0f + 8.0f, 1.0f, StringView(RENDERER_DEMO_FONT_FILE));
+    ui::Harness h(1280, static_cast<f32>(rows) * 28.0f + 8.0f, 1.0f,
+                  StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     if (!h.Valid())
     {
         out::Print("ui     NOT OK: the font did not open\n");
@@ -613,7 +615,7 @@ void BenchUi()
 
     // A list box with 100,000 items, scrolled a little every frame.
     {
-        ui::Harness h(300, 300, 1.0f, StringView(RENDERER_DEMO_FONT_FILE));
+        ui::Harness h(300, 300, 1.0f, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
         if (!h.Valid())
         {
             return;
@@ -667,7 +669,7 @@ void BenchUi()
     // The UI renderer's pass on the null device: AddToGraph + graph execute (recording only).
     {
         rhi::NullDevicePtr device = rhi::CreateNullDevice();
-        ui::Harness h(1280, 28.0f * 100.0f + 8.0f, 1.0f, StringView(RENDERER_DEMO_FONT_FILE));
+        ui::Harness h(1280, 28.0f * 100.0f + 8.0f, 1.0f, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
         if (!h.Valid())
         {
             return;

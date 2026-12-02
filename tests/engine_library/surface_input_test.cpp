@@ -27,6 +27,7 @@
 #include "ui/widgets/text_field.h"
 #include "ui_window/os_clipboard.h"
 #include "ui_window/window_adapter.h"
+#include "build_paths.h"
 
 using namespace vse;
 
@@ -152,7 +153,7 @@ void Clicked(void* user, ui::Button*)
 
 struct Rig
 {
-    Rig() : h(400, 300, 1, StringView(UI_TEST_FONT_FILE)) {}
+    Rig() : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE)) {}
 
     ~Rig()
     {

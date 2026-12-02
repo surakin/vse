@@ -7,6 +7,7 @@
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/text_field.h"
 #include "ui/widgets/tooltip.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -46,7 +47,7 @@ private:
 
 struct PopupRig
 {
-    PopupRig() : h(400, 300, 1, StringView(UI_TEST_FONT_FILE))
+    PopupRig() : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<Button> b = MakeUnique<Button>(StringView("behind"), StringView("behind"));
         button = b.Get();

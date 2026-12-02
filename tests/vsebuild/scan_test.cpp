@@ -8,6 +8,7 @@
 #include "io/path.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_paths.h"
 
 namespace
 {
@@ -18,7 +19,7 @@ using vsebuild::Text;
 
 vse::io::Path ScanFixture()
 {
-    return vse::io::Path(StringView(VSEBUILD_SCAN_FIXTURE_DIR));
+    return vse::io::Path(StringView(vse::build_paths::VSEBUILD_SCAN_FIXTURE_DIR));
 }
 
 Text ReadText(const vse::io::Path& path)

@@ -12,6 +12,7 @@
 #include "os/os.h"
 #include "temp_dir.h"
 #include "test_text.h"
+#include "build_paths.h"
 
 using namespace vse;
 using docgen::ChildEnd;
@@ -25,7 +26,7 @@ namespace
 
 StringView Probe()
 {
-    return StringView(CHILD_PROBE_PATH_UTF8);
+    return StringView(vse::build_paths::CHILD_PROBE_PATH);
 }
 
 // A NUL-terminated copy (StartChild needs every view to be followed by a NUL).

@@ -45,9 +45,6 @@ function(engine_add_audio_tests target audio_lib suffix label)
   add_executable(${target} ${AUDIO_TEST_SOURCES})
   target_link_libraries(${target} PRIVATE ${audio_lib} Catch2::Catch2WithMain Threads::Threads)
   target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/tools/asset_mint ${CMAKE_SOURCE_DIR}/tests/support)
-  target_compile_definitions(${target} PRIVATE ENGINE_AUDIO_LSAN_SUPP="${CMAKE_CURRENT_SOURCE_DIR}/lsan.supp"
-                                              ENGINE_AUDIO_FIXTURES="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
-                                              ENGINE_AUDIO_TMP="${CMAKE_CURRENT_BINARY_DIR}")
   if(label STREQUAL "asan")
     engine_asan_runtime(${target})
   endif()

@@ -6,6 +6,7 @@
 #include "scanner.h"
 #include "source_file.h"
 #include "cstr/cstr.h"
+#include "build_paths.h"
 
 using namespace docgen;
 using docgen_test::Num;
@@ -449,7 +450,7 @@ TEST_CASE("Raw string delimiters are limited to 16 characters", "[docgen][scanne
 TEST_CASE("Good fixtures scan with zero diagnostics", "[docgen][scanner][fixtures]")
 {
     StrList files;
-    ListFiles(Str(DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
+    ListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
     REQUIRE(files.Size() >= 13);
     for (auto& f : files)
     {
@@ -486,7 +487,7 @@ bool ScannerOwns(const Str& message)
 TEST_CASE("Bad fixtures: the scanner reports exactly the diagnostics it owns", "[docgen][scanner][fixtures]")
 {
     StrList files;
-    ListFiles(Str(DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
+    ListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
     REQUIRE(files.Size() >= 10);
     for (auto& f : files)
     {
@@ -562,7 +563,7 @@ Str Dump(const Scanned& s)
 TEST_CASE("Every header under engine/ scans cleanly and deterministically", "[docgen][scanner][engine]")
 {
     StrList files;
-    ListFiles(DOCGEN_ENGINE_DIR, ".h", files);
+    ListFiles(vse::build_paths::DOCGEN_ENGINE_DIR, ".h", files);
     REQUIRE(files.Size() > 40);
     for (auto& f : files)
     {
@@ -581,8 +582,8 @@ TEST_CASE("Every header under engine/ scans cleanly and deterministically", "[do
 TEST_CASE("Truncated and garbage inputs terminate without crashing", "[docgen][scanner][fuzz]")
 {
     StrList files;
-    ListFiles(DOCGEN_ENGINE_DIR, ".h", files);
-    ListFiles(DOCGEN_FIXTURE_DIR, ".h", files);
+    ListFiles(vse::build_paths::DOCGEN_ENGINE_DIR, ".h", files);
+    ListFiles(vse::build_paths::DOCGEN_FIXTURE_DIR, ".h", files);
     unsigned long long rng = 0x2545F4914F6CDD1Dull;
     auto next = [&]()
     {

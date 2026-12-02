@@ -34,6 +34,7 @@
 #include "cstr/format.h"
 #include "cstr/mem_ops.h"
 #include "cstr/number.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::rhi;
@@ -235,7 +236,7 @@ SceneOptions SceneOptionsFor(const Options& options)
     so.objects = static_cast<u32>(options.objects);
     so.lights = static_cast<u32>(options.lights);
     so.origin_offset = Vec3d(options.origin_offset, options.origin_offset, options.origin_offset);
-    so.asset_dir = RENDERER_DEMO_ASSET_DIR;
+    so.asset_dir = vse::build_paths::RENDERER_DEMO_ASSET_DIR;
     return so;
 }
 
@@ -247,7 +248,7 @@ FrameSetup SetupFor(const Options& options, const SceneOptions& so, Device* devi
     fs.max_objects = so.objects + 16;
     fs.max_lights = so.lights + 2;
     fs.gbuffer_layer = options.gbuffer_layer;
-    fs.font_path = RENDERER_DEMO_FONT_FILE;
+    fs.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
     return fs;
 }
 

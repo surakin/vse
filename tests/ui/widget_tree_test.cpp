@@ -5,6 +5,7 @@
 #include "ui/testing/harness.h"
 #include "ui/widget.h"
 #include "ui/widgets/display.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -269,7 +270,7 @@ TEST_CASE("Widget tree: the effective enabled state and the state bits", "[ui][t
 
 TEST_CASE("A subtree theme override styles that subtree only, and removing it restyles", "[ui][theme]")
 {
-    Harness h(200, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(200, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     REQUIRE(h.Valid());
     h.GetSurface().SetTheme(&DefaultLightTheme());
     UniquePtr<Panel> a = MakeUnique<Panel>(StringView("light_panel"));

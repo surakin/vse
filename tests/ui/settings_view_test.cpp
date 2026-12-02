@@ -11,6 +11,7 @@
 #include "ui/surface.h"
 #include "ui/testing/harness.h"
 #include "ui/widgets/buttons.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -55,7 +56,7 @@ struct SvApp
 
 struct SvRig
 {
-    SvRig() : settings(app.registry), h(520, 700, 1, StringView(UI_TEST_FONT_FILE))
+    SvRig() : settings(app.registry), h(520, 700, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         const io::Path user = dir / "user.cfg";
         settings::LoadOptions o;
@@ -213,7 +214,7 @@ TEST_CASE("A value fixed by the command line is shown disabled with its source",
     o.argv = argv;
     o.argc = 3;
     s.Load(o);
-    Harness h(520, 700, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(520, 700, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     REQUIRE(h.Valid());
     UniquePtr<SettingsView> v = MakeUnique<SettingsView>(&s, StringView("ui."), StringView("view"));
     SettingsView* view = v.Get();

@@ -86,6 +86,7 @@ struct FlavorValues
     List<Text> defines;            ///< Extra compile definitions in that flavor.
     List<Text> options;            ///< Extra compiler options in that flavor, after the target's.
     List<Text> test_exclude_tags;  ///< Extra Catch2 tags that are not tests in that flavor.
+    List<Text> uses;               ///< Targets used (read by path) in that flavor only: `plain_uses`.
 };
 
 /// A target and the reasons for it.
@@ -115,9 +116,10 @@ struct Target
     /// Files a step writes that the target compiles (`${build}/gen/lj_vm.S`) or links as they are (`.obj`); absolute
     /// once `${build}` is replaced.
     List<Text> generated_sources;
-    bool host = false;             ///< A program that runs during the build: built with the host toolchain.
-    List<Text> unity_exclude;      ///< Sources kept out of unity batches.
-    bool unity = true;             ///< Whether its sources may be merged into unity batches.
+    bool host = false;         ///< A program that runs during the build: built with the host toolchain.
+    List<Text> unity_exclude;  ///< Sources kept out of unity batches.
+    List<Text> uses;    ///< Targets whose files this one reads by path (`build_paths.h`): built first, not linked.
+    bool unity = true;  ///< Whether its sources may be merged into unity batches.
     Text sanitize = MakeText("");  ///< `address` or `thread` whatever the flavor; empty normally.
     List<Text> header_check;       ///< Header globs that get one generated translation unit each.
     List<Text> cases;              ///< Compile-fail cases.

@@ -15,6 +15,7 @@
 #include "sync/atomic.h"
 #include "sync/thread.h"
 #include "wav_builder.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::audio;
@@ -165,7 +166,7 @@ TEST_CASE("stream: a source of another rate is resampled to the mixer's", "[audi
 TEST_CASE("stream: an Ogg stream plays to the end like its decode", "[audio][stream][vorbis]")
 {
     String<HeapAllocator> path_text(HeapAllocator::Default());
-    path_text.Append(StringView(ENGINE_AUDIO_FIXTURES));
+    path_text.Append(StringView(vse::build_paths::ENGINE_AUDIO_FIXTURES));
     path_text.Append(StringView("/music_loop.ogg"));
     io::Path path;
     REQUIRE(io::Path::Parse(path_text.View(), io::NativePathStyle(), &path));
@@ -214,7 +215,7 @@ TEST_CASE("stream: a WAV file is read through the file layer", "[audio][stream][
     spec.frames = 30000;
     const Vector<byte> wav = audio_test::BuildWav(spec);
     String<HeapAllocator> path_text(HeapAllocator::Default());
-    path_text.Append(StringView(ENGINE_AUDIO_TMP));
+    path_text.Append(StringView(vse::build_paths::ENGINE_AUDIO_TMP));
     path_text.Append(StringView("/stream_test.wav"));
     io::Path path;
     REQUIRE(io::Path::Parse(path_text.View(), io::NativePathStyle(), &path));

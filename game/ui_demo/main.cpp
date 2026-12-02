@@ -39,6 +39,7 @@
 #include "ui_window/window_adapter.h"
 #include "cstr/format.h"
 #include "cstr/mem_ops.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::rhi;
@@ -308,7 +309,7 @@ renderer_demo::SceneOptions SceneOptionsFor()
     renderer_demo::SceneOptions so;
     so.objects = kSceneObjects;
     so.lights = kSceneLights;
-    so.asset_dir = RENDERER_DEMO_ASSET_DIR;
+    so.asset_dir = vse::build_paths::RENDERER_DEMO_ASSET_DIR;
     so.screen = true;
     so.screen_center = Vec3(ui_demo::kWorldScreenCenter[0], ui_demo::kWorldScreenCenter[1],
                             ui_demo::kWorldScreenCenter[2]);
@@ -380,7 +381,8 @@ int RunScreenshot(const Options& options, const RenderSettings& settings)
         renderer_demo::SceneOptions so = SceneOptionsFor();
         so.resources = &registry;
         if (frame.Create(fs) && scene.Create(device.Get(), frame.Materials(), frame.Templates(), so) &&
-            gpu.Create(device.Get(), &registry, &frame, &scene, UI_DEMO_FONT_FILE, Format::RGBA8_SRGB))
+            gpu.Create(device.Get(), &registry, &frame, &scene, vse::build_paths::LIBERATION_SANS_FONT_FILE,
+                       Format::RGBA8_SRGB))
         {
             ui_demo::UiDemoApp app(&surface);
             gpu.Attach(&app, &surface);
@@ -534,7 +536,7 @@ int RunWindow(const Options& options, RenderSettings settings)
         renderer_demo::SceneOptions so = SceneOptionsFor();
         so.resources = &registry;
         if (!frame.Create(fs) || !scene.Create(host.GetDevice(), frame.Materials(), frame.Templates(), so) ||
-            !gpu.Create(host.GetDevice(), &registry, &frame, &scene, UI_DEMO_FONT_FILE,
+            !gpu.Create(host.GetDevice(), &registry, &frame, &scene, vse::build_paths::LIBERATION_SANS_FONT_FILE,
                         host.GetSwapchain()->ImageFormat()))
         {
             RhiLogV(LogVerbosity::Error, "ui_demo: could not create the frame, the scene or the UI renderer");

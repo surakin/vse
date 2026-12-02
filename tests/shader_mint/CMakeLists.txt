@@ -8,8 +8,6 @@ target_link_libraries(shader_mint_args_probe PRIVATE foundation)
 add_executable(shader_mint_tests reflect_json_test.cpp permutations_test.cpp d3d12_conventions_test.cpp)
 target_link_libraries(shader_mint_tests PRIVATE shader_mint_lib Catch2::Catch2WithMain)
 target_include_directories(shader_mint_tests PRIVATE ${CMAKE_SOURCE_DIR}/tests/support)
-target_compile_definitions(shader_mint_tests PRIVATE SHADER_MINT_ARGS_PROBE="$<TARGET_FILE:shader_mint_args_probe>"
-                                                     SHADER_MINT_TEST_DIR="${CMAKE_CURRENT_BINARY_DIR}")
 add_dependencies(shader_mint_tests shader_mint_args_probe)
 include(Catch)
 engine_discover_tests(shader_mint_tests PROPERTIES LABELS "shaders")

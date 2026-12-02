@@ -34,6 +34,7 @@
 #include "string/string.h"
 #include "textures.h"
 #include "viewer_scene.h"
+#include "build_paths.h"
 
 using namespace vse;
 using renderer::Camera;
@@ -168,7 +169,7 @@ SceneFrameSetup SetupFor(rhi::Device* device, rhi::Swapchain* swapchain, const R
     fs.swapchain = swapchain;
     fs.max_objects = 65536;
     fs.max_lights = 8;
-    fs.font_path = MODEL_VIEWER_FONT_FILE;
+    fs.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
     return fs;
 }
 

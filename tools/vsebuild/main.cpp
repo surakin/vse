@@ -395,6 +395,9 @@ vsebuild::PlanRequest RequestFor(const OpenedTree& opened)
     vsebuild::PlanRequest request;
     request.root = vsebuild::MakeText(opened.root_text);
     request.build_dir = vsebuild::MakeText(opened.build_dir);
+    // The paths header's table: a tree without one (a fixture) has no header and no include directory.
+    const vsebuild::Text table_path = vsebuild::JoinPath(opened.root_text, "tools/vsebuild/build_paths.txt");
+    vsebuild::ReadWholeFile(table_path.View(), &request.build_paths_table);
     return request;
 }
 

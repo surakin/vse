@@ -10,8 +10,6 @@ add_executable(model_viewer main.cpp ../common/settings_main.cpp ../common/textu
 engine_split_debug_info(model_viewer)
 target_compile_options(model_viewer PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
 target_include_directories(model_viewer PRIVATE ${CMAKE_SOURCE_DIR}/game/common)
-target_compile_definitions(model_viewer PRIVATE
-  MODEL_VIEWER_FONT_FILE="${CMAKE_SOURCE_DIR}/assets/fonts/LiberationSans-Regular.ttf")
 target_link_libraries(model_viewer PRIVATE model_viewer_lib platform rhi_backends)
 
 set(MODEL_VIEWER_FIXTURES ${CMAKE_SOURCE_DIR}/tests/engine_library/fixtures)

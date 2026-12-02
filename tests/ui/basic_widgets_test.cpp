@@ -12,6 +12,7 @@
 #include "ui/widgets/buttons.h"
 #include "ui/widgets/display.h"
 #include "ui/widgets/label.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -134,7 +135,7 @@ TEST_CASE("Callback: order, disconnect by token, and changes while it runs", "[u
 
 TEST_CASE("Label: sized by its text, variants, wrapping, alignment and the ellipsis", "[ui][widgets]")
 {
-    Harness h(300, 200, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     REQUIRE(h.Valid());
     Label* plain = BwAdd(h.GetSurface().Root(), MakeUnique<Label>(StringView("plain"), StringView("Hello world")),
                          BwRect(0, 0, 200, 30));
@@ -234,7 +235,7 @@ TEST_CASE("Label: sized by its text, variants, wrapping, alignment and the ellip
 
 TEST_CASE("TextRun: the cut layout fits the limit and ends with an ellipsis", "[ui][widgets]")
 {
-    Harness h(100, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     REQUIRE(h.Valid());
     TextRun run;
     run.SetText(StringView("a very long line of text that cannot fit"));
@@ -273,7 +274,7 @@ TEST_CASE("TextRun: the cut layout fits the limit and ends with an ellipsis", "[
 
 TEST_CASE("Image: the fit modes place the picture and cut it by texture coordinates", "[ui][widgets]")
 {
-    Harness h(300, 200, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Image* img = BwAdd(h.GetSurface().Root(), MakeUnique<Image>(StringView("img")), BwRect(10, 10, 100, 50));
     img->SetImage(7, Size{200, 100});  // natural 2:1, bounds 2:1 after contain... use a 4:1 bounds below
     CHECK(img->MeasureTotal(Constraints()).w == 200);
@@ -317,7 +318,7 @@ TEST_CASE("Image: the fit modes place the picture and cut it by texture coordina
 
 TEST_CASE("ProgressBar: fills with the value and slides while indeterminate", "[ui][widgets]")
 {
-    Harness h(300, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ProgressBar* bar = BwAdd(h.GetSurface().Root(), MakeUnique<ProgressBar>(StringView("bar")), BwRect(0, 0, 100, 10));
     const u32 accent = h.GetSurface().Themes().Color(ColorId::Accent);
     auto fill_width = [&]()
@@ -388,7 +389,7 @@ TEST_CASE("ProgressBar: fills with the value and slides while indeterminate", "[
 
 TEST_CASE("Separator, Panel and the tooltip and description hooks", "[ui][widgets]")
 {
-    Harness h(300, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Separator* line = BwAdd(h.GetSurface().Root(), MakeUnique<Separator>(StringView("line")), BwRect(0, 10, 100, 4));
     Separator* vline = BwAdd(h.GetSurface().Root(), MakeUnique<Separator>(StringView("vline"), true),
                              BwRect(120, 0, 4, 50));
@@ -423,7 +424,7 @@ TEST_CASE("Separator, Panel and the tooltip and description hooks", "[ui][widget
 
 TEST_CASE("Button: size from content, click on release inside, keys, disabled", "[ui][widgets]")
 {
-    Harness h(300, 200, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     REQUIRE(h.Valid());
     Button* ok = BwAdd(h.GetSurface().Root(), MakeUnique<Button>(StringView("ok"), StringView("OK")),
                        BwRect(10, 10, 80, 30));
@@ -516,7 +517,7 @@ TEST_CASE("Button: size from content, click on release inside, keys, disabled", 
 
 TEST_CASE("ToggleButton and CheckBox: states and cycling", "[ui][widgets]")
 {
-    Harness h(300, 200, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ToggleButton* toggle = BwAdd(h.GetSurface().Root(),
                                  MakeUnique<ToggleButton>(StringView("toggle"), StringView("Bold")),
                                  BwRect(10, 10, 80, 30));
@@ -575,7 +576,7 @@ TEST_CASE("ToggleButton and CheckBox: states and cycling", "[ui][widgets]")
 
 TEST_CASE("RadioGroup: one selected, arrows move within it, only the selected one is a Tab stop", "[ui][widgets]")
 {
-    Harness h(300, 200, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     RadioGroup* group = BwAdd(h.GetSurface().Root(), MakeUnique<RadioGroup>(StringView("group")),
                               BwRect(0, 0, 200, 150));
     RadioButton* a = static_cast<RadioButton*>(
@@ -645,7 +646,7 @@ TEST_CASE("RadioGroup: one selected, arrows move within it, only the selected on
 
 TEST_CASE("widgets: a state change repaints and does not lay out, a theme swap changes the colors", "[ui][widgets]")
 {
-    Harness h(200, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(200, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Button* button = BwAdd(h.GetSurface().Root(), MakeUnique<Button>(StringView("button"), StringView("Go")),
                            BwRect(10, 10, 80, 30));
     h.Advance(0);
@@ -681,7 +682,7 @@ TEST_CASE("widgets: a state change repaints and does not lay out, a theme swap c
 
 TEST_CASE("Button pixels: each state draws its own background from the theme", "[ui][widgets]")
 {
-    Harness h(200, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(200, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Button* button = BwAdd(h.GetSurface().Root(), MakeUnique<Button>(StringView("button"), StringView("Go")),
                            BwRect(10, 10, 100, 40));
     h.Advance(0);

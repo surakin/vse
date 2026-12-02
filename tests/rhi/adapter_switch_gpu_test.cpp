@@ -11,6 +11,7 @@
 #include "build_defs.h"
 #include "image_compare.h"
 #include "reset_rig.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::renderer;
@@ -40,7 +41,8 @@ bool CreateSwitchRig(reset_rig::Rig* rig, rhi::Backend backend)
 {
     rig->target.width = kSwitchShotW;
     rig->target.height = kSwitchShotH;
-    return rig->Create(backend, 540, 300, false, nullptr, ENGINE_RENDERER_DEMO_ASSET_DIR, /*validation=*/true);
+    return rig->Create(backend, 540, 300, false, nullptr, vse::build_paths::RENDERER_DEMO_ASSET_DIR,
+                       /*validation=*/true);
 }
 
 // The blessed demo picture, read once.

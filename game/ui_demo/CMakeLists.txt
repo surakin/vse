@@ -8,8 +8,6 @@ target_link_libraries(ui_demo_lib PUBLIC renderer_demo_lib ui renderer renderer_
 add_executable(ui_demo main.cpp ../common/settings_main.cpp)
 engine_split_debug_info(ui_demo)
 target_compile_options(ui_demo PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
-target_compile_definitions(ui_demo PRIVATE RENDERER_DEMO_ASSET_DIR="${CMAKE_SOURCE_DIR}/game/renderer_demo/assets"
-  UI_DEMO_FONT_FILE="${CMAKE_SOURCE_DIR}/assets/fonts/LiberationSans-Regular.ttf")
 target_link_libraries(ui_demo PRIVATE ui_demo_lib ui_window rhi_backends)
 
 # Failure behaviour and the scripted paths, as for renderer_demo (its expect_run.cmake is reused). Tests that need a GPU skip (77) without one.

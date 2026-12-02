@@ -15,6 +15,7 @@
 #include "build_defs.h"
 #include "cstr/mem_ops.h"
 #include "os/console.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::debug;
@@ -365,7 +366,6 @@ TEST_CASE("An address with no symbol is named by module and offset, and one in n
     CHECK_FALSE(entries[1].has_module);
 }
 
-#ifdef DEBUG_TEST_PLUGIN_PATH
 namespace
 {
 
@@ -380,7 +380,7 @@ void PluginCaptureCallback()
 TEST_CASE("A library loaded after startup is symbolized once the modules are reloaded", "[stacktrace][debug]")
 {
     InitDebugFacilities();
-    os::DynamicLibraryHandle library = os::LoadLibrary(DEBUG_TEST_PLUGIN_PATH);
+    os::DynamicLibraryHandle library = os::LoadLibrary(vse::build_paths::DEBUG_TEST_PLUGIN_PATH);
     REQUIRE(library != nullptr);
     using PluginCall = void (*)(void (*)());
     PluginCall call = reinterpret_cast<PluginCall>(os::GetSymbol(library, "DebugTestPluginCall"));
@@ -413,7 +413,6 @@ TEST_CASE("A library loaded after startup is symbolized once the modules are rel
           nullptr);  // libdebug_test_plugin.so, debug_test_plugin.dll
     os::UnloadLibrary(library);
 }
-#endif
 
 // ---- initialization from many threads, in a fresh process
 // -----------------------------------------------------------------

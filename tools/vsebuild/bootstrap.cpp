@@ -26,6 +26,7 @@
 #include "exec/build_state.cpp"
 #include "exec/executor.cpp"
 #include "exec/files.cpp"
+#include "rules/build_paths.cpp"
 #include "rules/commands.cpp"
 #include "rules/plan.cpp"
 #include "compare/compare.cpp"

@@ -6,6 +6,7 @@
 #include "lint.h"
 #include "reference.h"
 #include "source_file.h"
+#include "build_paths.h"
 
 using namespace docgen;
 using docgen_test::Str;
@@ -231,7 +232,7 @@ TEST_CASE("Lint baseline: malformed files are rejected with a line number", "[do
 
 TEST_CASE("Lint: the committed baseline matches the repository's headers", "[docgen][lint][repo]")
 {
-    const Str repo = Str(DOCGEN_ENGINE_DIR) + "/..";
+    const Str repo = Str(vse::build_paths::DOCGEN_ENGINE_DIR) + "/..";
     ArenaAllocator arena{usize{1} << 29};
     ReferenceBuild build(arena);
     Str map = repo + "/docs/reference/modules.txt";

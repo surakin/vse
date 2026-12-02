@@ -6,6 +6,7 @@
 #include "io/file.h"
 #include "io/path.h"
 #include "text/font.h"
+#include "build_paths.h"
 
 // Shared helpers of the text tests: the shipped font's path and bytes.
 namespace text_test
@@ -13,7 +14,7 @@ namespace text_test
 
 inline vse::io::Path FontPath()
 {
-    return vse::io::Path(vse::StringView(TEXT_TEST_FONT_FILE));
+    return vse::io::Path(vse::StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
 }
 
 /// The shipped font file's bytes (read once per call; the font is small).

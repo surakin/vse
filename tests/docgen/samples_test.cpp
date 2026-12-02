@@ -10,6 +10,7 @@
 #include "links.h"
 #include "samples.h"
 #include "source_file.h"
+#include "build_paths.h"
 
 using namespace docgen;
 using docgen_test::Num;
@@ -64,14 +65,14 @@ struct Result
         ExtractSamples(SamplesTestSv(md), text, doc, arena, samples, diags);
         SampleOptions opt(arena);
         opt.root = SamplesTestSv(t.root);
-        opt.compiler = StringView(DOCGEN_CXX);
+        opt.compiler = StringView(vse::build_paths::DOCGEN_CXX);
         opt.flags.Push(StringView("-std=c++20"));
         // macOS (Phase 21 Day 293): the Command Line Tools' compiler, called by its path, finds no SDK of its own; the
         // samples get the SDK xcrun names (empty elsewhere; tests/docgen/CMakeLists.txt).
-        if (StringView(DOCGEN_SYSROOT).Length() != 0)
+        if (StringView(vse::build_paths::DOCGEN_SYSROOT).Length() != 0)
         {
             opt.flags.Push(StringView("-isysroot"));
-            opt.flags.Push(StringView(DOCGEN_SYSROOT));
+            opt.flags.Push(StringView(vse::build_paths::DOCGEN_SYSROOT));
         }
         opt.prelude = ArenaCat(arena, SamplesTestSv(t.root), StringView("/prelude.h"));
         opt.scratch_base = ArenaCat(arena, SamplesTestSv(t.root), StringView("/scratch"));
@@ -293,7 +294,7 @@ TEST_CASE("Samples: a missing compiler is reported per sample, not a crash", "[d
 
 TEST_CASE("Samples: the repository's own docs have no failing or malformed samples", "[docgen][samples][repo]")
 {
-    const Str repo = Str(DOCGEN_ENGINE_DIR) + "/..";
+    const Str repo = Str(vse::build_paths::DOCGEN_ENGINE_DIR) + "/..";
     ArenaAllocator arena{usize{1} << 29};
     Vector<StringView, ArenaAllocator> files(arena);
     REQUIRE(CollectMarkdownFiles(SamplesTestSv(repo), arena, files));
@@ -359,7 +360,7 @@ TEST_CASE("Samples: [review] a standalone sample finds headers through -I", "[do
     ScanMarkdown(text, arena, doc);
     ExtractSamples(StringView("docs/a.md"), text, doc, arena, samples, diags);
     SampleOptions opt(arena);
-    opt.compiler = StringView(DOCGEN_CXX);
+    opt.compiler = StringView(vse::build_paths::DOCGEN_CXX);
     opt.flags.Push(StringView("-std=c++20"));
     opt.flags.Push(ArenaCat(arena, StringView("-I"), SamplesTestSv(t.root)));
     opt.scratch_base = ArenaCat(arena, SamplesTestSv(t.root), StringView("/scratch"));

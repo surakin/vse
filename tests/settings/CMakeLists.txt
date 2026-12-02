@@ -20,7 +20,6 @@ include(Catch)
 function(engine_add_settings_tests target foundation_lib suffix label)
   add_executable(${target} ${SETTINGS_TEST_SOURCES})
   target_link_libraries(${target} PRIVATE ${foundation_lib} Catch2::Catch2WithMain Threads::Threads)
-  target_compile_definitions(${target} PRIVATE TEST_FIXTURE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures")
   target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/tests/support ${CMAKE_SOURCE_DIR}/tests/io)
   if(label STREQUAL "asan" AND COMMAND engine_asan_runtime)
     engine_asan_runtime(${target}) # Windows: the ASan runtime DLL beside the test, before the tests are listed

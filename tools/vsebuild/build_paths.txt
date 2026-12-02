@@ -1,0 +1,52 @@
+# The paths programs and tests read from the source tree and the build tree: the generated build_paths.h has one name for each
+# (rules/build_paths.h says how the entries are read). A path is named once, whatever the number of tests that use it; both
+# the CMake build and vsebuild write the header from this file.
+
+# The source tree. (The C programs of tests/engine_library cannot include this header and keep their paths as definitions.)
+ENGINE_SOURCE_DIR                  source .
+ENGINE_SCRIPTS_DIR                 source scripts
+LIBERATION_SANS_FONT_FILE          source assets/fonts/LiberationSans-Regular.ttf
+RENDERER_DEMO_ASSET_DIR            source game/renderer_demo/assets
+RHI_DEMO_ASSET_DIR                 source game/rhi_demo/assets
+SETTINGS_FIXTURE_DIR               source tests/settings/fixtures
+ENGINE_RHI_GOLDEN_DIR              source tests/rhi/golden
+ENGINE_RHI_LSAN_OPTIONS            source tests/rhi/lsan.supp prefix=suppressions=
+TEXT_TEST_GOLDEN_DIR               source tests/text/golden
+ENGINE_AUDIO_FIXTURES              source tests/audio/fixtures
+ENGINE_AUDIO_LSAN_OPTIONS          source tests/audio/lsan.supp prefix=suppressions=
+DOCGEN_FIXTURE_DIR                 source tests/docgen/fixtures
+DOCGEN_ENGINE_DIR                  source engine
+VSEBUILD_DEPS_FIXTURE_DIR          source tools/module_deps_check/fixtures
+VSEBUILD_SCAN_FIXTURE_DIR          source tests/vsebuild/fixtures/scan
+VSEBUILD_TOOLCHAIN_FIXTURE_DIR     source tests/vsebuild/fixtures/toolchain
+TEST_PHASE_FIXTURE_DIR             source tests/test_phase_script/fixtures
+
+# The build tree.
+ENGINE_TEST_CRASH_ROOT             build test-tmp/crash-dumps
+ENGINE_AUDIO_TMP                   build tests/audio
+SHADER_MINT_TEST_DIR               build tests/shader_mint
+SCRIPT_DEMO_MINTED_DIR             build game/script_demo/minted
+SCRIPT_DEMO_DEV_DIR                build game/script_demo/dev
+GIT_STATE_TMP_DIR                  build test-tmp/vsebuild/git_state
+PROCESS_TEST_TMP_DIR               build test-tmp/vsebuild/process_{flavor}
+EXECUTOR_TEST_TMP_DIR              build test-tmp/vsebuild/executor_{flavor}
+
+# Programs, libraries and modules the tests start or load (the plain build of the target, in every flavor's header).
+DEBUG_TEST_PLUGIN_PATH             program debug_test_plugin
+ENGINE_CRASH_EXTRACT_PATH          program crash_extract
+UNIVERSAL_PROGRAM_PATH             program debug_universal_program
+ENGINE_PROGRAM_RHI_DEMO            program rhi_demo
+ENGINE_PROGRAM_RHI_BENCH           program rhi_bench
+ENGINE_PROGRAM_RENDERER_DEMO       program renderer_demo
+ENGINE_PROGRAM_RENDERER_BENCH      program renderer_bench
+PROCESS_CHILD_PATH                 program process_child
+FAKE_COMPILER_PATH                 program fake_compiler
+SHADER_MINT_ARGS_PROBE             program shader_mint_args_probe
+ENGINE_TEST_CHILD                  program macos_os_child
+WINDOWS_OS_PROBE_PATH              program windows_os_probe wide
+WINDOWED_PROBE_PATH                program windows_windowed_probe wide
+CHILD_PROBE_PATH                   program windows_child_probe wide
+
+# The configured toolchain.
+DOCGEN_CXX                         compiler
+DOCGEN_SYSROOT                     sdk

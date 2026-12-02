@@ -13,6 +13,7 @@
 #include "lang/scalar.h"
 #include "os/os.h"
 #include "platform_hash.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::audio;
@@ -24,7 +25,7 @@ namespace
 Vector<byte> Load(const char* name)
 {
     String<HeapAllocator> full(HeapAllocator::Default());
-    full.Append(StringView(ENGINE_AUDIO_FIXTURES));
+    full.Append(StringView(vse::build_paths::ENGINE_AUDIO_FIXTURES));
     full.Append(StringView("/"));
     full.Append(StringView(name));
     io::Path path;

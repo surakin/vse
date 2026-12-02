@@ -5,6 +5,7 @@
 #include "ui/testing/harness.h"
 #include "ui/testing/software_raster.h"
 #include "ui/widget.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -70,7 +71,7 @@ bool PixelIs(const RasterImage& img, u32 x, u32 y, u32 abgr)
 
 TEST_CASE("Surface: runs frames with no window object at all", "[ui][surface]")
 {
-    Harness h(100, 80, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 80, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     REQUIRE(h.Valid());
     CHECK(h.GetSurface().LayoutPasses() == 0);
     CHECK(h.GetSurface().NeedsRedraw());
@@ -86,7 +87,7 @@ TEST_CASE("Surface: runs frames with no window object at all", "[ui][surface]")
     CHECK(h.GetSurface().NeedsRedraw());
     CHECK(h.Advance(0));
     // An empty list is rebuilt every frame (as the spec says), a logic-only frame with no list never builds.
-    Harness empty(10, 10, 1, StringView(UI_TEST_FONT_FILE));
+    Harness empty(10, 10, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     CHECK(empty.Advance(0));
     CHECK(empty.Advance(0));
     CHECK_FALSE(empty.GetSurface().Frame(0));
@@ -94,7 +95,7 @@ TEST_CASE("Surface: runs frames with no window object at all", "[ui][surface]")
 
 TEST_CASE("Surface: pointer events hover, capture, bubble and arrive in local space", "[ui][surface]")
 {
-    Harness h(200, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(200, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Box* panel = AddBox(h.GetSurface().Root(), "panel", {50, 20, 100, 60});
     Box* leaf = AddBox(panel, "leaf", {60, 30, 20, 20});
     h.PointerMove(65, 35);
@@ -136,7 +137,7 @@ TEST_CASE("Surface: pointer events hover, capture, bubble and arrive in local sp
 
 TEST_CASE("Surface: a pointer leave posted to the surface clears the hover", "[ui][surface]")
 {
-    Harness h(100, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Box* a = AddBox(h.GetSurface().Root(), "a", {0, 0, 50, 50});
     h.PointerMove(10, 10);
     CHECK(h.GetSurface().Hover() == a);
@@ -151,7 +152,7 @@ TEST_CASE("Surface: a pointer leave posted to the surface clears the hover", "[u
 
 TEST_CASE("Surface: two buttons keep the capture until the last one is up", "[ui][surface]")
 {
-    Harness h(100, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Box* a = AddBox(h.GetSurface().Root(), "a", {0, 0, 50, 50});
     h.PointerDown(10, 10, 1);
     h.PointerDown(10, 10, 2);
@@ -163,7 +164,7 @@ TEST_CASE("Surface: two buttons keep the capture until the last one is up", "[ui
 
 TEST_CASE("Surface: keys and text go to the focus owner, and focus changes are events", "[ui][surface]")
 {
-    Harness h(100, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Box* a = AddBox(h.GetSurface().Root(), "a", {0, 0, 50, 50});
     Box* b = AddBox(h.GetSurface().Root(), "b", {50, 0, 50, 50});
     a->SetAcceptsText(true);  // text goes only to a focus owner that takes it (Day 194)
@@ -192,7 +193,7 @@ TEST_CASE("Surface: keys and text go to the focus owner, and focus changes are e
 
 TEST_CASE("Surface: a disabled widget takes events and does nothing with them", "[ui][surface]")
 {
-    Harness h(100, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Box* behind = AddBox(h.GetSurface().Root(), "behind", {0, 0, 100, 100});
     Box* a = AddBox(h.GetSurface().Root(), "a", {0, 0, 50, 50});
     a->SetEnabled(false);
@@ -206,7 +207,7 @@ TEST_CASE("Surface: a disabled widget takes events and does nothing with them", 
 
 TEST_CASE("Surface: widgets that want updates get dt each frame, others do not", "[ui][surface]")
 {
-    Harness h(100, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Box* ticker = AddBox(h.GetSurface().Root(), "ticker", {0, 0, 10, 10});
     Box* idle = AddBox(h.GetSurface().Root(), "idle", {20, 0, 10, 10});
     Box* hidden = AddBox(h.GetSurface().Root(), "hidden", {40, 0, 10, 10});
@@ -223,7 +224,7 @@ TEST_CASE("Surface: widgets that want updates get dt each frame, others do not",
 
 TEST_CASE("Surface: popups are hit first and drawn last, resize and theme changes dirty it", "[ui][surface]")
 {
-    Harness h(100, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Box* base = AddBox(h.GetSurface().Root(), "base", {0, 0, 100, 100}, kRed);
     Box* popup = AddBox(h.GetSurface().PopupLayer(), "popup", {20, 20, 30, 30}, kBlue);
     h.Advance(0);
@@ -263,7 +264,7 @@ TEST_CASE("Surface: popups are hit first and drawn last, resize and theme change
 
 TEST_CASE("Software raster: rectangles land on the right pixels, at scale 2 too", "[ui][surface][raster]")
 {
-    Harness h(40, 30, 2, StringView(UI_TEST_FONT_FILE));
+    Harness h(40, 30, 2, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     AddBox(h.GetSurface().Root(), "box", {10, 5, 12, 8}, kGreen);
     h.Advance(0);
     RasterImage img;
@@ -300,7 +301,7 @@ TEST_CASE("Software raster: rectangles land on the right pixels, at scale 2 too"
 TEST_CASE("Software raster: a translucent rectangle is blended once (no double draw on the diagonal)",
           "[ui][surface][raster]")
 {
-    Harness h(20, 20, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(20, 20, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     AddBox(h.GetSurface().Root(), "square", {2, 2, 16, 16}, 0x80FFFFFFu);  // half-transparent white on black
     h.Advance(0);
     RasterImage img;
@@ -322,7 +323,7 @@ TEST_CASE("Software raster: a translucent rectangle is blended once (no double d
 TEST_CASE("Software raster: rounded corners are anti-aliased, clips and layers apply, text leaves ink",
           "[ui][surface][raster]")
 {
-    Harness h(60, 40, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(60, 40, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     class Scene : public Widget
     {
     public:

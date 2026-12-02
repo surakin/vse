@@ -10,8 +10,6 @@ add_executable(physics_demo main.cpp ../common/settings_main.cpp ../common/textu
 engine_split_debug_info(physics_demo)
 target_compile_options(physics_demo PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
 target_include_directories(physics_demo PRIVATE ${CMAKE_SOURCE_DIR}/game/common)
-target_compile_definitions(physics_demo PRIVATE
-  PHYSICS_DEMO_FONT_FILE="${CMAKE_SOURCE_DIR}/assets/fonts/LiberationSans-Regular.ttf")
 target_link_libraries(physics_demo PRIVATE physics_demo_lib rhi_backends)
 
 # A run offscreen: the shapes fall for 400 frames, none leaves the tray, and the picture is written. Skips (77) without a GPU,

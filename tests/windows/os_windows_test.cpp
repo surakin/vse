@@ -12,6 +12,7 @@
 #include "os/os.h"
 #include "os/windows/utf16.h"
 #include "os/windows/win32.h"
+#include "build_paths.h"
 
 using namespace vse;
 namespace win = vse::os::windows;
@@ -84,7 +85,7 @@ ProbeResult RunProbe(const wchar_t* arguments, bool read_stderr)
     SetHandleInformation(err_read, HANDLE_FLAG_INHERIT, 0);
 
     wchar_t command[2048];
-    WFormatTo(command, 2048, L"\"%ls\" %ls", WINDOWS_OS_PROBE_PATH, arguments);
+    WFormatTo(command, 2048, L"\"%ls\" %ls", vse::build_paths::WINDOWS_OS_PROBE_PATH_W, arguments);
     STARTUPINFOW startup = {};
     startup.cb = sizeof(startup);
     startup.dwFlags = STARTF_USESTDHANDLES;

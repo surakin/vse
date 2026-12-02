@@ -21,6 +21,7 @@
 #include "os/os.h"
 #include "string_view.h"
 #include "types.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::debug;
@@ -117,7 +118,7 @@ TEST_CASE("macOS: a frame in a dylib of ours has its function, file and line fro
           "[stacktrace][debug][macos]")
 {
     InitDebugFacilities();
-    os::DynamicLibraryHandle library = os::LoadLibrary(DEBUG_TEST_PLUGIN_PATH);
+    os::DynamicLibraryHandle library = os::LoadLibrary(vse::build_paths::DEBUG_TEST_PLUGIN_PATH);
     REQUIRE(library != nullptr);
     using PluginCall = void (*)(void (*)());
     auto call = reinterpret_cast<PluginCall>(os::GetSymbol(library, "DebugTestPluginCall"));

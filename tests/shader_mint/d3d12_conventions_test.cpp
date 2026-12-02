@@ -8,6 +8,7 @@
 #include "io/path.h"
 #include "reflect_json.h"
 #include "run_process.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::shader_mint;
@@ -172,11 +173,13 @@ TEST_CASE("Windows arguments are quoted so CommandLineToArgvW reads them back un
 TEST_CASE("RunProcess starts a child with every argument intact and reports its exit status", "[shader_mint]")
 {
     io::Path out;
-    REQUIRE(io::Path::Parse(StringView(SHADER_MINT_TEST_DIR "/args_probe_out.txt"), io::NativePathStyle(), &out));
+    Text probe_out = MakeText(StringView(vse::build_paths::SHADER_MINT_TEST_DIR));
+    probe_out.Append(StringView("/args_probe_out.txt"));
+    REQUIRE(io::Path::Parse(probe_out.View(), io::NativePathStyle(), &out));
     io::Remove(out);
     Vector<Text> args;
-    args.Push(MakeText(StringView(SHADER_MINT_ARGS_PROBE)));
-    args.Push(MakeText(StringView(SHADER_MINT_TEST_DIR "/args_probe_out.txt")));
+    args.Push(MakeText(StringView(vse::build_paths::SHADER_MINT_ARGS_PROBE)));
+    args.Push(MakeText(probe_out.View()));
     const char* tricky[] = {
         "plain", "with space", "", "quote\"inside", "trailing\\", "x\\\"y z", "-DENGINE_TARGET_D3D12=1"};
     for (const char* t : tricky)
@@ -196,11 +199,13 @@ TEST_CASE("RunProcess starts a child with every argument intact and reports its 
     io::Remove(out);
 
     Vector<Text> failing;
-    failing.Push(MakeText(StringView(SHADER_MINT_ARGS_PROBE)));
+    failing.Push(MakeText(StringView(vse::build_paths::SHADER_MINT_ARGS_PROBE)));
     failing.Push(MakeText(StringView("--exit-3")));
     CHECK_FALSE(RunProcess(failing));  // a non-zero status is a failure
     Vector<Text> missing;
-    missing.Push(MakeText(StringView(SHADER_MINT_TEST_DIR "/no_such_program_here")));
+    Text no_such = MakeText(StringView(vse::build_paths::SHADER_MINT_TEST_DIR));
+    no_such.Append(StringView("/no_such_program_here"));
+    missing.Push(MakeText(no_such.View()));
     CHECK_FALSE(RunProcess(missing));
 }
 

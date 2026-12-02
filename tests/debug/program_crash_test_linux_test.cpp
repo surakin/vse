@@ -12,6 +12,8 @@
 #include "cstr/cstr.h"
 #include "cstr/format.h"
 #include "support/test_support_posix.h"
+#include "build_defs.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::debug;
@@ -48,7 +50,7 @@ private:
     char path_[64];
 };
 
-#if defined(ENGINE_PROGRAM_RHI_DEMO)  // the shipped programs are built into the plain flavor only
+#if !ENGINE_SANITIZER_ADDRESS && !ENGINE_SANITIZER_THREAD  // the shipped programs are built into the plain flavor only
 
 struct ProgramRun
 {
@@ -77,10 +79,10 @@ struct ShippedProgram
 };
 
 const ShippedProgram kPrograms[] = {
-    {"rhi_demo", ENGINE_PROGRAM_RHI_DEMO},
-    {"rhi_bench", ENGINE_PROGRAM_RHI_BENCH},
-    {"renderer_demo", ENGINE_PROGRAM_RENDERER_DEMO},
-    {"renderer_bench", ENGINE_PROGRAM_RENDERER_BENCH},
+    {"rhi_demo", vse::build_paths::ENGINE_PROGRAM_RHI_DEMO},
+    {"rhi_bench", vse::build_paths::ENGINE_PROGRAM_RHI_BENCH},
+    {"renderer_demo", vse::build_paths::ENGINE_PROGRAM_RENDERER_DEMO},
+    {"renderer_bench", vse::build_paths::ENGINE_PROGRAM_RENDERER_BENCH},
 };
 
 // The crash dump directory is under XDG_STATE_HOME, so each run gets its own and leaves nothing in the user's home.
@@ -99,7 +101,7 @@ usize CountEnvelopes(const Text& directory)
 
 }  // namespace
 
-#if defined(ENGINE_PROGRAM_RHI_DEMO)
+#if !ENGINE_SANITIZER_ADDRESS && !ENGINE_SANITIZER_THREAD
 TEST_CASE("Every shipped program turns --crash-test=segv into a report, a dump and a SIGSEGV exit",
           "[crash][programs][debug][linux]")
 {

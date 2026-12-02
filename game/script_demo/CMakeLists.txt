@@ -30,8 +30,6 @@ endif()
 add_executable(script_demo main.cpp demo_world.cpp demo_view.cpp ${CMAKE_CURRENT_BINARY_DIR}/demo_script.cpp
   ../common/settings_main.cpp ../common/textures.cpp)
 add_dependencies(script_demo script_demo_minted)
-target_compile_definitions(script_demo PRIVATE SCRIPT_DEMO_MINTED_DIR="${SCRIPT_DEMO_MINTED_DIR}" SCRIPT_DEMO_DEV_DIR="${SCRIPT_DEMO_DEV_DIR}"
-  SCRIPT_DEMO_FONT_FILE="${CMAKE_SOURCE_DIR}/assets/fonts/LiberationSans-Regular.ttf")
 engine_split_debug_info(script_demo)
 target_compile_options(script_demo PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
 target_include_directories(script_demo PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/game/common)

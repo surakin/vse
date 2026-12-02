@@ -16,6 +16,7 @@
 #include "sync/thread.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_paths.h"
 
 namespace
 {
@@ -36,7 +37,7 @@ struct Sandbox
 {
     explicit Sandbox(StringView name)
     {
-        dir = MakeText(EXECUTOR_TEST_TMP_DIR);
+        dir = MakeText(vse::build_paths::EXECUTOR_TEST_TMP_DIR);
         dir.Append('/');
         dir.Append(name);
         vse::io::Path p;
@@ -111,7 +112,7 @@ BuildNode Compile(const Sandbox& s, StringView out, vse::InitializerList<StringV
     BuildNode n;
     n.description = MakeText("compile ");
     n.description.Append(out);
-    n.command.Push(MakeText(FAKE_COMPILER_PATH));
+    n.command.Push(MakeText(vse::build_paths::FAKE_COMPILER_PATH));
     n.command.Push(MakeText("--out"));
     n.command.Push(s.At(out));
     for (const StringView in : inputs)
@@ -907,8 +908,8 @@ TEST_CASE("a node's post commands run after it, and one that fails fails the nod
     {
         // The post command writes beside the output (as split-debug.sh writes <program>.debug).
         BuildGraph g;
-        g.Add(node(
-            {FAKE_COMPILER_PATH, "--out", vsebuild::View(s.At("app.debug")), "--in", vsebuild::View(s.At("app"))}));
+        g.Add(node({vse::build_paths::FAKE_COMPILER_PATH, "--out", vsebuild::View(s.At("app.debug")), "--in",
+                    vsebuild::View(s.At("app"))}));
         Text error = MakeText("");
         REQUIRE(g.Finalize(&error));
         const BuildResult r = Build(g, Options(s, &captured));

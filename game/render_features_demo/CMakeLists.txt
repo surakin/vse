@@ -10,8 +10,6 @@ add_executable(render_features_demo main.cpp ../common/settings_main.cpp ../comm
 engine_split_debug_info(render_features_demo)
 target_compile_options(render_features_demo PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
 target_include_directories(render_features_demo PRIVATE ${CMAKE_SOURCE_DIR}/game/common)
-target_compile_definitions(render_features_demo PRIVATE
-  RENDER_FEATURES_FONT_FILE="${CMAKE_SOURCE_DIR}/assets/fonts/LiberationSans-Regular.ttf")
 target_link_libraries(render_features_demo PRIVATE render_features_lib platform rhi_backends)
 
 # The physics state and the visible-instance list after 300 steps, at 1, 2, 4 and 16 threads: one value of each (the determinism rule).

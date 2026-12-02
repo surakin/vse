@@ -64,3 +64,40 @@ scoped=$("$tool" test --root "$root" --build-dir "$work/tree" --flavor all --no-
 echo "$scoped" | grep -Eq "phases: 3; flavors: all; display: (included|excluded); crash tests: excluded; soak: excluded" ||
   { echo "test_runner_check: a scoped dry run does not leave the crash and soak tests out:"; echo "$scoped"; exit 1; }
 echo "test_runner_check: the dry runs say what they build and run"
+
+# build_paths.h of each flavor: the CMake tree's header and vsebuild's name every path alike (relative to each tree's roots), for the
+# names both have (vsebuild has no build file for some programs yet).
+python3 -I - "$root" "$cmake_dir" "$work/tree" <<'PY'
+import re, sys
+root, cmake_dir, tree = [p.rstrip("/") for p in sys.argv[1:4]]
+def read(path, build):
+    out = {}
+    for line in open(path, encoding="utf-8"):
+        m = re.match(r'inline constexpr (?:wchar_t|char) (\w+)\[\] = L?"(.*)";', line)
+        if m:
+            v = m.group(2).replace(root, "<root>")
+            out[m.group(1)] = v.replace(build, "<build>")
+    return out
+bad = []
+common = 0
+for flavor in ("plain", "asan", "tsan"):
+    try:
+        ours = read(tree + "/generated/" + flavor + "/build_paths.h", tree)
+    except FileNotFoundError:
+        continue  # the tree built no target of this flavor
+    theirs = read(cmake_dir + "/generated/" + flavor + "/build_paths.h", cmake_dir)
+    for name, value in ours.items():
+        if name not in theirs:
+            bad.append("%s (%s): only in vsebuild" % (name, flavor))
+        else:
+            common += 1
+            # a program's file is named by each tree's own layout: compare what is left of the build root by its leaf
+            if value != theirs[name] and value.rsplit("/", 1)[-1] != theirs[name].rsplit("/", 1)[-1]:
+                bad.append("%s (%s): vsebuild %s, CMake %s" % (name, flavor, value, theirs[name]))
+print("test_runner_check: build_paths.h: %d names compared" % common)
+if common < 30:
+    bad.append("fewer names compared than expected")
+for b in bad[:30]:
+    print("  " + b)
+sys.exit(1 if bad else 0)
+PY

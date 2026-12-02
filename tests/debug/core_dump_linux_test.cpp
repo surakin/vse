@@ -16,6 +16,7 @@
 #include "cstr/cstr.h"
 #include "cstr/format.h"
 #include "support/test_support_posix.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::debug;
@@ -157,7 +158,7 @@ TEST_CASE("The newest core of a crashed program is found by script, checked agai
     }
 
     // Where scripts/ is: the source tree, passed by the build. The core is copied into a private directory of ours.
-    const StringView scripts = ENGINE_SOURCE_DIR "/scripts";
+    const StringView scripts = vse::build_paths::ENGINE_SCRIPTS_DIR;
     char directory[] = "/tmp/engine-core-test-XXXXXX";
     REQUIRE(mkdtemp(directory) != nullptr);
     struct Cleanup
@@ -187,7 +188,8 @@ TEST_CASE("find-core.sh explains its usage when the program does not exist", "[p
 {
     // A path that is not an executable at all is a usage error; no core is needed for that.
     int status = 0;
-    const Text out = RunShell(ENGINE_SOURCE_DIR "/scripts/find-core.sh /nonexistent/program", &status);
+    const Text out = RunShell(Cat(vse::build_paths::ENGINE_SCRIPTS_DIR, "/find-core.sh /nonexistent/program").View(),
+                              &status);
     CHECK(WEXITSTATUS(status) == 64);
     CHECK(out.View().Contains("usage"));
 }

@@ -7,6 +7,7 @@
 #include "links.h"
 #include "reference.h"
 #include "source_file.h"
+#include "build_paths.h"
 
 using namespace docgen;
 using docgen_test::Num;
@@ -46,7 +47,7 @@ struct TempDir
     ~TempDir() { docgen_test::RemoveTreeAt(path); }
 };
 
-const Str kRoot = Str(DOCGEN_FIXTURE_DIR);
+const Str kRoot = Str(vse::build_paths::DOCGEN_FIXTURE_DIR);
 const Str kMap = kRoot + "/ref/modules.txt";
 const Str kExpected = kRoot + "/ref/expected";
 
@@ -574,7 +575,7 @@ TEST_CASE("reference writes, then check passes; stale output is detected", "[doc
 
 TEST_CASE("The repository's own module map builds (headers and patterns all resolve)", "[docgen][reference][engine]")
 {
-    const Str root = Str(DOCGEN_ENGINE_DIR) + "/..";
+    const Str root = Str(vse::build_paths::DOCGEN_ENGINE_DIR) + "/..";
     const Str map = root + "/docs/reference/modules.txt";
     Built b(root, map);
     for (auto& d : b.Diags())

@@ -78,8 +78,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     engine_enable_death_tests(debug_tests${suffix})
     target_link_libraries(debug_tests${suffix} PRIVATE foundation_debug${suffix} jobs${suffix} Catch2::Catch2WithMain dbghelp)
     add_dependencies(debug_tests${suffix} debug_test_plugin crash_extract)
-    target_compile_definitions(debug_tests${suffix} PRIVATE DEBUG_TEST_PLUGIN_PATH="$<TARGET_FILE:debug_test_plugin>" ENGINE_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
-      ENGINE_CRASH_EXTRACT_PATH="$<TARGET_FILE:crash_extract>" ENGINE_DEBUG_CHECKS=1 ENGINE_SLOW_CHECKS=1)
+    target_compile_definitions(debug_tests${suffix} PRIVATE ENGINE_DEBUG_CHECKS=1 ENGINE_SLOW_CHECKS=1)
     target_include_directories(debug_tests${suffix} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/tests/support
       ${CMAKE_SOURCE_DIR}/tests/windows/support ${CMAKE_SOURCE_DIR}/tools/crash_extract)
     engine_asan_runtime(debug_tests${suffix})
@@ -187,9 +186,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     engine_enable_death_tests(debug_tests${suffix})
     target_link_libraries(debug_tests${suffix} PRIVATE foundation_debug${suffix} jobs${suffix} Catch2::Catch2WithMain Threads::Threads)
     add_dependencies(debug_tests${suffix} debug_test_plugin crash_extract debug_universal_program)
-    target_compile_definitions(debug_tests${suffix} PRIVATE DEBUG_TEST_PLUGIN_PATH="$<TARGET_FILE:debug_test_plugin>" ENGINE_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
-      ENGINE_CRASH_EXTRACT_PATH="$<TARGET_FILE:crash_extract>" UNIVERSAL_PROGRAM_PATH="$<TARGET_FILE:debug_universal_program>"
-      ENGINE_DEBUG_CHECKS=1 ENGINE_SLOW_CHECKS=1)
+    target_compile_definitions(debug_tests${suffix} PRIVATE ENGINE_DEBUG_CHECKS=1 ENGINE_SLOW_CHECKS=1)
     target_include_directories(debug_tests${suffix} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/tests/support ${CMAKE_SOURCE_DIR}/tools/crash_extract)
     engine_dsym(debug_tests${suffix})
   endforeach()
@@ -252,14 +249,9 @@ function(engine_add_debug_tests target foundation_lib jobs_lib suffix label)
   target_sources(${target} PRIVATE ${CMAKE_SOURCE_DIR}/tools/crash_extract/envelope.cpp ${CMAKE_SOURCE_DIR}/tools/crash_extract/minidump.cpp
     ${CMAKE_SOURCE_DIR}/tools/crash_extract/resolve.cpp)
   target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/tools/crash_extract)
-  target_compile_definitions(${target} PRIVATE DEBUG_TEST_PLUGIN_PATH="$<TARGET_FILE:debug_test_plugin>" ENGINE_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
-    ENGINE_CRASH_EXTRACT_PATH="$<TARGET_FILE:crash_extract>")
   # The tests that run the shipped programs are in the plain flavor only: the programs are not sanitized, so the other flavors
   # would run the same binaries again for no extra coverage (and would need every program built to build a sanitizer test).
   if(suffix STREQUAL "")
-    target_compile_definitions(${target} PRIVATE
-      ENGINE_PROGRAM_RHI_DEMO="$<TARGET_FILE:rhi_demo>" ENGINE_PROGRAM_RHI_BENCH="$<TARGET_FILE:rhi_bench>"
-      ENGINE_PROGRAM_RENDERER_DEMO="$<TARGET_FILE:renderer_demo>" ENGINE_PROGRAM_RENDERER_BENCH="$<TARGET_FILE:renderer_bench>")
     add_dependencies(${target} rhi_demo rhi_bench renderer_demo renderer_bench)
   endif()
   target_include_directories(${target} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/tests/support)

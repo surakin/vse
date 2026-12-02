@@ -1,6 +1,7 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "build_paths.h"
 #include "font_support.h"
 #include "ui_demo_app.h"
 #include "ui/testing/harness.h"
@@ -13,7 +14,10 @@ namespace
 
 struct DemoRig
 {
-    DemoRig() : h(1280, 720, 1, StringView(UI_TEST_FONT_FILE)), app(&h.GetSurface()) { h.Advance(0); }
+    DemoRig() : h(1280, 720, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE)), app(&h.GetSurface())
+    {
+        h.Advance(0);
+    }
     Harness h;
     ui_demo::UiDemoApp app;
 };

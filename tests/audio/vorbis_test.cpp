@@ -9,6 +9,7 @@
 #include "io/path.h"
 #include "lang/scalar.h"
 #include "os/os.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::audio;
@@ -20,7 +21,7 @@ namespace
 Vector<byte> LoadFixture(const char* name)
 {
     String<HeapAllocator> full(HeapAllocator::Default());
-    full.Append(StringView(ENGINE_AUDIO_FIXTURES));
+    full.Append(StringView(vse::build_paths::ENGINE_AUDIO_FIXTURES));
     full.Append(StringView("/"));
     full.Append(StringView(name));
     io::Path path;
@@ -263,7 +264,7 @@ TEST_CASE("vorbis: the frame cap stops a decode short of the stream", "[audio][v
 TEST_CASE("vorbis: the facade header includes no library header", "[audio][vorbis]")
 {
     String<HeapAllocator> full(HeapAllocator::Default());
-    full.Append(StringView(ENGINE_AUDIO_FIXTURES));
+    full.Append(StringView(vse::build_paths::ENGINE_AUDIO_FIXTURES));
     full.Append(StringView("/../../../engine/audio/vorbis.h"));
     io::Path path;
     REQUIRE(io::Path::Parse(full.View(), io::NativePathStyle(), &path));

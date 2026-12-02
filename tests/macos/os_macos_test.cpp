@@ -20,6 +20,7 @@
 #include "sync/mutex.h"
 #include "sync/thread.h"
 #include "types.h"
+#include "build_paths.h"
 
 using namespace vse;
 
@@ -161,7 +162,7 @@ TEST_CASE("macOS: a child reads non-ASCII, quoted and backslashed arguments and 
     ::posix_spawn_file_actions_init(&actions);
     ::posix_spawn_file_actions_adddup2(&actions, fds[1], 1);
     ::posix_spawn_file_actions_addclose(&actions, fds[1]);
-    const char* const args[] = {ENGINE_TEST_CHILD,
+    const char* const args[] = {vse::build_paths::ENGINE_TEST_CHILD,
                                 "h\xC3\xA9llo w\xC3\xB6rld",
                                 "a\"b'c",
                                 "back\\slash\\",
@@ -169,8 +170,8 @@ TEST_CASE("macOS: a child reads non-ASCII, quoted and backslashed arguments and 
                                 "",
                                 nullptr};
     pid_t pid = 0;
-    const int started = ::posix_spawn(&pid, ENGINE_TEST_CHILD, &actions, nullptr, const_cast<char* const*>(args),
-                                      *::_NSGetEnviron());
+    const int started = ::posix_spawn(&pid, vse::build_paths::ENGINE_TEST_CHILD, &actions, nullptr,
+                                      const_cast<char* const*>(args), *::_NSGetEnviron());
     ::posix_spawn_file_actions_destroy(&actions);
     os::Close(fds[1]);
     REQUIRE(started == 0);

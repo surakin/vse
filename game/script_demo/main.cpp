@@ -41,6 +41,7 @@
 #include "settings_main.h"
 #include "string/string.h"
 #include "textures.h"
+#include "build_paths.h"
 
 using namespace vse;
 // Using-declarations, not `using namespace rhi`: this file is merged with the world's in a unity build, where a
@@ -124,12 +125,12 @@ struct MintedScripts
         manager = MakeUnique<asset::ResourceManager>(types, config);
         asset::RegisterCpuLoaders(manager.Get());
         io::Path dir;
-        if (!io::Path::Parse(StringView(SCRIPT_DEMO_MINTED_DIR), io::NativePathStyle(), &dir) ||
+        if (!io::Path::Parse(StringView(vse::build_paths::SCRIPT_DEMO_MINTED_DIR), io::NativePathStyle(), &dir) ||
             !manager->MountPath(StringView("/"), dir, 0).Ok())
         {
             out::PrintError("script_demo: the minted script directory %s cannot be mounted (build the target "
                             "script_demo_minted, or run with --built-in)\n",
-                            SCRIPT_DEMO_MINTED_DIR);
+                            vse::build_paths::SCRIPT_DEMO_MINTED_DIR);
             return false;
         }
         return true;
@@ -284,7 +285,7 @@ SceneFrameSetup SetupFor(const script_demo::DemoWorld& world, Device* device, Sw
     fs.swapchain = swapchain;
     fs.max_objects = static_cast<u32>(world.VisualCount()) + 8;
     fs.max_lights = 4;
-    fs.font_path = SCRIPT_DEMO_FONT_FILE;
+    fs.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
     return fs;
 }
 
@@ -746,7 +747,8 @@ int EngineMain(int argc, char** argv)
     options.dev_directory = script::ScriptDevDirectory(demo_settings.GetRegistry());
     if (options.dev_directory.Length() == 0)
     {
-        options.dev_directory = String<HeapAllocator>(HeapAllocator::Default(), StringView(SCRIPT_DEMO_DEV_DIR));
+        options.dev_directory = String<HeapAllocator>(HeapAllocator::Default(),
+                                                      StringView(vse::build_paths::SCRIPT_DEMO_DEV_DIR));
     }
     MintedScripts minted;
     if (!options.built_in && !minted.Open())

@@ -5,6 +5,7 @@
 #include "fs_fixture.h"
 #include "doc_parser.h"
 #include "cstr/cstr.h"
+#include "build_paths.h"
 
 using namespace docgen;
 using docgen_test::Num;
@@ -177,7 +178,7 @@ bool DocOwns(const Str& message)
 TEST_CASE("Good fixtures have no doc diagnostics", "[docgen][docs][fixtures]")
 {
     StrList files;
-    DocParserTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
+    DocParserTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
     REQUIRE(files.Size() >= 13);
     for (auto& f : files)
     {
@@ -198,7 +199,7 @@ TEST_CASE("Good fixtures have no doc diagnostics", "[docgen][docs][fixtures]")
 TEST_CASE("Bad fixtures: the doc parser reports exactly the diagnostics it owns", "[docgen][docs][fixtures]")
 {
     StrList files;
-    DocParserTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
+    DocParserTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
     int checked = 0;
     for (auto& f : files)
     {
@@ -243,7 +244,7 @@ TEST_CASE("Bad fixtures: the doc parser reports exactly the diagnostics it owns"
 
 TEST_CASE("The contract_labels fixture parses into the expected structure", "[docgen][docs]")
 {
-    Parsed p(DocParserTestReadWhole(Str(DOCGEN_FIXTURE_DIR) + "/good/contract_labels.h"));
+    Parsed p(DocParserTestReadWhole(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good/contract_labels.h"));
     REQUIRE(p.Diags() == 0);
     const ParsedDoc& d = p.Doc(0);
     REQUIRE(DocParserTestStr(d.summary) == "Reads a value from a handle.");
@@ -690,7 +691,7 @@ TEST_CASE("A doc comment on a non-declaration is an error", "[docgen][docs]")
 TEST_CASE("Emit then parse then emit is stable", "[docgen][docs][roundtrip]")
 {
     StrList files;
-    DocParserTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
+    DocParserTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
     int docs = 0;
     for (auto& f : files)
     {
@@ -729,8 +730,8 @@ TEST_CASE("Round trip preserves a rich comment exactly", "[docgen][docs][roundtr
 TEST_CASE("Mutated comments never crash the doc parser", "[docgen][docs][fuzz]")
 {
     StrList files;
-    DocParserTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
-    DocParserTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
+    DocParserTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
+    DocParserTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
     unsigned long long seed = 0x2545F4914F6CDD1Dull;
     auto next = [&]()
     {

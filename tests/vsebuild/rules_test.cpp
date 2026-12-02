@@ -1,5 +1,6 @@
 // The rules of vsebuild (tools/vsebuild/rules): the command lines of each compiler family from fixture toolchains,
 // unity batching, response files, compile_commands.json and the plan of a small tree.
+#include "rules/build_paths.h"
 #include "rules/commands.h"
 #include "rules/plan.h"
 
@@ -904,4 +905,196 @@ TEST_CASE(
     vsebuild::CompdbEntries(set, tree, vsebuild::ProbeResults(), request, &entries);
     REQUIRE(entries.Size() == 1);
     CHECK(entries[0].file == StringView("/r/third_party/c/main.c"));
+}
+
+// ---- build_paths.h
+// -------------------------------------------------------------------------------------------------------
+
+namespace
+{
+
+bool Has(const Text& text, StringView part)
+{
+    return text.View().Find(part) != text.Length();
+}
+
+}  // namespace
+
+TEST_CASE("the paths table: one entry a line, a name once, a kind it knows, and what may follow",
+          "[rules][build_paths]")
+{
+    List<vsebuild::PathEntry> table;
+    Text error = MakeText("");
+    REQUIRE(
+        vsebuild::ParsePathTable("# a comment\n\nA source a/b\nB build t/{flavor}{suffix} wide\nC program tool # note\n"
+                                 "D compiler\nE source x prefix=opt=\n",
+                                 &table, &error));
+    REQUIRE(table.Size() == 5);
+    CHECK(table[1].wide);
+    CHECK(table[2].value == StringView("tool"));
+    CHECK(table[4].prefix == StringView("opt="));
+    for (const char* bad : {"A\n", "A source\n", "A nope x\n", "9A source x\n", "A source x\nA build y\n",
+                            "A source x extra\n", "A compiler z\n"})
+    {
+        List<vsebuild::PathEntry> t;
+        Text e = MakeText("");
+        INFO(bad);
+        CHECK_FALSE(vsebuild::ParsePathTable(bad, &t, &e));
+        CHECK(Has(e, "line "));
+    }
+}
+
+TEST_CASE("build_paths.h has a name for each path of the flavor, and leaves out a program that is not there",
+          "[rules][build_paths]")
+{
+    List<vsebuild::PathEntry> table;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::ParsePathTable("ROOT source .\nFONT source assets/f.ttf\nTMP build tmp/{flavor}{suffix}\n"
+                                     "PROG program tool wide\nGONE program missing\nCXX compiler\nSDK sdk\n"
+                                     "OPT source s.supp prefix=suppressions=\n",
+                                     &table, &error));
+    vsebuild::PathValues v;
+    v.root = MakeText("C:\\src\\re");
+    v.build = MakeText("/b");
+    v.flavor = MakeText("asan");
+    v.suffix = MakeText("_asan");
+    v.compiler = MakeText("/usr/bin/clang++");
+    v.programs.Push(MakeText("tool|/b/tools/tool"));
+    const Text header = vsebuild::RenderBuildPaths(table, v);
+    CHECK(Has(header, "namespace vse::build_paths"));
+    CHECK(
+        Has(header, "inline constexpr char ROOT[] = \"C:/src/re\";"));  // forward slashes, whatever the root's spelling
+    CHECK(Has(header, "FONT[] = \"C:/src/re/assets/f.ttf\";"));
+    CHECK(Has(header, "TMP[] = \"/b/tmp/asan_asan\";"));
+    CHECK(Has(header, "PROG[] = \"/b/tools/tool\";"));
+    CHECK(Has(header, "inline constexpr wchar_t PROG_W[] = L\"/b/tools/tool\";"));
+    CHECK_FALSE(Has(header, "GONE"));
+    CHECK(Has(header, "CXX[] = \"/usr/bin/clang++\";"));
+    CHECK(Has(header, "SDK[] = \"\";"));
+    CHECK(Has(header, "OPT[] = \"suppressions=C:/src/re/s.supp\";"));
+    v.root = MakeText("/r\"q");
+    CHECK(Has(vsebuild::RenderBuildPaths(table, v), "ROOT[] = \"/r\\\"q\";"));  // a quote is escaped
+}
+
+TEST_CASE("a plan writes build_paths.h for each flavor and gives it to every target but the vendored ones",
+          "[rules][build_paths]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    vsebuild::Target vendored;
+    vendored.name = MakeText("vend");
+    vendored.kind = TargetKind::Library;
+    vendored.dir = MakeText("third_party/vend");
+    vendored.zone = Zone::Vendored;
+    vendored.sources.Push(vsebuild::Source{MakeText("third_party/vend/v.c"), Language::C, false});
+    vendored.flavors.Push(MakeText("plain"));
+    set.targets.Push(vse::Move(vendored));
+    set.targets[0].links.Push(vsebuild::Link{MakeText("vend"), MakeText("test")});  // app links vend too
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("app"));
+    request.build_paths_table = MakeText("FILE program app\nROOT source .\n");
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    const vsebuild::GeneratedFile* header = nullptr;
+    for (const vsebuild::GeneratedFile& g : plan.generated)
+    {
+        if (g.path == StringView("/b/generated/plain/build_paths.h"))
+        {
+            header = &g;
+        }
+    }
+    REQUIRE(header != nullptr);
+    CHECK(Has(header->text, "FILE[] = \"/b/game/app/app\";"));
+    const vsebuild::BuildNode* app = NodeNamed(plan, "compile /b/game/app/app.dir/unity_0_cxx.cxx");
+    REQUIRE(app != nullptr);
+    CHECK(Has(Joined(app->command), "-I/b/generated/plain"));
+    const vsebuild::BuildNode* lib = NodeNamed(plan, "compile /b/engine/lib/lib.dir/unity_0_cxx.cxx");
+    REQUIRE(lib != nullptr);
+    CHECK(Has(Joined(lib->command), "-I/b/generated/plain"));
+    for (usize i = 0; i < plan.graph.Size(); ++i)
+    {
+        const vsebuild::BuildNode& n = plan.graph.Node(i);
+        if (n.description.View().Find("vend") != n.description.Length() && n.description.View().StartsWith("compile"))
+        {
+            CHECK_FALSE(Has(Joined(n.command), "generated"));
+        }
+    }
+    // A bad table stops the plan and says which file it was.
+    request.build_paths_table = MakeText("A nope x\n");
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    CHECK(Has(error, "build_paths.txt: line 1"));
+    // A tree with no table has no header and no include directory.
+    request.build_paths_table = MakeText("");
+    vsebuild::BuildPlan none;
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &none, &error));
+    for (const vsebuild::GeneratedFile& g : none.generated)
+    {
+        CHECK_FALSE(Has(g.path, "build_paths.h"));
+    }
+}
+
+TEST_CASE("a target that uses another waits for its file, in the flavors that name it", "[rules][build_paths]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    vsebuild::Target tool;
+    tool.name = MakeText("tool");
+    tool.kind = TargetKind::Program;
+    tool.dir = MakeText("tools/tool");
+    tool.sources.Push(vsebuild::Source{MakeText("tools/tool/main.cpp"), Language::Cxx, true});
+    tool.flavors.Push(MakeText("plain"));
+    set.targets.Push(vse::Move(tool));
+    set.targets[0].uses.Push(MakeText("tool"));
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("app"));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    const vsebuild::BuildNode* link = NodeNamed(plan, "link tool");
+    REQUIRE(link != nullptr);  // not linked in by the app: planned because the app uses it
+    const vsebuild::BuildNode* app = NodeNamed(plan, "compile /b/game/app/app.dir/unity_0_cxx.cxx");
+    REQUIRE(app != nullptr);
+    bool waits = false;
+    for (const Text& o : app->order_only)
+    {
+        waits = waits || o == StringView("/b/tools/tool/tool");
+    }
+    CHECK(waits);
+    set.targets[0].uses.Push(MakeText("nothing"));
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    CHECK(Has(error, "uses nothing, which the scan does not know"));
+}
+
+TEST_CASE("a target that uses two programs waits for both and for its own steps", "[rules][build_paths]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    for (const char* name : {"tool_a", "tool_b"})
+    {
+        vsebuild::Target tool;
+        tool.name = MakeText(name);
+        tool.kind = TargetKind::Program;
+        tool.dir = MakeText("tools/x");
+        tool.sources.Push(vsebuild::Source{MakeText("tools/x/main.cpp"), Language::Cxx, true});
+        tool.flavors.Push(MakeText("plain"));
+        set.targets.Push(vse::Move(tool));
+        set.targets[0].uses.Push(MakeText(name));
+    }
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("app"));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    const vsebuild::BuildNode* app = NodeNamed(plan, "compile /b/game/app/app.dir/unity_0_cxx.cxx");
+    REQUIRE(app != nullptr);
+    int waits = 0;
+    for (const Text& o : app->order_only)
+    {
+        waits += (o == StringView("/b/tools/x/tool_a") || o == StringView("/b/tools/x/tool_b")) ? 1 : 0;
+    }
+    CHECK(waits == 2);
 }

@@ -51,6 +51,7 @@ include-dir third_party/luajit/src   # Phase 27 Day 445: lua.h and friends, incl
 include-dir third_party/stb_image   # Phase 22 Day 338: stb_image.h, included only by asset_import/image_decode.cpp
 # (No `system-include` line: the regex `^wayland-[a-z-]*\.h$` that stood here matched nothing on Phase 29 Day 508, when the
 # map moved to wildcards; the generated Wayland protocol code is vendored and resolves as an ordinary include.)
+system-include build_paths.h   # Phase 29 Day 522: generated into the build tree (tools/vsebuild/build_paths.txt), one per flavor
 
 # --- layers (ARCHITECTURE.md section 1) --------------------------------------------------------------------------------
 # 0 base

@@ -11,6 +11,7 @@
 #include "os/os.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_paths.h"
 
 namespace
 {
@@ -254,7 +255,7 @@ vsebuild::TestItem ChildTest(const char* name, const char* mode, const char* arg
     vsebuild::TestItem test;
     test.name = MakeText(name);
     test.target = MakeText("process_child");
-    test.program = MakeText(PROCESS_CHILD_PATH);
+    test.program = MakeText(vse::build_paths::PROCESS_CHILD_PATH);
     test.arguments.Push(MakeText(mode));
     test.arguments.Push(MakeText(argument));
     return test;
@@ -275,7 +276,7 @@ struct Run
         }
         vsebuild::RunOptions options;
         options.jobs = jobs;
-        options.build_dir = MakeText(PROCESS_TEST_TMP_DIR "/runner");
+        options.build_dir = vsebuild::Concat({vse::build_paths::PROCESS_TEST_TMP_DIR, "/runner"});
         Text error = MakeText("");
         const vse::u64 begin = vse::os::MonotonicTimeNanos();
         REQUIRE(vsebuild::RunTests(tests, selected, options, &results, &error));
@@ -302,7 +303,7 @@ TEST_CASE("vsebuild test: exit codes are judged as ctest judges them", "[vsebuil
     unexpected_pass.will_fail = true;
     run.tests.Push(vse::Move(unexpected_pass));
     vsebuild::TestItem missing = ChildTest("no such program", "exit", "0");
-    missing.program = MakeText(PROCESS_TEST_TMP_DIR "/runner/does-not-exist");
+    missing.program = vsebuild::Concat({vse::build_paths::PROCESS_TEST_TMP_DIR, "/runner/does-not-exist"});
     run.tests.Push(vse::Move(missing));
     run.Go(3);
     CHECK(run.results[0].outcome == vsebuild::TestOutcome::Passed);
@@ -374,9 +375,9 @@ TEST_CASE("vsebuild test: output rules judge a test as ctest's regular expressio
 
 TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built program with arguments", "[vsebuild]")
 {
-    const Text build = MakeText(PROCESS_TEST_TMP_DIR "/program_tests");
+    const Text build = vsebuild::Concat({vse::build_paths::PROCESS_TEST_TMP_DIR, "/program_tests"});
     REQUIRE(vsebuild::MakeDirectories(build.View()));
-    const Text listing = vsebuild::Concat({"plain|child|", PROCESS_CHILD_PATH, "\n"});
+    const Text listing = vsebuild::Concat({"plain|child|", vse::build_paths::PROCESS_CHILD_PATH, "\n"});
     REQUIRE(vsebuild::WriteFileReplacing(vsebuild::JoinPath(build, "flavor_targets.txt").View(), listing.View()));
     vsebuild::TargetSet set;
     vsebuild::TestSpec spec;

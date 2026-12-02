@@ -8,6 +8,7 @@
 #include "ui/widgets/dialog.h"
 #include "ui/widgets/message_box.h"
 #include "ui/widgets/text_field.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -34,7 +35,7 @@ public:
 
 struct DlRig
 {
-    DlRig() : h(400, 300, 1, StringView(UI_TEST_FONT_FILE))
+    DlRig() : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<Button> b = MakeUnique<Button>(StringView("behind"), StringView("behind"));
         behind = b.Get();

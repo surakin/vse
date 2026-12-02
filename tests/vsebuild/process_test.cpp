@@ -11,6 +11,7 @@
 #include "lang/initializer_list.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_paths.h"
 
 namespace
 {
@@ -38,7 +39,7 @@ ProcessExit RunChild(vse::InitializerList<StringView> args, Bytes* out, Bytes* e
         list.Push(a);
     }
     ProcessOptions options;
-    options.program = PROCESS_CHILD_PATH;
+    options.program = vse::build_paths::PROCESS_CHILD_PATH;
     options.arguments = vse::Span<const StringView>(list.Data(), list.Size());
     options.environment = environment;
     options.replace_environment = replace;
@@ -105,7 +106,7 @@ TEST_CASE("Process: the environment is inherited, overridden or replaced", "[pro
 
 TEST_CASE("Process: the working directory is the one asked for", "[process]")
 {
-    const vse::io::Path dir(StringView(PROCESS_TEST_TMP_DIR));
+    const vse::io::Path dir{StringView(vse::build_paths::PROCESS_TEST_TMP_DIR)};
     REQUIRE(vse::io::CreateDirectories(dir).Ok());
     const StringView marker("here");
     REQUIRE(vse::io::WriteFile(dir.Join("marker.txt"), marker.Data(), marker.Length()).Ok());
@@ -119,12 +120,12 @@ TEST_CASE("Process: the working directory is the one asked for", "[process]")
 
 TEST_CASE("Process: output to a file, standard error joined to standard output, standard input empty", "[process]")
 {
-    const vse::io::Path dir(StringView(PROCESS_TEST_TMP_DIR));
+    const vse::io::Path dir{StringView(vse::build_paths::PROCESS_TEST_TMP_DIR)};
     REQUIRE(vse::io::CreateDirectories(dir).Ok());
     const vse::io::Path file = dir.Join("out.txt");
     const vse::Array<StringView, 2> args{{"both", "8192"}};
     ProcessOptions options;
-    options.program = PROCESS_CHILD_PATH;
+    options.program = vse::build_paths::PROCESS_CHILD_PATH;
     options.arguments = vse::Span<const StringView>(args.Data(), args.Size());
     options.stdout_to = ProcessOutput::File;
     options.stdout_file = file.View();
@@ -147,7 +148,7 @@ TEST_CASE("Process: a running child can be checked, killed and reaped", "[proces
 {
     const vse::Array<StringView, 2> args{{"sleep", "60"}};
     ProcessOptions options;
-    options.program = PROCESS_CHILD_PATH;
+    options.program = vse::build_paths::PROCESS_CHILD_PATH;
     options.arguments = vse::Span<const StringView>(args.Data(), args.Size());
     options.stdout_to = ProcessOutput::Null;
     options.stderr_to = ProcessOutput::Null;
@@ -175,7 +176,7 @@ TEST_CASE("Process: destroying a running child's owner kills and reaps it", "[pr
     {
         const vse::Array<StringView, 2> args{{"sleep", "60"}};
         ProcessOptions options;
-        options.program = PROCESS_CHILD_PATH;
+        options.program = vse::build_paths::PROCESS_CHILD_PATH;
         options.arguments = vse::Span<const StringView>(args.Data(), args.Size());
         Process child;
         REQUIRE(Process::Spawn(options, &child) == SpawnError::None);
@@ -197,7 +198,7 @@ TEST_CASE("Process: a program that does not exist, and options that make no sens
     CHECK_FALSE(child.IsRunning());
     options.program = "";
     CHECK(Process::Spawn(options, &child) == SpawnError::BadOptions);
-    options.program = PROCESS_CHILD_PATH;
+    options.program = vse::build_paths::PROCESS_CHILD_PATH;
     options.stdout_to = ProcessOutput::Stdout;
     CHECK(Process::Spawn(options, &child) == SpawnError::BadOptions);
     // A relative program path with a working directory: POSIX and Windows would look in different places.
@@ -240,7 +241,7 @@ TEST_CASE("Process: a NUL inside any text of the options is refused", "[process]
     CHECK(vse::os::Detail_HasEmbeddedNul(options));
     Process child;
     CHECK(Process::Spawn(options, &child) == SpawnError::BadOptions);
-    options.program = PROCESS_CHILD_PATH;
+    options.program = vse::build_paths::PROCESS_CHILD_PATH;
     CHECK_FALSE(vse::os::Detail_HasEmbeddedNul(options));
     const vse::Array<StringView, 2> args{{"exit", StringView("0\0x", 3)}};
     options.arguments = vse::Span<const StringView>(args.Data(), args.Size());

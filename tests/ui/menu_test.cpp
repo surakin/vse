@@ -6,6 +6,7 @@
 #include "ui/widgets/menu.h"
 #include "ui/widgets/menu_bar.h"
 #include "ui/widgets/text_field.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -27,7 +28,7 @@ Rect MRect(f32 x, f32 y, f32 w, f32 h)
 // Alpha, 1 Beta}.
 struct MenuRig
 {
-    MenuRig() : h(500, 300, 1, StringView(UI_TEST_FONT_FILE))
+    MenuRig() : h(500, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         menu.AddItem(StringView("&New"), &MenuRig::Run, this);
         menu.AddSeparator();
@@ -283,7 +284,7 @@ namespace
 {
 struct BarRig
 {
-    BarRig() : h(500, 300, 1, StringView(UI_TEST_FONT_FILE))
+    BarRig() : h(500, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         file.AddItem(StringView("&New"), &BarRig::Run, this);
         file.AddItem(StringView("&Quit"), &BarRig::Run, this);

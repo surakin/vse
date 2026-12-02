@@ -15,6 +15,7 @@
 #include "build_defs.h"
 #include "cstr/cstr.h"
 #include "sync/atomic.h"
+#include "build_paths.h"
 
 #if ENGINE_PLATFORM_MACOS
 #include <pthread.h>  // pthread_self: the thread the Objective-C runtime names in its missing-pool reports
@@ -39,12 +40,12 @@ bool Sanitized()
 #endif
 }
 
-
-// The Direct3D 12 debug layer's GPU-based validation, on the Windows runner's WARP (10.0.26100.33648), reports `Incompatible
-// texture barrier layout` for a mip-generation dispatch in about one full run of three, with the barriers valid and the
-// failing level and texture moving from run to run; it never shows on the PC's WARP (10.0.26100.10068) or on a hardware
-// adapter (KNOWN-ISSUES.md, CI run 9 and the investigation after it). The reset tests count those messages and, on a
-// software adapter only, expect them: any other validation error, and the same message on a hardware adapter, still fails.
+// The Direct3D 12 debug layer's GPU-based validation, on the Windows runner's WARP (10.0.26100.33648), reports
+// `Incompatible texture barrier layout` for a mip-generation dispatch in about one full run of three, with the barriers
+// valid and the failing level and texture moving from run to run; it never shows on the PC's WARP (10.0.26100.10068) or
+// on a hardware adapter (KNOWN-ISSUES.md, CI run 9 and the investigation after it). The reset tests count those
+// messages and, on a software adapter only, expect them: any other validation error, and the same message on a hardware
+// adapter, still fails.
 class SoftwareMipLayoutNoise
 {
 public:
@@ -102,7 +103,8 @@ TEST_CASE("The demo picture is identical before and after a device reset and sti
         reset_rig::Rig rig;
         rig.target.width = kResetShotW;
         rig.target.height = kResetShotH;
-        if (!rig.Create(backend, 540, 300, false, nullptr, ENGINE_RENDERER_DEMO_ASSET_DIR, /*validation=*/true))
+        if (!rig.Create(backend, 540, 300, false, nullptr, vse::build_paths::RENDERER_DEMO_ASSET_DIR,
+                        /*validation=*/true))
         {
             rig.TearDown();
             SKIP("no suitable " << gpu_test::BackendTag(backend) << " device");
@@ -161,7 +163,8 @@ TEST_CASE("The demo picture 100,000 km from the world origin equals the picture 
             // too, so only the double precision positions differ from the near scene.
             const f64 offset = far != 0 ? 1.0e8 + 0.25 : 0.0;
             rig.origin_offset = Vec3d(offset, offset, offset);
-            made = rig.Create(backend, 540, 300, false, nullptr, ENGINE_RENDERER_DEMO_ASSET_DIR, /*validation=*/true);
+            made = rig.Create(backend, 540, 300, false, nullptr, vse::build_paths::RENDERER_DEMO_ASSET_DIR,
+                              /*validation=*/true);
             if (made)
             {
                 REQUIRE(rig.Render() == FrameStatus::Ok);
@@ -243,8 +246,9 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
                 const i64 resident = os::ResidentMemoryKiB();
                 i64& low = i < 9 ? early_low : late_low;
                 low = (low == 0 || resident < low) ? resident : low;
-                // The same for the open handles: a device keeps a few (a pool's thread, an event) for a reset or two and
-                // gives them back, so one reading can land on a step (CI run 8, WARP: +8 after 20 resets, -4 after 100).
+                // The same for the open handles: a device keeps a few (a pool's thread, an event) for a reset or two
+                // and gives them back, so one reading can land on a step (CI run 8, WARP: +8 after 20 resets, -4 after
+                // 100).
                 const i64 handles = os::OpenHandleCount();
                 i64& handles_low = i < 9 ? early_handles_low : late_handles_low;
                 handles_low = (handles_low == 0 || handles < handles_low) ? handles : handles_low;
@@ -255,10 +259,10 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
         WARN("after " << iterations << " resets: lowest resident " << early_low << " KiB over resets 5-9, " << late_low
                       << " KiB over the last five (drift " << drift_kib << " KiB), handle drift " << handle_drift
                       << ", last reset " << rig.R().Stats().last_reset_ms << " ms");
-        // A leak per reset raises the low point by about one handle per reset. Direct3D 12's drift over 100 resets ranged
-        // from -1 to 3 on the Radeon 860M (Day 172, five runs, one of them beside other tests; one reading against one),
-        // Vulkan's stays at 0. The low points over resets 5-9 and the last five are compared, as memory is: on WARP a
-        // reading lands on a transient step of two or three handles.
+        // A leak per reset raises the low point by about one handle per reset. Direct3D 12's drift over 100 resets
+        // ranged from -1 to 3 on the Radeon 860M (Day 172, five runs, one of them beside other tests; one reading
+        // against one), Vulkan's stays at 0. The low points over resets 5-9 and the last five are compared, as memory
+        // is: on WARP a reading lands on a transient step of two or three handles.
         CHECK(handle_drift <= (backend == rhi::Backend::Dx12 ? 4 : 2));
         // Metal's validation layer in assert mode grows the process by 8 to 13 MiB over the 100 resets (Phase 21 Day
         // 325, four runs), in its own completion handlers on Metal's thread; without it the drift is 1.4 to 3.4 MiB.
@@ -294,8 +298,8 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
     }
 }
 
-// The textures a reset recreates generate their mips again (GpuTexture: level 0 uploaded, then GenerateMips on a list of
-// the device's own). With GPU-based validation on (every other reset here), the validator must see each level in the
+// The textures a reset recreates generate their mips again (GpuTexture: level 0 uploaded, then GenerateMips on a list
+// of the device's own). With GPU-based validation on (every other reset here), the validator must see each level in the
 // layout the dispatch needs. CI run 8 (WARP, the 100-reset soak form) reported `Incompatible texture barrier layout:
 // 'normal.rtex', Layout: D3D12_BARRIER_LAYOUT_COMMON` for the mip dispatches; this is the short form of that loop, so a
 // change to the mip barriers is checked without the soak.

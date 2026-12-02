@@ -10,6 +10,7 @@
 #include "ui/debug_overlay.h"
 #include "ui/surface.h"
 #include "ui/testing/harness.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -33,7 +34,7 @@ void OverlayLog(const char* text)
 
 struct OverlayRig
 {
-    OverlayRig() : h(640, 480, 1, StringView(UI_TEST_FONT_FILE))
+    OverlayRig() : h(640, 480, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<DebugOverlay> o = MakeUnique<DebugOverlay>();
         overlay = o.Get();

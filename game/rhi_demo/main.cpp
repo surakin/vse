@@ -26,6 +26,7 @@
 #include "textures.h"
 #include "cstr/format.h"
 #include "cstr/number.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::rhi;
@@ -116,7 +117,7 @@ struct CubeTexture
 
     bool Create(Device* device)
     {
-        const io::Path asset = io::Path(StringView(RHI_DEMO_ASSET_DIR)).Join("checker.rtex");
+        const io::Path asset = io::Path(StringView(vse::build_paths::RHI_DEMO_ASSET_DIR)).Join("checker.rtex");
         demo::RtexImage image;
         if (demo::ReadRtex(asset, &image).Ok())
         {

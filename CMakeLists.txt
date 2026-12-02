@@ -223,6 +223,7 @@ include(cmake/EngineFpCheck.cmake)
 engine_fp_check_flags()
 # One build target per sanitizer flavor, which scripts/test-phase.sh builds (maintenance "shorter test runs", Day 1).
 include(cmake/EngineFlavorTargets.cmake)
+include(cmake/EngineBuildPaths.cmake)
 
 # Debug checks (engine/foundation/log/assert.h): ENGINE_VERIFY and ENGINE_UNREACHABLE check, and ENGINE_CHECK_SLOW
 # evaluates, only in builds without NDEBUG (the Debug configuration) unless forced on here. ENGINE_ASSERT and
@@ -619,3 +620,5 @@ add_subdirectory(tests/model_viewer)  # the model viewer's camera (maintenance, 
 add_subdirectory(tests/docgen)
 add_subdirectory(tests/phase_labels)
 add_subdirectory(tests/test_phase_script)
+
+engine_generate_build_paths()  # build_paths.h of each flavor, once every target exists

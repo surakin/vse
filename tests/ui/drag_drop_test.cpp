@@ -8,6 +8,7 @@
 #include "ui/widgets/scroll.h"
 #include "ui/widgets/tab_view.h"
 #include "ui/widgets/text_field.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -140,7 +141,7 @@ bool DdSamePixel(const RasterImage& a, const RasterImage& b, u32 x, u32 y)
 
 struct DdRig
 {
-    DdRig() : h(400, 300, 1, StringView(UI_TEST_FONT_FILE))
+    DdRig() : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<DdSource> s = MakeUnique<DdSource>(StringView("src"));
         src = s.Get();
@@ -517,7 +518,7 @@ public:
 
 struct ListRig
 {
-    ListRig() : h(400, 300, 1, StringView(UI_TEST_FONT_FILE)), items(6)
+    ListRig() : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE)), items(6)
     {
         UniquePtr<ListBox> l = MakeUnique<ListBox>(StringView("list"));
         list = l.Get();
@@ -630,7 +631,7 @@ TEST_CASE("dragging items out offers their texts and the list does not reorder w
 
 TEST_CASE("a list box scrolls while a drag rests near its edge, faster the deeper it is", "[ui][drag][list]")
 {
-    Harness h(400, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     DdItems items(100);
     UniquePtr<ListBox> l = MakeUnique<ListBox>(StringView("list"));
     ListBox* list = l.Get();
@@ -716,7 +717,7 @@ TEST_CASE("a drag resting over a tab selects it after the hover delay", "[ui][dr
 
 TEST_CASE("tabs reorder by dragging a header", "[ui][drag][tab]")
 {
-    Harness h(400, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     UniquePtr<TabView> tv = MakeUnique<TabView>(StringView("tabs"));
     TabView* tabs = tv.Get();
     tv->SetBounds(DdRect(10, 10, 300, 120));
@@ -763,7 +764,7 @@ namespace
 
 struct FieldRig
 {
-    FieldRig() : h(400, 300, 1, StringView(UI_TEST_FONT_FILE))
+    FieldRig() : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         a = Add("a", 10, 10);
         b = Add("b", 10, 60);

@@ -4,6 +4,7 @@
 #include "test/selection.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_paths.h"
 
 namespace
 {
@@ -13,7 +14,7 @@ using vsebuild::Text;
 
 Text Fixture(const char* name)
 {
-    return vsebuild::Concat({TEST_PHASE_FIXTURE_DIR, "/", name});
+    return vsebuild::Concat({vse::build_paths::TEST_PHASE_FIXTURE_DIR, "/", name});
 }
 
 Text ReadFixture(const char* name)
@@ -62,10 +63,12 @@ Chosen Choose(const Case& c)
     Chosen out;
     vsebuild::TestModuleMap modules;
     Text map = MakeText("");
-    REQUIRE(vsebuild::ReadWholeFile(vsebuild::Concat({VSEBUILD_REPO_DIR, "/tests/module_map.txt"}).View(), &map));
+    REQUIRE(vsebuild::ReadWholeFile(
+        vsebuild::Concat({vse::build_paths::ENGINE_SOURCE_DIR, "/tests/module_map.txt"}).View(), &map));
     REQUIRE(modules.Parse(map.View(), &out.error));
     Text phases_text = MakeText("");
-    REQUIRE(vsebuild::ReadWholeFile(vsebuild::Concat({VSEBUILD_REPO_DIR, "/tests/phases.txt"}).View(), &phases_text));
+    REQUIRE(vsebuild::ReadWholeFile(vsebuild::Concat({vse::build_paths::ENGINE_SOURCE_DIR, "/tests/phases.txt"}).View(),
+                                    &phases_text));
     vsebuild::List<vse::u32> known;
     vsebuild::KnownPhases(phases_text.View(), &known);
     vsebuild::SelectionInput input;

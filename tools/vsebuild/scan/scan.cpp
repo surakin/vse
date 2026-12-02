@@ -544,7 +544,8 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             {
                 Text prefix = MakeText(flavor);
                 prefix.Append('_');
-                if (key.StartsWith(prefix.View()) && (key.EndsWith("_defines") || key.EndsWith("_options")))
+                if (key.StartsWith(prefix.View()) &&
+                    (key.EndsWith("_defines") || key.EndsWith("_options") || key.EndsWith("_uses")))
                 {
                     FlavorValues* values = nullptr;
                     for (FlavorValues& fv : target->flavor_values)
@@ -553,7 +554,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     }
                     if (values == nullptr)
                     {
-                        target->flavor_values.Push(FlavorValues{MakeText(flavor), {}, {}, {}});
+                        target->flavor_values.Push(FlavorValues{MakeText(flavor), {}, {}, {}, {}});
                         values = &target->flavor_values[target->flavor_values.Size() - 1];
                     }
                     if (key.EndsWith("_options") && target->zone == Zone::Production)
@@ -567,7 +568,10 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     }
                     for (const Text& item : v.items)
                     {
-                        AddUnique(key.EndsWith("_defines") ? &values->defines : &values->options, item.View());
+                        AddUnique(key.EndsWith("_defines") ? &values->defines
+                                  : key.EndsWith("_uses")  ? &values->uses
+                                                           : &values->options,
+                                  item.View());
                     }
                     flavor_key = true;
                     break;
@@ -714,6 +718,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     {"options", &Target::options, false},
                     {"link_options", &Target::link_options, false},
                     {"unity_exclude", &Target::unity_exclude, true},
+                    {"uses", &Target::uses, false},
                     {"test_exclude_tags", &Target::test_exclude_tags, false},
                     {"test_labels", &Target::test_labels, false},
                     {"header_check", &Target::header_check, true},
@@ -860,6 +865,7 @@ Target CloneTarget(const Target& from)
         t.links.Push(Link{MakeText(l.target.View()), MakeText(l.because.View()), l.is_private});
     }
     t.system_libs = CopyTexts(from.system_libs);
+    t.uses = CopyTexts(from.uses);
     t.flavors = CopyTexts(from.flavors);
     t.defines = CopyTexts(from.defines);
     t.public_defines = CopyTexts(from.public_defines);
@@ -888,7 +894,7 @@ Target CloneTarget(const Target& from)
     for (const FlavorValues& fv : from.flavor_values)
     {
         t.flavor_values.Push(FlavorValues{MakeText(fv.flavor.View()), CopyTexts(fv.defines), CopyTexts(fv.options),
-                                          CopyTexts(fv.test_exclude_tags)});
+                                          CopyTexts(fv.test_exclude_tags), CopyTexts(fv.uses)});
     }
     t.variant = from.variant;
     return t;
@@ -1442,7 +1448,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
                 if (values == nullptr)
                 {
-                    targets[i].flavor_values.Push(FlavorValues{MakeText(section.name.View()), {}, {}, {}});
+                    targets[i].flavor_values.Push(FlavorValues{MakeText(section.name.View()), {}, {}, {}, {}});
                     values = &targets[i].flavor_values[targets[i].flavor_values.Size() - 1];
                 }
                 for (const BuildSection::Value& v : section.values)

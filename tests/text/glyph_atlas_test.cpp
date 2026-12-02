@@ -4,6 +4,7 @@
 #include "font_support.h"
 #include "text/glyph_atlas.h"
 #include "text/shelf_packer.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::text;
@@ -397,18 +398,19 @@ TEST_CASE("Rasterized Hello matches the committed goldens", "[text][atlas][golde
     struct Case
     {
         u32 size;
-        const char* path;
+        const char* file;
     };
-    for (const Case& c :
-         {Case{16, TEXT_TEST_GOLDEN_DIR "/hello_16.pgm"}, Case{32, TEXT_TEST_GOLDEN_DIR "/hello_32.pgm"}})
+    for (const Case& c : {Case{16, "/hello_16.pgm"}, Case{32, "/hello_32.pgm"}})
     {
+        String<HeapAllocator> golden_path(HeapAllocator::Default(), StringView(vse::build_paths::TEXT_TEST_GOLDEN_DIR));
+        golden_path.Append(StringView(c.file));
         u32 w = 0;
         u32 h = 0;
         const Vector<byte> pgm = HelloPgm(o.font, c.size, &w, &h);
-        const io::Path path{StringView(c.path)};
+        const io::Path path{golden_path.View()};
         Vector<byte> golden;
         const io::Status read = io::ReadFile(path, &golden);
-        INFO(c.path);
+        INFO(c.file);
         if (read.Is(io::Error::NotFound))
         {
             // A missing golden is written for review and the test fails until it is committed.

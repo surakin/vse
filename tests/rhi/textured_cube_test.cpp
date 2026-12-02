@@ -10,6 +10,7 @@
 #include "rhi/null/null_device.h"
 #include "textures.h"
 #include "cstr/mem_ops.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::rhi;
@@ -326,7 +327,7 @@ TEST_CASE("An rtex file round-trips and damaged ones are refused", "[rhi][textur
 TEST_CASE("The demo asset is a valid rtex file", "[rhi][textured][image]")
 {
     demo::RtexImage asset;
-    const engine_test::Text path = engine_test::MakeText(StringView(ENGINE_RHI_DEMO_ASSET_DIR "/checker.rtex"));
+    const engine_test::Text path = engine_test::Concat(vse::build_paths::RHI_DEMO_ASSET_DIR, "/checker.rtex");
     if (gpu_test::UpdatingGoldens())
     {
         // The same switch that regenerates goldens regenerates the demo asset: a 256x256 sRGB checkerboard.

@@ -17,7 +17,6 @@ function(engine_add_script_demo_tests target lib media_lib foundation_lib asset_
     ${CMAKE_SOURCE_DIR}/game/script_demo/demo_world.cpp
     ${CMAKE_BINARY_DIR}/game/script_demo/demo_script.cpp)
   target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR}/game/script_demo ${CMAKE_SOURCE_DIR}/tests/io ${CMAKE_SOURCE_DIR}/tests/support)
-  target_compile_definitions(${target} PRIVATE SCRIPT_DEMO_MINTED_DIR="${CMAKE_BINARY_DIR}/game/script_demo/minted")
   add_dependencies(${target} script_demo_minted)
   target_link_libraries(${target} PRIVATE ${media_lib} ${lib} ${asset_lib} ${foundation_lib} Catch2::Catch2WithMain Threads::Threads)
   if(label STREQUAL "asan")

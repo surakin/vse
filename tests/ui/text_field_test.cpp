@@ -9,6 +9,7 @@
 #include "ui/text_words.h"
 #include "ui/widgets/text_field.h"
 #include "ui/widgets/value_widgets.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -29,7 +30,7 @@ Rect TfRect(f32 x, f32 y, f32 w, f32 h)
 // A field in a harness, focused.
 struct Rig
 {
-    explicit Rig(f32 width = 200) : h(400, 200, 1, StringView(UI_TEST_FONT_FILE))
+    explicit Rig(f32 width = 200) : h(400, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<TextField> f = MakeUnique<TextField>(StringView("field"));
         field = f.Get();
@@ -948,7 +949,7 @@ TEST_CASE("TextField: a seeded random edit sequence agrees with a simple model",
 
 TEST_CASE("SpinBox: typing a number, Enter commits, bad text reverts", "[ui][textfield]")
 {
-    Harness h(300, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     UniquePtr<SpinBox> made = MakeUnique<SpinBox>(StringView("spin"));
     SpinBox* box = made.Get();
     box->SetBounds(TfRect(10, 10, 120, 30));

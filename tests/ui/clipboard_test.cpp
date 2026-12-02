@@ -10,6 +10,7 @@
 #include "ui/widgets/text_field.h"
 #include "ui_window/os_clipboard.h"
 #include "ui_window/window_adapter.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -29,7 +30,7 @@ Rect CbRect(f32 x, f32 y, f32 w, f32 h)
 
 struct OsRig
 {
-    OsRig() : h(400, 300, 1, StringView(UI_TEST_FONT_FILE)), clip(&window)
+    OsRig() : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE)), clip(&window)
     {
         h.GetSurface().SetClipboard(&clip);
         adapter.SetClipboard(&clip);
@@ -213,7 +214,7 @@ TEST_CASE("without a primary selection nothing is offered and a middle click doe
 TEST_CASE("the in-process clipboard serves offscreen surfaces, with the primary selection when turned on",
           "[ui][clipboard]")
 {
-    Harness h(300, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     UniquePtr<TextField> f = MakeUnique<TextField>(StringView("f"));
     TextField* field = f.Get();
     f->SetBounds(CbRect(10, 10, 200, 28));

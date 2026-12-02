@@ -14,6 +14,7 @@
 #include "types.h"
 #include "cstr/mem_ops.h"
 #include "os/console.h"
+#include "build_paths.h"
 
 using namespace vse;  // the allocation hooks below are global and name the engine types
 
@@ -244,7 +245,7 @@ usize CountTextCalls(Widget* w)
 
 TEST_CASE("ScrollBar: thumb geometry follows the view/content ratio", "[ui][scroll]")
 {
-    Harness h(100, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ScrollBar* bar = ScAdd(h.GetSurface().Root(), MakeUnique<ScrollBar>(StringView("bar"), true),
                            ScRect(0, 0, 10, 200));
     const f32 min_thumb = h.GetSurface().Themes().Metric(MetricId::MinHitSize, 1.0f);
@@ -281,7 +282,7 @@ TEST_CASE("ScrollBar: thumb geometry follows the view/content ratio", "[ui][scro
 
 TEST_CASE("ScrollBar: drag with capture, track pages, arrows", "[ui][scroll]")
 {
-    Harness h(100, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ScrollBar* bar = ScAdd(h.GetSurface().Root(), MakeUnique<ScrollBar>(StringView("bar"), true),
                            ScRect(0, 0, 10, 200));
     bar->SetRange(1000, 200);
@@ -330,7 +331,7 @@ TEST_CASE("ScrollBar: drag with capture, track pages, arrows", "[ui][scroll]")
 
 TEST_CASE("ScrollBar: the auto-hide variant is drawn only when needed", "[ui][scroll]")
 {
-    Harness h(100, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ScrollBar* bar = ScAdd(h.GetSurface().Root(), MakeUnique<ScrollBar>(StringView("bar"), true),
                            ScRect(0, 0, 10, 200));
     bar->SetAutoHide(true);
@@ -366,7 +367,7 @@ TEST_CASE("ScrollBar: the auto-hide variant is drawn only when needed", "[ui][sc
 
 TEST_CASE("ScrollView: bars by policy, clamping, wheel, bubbling and ScrollTo", "[ui][scroll]")
 {
-    Harness h(300, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ScrollView* view = ScAdd(h.GetSurface().Root(), MakeUnique<ScrollView>(StringView("view")), ScRect(0, 0, 100, 100));
     ScContent* content = static_cast<ScContent*>(
         view->SetContent(MakeUnique<ScContent>(StringView("content"), 80.0f, 500.0f)));
@@ -455,7 +456,7 @@ TEST_CASE("ScrollView: bars by policy, clamping, wheel, bubbling and ScrollTo", 
 TEST_CASE("ScrollView: an inner view that is at its end lets the wheel go to the outer one; focus scrolls into view",
           "[ui][scroll]")
 {
-    Harness h(300, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ScrollView* outer = ScAdd(h.GetSurface().Root(), MakeUnique<ScrollView>(StringView("outer")),
                               ScRect(0, 0, 150, 150));
     Widget* column = outer->SetContent(MakeUnique<ScContent>(StringView("column"), 100.0f, 600.0f));
@@ -501,7 +502,7 @@ TEST_CASE("ScrollView: an inner view that is at its end lets the wheel go to the
 TEST_CASE("ScrollView: focus scrolls nested views, the inner one first, and the outer one sees where it put the widget",
           "[ui][scroll]")
 {
-    Harness h(300, 400, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 400, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     ScrollView* outer = ScAdd(h.GetSurface().Root(), MakeUnique<ScrollView>(StringView("outer")),
                               ScRect(0, 0, 150, 150));
     BoxLayout* column = static_cast<BoxLayout*>(
@@ -532,7 +533,7 @@ TEST_CASE("ScrollView: focus scrolls nested views, the inner one first, and the 
 
 TEST_CASE("ListBox: selection rules, keyboard and type-ahead", "[ui][scroll]")
 {
-    Harness h(300, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     FruitModel fruit;
     ListBox* list = ScAdd(h.GetSurface().Root(), MakeUnique<ListBox>(StringView("list")), ScRect(0, 0, 150, 200));
     list->SetModel(&fruit);
@@ -631,7 +632,7 @@ TEST_CASE("ListBox: selection rules, keyboard and type-ahead", "[ui][scroll]")
 
 TEST_CASE("ListBox: Ctrl and Shift clicks in multiple mode", "[ui][scroll]")
 {
-    Harness h(300, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     NumberModel model(20);
     ListBox* list = ScAdd(h.GetSurface().Root(), MakeUnique<ListBox>(StringView("list")), ScRect(0, 0, 150, 300));
     list->SetModel(&model);
@@ -672,7 +673,7 @@ TEST_CASE("ListBox: Ctrl and Shift clicks in multiple mode", "[ui][scroll]")
 
 TEST_CASE("ListBox: only the rows in view are laid out and drawn, however many items there are", "[ui][scroll]")
 {
-    Harness h(300, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     NumberModel small(100);
     NumberModel huge(100000);
     ListBox* a = ScAdd(h.GetSurface().Root(), MakeUnique<ListBox>(StringView("a")), ScRect(0, 0, 150, 200));
@@ -719,7 +720,7 @@ TEST_CASE("ListBox: only the rows in view are laid out and drawn, however many i
 
 TEST_CASE("ListBox: the model changing clears the selection and clamps the scroll", "[ui][scroll]")
 {
-    Harness h(300, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     NumberModel model(1000);
     ListBox* list = ScAdd(h.GetSurface().Root(), MakeUnique<ListBox>(StringView("list")), ScRect(0, 0, 150, 200));
     list->SetModel(&model);
@@ -744,7 +745,7 @@ TEST_CASE("ListBox: frames that scroll within the laid-out rows allocate nothing
 #if ENGINE_SANITIZED
     SKIP("allocation counting needs the plain flavor (the sanitizer runtimes own operator new)");
 #else
-    Harness h(300, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     NumberModel model(100000);
     ListBox* list = ScAdd(h.GetSurface().Root(), MakeUnique<ListBox>(StringView("list")), ScRect(0, 0, 200, 150));
     list->SetModel(&model);

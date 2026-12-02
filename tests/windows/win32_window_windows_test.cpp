@@ -16,6 +16,7 @@
 #include "os/windows/win32.h"
 #include "platform/input.h"
 #include "platform/windows/win32_window.h"
+#include "build_paths.h"
 
 using namespace vse;
 using os::win32::Win32Window;
@@ -120,7 +121,7 @@ ProbeResult RunWindowedProbe(const wchar_t* arguments)
     SetHandleInformation(out_read, HANDLE_FLAG_INHERIT, 0);
     SetHandleInformation(err_read, HANDLE_FLAG_INHERIT, 0);
     wchar_t command[2048];
-    WFormatTo(command, 2048, L"\"%ls\" %ls", WINDOWED_PROBE_PATH, arguments);
+    WFormatTo(command, 2048, L"\"%ls\" %ls", vse::build_paths::WINDOWED_PROBE_PATH_W, arguments);
     STARTUPINFOW startup = {};
     startup.cb = sizeof(startup);
     startup.dwFlags = STARTF_USESTDHANDLES;
@@ -515,7 +516,7 @@ TEST_CASE("Windows: fullscreen asked for while minimized restores the window and
 TEST_CASE("Windows: a program written with ENGINE_WINDOWED_PROGRAM is a GUI program, and a test program a console one",
           "[win32][entry_point]")
 {
-    CHECK(Subsystem(io::Path(WINDOWED_PROBE_PATH_UTF8)) == 2);  // IMAGE_SUBSYSTEM_WINDOWS_GUI
+    CHECK(Subsystem(io::Path(vse::build_paths::WINDOWED_PROBE_PATH)) == 2);  // IMAGE_SUBSYSTEM_WINDOWS_GUI
     io::Path self;
     REQUIRE(io::ExecutablePath(&self).Ok());
     CHECK(Subsystem(self) == 3);  // IMAGE_SUBSYSTEM_WINDOWS_CUI

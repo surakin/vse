@@ -9,6 +9,7 @@
 #include "ui/testing/harness.h"
 #include "ui/text_block.h"
 #include "os/console.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -338,7 +339,7 @@ TEST_CASE("Layout: a grid sizes fixed, auto and weighted tracks and honours span
 
 TEST_CASE("Layout: a label's height follows the width it is wrapped at, and its layout is cached", "[ui][layout][text]")
 {
-    Harness h(300, 200, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     REQUIRE(h.Valid());
     BoxLayout* box = Add(h.GetSurface().Root(), MakeUnique<BoxLayout>(Orientation::Vertical, StringView("box")));
     LayoutProps fill;
@@ -376,7 +377,7 @@ TEST_CASE("Layout: a label's height follows the width it is wrapped at, and its 
 
 TEST_CASE("Layout: neighbours share an edge at 1.25x with no seam and no overlap", "[ui][layout][raster]")
 {
-    Harness h(100, 20, 1.25f, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 20, 1.25f, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     BoxLayout* box = Add(h.GetSurface().Root(), MakeUnique<BoxLayout>(Orientation::Horizontal, StringView("box")));
     LayoutProps fill;
     fill.fill_parent = true;

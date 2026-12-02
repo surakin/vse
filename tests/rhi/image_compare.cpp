@@ -5,6 +5,7 @@
 #include "io/file_system.h"
 
 #include "build_defs.h"
+#include "build_paths.h"
 #include "cstr/format.h"
 #include "cstr/mem_ops.h"
 #include "lang/scalar.h"
@@ -14,10 +15,6 @@
 #include <process.h>  // _getpid
 #else
 #include <unistd.h>  // getpid
-#endif
-
-#ifndef ENGINE_RHI_GOLDEN_DIR
-#define ENGINE_RHI_GOLDEN_DIR "tests/rhi/golden"
 #endif
 
 namespace gpu_test
@@ -285,7 +282,7 @@ engine_test::Text TempPath(const char* name)
 
 engine_test::Text GoldenPath(const char* file)
 {
-    return engine_test::Concat(ENGINE_RHI_GOLDEN_DIR, "/", file);
+    return engine_test::Concat(vse::build_paths::ENGINE_RHI_GOLDEN_DIR, "/", file);
 }
 
 }  // namespace gpu_test

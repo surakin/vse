@@ -18,6 +18,7 @@
 #include "cstr/mem_ops.h"
 #include "os/console.h"
 #include "support/test_support_posix.h"
+#include "build_paths.h"
 
 using namespace vse;
 using debug_test::Cat;
@@ -72,7 +73,7 @@ private:
 
 Text Script(const char* name)
 {
-    return Cat("/bin/bash '" ENGINE_SOURCE_DIR "/scripts/", name, "'");
+    return Cat("/bin/bash '", vse::build_paths::ENGINE_SCRIPTS_DIR, "/", name, "'");
 }
 
 Text ThisExecutable()
@@ -108,8 +109,8 @@ Text CrashProgram(const Text& program, const Text& dump_directory)
 
 template <typename... Parts> Text CrashReport(const Text& dump, const Parts&... more)
 {
-    return Cat("ENGINE_CRASH_EXTRACT='" ENGINE_CRASH_EXTRACT_PATH "' ", Script("crash-report.sh"), " '", dump, "' ",
-               more...);
+    return Cat("ENGINE_CRASH_EXTRACT='", vse::build_paths::ENGINE_CRASH_EXTRACT_PATH, "' ", Script("crash-report.sh"),
+               " '", dump, "' ", more...);
 }
 
 // The value after `key` up to the end of its line, in `text`.
@@ -194,7 +195,8 @@ TEST_CASE("macOS: crash-report.sh turns an envelope into a trace naming the faul
     const usize frame = out.Find("* frame #0: 0x");
     REQUIRE(frame + 30 <= out.Length());
     const Text address = engine_test::MakeText(out.Substring(frame + 12, 18));
-    const ScriptRun modules = Run("'" ENGINE_CRASH_EXTRACT_PATH "' --modules '", envelope, "' | sed -n 2p");
+    const ScriptRun modules = Run("'", vse::build_paths::ENGINE_CRASH_EXTRACT_PATH, "' --modules '", envelope,
+                                  "' | sed -n 2p");
     const StringView module_line = modules.output.View();
     REQUIRE(module_line.StartsWith("module: 0x"));
     const Text base = engine_test::MakeText(module_line.Substring(8, 18));
@@ -263,7 +265,7 @@ TEST_CASE("macOS: crash-report.sh refuses a program that is not the one that cra
     SpacedTempDir dir;
     const Text envelope = CrashProgram(ThisExecutable(), dir.Path());
     REQUIRE(envelope.Length() != 0);
-    const ScriptRun run = Run(CrashReport(envelope, "'" UNIVERSAL_PROGRAM_PATH "'"));
+    const ScriptRun run = Run(CrashReport(envelope, "'", vse::build_paths::UNIVERSAL_PROGRAM_PATH, "'"));
     INFO(run.output.CStr());
     CHECK(run.exit_code == 3);
     CHECK(run.output.View().Contains("different build"));
@@ -276,13 +278,15 @@ TEST_CASE("macOS: a universal program's dSYM is stored once per architecture, ea
     {
         SKIP("dwarfdump or ditto is missing (xcode-select --install)");
     }
-    const ScriptRun uuids = Run("dwarfdump --uuid '" UNIVERSAL_PROGRAM_PATH ".dSYM' | grep -c '^UUID: '");
+    const ScriptRun uuids = Run("dwarfdump --uuid '", vse::build_paths::UNIVERSAL_PROGRAM_PATH,
+                                ".dSYM' | grep -c '^UUID: '");
     if (uuids.output != "2\n")
     {
         SKIP("the universal test program has no two-architecture dSYM in this build (a Release build without -g)");
     }
     SpacedTempDir dir;
-    const ScriptRun stored = Run(Script("store-symbols.sh"), " '" UNIVERSAL_PROGRAM_PATH "' '", dir.Path(), "/sym'");
+    const ScriptRun stored = Run(Script("store-symbols.sh"), " '", vse::build_paths::UNIVERSAL_PROGRAM_PATH, "' '",
+                                 dir.Path(), "/sym'");
     INFO(stored.output.CStr());
     REQUIRE(stored.exit_code == 0);
     // Two directories, one per UUID, each bundle with one architecture whose UUID is its directory's name.
@@ -303,13 +307,13 @@ TEST_CASE("macOS: store-symbols.sh keeps the bundle already stored when a new co
     {
         SKIP("dwarfdump or ditto is missing (xcode-select --install)");
     }
-    if (Run("test -d '" UNIVERSAL_PROGRAM_PATH ".dSYM'").exit_code != 0)
+    if (Run("test -d '", vse::build_paths::UNIVERSAL_PROGRAM_PATH, ".dSYM'").exit_code != 0)
     {
         SKIP("the universal test program has no dSYM in this build (a Release build without -g)");
     }
     SpacedTempDir dir;
     const Text work = dir.Path();
-    REQUIRE(Run("ditto '" UNIVERSAL_PROGRAM_PATH ".dSYM' '", work, "/p.dSYM'").exit_code == 0);
+    REQUIRE(Run("ditto '", vse::build_paths::UNIVERSAL_PROGRAM_PATH, ".dSYM' '", work, "/p.dSYM'").exit_code == 0);
     REQUIRE(Run(Script("store-symbols.sh"), " '", work, "/p.dSYM' '", work, "/sym'").exit_code == 0);
     // A bundle ditto cannot read in full (its Info.plist unreadable): the copy fails after the checks pass. The old
     // bundle used to be deleted first (review finding, Day 292).
@@ -382,7 +386,7 @@ TEST_CASE("macOS: without crash_extract, crash-report.sh warns and still reads a
     const Text envelope = CrashProgram(ThisExecutable(), dir.Path());
     REQUIRE(envelope.Length() != 0);
     const Text dump = Cat(dir.Path(), "/crash.dmp");
-    REQUIRE(Run("'" ENGINE_CRASH_EXTRACT_PATH "' '", envelope, "' '", dump, "'").exit_code == 0);
+    REQUIRE(Run("'", vse::build_paths::ENGINE_CRASH_EXTRACT_PATH, "' '", envelope, "' '", dump, "'").exit_code == 0);
     // Without the tool the registers stay unread (pc 0), but the threads and modules are listed (review finding,
     // Day 292: it used to stop with exit status 2).
     const ScriptRun run = Run("ENGINE_CRASH_EXTRACT=/nonexistent ", Script("crash-report.sh"), " '", dump, "'");
@@ -408,7 +412,7 @@ TEST_CASE("macOS: find-core.sh finds a program's newest core and checks its UUID
     // A core as the kernel would leave it in kern.corefile's pattern (core.%P), saved by lldb at the program's main: on
     // a stock Mac /cores belongs to root, so no process of this user can write one there. The pid's marker is printed
     // as "PID" + "=", so lldb's echo of the command does not contain it.
-    REQUIRE(Run("cp '" UNIVERSAL_PROGRAM_PATH "' '", work, "/prog'").exit_code == 0);
+    REQUIRE(Run("cp '", vse::build_paths::UNIVERSAL_PROGRAM_PATH, "' '", work, "/prog'").exit_code == 0);
     const ScriptRun saved = Run(
         "cd '", work,
         "' && lldb --no-lldbinit -b -O 'settings set symbols.enable-external-lookup false' "

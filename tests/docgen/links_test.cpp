@@ -6,6 +6,7 @@
 #include "links.h"
 #include "reference.h"
 #include "lang/utility.h"
+#include "build_paths.h"
 
 using namespace docgen;
 using docgen_test::Num;
@@ -378,7 +379,7 @@ TEST_CASE("Links: generated reference anchors match what the checker computes", 
 
 TEST_CASE("Links: the repository's own docs tree is clean", "[docgen][links][repo]")
 {
-    const Str repo = Str(DOCGEN_ENGINE_DIR) + "/..";
+    const Str repo = Str(vse::build_paths::DOCGEN_ENGINE_DIR) + "/..";
     ArenaAllocator arena{usize{1} << 29};
     ReferenceBuild build(arena);
     Str map = repo + "/docs/reference/modules.txt";

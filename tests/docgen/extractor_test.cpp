@@ -6,6 +6,7 @@
 #include "extractor.h"
 #include "scanner.h"
 #include "cstr/cstr.h"
+#include "build_paths.h"
 
 using namespace docgen;
 using docgen_test::Num;
@@ -105,7 +106,7 @@ bool ExtractorOwns(const Str& message)
 TEST_CASE("Good fixtures extract with no diagnostics and match their golden trees", "[docgen][extractor][fixtures]")
 {
     StrList files;
-    ExtractorTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
+    ExtractorTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
     REQUIRE(files.Size() >= 13);
     for (auto& f : files)
     {
@@ -123,7 +124,7 @@ TEST_CASE("Good fixtures extract with no diagnostics and match their golden tree
 TEST_CASE("Bad fixtures: the extractor reports exactly the diagnostics it owns", "[docgen][extractor][fixtures]")
 {
     StrList files;
-    ExtractorTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
+    ExtractorTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
     int checked = 0;
     for (auto& f : files)
     {
@@ -169,7 +170,7 @@ TEST_CASE("Bad fixtures: the extractor reports exactly the diagnostics it owns",
 TEST_CASE("Every engine header extracts with zero diagnostics", "[docgen][extractor][engine]")
 {
     StrList files;
-    ExtractorTestListFiles(DOCGEN_ENGINE_DIR, ".h", files);
+    ExtractorTestListFiles(vse::build_paths::DOCGEN_ENGINE_DIR, ".h", files);
     REQUIRE(files.Size() >= 40);
     usize functions = 0, classes = 0;
     for (auto& f : files)
@@ -524,7 +525,7 @@ TEST_CASE("A declaration cut off by a closing brace or end of file is an error",
 
 TEST_CASE("Extraction is deterministic", "[docgen][extractor]")
 {
-    Str src = ExtractorTestReadWhole(Str(DOCGEN_FIXTURE_DIR) + "/good/classes.h");
+    Str src = ExtractorTestReadWhole(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good/classes.h");
     Extracted a(src), b(src);
     REQUIRE(a.Dump(true) == b.Dump(true));
 }
@@ -534,8 +535,8 @@ TEST_CASE("Extraction is deterministic", "[docgen][extractor]")
 TEST_CASE("Mutated headers never crash or hang the extractor", "[docgen][extractor][fuzz]")
 {
     StrList files;
-    ExtractorTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
-    ExtractorTestListFiles(Str(DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
+    ExtractorTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/good", ".h", files);
+    ExtractorTestListFiles(Str(vse::build_paths::DOCGEN_FIXTURE_DIR) + "/bad", ".h", files);
     unsigned long long seed = 0x9E3779B97F4A7C15ull;
     auto next = [&]()
     {

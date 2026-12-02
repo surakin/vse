@@ -7,6 +7,7 @@
 #include "test/git_state.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_paths.h"
 
 namespace
 {
@@ -20,8 +21,8 @@ struct Repo
 
     Repo()
     {
-        git.root = vsebuild::Concat(
-            {GIT_STATE_TMP_DIR, "/repo-", vsebuild::DecimalText(vse::os::MonotonicTimeNanos()).View()});
+        git.root = vsebuild::Concat({vse::build_paths::GIT_STATE_TMP_DIR, "/repo-",
+                                     vsebuild::DecimalText(vse::os::MonotonicTimeNanos()).View()});
         git.scratch_dir = vsebuild::Concat({git.root.View(), "-out"});
         REQUIRE(vsebuild::MakeDirectories(git.root.View()));
         Run({"init", "-q"});

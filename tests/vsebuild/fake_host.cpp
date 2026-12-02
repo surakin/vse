@@ -4,6 +4,7 @@
 #include "io/path.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_paths.h"
 
 namespace vsebuild::test
 {
@@ -397,7 +398,7 @@ bool FakeHost::ReadRegistry(StringView key, StringView value, Text* out) const
 
 void LoadFixture(const char* name, FakeHost* host, StringView extra_lines)
 {
-    Text path = MakeText(VSEBUILD_TOOLCHAIN_FIXTURE_DIR "/");
+    Text path = Concat({vse::build_paths::VSEBUILD_TOOLCHAIN_FIXTURE_DIR, "/"});
     path.Append(name);
     List<vse::u8> bytes;
     REQUIRE(vse::io::ReadFile(vse::io::Path(path.View()), &bytes).Ok());

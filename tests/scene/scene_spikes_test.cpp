@@ -18,6 +18,7 @@
 #include "platform/window_host.h"
 #include "renderer/render_scene.h"
 #include "scene/render_sync.h"
+#include "build_paths.h"
 
 using namespace vse;
 
@@ -500,7 +501,7 @@ TEST_CASE("Spike 4: the cost of glyphs drawn over a frame (labels projected from
     setup.device = device.Get();
     setup.max_objects = 64;
     setup.max_lights = 8;
-    setup.font_path = SPIKE_FONT_FILE;
+    setup.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
     renderer_demo::DemoFrame frame;
     REQUIRE(frame.Create(setup));
     renderer::RenderSceneDesc desc;

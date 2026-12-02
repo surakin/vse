@@ -4,7 +4,7 @@
 set(VSEBUILD_LIB_SOURCES cli.cpp text_fields.cpp configurations.cpp buildfile/build_file.cpp scan/scan.cpp deps/depfile.cpp toolchain/host.cpp
     toolchain/toolchain.cpp probe/pc_file.cpp probe/probes.cpp probe/cache.cpp probe/syslib_names.cpp
     exec/build_graph.cpp exec/build_state.cpp exec/executor.cpp exec/files.cpp
-    rules/commands.cpp rules/plan.cpp compare/compare.cpp
+    rules/build_paths.cpp rules/commands.cpp rules/plan.cpp compare/compare.cpp
     test/catalog.cpp test/git_state.cpp test/phase_map.cpp test/process_run.cpp test/regex.cpp test/runner.cpp test/selection.cpp)
 if(WIN32)
   list(APPEND VSEBUILD_LIB_SOURCES windows/registry_windows.cpp  # the registry reads of the compiler discovery

@@ -15,6 +15,7 @@
 #include "text/layout.h"
 #include "ui/draw_list.h"
 #include "ui/draw_list_canvas.h"
+#include "build_paths.h"
 
 using namespace vse;
 
@@ -44,7 +45,8 @@ TEST_CASE("The UI pass matches its golden image", "[rhi][gpu][golden][ui]")
         text::FontLibrary library;
         text::Font font;
         REQUIRE(library.Initialize().Ok());
-        REQUIRE(text::Font::OpenFile(library, io::Path(StringView(ENGINE_TEXT_FONT_FILE)), text::FontOptions{}, &font)
+        REQUIRE(text::Font::OpenFile(library, io::Path(StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE)),
+                                     text::FontOptions{}, &font)
                     .Ok());
         text::GlyphAtlas atlas;
         renderer::GlyphAtlasTexture pages;

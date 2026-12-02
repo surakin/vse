@@ -36,6 +36,7 @@
 #include "settings_main.h"
 #include "string/string.h"
 #include "textures.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace render_features;
@@ -122,7 +123,7 @@ SceneFrameSetup SetupFor(rhi::Device* device, rhi::Swapchain* swapchain, const R
     fs.max_objects = 1024;
     fs.max_lights = 8;
     fs.scheduler = scheduler;
-    fs.font_path = RENDER_FEATURES_FONT_FILE;
+    fs.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
     return fs;
 }
 

@@ -11,6 +11,7 @@
 #include <unistd.h>
 #include "cstr/format.h"
 #include "support/test_support_posix.h"
+#include "build_paths.h"
 
 using namespace vse;
 using debug_test::Cat;
@@ -63,7 +64,7 @@ private:
 
 Text ScriptsDir()
 {
-    return engine_test::MakeText(ENGINE_SOURCE_DIR "/scripts");
+    return engine_test::MakeText(vse::build_paths::ENGINE_SCRIPTS_DIR);
 }
 
 Text ThisExecutable()
@@ -108,8 +109,8 @@ bool HasDebugInfo(const Text& program)
 
 template <typename... Parts> Text CrashReportCommand(const Text& dump, const Parts&... more)
 {
-    return Cat("ENGINE_CRASH_EXTRACT='" ENGINE_CRASH_EXTRACT_PATH "' ", ScriptsDir(), "/crash-report.sh '", dump, "' ",
-               more...);
+    return Cat("ENGINE_CRASH_EXTRACT='", vse::build_paths::ENGINE_CRASH_EXTRACT_PATH, "' ", ScriptsDir(),
+               "/crash-report.sh '", dump, "' ", more...);
 }
 
 }  // namespace

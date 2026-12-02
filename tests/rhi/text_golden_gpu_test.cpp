@@ -18,6 +18,7 @@
 #include "text/glyph_atlas.h"
 #include "text/layout.h"
 #include "cstr/mem_ops.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::renderer;
@@ -35,7 +36,8 @@ struct FontOpened
     FontOpened()
     {
         REQUIRE(library.Initialize().Ok());
-        REQUIRE(text::Font::OpenFile(library, io::Path(StringView(ENGINE_TEXT_FONT_FILE)), text::FontOptions{}, &font)
+        REQUIRE(text::Font::OpenFile(library, io::Path(StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE)),
+                                     text::FontOptions{}, &font)
                     .Ok());
     }
 };
@@ -128,10 +130,11 @@ TEST_CASE("The demo frame's text overlay survives a device reset, a pipeline reb
     {
         gpu_test::BackendValidation validation(backend);
         reset_rig::Rig rig;
-        rig.font_path = ENGINE_TEXT_FONT_FILE;
+        rig.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
         rig.target.width = 320;
         rig.target.height = 180;
-        if (!rig.Create(backend, 200, 60, false, nullptr, ENGINE_RENDERER_DEMO_ASSET_DIR, /*validation=*/true))
+        if (!rig.Create(backend, 200, 60, false, nullptr, vse::build_paths::RENDERER_DEMO_ASSET_DIR,
+                        /*validation=*/true))
         {
             rig.TearDown();
             SKIP("no suitable " << gpu_test::BackendTag(backend) << " device");

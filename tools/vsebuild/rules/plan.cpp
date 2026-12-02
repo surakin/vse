@@ -1,5 +1,6 @@
 #include "rules/plan.h"
 
+#include "rules/build_paths.h"
 #include "text_fields.h"
 
 #include "algorithm.h"
@@ -113,6 +114,12 @@ Text IncludeDir(const PlanRequest& request, const Target& t, StringView dir)
         return Substituted(request, t, dir);
     }
     return Join(request.root, dir);
+}
+
+// Where build_paths.h of a flavor is written.
+Text BuildPathsDir(const PlanRequest& request, Flavor flavor)
+{
+    return Join(Join(request.build_dir, "generated"), FlavorName(flavor));
 }
 
 // A path of a step: from the root, or `${build}/...` under the step's directory in the build tree.
@@ -383,6 +390,10 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
             AddUniqueText(&spec->defines, fd.define);
         }
     }
+    if (request.build_paths_table.Length() > 0 && t.zone != Zone::Vendored)
+    {
+        AddUniqueText(&spec->include_dirs, View(BuildPathsDir(request, flavor)));  // build_paths.h
+    }
     for (const Text& d : t.compile_include_dirs)
     {
         AddUniqueText(&spec->include_dirs, View(IncludeDir(request, t, d)));
@@ -634,8 +645,49 @@ public:
         TargetUnits(tree_, request_, t, flavor, &units, &out_->generated);
         List<Text> objects;
         cur_host_ = t.host;
+        List<Text> used_names;
+        List<Text> used_outputs;  // planned before cur_order_only_ is filled: planning a used target reuses that list
+        for (const Text& used : t.uses)
+        {
+            used_names.Push(MakeText(used));
+        }
+        for (const FlavorValues& fv : t.flavor_values)
+        {
+            if (fv.flavor == StringView(FlavorName(flavor)))
+            {
+                for (const Text& used : fv.uses)
+                {
+                    used_names.Push(MakeText(used));
+                }
+            }
+        }
+        for (const Text& used : used_names)
+        {
+            const Target* u = set_.Find(used.View());
+            if (u == nullptr)
+            {
+                *error = Concat({"target ", t.name, " uses ", used, ", which the scan does not know"});
+                return false;
+            }
+            const Flavor uf = Flavor::Plain;  // build_paths.h names the plain build of a program
+            if (!HasFlavor(*u, uf))
+            {
+                *error = Concat({"target ", t.name, " uses ", u->name, ", which has no plain build"});
+                return false;
+            }
+            if (!Plan(*u, uf, error))
+            {
+                return false;
+            }
+            used_outputs.Push(OutputPath(request_, tree_, *u, uf));
+        }
+        cur_host_ = t.host;
         cur_order_only_.Clear();
         StepOutputs(set_, request_, t, &cur_order_only_);
+        for (const Text& o : used_outputs)
+        {
+            cur_order_only_.Push(MakeText(o));
+        }
         for (Unit& u : units)
         {
             if (!u.prebuilt)
@@ -1026,6 +1078,43 @@ bool PlanBuild(const TargetSet& set, const ConfiguredTree& tree, const ProbeResu
                BuildPlan* out, Text* error)
 {
     Planner planner(set, tree, probes, request, out);
+    if (request.build_paths_table.Length() > 0)
+    {
+        List<PathEntry> table;
+        if (!ParsePathTable(View(request.build_paths_table), &table, error))
+        {
+            *error = Concat({"tools/vsebuild/build_paths.txt: ", View(*error)});
+            return false;
+        }
+        List<Text> programs;
+        PathTablePrograms(table, &programs);
+        for (const Flavor f : tree.flavors)
+        {
+            PathValues v;
+            v.root = NormalizePath(request.root);
+            v.build = NormalizePath(request.build_dir);
+            v.flavor = MakeText(FlavorName(f));
+            v.suffix = MakeText(FlavorSuffix(f));
+            v.compiler = MakeText(tree.toolchain.cxx);
+            v.sdk = MakeText(tree.toolchain.sysroot);
+            for (const Text& name : programs)
+            {
+                const Target* t = set.Find(name.View());
+                if (t == nullptr || (t->kind != TargetKind::Program && t->kind != TargetKind::Test &&
+                                     t->kind != TargetKind::Module && t->kind != TargetKind::Library))
+                {
+                    continue;
+                }
+                if (!HasFlavor(*t, Flavor::Plain))
+                {
+                    continue;
+                }
+                v.programs.Push(Concat({name.View(), "|", View(OutputPath(request, tree, *t, Flavor::Plain))}));
+            }
+            out->generated.Push(
+                GeneratedFile{Join(BuildPathsDir(request, f), "build_paths.h"), RenderBuildPaths(table, v)});
+        }
+    }
     if (request.targets.Size() == 0)
     {
         for (const Target& t : set.targets)

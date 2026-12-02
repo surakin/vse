@@ -7,6 +7,7 @@
 #include "ui/widgets/splitter.h"
 #include "ui/widgets/tab_view.h"
 #include "ui/widgets/text_field.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -33,7 +34,8 @@ Point TsCenter(const Rect& r)
 
 struct TabRig
 {
-    explicit TabRig(usize count = 3, f32 width = 400) : h(500, 300, 1, StringView(UI_TEST_FONT_FILE))
+    explicit TabRig(usize count = 3, f32 width = 400)
+        : h(500, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<TabView> t = MakeUnique<TabView>(StringView("tabs"));
         tabs = t.Get();
@@ -236,7 +238,7 @@ namespace
 struct SplitRig
 {
     explicit SplitRig(Orientation o = Orientation::Horizontal, usize panes = 2)
-        : h(500, 300, 1, StringView(UI_TEST_FONT_FILE))
+        : h(500, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<Splitter> s = MakeUnique<Splitter>(o, StringView("split"));
         split = s.Get();

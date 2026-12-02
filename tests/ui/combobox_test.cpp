@@ -5,6 +5,7 @@
 #include "ui/testing/harness.h"
 #include "ui/widgets/combobox.h"
 #include "ui/widgets/text_field.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -52,7 +53,8 @@ private:
 
 struct ComboRig
 {
-    explicit ComboRig(ListModel* model = nullptr) : h(400, 300, 1, StringView(UI_TEST_FONT_FILE))
+    explicit ComboRig(ListModel* model = nullptr)
+        : h(400, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         UniquePtr<ComboBox> c = MakeUnique<ComboBox>(StringView("combo"));
         combo = c.Get();

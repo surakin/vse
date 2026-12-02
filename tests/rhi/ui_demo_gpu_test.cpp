@@ -13,6 +13,7 @@
 #include "ui_demo_app.h"
 #include "ui_demo_gpu.h"
 #include "ui_script.h"
+#include "build_paths.h"
 
 using namespace vse;
 
@@ -43,15 +44,15 @@ struct UiRig
         rig.screen = true;
         rig.target.width = pixels_w;
         rig.target.height = pixels_h;
-        if (!rig.Create(backend, 64, 8, false, nullptr, ENGINE_RENDERER_DEMO_ASSET_DIR, /*validation=*/true))
+        if (!rig.Create(backend, 64, 8, false, nullptr, vse::build_paths::RENDERER_DEMO_ASSET_DIR, /*validation=*/true))
         {
             return false;
         }
         surface = MakeUnique<ui::Surface>(static_cast<f32>(pixels_w) / scale, static_cast<f32>(pixels_h) / scale,
                                           scale);
         gpu = MakeUnique<ui_demo::UiDemoGpu>();
-        if (!gpu->Create(rig.host.GetDevice(), &rig.registry, &rig.frame, &rig.scene, ENGINE_TEXT_FONT_FILE,
-                         rhi::Format::RGBA8_SRGB))
+        if (!gpu->Create(rig.host.GetDevice(), &rig.registry, &rig.frame, &rig.scene,
+                         vse::build_paths::LIBERATION_SANS_FONT_FILE, rhi::Format::RGBA8_SRGB))
         {
             return false;
         }

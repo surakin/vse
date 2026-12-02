@@ -13,6 +13,7 @@
 #include "cube_fixture.h"
 #include "image_compare.h"
 #include "test_text.h"
+#include "build_paths.h"
 #if ENGINE_RHI_HAVE_VULKAN  // the Vulkan backend's cases: not on macOS (Phase 21 decision 8)
 #include "rhi/vulkan/vulkan_device.h"
 #endif
@@ -88,7 +89,7 @@ DemoShot RenderDemo(rhi::Device* device, const renderer_demo::SceneOptions& opti
 renderer_demo::SceneOptions DefaultOptions()
 {
     renderer_demo::SceneOptions so;
-    so.asset_dir = ENGINE_RENDERER_DEMO_ASSET_DIR;
+    so.asset_dir = vse::build_paths::RENDERER_DEMO_ASSET_DIR;
     return so;
 }
 

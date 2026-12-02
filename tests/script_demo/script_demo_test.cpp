@@ -12,6 +12,7 @@
 #include "jobs/scheduler.h"
 #include "sync/thread.h"
 #include "temp_dir.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace script_demo;
@@ -213,7 +214,7 @@ struct MintedScripts
         manager = MakeUnique<asset::ResourceManager>(types, config);
         asset::RegisterCpuLoaders(manager.Get());
         io::Path dir;
-        REQUIRE(io::Path::Parse(StringView(SCRIPT_DEMO_MINTED_DIR), io::NativePathStyle(), &dir));
+        REQUIRE(io::Path::Parse(StringView(vse::build_paths::SCRIPT_DEMO_MINTED_DIR), io::NativePathStyle(), &dir));
         REQUIRE(manager->MountPath(StringView("/"), dir, 0).Ok());
     }
 };

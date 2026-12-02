@@ -32,6 +32,7 @@
 #include "rhi/rhi_log.h"
 #include "settings_main.h"
 #include "textures.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::rhi;
@@ -90,7 +91,7 @@ SceneFrameSetup SetupFor(const SceneOptions& so, Device* device, Swapchain* swap
     fs.swapchain = swapchain;
     fs.max_objects = so.max_bodies + 16;
     fs.max_lights = 8;
-    fs.font_path = PHYSICS_DEMO_FONT_FILE;
+    fs.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
     return fs;
 }
 

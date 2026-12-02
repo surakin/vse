@@ -15,6 +15,7 @@
 #include "settings/setting.h"
 #include "temp_dir.h"
 #include "test_text.h"
+#include "build_paths.h"
 
 using namespace vse;
 namespace rs = vse::renderer;
@@ -263,7 +264,7 @@ TEST_CASE(
     "[shared_settings]")
 {
     io_test::TempDir dir;
-    const io::Path fixture = io::Path(StringView(SETTINGS_FIXTURE_DIR)).Join("renderer_v1.cfg");
+    const io::Path fixture = io::Path(StringView(vse::build_paths::SETTINGS_FIXTURE_DIR)).Join("renderer_v1.cfg");
     const io::Path user = dir / "renderer_v1.cfg";
     REQUIRE(io::Copy(fixture, user, true).Ok());
     const engine_test::Text text = Slurp(user);

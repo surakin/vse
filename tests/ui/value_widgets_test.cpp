@@ -9,6 +9,7 @@
 #include "ui/testing/recording_canvas.h"
 #include "ui/widgets/range.h"
 #include "ui/widgets/value_widgets.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -104,7 +105,7 @@ TEST_CASE("ValueRange: clamp, snap exactly, policies", "[ui][value]")
 
 TEST_CASE("Slider: drag, jump, page, keys, wheel and commit", "[ui][value]")
 {
-    Harness h(300, 200, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(300, 200, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Slider* s = VwAdd(h.GetSurface().Root(), MakeUnique<Slider>(StringView("s")), VwRect(10, 10, 200, 24));
     ValueRange range;
     range.min = 0;
@@ -216,7 +217,7 @@ TEST_CASE("Slider: drag, jump, page, keys, wheel and commit", "[ui][value]")
 
 TEST_CASE("Slider: vertical puts the minimum at the bottom, no step moves by a hundredth", "[ui][value]")
 {
-    Harness h(100, 300, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(100, 300, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     Slider* s = VwAdd(h.GetSurface().Root(), MakeUnique<Slider>(StringView("v"), true), VwRect(10, 10, 24, 200));
     h.Advance(0);
     CHECK(s->MeasureTotal(Constraints()).h > s->MeasureTotal(Constraints()).w);
@@ -238,7 +239,7 @@ TEST_CASE("Slider: vertical puts the minimum at the bottom, no step moves by a h
 
 TEST_CASE("SpinBox: buttons, wheel, keys, range, decimals and policy", "[ui][value]")
 {
-    Harness h(200, 100, 1, StringView(UI_TEST_FONT_FILE));
+    Harness h(200, 100, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
     SpinBox* box = VwAdd(h.GetSurface().Root(), MakeUnique<SpinBox>(StringView("spin")), VwRect(10, 10, 100, 30));
     h.Advance(0);
     int changes = 0;

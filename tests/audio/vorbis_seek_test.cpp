@@ -6,6 +6,7 @@
 #include "containers/vector.h"
 #include "io/file.h"
 #include "io/path.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::audio;
@@ -16,7 +17,7 @@ namespace
 Vector<byte> LoadSeekFixture(const char* name)
 {
     String<HeapAllocator> full(HeapAllocator::Default());
-    full.Append(StringView(ENGINE_AUDIO_FIXTURES));
+    full.Append(StringView(vse::build_paths::ENGINE_AUDIO_FIXTURES));
     full.Append(StringView("/"));
     full.Append(StringView(name));
     io::Path path;

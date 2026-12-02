@@ -6,6 +6,7 @@
 #include "scripted_window.h"
 #include "ui/viewport.h"
 #include "ui_window/window_adapter.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::ui;
@@ -98,7 +99,7 @@ public:
 
 struct VpRig
 {
-    explicit VpRig(f32 scale = 1.0f) : h(400, 300, scale, StringView(UI_TEST_FONT_FILE))
+    explicit VpRig(f32 scale = 1.0f) : h(400, 300, scale, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE))
     {
         h.GetSurface().SetPointerLockHost(&host);
         vp = Add("vp", &binding, VpRect(10, 20, 200, 100));

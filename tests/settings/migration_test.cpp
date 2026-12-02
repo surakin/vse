@@ -9,6 +9,7 @@
 #include "settings/settings.h"
 #include "temp_dir.h"
 #include "test_text.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::settings;
@@ -101,7 +102,7 @@ engine_test::Text SlurpMigration(const io::Path& path)
 // Copies a fixture into a temp directory so a test may save over it.
 io::Path CopyFixture(io_test::TempDir& dir, const char* fixture)
 {
-    const io::Path from = io::Path(StringView(TEST_FIXTURE_DIR)).Join(StringView(fixture));
+    const io::Path from = io::Path(StringView(vse::build_paths::SETTINGS_FIXTURE_DIR)).Join(StringView(fixture));
     const io::Path to = dir / StringView(fixture);
     REQUIRE(io::Copy(from, to, true).Ok());
     return to;

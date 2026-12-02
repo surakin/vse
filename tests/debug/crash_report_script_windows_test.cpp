@@ -20,6 +20,7 @@
 #include "os/windows/utf16.h"
 
 #include "os/windows/win32.h"
+#include "build_paths.h"
 
 using namespace vse;
 using namespace vse::debug;
@@ -38,10 +39,10 @@ struct ScriptRun
 // Runs one of the PowerShell scripts with its arguments (each quoted), standard error with standard output.
 ScriptRun RunScript(const char* script, InitializerList<const char*> arguments)
 {
-    _putenv_s("ENGINE_CRASH_EXTRACT", ENGINE_CRASH_EXTRACT_PATH);
+    _putenv_s("ENGINE_CRASH_EXTRACT", vse::build_paths::ENGINE_CRASH_EXTRACT_PATH);
     Text command = engine_test::Format(
-        "\"powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"%s\\scripts\\%s\"", ENGINE_SOURCE_DIR,
-        script);
+        "\"powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"%s\\scripts\\%s\"",
+        vse::build_paths::ENGINE_SOURCE_DIR, script);
     for (const char* argument : arguments)
     {
         command.Append(engine_test::Format(" \"%s\"", argument).View());

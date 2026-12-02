@@ -4,7 +4,6 @@
 add_executable(rhi_demo main.cpp ../common/cube_scene.cpp ../common/textures.cpp ../common/settings_main.cpp)
 engine_split_debug_info(rhi_demo)
 target_compile_options(rhi_demo PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
-target_compile_definitions(rhi_demo PRIVATE RHI_DEMO_ASSET_DIR="${CMAKE_CURRENT_SOURCE_DIR}/assets")
 target_include_directories(rhi_demo PRIVATE ${CMAKE_SOURCE_DIR}/shaders ${CMAKE_SOURCE_DIR}/game/common)
 target_link_libraries(rhi_demo PRIVATE renderer rhi_backends rhi foundation)
 
