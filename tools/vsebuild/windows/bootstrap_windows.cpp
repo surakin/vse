@@ -13,3 +13,4 @@
 // The tool's own Windows source (the registry reads of the compiler discovery).
 #include "../../../engine/jobs/windows/thread_platform.cpp"
 #include "registry_windows.cpp"
+#include "test_mode_windows.cpp"

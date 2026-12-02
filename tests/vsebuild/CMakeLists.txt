@@ -12,7 +12,7 @@ add_executable(fake_compiler fake_compiler.cpp)
 target_link_libraries(fake_compiler PRIVATE foundation_io)
 
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp compare_test.cpp fake_host.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp compare_test.cpp test_runner_test.cpp fake_host.cpp)
   add_dependencies(${target} process_child fake_compiler)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
   target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures"
@@ -63,5 +63,12 @@ if(NOT CMAKE_SYSTEM_NAME STREQUAL "Windows")
               $<TARGET_FILE:vsebuild> ${ENGINE_TEST_TMP_DIR}/vsebuild/compare_cmake)
     set_tests_properties(compare_cmake_check PROPERTIES LABELS vsebuild SKIP_RETURN_CODE 77)
     engine_label_tests(compare_cmake_check)
+    # The tests vsebuild lists for the Catch2 executables it builds so far, compared with ctest's: names and labels (skipped, 77,
+    # without Python 3).
+    add_test(NAME test_runner_check
+      COMMAND ${VSEBUILD_BASH} ${CMAKE_CURRENT_SOURCE_DIR}/test_runner_check.sh ${CMAKE_SOURCE_DIR} ${CMAKE_BINARY_DIR}
+              $<TARGET_FILE:vsebuild> ${ENGINE_TEST_TMP_DIR}/vsebuild/test_runner)
+    set_tests_properties(test_runner_check PROPERTIES LABELS vsebuild SKIP_RETURN_CODE 77)
+    engine_label_tests(test_runner_check)
   endif()
 endif()

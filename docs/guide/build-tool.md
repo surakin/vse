@@ -56,12 +56,13 @@ vsebuild <command> [options]
 | `build` | builds targets in a configured tree (below) |
 | `compdb` | writes the tree's `compile_commands.json` (below) |
 | `compare-cmake` | compares the tree's commands with a CMake build tree's (below) |
-| `test`, `clean`, `install` | not yet available |
+| `test` | builds test executables and runs their Catch2 cases, each in its own process (below) |
+| `clean`, `install` | not yet available |
 
 Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument, an option of
 another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs,
-or `build` cannot plan the build (an unknown target, a link to a target no build file makes, a flavor the tree does not
-build); 1 a build failed, or `compare-cmake` found differences that are not listed; 130 a build was stopped (Ctrl-C);
+or `build` and `test` cannot plan the build (an unknown target, a link to a target no build file makes, a flavor the tree does not
+build) or find the tests (a build file or marker the scan cannot read, a source `tests/phases.txt` gives no phase); 1 a build failed, a test failed, or `compare-cmake` found differences that are not listed; 130 a build was stopped (Ctrl-C);
 `explain`'s own codes are below.
 
 ## Configurations and `vsebuild configure`
@@ -287,6 +288,10 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links` or `sources` give the list on that
   platform only. `plain_`, `asan_` and `tsan_` before `defines` or `options` give the list for that flavor of this target only
   (a `[flavor.x]` section reaches every target of the file).
+- **Test keys** (a Catch2 executable): `test_exclude_tags` (also in a `[flavor.x]` section) lists tags whose cases are not tests of it
+  or of that flavor; `test_label` is the label of its tests in the plain flavor (the directory's name by default, `none` for
+  no label), `test_labels` further labels in every flavor (`crash`), `test_suffix` words added to every test's name
+  (`[checks off]`); see "Running tests".
 - **`private_links`** link a library whose headers and defines reach only the target that names it, not that target's
   dependents (the crash layer's vendored libraries: only `debug` sees them). The library is still on the link line.
 - **`link_options`** are the target's own linker options (`-Wl,--wrap=malloc`; `/STACK:8388608` for `link`).
@@ -490,6 +495,46 @@ stale. The command prints each difference no line lists, each stale
 line, and `compare-cmake: <n> compiles and <n> links compared; <n> listed differences, <n> not listed, <n> stale entries`;
 it exits 0 when nothing is unlisted or stale, 1 otherwise, 2 when the tree, the differences file or the CMake tree's
 commands cannot be read.
+
+## Running tests: `vsebuild test`
+
+```
+vsebuild test [target...] [--config NAME | --build-dir DIR] [--root DIR] [--flavor plain|asan|tsan|all]...
+              [-L REGEX | --label REGEX] [--label-exclude REGEX] [--jobs N] [--keep-going N] [--no-build] [--list] [--verbose]
+```
+
+builds the test executables named (`vsebuild build`'s rules; none named is every target of the flavors, which fails while a
+target links one no build file makes yet), then lists the cases of each executable and runs them. Catch2 test executables are
+the tests so far.
+
+- **Discovery.** The built executable runs with `--list-tests --reporter xml` (the excluded tags as the test spec, from the build
+  file's `test_exclude_tags` and the flavor's) in its own directory of the build tree; hidden cases (`[.]`) are not tests. The
+  listing is kept in `<build>/.vsebuild/discovery/<executable>` and read again while the executable's size and modification
+  time are the same, so an edit of `tests/phases.txt`, of a marker line or of a label key relabels the tests without a relink
+  or a run of the program. An executable that is not built is reported and left out.
+- **Names** are the case's name, then the target's `test_suffix` (`[portable]`, `[checks off]`, `[alloc count]`; words), then
+  the flavor's (`[asan]`, `[tsan]`). Each test runs `<executable> "<case name>"` (the name escaped as a Catch2 test spec) in the
+  executable's directory of the build tree.
+- **Labels** of a test, sorted: `phase<N>` (the phase `tests/phases.txt` gives the case's source file: `<pattern>  <phase>` lines,
+  `*` within one path segment, a trailing `/` for a subtree, `test:` and `testopt:` lines for tests that are not cases; a
+  source with no phase, or two, is an error); in the plain flavor the target's `test_label` (default the directory's name under
+  `tests/`; `none` for no label), in the others the flavor's name; the target's `test_labels`; and the labels of the case's
+  markers. `-L` (or `--label`) keeps the tests with a label matching the regular expression, `--label-exclude` (ctest's `-LE`)
+  drops those with one; the expressions are searched anywhere in the label, as ctest's are (`.`, `[a-z]`, `[^x]`, `*`, `+`, `?`,
+  `|`, `( )`, `^`, `$`, `\`).
+- **Markers** apply to the case on the line below a group of `// vsebuild:` lines, or to every case of the file when the group is
+  not above a `TEST_CASE`, `TEMPLATE_TEST_CASE` or `SCENARIO`: `soak`, `display`, `crash` and `docs` are labels;
+  `timeout=<seconds>` kills the test (reported as a timeout); `env=NAME=value` adds an environment variable;
+  `lock=<name>` keeps two tests with the same lock from running together; `serial` runs the test alone; `will_fail` passes it
+  when it fails; `skip_return_code=<n>` (4 by default, as Catch2's skip) reports that exit code as a skip.
+- **Running.** `--jobs` tests at a time (the machine's processors by default), each its own process with its standard output and
+  error in one file, killed with what it started at its timeout or on Ctrl-C. A test passes on exit code 0, is skipped on
+  its skip code, and fails on any other exit or a signal. The run prints each failure as it happens (every test with
+  `--verbose`), then the names of the failed tests with their whole output, the ten slowest tests and the counts; the output
+  of every test is in `<build>/Testing/test-output.log`. `<build>/test-tmp/` (the pipeline cache and screenshot
+  directories) is made before the run.
+- **`--list`** prints one line per test, its name and its labels (`;`-separated) after a tab, and runs nothing.
+- Exit status: 0 every test passed or was skipped; 1 one failed or timed out; 130 stopped; 2 the tests could not be found.
 
 ## Tests
 

@@ -1,0 +1,653 @@
+#include "test/catalog.h"
+#include "algorithm.h"
+#include "exec/files.h"
+#include "test/process_run.h"
+#include "toolchain/host.h"
+#include "text_fields.h"
+
+namespace vsebuild
+{
+
+namespace
+{
+
+Text DecodeEntities(vse::StringView s)
+{
+    Text out = MakeText("");
+    for (vse::usize i = 0; i < s.Length(); ++i)
+    {
+        if (s[i] != '&')
+        {
+            out.Append(s[i]);
+            continue;
+        }
+        const vse::usize semi = s.Substring(i).IndexOf(';');
+        if (semi == s.Length() - i)
+        {
+            out.Append(s[i]);
+            continue;
+        }
+        const vse::StringView entity = s.Substring(i + 1, semi - 1);
+        if (entity == vse::StringView("amp"))
+        {
+            out.Append('&');
+        }
+        else if (entity == vse::StringView("lt"))
+        {
+            out.Append('<');
+        }
+        else if (entity == vse::StringView("gt"))
+        {
+            out.Append('>');
+        }
+        else if (entity == vse::StringView("quot"))
+        {
+            out.Append('"');
+        }
+        else if (entity == vse::StringView("apos"))
+        {
+            out.Append('\'');
+        }
+        else if (entity.Length() > 1 && entity[0] == '#')
+        {
+            vse::u64 code = 0;
+            const bool hex = entity[1] == 'x';
+            for (vse::usize k = hex ? 2 : 1; k < entity.Length(); ++k)
+            {
+                const char c = entity[k];
+                const vse::u64 digit = c >= '0' && c <= '9'   ? static_cast<vse::u64>(c - '0')
+                                       : c >= 'a' && c <= 'f' ? static_cast<vse::u64>(c - 'a' + 10)
+                                       : c >= 'A' && c <= 'F' ? static_cast<vse::u64>(c - 'A' + 10)
+                                                              : 0;
+                code = code * (hex ? 16 : 10) + digit;
+            }
+            if (code < 0x80)
+            {
+                out.Append(static_cast<char>(code));
+            }
+            else if (code < 0x800)
+            {
+                out.Append(static_cast<char>(0xC0 | (code >> 6)));
+                out.Append(static_cast<char>(0x80 | (code & 0x3F)));
+            }
+            else if (code < 0x10000)
+            {
+                out.Append(static_cast<char>(0xE0 | (code >> 12)));
+                out.Append(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+                out.Append(static_cast<char>(0x80 | (code & 0x3F)));
+            }
+            else
+            {
+                out.Append(static_cast<char>(0xF0 | ((code >> 18) & 0x07)));
+                out.Append(static_cast<char>(0x80 | ((code >> 12) & 0x3F)));
+                out.Append(static_cast<char>(0x80 | ((code >> 6) & 0x3F)));
+                out.Append(static_cast<char>(0x80 | (code & 0x3F)));
+            }
+        }
+        else
+        {
+            out.Append(s.Substring(i, semi + 1));
+        }
+        i += semi;
+    }
+    return out;
+}
+
+// The text between `<tag>` and `</tag>` in `block`, or false when the element is missing (`<tag/>` is empty text).
+bool Element(vse::StringView block, vse::StringView tag, Text* value)
+{
+    const Text open = Concat({"<", tag, ">"});
+    const Text close = Concat({"</", tag, ">"});
+    const vse::usize a = block.Find(open.View());
+    if (a == block.Length())
+    {
+        const Text empty = Concat({"<", tag, "/>"});
+        if (block.Find(empty.View()) != block.Length())
+        {
+            *value = MakeText("");
+            return true;
+        }
+        return false;
+    }
+    const vse::usize from = a + open.Length();
+    const vse::usize b = block.Substring(from).Find(close.View());
+    if (b == block.Length() - from)
+    {
+        return false;
+    }
+    *value = DecodeEntities(block.Substring(from, b));
+    return true;
+}
+
+bool ParseUnsigned(vse::StringView s, vse::u32* out)
+{
+    vse::u64 value = 0;
+    if (!ParseDecimalField(s, &value) || value > 0xFFFFFFFFULL)
+    {
+        return false;
+    }
+    *out = static_cast<vse::u32>(value);
+    return true;
+}
+
+vse::StringView Basename(vse::StringView path)
+{
+    const vse::usize slash = path.LastIndexOf('/');
+    return slash == path.Length() ? path : path.Substring(slash + 1);
+}
+
+vse::StringView DirectoryName(vse::StringView path)
+{
+    const vse::usize slash = path.LastIndexOf('/');
+    return slash == path.Length() ? vse::StringView("") : path.Substring(0, slash);
+}
+
+void AddLabel(List<Text>* labels, vse::StringView label)
+{
+    for (const Text& l : *labels)
+    {
+        if (l.View() == label)
+        {
+            return;
+        }
+    }
+    labels->Push(MakeText(label));
+}
+
+// The flavor's file of an executable, from the list the build wrote: `<flavor>|<name>|<file>` lines.
+bool FindProgram(const Text& listing, vse::StringView flavor, vse::StringView name, Text* file)
+{
+    vse::usize start = 0;
+    while (start < listing.Length())
+    {
+        vse::usize end = start;
+        while (end < listing.Length() && listing.View()[end] != '\n')
+        {
+            ++end;
+        }
+        const vse::StringView line = listing.View().Substring(start, end - start);
+        start = end + 1;
+        const vse::usize a = line.IndexOf('|');
+        if (a == line.Length() || line.Substring(0, a) != flavor)
+        {
+            continue;
+        }
+        const vse::StringView rest = line.Substring(a + 1);
+        const vse::usize b = rest.IndexOf('|');
+        if (b == rest.Length() || rest.Substring(0, b) != name)
+        {
+            continue;
+        }
+        *file = MakeText(rest.Substring(b + 1));
+        return true;
+    }
+    return false;
+}
+
+bool IsTestDeclaration(vse::StringView line)
+{
+    while (line.Length() > 0 && (line[0] == ' ' || line[0] == '\t'))
+    {
+        line = line.Substring(1);
+    }
+    const vse::usize paren = line.IndexOf('(');
+    const vse::StringView word = line.Substring(0, paren);
+    return word.Contains("TEST_CASE") || word.Contains("SCENARIO");
+}
+
+// The marker items that apply to a case, from the markers of its file: a group of marker lines directly above a test
+// declaration belongs to the case that starts there; the others belong to every case of the file.
+void MarkersOfCase(const List<Marker>& markers, vse::StringView file, vse::StringView source, vse::u32 case_line,
+                   List<Text>* items)
+{
+    // The source's lines, to see what follows a group.
+    List<vse::StringView> lines;
+    vse::usize start = 0;
+    while (start <= source.Length())
+    {
+        vse::usize end = start;
+        while (end < source.Length() && source[end] != '\n')
+        {
+            ++end;
+        }
+        lines.Push(source.Substring(start, end - start));
+        start = end + 1;
+    }
+    for (vse::usize m = 0; m < markers.Size(); ++m)
+    {
+        const Marker& marker = markers[m];
+        if (marker.file.View() != file)
+        {
+            continue;
+        }
+        // Last line of the group this marker is in.
+        vse::u32 last = marker.line;
+        for (vse::usize k = m + 1; k < markers.Size() && markers[k].file.View() == file && markers[k].line == last + 1;
+             ++k)
+        {
+            last = markers[k].line;
+        }
+        const bool above_a_case = last < lines.Size() && IsTestDeclaration(lines[last]);  // lines[last] = line last+1
+        // A declaration spread over lines may report a later line than the one it starts on.
+        const bool applies = !above_a_case || (case_line >= last + 1 && case_line <= last + 4);
+        if (applies)
+        {
+            for (const Text& item : marker.items)
+            {
+                items->Push(MakeText(item.View()));
+            }
+        }
+    }
+}
+
+}  // namespace
+
+Text DecimalText(vse::u64 value)
+{
+    char buffer[24];
+    vse::usize n = 0;
+    do
+    {
+        buffer[n++] = static_cast<char>('0' + value % 10);
+        value /= 10;
+    } while (value > 0);
+    Text out = MakeText("");
+    while (n > 0)
+    {
+        out.Append(buffer[--n]);
+    }
+    return out;
+}
+
+bool ParseCatchList(vse::StringView xml, List<ListedCase>* out, Text* error)
+{
+    if (xml.Find("<MatchingTests") == xml.Length())
+    {
+        *error = MakeText("not a Catch2 listing (no <MatchingTests>)");
+        return false;
+    }
+    vse::usize pos = 0;
+    for (;;)
+    {
+        const vse::usize a = xml.Substring(pos).Find("<TestCase>");
+        if (a == xml.Length() - pos)
+        {
+            break;
+        }
+        const vse::usize from = pos + a;
+        const vse::usize b = xml.Substring(from).Find("</TestCase>");
+        if (b == xml.Length() - from)
+        {
+            *error = MakeText("a <TestCase> is not closed");
+            return false;
+        }
+        const vse::StringView block = xml.Substring(from, b);
+        pos = from + b + 1;
+        ListedCase c;
+        Text tags = MakeText("");
+        Text line = MakeText("");
+        if (!Element(block, "Name", &c.name) || !Element(block, "File", &c.file) || !Element(block, "Line", &line) ||
+            !ParseUnsigned(line.View(), &c.line))
+        {
+            *error = MakeText("a <TestCase> lacks its name or its source location");
+            return false;
+        }
+        Element(block, "Tags", &tags);
+        const vse::StringView t = tags.View();
+        for (vse::usize i = 0; i < t.Length();)
+        {
+            if (t[i] != '[')
+            {
+                ++i;
+                continue;
+            }
+            const vse::usize close = t.Substring(i).IndexOf(']');
+            if (close == t.Length() - i)
+            {
+                break;
+            }
+            c.tags.Push(MakeText(t.Substring(i + 1, close - 1)));
+            i += close + 1;
+        }
+        out->Push(vse::Move(c));
+    }
+    return true;
+}
+
+Text CatchSpecEscape(vse::StringView name)
+{
+    Text out = MakeText("");
+    for (const char c : name)
+    {
+        if (c == '\\' || c == ',' || c == '[' || c == ']' || c == ';')
+        {
+            out.Append('\\');
+        }
+        out.Append(c);
+    }
+    return out;
+}
+
+bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
+{
+    for (const Text& item : items)
+    {
+        const vse::StringView view = item.View();
+        const vse::usize eq = view.IndexOf('=');
+        const vse::StringView name = view.Substring(0, eq);
+        const vse::StringView value = eq == view.Length() ? vse::StringView("") : view.Substring(eq + 1);
+        if (name == vse::StringView("soak") || name == vse::StringView("display") || name == vse::StringView("crash") ||
+            name == vse::StringView("docs"))
+        {
+            AddLabel(&test->labels, name);
+        }
+        else if (name == vse::StringView("timeout"))
+        {
+            if (!ParseUnsigned(value, &test->timeout_seconds))
+            {
+                *error = Concat({"timeout takes a number of seconds, not '", value, "'"});
+                return false;
+            }
+        }
+        else if (name == vse::StringView("env"))
+        {
+            if (value.IndexOf('=') == value.Length() || value.IndexOf('=') == 0)
+            {
+                *error = Concat({"env takes NAME=value, not '", value, "'"});
+                return false;
+            }
+            test->environment.Push(MakeText(value));
+        }
+        else if (name == vse::StringView("lock"))
+        {
+            test->lock = MakeText(value);
+        }
+        else if (name == vse::StringView("will_fail"))
+        {
+            test->will_fail = true;
+        }
+        else if (name == vse::StringView("serial"))
+        {
+            test->serial = true;
+        }
+        else if (name == vse::StringView("skip_return_code"))
+        {
+            vse::u32 code = 0;
+            if (!ParseUnsigned(value, &code))
+            {
+                *error = Concat({"skip_return_code takes a number, not '", value, "'"});
+                return false;
+            }
+            test->skip_return_code = static_cast<vse::i32>(code);
+        }
+    }
+    return true;
+}
+
+namespace
+{
+
+// Reads the listing of an executable from its cache or by running it; `spec` is the exclusion spec.
+bool Listing(const CatalogRequest& request, const Text& program, const Text& working_directory, const Text& cache_name,
+             const Text& spec, Text* xml, Text* error)
+{
+    vse::u64 size = 0;
+    vse::i64 modified = 0;
+    if (!StatFile(program.View(), &size, &modified))
+    {
+        *error = Concat({program.View(), " cannot be read"});
+        return false;
+    }
+    Text key = DecimalText(size);
+    key.Append(' ');
+    key.Append(modified < 0 ? vse::StringView("-") : DecimalText(static_cast<vse::u64>(modified)).View());
+    key.Append(' ');
+    key.Append(spec.View());
+    const Text cache_dir = JoinPath(request.build_dir, ".vsebuild/discovery");
+    const Text cache_file = JoinPath(cache_dir, cache_name.View());
+    Text cached = MakeText("");
+    if (ReadWholeFile(cache_file.View(), &cached))
+    {
+        const vse::usize nl = cached.View().IndexOf('\n');
+        if (nl != cached.Length() && cached.View().Substring(0, nl) == key.View())
+        {
+            *xml = MakeText(cached.View().Substring(nl + 1));
+            return true;
+        }
+    }
+    ProgramRun run;
+    run.program = MakeText(program.View());
+    if (spec.Length() > 0)
+    {
+        run.arguments.Push(MakeText(spec.View()));
+    }
+    run.arguments.Push(MakeText("--list-tests"));
+    run.arguments.Push(MakeText("--reporter"));
+    run.arguments.Push(MakeText("xml"));
+    run.working_directory = MakeText(working_directory.View());
+    run.output_file = Concat({request.build_dir.View(), "/.vsebuild/discovery-", cache_name.View(), ".tmp"});
+    run.timeout_seconds = 120;
+    if (!MakeParentDirectories(run.output_file.View()))
+    {
+        *error = Concat({"cannot make the directory of ", run.output_file.View()});
+        return false;
+    }
+    const ProgramResult result = RunProgram(run);
+    Text text = MakeText("");
+    ReadWholeFile(run.output_file.View(), &text);
+    RemoveFile(run.output_file.View());
+    if (!result.started || result.timed_out || !result.exit.Succeeded())
+    {
+        *error = Concat({program.View(), " --list-tests failed: ", result.why.View(), "\n", text.View()});
+        return false;
+    }
+    Text file = Concat({key.View(), "\n", text.View()});
+    if (!MakeParentDirectories(cache_file.View()) || !WriteFileReplacing(cache_file.View(), file.View()))
+    {
+        *error = Concat({"cannot write ", cache_file.View()});
+        return false;
+    }
+    *xml = vse::Move(text);
+    return true;
+}
+
+}  // namespace
+
+bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
+{
+    for (const Text& n : request.targets)
+    {
+        const Target* named = request.set->Find(n.View());
+        if (named == nullptr || named->kind != TargetKind::Test)
+        {
+            *error = Concat({n.View(), " is not a test target"});
+            return false;
+        }
+    }
+    Text listing = MakeText("");
+    ReadWholeFile(JoinPath(request.build_dir, "flavor_targets.txt").View(), &listing);
+    for (const Target& t : request.set->targets)
+    {
+        if (t.kind != TargetKind::Test)
+        {
+            continue;
+        }
+        if (request.targets.Size() > 0)
+        {
+            bool named = false;
+            for (const Text& n : request.targets)
+            {
+                named = named || n.View() == t.name.View();
+            }
+            if (!named)
+            {
+                continue;
+            }
+        }
+        for (const Flavor flavor : request.flavors)
+        {
+            bool has = false;
+            for (const Text& f : t.flavors)
+            {
+                has = has || f.View() == vse::StringView(FlavorName(flavor));
+            }
+            if (!has)
+            {
+                continue;
+            }
+            const Text flavored = flavor == Flavor::Plain ? MakeText(t.name.View())
+                                                          : Concat({t.name.View(), "_", FlavorName(flavor)});
+            Text program = MakeText("");
+            if (!FindProgram(listing, FlavorName(flavor), flavored.View(), &program) || !PathExists(program.View()))
+            {
+                out->notes.Push(Concat({flavored.View(), " is not built"}));
+                continue;
+            }
+            const Text working_directory = MakeText(DirectoryName(program.View()));
+            // The tags that are not tests of this executable, in this flavor.
+            Text spec = MakeText("");
+            auto exclude = [&spec](const Text& tag)
+            {
+                if (tag.Length() > 0 && tag.View()[0] == '[')
+                {
+                    spec.Append("~");
+                    spec.Append(tag.View());
+                }
+                else
+                {
+                    spec.Append("~[");
+                    spec.Append(tag.View());
+                    spec.Append(']');
+                }
+            };
+            for (const Text& tag : t.test_exclude_tags)
+            {
+                exclude(tag);
+            }
+            for (const FlavorValues& fv : t.flavor_values)
+            {
+                if (fv.flavor.View() == vse::StringView(FlavorName(flavor)))
+                {
+                    for (const Text& tag : fv.test_exclude_tags)
+                    {
+                        exclude(tag);
+                    }
+                }
+            }
+            Text xml = MakeText("");
+            Text why = MakeText("");
+            if (!Listing(request, program, working_directory, flavored, spec, &xml, &why))
+            {
+                *error = vse::Move(why);
+                return false;
+            }
+            List<ListedCase> cases;
+            if (!ParseCatchList(xml.View(), &cases, &why))
+            {
+                *error = Concat({flavored.View(), ": ", why.View()});
+                return false;
+            }
+            // The base label of the plain flavor: the directory's name, what the build file says, or none.
+            Text base_label = MakeText("");
+            if (t.test_label.Length() > 0)
+            {
+                base_label = t.test_label.View() == vse::StringView("none") ? MakeText("")
+                                                                            : MakeText(t.test_label.View());
+            }
+            else
+            {
+                base_label = MakeText(Basename(t.dir.View()));
+            }
+            Text source_name = MakeText("");
+            Text source_text = MakeText("");
+            for (const ListedCase& c : cases)
+            {
+                TestItem item;
+                // The case's file, relative to the root.
+                vse::StringView file = c.file.View();
+                const Text prefix = Concat({request.root.View(), "/"});
+                if (file.StartsWith(prefix.View()))
+                {
+                    file = file.Substring(prefix.Length());
+                }
+                item.file = MakeText(file);
+                item.line = c.line;
+                item.name = MakeText(c.name.View());
+                if (t.test_suffix.Length() > 0)
+                {
+                    item.name.Append(' ');
+                    item.name.Append(t.test_suffix.View());
+                }
+                if (flavor != Flavor::Plain)
+                {
+                    item.name.Append(" [");
+                    item.name.Append(FlavorName(flavor));
+                    item.name.Append(']');
+                }
+                item.target = MakeText(flavored.View());
+                item.flavor = flavor;
+                item.program = MakeText(program.View());
+                item.arguments.Push(CatchSpecEscape(c.name.View()));
+                item.working_directory = MakeText(working_directory.View());
+                if (request.phases != nullptr)
+                {
+                    vse::u32 phase = 0;
+                    const PhaseLookup found = request.phases->LookupFile(file, &phase);
+                    if (found != PhaseLookup::Found)
+                    {
+                        *error = Concat(
+                            {"tests/phases.txt gives '", file,
+                             found == PhaseLookup::Missing ? "' no phase (the test '" : "' two phases (the test '",
+                             c.name.View(), "')"});
+                        return false;
+                    }
+                    item.phase = phase;
+                    AddLabel(&item.labels, Concat({"phase", DecimalText(phase).View()}).View());
+                }
+                if (flavor == Flavor::Plain)
+                {
+                    if (base_label.Length() > 0)
+                    {
+                        AddLabel(&item.labels, base_label.View());
+                    }
+                }
+                else
+                {
+                    AddLabel(&item.labels, FlavorName(flavor));
+                }
+                for (const Text& l : t.test_labels)
+                {
+                    AddLabel(&item.labels, l.View());
+                }
+                // The marker lines of the case's file.
+                bool any = false;
+                for (const Marker& m : t.markers)
+                {
+                    any = any || m.file.View() == file;
+                }
+                if (any)
+                {
+                    if (source_name.View() != file)
+                    {
+                        source_name = MakeText(file);
+                        source_text = MakeText("");
+                        ReadWholeFile(JoinPath(request.root, file).View(), &source_text);
+                    }
+                    List<Text> items;
+                    MarkersOfCase(t.markers, file, source_text.View(), c.line, &items);
+                    if (!ApplyMarkerItems(items, &item, &why))
+                    {
+                        *error = Concat({item.file.View(), ":", DecimalText(c.line).View(), ": ", why.View()});
+                        return false;
+                    }
+                }
+                vse::Sort(vse::Span<Text>(item.labels.Data(), item.labels.Size()),
+                          [](const Text& a, const Text& b) { return a.View() < b.View(); });
+                out->tests.Push(vse::Move(item));
+            }
+        }
+    }
+    return true;
+}
+
+}  // namespace vsebuild

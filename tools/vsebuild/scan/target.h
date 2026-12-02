@@ -115,13 +115,19 @@ struct Target
     /// Files a step writes that the target compiles (`${build}/gen/lj_vm.S`) or links as they are (`.obj`); absolute
     /// once `${build}` is replaced.
     List<Text> generated_sources;
-    bool host = false;                 ///< A program that runs during the build: built with the host toolchain.
-    List<Text> unity_exclude;          ///< Sources kept out of unity batches.
-    bool unity = true;                 ///< Whether its sources may be merged into unity batches.
-    Text sanitize = MakeText("");      ///< `address` or `thread` whatever the flavor; empty normally.
-    List<Text> header_check;           ///< Header globs that get one generated translation unit each.
-    List<Text> cases;                  ///< Compile-fail cases.
-    List<Text> test_exclude_tags;      ///< Catch2 tags that are not tests of this executable.
+    bool host = false;             ///< A program that runs during the build: built with the host toolchain.
+    List<Text> unity_exclude;      ///< Sources kept out of unity batches.
+    bool unity = true;             ///< Whether its sources may be merged into unity batches.
+    Text sanitize = MakeText("");  ///< `address` or `thread` whatever the flavor; empty normally.
+    List<Text> header_check;       ///< Header globs that get one generated translation unit each.
+    List<Text> cases;              ///< Compile-fail cases.
+    List<Text> test_exclude_tags;  ///< Catch2 tags that are not tests of this executable.
+    /// The label of the executable's tests in the plain flavor; empty: its directory's name under `tests/`, `none`: no
+    /// label. The other flavors are labelled with the flavor's name instead.
+    Text test_label = MakeText("");
+    List<Text> test_labels;  ///< Further labels of every test of the executable, in every flavor (`crash`).
+    /// A word added to the name of every test of the executable (`[portable]`, `[checks off]`), before the flavor's.
+    Text test_suffix = MakeText("");
     List<Marker> markers;              ///< Marker lines of its sources.
     List<FlavorValues> flavor_values;  ///< `[flavor.<name>]` values, one entry per flavor named.
     bool variant = false;              ///< Made by a `[variant.<name>]` section (never a module's library for links).

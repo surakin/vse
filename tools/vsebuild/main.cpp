@@ -32,6 +32,10 @@
 #include "exec/files.h"
 #include "rules/plan.h"
 #include "scan/scan.h"
+#include "test/catalog.h"
+#include "test/phase_map.h"
+#include "test/regex.h"
+#include "test/runner.h"
 
 #include "build_defs.h"
 #include "log/output.h"
@@ -41,6 +45,7 @@
 #include "io/path.h"
 #include "os/command_line.h"
 #include "os/terminal.h"
+#include "sync/thread.h"
 
 namespace
 {
@@ -253,6 +258,15 @@ constexpr vse::Array<vse::os::CommandLineOption, 3> kCompareOptions = {{
     {"partial", false},
 }};
 
+// The options of `test` besides those of `build`: the label filters (`-L` as ctest's, `--label-exclude` for its `-LE`).
+constexpr vse::Array<vse::os::CommandLineOption, 5> kTestOptions = {{
+    {"-L", true},
+    {"label", true},
+    {"label-exclude", true},
+    {"list", false},
+    {"no-build", false},
+}};
+
 // The configuration a tree is built in when the command line names none: the platform's first.
 const char* HostConfigurationName()
 {
@@ -340,7 +354,22 @@ int OpenTree(const char* who, const Line& line, OpenedTree* out)
         vse::out::PrintError("vsebuild %s: configure: %s\n", who, error.CStr());
         return 2;
     }
-    return ScanFor(who, out->root, out->tree.toolchain.platform, &out->set);
+    if (const int status = ScanFor(who, out->root, out->tree.toolchain.platform, &out->set); status != 0)
+    {
+        return status;
+    }
+    // A build file or a marker the scan could not read stops the command: what it built would not be what the files
+    // say.
+    bool errors = false;
+    for (const vsebuild::ScanProblem& p : out->set.problems)
+    {
+        if (p.error)
+        {
+            vse::out::PrintError("vsebuild %s: error: %s\n", who, p.message.CStr());
+            errors = true;
+        }
+    }
+    return errors ? 2 : 0;
 }
 
 vsebuild::PlanRequest RequestFor(const OpenedTree& opened)
@@ -475,39 +504,16 @@ int ParseFlavors(const char* who, const Line& line, const OpenedTree& opened, vs
     return 0;
 }
 
-int Build(const Line& line)
+// Plans and runs the build of `request` in an opened tree (`who` names the command in messages); the options of the
+// command line that shape it (--dry-run, --plan-digest, --verbose) are read from `line`.
+int BuildTree(const char* who, const Line& line, const OpenedTree& opened, const vsebuild::PlanRequest& request,
+              vsebuild::ExecOptions& exec)
 {
-    vsebuild::ExecOptions exec;
-    StringView value;
-    if (line.TryGetOption("jobs", value) && (!ParseCount(value, &exec.jobs) || exec.jobs == 0))
-    {
-        vse::out::PrintError("vsebuild build: --jobs takes a number above 0\n");
-        return vsebuild::kExitUsage;
-    }
-    if (line.TryGetOption("keep-going", value) && !ParseCount(value, &exec.keep_going))
-    {
-        vse::out::PrintError("vsebuild build: --keep-going takes a number (0 never stops)\n");
-        return vsebuild::kExitUsage;
-    }
-    OpenedTree opened;
-    if (const int status = OpenTree("build", line, &opened); status != 0)
-    {
-        return status;
-    }
-    vsebuild::PlanRequest request = RequestFor(opened);
-    for (vse::usize i = 1; i < line.ArgCount(); ++i)
-    {
-        request.targets.Push(vsebuild::MakeText(line.Arg(i)));
-    }
-    if (const int status = ParseFlavors("build", line, opened, &request); status != 0)
-    {
-        return status;
-    }
     vsebuild::BuildPlan plan;
     vsebuild::Text error = vsebuild::MakeText("");
     if (!vsebuild::PlanBuild(opened.set, opened.tree, opened.probes, request, &plan, &error))
     {
-        vse::out::PrintError("vsebuild build: %s\n", error.CStr());
+        vse::out::PrintError("vsebuild %s: %s\n", who, error.CStr());
         return 2;
     }
     if (line.HasFlag("plan-digest"))
@@ -546,7 +552,7 @@ int Build(const Line& line)
         }
         if (!vsebuild::WriteFileReplacing(g.path, g.text))
         {
-            vse::out::PrintError("vsebuild build: cannot write %s\n", g.path.CStr());
+            vse::out::PrintError("vsebuild %s: cannot write %s\n", who, g.path.CStr());
             return 2;
         }
     }
@@ -557,7 +563,7 @@ int Build(const Line& line)
     if (!(vsebuild::ReadWholeFile(flavor_path, &existing) && existing == flavor_targets.View()) &&
         !vsebuild::WriteFileReplacing(flavor_path, flavor_targets))
     {
-        vse::out::PrintError("vsebuild build: cannot write %s\n", flavor_path.CStr());
+        vse::out::PrintError("vsebuild %s: cannot write %s\n", who, flavor_path.CStr());
         return 2;
     }
     vsebuild::List<vsebuild::Text> known;
@@ -572,18 +578,18 @@ int Build(const Line& line)
     vsebuild::BuildResult result;
     if (!vsebuild::RunBuild(plan.graph, exec, &result, &error))
     {
-        vse::out::PrintError("vsebuild build: %s\n", error.CStr());
+        vse::out::PrintError("vsebuild %s: %s\n", who, error.CStr());
         return 2;
     }
     if (result.state_note.Length() > 0)
     {
-        vse::out::Print("vsebuild build: %s\n", result.state_note.CStr());
+        vse::out::Print("vsebuild %s: %s\n", who, result.state_note.CStr());
     }
     for (const vsebuild::Text& f : result.failures)
     {
         vse::out::PrintError("FAILED: %s\n", f.CStr());
     }
-    vse::out::Print("vsebuild build: %zu ran, %zu up to date, %zu failed, %zu not run%s\n",
+    vse::out::Print("vsebuild %s: %zu ran, %zu up to date, %zu failed, %zu not run%s\n", who,
                     static_cast<vse::usize>(result.ran), static_cast<vse::usize>(result.up_to_date),
                     static_cast<vse::usize>(result.failed), static_cast<vse::usize>(result.skipped),
                     result.interrupted ? " (stopped)" : "");
@@ -592,6 +598,241 @@ int Build(const Line& line)
         return 130;
     }
     return result.Succeeded() ? vsebuild::kExitOk : 1;
+}
+
+int Build(const Line& line)
+{
+    vsebuild::ExecOptions exec;
+    StringView value;
+    if (line.TryGetOption("jobs", value) && (!ParseCount(value, &exec.jobs) || exec.jobs == 0))
+    {
+        vse::out::PrintError("vsebuild build: --jobs takes a number above 0\n");
+        return vsebuild::kExitUsage;
+    }
+    if (line.TryGetOption("keep-going", value) && !ParseCount(value, &exec.keep_going))
+    {
+        vse::out::PrintError("vsebuild build: --keep-going takes a number (0 never stops)\n");
+        return vsebuild::kExitUsage;
+    }
+    OpenedTree opened;
+    if (const int status = OpenTree("build", line, &opened); status != 0)
+    {
+        return status;
+    }
+    vsebuild::PlanRequest request = RequestFor(opened);
+    for (vse::usize i = 1; i < line.ArgCount(); ++i)
+    {
+        request.targets.Push(vsebuild::MakeText(line.Arg(i)));
+    }
+    if (const int status = ParseFlavors("build", line, opened, &request); status != 0)
+    {
+        return status;
+    }
+    return BuildTree("build", line, opened, request, exec);
+}
+
+// Compiles the regular expression an option gives (none when it is not given).
+bool CompileFilter(const Line& line, const char* long_name, const char* short_name, vsebuild::Regex* out, bool* given)
+{
+    StringView value;
+    *given = line.TryGetOption(long_name, value) || (short_name != nullptr && line.TryGetOption(short_name, value));
+    if (!*given)
+    {
+        return true;
+    }
+    vsebuild::Text why = vsebuild::MakeText("");
+    if (!out->Compile(value, &why))
+    {
+        vse::out::PrintError("vsebuild test: the pattern '%.*s' is not a regular expression: %s\n",
+                             static_cast<int>(value.Length()), value.Data(), why.CStr());
+        return false;
+    }
+    return true;
+}
+
+struct TestProgress
+{
+    const vsebuild::List<vsebuild::TestItem>* tests;
+    bool verbose;
+    bool terminal;
+};
+
+void PrintProgress(void* user, vse::usize index, const vsebuild::TestResult& result, vse::usize done, vse::usize total)
+{
+    const TestProgress* progress = static_cast<const TestProgress*>(user);
+    const vsebuild::TestItem& test = (*progress->tests)[index];
+    const bool quiet = result.outcome == vsebuild::TestOutcome::Passed;
+    if (quiet && !progress->verbose)
+    {
+        if (progress->terminal && (done % 16 == 0 || done == total))
+        {
+            vse::out::Print("\r%zu/%zu", static_cast<vse::usize>(done), static_cast<vse::usize>(total));
+        }
+        return;
+    }
+    vse::out::Print("%s%zu/%zu %s %s [%s]%s%s\n", progress->terminal ? "\r" : "", static_cast<vse::usize>(done),
+                    static_cast<vse::usize>(total), vsebuild::TestOutcomeName(result.outcome), test.name.CStr(),
+                    test.target.CStr(), result.detail.Length() > 0 ? ": " : "", result.detail.CStr());
+}
+
+// `test [target...]`: builds the test executables (those named, with --flavor the flavors asked), lists their cases the
+// way ctest would and runs them, each in its own process. --list stops after the listing: one line per test, its name
+// and its labels, tab-separated.
+int Test(const Line& line)
+{
+    vsebuild::ExecOptions exec;
+    vse::usize jobs = vse::Thread::HardwareConcurrency() > 0 ? vse::Thread::HardwareConcurrency() : 1;
+    StringView value;
+    if (line.TryGetOption("jobs", value) && (!ParseCount(value, &jobs) || jobs == 0))
+    {
+        vse::out::PrintError("vsebuild test: --jobs takes a number above 0\n");
+        return vsebuild::kExitUsage;
+    }
+    exec.jobs = jobs;
+    if (line.TryGetOption("keep-going", value) && !ParseCount(value, &exec.keep_going))
+    {
+        vse::out::PrintError("vsebuild test: --keep-going takes a number (0 never stops)\n");
+        return vsebuild::kExitUsage;
+    }
+    vsebuild::Regex include;
+    vsebuild::Regex exclude;
+    bool has_include = false;
+    bool has_exclude = false;
+    if (!CompileFilter(line, "label", "-L", &include, &has_include) ||
+        !CompileFilter(line, "label-exclude", nullptr, &exclude, &has_exclude))
+    {
+        return vsebuild::kExitUsage;
+    }
+    OpenedTree opened;
+    if (const int status = OpenTree("test", line, &opened); status != 0)
+    {
+        return status;
+    }
+    vsebuild::PlanRequest request = RequestFor(opened);
+    for (vse::usize i = 1; i < line.ArgCount(); ++i)
+    {
+        request.targets.Push(vsebuild::MakeText(line.Arg(i)));
+    }
+    if (const int status = ParseFlavors("test", line, opened, &request); status != 0)
+    {
+        return status;
+    }
+    if (!line.HasFlag("no-build") && !line.HasFlag("list"))
+    {
+        exec.stop = vsebuild::InstallInterruptHandlers();
+        if (const int status = BuildTree("test", line, opened, request, exec); status != 0)
+        {
+            return status;
+        }
+    }
+    vsebuild::Text phases_text = vsebuild::MakeText("");
+    vsebuild::PhaseMap phases;
+    vsebuild::Text error = vsebuild::MakeText("");
+    const vsebuild::Text phases_path = vsebuild::JoinPath(opened.root_text, "tests/phases.txt");
+    if (!vsebuild::ReadWholeFile(phases_path, &phases_text) || !phases.Parse(phases_text.View(), &error))
+    {
+        vse::out::PrintError("vsebuild test: tests/phases.txt: %s\n",
+                             error.Length() > 0 ? error.CStr() : "cannot be read");
+        return 2;
+    }
+    vsebuild::CatalogRequest catalog_request;
+    catalog_request.set = &opened.set;
+    catalog_request.root = vsebuild::MakeText(opened.root_text);
+    catalog_request.build_dir = vsebuild::MakeText(opened.build_dir);
+    for (const vsebuild::Flavor f : request.flavors)
+    {
+        catalog_request.flavors.Push(f);
+    }
+    catalog_request.phases = &phases;
+    for (const vsebuild::Text& t : request.targets)
+    {
+        catalog_request.targets.Push(vsebuild::MakeText(t.View()));
+    }
+    vsebuild::Catalog catalog;
+    if (!vsebuild::BuildCatalog(catalog_request, &catalog, &error))
+    {
+        vse::out::PrintError("vsebuild test: %s\n", error.CStr());
+        return 2;
+    }
+    if (request.targets.Size() > 0 && catalog.notes.Size() > 0)
+    {
+        // A test executable that was asked for and is not there must not read as "no test failed".
+        vse::out::PrintError("vsebuild test: %s\n", catalog.notes[0].CStr());
+        return 2;
+    }
+    if (request.targets.Size() == 0 && catalog.notes.Size() > 8)
+    {
+        vse::out::PrintError("vsebuild test: %zu test executables are not built (name a target to see which)\n",
+                             static_cast<vse::usize>(catalog.notes.Size()));
+    }
+    else
+    {
+        for (const vsebuild::Text& note : catalog.notes)
+        {
+            vse::out::PrintError("vsebuild test: %s\n", note.CStr());
+        }
+    }
+    vsebuild::List<vse::usize> selected;
+    for (vse::usize i = 0; i < catalog.tests.Size(); ++i)
+    {
+        if (vsebuild::LabelsSelected(catalog.tests[i].labels, has_include ? &include : nullptr,
+                                     has_exclude ? &exclude : nullptr))
+        {
+            selected.Push(i);
+        }
+    }
+    if (line.HasFlag("list"))
+    {
+        vsebuild::Text text = vsebuild::MakeText("");
+        for (const vse::usize i : selected)
+        {
+            const vsebuild::TestItem& t = catalog.tests[i];
+            text.Append(t.name.View());
+            text.Append('\t');
+            for (vse::usize l = 0; l < t.labels.Size(); ++l)
+            {
+                text.Append(l > 0 ? ";" : "");
+                text.Append(t.labels[l].View());
+            }
+            text.Append('\n');
+        }
+        vse::out::PrintText(text.CStr());
+        return vsebuild::kExitOk;
+    }
+    vsebuild::RunOptions run;
+    run.jobs = jobs;
+    run.build_dir = vsebuild::MakeText(opened.build_dir);
+    run.stop = vsebuild::InstallInterruptHandlers();
+    TestProgress progress{&catalog.tests, line.HasFlag("verbose"), vse::os::IsTerminal(1)};
+    run.progress = &PrintProgress;
+    run.progress_user = &progress;
+    vsebuild::List<vsebuild::TestResult> results;
+    if (!vsebuild::RunTests(catalog.tests, selected, run, &results, &error))
+    {
+        vse::out::PrintError("vsebuild test: %s\n", error.CStr());
+        return 2;
+    }
+    vsebuild::Text log = vsebuild::MakeText("");
+    for (vse::usize p = 0; p < results.Size(); ++p)
+    {
+        vsebuild::AppendLogEntry(catalog.tests[selected[p]], results[p], &log);
+    }
+    const vsebuild::Text log_path = vsebuild::JoinPath(opened.build_dir, "Testing/test-output.log");
+    if (!vsebuild::WriteFileReplacing(log_path, log))
+    {
+        vse::out::PrintError("vsebuild test: cannot write %s\n", log_path.CStr());
+        return 2;
+    }
+    vsebuild::Text report = vsebuild::MakeText("");
+    vsebuild::AppendReport(catalog.tests, selected, results, &report);
+    vse::out::PrintText(report.CStr());
+    vse::out::Print("vsebuild test: the output of every test is in %s\n", log_path.CStr());
+    const vsebuild::Summary summary = vsebuild::Summarize(results);
+    if (summary.not_run > 0)
+    {
+        return 130;
+    }
+    return summary.Succeeded() ? vsebuild::kExitOk : 1;
 }
 
 // `compare-cmake <cmake build dir> [target...]`: the tree's plan for the targets and CMake's commands for its own
@@ -856,8 +1097,22 @@ bool CommandTakes(vsebuild::Command command, StringView option)
     {
         return option == StringView("root") || option == StringView("platform");
     }
+    if (command == vsebuild::Command::Test)
+    {
+        for (const vse::os::CommandLineOption& o : kTestOptions)
+        {
+            if (option == StringView(o.name))
+            {
+                return true;
+            }
+        }
+    }
+    if (command == vsebuild::Command::Test && (option == StringView("dry-run") || option == StringView("plan-digest")))
+    {
+        return false;  // they would print the build's plan and then run tests
+    }
     if (command == vsebuild::Command::Build || command == vsebuild::Command::Compdb ||
-        command == vsebuild::Command::CompareCmake)
+        command == vsebuild::Command::CompareCmake || command == vsebuild::Command::Test)
     {
         if (option == StringView("root") || option == StringView("build-dir") || option == StringView("config"))
         {
@@ -924,6 +1179,10 @@ int main(int argc, char** argv)
     {
         options.Push(o);
     }
+    for (const vse::os::CommandLineOption& o : kTestOptions)
+    {
+        options.Push(o);
+    }
     const Line line(HeapAllocator::Default(), argc, argv,
                     vse::Span<const vse::os::CommandLineOption>(options.Data(), options.Size()));
     if (!line.Ok())
@@ -969,6 +1228,10 @@ int main(int argc, char** argv)
     if (command == vsebuild::Command::Build)
     {
         return Build(line);
+    }
+    if (command == vsebuild::Command::Test)
+    {
+        return Test(line);
     }
     if (command == vsebuild::Command::Compdb)
     {

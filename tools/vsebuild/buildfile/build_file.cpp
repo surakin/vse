@@ -40,6 +40,8 @@ constexpr KeyRule kTargetKeys[] = {
     {"unity", true},
     {"unity_exclude", false},
     {"sanitize", true},
+    {"test_label", true},
+    {"test_suffix", false},
     {"private_links", false},
     {"plain_defines", false},
     {"asan_defines", false},
@@ -86,6 +88,7 @@ constexpr KeyRule kTargetKeys[] = {
     {"macos_links", false},
     {"macos_private_links", false},
     {"test_exclude_tags", false},
+    {"test_labels", false},
     {"header_check", false},
     {"cases", false},
 };

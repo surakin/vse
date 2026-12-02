@@ -669,6 +669,20 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             {
                 target->sanitize = MakeText(v.items[0].View());
             }
+            else if (key == "test_label")
+            {
+                target->test_label = MakeText(v.items[0].View());
+            }
+            else if (key == "test_suffix")
+            {
+                // `[alloc count]` is two items: the words of the suffix, joined by blanks.
+                target->test_suffix = MakeText("");
+                for (vse::usize w = 0; w < v.items.Size(); ++w)
+                {
+                    target->test_suffix.Append(w > 0 ? " " : "");
+                    target->test_suffix.Append(v.items[w].View());
+                }
+            }
             else if (key == "options" && target->zone == Zone::Production)
             {
                 Report(ctx.set, true,
@@ -701,6 +715,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     {"link_options", &Target::link_options, false},
                     {"unity_exclude", &Target::unity_exclude, true},
                     {"test_exclude_tags", &Target::test_exclude_tags, false},
+                    {"test_labels", &Target::test_labels, false},
                     {"header_check", &Target::header_check, true},
                     {"cases", &Target::cases, false},
                     {"nojit_defines", &Target::nojit_defines, false},
@@ -824,6 +839,9 @@ Target CloneTarget(const Target& from)
     t.header_check = CopyTexts(from.header_check);
     t.cases = CopyTexts(from.cases);
     t.test_exclude_tags = CopyTexts(from.test_exclude_tags);
+    t.test_labels = CopyTexts(from.test_labels);
+    t.test_label = MakeText(from.test_label.View());
+    t.test_suffix = MakeText(from.test_suffix.View());
     for (const Marker& m : from.markers)
     {
         t.markers.Push(Marker{MakeText(m.file.View()), m.line, CopyTexts(m.items)});
@@ -1793,6 +1811,15 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
         out->Append(Concat({"  sanitize: ", t.sanitize.View(), "\n"}).View());
     }
     AppendList(out, "test exclude tags", t.test_exclude_tags);
+    AppendList(out, "test labels", t.test_labels);
+    if (t.test_label.Length() > 0)
+    {
+        out->Append(Concat({"  test label: ", t.test_label.View(), "\n"}).View());
+    }
+    if (t.test_suffix.Length() > 0)
+    {
+        out->Append(Concat({"  test suffix: ", t.test_suffix.View(), "\n"}).View());
+    }
     for (const FlavorValues& fv : t.flavor_values)
     {
         AppendList(out, Concat({fv.flavor.View(), " defines"}).View(), fv.defines);

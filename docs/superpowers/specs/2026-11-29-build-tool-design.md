@@ -332,6 +332,9 @@ and `;` comments, `[section]` headers, `key = value`, quoted or bare values, UTF
 | `sanitize` | top, variant | `address`, `thread` | builds the target with that sanitizer whatever the flavor (`tsan_canary` in the plain tree) |
 | `linux_sources`, `windows_sources`, `macos_sources` | top, variant | list of globs | files compiled only on that platform, when they cannot sit in a platform directory or carry a platform name |
 | `test_exclude_tags` | top, variant, flavor | list of Catch2 tags | cases with those tags are not tests of this executable (or of this flavor) |
+| `test_label` | top, variant | one label, or `none` | the label of the executable's tests in the plain flavor (default: the directory's name under `tests/`); asan and tsan tests carry the flavor's name instead |
+| `test_labels` | top, variant | list | labels of every test of the executable, in every flavor (`crash`) |
+| `test_suffix` | top, variant | words | added to every test's name, before the flavor's (`[portable]`, `[checks off]`, `[alloc count]`) |
 | `header_check` | top, variant | list of globs | one generated translation unit per header, compiled into the target |
 | `cases` | variant with `kind = compile_fail` | list of numbers | one compile per case with `CASE=<n>`, each a test that passes when the compile fails as expected |
 | `language` | top, variant | `c`, `c++`, `objc++` | overrides the extension's language |

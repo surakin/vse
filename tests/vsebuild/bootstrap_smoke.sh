@@ -17,9 +17,12 @@ case "$out" in
   *) echo "bootstrap_smoke: 'vsebuild version' printed something else"; exit 1 ;;
 esac
 status=0
-"$work/vsebuild" test >/dev/null 2>&1 || status=$?
-[ $status -eq 69 ] || { echo "bootstrap_smoke: 'vsebuild test' should exit 69 (not yet available), exited $status"; exit 1; }
+"$work/vsebuild" clean >/dev/null 2>&1 || status=$?
+[ $status -eq 69 ] || { echo "bootstrap_smoke: 'vsebuild clean' should exit 69 (not yet available), exited $status"; exit 1; }
 status=0
 "$work/vsebuild" no-such-command >/dev/null 2>&1 || status=$?
 [ $status -eq 64 ] || { echo "bootstrap_smoke: an unknown command should exit 64, exited $status"; exit 1; }
+status=0
+"$work/vsebuild" test --dry-run >/dev/null 2>&1 || status=$?
+[ $status -eq 64 ] || { echo "bootstrap_smoke: 'vsebuild test --dry-run' should exit 64 (the build's plan options are not the test command's), exited $status"; exit 1; }
 echo "bootstrap_smoke: passed"

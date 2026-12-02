@@ -29,6 +29,11 @@
 #include "rules/commands.cpp"
 #include "rules/plan.cpp"
 #include "compare/compare.cpp"
+#include "test/catalog.cpp"
+#include "test/phase_map.cpp"
+#include "test/process_run.cpp"
+#include "test/regex.cpp"
+#include "test/runner.cpp"
 
 // The engine sources the tool needs.
 #include "../../engine/foundation/io/directory.cpp"
