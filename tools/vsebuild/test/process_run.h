@@ -18,6 +18,8 @@ struct ProgramRun
     Text output_file = MakeText("");         ///< Standard output and error go here.
     vse::u32 timeout_seconds = 0;            ///< Killed after this long; 0 never.
     const vse::Atomic<int>* stop = nullptr;  ///< A value above 0 kills the program.
+    Text stderr_file = MakeText("");  ///< Not empty: standard error goes to this file instead of joining the output.
+    bool search_path = false;         ///< A bare program name is looked up in `PATH`.
 };
 
 /// How the program ended.

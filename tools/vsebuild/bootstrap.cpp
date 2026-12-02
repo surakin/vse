@@ -30,10 +30,12 @@
 #include "rules/plan.cpp"
 #include "compare/compare.cpp"
 #include "test/catalog.cpp"
+#include "test/git_state.cpp"
 #include "test/phase_map.cpp"
 #include "test/process_run.cpp"
 #include "test/regex.cpp"
 #include "test/runner.cpp"
+#include "test/selection.cpp"
 
 // The vendored regular expression (the one ctest uses).
 #include "../../third_party/kwsys_regex/RegularExpression.cpp"

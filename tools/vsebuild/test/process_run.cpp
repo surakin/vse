@@ -21,12 +21,21 @@ ProgramResult RunProgram(const ProgramRun& run)
     }
     vse::os::ProcessOptions options;
     options.program = run.program.View();
+    options.search_path = run.search_path;
     options.arguments = vse::Span<const vse::StringView>(arguments.Data(), arguments.Size());
     options.environment = vse::Span<const vse::StringView>(environment.Data(), environment.Size());
     options.working_directory = run.working_directory.View();
     options.stdout_to = vse::os::ProcessOutput::File;
     options.stdout_file = run.output_file.View();
-    options.stderr_to = vse::os::ProcessOutput::Stdout;
+    if (run.stderr_file.Length() > 0)
+    {
+        options.stderr_to = vse::os::ProcessOutput::File;
+        options.stderr_file = run.stderr_file.View();
+    }
+    else
+    {
+        options.stderr_to = vse::os::ProcessOutput::Stdout;
+    }
     const vse::u64 begin = vse::os::MonotonicTimeNanos();
     vse::os::Process process;
     const vse::os::SpawnError spawn = vse::os::Process::Spawn(options, &process);

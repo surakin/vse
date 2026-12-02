@@ -2,6 +2,7 @@
 # Runs the tests of one phase, of the current phase plus whatever a diff touched, or all of them (Phase 6).
 #
 #   scripts/test-phase.sh [N | --current | --affected | --all] [options]
+#   scripts/test-phase.sh --vsebuild [vsebuild test options]   the same run by `vsebuild test` (see docs/guide/build-tool.md)
 #
 #   N          one phase: 0 1 2 3 4 ... (every test of that phase)
 #   --current  the phase in CURRENT_PHASE (the default)
@@ -53,6 +54,21 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+# --vsebuild as the first argument hands the whole run to `vsebuild test`, which has the same options and the same last line (its
+# --build-dir is the vsebuild tree's, not CMake's). The tool is $VSEBUILD, else the bootstrapped build/bootstrap/vsebuild, else the one
+# CMake built; the CMake path below stays until vsebuild replaces CMake.
+if [ "${1:-}" = "--vsebuild" ]; then
+    shift
+    tool="${VSEBUILD:-}"
+    if [ -z "$tool" ]; then
+        for candidate in "$root/build/bootstrap/vsebuild" "$root/build/bootstrap/vsebuild.exe" "$root/build/linux/tools/vsebuild/vsebuild"; do
+            if [ -x "$candidate" ]; then tool="$candidate"; break; fi
+        done
+    fi
+    [ -n "$tool" ] && [ -x "$tool" ] || { echo "test-phase: --vsebuild needs the tool: run ./bootstrap.sh, or set VSEBUILD" >&2; exit 2; }
+    exec "$tool" test --root "$root" "$@"
+fi
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) platform=windows ;;
     Darwin) platform=macos ;;

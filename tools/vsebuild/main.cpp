@@ -29,13 +29,17 @@
 #include "probe/probes.h"
 #include "graph/module_map.h"
 #include "exec/executor.h"
+#include "algorithm.h"
 #include "exec/files.h"
+#include "os/os.h"
 #include "rules/plan.h"
 #include "scan/scan.h"
 #include "test/catalog.h"
+#include "test/git_state.h"
 #include "test/phase_map.h"
 #include "test/regex.h"
 #include "test/runner.h"
+#include "test/selection.h"
 
 #include "build_defs.h"
 #include "log/output.h"
@@ -259,12 +263,26 @@ constexpr vse::Array<vse::os::CommandLineOption, 3> kCompareOptions = {{
 }};
 
 // The options of `test` besides those of `build`: the label filters (`-L` as ctest's, `--label-exclude` for its `-LE`).
-constexpr vse::Array<vse::os::CommandLineOption, 5> kTestOptions = {{
+constexpr vse::Array<vse::os::CommandLineOption, 19> kTestOptions = {{
     {"-L", true},
     {"label", true},
     {"label-exclude", true},
     {"list", false},
     {"no-build", false},
+    {"current", false},
+    {"affected", false},
+    {"all", false},
+    {"start-day", false},
+    {"since", true},
+    {"soak", false},
+    {"display", false},
+    {"no-display", false},
+    {"crashes", false},
+    {"repo-root", true},
+    {"diff-from-file", true},
+    {"additive-from-file", true},
+    {"current-phase-file", true},
+    {"side-phases-file", true},
 }};
 
 // The configuration a tree is built in when the command line names none: the platform's first.
@@ -675,11 +693,217 @@ void PrintProgress(void* user, vse::usize index, const vsebuild::TestResult& res
                     test.target.CStr(), result.detail.Length() > 0 ? ": " : "", result.detail.CStr());
 }
 
-// `test [target...]`: builds the test executables (those named, with --flavor the flavors asked), lists their cases the
-// way ctest would and runs them, each in its own process. --list stops after the listing: one line per test, its name
-// and its labels, tab-separated.
+// Whether the change to a path only added lines: from git, or from the file `--additive-from-file` names.
+struct AdditionsSource
+{
+    const vsebuild::GitCheckout* git = nullptr;
+    vsebuild::Text base = vsebuild::MakeText("");
+    bool from_file = false;
+    vsebuild::List<vsebuild::Text> additive;
+};
+
+bool PathOnlyAdded(void* user, StringView path)
+{
+    const AdditionsSource* source = static_cast<const AdditionsSource*>(user);
+    if (source->from_file)
+    {
+        for (const vsebuild::Text& a : source->additive)
+        {
+            if (a.View() == path)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+    return vsebuild::OnlyAddedLines(*source->git, source->base.View(), path);
+}
+
+// The lines of a file that are not blank.
+void NonBlankLines(StringView text, vsebuild::List<vsebuild::Text>* out)
+{
+    vse::usize start = 0;
+    while (start < text.Length())
+    {
+        vse::usize end = start;
+        while (end < text.Length() && text[end] != '\n')
+        {
+            ++end;
+        }
+        StringView l = text.Substring(start, end - start);
+        while (l.Length() > 0 && (l[l.Length() - 1] == '\r' || l[l.Length() - 1] == ' '))
+        {
+            l = l.Substring(0, l.Length() - 1);
+        }
+        if (l.Length() > 0)
+        {
+            out->Push(vsebuild::MakeText(l));
+        }
+        start = end + 1;
+    }
+}
+
+// What `test` selects with.
+struct TestSelection
+{
+    vsebuild::SelectMode mode = vsebuild::SelectMode::Current;
+    vse::u32 phase_arg = 0;
+    vsebuild::Choice display = vsebuild::Choice::Auto;
+    vsebuild::Choice crashes = vsebuild::Choice::Auto;
+    vsebuild::Choice soak = vsebuild::Choice::Auto;
+    vsebuild::List<vsebuild::Text> targets;
+};
+
+// Reads the options that choose the tests (the phase, --current, --affected, --all and the kinds left in or out).
+int ParseSelection(const Line& line, TestSelection* out)
+{
+    int modes = 0;
+    for (const char* name : {"current", "affected", "all"})
+    {
+        modes += line.HasFlag(name) ? 1 : 0;
+    }
+    vse::usize first_target = 1;
+    if (line.HasFlag("start-day") && line.ArgCount() > 1)
+    {
+        first_target = 2;  // the commit the day starts from
+    }
+    for (vse::usize i = first_target; i < line.ArgCount(); ++i)
+    {
+        const StringView arg = line.Arg(i);
+        bool digits = arg.Length() > 0;
+        for (vse::usize c = 0; c < arg.Length(); ++c)
+        {
+            digits = digits && arg[c] >= '0' && arg[c] <= '9';
+        }
+        if (digits)
+        {
+            ++modes;
+            out->mode = vsebuild::SelectMode::Phase;
+            vse::usize value = 0;
+            if (!ParseCount(arg, &value))
+            {
+                vse::out::PrintError("vsebuild test: '%.*s' is not a phase number\n", static_cast<int>(arg.Length()),
+                                     arg.Data());
+                return vsebuild::kExitUsage;
+            }
+            out->phase_arg = static_cast<vse::u32>(value);
+        }
+        else
+        {
+            out->targets.Push(vsebuild::MakeText(arg));
+        }
+    }
+    if (modes > 1)
+    {
+        vse::out::PrintError("vsebuild test: give one of a phase number, --current, --affected and --all\n");
+        return vsebuild::kExitUsage;
+    }
+    if (line.HasFlag("affected"))
+    {
+        out->mode = vsebuild::SelectMode::Affected;
+    }
+    else if (line.HasFlag("all"))
+    {
+        out->mode = vsebuild::SelectMode::All;
+    }
+    if (line.HasFlag("display") && line.HasFlag("no-display"))
+    {
+        vse::out::PrintError("vsebuild test: --display and --no-display exclude each other\n");
+        return vsebuild::kExitUsage;
+    }
+    out->display = line.HasFlag("display")      ? vsebuild::Choice::Yes
+                   : line.HasFlag("no-display") ? vsebuild::Choice::No
+                                                : vsebuild::Choice::Auto;
+    out->crashes = line.HasFlag("crashes") ? vsebuild::Choice::Yes : vsebuild::Choice::Auto;
+    out->soak = line.HasFlag("soak") ? vsebuild::Choice::Yes : vsebuild::Choice::Auto;
+    return 0;
+}
+
+// `test --start-day [REF]`: records the commit the day starts from, for --affected.
+int RecordStart(const Line& line)
+{
+    StringView root_text;
+    line.TryGetOption("root", root_text);
+    vse::io::Path root;
+    if (!ParseRoot(root_text, &root))
+    {
+        vse::out::PrintError("vsebuild test: --root is not a path\n");
+        return vsebuild::kExitUsage;
+    }
+    vsebuild::GitCheckout git;
+    git.root = vsebuild::NormalizePath(root.View());
+    StringView repo;
+    if (line.TryGetOption("repo-root", repo))
+    {
+        git.root = vsebuild::MakeText(repo);
+    }
+    git.scratch_dir = vsebuild::JoinPath(vsebuild::NormalizePath(root.View()), "build/.vsebuild-git");
+    vsebuild::Text commit = vsebuild::MakeText("");
+    vsebuild::Text subject = vsebuild::MakeText("");
+    vsebuild::Text record = vsebuild::MakeText("");
+    vsebuild::Text error = vsebuild::MakeText("");
+    if (!vsebuild::RecordDayStart(git, line.ArgCount() > 1 ? line.Arg(1) : StringView(""), &commit, &subject, &record,
+                                  &error))
+    {
+        vse::out::PrintError("vsebuild test: %s\n", error.CStr());
+        return 2;
+    }
+    vse::out::Print("test-phase: the day starts at %.12s (%s); --affected compares with it (recorded in %s)\n",
+                    commit.CStr(), subject.CStr(), record.CStr());
+    return vsebuild::kExitOk;
+}
+
+// Prints the tests that ran over 30 s (60 s for a sanitizer's) without the `soak` label.
+void PrintLongTestWarning(const vsebuild::List<vsebuild::TestItem>& tests, const vsebuild::List<vse::usize>& selected,
+                          const vsebuild::List<vsebuild::TestResult>& results)
+{
+    vsebuild::List<vse::usize> slow;
+    for (vse::usize p = 0; p < results.Size(); ++p)
+    {
+        const vsebuild::TestItem& t = tests[selected[p]];
+        bool soak = false;
+        for (const vsebuild::Text& l : t.labels)
+        {
+            soak = soak || l.View() == "soak";
+        }
+        const vse::u64 limit = t.flavor == vsebuild::Flavor::Plain ? 30ull : 60ull;
+        if (!soak && results[p].nanoseconds > limit * 1000000000ull)
+        {
+            slow.Push(p);
+        }
+    }
+    if (slow.Size() == 0)
+    {
+        return;
+    }
+    vse::Sort(vse::Span<vse::usize>(slow.Data(), slow.Size()), [&results](const vse::usize a, const vse::usize b)
+              { return results[a].nanoseconds > results[b].nanoseconds; });
+    vse::out::Print(
+        "test-phase: WARNING: these tests ran over 30 s (60 s for a sanitizer test) without the soak label; "
+        "give each a short form or the label (docs/guide/building-and-testing.md, \"Long tests\"):\n");
+    for (const vse::usize p : slow)
+    {
+        vse::out::Print("%8.1f s  %s\n", static_cast<double>(results[p].nanoseconds) / 1e9,
+                        tests[selected[p]].name.CStr());
+    }
+}
+
+// `test [phase|target...]`: chooses the tests as scripts/test-phase.sh does (the current phase by default, one phase,
+// `--affected` or `--all`), builds the test executables (those named, with --flavor the flavors asked), lists their
+// cases the way ctest would and runs them, each in its own process. --list stops after the listing: one line per test,
+// its name and its labels, tab-separated; --dry-run says what would be built and run.
 int Test(const Line& line)
 {
+    const vse::u64 started = vse::os::MonotonicTimeNanos();
+    if (line.HasFlag("start-day"))
+    {
+        return RecordStart(line);
+    }
+    TestSelection choice;
+    if (const int status = ParseSelection(line, &choice); status != 0)
+    {
+        return status;
+    }
     vsebuild::ExecOptions exec;
     vse::usize jobs = vse::Thread::HardwareConcurrency() > 0 ? vse::Thread::HardwareConcurrency() : 1;
     StringView value;
@@ -709,31 +933,161 @@ int Test(const Line& line)
         return status;
     }
     vsebuild::PlanRequest request = RequestFor(opened);
-    for (vse::usize i = 1; i < line.ArgCount(); ++i)
+    request.targets.Clear();
+    for (const vsebuild::Text& t : choice.targets)
     {
-        request.targets.Push(vsebuild::MakeText(line.Arg(i)));
+        request.targets.Push(vsebuild::MakeText(t.View()));
     }
     if (const int status = ParseFlavors("test", line, opened, &request); status != 0)
     {
         return status;
     }
-    if (!line.HasFlag("no-build") && !line.HasFlag("list"))
+    vsebuild::Text error = vsebuild::MakeText("");
+    auto read_text = [&opened](const char* option_path, const Line& l, const char* fallback, vsebuild::Text* out)
     {
-        exec.stop = vsebuild::InstallInterruptHandlers();
-        if (const int status = BuildTree("test", line, opened, request, exec); status != 0)
-        {
-            return status;
-        }
-    }
+        StringView given;
+        const vsebuild::Text path = l.TryGetOption(option_path, given) ? vsebuild::MakeText(given)
+                                                                       : vsebuild::JoinPath(opened.root_text, fallback);
+        return vsebuild::ReadWholeFile(path, out);
+    };
+
+    // The phases.
     vsebuild::Text phases_text = vsebuild::MakeText("");
     vsebuild::PhaseMap phases;
-    vsebuild::Text error = vsebuild::MakeText("");
     const vsebuild::Text phases_path = vsebuild::JoinPath(opened.root_text, "tests/phases.txt");
     if (!vsebuild::ReadWholeFile(phases_path, &phases_text) || !phases.Parse(phases_text.View(), &error))
     {
         vse::out::PrintError("vsebuild test: tests/phases.txt: %s\n",
                              error.Length() > 0 ? error.CStr() : "cannot be read");
         return 2;
+    }
+    vsebuild::List<vse::u32> known;
+    vsebuild::KnownPhases(phases_text.View(), &known);
+    vsebuild::SelectionInput input;
+    input.mode = choice.mode;
+    input.phase_arg = choice.phase_arg;
+    input.known = &known;
+    vsebuild::Text current_text = vsebuild::MakeText("");
+    if (choice.mode == vsebuild::SelectMode::Current || choice.mode == vsebuild::SelectMode::Affected)
+    {
+        if (!read_text("current-phase-file", line, "CURRENT_PHASE", &current_text))
+        {
+            vse::out::PrintError("vsebuild test: CURRENT_PHASE is missing; it holds the current phase\n");
+            return 2;
+        }
+        if (!vsebuild::ParsePhaseNumber(current_text.View(), &input.current_phase, &error))
+        {
+            vse::out::PrintError("vsebuild test: %s\n", error.CStr());
+            return 2;
+        }
+    }
+    vsebuild::TestModuleMap modules;
+    vsebuild::GitCheckout git;
+    git.root = vsebuild::MakeText(opened.root_text);
+    StringView repo;
+    if (line.TryGetOption("repo-root", repo))
+    {
+        git.root = vsebuild::MakeText(repo);
+    }
+    git.scratch_dir = vsebuild::JoinPath(opened.build_dir, "Testing/Temporary");
+    AdditionsSource additions;
+    additions.git = &git;
+    if (choice.mode == vsebuild::SelectMode::Affected)
+    {
+        vsebuild::Text map_text = vsebuild::MakeText("");
+        if (!vsebuild::ReadWholeFile(vsebuild::JoinPath(opened.root_text, "tests/module_map.txt").View(), &map_text) ||
+            !modules.Parse(map_text.View(), &error))
+        {
+            vse::out::PrintError("vsebuild test: tests/module_map.txt: %s\n",
+                                 error.Length() > 0 ? error.CStr() : "cannot be read");
+            return 2;
+        }
+        input.modules = &modules;
+        StringView diff_file;
+        if (line.TryGetOption("diff-from-file", diff_file))
+        {
+            vsebuild::Text diff = vsebuild::MakeText("");
+            if (!vsebuild::ReadWholeFile(diff_file, &diff))
+            {
+                vse::out::PrintError("vsebuild test: no such file: %.*s\n", static_cast<int>(diff_file.Length()),
+                                     diff_file.Data());
+                return 2;
+            }
+            NonBlankLines(diff.View(), &input.changed);
+            StringView additive_file;
+            if (line.TryGetOption("additive-from-file", additive_file))
+            {
+                vsebuild::Text additive = vsebuild::MakeText("");
+                vsebuild::ReadWholeFile(additive_file, &additive);
+                NonBlankLines(additive.View(), &additions.additive);
+            }
+            additions.from_file = true;
+        }
+        else
+        {
+            vsebuild::DiffBase base;
+            StringView since;
+            line.TryGetOption("since", since);
+            vsebuild::ChooseDiffBase(git, since, &base);
+            if (base.note.Length() > 0)
+            {
+                vse::out::Print("test-phase: %s\n", base.note.CStr());
+            }
+            vse::out::Print("test-phase: --affected compares with %.12s: %s\n", base.commit.CStr(), base.why.CStr());
+            if (!vsebuild::ChangedPaths(git, base.commit.View(), &input.changed))
+            {
+                vse::out::PrintError("vsebuild test: git could not list the changed paths\n");
+                return 2;
+            }
+            additions.base = vsebuild::MakeText(base.commit.View());
+        }
+        input.only_additions = &PathOnlyAdded;
+        input.user = &additions;
+    }
+    vsebuild::SelectionOutput selection;
+    if (!vsebuild::SelectPhases(input, &selection, &error))
+    {
+        vse::out::PrintError("test-phase: %s\n", error.CStr());
+        return 2;
+    }
+    if (selection.unmapped.Size() > 0)
+    {
+        vsebuild::Text names = vsebuild::MakeText("");
+        for (const vsebuild::Text& u : selection.unmapped)
+        {
+            names.Append(' ');
+            names.Append(u.View());
+        }
+        vse::out::PrintError(
+            "test-phase: these changed paths are in no line of tests/module_map.txt, so --affected cannot tell which "
+            "phases they touch (nothing was built or run; it does not guess by running everything):%s\nadd a line for "
+            "each (the path, then the phases whose tests exercise it, as the other lines do), or use --all if you mean "
+            "the full suite\n",
+            names.CStr());
+        return 2;
+    }
+    const vsebuild::KindChoice kinds = vsebuild::ChooseKinds(choice.mode, selection, choice.display, choice.crashes,
+                                                             choice.soak);
+    if (selection.full && choice.mode == vsebuild::SelectMode::Affected)
+    {
+        vsebuild::Text names = vsebuild::MakeText("");
+        for (const vsebuild::Text& r : selection.reasons)
+        {
+            names.Append(' ');
+            names.Append(r.View());
+        }
+        vse::out::Print("test-phase: running everything because of:%s (the build starts now; --dry-run prints this "
+                        "without building)\n",
+                        names.CStr());
+    }
+
+    if (!line.HasFlag("no-build") && !line.HasFlag("list") && !line.HasFlag("dry-run"))
+    {
+        exec.stop = vsebuild::InstallInterruptHandlers();
+        if (const int status = BuildTree("test", line, opened, request, exec); status != 0)
+        {
+            return status;
+        }
     }
     vsebuild::CatalogRequest catalog_request;
     catalog_request.set = &opened.set;
@@ -772,15 +1126,97 @@ int Test(const Line& line)
             vse::out::PrintError("vsebuild test: %s\n", note.CStr());
         }
     }
+
+    // The side phases (SIDE_PHASES) that have tests in this run are added to an --affected run.
+    auto matches_kinds = [&](const vsebuild::TestItem& t, vsebuild::Regex* kinds_re, bool has_kinds)
+    {
+        return vsebuild::LabelsSelected(t.labels, nullptr, has_kinds ? kinds_re : nullptr) &&
+               vsebuild::LabelsSelected(t.labels, has_include ? &include : nullptr, has_exclude ? &exclude : nullptr);
+    };
+    vsebuild::Regex kinds_re;
+    const vsebuild::Text kinds_pattern = vsebuild::ExcludedKindsPattern(kinds);
+    const bool has_kinds = kinds_pattern.Length() > 0;
+    if (has_kinds && !kinds_re.Compile(kinds_pattern.View(), &error))
+    {
+        vse::out::PrintError("vsebuild test: %s\n", error.CStr());
+        return 2;
+    }
+    vsebuild::List<vse::u32> side_added;
+    if (choice.mode == vsebuild::SelectMode::Affected && !selection.full)
+    {
+        vsebuild::Text side_text = vsebuild::MakeText("");
+        vsebuild::List<vse::u32> side;
+        StringView side_given;
+        const vsebuild::Text side_path = line.TryGetOption("side-phases-file", side_given)
+                                             ? vsebuild::MakeText(side_given)
+                                             : vsebuild::JoinPath(opened.root_text, "SIDE_PHASES");
+        if (vsebuild::ReadWholeFile(side_path, &side_text) &&
+            !vsebuild::ParsePhaseList(side_text.View(), &side, &error))
+        {
+            vse::out::PrintError("test-phase: %s\n", error.CStr());
+            return 2;
+        }
+        for (const vse::u32 p : side)
+        {
+            bool present = false;
+            for (const vse::u32 q : selection.phases)
+            {
+                present = present || q == p;
+            }
+            if (present)
+            {
+                continue;
+            }
+            const vsebuild::Text label = vsebuild::Concat({"phase", vsebuild::DecimalText(p).View()});
+            bool any = false;
+            for (const vsebuild::TestItem& t : catalog.tests)
+            {
+                bool has_label = false;
+                for (const vsebuild::Text& l : t.labels)
+                {
+                    has_label = has_label || l.View() == label.View();
+                }
+                any = any || (has_label && matches_kinds(t, &kinds_re, has_kinds));
+            }
+            if (any)
+            {
+                side_added.Push(p);
+                selection.phases.Push(p);
+            }
+        }
+        vse::Sort(vse::Span<vse::u32>(selection.phases.Data(), selection.phases.Size()),
+                  [](const vse::u32 a, const vse::u32 b) { return a < b; });
+    }
+    vsebuild::Regex phase_re;
+    bool has_phase_re = false;
+    if (!selection.full)
+    {
+        vsebuild::Text pattern = vsebuild::MakeText("");
+        for (const vse::u32 p : selection.phases)
+        {
+            pattern.Append(pattern.Length() > 0 ? "|" : "");
+            pattern.Append(vsebuild::Concat({"phase", vsebuild::DecimalText(p).View()}).View());
+        }
+        has_phase_re = true;
+        if (!phase_re.Compile(vsebuild::Concat({"^(", pattern.View(), ")$"}).View(), &error))
+        {
+            vse::out::PrintError("vsebuild test: %s\n", error.CStr());
+            return 2;
+        }
+    }
     vsebuild::List<vse::usize> selected;
     for (vse::usize i = 0; i < catalog.tests.Size(); ++i)
     {
-        if (vsebuild::LabelsSelected(catalog.tests[i].labels, has_include ? &include : nullptr,
-                                     has_exclude ? &exclude : nullptr))
+        const vsebuild::TestItem& t = catalog.tests[i];
+        if (vsebuild::LabelsSelected(t.labels, has_phase_re ? &phase_re : nullptr, nullptr) &&
+            matches_kinds(t, &kinds_re, has_kinds))
         {
             selected.Push(i);
         }
     }
+    StringView flavor_word = "plain";
+    line.TryGetOption("flavor", flavor_word);
+    const vsebuild::Text summary = vsebuild::SummaryText(selection, side_added, flavor_word, kinds);
     if (line.HasFlag("list"))
     {
         vsebuild::Text text = vsebuild::MakeText("");
@@ -797,6 +1233,22 @@ int Test(const Line& line)
             text.Append('\n');
         }
         vse::out::PrintText(text.CStr());
+        return vsebuild::kExitOk;
+    }
+    if (selected.Size() == 0)
+    {
+        vse::out::PrintError("test-phase: the selection (%s) contains no tests; nothing ran (a phase has none until "
+                             "its first test file is in tests/phases.txt; --affected adds the touched modules' "
+                             "phases)\n",
+                             summary.CStr());
+        return 1;
+    }
+    if (line.HasFlag("dry-run"))
+    {
+        vse::out::Print("would build: vsebuild build --flavor %.*s\n", static_cast<int>(flavor_word.Length()),
+                        flavor_word.Data());
+        vse::out::Print("would run %zu of %zu tests (%s)\n", static_cast<vse::usize>(selected.Size()),
+                        static_cast<vse::usize>(catalog.tests.Size()), summary.CStr());
         return vsebuild::kExitOk;
     }
     vsebuild::RunOptions run;
@@ -827,12 +1279,47 @@ int Test(const Line& line)
     vsebuild::AppendReport(catalog.tests, selected, results, &report);
     vse::out::PrintText(report.CStr());
     vse::out::Print("vsebuild test: the output of every test is in %s\n", log_path.CStr());
-    const vsebuild::Summary summary = vsebuild::Summarize(results);
-    if (summary.not_run > 0)
+    PrintLongTestWarning(catalog.tests, selected, results);
+    const vsebuild::Summary result_summary = vsebuild::Summarize(results);
+    const bool succeeded = result_summary.not_run == 0 && result_summary.Succeeded();
+    const vse::u64 seconds = (vse::os::MonotonicTimeNanos() - started) / 1000000000ull;
+    // A full run in every flavor with nothing left out records how long it took.
+    const vsebuild::Text last_path = vsebuild::JoinPath(opened.build_dir, ".last-full-run");
+    vsebuild::Text last = vsebuild::MakeText("");
+    const bool whole_tree = request.targets.Size() == 0;  // naming executables is a partial run, whatever it selects
+    if (choice.mode == vsebuild::SelectMode::All && flavor_word == StringView("all") && whole_tree &&
+        selected.Size() == catalog.tests.Size() && succeeded)
+    {
+        const vsebuild::Text seconds_text = vsebuild::Concat({vsebuild::DecimalText(seconds).View(), "\n"});
+        vsebuild::WriteFileReplacing(last_path, seconds_text.View());
+    }
+    else
+    {
+        vsebuild::Text previous = vsebuild::MakeText("");
+        if (vsebuild::ReadWholeFile(last_path, &previous))
+        {
+            vse::usize n = previous.Length();
+            while (n > 0 && (previous.View()[n - 1] == '\n' || previous.View()[n - 1] == '\r'))
+            {
+                --n;
+            }
+            last = vsebuild::Concat({"; the last full run took ", previous.View().Substring(0, n), " s"});
+        }
+    }
+    if (selected.Size() < catalog.tests.Size() || !whole_tree)
+    {
+        vse::out::Print("test-phase: NOT the full suite: %zu tests were left out. Closing a phase needs: vsebuild test "
+                        "--all --flavor all\n",
+                        static_cast<vse::usize>(catalog.tests.Size() - selected.Size()));
+    }
+    vse::out::Print("ran %zu of %zu tests (%s) in %llu s%s\n", static_cast<vse::usize>(selected.Size()),
+                    static_cast<vse::usize>(catalog.tests.Size()), summary.CStr(),
+                    static_cast<unsigned long long>(seconds), last.CStr());
+    if (result_summary.not_run > 0)
     {
         return 130;
     }
-    return summary.Succeeded() ? vsebuild::kExitOk : 1;
+    return result_summary.Succeeded() ? vsebuild::kExitOk : 1;
 }
 
 // `compare-cmake <cmake build dir> [target...]`: the tree's plan for the targets and CMake's commands for its own
@@ -1107,9 +1594,13 @@ bool CommandTakes(vsebuild::Command command, StringView option)
             }
         }
     }
-    if (command == vsebuild::Command::Test && (option == StringView("dry-run") || option == StringView("plan-digest")))
+    if (command == vsebuild::Command::Test && option == StringView("dry-run"))
     {
-        return false;  // they would print the build's plan and then run tests
+        return true;  // what would be built and run
+    }
+    if (command == vsebuild::Command::Test && option == StringView("plan-digest"))
+    {
+        return false;  // it would print the build's plan and then run tests
     }
     if (command == vsebuild::Command::Build || command == vsebuild::Command::Compdb ||
         command == vsebuild::Command::CompareCmake || command == vsebuild::Command::Test)

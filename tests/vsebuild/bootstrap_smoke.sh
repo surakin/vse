@@ -23,6 +23,6 @@ status=0
 "$work/vsebuild" no-such-command >/dev/null 2>&1 || status=$?
 [ $status -eq 64 ] || { echo "bootstrap_smoke: an unknown command should exit 64, exited $status"; exit 1; }
 status=0
-"$work/vsebuild" test --dry-run >/dev/null 2>&1 || status=$?
-[ $status -eq 64 ] || { echo "bootstrap_smoke: 'vsebuild test --dry-run' should exit 64 (the build's plan options are not the test command's), exited $status"; exit 1; }
+"$work/vsebuild" test --plan-digest >/dev/null 2>&1 || status=$?
+[ $status -eq 64 ] || { echo "bootstrap_smoke: 'vsebuild test --plan-digest' should exit 64 (the build's plan options are not the test command's), exited $status"; exit 1; }
 echo "bootstrap_smoke: passed"

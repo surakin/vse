@@ -544,6 +544,26 @@ the tests so far.
   `--verbose`), then the names of the failed tests with their whole output, the ten slowest tests and the counts; the output
   of every test is in `<build>/Testing/test-output.log`. `<build>/test-tmp/` (the pipeline cache and screenshot
   directories) is made before the run.
+- **Which tests.** With no phase option `vsebuild test` takes the current phase (`CURRENT_PHASE`); a number takes that phase;
+  `--affected` takes the current phase and the phases of the modules the changes since the base touched (the working tree and
+  untracked files included), and the side phases of `SIDE_PHASES` that have tests in the run; `--all` takes every test.
+  The base is, in order: `--since REF`; the commit `vsebuild test --start-day [REF]` recorded in the checkout's own git directory,
+  if it is an ancestor of HEAD and not older than the last commit that changed `CURRENT_PHASE`; the merge-base with the upstream
+  branch under the same rule; that last commit; HEAD. The first lines name the base and the rule. `tests/module_map.txt` gives
+  each changed path its phases (the longest matching line; `-` for none); a changed path in no line is an error before anything
+  is built. A change widens the run to every test when it touches `cmake/`, a `CMakeLists.txt` or `build.conf` (unless it
+  only added lines; for the root `CMakeLists.txt` only `add_subdirectory` calls), `tests/phases.txt` or `tests/module_map.txt`
+  (the same), `third_party/`, a header under `engine/foundation`, or the tool's rules, executor, scan, toolchains, probes and
+  build-file reader; a `CMakeLists.txt` under `tests/`, `tools/` or `game/` never does. The window tests (`display`) are in a
+  scoped run only for phase 1 or when `engine/foundation` or `tests/foundation` changed (`--display` and `--no-display` decide);
+  the `crash` and `soak` tests run only with `--all`, `--crashes` and `--soak`. `--flavor plain|asan|tsan|all` chooses the flavors
+  (default plain); `--dry-run` prints `would build: ...` and `would run X of Y tests (...)` and stops; `--no-build` skips the build.
+  The last line is `ran X of Y tests (phases: ...; flavors: ...; display: ...; crash tests: ...; soak: ...) in N s`, where Y
+  counts the tests of the executables that are built in the chosen flavors; a run that left tests out says so first, and the
+  time of an `--all --flavor all` run that left nothing out is kept in `<build>/.last-full-run`. A test that ran over 30 s
+  (60 s in a sanitizer flavor) without the `soak` label is named after the run. `--repo-root`, `--diff-from-file`,
+  `--additive-from-file`, `--current-phase-file` and `--side-phases-file` replace git and the files for tests of the selection.
+  `scripts/test-phase.sh --vsebuild ...` passes its arguments to `vsebuild test`.
 - **`--list`** prints one line per test, its name and its labels (`;`-separated) after a tab, and runs nothing.
 - Exit status: 0 every test passed or was skipped; 1 one failed or timed out; 130 stopped; 2 the tests could not be found.
 

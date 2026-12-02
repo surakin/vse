@@ -12,10 +12,13 @@ add_executable(fake_compiler fake_compiler.cpp)
 target_link_libraries(fake_compiler PRIVATE foundation_io)
 
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp compare_test.cpp test_runner_test.cpp fake_host.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp compare_test.cpp test_runner_test.cpp selection_test.cpp git_state_test.cpp fake_host.cpp)
   add_dependencies(${target} process_child fake_compiler)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
   target_compile_definitions(${target} PRIVATE VSEBUILD_DEPS_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tools/module_deps_check/fixtures"
+                                               VSEBUILD_REPO_DIR="${CMAKE_SOURCE_DIR}"
+                                               GIT_STATE_TMP_DIR="${CMAKE_BINARY_DIR}/test-tmp/vsebuild/git_state"
+                                               TEST_PHASE_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tests/test_phase_script/fixtures"
                                                VSEBUILD_SCAN_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tests/vsebuild/fixtures/scan"
                                                VSEBUILD_TOOLCHAIN_FIXTURE_DIR="${CMAKE_SOURCE_DIR}/tests/vsebuild/fixtures/toolchain"
                                                PROCESS_CHILD_PATH="$<TARGET_FILE:process_child>"
