@@ -256,7 +256,7 @@ system libraries, the allow list and its stale entries, cycles) are described in
 - **Flavors:** every flavor the platform has (Linux and macOS: plain, asan, tsan; Windows: plain, asan); vendored targets plain
   only.
 - **Test markers:** `// vsebuild: <items>` lines in test sources (`soak`, `display`, `crash`, `docs`, `will_fail`, `serial`,
-  `soak_form`, `timeout=`, `env=`, `skip_return_code=`, `lock=`, `pass_regex=`, `fail_regex=`, `skip_regex=`, `build_types=`) are
+  `soak_form`, `timeout=`, `env=`, `skip_return_code=`, `lock=`, `pass_regex=`, `fail_regex=`, `skip_regex=`, `stub=`, `build_types=`) are
   kept with their file and line; an unknown item is an error.
 
 ```
@@ -527,6 +527,11 @@ the tests so far.
   `timeout=<seconds>` kills the test (reported as a timeout); `env=NAME=value` adds an environment variable;
   `lock=<name>` keeps two tests with the same lock from running together; `serial` runs the test alone; `will_fail` passes it
   when it fails; `skip_return_code=<n>` (4 by default, as Catch2's skip) reports that exit code as a skip.
+  The output rules read what the test printed, with the regular expressions of `-L`: `skip_regex="<re>"` reports a skip when
+  the output matches, `fail_regex="<re>"` fails the test when it matches (whatever the exit code), `pass_regex="<re>"` passes
+  it only when it matches (the exit code does not count); they are checked in that order, and `will_fail` inverts the result.
+  `soak_form` also registers the case as `"<name> [soak]"`, run with `ENGINE_TEST_SOAK=1` and labelled `soak`. `stub="<reason>"`
+  lists the test and reports it as skipped with the reason, without running it.
 - **Running.** `--jobs` tests at a time (the machine's processors by default), each its own process with its standard output and
   error in one file, killed with what it started at its timeout or on Ctrl-C. A test passes on exit code 0, is skipped on
   its skip code, and fails on any other exit or a signal. The run prints each failure as it happens (every test with

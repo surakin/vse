@@ -320,6 +320,49 @@ TEST_CASE("vsebuild test: exit codes are judged as ctest judges them", "[vsebuil
     CHECK_FALSE(summary.Succeeded());
 }
 
+TEST_CASE("vsebuild test: output rules judge a test as ctest's regular expressions do", "[vsebuild]")
+{
+    Run run;
+    auto echo_with = [&run](const char* name, const char* rule, const char* pattern, bool will_fail)
+    {
+        vsebuild::TestItem t = ChildTest(name, "echo", "one");
+        vsebuild::List<Text> items;
+        items.Push(vsebuild::Concat({rule, "=\"", pattern, "\""}));
+        if (will_fail)
+        {
+            items.Push(MakeText("will_fail"));
+        }
+        Text error = MakeText("");
+        REQUIRE(vsebuild::ApplyMarkerItems(items, &t, &error));
+        run.tests.Push(vse::Move(t));
+    };
+    echo_with("pass pattern matches", "pass_regex", "\\[one\\]", false);
+    echo_with("pass pattern misses", "pass_regex", "nothing like it", false);
+    echo_with("fail pattern matches", "fail_regex", "one", false);
+    echo_with("fail pattern misses", "fail_regex", "nothing like it", false);
+    echo_with("skip pattern matches", "skip_regex", "o.e", false);
+    echo_with("fail pattern matches and it will fail", "fail_regex", "one", true);
+    vsebuild::TestItem stub = ChildTest("stub", "exit", "1");
+    vsebuild::List<Text> items;
+    items.Push(MakeText("stub=\"needs the shared build\""));
+    Text error = MakeText("");
+    REQUIRE(vsebuild::ApplyMarkerItems(items, &stub, &error));
+    run.tests.Push(vse::Move(stub));
+    run.Go(3);
+    CHECK(run.results[0].outcome == vsebuild::TestOutcome::Passed);
+    CHECK(run.results[1].outcome == vsebuild::TestOutcome::Failed);
+    CHECK(run.results[2].outcome == vsebuild::TestOutcome::Failed);
+    CHECK(run.results[3].outcome == vsebuild::TestOutcome::Passed);
+    CHECK(run.results[4].outcome == vsebuild::TestOutcome::Skipped);
+    CHECK(run.results[5].outcome == vsebuild::TestOutcome::Passed);
+    CHECK(run.results[6].outcome == vsebuild::TestOutcome::Skipped);
+    CHECK(run.results[6].detail.View() == "needs the shared build");
+    vsebuild::TestItem bad = ChildTest("bad", "exit", "0");
+    vsebuild::List<Text> bad_items;
+    bad_items.Push(MakeText("pass_regex=\"(\""));
+    CHECK_FALSE(vsebuild::ApplyMarkerItems(bad_items, &bad, &error));
+}
+
 TEST_CASE("vsebuild test: a test's output is kept whole and its environment and directory are its own", "[vsebuild]")
 {
     Run run;

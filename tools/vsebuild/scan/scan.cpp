@@ -982,8 +982,8 @@ bool HasEntryPoint(StringView text)
 void ParseMarkers(StringView file, StringView text, List<Marker>* out, List<ScanProblem>* problems)
 {
     constexpr const char* kFlags[] = {"soak", "display", "crash", "docs", "will_fail", "serial", "soak_form"};
-    constexpr const char* kValued[] = {"timeout",    "env",        "skip_return_code", "lock",
-                                       "pass_regex", "fail_regex", "skip_regex",       "build_types"};
+    constexpr const char* kValued[] = {"timeout",    "env",        "skip_return_code", "lock", "pass_regex",
+                                       "fail_regex", "skip_regex", "build_types",      "stub"};
     const StringView prefix("// vsebuild:");
     usize start = 0;
     vse::u32 number = 0;

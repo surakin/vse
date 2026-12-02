@@ -46,6 +46,11 @@ struct TestItem
     bool will_fail = false;           ///< Passes when it fails.
     bool serial = false;              ///< Runs when nothing else runs.
     vse::i32 skip_return_code = 4;    ///< This exit code is a skip; negative: none.
+    Text pass_regex = MakeText("");   ///< Not empty: passes when the output matches, whatever the exit code.
+    Text fail_regex = MakeText("");   ///< Not empty: fails when the output matches, whatever the exit code.
+    Text skip_regex = MakeText("");   ///< Not empty: a skip when the output matches.
+    Text stub = MakeText("");         ///< Not empty: never run, reported as skipped with this reason.
+    bool soak_form = false;           ///< Also registered as `"<name> [soak]"`; read by the catalog, not by the runner.
     Text file = MakeText("");         ///< The case's source, relative to the root.
     vse::u32 line = 0;
     vse::u32 phase = 0;

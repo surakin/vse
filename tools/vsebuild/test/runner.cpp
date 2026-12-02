@@ -50,6 +50,7 @@ namespace
 // a failure; `will_fail` turns a pass into a failure and a failure into a pass.
 void Judge(const TestItem& test, const ProgramResult& run, TestResult* result)
 {
+    const vse::StringView output = result->output.View();
     if (!run.started)
     {
         result->outcome = TestOutcome::Failed;
@@ -83,10 +84,41 @@ void Judge(const TestItem& test, const ProgramResult& run, TestResult* result)
         }
         return;
     }
+    // The output rules, in ctest's order: a skip pattern, then a fail pattern, then a pass pattern (which makes the
+    // exit code irrelevant).
     if (test.skip_return_code >= 0 && run.exit.code == test.skip_return_code)
     {
         result->outcome = TestOutcome::Skipped;
         result->detail = Concat({"exit code ", DecimalText(static_cast<vse::u64>(run.exit.code)).View()});
+        return;
+    }
+    Regex rule;
+    Text why = MakeText("");
+    if (test.skip_regex.Length() > 0 && rule.Compile(test.skip_regex.View(), &why) && rule.Search(output))
+    {
+        result->outcome = TestOutcome::Skipped;
+        result->detail = MakeText("the output matches skip_regex");
+        return;
+    }
+    if (test.fail_regex.Length() > 0 && rule.Compile(test.fail_regex.View(), &why) && rule.Search(output))
+    {
+        result->outcome = test.will_fail ? TestOutcome::Passed : TestOutcome::Failed;
+        result->detail = MakeText(test.will_fail ? "the output matches fail_regex, as expected"
+                                                 : "the output matches fail_regex");
+        return;
+    }
+    if (test.pass_regex.Length() > 0 && rule.Compile(test.pass_regex.View(), &why))
+    {
+        const bool matched = rule.Search(output);
+        result->outcome = matched != test.will_fail ? TestOutcome::Passed : TestOutcome::Failed;
+        if (matched && test.will_fail)
+        {
+            result->detail = MakeText("the output matches pass_regex, and it was expected to fail");
+        }
+        else if (!matched && !test.will_fail)
+        {
+            result->detail = MakeText("the output does not match pass_regex");
+        }
         return;
     }
     const bool passed = run.exit.code == 0;
@@ -213,6 +245,11 @@ void Work(Shared* shared)
         if (shared->options->stop != nullptr && shared->options->stop->Load() > 0)
         {
             result.outcome = TestOutcome::NotRun;
+        }
+        else if (test.stub.Length() > 0)
+        {
+            result.outcome = TestOutcome::Skipped;
+            result.detail = MakeText(test.stub.View());
         }
         else
         {

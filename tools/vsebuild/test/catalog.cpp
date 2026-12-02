@@ -1,4 +1,5 @@
 #include "test/catalog.h"
+#include "test/regex.h"
 #include "algorithm.h"
 #include "exec/files.h"
 #include "test/process_run.h"
@@ -328,6 +329,49 @@ Text CatchSpecEscape(vse::StringView name)
     return out;
 }
 
+namespace
+{
+
+List<Text> CopyTestTexts(const List<Text>& from)
+{
+    List<Text> to;
+    for (const Text& t : from)
+    {
+        to.Push(MakeText(t.View()));
+    }
+    return to;
+}
+
+// A test is not copyable (its texts are owned); the soak form starts as a copy of the short one.
+TestItem CopyItem(const TestItem& from)
+{
+    TestItem to;
+    to.name = MakeText(from.name.View());
+    to.target = MakeText(from.target.View());
+    to.flavor = from.flavor;
+    to.program = MakeText(from.program.View());
+    to.arguments = CopyTestTexts(from.arguments);
+    to.working_directory = MakeText(from.working_directory.View());
+    to.labels = CopyTestTexts(from.labels);
+    to.environment = CopyTestTexts(from.environment);
+    to.timeout_seconds = from.timeout_seconds;
+    to.lock = MakeText(from.lock.View());
+    to.will_fail = from.will_fail;
+    to.serial = from.serial;
+    to.skip_return_code = from.skip_return_code;
+    to.pass_regex = MakeText(from.pass_regex.View());
+    to.fail_regex = MakeText(from.fail_regex.View());
+    to.skip_regex = MakeText(from.skip_regex.View());
+    to.stub = MakeText(from.stub.View());
+    to.soak_form = from.soak_form;
+    to.file = MakeText(from.file.View());
+    to.line = from.line;
+    to.phase = from.phase;
+    return to;
+}
+
+}  // namespace
+
 bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
 {
     for (const Text& item : items)
@@ -361,6 +405,35 @@ bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
         else if (name == vse::StringView("lock"))
         {
             test->lock = MakeText(value);
+        }
+        else if (name == vse::StringView("pass_regex") || name == vse::StringView("fail_regex") ||
+                 name == vse::StringView("skip_regex") || name == vse::StringView("stub"))
+        {
+            // A quoted value keeps its blanks; the quotes are not part of it.
+            vse::StringView text = value;
+            if (text.Length() >= 2 && text[0] == '"' && text[text.Length() - 1] == '"')
+            {
+                text = text.Substring(1, text.Length() - 2);
+            }
+            if (name != vse::StringView("stub"))
+            {
+                Regex check;
+                Text why = MakeText("");
+                if (!check.Compile(text, &why))
+                {
+                    *error = Concat({name, " is not a valid pattern: ", why.View()});
+                    return false;
+                }
+            }
+            Text* field = name == vse::StringView("pass_regex")   ? &test->pass_regex
+                          : name == vse::StringView("fail_regex") ? &test->fail_regex
+                          : name == vse::StringView("skip_regex") ? &test->skip_regex
+                                                                  : &test->stub;
+            *field = MakeText(text);
+        }
+        else if (name == vse::StringView("soak_form"))
+        {
+            test->soak_form = true;
         }
         else if (name == vse::StringView("will_fail"))
         {
@@ -640,6 +713,23 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                         *error = Concat({item.file.View(), ":", DecimalText(c.line).View(), ": ", why.View()});
                         return false;
                     }
+                }
+                if (item.soak_form)
+                {
+                    // The same case again, run with the long settings, beside the short form.
+                    TestItem soak = CopyItem(item);
+                    soak.soak_form = false;
+                    soak.name.Append(" [soak]");
+                    soak.environment.Push(MakeText("ENGINE_TEST_SOAK=1"));
+                    AddLabel(&soak.labels, "soak");
+                    vse::Sort(vse::Span<Text>(soak.labels.Data(), soak.labels.Size()),
+                              [](const Text& a, const Text& b) { return a.View() < b.View(); });
+                    item.soak_form = false;
+                    vse::Sort(vse::Span<Text>(item.labels.Data(), item.labels.Size()),
+                              [](const Text& a, const Text& b) { return a.View() < b.View(); });
+                    out->tests.Push(vse::Move(item));
+                    out->tests.Push(vse::Move(soak));
+                    continue;
                 }
                 vse::Sort(vse::Span<Text>(item.labels.Data(), item.labels.Size()),
                           [](const Text& a, const Text& b) { return a.View() < b.View(); });
