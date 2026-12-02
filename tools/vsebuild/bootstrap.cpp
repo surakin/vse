@@ -35,6 +35,9 @@
 #include "test/regex.cpp"
 #include "test/runner.cpp"
 
+// The vendored regular expression (the one ctest uses).
+#include "../../third_party/kwsys_regex/RegularExpression.cpp"
+
 // The engine sources the tool needs.
 #include "../../engine/foundation/io/directory.cpp"
 #include "../../engine/foundation/io/error.cpp"

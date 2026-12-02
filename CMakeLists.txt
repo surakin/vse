@@ -259,6 +259,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Windows" OR
   add_subdirectory(third_party/luajit)  # Phase 27 Day 445: LuaJIT, vendored (PLAN.md assumption #13); the script module's backend
 endif()
 add_subdirectory(third_party/stb_image)  # Phase 22 Day 338: stb_image's JPEG decoder, vendored; the JPEG decoder of the glTF importer
+add_subdirectory(third_party/kwsys_regex)  # Phase 29 Day 520: KWSys's regular expression (the one ctest uses), vendored; only tools/vsebuild uses it
 add_subdirectory(third_party/yyjson)  # Phase 22 Day 335: yyjson, vendored (PLAN.md assumption #19), used only by engine/asset_import/json_view.cpp
 # Catch2's REQUIRE/CHECK throw: exceptions on for Catch2 and, through PUBLIC, every test executable that links it.
 if(ENGINE_EXCEPTIONS_COMPILE_OPTIONS)

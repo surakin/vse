@@ -44,7 +44,7 @@ for t in zlib png ogg vorbis yyjson stb_jpeg; do
   ours+=("$t" "${t}_asan" "${t}_tsan")
   theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
 done
-for t in sqlite3 freetype Catch2 Catch2WithMain backtrace breakpad_client unwind sentry luajit luajit_minilua luajit_buildvm; do
+for t in kwsys_regex sqlite3 freetype Catch2 Catch2WithMain backtrace breakpad_client unwind sentry luajit luajit_minilua luajit_buildvm; do
   ours+=("$t")
   theirs+=(--cmake-target "$t")
 done

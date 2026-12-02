@@ -46,7 +46,7 @@ for word in "${cxx_words[@]}"; do
 done
 
 flags=(-std=c++20 -fno-exceptions -fno-rtti -fno-stack-protector -ffp-contract=off -fno-fast-math -Wall -Wextra -Werror
-       -g -O1 -I"$root/engine/foundation" -I"$root/engine" -I"$root/tools/vsebuild")
+       -g -O1 -I"$root/engine/foundation" -I"$root/engine" -I"$root/tools/vsebuild" -I"$root/third_party/kwsys_regex")
 libs=(-pthread)
 inputs=("$root/tools/vsebuild/bootstrap.cpp")
 case "$(uname -s)" in

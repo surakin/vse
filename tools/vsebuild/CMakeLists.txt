@@ -28,7 +28,7 @@ foreach(suffix "" ${_vsebuild_flavors})
   add_library(vsebuild_lib${suffix} STATIC ${VSEBUILD_LIB_SOURCES})
   target_include_directories(vsebuild_lib${suffix} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
   target_compile_options(vsebuild_lib${suffix} PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
-  target_link_libraries(vsebuild_lib${suffix} PUBLIC vsebuild_graph${suffix} foundation_settings${suffix} jobs${suffix})
+  target_link_libraries(vsebuild_lib${suffix} PUBLIC vsebuild_graph${suffix} foundation_settings${suffix} jobs${suffix} kwsys_regex)
 endforeach()
 
 add_executable(vsebuild main.cpp)

@@ -81,6 +81,7 @@ include 23
 engine/asset_import 22
 third_party/libbacktrace 7,29
 third_party/sentry_native 7,29
+third_party/kwsys_regex 29
 third_party/yyjson 22,29   # 29: its build.conf is compared with CMake (compare_cmake_check)
 third_party/zlib 22,29
 third_party/libpng 22,29

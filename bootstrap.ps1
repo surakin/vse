@@ -106,7 +106,7 @@ $arguments = @("/nologo", "/std:c++20", "/utf-8", "/permissive-", "/Zc:__cpluspl
     "/D_HAS_EXCEPTIONS=0", "/DNOMINMAX", "/DWIN32_LEAN_AND_MEAN", "/DUNICODE", "/D_UNICODE", "/D_CRT_SECURE_NO_WARNINGS", "/fp:precise",
     "/W4", "/WX", "/wd4324", "/Zi", "/O1", "/MDd", "/external:W0")
 foreach ($d in $includeDirs) { $arguments += "/external:I$d" }
-$arguments += @("/I$root\engine\foundation", "/I$root\engine", "/I$root\tools\vsebuild", "/Fo$objDir\vsebuild.obj", "/Fd$objDir\vsebuild.pdb",
+$arguments += @("/I$root\engine\foundation", "/I$root\engine", "/I$root\tools\vsebuild", "/I$root\third_party\kwsys_regex", "/Fo$objDir\vsebuild.obj", "/Fd$objDir\vsebuild.pdb",
     "$root\tools\vsebuild\bootstrap.cpp", "/Fe$tmp", "/link", "/SUBSYSTEM:CONSOLE")
 foreach ($d in $libDirs) { $arguments += "/LIBPATH:$d" }
 # The system libraries the foundation's Windows sources call into (foundation_base and foundation_io link the same:
