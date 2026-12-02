@@ -212,7 +212,10 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
     }
     if (spec.zone == Zone::Production)
     {
-        AddAll(out, {"-fno-exceptions", "-fno-rtti", "-fno-stack-protector"});
+        if (IsCxxLike(spec.language))  // CMake gives a C file (the generated Wayland protocol code) none of the three
+        {
+            AddAll(out, {"-fno-exceptions", "-fno-rtti", "-fno-stack-protector"});
+        }
         if (tc.platform == Platform::Macos)
         {
             Add(out, "-fasynchronous-unwind-tables");

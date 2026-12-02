@@ -55,8 +55,9 @@ Status ResolveTestSlow(StringView, u16 port, AddressFamily, EndpointSet* out)
     return Status::Success();
 }
 
-// A lookup that holds until the test lets it go (at most 10 s, so a failed test cannot hang): the queue test does not depend on
-// how long a stalled runner takes between its steps (CI run 9, macOS: the fixed 200 ms lookup had ended before the third request).
+// A lookup that holds until the test lets it go (at most 10 s, so a failed test cannot hang): the queue test does not
+// depend on how long a stalled runner takes between its steps (CI run 9, macOS: the fixed 200 ms lookup had ended
+// before the third request).
 Atomic<int> g_gate_started{0};
 Atomic<int> g_gate_open{0};
 

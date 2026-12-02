@@ -504,6 +504,51 @@ void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const T
         }
         units->Push(vse::Move(u));
     }
+    // One translation unit for each public header named by `header_check`: it includes only that header, so a header
+    // that does not stand alone fails to compile (the file is `<target's directory>/header_check_<name>.cpp` in the
+    // build tree, the include path is the header's path under `engine/`).
+    for (const Text& header : t.header_check_files)
+    {
+        const StringView path = header.View();
+        // the file's name without its directory and extension, as CMake names it (two headers of one name in one
+        // target would share a file: the globs of a target name one directory)
+        usize start = 0;
+        usize stop = path.Length();
+        for (usize i = 0; i < path.Length(); ++i)
+        {
+            if (path[i] == '/')
+            {
+                start = i + 1;
+            }
+        }
+        for (usize i = start; i < path.Length(); ++i)
+        {
+            if (path[i] == '.')
+            {
+                stop = i;
+            }
+        }
+        Text name = MakeText("header_check_");
+        name.Append(path.Substring(start, stop - start));
+        name.Append(".cpp");
+        const Text rel = Join(t.dir, name.View());
+        GeneratedFile g;
+        g.path = Join(request.build_dir, rel.View());
+        g.text = MakeText("#include \"");
+        g.text.Append(path.StartsWith("engine/") ? path.Substring(7) : path);
+        g.text.Append("\"\n");
+        Unit u;
+        u.language = Language::Cxx;
+        u.file = MakeText(g.path);
+        u.sources.Push(MakeText(u.file));
+        u.object = Join(obj_dir, rel.View());
+        u.object.Append(ObjectExtension(tree));
+        units->Push(vse::Move(u));
+        if (generated != nullptr)  // a null list: only the objects are wanted
+        {
+            generated->Push(vse::Move(g));
+        }
+    }
     for (const Language language : {Language::C, Language::Cxx, Language::ObjC, Language::ObjCxx, Language::Asm})
     {
         List<Text> batched;

@@ -459,3 +459,6 @@ platform-header vulkan/vulkan_android.h
 syslib PkgConfig::WaylandClient platform
 syslib PkgConfig::XkbCommon platform
 syslib PkgConfig::X11Client platform
+syslib PkgConfig::XcursorClient platform
+syslib PkgConfig::XiClient platform
+syslib PkgConfig::XfixesClient platform

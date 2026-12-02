@@ -478,6 +478,7 @@ TEST_CASE("Instance tree cull: the output is grouped into runs and is the same o
     }
 }
 
+// vsebuild: soak_form
 TEST_CASE("Instance tree cull: the work follows the visible nodes, not the tree", "[instance_tree_cull]")
 {
     // A forest of roots over 4 km, each with 781 nodes (5 levels of 5); the camera sees a small part.

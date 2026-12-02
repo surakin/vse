@@ -92,6 +92,8 @@ constexpr KeyRule kTargetKeys[] = {
     {"macos_links", false},
     {"macos_private_links", false},
     {"test_exclude_tags", false},
+    {"display_tags", false},
+    {"test_env", false},
     {"test_labels", false},
     {"header_check", false},
     {"cases", false},
@@ -101,7 +103,7 @@ constexpr KeyRule kStepKeys[] = {
     {"defines", false}, {"platforms", false}, {"jit_arguments", false}, {"target", true},
 };
 constexpr KeyRule kTestKeys[] = {
-    {"run", false}, {"phase", true}, {"labels", false}, {"timeout", true}, {"environment", false}, {"platforms", false},
+    {"program", true}, {"arguments", false}, {"labels", false}, {"items", false}, {"platforms", false},
 };
 constexpr KeyRule kFlavorKeys[] = {
     {"defines", false},

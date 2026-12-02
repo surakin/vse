@@ -1098,3 +1098,35 @@ TEST_CASE("a target that uses two programs waits for both and for its own steps"
     }
     CHECK(waits == 2);
 }
+
+TEST_CASE("a target's header checks are generated sources that include one public header each", "[rules][header_check]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    set.targets[0].header_check_files.Push(MakeText("engine/rhi/format.h"));
+    set.targets[0].header_check_files.Push(MakeText("engine/rhi/handle_pool.h"));
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("app"));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    int found = 0;
+    for (const vsebuild::GeneratedFile& g : plan.generated)
+    {
+        if (g.path == StringView("/b/game/app/header_check_format.cpp"))
+        {
+            CHECK(g.text == StringView("#include \"rhi/format.h\"\n"));  // the path under engine/
+            ++found;
+        }
+        if (g.path == StringView("/b/game/app/header_check_handle_pool.cpp"))
+        {
+            CHECK(g.text == StringView("#include \"rhi/handle_pool.h\"\n"));
+            ++found;
+        }
+    }
+    CHECK(found == 2);
+    const vsebuild::BuildNode* check = NodeNamed(plan, "compile /b/game/app/header_check_format.cpp");
+    REQUIRE(check != nullptr);  // each one is a translation unit of its own, not merged into a unity batch
+    CHECK(Has(Joined(check->command), "/b/game/app/header_check_format.cpp"));
+}

@@ -187,7 +187,14 @@ void ProbeLinuxLibraries(DiscoveryHost* host, ProbeResults* out)
             probe.found = true;
             probe.source = MakeText("pkg-config file");
             probe.version = vse::Move(package.version);
-            probe.include_dirs = vse::Move(package.include_dirs);
+            for (Text& dir : package.include_dirs)
+            {
+                // The compiler searches these two itself; CMake's imported targets leave them out as well.
+                if (dir != "/usr/include" && dir != "/usr/local/include")
+                {
+                    probe.include_dirs.Push(vse::Move(dir));
+                }
+            }
             probe.link_items = vse::Move(package.link_items);
         }
         else
@@ -209,8 +216,7 @@ void ProbeLinuxLibraries(DiscoveryHost* host, ProbeResults* out)
             if (probe.found)
             {
                 probe.source = MakeText("library search");
-                probe.include_dirs.Push(MakeText("/usr/include"));
-                probe.note = vse::Move(why);
+                probe.note = vse::Move(why);  // /usr/include is the compiler's own directory: no -I for it
             }
             else
             {

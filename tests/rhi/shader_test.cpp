@@ -22,14 +22,14 @@ namespace
 {
 
 // Silences the RHI log for a scope and restores the previous state, even if an assertion fails.
-struct QuietLog
+struct ShaderQuietLog
 {
     bool saved = LogRhi.Enabled();
-    QuietLog() { LogRhi.SetEnabled(false); }
-    ~QuietLog() { LogRhi.SetEnabled(saved); }
+    ShaderQuietLog() { LogRhi.SetEnabled(false); }
+    ~ShaderQuietLog() { LogRhi.SetEnabled(saved); }
 };
 
-bool Rejects(const char* message, const char* needle)
+bool ShaderRejects(const char* message, const char* needle)
 {
     if (message == nullptr)
     {
@@ -73,10 +73,10 @@ TEST_CASE("ValidateSpirv accepts the committed triangle shaders", "[rhi][spirv]"
     CHECK(ValidateSpirv(shaders::kTriangleFragSpv, shaders::kTriangleFragSpvWordCount, ShaderStage::Fragment, "main") ==
           nullptr);
     // ...and refuses them for the other stage.
-    CHECK(Rejects(
+    CHECK(ShaderRejects(
         ValidateSpirv(shaders::kTriangleVertSpv, shaders::kTriangleVertSpvWordCount, ShaderStage::Fragment, "main"),
         "different stage"));
-    CHECK(Rejects(
+    CHECK(ShaderRejects(
         ValidateSpirv(shaders::kTriangleFragSpv, shaders::kTriangleFragSpvWordCount, ShaderStage::Compute, "main"),
         "different stage"));
 }
@@ -86,36 +86,36 @@ TEST_CASE("ValidateSpirv rejects bad headers", "[rhi][spirv]")
     Vector<u32> w = spirv_test::MinimalModule(ShaderStage::Vertex);
     SECTION("null or tiny")
     {
-        CHECK(Rejects(ValidateSpirv(nullptr, 0, ShaderStage::Vertex, "main"), "smaller"));
-        CHECK(Rejects(ValidateSpirv(w.Data(), 4, ShaderStage::Vertex, "main"), "smaller"));
+        CHECK(ShaderRejects(ValidateSpirv(nullptr, 0, ShaderStage::Vertex, "main"), "smaller"));
+        CHECK(ShaderRejects(ValidateSpirv(w.Data(), 4, ShaderStage::Vertex, "main"), "smaller"));
     }
     SECTION("bad magic")
     {
         w[0] = 0x12345678u;
-        CHECK(Rejects(Check(w), "bad magic"));
+        CHECK(ShaderRejects(Check(w), "bad magic"));
     }
     SECTION("byte-swapped module")
     {
         w[0] = 0x03022307u;
-        CHECK(Rejects(Check(w), "byte-swapped"));
+        CHECK(ShaderRejects(Check(w), "byte-swapped"));
     }
     SECTION("version")
     {
         w[1] = 0x00010700u;  // 1.7
-        CHECK(Rejects(Check(w), "version"));
+        CHECK(ShaderRejects(Check(w), "version"));
         w[1] = 0x00020000u;  // 2.0
-        CHECK(Rejects(Check(w), "version"));
+        CHECK(ShaderRejects(Check(w), "version"));
         w[1] = 0x00010000u;  // 1.0 is fine
         CHECK(Check(w) == nullptr);
         w[1] = 0x00010600u;  // 1.6 is fine
         CHECK(Check(w) == nullptr);
         w[1] = 0x00010601u;  // reserved bits set
-        CHECK(Rejects(Check(w), "version"));
+        CHECK(ShaderRejects(Check(w), "version"));
     }
     SECTION("zero id bound")
     {
         w[3] = 0;
-        CHECK(Rejects(Check(w), "id bound"));
+        CHECK(ShaderRejects(Check(w), "id bound"));
     }
 }
 
@@ -125,7 +125,7 @@ TEST_CASE("ValidateSpirv rejects broken instruction streams", "[rhi][spirv]")
     SECTION("truncated mid-instruction")
     {
         w.Pop();
-        CHECK(Rejects(Check(w), "truncated"));
+        CHECK(ShaderRejects(Check(w), "truncated"));
     }
     SECTION("every truncation point is rejected without reading out of bounds")
     {
@@ -137,7 +137,7 @@ TEST_CASE("ValidateSpirv rejects broken instruction streams", "[rhi][spirv]")
     SECTION("zero-length instruction")
     {
         w[5] = 17u;  // OpCapability with word count 0
-        CHECK(Rejects(Check(w), "zero length"));
+        CHECK(ShaderRejects(Check(w), "zero length"));
     }
     SECTION("garbage after the last instruction")
     {
@@ -150,29 +150,31 @@ TEST_CASE("ValidateSpirv checks the declared stage, entry name and the supported
 {
     SECTION("wrong stage")
     {
-        CHECK(Rejects(Check(spirv_test::MinimalModule(ShaderStage::Fragment), ShaderStage::Vertex), "different stage"));
-        CHECK(Rejects(Check(spirv_test::MinimalModule(ShaderStage::Vertex), ShaderStage::Compute), "different stage"));
-        CHECK(Rejects(Check(spirv_test::MinimalModule(ShaderStage::Vertex), ShaderStage::AllGraphics),
-                      "different stage"));
+        CHECK(ShaderRejects(Check(spirv_test::MinimalModule(ShaderStage::Fragment), ShaderStage::Vertex),
+                            "different stage"));
+        CHECK(ShaderRejects(Check(spirv_test::MinimalModule(ShaderStage::Vertex), ShaderStage::Compute),
+                            "different stage"));
+        CHECK(ShaderRejects(Check(spirv_test::MinimalModule(ShaderStage::Vertex), ShaderStage::AllGraphics),
+                            "different stage"));
     }
     SECTION("entry point names")
     {
         const Vector<u32> w = spirv_test::MinimalModule(ShaderStage::Vertex, "vs_main");
         CHECK(Check(w, ShaderStage::Vertex, "vs_main") == nullptr);
-        CHECK(Rejects(Check(w, ShaderStage::Vertex, "main"), "no entry point"));
-        CHECK(Rejects(Check(w, ShaderStage::Vertex, "vs_mai"), "no entry point"));
-        CHECK(Rejects(Check(w, ShaderStage::Vertex, "vs_main2"), "no entry point"));
-        CHECK(Rejects(Check(w, ShaderStage::Vertex, ""), "empty"));
+        CHECK(ShaderRejects(Check(w, ShaderStage::Vertex, "main"), "no entry point"));
+        CHECK(ShaderRejects(Check(w, ShaderStage::Vertex, "vs_mai"), "no entry point"));
+        CHECK(ShaderRejects(Check(w, ShaderStage::Vertex, "vs_main2"), "no entry point"));
+        CHECK(ShaderRejects(Check(w, ShaderStage::Vertex, ""), "empty"));
         // A name that fills whole words exactly (four bytes) still terminates.
         const Vector<u32> four = spirv_test::MinimalModule(ShaderStage::Vertex, "abcd");
         CHECK(Check(four, ShaderStage::Vertex, "abcd") == nullptr);
-        CHECK(Rejects(Check(four, ShaderStage::Vertex, "abc"), "no entry point"));
+        CHECK(ShaderRejects(Check(four, ShaderStage::Vertex, "abc"), "no entry point"));
     }
     SECTION("entry name too long")
     {
         const char* name = "0123456789012345678901234567890123456789012345678901234567890123";  // 64 bytes
-        CHECK(Rejects(Check(spirv_test::MinimalModule(ShaderStage::Vertex), ShaderStage::Vertex, name),
-                      "longer than 63"));
+        CHECK(ShaderRejects(Check(spirv_test::MinimalModule(ShaderStage::Vertex), ShaderStage::Vertex, name),
+                            "longer than 63"));
     }
     SECTION("unterminated entry point name")
     {
@@ -180,28 +182,28 @@ TEST_CASE("ValidateSpirv checks the declared stage, entry name and the supported
         Vector<u32> cut = spirv_test::MinimalModule(ShaderStage::Vertex, "main");
         cut.Pop();
         cut[10] = (4u << 16) | 15u;  // OpEntryPoint: head, model, id, "main"
-        CHECK(Rejects(Check(cut), "malformed OpEntryPoint"));
+        CHECK(ShaderRejects(Check(cut), "malformed OpEntryPoint"));
         // An interface id after an unterminated name must not be read as its terminator: 256 has a zero low byte.
         cut[10] = (5u << 16) | 15u;
         cut.Push(256u);
-        CHECK(Rejects(Check(cut), "malformed OpEntryPoint"));
+        CHECK(ShaderRejects(Check(cut), "malformed OpEntryPoint"));
     }
     SECTION("capabilities")
     {
         Vector<u32> w = spirv_test::MinimalModule(ShaderStage::Vertex);
         w[6] = 6;  // Kernel instead of Shader
-        CHECK(Rejects(Check(w), "capability"));
+        CHECK(ShaderRejects(Check(w), "capability"));
         w[6] = 2;  // Matrix: not Shader
-        CHECK(Rejects(Check(w), "capability"));
+        CHECK(ShaderRejects(Check(w), "capability"));
     }
     SECTION("addressing and memory model")
     {
         Vector<u32> w = spirv_test::MinimalModule(ShaderStage::Vertex);
         w[8] = 5348;  // PhysicalStorageBuffer64
-        CHECK(Rejects(Check(w), "Logical"));
+        CHECK(ShaderRejects(Check(w), "Logical"));
         w[8] = 0;
         w[9] = 0;  // Simple memory model
-        CHECK(Rejects(Check(w), "memory model"));
+        CHECK(ShaderRejects(Check(w), "memory model"));
         w[9] = 3;  // Vulkan
         CHECK(Check(w) == nullptr);
     }
@@ -209,7 +211,7 @@ TEST_CASE("ValidateSpirv checks the declared stage, entry name and the supported
 
 TEST_CASE("The null device checks shader contents", "[rhi][null][spirv]")
 {
-    QuietLog quiet;
+    ShaderQuietLog quiet;
     NullDevicePtr device = CreateNullDevice();
     ShaderDesc desc;
     desc.stage = ShaderStage::Vertex;
@@ -281,7 +283,7 @@ TEST_CASE("Vulkan creates shader modules from the committed triangle shaders", "
     ShaderDesc bad = vs;
     bad.SetCode(SpirvBlob(garbage.Data(), garbage.Size()));
     {
-        QuietLog quiet;
+        ShaderQuietLog quiet;
         CHECK_FALSE(device->CreateShader(wrong).IsValid());
         CHECK_FALSE(device->CreateShader(bad).IsValid());
     }
@@ -321,7 +323,7 @@ TEST_CASE("Vulkan frees a shader the application forgot", "[rhi][vulkan][gpu][sp
     REQUIRE(device->CreateShader(vs).IsValid());
     vulkan::VulkanDevice::ResetLeakCounts();
     {
-        QuietLog quiet;
+        ShaderQuietLog quiet;
         device.Reset();  // frees the module (the validation layer would report a leak otherwise)
     }
     CHECK(vulkan::VulkanDevice::GetLeakCounts().user_objects == 1);

@@ -743,6 +743,35 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
             {
                 base_label = MakeText(Basename(t.dir.View()));
             }
+            // The executable's `test_env`: `{build}` is the build tree, `{label}` the flavor's label of its tests and
+            // `{soak}` is `-soak` in a soak form (which then has its own directories) and empty in the ordinary test.
+            auto apply_test_env = [&](TestItem* test, vse::StringView soak)
+            {
+                const Text label = flavor == Flavor::Plain ? MakeText(base_label.View()) : MakeText(FlavorName(flavor));
+                for (const Text& e : t.test_env)
+                {
+                    Text value = MakeText("");
+                    const vse::StringView text = e.View();
+                    for (vse::usize i = 0; i < text.Length();)
+                    {
+                        const vse::StringView rest = text.Substring(i);
+                        const bool is_build = rest.StartsWith("{build}");
+                        const bool is_label = rest.StartsWith("{label}");
+                        const bool is_soak = rest.StartsWith("{soak}");
+                        if (is_build || is_label || is_soak)
+                        {
+                            value.Append(is_build ? request.build_dir.View() : is_label ? label.View() : soak);
+                            i += is_soak ? 6 : 7;
+                        }
+                        else
+                        {
+                            value.Append(text[i]);
+                            ++i;
+                        }
+                    }
+                    test->environment.Push(vse::Move(value));
+                }
+            };
             Text source_name = MakeText("");
             Text source_text = MakeText("");
             for (const ListedCase& c : cases)
@@ -804,6 +833,18 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                 {
                     AddLabel(&item.labels, l.View());
                 }
+                // A case that opens a window shares the desktop's input focus: labelled `display`, one at a time.
+                for (const Text& tag : c.tags)
+                {
+                    for (const Text& d : t.display_tags)
+                    {
+                        if (tag == d.View())
+                        {
+                            AddLabel(&item.labels, "display");
+                            item.lock = MakeText("display");
+                        }
+                    }
+                }
                 // The marker lines of the case's file.
                 bool any = false;
                 for (const Marker& m : t.markers)
@@ -826,23 +867,40 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                         return false;
                     }
                 }
+                if (item.soak_form && flavor != Flavor::Plain)
+                {
+                    item.soak_form = false;  // a sanitized build runs the short form either way
+                }
                 if (item.soak_form)
                 {
-                    // The same case again, run with the long settings, beside the short form.
+                    // The same case again, run with the long settings, beside the short form: labelled with its phase
+                    // and `soak` only (not with its directory's name), as ctest labels it.
                     TestItem soak = CopyItem(item);
                     soak.soak_form = false;
                     soak.name.Append(" [soak]");
                     soak.environment.Push(MakeText("ENGINE_TEST_SOAK=1"));
+                    apply_test_env(&soak, "-soak");
+                    List<Text> kept;
+                    for (const Text& l : soak.labels)
+                    {
+                        if (l.View() != base_label.View())
+                        {
+                            kept.Push(MakeText(l.View()));
+                        }
+                    }
+                    soak.labels = vse::Move(kept);
                     AddLabel(&soak.labels, "soak");
                     vse::Sort(vse::Span<Text>(soak.labels.Data(), soak.labels.Size()),
                               [](const Text& a, const Text& b) { return a.View() < b.View(); });
                     item.soak_form = false;
+                    apply_test_env(&item, "");
                     vse::Sort(vse::Span<Text>(item.labels.Data(), item.labels.Size()),
                               [](const Text& a, const Text& b) { return a.View() < b.View(); });
                     out->tests.Push(vse::Move(item));
                     out->tests.Push(vse::Move(soak));
                     continue;
                 }
+                apply_test_env(&item, "");
                 vse::Sort(vse::Span<Text>(item.labels.Data(), item.labels.Size()),
                           [](const Text& a, const Text& b) { return a.View() < b.View(); });
                 out->tests.Push(vse::Move(item));

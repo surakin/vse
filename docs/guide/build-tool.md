@@ -325,7 +325,8 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
 - In a directory with several targets, `sources`, `kind` and `name` are ambiguous (an error); the other keys apply to every
   target there.
 - `[variant.<name>]` adds a target built from the same sources with its own keys (the section name is lowercase; `name`
-  gives the target another); `[flavor.<plain|asan|tsan>]` holds `defines`, `options` and `test_exclude_tags` for one
+  gives the target another, and a variant named like a target the scan made of the directory, such as the program of an entry file,
+  takes its place); `[flavor.<plain|asan|tsan>]` holds `defines`, `options` and `test_exclude_tags` for one
   flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
 - **Platform keys.** `linux_`, `windows_` and `macos_` before `defines`, `public_defines`, `include_dirs`,
   `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links` or `sources` give the list on that
@@ -334,7 +335,12 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
 - **Test keys** (a Catch2 executable): `test_exclude_tags` (also in a `[flavor.x]` section) lists tags whose cases are not tests of it
   or of that flavor; `test_label` is the label of its tests in the plain flavor (the directory's name by default, `none` for
   no label), `test_labels` further labels in every flavor (`crash`), `test_suffix` words added to every test's name
-  (`[checks off]`); see "Running tests".
+  (`[checks off]`); `display_tags` names the tags of the cases that open a window (labelled `display` and run one at a time, as they
+  share the desktop's input focus); `test_env` is `NAME=value` for every test of the executable (`{build}` is the build tree,
+  `{label}` the label of the flavor's tests, `{soak}` is `-soak` in a soak form and empty otherwise: a pipeline cache directory
+  of its own for each); `header_check = <globs>` generates one translation unit for each header the globs name, in the target's
+  directory of the build tree (`header_check_<name>.cpp`), that includes only that header (its path under `engine/`), so a public
+  header that does not stand alone fails to compile; see "Running tests".
 - **`private_links`** link a library whose headers and defines reach only the target that names it, not that target's
   dependents (the crash layer's vendored libraries: only `debug` sees them). The library is still on the link line.
 - **`link_options`** are the target's own linker options (`-Wl,--wrap=malloc`; `/STACK:8388608` for `link`).
@@ -573,12 +579,12 @@ the tests so far.
   The output rules read what the test printed, with the regular expressions of `-L`: `skip_regex="<re>"` reports a skip when
   the output matches, `fail_regex="<re>"` fails the test when it matches (whatever the exit code), `pass_regex="<re>"` passes
   it only when it matches (the exit code does not count); they are checked in that order, and `will_fail` inverts the result.
-  `soak_form` also registers the case as `"<name> [soak]"`, run with `ENGINE_TEST_SOAK=1` and labelled `soak`. `stub="<reason>"`
+  `soak_form` also registers the case, in the plain flavor only, as `"<name> [soak]"`, run with `ENGINE_TEST_SOAK=1` and labelled with its phase and `soak`. `stub="<reason>"`
   lists the test and reports it as skipped with the reason, without running it.
 - **Tests that are programs.** A `[test.<name>]` section of a build file declares a test that runs a built program target:
   `program` (a program target; a section naming anything else is a scan error), `arguments` (`${source}`, `${build}`, the build
   file's directory in the build tree, and `${dir}`, its source directory), `labels` (besides the `phase<N>` label from the
-  `test:` line of `tests/phases.txt` and the directory's name) and `items` (the marker items above), `platforms`. The test
+  `test:` line of `tests/phases.txt` and the directory's name) and `items` (the marker items above), `platforms`. An item is one word (a regular expression with a blank writes `.` for it). The test
   is named by the section, has no skip code, runs in the program's directory, and is listed by `--list` and selected by `-L` like
   a Catch2 case. A program that is not built is a note, not an error, unless the test is a `stub`.
 - **Running.** `--jobs` tests at a time (the machine's processors by default), each its own process with its standard output and

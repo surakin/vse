@@ -2,10 +2,12 @@
 
 #include "rhi/vulkan/vk_xlib_surface.h"
 
-#define VK_USE_PLATFORM_XLIB_KHR
+// The engine's own Vulkan header first (vk_loader.h: no prototypes, the Wayland surface), so that in a unity batch the
+// first inclusion of <vulkan/vulkan.h> is the same one as in every other file of the batch; the Xlib surface header
+// is then included by name below, after Xlib itself, which is all the macro VK_USE_PLATFORM_XLIB_KHR would do.
+#include "rhi/vulkan/vk_loader.h"
 #include "unity/x11_enable.h"
 #include <X11/Xlib.h>
-#include <vulkan/vulkan.h>
 #include <vulkan/vulkan_xlib.h>
 
 namespace vse::rhi::vulkan

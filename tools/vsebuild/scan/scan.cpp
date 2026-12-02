@@ -720,6 +720,8 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     {"unity_exclude", &Target::unity_exclude, true},
                     {"uses", &Target::uses, false},
                     {"test_exclude_tags", &Target::test_exclude_tags, false},
+                    {"display_tags", &Target::display_tags, false},
+                    {"test_env", &Target::test_env, false},
                     {"test_labels", &Target::test_labels, false},
                     {"header_check", &Target::header_check, true},
                     {"cases", &Target::cases, false},
@@ -743,6 +745,23 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                         else
                         {
                             AddUnique(&(target->*lk.member), item.View());
+                        }
+                        if (key == "header_check")
+                        {
+                            List<Text> headers;
+                            if (!ExpandGlob(ctx, item.View(), &headers))
+                            {
+                                return false;
+                            }
+                            if (headers.Size() == 0)
+                            {
+                                Report(ctx.set, true,
+                                       Concat({ctx.file->path.View(), ": no header matches '", item.View(), "'"}));
+                            }
+                            for (const Text& h : headers)
+                            {
+                                AddUnique(&target->header_check_files, h.View());
+                            }
                         }
                     }
                 }
@@ -882,8 +901,11 @@ Target CloneTarget(const Target& from)
     t.unity = from.unity;
     t.sanitize = MakeText(from.sanitize.View());
     t.header_check = CopyTexts(from.header_check);
+    t.header_check_files = CopyTexts(from.header_check_files);
     t.cases = CopyTexts(from.cases);
     t.test_exclude_tags = CopyTexts(from.test_exclude_tags);
+    t.display_tags = CopyTexts(from.display_tags);
+    t.test_env = CopyTexts(from.test_env);
     t.test_labels = CopyTexts(from.test_labels);
     t.test_label = MakeText(from.test_label.View());
     t.test_suffix = MakeText(from.test_suffix.View());
@@ -1483,6 +1505,15 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
                 if (!removed)
                 {
+                    // A variant named like a target the scan made of this directory (a program of an entry file)
+                    // takes its place: the scan's own is dropped (a target without a name is removed below).
+                    for (const usize h : home)
+                    {
+                        if (!targets[h].variant && targets[h].name.View() == t.name.View())
+                        {
+                            targets[h].name = MakeText("");
+                        }
+                    }
                     targets.Push(vse::Move(t));
                 }
             }
@@ -1886,6 +1917,7 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
         out->Append(Concat({"  sanitize: ", t.sanitize.View(), "\n"}).View());
     }
     AppendList(out, "test exclude tags", t.test_exclude_tags);
+    AppendList(out, "display tags", t.display_tags);
     AppendList(out, "test labels", t.test_labels);
     if (t.test_label.Length() > 0)
     {

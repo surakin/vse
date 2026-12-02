@@ -726,7 +726,8 @@ int main(void)
     CHECK(host_count_files(dump_dir, ".envelope") >= 1);
 #endif
 
-    /* After the crash child: that one starts before this program has a thread of its own (it ends by its bounded wait). */
+    /* After the crash child: that one starts before this program has a thread of its own (it ends by its bounded wait).
+     */
     host_thread_start(&watchdog, &Watchdog, NULL); /* never joined: the program's end ends it */
     STEP("new engine");
     engine = NewEngine(dump_dir);

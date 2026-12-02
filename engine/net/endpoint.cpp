@@ -108,7 +108,7 @@ EndpointText Endpoint::Format() const
 
 usize Endpoint::HashValue() const
 {
-    return detail::MixHash64(static_cast<u64>(address_.HashValue()) * 0x9e3779b97f4a7c15ULL + port_);
+    return ::vse::detail::MixHash64(static_cast<u64>(address_.HashValue()) * 0x9e3779b97f4a7c15ULL + port_);
 }
 
 Ordering Endpoint::operator<=>(const Endpoint& other) const

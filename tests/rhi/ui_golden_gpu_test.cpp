@@ -22,8 +22,8 @@ using namespace vse;
 namespace
 {
 
-constexpr u32 kW = 160;
-constexpr u32 kH = 100;
+constexpr u32 kUiW = 160;
+constexpr u32 kUiH = 100;
 
 void ClearPass(const renderer::PassExecuteContext& ctx, void* user)
 {
@@ -61,7 +61,7 @@ TEST_CASE("The UI pass matches its golden image", "[rhi][gpu][golden][ui]")
         REQUIRE(text::Layout(StringView("Button"), style, text::LayoutOptions{}, &layout).Ok());
         ui::DrawList list;
         ui::DrawListCanvas canvas(&list, &atlas);
-        canvas.Begin(1.0f, kW, kH);
+        canvas.Begin(1.0f, kUiW, kUiH);
         canvas.DrawRect({0, 0, 160, 100}, 0xFF402020u);
         canvas.DrawShadow({20, 20, 120, 60}, 8, 12, 0x80000000u);
         canvas.DrawRoundedRect({20, 20, 120, 60}, ui::CornerRadii(8), 0xFFB07030u);
@@ -71,8 +71,8 @@ TEST_CASE("The UI pass matches its golden image", "[rhi][gpu][golden][ui]")
         list.SortLayers();
 
         rhi::TextureDesc td;
-        td.width = kW;
-        td.height = kH;
+        td.width = kUiW;
+        td.height = kUiH;
         td.format = rhi::Format::RGBA8_UNorm;
         td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
         rhi::TextureHandle texture = device->CreateTexture(td);
@@ -84,7 +84,7 @@ TEST_CASE("The UI pass matches its golden image", "[rhi][gpu][golden][ui]")
         renderer::GraphResource target = graph.ImportTexture("target", texture, rhi::ResourceState::Undefined,
                                                              rhi::ResourceState::ColorAttachment, false);
         graph.AddPass("clear", &ClearPass, &target).Write(target, renderer::GraphUsage::ColorAttachment);
-        ui_renderer.AddToGraph(&graph, &list, target, td.format, kW, kH);
+        ui_renderer.AddToGraph(&graph, &list, target, td.format, kUiW, kUiH);
         device->BeginFrame();
         rhi::CommandList* cl = device->CreateCommandList();
         cl->Begin();
@@ -96,9 +96,9 @@ TEST_CASE("The UI pass matches its golden image", "[rhi][gpu][golden][ui]")
         device->WaitIdle();
         pool.EndFrame();
         gpu_test::Image image;
-        image.width = kW;
-        image.height = kH;
-        image.rgba.Assign(static_cast<vse::usize>(kW) * kH * 4, 0);
+        image.width = kUiW;
+        image.height = kUiH;
+        image.rgba.Assign(static_cast<vse::usize>(kUiW) * kUiH * 4, 0);
         REQUIRE(device->ReadbackTexture(texture, 0, 0, image.rgba.Data(), image.rgba.Size(),
                                         rhi::ResourceState::ColorAttachment));
 

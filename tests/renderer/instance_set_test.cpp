@@ -510,6 +510,7 @@ TEST_CASE("A set 10,000 km from the origin keeps exact offsets and bounds", "[in
     CheckAgainstModel(*set, model);
 }
 
+// vsebuild: soak_form
 TEST_CASE("An instance set holds and edits a million instances and agrees with a model", "[instance_set]")
 {
     const u32 total = test_support::SoakCount(50000, 1000000);

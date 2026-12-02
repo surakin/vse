@@ -12,7 +12,8 @@ root=$1 cmake_dir=$2 tool=$3 work=$4
 command -v python3 >/dev/null || { echo "test_runner_check: python3 is not installed: skipped"; exit 77; }
 
 targets=(cstr_tests foundation_sanitized_tests io_tests lang_tests settings_tests sync_tests types_tests
-         foundation_base_tests types_tests_portable debug_tests debug_alloc_tests debug_checks_off_tests)
+         foundation_base_tests types_tests_portable debug_tests debug_alloc_tests debug_checks_off_tests
+         jobs_tests text_tests ui_tests rhi_tests renderer_tests)
 
 rm -rf "$work"
 mkdir -p "$work"

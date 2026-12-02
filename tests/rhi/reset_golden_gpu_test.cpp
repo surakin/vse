@@ -187,6 +187,7 @@ TEST_CASE("The demo picture 100,000 km from the world origin equals the picture 
     }
 }
 
+// vsebuild: soak_form
 TEST_CASE("Resets in a loop on a real device leave the counts, memory and descriptors where they were",
           "[rhi][gpu][reset]")
 {

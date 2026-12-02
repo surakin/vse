@@ -120,10 +120,15 @@ struct Target
     List<Text> unity_exclude;  ///< Sources kept out of unity batches.
     List<Text> uses;    ///< Targets whose files this one reads by path (`build_paths.h`): built first, not linked.
     bool unity = true;  ///< Whether its sources may be merged into unity batches.
-    Text sanitize = MakeText("");  ///< `address` or `thread` whatever the flavor; empty normally.
-    List<Text> header_check;       ///< Header globs that get one generated translation unit each.
-    List<Text> cases;              ///< Compile-fail cases.
-    List<Text> test_exclude_tags;  ///< Catch2 tags that are not tests of this executable.
+    Text sanitize = MakeText("");   ///< `address` or `thread` whatever the flavor; empty normally.
+    List<Text> header_check;        ///< Header globs that get one generated translation unit each.
+    List<Text> header_check_files;  ///< The headers the globs name (relative to the root), sorted: the scan lists them.
+    List<Text> cases;               ///< Compile-fail cases.
+    List<Text> test_exclude_tags;   ///< Catch2 tags that are not tests of this executable.
+    /// `NAME=value` of every test of the executable; `{build}` is the build tree, `{label}` the flavor's label of the
+    /// tests.
+    List<Text> test_env;
+    List<Text> display_tags;  ///< Catch2 tags of the tests that open a window: labelled `display`, one at a time.
     /// The label of the executable's tests in the plain flavor; empty: its directory's name under `tests/`, `none`: no
     /// label. The other flavors are labelled with the flavor's name instead.
     Text test_label = MakeText("");

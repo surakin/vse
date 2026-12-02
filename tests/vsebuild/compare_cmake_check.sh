@@ -64,6 +64,15 @@ for t in debug_tests debug_alloc_tests; do
 done
 ours+=(debug_checks_off_tests debug_test_plugin)
 theirs+=(--cmake-target debug_checks_off_tests --cmake-target debug_test_plugin)
+# The middle layers (jobs, window and input, the RHI with its backends, the renderer, text and the UI) and what their tests link,
+# each library in every flavor, and the tests of those layers.
+for t in jobs platform rhi rhi_vulkan rhi_backends renderer renderer_passes renderer_reflection text ui ui_window ecs scene asset \
+         animation spatial asset_import jobs_tests rhi_tests renderer_tests text_tests ui_tests; do
+  ours+=("$t" "${t}_asan" "${t}_tsan")
+  theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
+done
+ours+=(foundation_tests tsan_canary)
+theirs+=(--cmake-target foundation_tests --cmake-target tsan_canary)
 
 rm -rf "$work"
 mkdir -p "$work"

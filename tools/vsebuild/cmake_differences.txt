@@ -62,7 +62,6 @@ only-cmake|renderer_*|programs without build files yet
 only-cmake|rhi_*|programs without build files yet
 object-vsebuild|libdebug_test_plugin.so *|the plugin's own copies of the foundation base sources: CMake's plugin links nothing, the scan links the base layer it includes
 order|tests/debug/plugin.cpp options|-fvisibility=default placement
-only-cmake|engine/*|CMake's debug_tests depends on the demo and bench programs it runs (add_dependencies), which pulls the renderer's layers into the compared set; they have no build files yet
 only-cmake|game/*|the demo and bench programs the debug tests run: no build files yet
 flag-cmake|tests/debug/plugin.cpp -Ddebug_test_plugin_EXPORTS|CMake's define for a shared library's own symbols; nothing reads it
 flag-vsebuild|tests/debug/* -I${source}/tests/debug|the scan adds the test directory to the include directories of every test target, CMake only where the target names it
@@ -74,3 +73,42 @@ flag-cmake|* -isystem ${build}/third_party/luajit/gen|the same, for the director
 flag-vsebuild|* -I${source}/third_party/luajit/src|the same directory as -I
 flag-vsebuild|* -I${build}/third_party/luajit/gen|the same directory as -I
 link-vsebuild|luajit_buildvm -lm|buildvm is a variant of minilua in one directory and takes its `-lm`; CMake's buildvm has none
+
+# The middle layers: jobs, platform, the RHI and its backends, the renderer, text and the UI, with their tests and the demos' libraries.
+# Include directories follow the includes: CMake names the engine directory for every target that links a library of ours, vsebuild for a
+# file whose includes reach a module of it (a file that includes no `jobs/...`-style header needs none).
+flag-cmake|* -I${source}/engine|CMake's libraries export the engine directory to everything that links them; vsebuild passes it to a file whose includes are rooted there
+flag-cmake|* -I${source}/game/common|CMake names the demos' shared directory for the whole test executable; vsebuild for the files that include from it
+flag-cmake|* -I${source}/tests/io|CMake names a test directory's neighbours (fixtures) for the whole executable; vsebuild takes the build file's include_dirs for the files that include from them
+flag-cmake|* -I${source}/tests/rhi|as for tests/io
+flag-cmake|* -I${source}/tests/renderer|as for tests/io
+flag-cmake|* -I${source}/tests/support|as for tests/io
+flag-cmake|* -I${source}/game/ui_demo|as for tests/io
+flag-cmake|* -I${source}/game/renderer_demo|as for tests/io
+flag-cmake|* -I${source}/shaders|as for tests/io
+flag-cmake|* -I${source}/third_party/catch2/src|Catch2's headers for the demo sources CMake compiles into the test executables
+# The backend rule: a target that links rhi links rhi/backends, whose public define ENGINE_RHI_HAVE_VULKAN follows (CMake: only what links rhi_backends).
+flag-vsebuild|* -DENGINE_RHI_HAVE_VULKAN=1|the backend rule: whatever links rhi takes rhi_backends' define; CMake gives it only to what links rhi_backends
+flag-cmake|engine/rhi/null/* -DENGINE_RHI_VULKAN_IN_BUILD=1|CMake's rhi library carries the null backend and the define; vsebuild's null backend is a module of its own and is not given it
+# The demos' sources: CMake compiles them into each test executable that needs them, with the executable's flags (Catch2, test include
+# directories, no production options); vsebuild builds each demo directory as a library of its own with the production zone's flags.
+flag-cmake|game/* *|compiled into the test executables with their flags in CMake
+flag-vsebuild|game/* -fno-exceptions|a library of its own, in the production zone
+flag-vsebuild|game/* -fno-rtti|as for -fno-exceptions
+flag-vsebuild|game/* -fno-stack-protector|as for -fno-exceptions
+flag-vsebuild|game/* -I${source}/shaders|the demo library's own include directory
+only-vsebuild|game/common/settings_main.cpp|game_common is a library of the scan in every flavor; CMake compiles its sources into each executable
+flag-cmake|tests/support/* *|the two self-registering sources are compiled with the test executable's flags
+link-vsebuild|* /usr/lib/libm.so|`-lm` of a .pc file (wayland-client) as the library file; CMake links `-lm`
+link-cmake|* -lm|the same, as `-lm`
+link-cmake|jobs_tests* -lpthread|the test links foundation_base in CMake, which carries pthread and rt; vsebuild links the libraries its includes reach
+link-cmake|jobs_tests* -lrt|as for -lpthread
+link-cmake|text_tests* -lpthread|as for jobs_tests
+link-cmake|text_tests* -lrt|as for jobs_tests
+object-cmake|jobs_tests* third_party/*|CMake's foundation libraries carry the crash layer's vendored libraries into every program; vsebuild links what the includes reach
+object-cmake|text_tests* third_party/*|as for jobs_tests
+object-vsebuild|ui_tests* *|CMake's ui_tests compiles ui_demo_app.cpp and ui_script.cpp itself and links the UI libraries; vsebuild links ui_demo_lib, whose GPU glue reaches the renderer's layers
+object-vsebuild|renderer_tests* game/common/*|CMake compiles the shared demo sources into the executable; vsebuild links game_common
+object-vsebuild|rhi_tests* game/common/*|as for renderer_tests
+flag-vsebuild|tests/jobs/tsan_canary.cpp *|the scan gives the test directory's include directories and the tsan flavor's own flags; CMake's canary names only engine/foundation and -fsanitize=thread
+object-vsebuild|tsan_canary *|the scan links the base layer its include (sync/thread.h) reaches; CMake's canary links nothing
