@@ -154,6 +154,17 @@ struct Step
     List<Text> outputs;           ///< Under `${build}` (the build tree's directory of `dir`).
 };
 
+/// A `[test.<name>]` section: a test that is not a Catch2 case, run as a program with arguments.
+struct TestSpec
+{
+    Text name = MakeText("");     ///< The test's name, as ctest shows it.
+    Text dir = MakeText("");      ///< The build file's directory, relative to the root.
+    Text program = MakeText("");  ///< The name of the program target it runs.
+    List<Text> arguments;         ///< `${source}`, `${build}` and `${dir}` allowed.
+    List<Text> labels;            ///< Besides the phase and the directory's label.
+    List<Text> items;             ///< Marker items (`timeout=`, `env=`, `pass_regex=`, `stub=`, ...).
+};
+
 /// A problem the scan found: an error stops a build, a warning does not.
 struct ScanProblem
 {
@@ -168,6 +179,7 @@ struct TargetSet
     List<Target> targets;            ///< Sorted by name.
     List<DeclaredSection> sections;  ///< Steps and non-Catch2 tests declared by build files.
     List<Step> steps;                ///< The steps of this platform.
+    List<TestSpec> tests;            ///< The non-Catch2 tests of this platform.
     List<ScanProblem> problems;      ///< Errors and warnings, in the order found.
 
     /// Returns the target with this name, or null.

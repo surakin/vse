@@ -803,6 +803,45 @@ void AddStep(const BuildFile& file, const BuildSection& section, Platform platfo
     out->steps.Push(vse::Move(step));
 }
 
+void AddTest(const BuildFile& file, const BuildSection& section, Platform platform, TargetSet* out)
+{
+    if (const BuildSection::Value* platforms = section.Find("platforms"))
+    {
+        bool here = false;
+        for (const Text& p : platforms->items)
+        {
+            here = here || p.View() == StringView(platform == Platform::Linux     ? "linux"
+                                                  : platform == Platform::Windows ? "windows"
+                                                                                  : "macos");
+        }
+        if (!here)
+        {
+            return;
+        }
+    }
+    TestSpec test;
+    test.name = MakeText(section.name.View());
+    test.dir = MakeText(file.dir.View());
+    if (const BuildSection::Value* v = section.Find("program"))
+    {
+        test.program = v->items.Size() == 0 ? MakeText("") : MakeText(v->items[0].View());
+    }
+    auto list = [&](const char* key, List<Text>* dest)
+    {
+        if (const BuildSection::Value* v = section.Find(key))
+        {
+            for (const Text& item : v->items)
+            {
+                dest->Push(MakeText(item.View()));
+            }
+        }
+    };
+    list("arguments", &test.arguments);
+    list("labels", &test.labels);
+    list("items", &test.items);
+    out->tests.Push(vse::Move(test));
+}
+
 Target CloneTarget(const Target& from)
 {
     Target t;
@@ -1447,6 +1486,10 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 {
                     AddStep(file, section, platform, out);
                 }
+                else
+                {
+                    AddTest(file, section, platform, out);
+                }
                 out->sections.Push(DeclaredSection{MakeText(file.dir.View()), MakeText(section.kind.View()),
                                                    MakeText(section.name.View())});
             }
@@ -1471,6 +1514,18 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                    Concat({step.dir.View(), "/build.conf: [step.", step.name.View(),
                            "] needs `program` (a program target), `target` (a target) and `outputs`; program '",
                            step.program.View(), "', target '", step.target.View(), "'"}));
+        }
+    }
+
+    // A test names a program target of this platform.
+    for (const TestSpec& test : out->tests)
+    {
+        const Target* program = FindTarget(*out, test.program.View());
+        if (program == nullptr || program->kind != TargetKind::Program)
+        {
+            Report(out, true,
+                   Concat({test.dir.View(), "/build.conf: [test.", test.name.View(),
+                           "] needs `program` (a program target); '", test.program.View(), "' is not one"}));
         }
     }
 

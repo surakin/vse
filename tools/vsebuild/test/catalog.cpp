@@ -526,6 +526,104 @@ bool Listing(const CatalogRequest& request, const Text& program, const Text& wor
 
 }  // namespace
 
+namespace
+{
+
+// `${source}`, `${build}` and `${dir}` of a test's argument.
+Text SubstitutedArgument(const CatalogRequest& request, const TestSpec& spec, vse::StringView text)
+{
+    const Text build = JoinPath(request.build_dir, spec.dir.View());
+    const Text dir = JoinPath(request.root, spec.dir.View());
+    Text out = MakeText("");
+    vse::usize i = 0;
+    while (i < text.Length())
+    {
+        const vse::StringView rest = text.Substring(i);
+        if (rest.StartsWith("${source}"))
+        {
+            out.Append(request.root.View());
+            i += 9;
+        }
+        else if (rest.StartsWith("${build}"))
+        {
+            out.Append(build.View());
+            i += 8;
+        }
+        else if (rest.StartsWith("${dir}"))
+        {
+            out.Append(dir.View());
+            i += 6;
+        }
+        else
+        {
+            out.Append(text[i]);
+            ++i;
+        }
+    }
+    return out;
+}
+
+// The tests that are programs run with arguments (`[test.<name>]` sections), for the plain flavor.
+bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog* out, Text* error)
+{
+    for (const TestSpec& spec : request.set->tests)
+    {
+        Text program = MakeText("");
+        bool stubbed = false;
+        for (const Text& item : spec.items)
+        {
+            stubbed = stubbed || item.View().StartsWith("stub=");
+        }
+        if (!stubbed && (!FindProgram(listing, "plain", spec.program.View(), &program) || !PathExists(program.View())))
+        {
+            out->notes.Push(Concat({spec.program.View(), " is not built"}));
+            continue;
+        }
+        TestItem item;
+        item.name = MakeText(spec.name.View());
+        item.target = MakeText(spec.program.View());
+        item.program = MakeText(program.View());
+        for (const Text& a : spec.arguments)
+        {
+            item.arguments.Push(SubstitutedArgument(request, spec, a.View()));
+        }
+        item.working_directory = MakeText(DirectoryName(program.View()));
+        item.skip_return_code = -1;  // only Catch2 skips with 4
+        if (request.phases != nullptr)
+        {
+            vse::u32 phase = 0;
+            if (request.phases->LookupTest(spec.name.View(), &phase) != PhaseLookup::Found)
+            {
+                *error = Concat({"tests/phases.txt gives the test '", spec.name.View(), "' no phase, or two"});
+                return false;
+            }
+            item.phase = phase;
+            AddLabel(&item.labels, Concat({"phase", DecimalText(phase).View()}).View());
+        }
+        const vse::StringView base = Basename(spec.dir.View());
+        if (base.Length() > 0)
+        {
+            AddLabel(&item.labels, base);
+        }
+        for (const Text& l : spec.labels)
+        {
+            AddLabel(&item.labels, l.View());
+        }
+        Text why = MakeText("");
+        if (!ApplyMarkerItems(spec.items, &item, &why))
+        {
+            *error = Concat({spec.dir.View(), "/build.conf: [test.", spec.name.View(), "]: ", why.View()});
+            return false;
+        }
+        vse::Sort(vse::Span<Text>(item.labels.Data(), item.labels.Size()),
+                  [](const Text& a, const Text& b) { return a.View() < b.View(); });
+        out->tests.Push(vse::Move(item));
+    }
+    return true;
+}
+
+}  // namespace
+
 bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
 {
     for (const Text& n : request.targets)
@@ -736,6 +834,10 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                 out->tests.Push(vse::Move(item));
             }
         }
+    }
+    if (request.targets.Size() == 0 && !AddProgramTests(request, listing, out, error))
+    {
+        return false;
     }
     return true;
 }

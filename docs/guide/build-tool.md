@@ -532,6 +532,12 @@ the tests so far.
   it only when it matches (the exit code does not count); they are checked in that order, and `will_fail` inverts the result.
   `soak_form` also registers the case as `"<name> [soak]"`, run with `ENGINE_TEST_SOAK=1` and labelled `soak`. `stub="<reason>"`
   lists the test and reports it as skipped with the reason, without running it.
+- **Tests that are programs.** A `[test.<name>]` section of a build file declares a test that runs a built program target:
+  `program` (a program target; a section naming anything else is a scan error), `arguments` (`${source}`, `${build}`, the build
+  file's directory in the build tree, and `${dir}`, its source directory), `labels` (besides the `phase<N>` label from the
+  `test:` line of `tests/phases.txt` and the directory's name) and `items` (the marker items above), `platforms`. The test
+  is named by the section, has no skip code, runs in the program's directory, and is listed by `--list` and selected by `-L` like
+  a Catch2 case. A program that is not built is a note, not an error, unless the test is a `stub`.
 - **Running.** `--jobs` tests at a time (the machine's processors by default), each its own process with its standard output and
   error in one file, killed with what it started at its timeout or on Ctrl-C. A test passes on exit code 0, is skipped on
   its skip code, and fails on any other exit or a signal. The run prints each failure as it happens (every test with

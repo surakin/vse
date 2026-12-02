@@ -25,6 +25,8 @@ About 240 tests are not Catch2 cases (the C hosts of `tests/engine_library`, the
 
 ## Notes
 
+- 2026-12-02 (second slice): the `[test.<name>]` form is built (scan, catalog, runner, guide; decision: program tests live in the directory's build file, so `${build}` paths work, and the phase comes from the test's `test:` line in `tests/phases.txt`; no `run:` field in phases.txt). No test is moved onto it yet: the 240 tests belong to programs `vsebuild` does not build. Scoped: plain `ran 374 of 12980 tests (phases: 3 12 29; flavors: plain; display: excluded; crash tests: excluded; soak: excluded) in 26 s`, asan 339, tsan 162, passed.
+
 - Written 2026-11-29 on Day 506, when the inventory split the test-runner day in two.
 
 ## Post-implementation code review

@@ -1,5 +1,6 @@
 // The test runner of vsebuild: the regular expressions of the label filters, the phase map, Catch2's listing, the
 // marker items, and running tests (exit codes, skips, will_fail, timeouts, locks).
+#include "exec/files.h"
 #include "test/catalog.h"
 #include "test/phase_map.h"
 #include "test/regex.h"
@@ -361,6 +362,55 @@ TEST_CASE("vsebuild test: output rules judge a test as ctest's regular expressio
     vsebuild::List<Text> bad_items;
     bad_items.Push(MakeText("pass_regex=\"(\""));
     CHECK_FALSE(vsebuild::ApplyMarkerItems(bad_items, &bad, &error));
+}
+
+TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built program with arguments", "[vsebuild]")
+{
+    const Text build = MakeText(PROCESS_TEST_TMP_DIR "/program_tests");
+    REQUIRE(vsebuild::MakeDirectories(build.View()));
+    const Text listing = vsebuild::Concat({"plain|child|", PROCESS_CHILD_PATH, "\n"});
+    REQUIRE(vsebuild::WriteFileReplacing(vsebuild::JoinPath(build, "flavor_targets.txt").View(), listing.View()));
+    vsebuild::TargetSet set;
+    vsebuild::TestSpec spec;
+    spec.name = MakeText("child_echoes_arguments");
+    spec.dir = MakeText("tests/probe");
+    spec.program = MakeText("child");
+    spec.arguments.Push(MakeText("echo"));
+    spec.arguments.Push(MakeText("${dir}|${build}"));
+    spec.labels.Push(MakeText("extra"));
+    spec.items.Push(MakeText("timeout=30"));
+    set.tests.Push(vse::Move(spec));
+    vsebuild::TestSpec stub;
+    stub.name = MakeText("not_here");
+    stub.dir = MakeText("tests/probe");
+    stub.program = MakeText("absent");
+    stub.items.Push(MakeText("stub=\"needs the shared build\""));
+    set.tests.Push(vse::Move(stub));
+    vsebuild::TestSpec missing;
+    missing.name = MakeText("missing");
+    missing.dir = MakeText("tests/probe");
+    missing.program = MakeText("absent");
+    set.tests.Push(vse::Move(missing));
+    vsebuild::PhaseMap phases;
+    Text error = MakeText("");
+    REQUIRE(phases.Parse("test:child_echoes_arguments 29\ntest:not_here 29\ntest:missing 29\n", &error));
+    vsebuild::CatalogRequest request;
+    request.set = &set;
+    request.root = MakeText("/src");
+    request.phases = &phases;
+    vsebuild::Catalog catalog;
+    request.build_dir = MakeText(build.View());
+    REQUIRE(vsebuild::BuildCatalog(request, &catalog, &error));
+    REQUIRE(catalog.tests.Size() == 2);
+    CHECK(catalog.notes.Size() == 1);
+    CHECK(catalog.tests[0].name.View() == "child_echoes_arguments");
+    CHECK(catalog.tests[0].skip_return_code == -1);
+    CHECK(catalog.tests[0].timeout_seconds == 30);
+    REQUIRE(catalog.tests[0].arguments.Size() == 2);
+    CHECK(catalog.tests[0].arguments[1] ==
+          vsebuild::Concat({"/src/tests/probe|", build.View(), "/tests/probe"}).View());
+    CHECK(catalog.tests[0].labels.Size() == 3);
+    CHECK(catalog.tests[1].stub.View() == "needs the shared build");
 }
 
 TEST_CASE("vsebuild test: a test's output is kept whole and its environment and directory are its own", "[vsebuild]")
