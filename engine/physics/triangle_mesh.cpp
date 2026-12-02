@@ -15,7 +15,7 @@ struct EdgeRecord
     u32 edge = 0;
 };
 
-bool Finite(const Vec3& v)
+bool MeshVertexFinite(const Vec3& v)
 {
     return IsFinite(v.x) && IsFinite(v.y) && IsFinite(v.z);
 }
@@ -37,7 +37,7 @@ TriangleMeshConstPtr TriangleMesh::Create(const TriangleMeshSpec& spec, Validati
     }
     for (usize i = 0; i < nv; ++i)
     {
-        if (!Finite(spec.positions[i]))
+        if (!MeshVertexFinite(spec.positions[i]))
         {
             r = Validation::NotFinite;
             return TriangleMeshConstPtr();

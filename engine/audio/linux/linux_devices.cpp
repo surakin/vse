@@ -10,7 +10,7 @@ namespace vse::audio
 namespace
 {
 
-bool IsDefaultName(StringView name)
+bool IsDefaultDeviceName(StringView name)
 {
     return name.Empty() || name == StringView("default");
 }
@@ -35,8 +35,8 @@ public:
             return DeviceStatus::AlreadyOpen;
         }
         DeviceStatus best = DeviceStatus::NotFound;
-        const bool want_pipewire = IsDefaultName(config.name) || config.name == StringView("pipewire");
-        const bool want_alsa = IsDefaultName(config.name) || (config.name.Length() > 3 && config.name[0] == 'h');
+        const bool want_pipewire = IsDefaultDeviceName(config.name) || config.name == StringView("pipewire");
+        const bool want_alsa = IsDefaultDeviceName(config.name) || (config.name.Length() > 3 && config.name[0] == 'h');
         for (u32 attempt = 0; attempt < 2; ++attempt)
         {
             if ((attempt == 0 && (!want_pipewire || !PipeWireAvailable())) || (attempt == 1 && !want_alsa))

@@ -14,6 +14,8 @@ ENGINE_RHI_LSAN_OPTIONS            source tests/rhi/lsan.supp prefix=suppression
 TEXT_TEST_GOLDEN_DIR               source tests/text/golden
 ENGINE_AUDIO_FIXTURES              source tests/audio/fixtures
 ENGINE_AUDIO_LSAN_OPTIONS          source tests/audio/lsan.supp prefix=suppressions=
+ENGINE_DATABASE_TSAN_OPTIONS       source tests/database/tsan.supp prefix=suppressions=
+ENGINE_SCRIPT_TSAN_OPTIONS         source tests/script/tsan.supp prefix=suppressions=
 DOCGEN_FIXTURE_DIR                 source tests/docgen/fixtures
 DOCGEN_ENGINE_DIR                  source engine
 VSEBUILD_DEPS_FIXTURE_DIR          source tools/module_deps_check/fixtures

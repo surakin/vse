@@ -56,6 +56,7 @@ const char* const kAbsorbed[] = {"stringbomb", "flooder", "waiter_spam", "task_f
 
 }  // namespace
 
+// vsebuild: soak_form_all soak_label=script
 TEST_CASE(
     "Hostile scripts: every kind of misbehavior at once, for ten seconds (a minute in soak), and the world goes on",
     "[script][hostile][stress]")

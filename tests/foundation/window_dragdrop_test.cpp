@@ -849,3 +849,5 @@ TEST_CASE("XDND: BeginDrag refuses bad sources", "[dragdrop][x11][os]")
 }
 
 }  // namespace window_dragdrop_test
+
+#include "unity/x11_disable.h"

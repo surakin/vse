@@ -1092,6 +1092,7 @@ int Test(const Line& line)
             return status;
         }
     }
+    vsebuild::CompileFailTests(opened.tree, request, &opened.set);
     vsebuild::CatalogRequest catalog_request;
     catalog_request.set = &opened.set;
     catalog_request.root = vsebuild::MakeText(opened.root_text);

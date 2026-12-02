@@ -517,6 +517,7 @@ TEST_CASE("Snapshot: a thousand voices render the committed hash", "[audio][snap
     CHECK(Abs(SnBlockRms(out, 19) - 0.002474f) <= 2e-3f);
 }
 
+// vsebuild: soak_form
 TEST_CASE("Snapshot: the cost of a voice at each quality, with and without effects", "[audio][snapshot][cost]")
 {
     const AudioClipPtr tone = SnClip("tone", 4000, SnTone, 100, 3900);

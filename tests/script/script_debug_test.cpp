@@ -116,7 +116,7 @@ const char* const kGateScript = "function stop_here()\n"  // 1
                                 "  end,\n"
                                 "})\n";
 
-jobs::Scheduler::Config ConfigFor(usize participants)
+jobs::Scheduler::Config DebugConfigFor(usize participants)
 {
     jobs::Scheduler::Config config;
     config.participants = participants;
@@ -635,7 +635,7 @@ struct GateResult
 // One debugged instance and 63 plain ones, in other partitions, that wait for the test.
 GateResult RunGate(bool pause_all, usize participants)
 {
-    jobs::Scheduler scheduler(ConfigFor(participants));
+    jobs::Scheduler scheduler(DebugConfigFor(participants));
     InProcessDebugTransport transport;  // outlives the runtime's debugger
     DebugRig rig(16, OnScriptError::Disable, pause_all);
     rig.Add("gate", kGateScript);
@@ -713,7 +713,7 @@ TEST_CASE("Debugger: stops, steps and continues on 8 threads without a deadlock"
 {
     for (u32 round = 0; round < 3; ++round)
     {
-        jobs::Scheduler scheduler(ConfigFor(8));
+        jobs::Scheduler scheduler(DebugConfigFor(8));
         InProcessDebugTransport transport;  // outlives the runtime's debugger
         DebugRig rig(16);
         rig.Add("stepper", kStepScript);

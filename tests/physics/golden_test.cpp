@@ -137,7 +137,7 @@ TriangleMeshConstPtr FloorMesh()
     return mesh;
 }
 
-struct Rng
+struct GoldenRng
 {
     u64 state = 0x2545f4914f6cdd1dull;
     f32 Next()
@@ -158,7 +158,7 @@ void BuildPile(PhysicsWorld& world)
     Add(world, BodyType::Static, Shape::MakeBox(Vec3(8, 4, 0.5f)), Vec3(0, 2, -8.5f));
     const ConvexHullConstPtr hull = physics::testing::BoxHull(Vec3(0.3f, 0.2f, 0.4f));
     const u32 hull_id = world.Hulls().Add(hull);
-    Rng rng;
+    GoldenRng rng;
     for (u32 i = 0; i < 300; ++i)
     {
         // The draws are made one by one: the order in which a call's arguments are evaluated is the compiler's choice.
@@ -236,7 +236,7 @@ void BuildTerrain(PhysicsWorld& world)
     REQUIRE(field);
     Add(world, BodyType::Static, Shape::MakeHeightField(world.HeightFields().Add(field), field->Extent()),
         Vec3(0, 0, 0));
-    Rng rng;
+    GoldenRng rng;
     for (u32 i = 0; i < 100; ++i)
     {
         const f32 rx = rng.Next();

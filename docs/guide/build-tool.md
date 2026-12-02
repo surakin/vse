@@ -299,7 +299,7 @@ system libraries, the allow list and its stale entries, cycles) are described in
 - **Flavors:** every flavor the platform has (Linux and macOS: plain, asan, tsan; Windows: plain, asan); vendored targets plain
   only.
 - **Test markers:** `// vsebuild: <items>` lines in test sources (`soak`, `display`, `crash`, `docs`, `will_fail`, `serial`,
-  `soak_form`, `timeout=`, `env=`, `skip_return_code=`, `lock=`, `pass_regex=`, `fail_regex=`, `skip_regex=`, `stub=`, `build_types=`) are
+  `soak_form`, `soak_form_all`, `soak_label=`, `timeout=`, `env=`, `skip_return_code=`, `lock=`, `pass_regex=`, `fail_regex=`, `skip_regex=`, `stub=`, `build_types=`) are
   kept with their file and line; an unknown item is an error.
 
 ```
@@ -341,6 +341,14 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   of its own for each); `header_check = <globs>` generates one translation unit for each header the globs name, in the target's
   directory of the build tree (`header_check_<name>.cpp`), that includes only that header (its path under `engine/`), so a public
   header that does not stand alone fails to compile; see "Running tests".
+- **Sources from elsewhere and links to leave out.** `more_sources` (and `linux_sources`, `windows_sources`, `macos_sources`) add files to
+  the scanned ones, `${source}/...` for another directory; `exclude` runs after all of them (write `sources` before `more_sources`: `sources` replaces the list and drops what an earlier line added). `drop_links` names libraries the scan's
+  include graph would link but the target must not (a test that compiles a tool's sources itself, not the tool's library).
+  `private_system_libs` names system libraries (from the probes) whose include directories and defines reach this target only.
+- **`kind = compile_fail`** (a `[variant]`) is a check that its `sources` are refused: `cases` lists numbers, and each source and
+  case becomes a test, `<directory>_<source>_case_<n>`, labelled `compile_fail`, that runs the C++ compiler with `-fsyntax-only
+  -DCASE=<n>`. Case 0 is the control and must compile; every other case must fail with an error in the output. No library or
+  object is built. They run where the compiler is GNU-like (not with `cl`).
 - **`private_links`** link a library whose headers and defines reach only the target that names it, not that target's
   dependents (the crash layer's vendored libraries: only `debug` sees them). The library is still on the link line.
 - **`link_options`** are the target's own linker options (`-Wl,--wrap=malloc`; `/STACK:8388608` for `link`).
@@ -377,6 +385,7 @@ The tree's build files so far, each saying why in its first comment:
 | `tests/types/build.conf` | `types_tests_portable`, the same cases with the portable 128-bit integer (Linux and macOS) |
 | `tests/io/build.conf`, `tests/settings/build.conf` | leave out `cross_syntax/` (compiled by other tests for other targets); the settings tests' fixture directory and `tests/io` helpers |
 | `tests/support/build.conf` | makes no library (above) |
+| `tests/<layer>/build.conf` (ecs, spatial, storage, database, net, asset, animation, physics, audio, script, scene, model_viewer) | the sources, includes and links a test needs beyond the scan (`more_sources`, `drop_links`, `private_system_libs`), the executables of their own (`net_tests_sockets`, `asset_tests_sockets`, the physics probe variants), the ECS `compile_fail` cases, the sanitizers' option files |
 | `third_party/<library>/build.conf` | the vendored libraries (`catch2`, `zlib`, `libpng`, `libogg`, `libvorbis`, `yyjson`, `sqlite`, `stb_image`, `freetype`; `nlohmann_json` is header-only and makes no target): the targets `Catch2`, `Catch2WithMain`, `zlib`, `png`, `ogg`, `vorbis`, `yyjson`, `sqlite3`, `stb_jpeg`, `freetype`, in the flavors CMake builds them in |
 
 ## The compilers' dependency output
@@ -579,7 +588,7 @@ the tests so far.
   The output rules read what the test printed, with the regular expressions of `-L`: `skip_regex="<re>"` reports a skip when
   the output matches, `fail_regex="<re>"` fails the test when it matches (whatever the exit code), `pass_regex="<re>"` passes
   it only when it matches (the exit code does not count); they are checked in that order, and `will_fail` inverts the result.
-  `soak_form` also registers the case, in the plain flavor only, as `"<name> [soak]"`, run with `ENGINE_TEST_SOAK=1` and labelled with its phase and `soak`. `stub="<reason>"`
+  `soak_form` also registers the case, in the plain flavor only (`soak_form_all`: in every flavor), as `"<name> [soak]"`, run with `ENGINE_TEST_SOAK=1` and labelled with its phase and `soak`. `stub="<reason>"`
   lists the test and reports it as skipped with the reason, without running it.
 - **Tests that are programs.** A `[test.<name>]` section of a build file declares a test that runs a built program target:
   `program` (a program target; a section naming anything else is a scan error), `arguments` (`${source}`, `${build}`, the build

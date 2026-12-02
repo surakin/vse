@@ -1130,3 +1130,38 @@ TEST_CASE("a target's header checks are generated sources that include one publi
     REQUIRE(check != nullptr);  // each one is a translation unit of its own, not merged into a unity batch
     CHECK(Has(Joined(check->command), "/b/game/app/header_check_format.cpp"));
 }
+
+TEST_CASE("compile-fail targets become one test per source and case, the control first", "[rules][compile_fail]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(1, &set, &tree);
+    vsebuild::Target& t = set.targets[0];
+    t.kind = vsebuild::TargetKind::CompileFail;
+    t.dir = MakeText("tests/ecs");
+    t.sources.Clear();
+    vsebuild::Source s;
+    s.path = MakeText("tests/ecs/compile_fail/query_terms.cpp");
+    s.language = vsebuild::Language::Cxx;
+    s.entry = false;
+    t.sources.Push(vse::Move(s));
+    t.cases.Push(MakeText("0"));
+    t.cases.Push(MakeText("1"));
+    vsebuild::PlanRequest request = Request();
+    vsebuild::CompileFailTests(tree, request, &set);
+    REQUIRE(set.tests.Size() == 2);
+    CHECK(set.tests[0].name.View() == StringView("ecs_query_terms_case_0"));
+    CHECK(set.tests[1].name.View() == StringView("ecs_query_terms_case_1"));
+    bool has_case = false;
+    bool has_syntax = false;
+    for (const Text& a : set.tests[1].arguments)
+    {
+        has_case = has_case || a.View() == StringView("-DCASE=1");
+        has_syntax = has_syntax || a.View() == StringView("-fsyntax-only");
+    }
+    CHECK(has_case);
+    CHECK(has_syntax);
+    // the control must compile: only the other cases look for a diagnostic
+    CHECK(set.tests[0].items.Size() == 0);
+    CHECK(set.tests[1].items.Size() == 1);
+}

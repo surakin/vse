@@ -58,6 +58,19 @@ library demo_lib
   link: gfx2
   link: core
   compile include dirs: engine
+test extras_tests
+  dir: tests/extras
+  module: tests/extras
+  zone: test
+  flavors: plain asan
+  source: game/demo/helper.cpp
+  source: tests/extras/extras_test.cpp
+  link: Catch2WithMain
+  link: gfx2
+  include dirs: tests/extras tests/support
+  compile include dirs: tests/extras tests/support engine
+  dropped links: core
+  private system libs: display
 library gfx2
   dir: engine/gfx
   module: gfx
@@ -114,6 +127,18 @@ test odd
   unity: off
   variant: yes
   marker: tests/bad/bad_test.cpp:2 soak
+compile_fail refused
+  dir: tests/extras
+  module: tests/extras
+  zone: test
+  flavors: plain asan
+  source: tests/extras/refused.cpp
+  link: Catch2WithMain
+  include dirs: tests/extras tests/support
+  compile include dirs: tests/extras tests/support
+  dropped links: core
+  private system libs: display
+  variant: yes
 test solo_tests
   dir: tests/solo
   module: tests/solo

@@ -71,6 +71,16 @@ for t in jobs platform rhi rhi_vulkan rhi_backends renderer renderer_passes rend
   ours+=("$t" "${t}_asan" "${t}_tsan")
   theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
 done
+# The upper layers: the libraries of storage to scripting, and their tests (the socket executables of net and asset carry the sanitizer
+# in a different place of their names in the two builds, so only their test lists are compared, by test_runner_check).
+for t in storage database database_sqlite net physics audio script script_physics script_media engine_c animation_tests asset_tests \
+         audio_tests audio_physics_tests database_tests ecs_tests net_tests physics_tests scene_tests script_tests script_media_tests \
+         script_physics_tests spatial_tests storage_tests; do
+  ours+=("$t" "${t}_asan" "${t}_tsan")
+  theirs+=(--cmake-target "$t" --cmake-target "${t}_asan" --cmake-target "${t}_tsan")
+done
+ours+=(model_viewer_tests engine_c_noimport)
+theirs+=(--cmake-target model_viewer_tests --cmake-target engine_c_noimport)
 ours+=(foundation_tests tsan_canary)
 theirs+=(--cmake-target foundation_tests --cmake-target tsan_canary)
 

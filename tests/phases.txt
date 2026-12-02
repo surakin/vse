@@ -405,6 +405,7 @@ test:ui_demo_*                                      15   # the ui_demo program: 
 
 # --- Phase 17: ECS (entities, components, archetype chunks, world, queries, systems, the scene bridge) ---
 tests/ecs/                                      17   # Phase 17 Day 223
+testopt:ecs_*_case_*                            17   # the compile-fail cases of tests/ecs/build.conf
 tests/spatial/                                  18   # Phase 18 Day 238
 tests/physics/                                  25   # Phase 25 Day 386
 tests/audio/                                    26   # Phase 26 Day 415

@@ -364,6 +364,8 @@ TestItem CopyItem(const TestItem& from)
     to.skip_regex = MakeText(from.skip_regex.View());
     to.stub = MakeText(from.stub.View());
     to.soak_form = from.soak_form;
+    to.soak_every_flavor = from.soak_every_flavor;
+    to.soak_labels = CopyTestTexts(from.soak_labels);
     to.file = MakeText(from.file.View());
     to.line = from.line;
     to.phase = from.phase;
@@ -440,9 +442,14 @@ bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
         {
             // Read by the build, not by the runner.
         }
-        else if (name == vse::StringView("soak_form"))
+        else if (name == vse::StringView("soak_form") || name == vse::StringView("soak_form_all"))
         {
             test->soak_form = true;
+            test->soak_every_flavor = name == vse::StringView("soak_form_all");
+        }
+        else if (name == vse::StringView("soak_label"))
+        {
+            test->soak_labels.Push(MakeText(value));
         }
         else if (name == vse::StringView("will_fail"))
         {
@@ -582,13 +589,14 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
 {
     for (const TestSpec& spec : request.set->tests)
     {
-        Text program = MakeText("");
+        Text program = MakeText(spec.program_path.View());
         bool stubbed = false;
         for (const Text& item : spec.items)
         {
             stubbed = stubbed || (item.View().StartsWith("stub=") && item.Length() > 5);
         }
-        if (!stubbed && (!FindProgram(listing, "plain", spec.program.View(), &program) || !PathExists(program.View())))
+        if (!stubbed && spec.program_path.Length() == 0 &&
+            (!FindProgram(listing, "plain", spec.program.View(), &program) || !PathExists(program.View())))
         {
             out->notes.Push(Concat({spec.program.View(), " is not built"}));
             continue;
@@ -601,7 +609,8 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         {
             item.arguments.Push(SubstitutedArgument(request, spec, a.View()));
         }
-        item.working_directory = MakeText(DirectoryName(program.View()));
+        item.working_directory = spec.program_path.Length() > 0 ? MakeText(request.build_dir.View())
+                                                                : MakeText(DirectoryName(program.View()));
         item.skip_return_code = -1;  // only Catch2 skips with 4
         if (request.phases != nullptr)
         {
@@ -867,7 +876,7 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                         return false;
                     }
                 }
-                if (item.soak_form && flavor != Flavor::Plain)
+                if (item.soak_form && flavor != Flavor::Plain && !item.soak_every_flavor)
                 {
                     item.soak_form = false;  // a sanitized build runs the short form either way
                 }
@@ -890,6 +899,13 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                     }
                     soak.labels = vse::Move(kept);
                     AddLabel(&soak.labels, "soak");
+                    for (const Text& l : item.soak_labels)
+                    {
+                        if (flavor == Flavor::Plain)  // the sanitized soak forms carry the flavor's label alone
+                        {
+                            AddLabel(&soak.labels, l.View());
+                        }
+                    }
                     vse::Sort(vse::Span<Text>(soak.labels.Data(), soak.labels.Size()),
                               [](const Text& a, const Text& b) { return a.View() < b.View(); });
                     item.soak_form = false;

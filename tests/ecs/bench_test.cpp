@@ -4,6 +4,10 @@
 #include "build_defs.h"
 #include "cstr/cstr.h"
 
+// The using-directives stay inside this namespace (a unity build merges files).
+namespace bench_test
+{
+
 using namespace vse;
 using namespace ecs_bench;
 
@@ -144,3 +148,5 @@ TEST_CASE("ecs_bench: the ECS iterates at least twice as fast as the baseline (o
     CHECK(b.time.median_ms >= 2.0 * e.time.median_ms);
 #endif
 }
+
+}  // namespace bench_test

@@ -13,7 +13,10 @@ command -v python3 >/dev/null || { echo "test_runner_check: python3 is not insta
 
 targets=(cstr_tests foundation_sanitized_tests io_tests lang_tests settings_tests sync_tests types_tests
          foundation_base_tests types_tests_portable debug_tests debug_alloc_tests debug_checks_off_tests
-         jobs_tests text_tests ui_tests rhi_tests renderer_tests)
+         jobs_tests text_tests ui_tests rhi_tests renderer_tests
+         animation_tests asset_tests asset_tests_sockets audio_physics_tests audio_tests database_tests ecs_tests
+         model_viewer_tests net_tests physics_tests scene_tests script_media_tests script_physics_tests script_tests
+         spatial_tests storage_tests net_tests_sockets)
 
 rm -rf "$work"
 mkdir -p "$work"
@@ -41,6 +44,8 @@ for t in json.load(open(ctest_json, encoding="utf-8"))["tests"]:
 programs = set(theirs[n][1] for n in ours if n in theirs)
 bad = []
 for n in sorted(ours):
+    if "compile_fail" in ours[n]:
+        continue  # CMake checks these at configure time (try_compile), not as tests
     if n not in theirs:
         bad.append("only in vsebuild: " + n)
     elif ours[n] != theirs[n][0]:
@@ -51,7 +56,7 @@ for n in sorted(theirs):
 print("test_runner_check: %d tests listed, %d executables compared" % (len(ours), len(programs)))
 if len(ours) == 0:
     bad.append("vsebuild listed no test")
-for b in bad[:40]:
+for b in bad[:int(os.environ.get("CHECK_LINES", "40"))]:
     print("  " + b)
 sys.exit(1 if bad else 0)
 PY

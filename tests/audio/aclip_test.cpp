@@ -12,6 +12,10 @@
 #include "cstr/mem_ops.h"
 #include "wav_builder.h"
 
+// The using-directives stay inside this namespace (a unity build merges files).
+namespace aclip_test
+{
+
 using namespace vse;
 using namespace vse::asset;
 using namespace audio_test;
@@ -334,3 +338,5 @@ TEST_CASE("aclip: the resource manager loads and releases a clip, and names a mi
     CHECK(audio::LoadAudioClip(*again, ResourceId::FromValue(0xbb), "", &missing).Is(ErrorCode::NotFound));
     CHECK_FALSE(missing);
 }
+
+}  // namespace aclip_test

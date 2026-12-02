@@ -65,7 +65,7 @@ struct World
     }
 };
 
-struct Rig
+struct BindingsRig
 {
     BindingRegistry registry;
     UniquePtr<Backend> backend = luajit::CreateLuaJitBackend();
@@ -73,7 +73,7 @@ struct Rig
     UniquePtr<Installation> installed;
     World world;
 
-    Rig()
+    BindingsRig()
     {
         REQUIRE(RegisterStandardBindings(&registry));
         REQUIRE(registry.Add<&Add3>("test", "add3", ThreadRule::Pure, "a, b, c", "Adds three numbers."));
@@ -112,7 +112,7 @@ struct Rig
 
 TEST_CASE("Bindings: a typed function is called with converted arguments and results", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Main(rig.Check()));
     CallOutput out;
     REQUIRE(rig.Run("function run() return test.add3(1, 2.5, 3) end", "run", Span<const Value>(), &out).IsOk());
@@ -135,7 +135,7 @@ TEST_CASE("Bindings: a typed function is called with converted arguments and res
 
 TEST_CASE("Bindings: a number beyond the float range is refused, not cast", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Main(rig.Check()));
     CallOutput out;
     // An f32 parameter: 1e300 does not fit (its cast to f32 would be undefined); infinity is passed on as before.
@@ -151,7 +151,7 @@ TEST_CASE("Bindings: a number beyond the float range is refused, not cast", "[sc
 
 TEST_CASE("Bindings: the metatables of engine arrays, maps and bytes are hidden and locked", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Main(rig.Check()));
     CallOutput out;
     REQUIRE(rig.Run("function run() local a = test.pass({1, 2}) local m = test.pass({k = 1}) "
@@ -166,7 +166,7 @@ TEST_CASE("Bindings: the metatables of engine arrays, maps and bytes are hidden 
 
 TEST_CASE("Bindings: print goes through the partition's log buffer", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Main(rig.Check()));
     LogBuffer buffer(2);
     PartitionContext context;
@@ -183,8 +183,8 @@ TEST_CASE("Bindings: print goes through the partition's log buffer", "[script][b
 
 TEST_CASE("Bindings: the stable id and the signature come from the declaration", "[script][bindings]")
 {
-    Rig a;
-    Rig b;
+    BindingsRig a;
+    BindingsRig b;
     const BindingInfo* info = a.registry.Find("test.add3");
     REQUIRE(info != nullptr);
     CHECK(info->signature == StringView("(f32 a, f32 b, f32 c) -> f32"));
@@ -199,7 +199,7 @@ TEST_CASE("Bindings: the stable id and the signature come from the declaration",
 
 TEST_CASE("Bindings: a wrong argument count or type is a script error that names the function", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Main(rig.Check()));
     CallOutput out;
     Outcome o = rig.Run("function run() return test.add3(1, 2) end", "run", Span<const Value>(), &out);
@@ -231,7 +231,7 @@ TEST_CASE("Bindings: a wrong argument count or type is a script error that names
 
 TEST_CASE("Bindings: a handle to a destroyed entity fails every call", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Main(rig.Check()));
     CallOutput out;
     const Value alive = Value::FromEntity(ecs::Entity{7, 1});
@@ -281,7 +281,7 @@ TEST_CASE("Bindings: the registry refuses what it cannot document or mark", "[sc
 
 TEST_CASE("Bindings: a main-thread-only function raises in a partition state", "[script][bindings]")
 {
-    Rig partition;
+    BindingsRig partition;
     partition.Install(InstallProfile::Partition(partition.Check()));
     CHECK(partition.installed->Refusing() == 1);
     CallOutput out;
@@ -289,7 +289,7 @@ TEST_CASE("Bindings: a main-thread-only function raises in a partition state", "
     CHECK(o.status == Status::RuntimeError);
     CHECK(o.message.View().Contains("test.forty is main-thread-only"));
     REQUIRE(partition.Run("function run() return test.write() end", "run", Span<const Value>(), &out).IsOk());
-    Rig main;
+    BindingsRig main;
     main.Install(InstallProfile::Main(main.Check()));
     CHECK(main.installed->Refusing() == 0);
     REQUIRE(main.Run("function run() return test.forty() end", "run", Span<const Value>(), &out).IsOk());
@@ -298,7 +298,7 @@ TEST_CASE("Bindings: a main-thread-only function raises in a partition state", "
 
 TEST_CASE("Bindings: a state is built from a subset of the registry", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Task());
     usize not_pure = 0;  // everything that touches the world: the test's three, and the settings, entity and transform
                          // writes and reads
@@ -320,7 +320,7 @@ TEST_CASE("Bindings: a state is built from a subset of the registry", "[script][
 
 TEST_CASE("Bindings: vectors and quaternions behave like the math types", "[script][bindings]")
 {
-    Rig rig;
+    BindingsRig rig;
     rig.Install(InstallProfile::Task());
     CallOutput out;
     REQUIRE(rig.Run("function run()\n"

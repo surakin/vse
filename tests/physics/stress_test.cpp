@@ -78,6 +78,7 @@ bool StressSane(const PhysicsWorld& world, const Vector<BodyId>& bodies, f32 bou
 
 using namespace stress;
 
+// vsebuild: soak_form
 TEST_CASE("Stress: random bodies dropped in a box do not explode", "[physics][stress]")
 {
     // The ordinary form drops 400 bodies in a 24 m box; the soak form (the planned scale) drops 100,000 in a box whose
@@ -269,6 +270,7 @@ TEST_CASE("Stress: a body sent a million metres away and back", "[physics][stres
     REQUIRE(world.Find(ball)->position.y < 1.0f);
 }
 
+// vsebuild: soak_form
 TEST_CASE("Stress: a spinning body keeps a unit quaternion over a long run", "[physics][stress]")
 {
     PhysicsWorld world;

@@ -423,6 +423,16 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
         }
     };
     probe_dirs(t);
+    for (const Text& lib : t.private_system_libs)
+    {
+        if (const LibraryProbe* p = FindProbe(probes, lib))
+        {
+            for (const Text& d : p->include_dirs)
+            {
+                AddUniqueText(&spec->include_dirs, d);
+            }
+        }
+    }
     for (const Target* dep : visible)
     {
         probe_dirs(*dep);
@@ -1350,6 +1360,68 @@ void FlavorTargets(const TargetSet& set, const ConfiguredTree& tree, const PlanR
     {
         out->Append(l);
         out->Append('\n');
+    }
+}
+
+void CompileFailTests(const ConfiguredTree& tree, const PlanRequest& request, TargetSet* set)
+{
+    if (tree.toolchain.platform == Platform::Windows)
+    {
+        return;  // cl needs the environment its discovery sets up; the cases run on the platforms with GNU-like
+                 // compilers
+    }
+    List<TestSpec> made;
+    for (const Target& t : set->targets)
+    {
+        if (t.kind != TargetKind::CompileFail)
+        {
+            continue;
+        }
+        StringView dir_name = t.dir.View();
+        const usize slash = dir_name.LastIndexOf('/');
+        if (slash != dir_name.Length())
+        {
+            dir_name = dir_name.Substring(slash + 1);
+        }
+        for (const Source& src : t.sources)
+        {
+            StringView stem = src.path.View();
+            const usize last = stem.LastIndexOf('/');
+            if (last != stem.Length())
+            {
+                stem = stem.Substring(last + 1);
+            }
+            const usize dot = stem.LastIndexOf('.');
+            if (dot != stem.Length())
+            {
+                stem = stem.Substring(0, dot);
+            }
+            for (const Text& number : t.cases)
+            {
+                TestSpec spec;
+                spec.name = Concat({dir_name, "_", stem, "_case_", number.View()});
+                spec.dir = MakeText(t.dir.View());
+                spec.program_path = MakeText(tree.toolchain.cxx.View());
+                spec.arguments.Push(MakeText("-std=c++20"));
+                spec.arguments.Push(Concat({"-DCASE=", number.View()}));
+                for (const Text& d : t.compile_include_dirs)
+                {
+                    spec.arguments.Push(Concat({"-I", View(IncludeDir(request, t, d.View()))}));
+                }
+                spec.arguments.Push(MakeText("-fsyntax-only"));
+                spec.arguments.Push(Join(request.root, src.path.View()));
+                spec.labels.Push(MakeText("compile_fail"));
+                if (number.View() != StringView("0"))
+                {
+                    spec.items.Push(MakeText("pass_regex=error"));  // refused, and with a diagnostic (not a crash)
+                }
+                made.Push(vse::Move(spec));
+            }
+        }
+    }
+    for (TestSpec& spec : made)
+    {
+        set->tests.Push(vse::Move(spec));
     }
 }
 

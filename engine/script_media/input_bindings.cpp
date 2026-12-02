@@ -217,7 +217,7 @@ f64 Axis(StringView name)
     return static_cast<f64>(value);
 }
 
-bool ActionState(StringView name, int which)
+bool ActionQuery(StringView name, int which)
 {
     const InputSnapshot* s = Snapshot();
     if (s == nullptr)
@@ -235,17 +235,17 @@ bool ActionState(StringView name, int which)
 
 bool Action(StringView name)
 {
-    return ActionState(name, 0);
+    return ActionQuery(name, 0);
 }
 
 bool ActionPressed(StringView name)
 {
-    return ActionState(name, 1);
+    return ActionQuery(name, 1);
 }
 
 bool ActionReleased(StringView name)
 {
-    return ActionState(name, 2);
+    return ActionQuery(name, 2);
 }
 
 StringView Text()

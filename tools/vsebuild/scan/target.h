@@ -128,6 +128,9 @@ struct Target
     /// `NAME=value` of every test of the executable; `{build}` is the build tree, `{label}` the flavor's label of the
     /// tests.
     List<Text> test_env;
+    List<Text>
+        drop_links;  ///< Targets the includes would link but this one does not (it compiles their sources itself).
+    List<Text> private_system_libs;  ///< System libraries whose include directories only this target's compiles take.
     List<Text> display_tags;  ///< Catch2 tags of the tests that open a window: labelled `display`, one at a time.
     /// The label of the executable's tests in the plain flavor; empty: its directory's name under `tests/`, `none`: no
     /// label. The other flavors are labelled with the flavor's name instead.
@@ -167,9 +170,11 @@ struct TestSpec
     Text name = MakeText("");     ///< The test's name, as ctest shows it.
     Text dir = MakeText("");      ///< The build file's directory, relative to the root.
     Text program = MakeText("");  ///< The name of the program target it runs.
-    List<Text> arguments;         ///< `${source}`, `${build}` and `${dir}` allowed.
-    List<Text> labels;            ///< Besides the phase and the directory's label.
-    List<Text> items;             ///< Marker items (`timeout=`, `env=`, `pass_regex=`, `stub=`, ...).
+    Text program_path = MakeText(
+        "");               ///< Not empty: the program's file itself (a compile-fail case runs the compiler).
+    List<Text> arguments;  ///< `${source}`, `${build}` and `${dir}` allowed.
+    List<Text> labels;     ///< Besides the phase and the directory's label.
+    List<Text> items;      ///< Marker items (`timeout=`, `env=`, `pass_regex=`, `stub=`, ...).
 };
 
 /// A problem the scan found: an error stops a build, a warning does not.

@@ -14,7 +14,6 @@ set(DATABASE_TEST_SOURCES
 # MSVC has no ThreadSanitizer.
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "Darwin")
   list(APPEND DATABASE_TEST_SOURCES tsan_options.cpp)
-  set_source_files_properties(tsan_options.cpp PROPERTIES COMPILE_DEFINITIONS "ENGINE_DATABASE_TSAN_SUPP=\"${CMAKE_CURRENT_SOURCE_DIR}/tsan.supp\"")
 endif()
 
 find_package(Threads REQUIRED)

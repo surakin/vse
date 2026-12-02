@@ -164,10 +164,10 @@ bool Same(const Vector<byte>& a, ByteSpan b)
     return a.Size() == b.Size() && (a.Size() == 0 || MemCompare(a.Data(), b.Data(), a.Size()) == 0);
 }
 
-struct Pair
+struct UdpPair
 {
-    explicit Pair(u64 seed, const LinkConfig& link, const UdpTransportConfig& server_cfg,
-                  const UdpTransportConfig& client_cfg)
+    explicit UdpPair(u64 seed, const LinkConfig& link, const UdpTransportConfig& server_cfg,
+                     const UdpTransportConfig& client_cfg)
         : net(seed), server_ep(ChEp("127.0.0.1:9000")), server(net, server_ep, server_cfg),
           client(net, ChEp("127.0.0.1:9001"), client_cfg)
     {
@@ -254,7 +254,7 @@ UdpTransportConfig BigConfig()
 namespace
 {
 
-bool Opened(const Vector<Pair::Ev>& v)
+bool Opened(const Vector<UdpPair::Ev>& v)
 {
     for (usize i = 0; i < v.Size(); ++i)
     {
@@ -273,7 +273,7 @@ TEST_CASE("UDP transport: a 1 MiB message arrives intact under every impairment"
     const f64 losses[] = {0.0, 0.05, 0.30, 0.60};
     for (u32 k = 0; k < 4; ++k)
     {
-        Pair p(500 + k, MakeLink(losses[k], 0.1, 0.1), BigConfig(), BigConfig());
+        UdpPair p(500 + k, MakeLink(losses[k], 0.1, 0.1), BigConfig(), BigConfig());
         REQUIRE(p.Until(60000, [&] { return Opened(p.client_events) && p.sc != 0; }));
         Vector<byte> msg;
         Pattern(k + 1, 1u << 20, &msg);
@@ -308,7 +308,7 @@ TEST_CASE("UDP transport: many mixed-size messages arrive once and in order on e
     const f64 losses[] = {0.0, 0.2, 0.5};
     for (u32 k = 0; k < 3; ++k)
     {
-        Pair p(900 + k, MakeLink(losses[k], 0.1, 0.1), BigConfig(), BigConfig());
+        UdpPair p(900 + k, MakeLink(losses[k], 0.1, 0.1), BigConfig(), BigConfig());
         REQUIRE(p.Until(60000, [&] { return Opened(p.client_events) && p.sc != 0; }));
         const u32 kCount = 400;
         u64 x = 12345 + k;
@@ -353,7 +353,7 @@ TEST_CASE("UDP transport: many mixed-size messages arrive once and in order on e
         u32 next[4] = {0, 1, 2, 3};
         for (usize i = 0; i < p.server_events.Size(); ++i)
         {
-            const Pair::Ev& e = p.server_events[i];
+            const UdpPair::Ev& e = p.server_events[i];
             if (e.kind != EventKind::Message)
             {
                 continue;
@@ -379,7 +379,7 @@ TEST_CASE("UDP transport: many mixed-size messages arrive once and in order on e
 
 TEST_CASE("UDP transport: a large message on a high channel does not hold up small ones on a low channel", "[net][udp]")
 {
-    Pair p(31, MakeLink(0.0, 0, 0), BigConfig(), BigConfig());
+    UdpPair p(31, MakeLink(0.0, 0, 0), BigConfig(), BigConfig());
     REQUIRE(p.Until(10000, [&] { return Opened(p.client_events) && p.sc != 0; }));
     Vector<byte> big;
     Pattern(7, 1u << 20, &big);
@@ -637,7 +637,7 @@ TEST_CASE("UDP transport: duplicated fragments of delivered messages leave nothi
 {
     // Heavy duplication and reordering: copies of fragments arrive after their message was completed or delivered.
     UdpTransportConfig cfg = BigConfig();
-    Pair p(77, MakeLink(0.1, 0.3, 0.6), cfg, cfg);
+    UdpPair p(77, MakeLink(0.1, 0.3, 0.6), cfg, cfg);
     REQUIRE(p.Until(60000, [&] { return Opened(p.client_events) && p.sc != 0; }));
     const u32 kCount = 800;  // more than max_reassemblies: a leak would end the connection
     for (u32 i = 0; i < kCount; ++i)
@@ -673,7 +673,7 @@ TEST_CASE("UDP transport: a message limit the wire cannot carry is lowered, and 
 {
     UdpTransportConfig cfg = BigConfig();
     cfg.max_message_bytes = static_cast<usize>(100) << 20;  // 102,400 fragments: more than a 16-bit count holds
-    Pair p(3, MakeLink(0, 0, 0), cfg, cfg);
+    UdpPair p(3, MakeLink(0, 0, 0), cfg, cfg);
     REQUIRE(p.Until(10000, [&] { return Opened(p.client_events) && p.sc != 0; }));
     CHECK(p.client.transport.MaxMessageBytes() == static_cast<usize>(65535) * 1024);
     Vector<byte> big;

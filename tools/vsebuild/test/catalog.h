@@ -51,6 +51,8 @@ struct TestItem
     Text skip_regex = MakeText("");   ///< Not empty: a skip when the output matches.
     Text stub = MakeText("");         ///< Not empty: never run, reported as skipped with this reason.
     bool soak_form = false;           ///< Also registered as `"<name> [soak]"`; read by the catalog, not by the runner.
+    bool soak_every_flavor = false;   ///< `soak_form_all`: the soak form in the sanitized flavors too.
+    List<Text> soak_labels;           ///< `soak_label=<label>`: further labels of the soak form only.
     Text file = MakeText("");         ///< The case's source, relative to the root.
     vse::u32 line = 0;
     vse::u32 phase = 0;

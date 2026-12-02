@@ -112,3 +112,49 @@ object-vsebuild|renderer_tests* game/common/*|CMake compiles the shared demo sou
 object-vsebuild|rhi_tests* game/common/*|as for renderer_tests
 flag-vsebuild|tests/jobs/tsan_canary.cpp *|the scan gives the test directory's include directories and the tsan flavor's own flags; CMake's canary names only engine/foundation and -fsanitize=thread
 object-vsebuild|tsan_canary *|the scan links the base layer its include (sync/thread.h) reaches; CMake's canary links nothing
+
+# The upper layers: storage to scripting, with their tests.
+flag-cmake|engine/audio/* -isystem /usr/include/pipewire-0.3|CMake gives the PipeWire headers as system include directories; vsebuild gives every include directory as -I
+flag-cmake|engine/audio/* -isystem /usr/include/spa-0.2|as for pipewire-0.3
+flag-vsebuild|engine/audio/* -I/usr/include/pipewire-0.3|the same directory as -isystem
+flag-vsebuild|engine/audio/* -I/usr/include/spa-0.2|the same directory as -isystem
+flag-vsebuild|tests/audio/* -I${source}/tests/audio|the scan adds the test directory to the include directories of every file of its executables, CMake only where the target names it
+flag-vsebuild|tests/audio_physics/* -I${source}/tests/audio_physics|as for tests/audio
+flag-vsebuild|tests/model_viewer/* -I${source}/tests/model_viewer|as for tests/audio
+flag-vsebuild|tests/script/* -I${source}/tests/script|as for tests/audio
+flag-vsebuild|tests/script_media/* -I${source}/tests/script_media|as for tests/audio
+flag-vsebuild|tests/script_physics/* -I${source}/tests/script_physics|as for tests/audio
+flag-vsebuild|engine/script/luajit/* -I${source}/tests/script|the LuaJIT smoke test is compiled into tests/script and takes that directory
+flag-vsebuild|tools/asset_mint/* -I${source}/tests/audio|the minters compiled into a test executable take its directory
+flag-vsebuild|tools/asset_mint/* -I${source}/tests/script|as for tests/audio
+flag-vsebuild|tests/physics/* -I${source}/tests/ecs|the two probe libraries take the executable's include directories; CMake's name only the probe's own
+flag-cmake|tests/physics/* -DFP_PROBE_NAME=ProbeControl|CMake compiles the probe once, plain, for every flavor's executable; vsebuild compiles each flavor's own pair
+flag-cmake|tests/physics/* -DFP_PROBE_NAME=ProbeProject|as for ProbeControl
+flag-cmake|tests/physics/* -O2|the control's flags, as for ProbeControl
+flag-cmake|tests/physics/* -ffp-contract=fast|as for -O2
+flag-cmake|tests/physics/* -mfma|as for -O2
+flag-vsebuild|tests/physics/* -DFP_PROBE_NAME=ProbeControl|as for the cmake side's ProbeControl
+flag-vsebuild|tests/physics/* -DFP_PROBE_NAME=ProbeProject|as for the cmake side's ProbeControl
+flag-vsebuild|tests/physics/* -O2|as for the cmake side's ProbeControl
+flag-vsebuild|tests/physics/* -ffp-contract=fast|as for the cmake side's ProbeControl
+flag-vsebuild|tests/physics/* -mfma|as for the cmake side's ProbeControl
+only-vsebuild|tests/physics/fp_contract_probe.cpp|the probe pair is compiled for each sanitized flavor too; CMake's is one plain object pair
+object-vsebuild|animation_tests* engine/*|CMake links the libraries a test names; vsebuild links the modules its includes reach (including those of the minters compiled into it), more than CMake names; an archive keeps what the link needs
+object-vsebuild|animation_tests* third_party/*|the vendored libraries of those modules
+object-vsebuild|animation_tests* ${build}/*|the generated header of the vendored libraries
+object-vsebuild|asset_tests* engine/*|as for animation_tests
+object-vsebuild|asset_tests* third_party/*|as for animation_tests
+object-vsebuild|asset_tests* ${build}/*|as for animation_tests
+object-vsebuild|audio_tests* engine/*|as for animation_tests
+object-vsebuild|audio_tests* third_party/*|as for animation_tests
+object-vsebuild|audio_tests* ${build}/*|as for animation_tests
+object-vsebuild|scene_tests* engine/*|as for animation_tests
+object-vsebuild|scene_tests* third_party/*|as for animation_tests
+object-vsebuild|scene_tests* game/*|as for animation_tests
+object-vsebuild|scene_tests* ${build}/*|as for animation_tests
+object-vsebuild|script_tests* engine/*|as for animation_tests
+object-vsebuild|script_tests* third_party/*|as for animation_tests
+object-vsebuild|audio_physics_tests* engine/*|as for animation_tests
+object-vsebuild|script_media_tests* engine/*|as for animation_tests
+object-vsebuild|script_physics_tests* engine/*|as for animation_tests
+object-vsebuild|model_viewer_tests* engine/*|as for animation_tests

@@ -492,7 +492,8 @@ bool SetSources(const ApplyContext& ctx, Target* target, const List<Text>& items
 // `language`, then everything else.
 int KeyPhase(StringView key)
 {
-    if (key == "sources" || key == "linux_sources" || key == "windows_sources" || key == "macos_sources")
+    if (key == "sources" || key == "more_sources" || key == "linux_sources" || key == "windows_sources" ||
+        key == "macos_sources")
     {
         return 0;
     }
@@ -605,7 +606,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     return false;
                 }
             }
-            else if ((key == "linux_sources" && ctx.platform == Platform::Linux) ||
+            else if (key == "more_sources" || (key == "linux_sources" && ctx.platform == Platform::Linux) ||
                      (key == "windows_sources" && ctx.platform == Platform::Windows) ||
                      (key == "macos_sources" && ctx.platform == Platform::Macos))
             {
@@ -721,6 +722,8 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     {"uses", &Target::uses, false},
                     {"test_exclude_tags", &Target::test_exclude_tags, false},
                     {"display_tags", &Target::display_tags, false},
+                    {"drop_links", &Target::drop_links, false},
+                    {"private_system_libs", &Target::private_system_libs, false},
                     {"test_env", &Target::test_env, false},
                     {"test_labels", &Target::test_labels, false},
                     {"header_check", &Target::header_check, true},
@@ -905,6 +908,8 @@ Target CloneTarget(const Target& from)
     t.cases = CopyTexts(from.cases);
     t.test_exclude_tags = CopyTexts(from.test_exclude_tags);
     t.display_tags = CopyTexts(from.display_tags);
+    t.drop_links = CopyTexts(from.drop_links);
+    t.private_system_libs = CopyTexts(from.private_system_libs);
     t.test_env = CopyTexts(from.test_env);
     t.test_labels = CopyTexts(from.test_labels);
     t.test_label = MakeText(from.test_label.View());
@@ -1048,9 +1053,10 @@ bool HasEntryPoint(StringView text)
 
 void ParseMarkers(StringView file, StringView text, List<Marker>* out, List<ScanProblem>* problems)
 {
-    constexpr const char* kFlags[] = {"soak", "display", "crash", "docs", "will_fail", "serial", "soak_form"};
+    constexpr const char* kFlags[] = {"soak",      "display", "crash",     "docs",
+                                      "will_fail", "serial",  "soak_form", "soak_form_all"};
     constexpr const char* kValued[] = {"timeout",    "env",        "skip_return_code", "lock", "pass_regex",
-                                       "fail_regex", "skip_regex", "build_types",      "stub"};
+                                       "fail_regex", "skip_regex", "build_types",      "stub", "soak_label"};
     const StringView prefix("// vsebuild:");
     usize start = 0;
     vse::u32 number = 0;
@@ -1349,7 +1355,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
 
     // Build files.
     List<Text> all;
-    for (const char* dir : {"engine", "game", "tools", "tests", "third_party"})
+    for (const char* dir : {"engine", "game", "include", "tools", "tests", "third_party"})
     {
         if (!ListFiles(root, StringView(dir), &all, error))
         {
@@ -1485,6 +1491,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
             }
         }
+        const Text home_name = MakeText(home.Size() > 0 ? targets[home[0]].name.View() : StringView(""));
         for (const BuildSection& section : file.sections)
         {
             if (section.kind == "variant")
@@ -1497,7 +1504,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 Target t = CloneTarget(targets[home[0]]);
                 t.name = MakeText(section.name.View());
                 t.variant = true;
-                t.why = Concat({path.View(), " [variant.", section.name.View(), "] of ", targets[home[0]].name.View()});
+                t.why = Concat({path.View(), " [variant.", section.name.View(), "] of ", home_name.View()});
                 removed = false;
                 if (!ApplyValues(ctx, section, &t))
                 {
@@ -1648,6 +1655,10 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             for (const Link& l : t.links)
             {
                 present = present || l.target == targets[*lib].name.View();
+            }
+            for (const Text& dropped : t.drop_links)
+            {
+                present = present || dropped.View() == targets[*lib].name.View();
             }
             if (!present)
             {
@@ -1918,6 +1929,8 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
     }
     AppendList(out, "test exclude tags", t.test_exclude_tags);
     AppendList(out, "display tags", t.display_tags);
+    AppendList(out, "dropped links", t.drop_links);
+    AppendList(out, "private system libs", t.private_system_libs);
     AppendList(out, "test labels", t.test_labels);
     if (t.test_label.Length() > 0)
     {

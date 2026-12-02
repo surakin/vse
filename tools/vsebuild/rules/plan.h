@@ -87,6 +87,11 @@ void KnownOutputs(const TargetSet& set, const ConfiguredTree& tree, const PlanRe
 /// each (the test runner finds a flavor's programs in it), sorted.
 void FlavorTargets(const TargetSet& set, const ConfiguredTree& tree, const PlanRequest& request, Text* out);
 
+/// The tests of the `compile_fail` targets: one for each source and case, named `<directory>_<source>_case_<n>`, that
+/// runs the compiler on the source with `CASE=<n>` and only the syntax check. Case 0 is the control and must compile;
+/// the others must be refused, with an error in the output. Appended to `set->tests`; labelled `compile_fail`.
+void CompileFailTests(const ConfiguredTree& tree, const PlanRequest& request, TargetSet* set);
+
 /// The text of compile_commands.json for the entries (the build directory as each entry's directory).
 void WriteCompdb(const List<CompdbEntry>& entries, vse::StringView build_dir, Text* out);
 
