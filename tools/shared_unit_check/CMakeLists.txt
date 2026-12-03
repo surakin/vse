@@ -1,9 +1,11 @@
-# Shared-representation gate: see check.cmake. Registered as ctest cases (label: arrays).
-set(SHARED_UNIT_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Shared-representation gate: see main.cpp. Registered as ctest cases (label: arrays). A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(shared_unit_check main.cpp)
+target_compile_options(shared_unit_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(shared_unit_check PRIVATE gate_support)
 set(SHARED_UNIT_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(shared_unit_test name root units allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DUNITS=${units} -DALLOWLIST=${allowlist} -P ${SHARED_UNIT_SCRIPT})
+  add_test(NAME ${name} COMMAND shared_unit_check --root ${root} --units ${units} --allowlist ${allowlist})
   set_tests_properties(${name} PROPERTIES LABELS arrays)
 endfunction()
 
@@ -24,9 +26,8 @@ set_tests_properties(shared_unit_check_stale PROPERTIES WILL_FAIL TRUE)
 shared_unit_test(shared_unit_check_stale_message ${SHARED_UNIT_FIXTURES}/good ${SHARED_UNIT_FIXTURES}/units.txt ${SHARED_UNIT_FIXTURES}/good/stale_allowlist.txt)
 set_tests_properties(shared_unit_check_stale_message PROPERTIES PASS_REGULAR_EXPRESSION "stale entry engine/ok.h")
 # A header that does not define the aliases of a unit fails (the `bad` tree's units file names engine/widget.h, which does; a
-# units file that names a header without them is planted here).
-file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/units_missing_alias.txt "Other|OtherPtr||engine/missing_alias.h\n")
-shared_unit_test(shared_unit_check_alias_missing ${SHARED_UNIT_FIXTURES}/bad ${CMAKE_CURRENT_BINARY_DIR}/units_missing_alias.txt ${SHARED_UNIT_FIXTURES}/good/allowlist.txt)
+# units file that names a header without them is fixtures/units_missing_alias.txt).
+shared_unit_test(shared_unit_check_alias_missing ${SHARED_UNIT_FIXTURES}/bad ${SHARED_UNIT_FIXTURES}/units_missing_alias.txt ${SHARED_UNIT_FIXTURES}/good/allowlist.txt)
 set_tests_properties(shared_unit_check_alias_missing PROPERTIES PASS_REGULAR_EXPRESSION "defines no .using OtherPtr")
 engine_label_tests(shared_unit_check shared_unit_check_planted shared_unit_check_planted_count shared_unit_check_clean shared_unit_check_debt shared_unit_check_stale
                    shared_unit_check_stale_message shared_unit_check_alias_missing)

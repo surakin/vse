@@ -175,13 +175,21 @@ bool ListSources(const vse::io::Path& root, StringView dirs, const StringView* e
         {
             continue;
         }
-        Collect collect{root.View(), extensions, extension_count, &found};
+        List<Text> in_dir;
+        Collect collect{root.View(), extensions, extension_count, &in_dir};
         vse::io::WalkOptions options;
         options.max_depth = 128;
         options.sorted = true;
         if (!vse::io::WalkDirectory(dir, options, &Visit, &collect).Ok())
         {
             return false;
+        }
+        // CMake's file(GLOB_RECURSE) lists a directory's files sorted by their whole path ("a-b/x.h", "a.h", "a/b.h"),
+        // not directory by directory.
+        SortPaths(&in_dir);
+        for (Text& t : in_dir)
+        {
+            found.Push(vse::Move(t));
         }
     }
     // In the order of `dirs`, sorted within each, and each file once (a directory named twice lists its files once).

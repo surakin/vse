@@ -286,7 +286,7 @@ module tools/std_usage_check/ tools/std_usage_check 14   # a C++ program since D
 module tools/config_access_check/ tools/config_access_check 14
 module tools/file_access_check/ tools/file_access_check 14   # a C++ program since Day 527
 module tools/net_access_check/ tools/net_access_check 14
-module tools/shared_unit_check/ tools/gates 14
+module tools/shared_unit_check/ tools/shared_unit_check 14
 module tools/cmdline_access_check/ tools/cmdline_access_check 14
 module tools/docs_phase_check/ tools/gates 14
 module tools/json_boundary_check/ tools/gates 14
@@ -431,6 +431,7 @@ target raw_new_check tools/raw_new_check
 target container_use_check tools/container_use_check
 target rhi_boundary_check tools/rhi_boundary_check
 target shared_state_check tools/shared_state_check
+target shared_unit_check tools/shared_unit_check
 target config_access_check tools/config_access_check
 target shader_mint_lib tools/shader_mint
 target shader_mint tools/shader_mint
