@@ -204,6 +204,39 @@ void Lines(StringView text, List<StringView>* lines)
     Split(text, '\n', lines);
 }
 
+void StripStringLiterals(StringView text, Text* out)
+{
+    Text stripped = vsebuild::MakeText("");
+    const StringView s = text;
+    for (usize i = 0; i < s.Length();)
+    {
+        usize end = s.Length();
+        if (s[i] == '"')
+        {
+            usize j = i + 1;
+            while (j < s.Length() && s[j] != '"' && !(s[j] == '\\' && j + 1 >= s.Length()))
+            {
+                j += s[j] == '\\' ? 2 : 1;
+            }
+            if (j < s.Length() && s[j] == '"')
+            {
+                end = j;
+            }
+        }
+        if (end != s.Length())
+        {
+            stripped.Append("\"\"");
+            i = end + 1;
+        }
+        else
+        {
+            stripped.Append(s[i]);
+            ++i;
+        }
+    }
+    *out = vse::Move(stripped);
+}
+
 bool CodeLines::Next(StringView line, const CodeOptions& options, Text* code_out)
 {
     Text code = vsebuild::MakeText("");
@@ -234,35 +267,7 @@ bool CodeLines::Next(StringView line, const CodeOptions& options, Text* code_out
     }
     if (options.strip_strings)
     {
-        Text stripped = vsebuild::MakeText("");
-        const StringView s = code.View();
-        for (usize i = 0; i < s.Length();)
-        {
-            usize end = s.Length();
-            if (s[i] == '"')
-            {
-                usize j = i + 1;
-                while (j < s.Length() && s[j] != '"' && !(s[j] == '\\' && j + 1 >= s.Length()))
-                {
-                    j += s[j] == '\\' ? 2 : 1;
-                }
-                if (j < s.Length() && s[j] == '"')
-                {
-                    end = j;
-                }
-            }
-            if (end != s.Length())
-            {
-                stripped.Append("\"\"");
-                i = end + 1;
-            }
-            else
-            {
-                stripped.Append(s[i]);
-                ++i;
-            }
-        }
-        code = vse::Move(stripped);
+        StripStringLiterals(code.View(), &code);
     }
     if (in_block_)
     {

@@ -1,13 +1,15 @@
-# Container use gate (container audit series, Day 13): see check.cmake. Registered as ctest cases.
-set(CONTAINER_USE_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Container use gate (container audit series, Day 13): see main.cpp. Registered as ctest cases. A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(container_use_check main.cpp)
+target_compile_options(container_use_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(container_use_check PRIVATE gate_support)
 set(CONTAINER_USE_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(container_use_test name root allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allowlist} -P ${CONTAINER_USE_SCRIPT})
+  add_test(NAME ${name} COMMAND container_use_check --root ${root} --allowlist ${allowlist})
 endfunction()
 
 # The real tree must be clean, with its own allow list.
-add_test(NAME container_use_check COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CONTAINER_USE_SCRIPT})
+add_test(NAME container_use_check COMMAND container_use_check --root ${CMAKE_SOURCE_DIR})
 
 # Planted violations (a Remove(0), an FNV prime, an upper-case FNV basis) must each be reported by line.
 container_use_test(container_use_check_planted ${CONTAINER_USE_FIXTURES}/bad ${CONTAINER_USE_FIXTURES}/good/allowlist.txt)

@@ -55,6 +55,10 @@ extern const StringView kSourceExtensions[9];
 /// Splits `text` into its lines at `\n` (a trailing `\r` stays, as in the scripts).
 void Lines(StringView text, List<StringView>* lines);
 
+/// `text` with every string literal replaced by `""` (the scripts' pattern `"([^"\\]|\\.)*"`: a quote that is not
+/// closed stays). `out` may be the text `text` views.
+void StripStringLiterals(StringView text, Text* out);
+
 /// What `CodeLines` takes out of a line besides block comments.
 struct CodeOptions
 {
