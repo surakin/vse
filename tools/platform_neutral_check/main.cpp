@@ -4,30 +4,24 @@
 //
 //   platform_neutral_check --root <tree> --boundary <library_boundary.txt>
 //
-// Rule 1: nothing under engine/foundation/debug/ and nothing under tests/debug/ names a platform type, constant or
-// header: ucontext_t, siginfo_t,
-//   pid_t, HANDLE, SIGxxx, /proc, fork(, waitpid(, sigaction(, and the headers <unistd.h>, <windows.h>, <signal.h>,
-//   <csignal>, <sys/...>, <poll.h>, <spawn.h>, <fcntl.h>, <dirent.h>. Those files speak the neutral API (CrashReason,
-//   FaultKind, ChildResult), so the Windows and macOS ports build the same sources. Files whose name contains `_linux`,
-//   `_windows`, `_macos` or `_posix` (before a `_` or `.`) hold that platform's details and are exempt. Comments are
-//   ignored.
-// Rule 2: the third-party library headers (backtrace.h, sentry.h, ft2build.h and the headers of FreeType) are included
-// only by the one
-//   implementation file named for each library in the boundary table (`header|path|reason` lines).
-// Rule 3: ENGINE_VERIFY, ENGINE_CHECK_SLOW and ENGINE_UNREACHABLE are not used in headers (whether they check is
-// decided per translation unit). Rule 4: the Windows SDK headers appear only under the Windows directories, and only
-// through the engine's wrappers: <windows.h> is included by
-//   engine/foundation/os/windows/win32.h alone, the D3D12 and DXGI headers by engine/rhi/dx12/d3d12_api.h alone, and
-//   any other SDK header only after win32.h in the same file. tests/windows/discovery/ is exempt.
-// Rule 5: a windowed program under game/ (a file including platform/window_host.h or platform/window.h) defines no
-// main, wmain, WinMain or
-//   wWinMain; it writes ENGINE_WINDOWED_PROGRAM (platform/entry_point.h).
-// Rule 6 (build_defs): no file names a compiler's or an operating system's own predefined macro (_WIN32, __linux__,
-// __APPLE__, __clang__, ...).
-//   Code asks ENGINE_PLATFORM_*, ENGINE_COMPILER_*, ENGINE_ARCH_* and ENGINE_SANITIZER_*
-//   (engine/foundation/build_defs.h reads the raw macros).
-// Rule 7: Apple's headers and `.m`/`.mm` files appear only in the macOS directories (a `macos/` folder,
-// engine/rhi/metal/). Fixtures are excepted from rules 2 to 7. Comments are ignored in every rule.
+// The rules (fixtures are excepted from rules 2 to 7; comments are ignored in every rule):
+// - Rule 1: nothing under engine/foundation/debug/ and tests/debug/ names a platform type, constant or header
+//   (ucontext_t, siginfo_t, pid_t, HANDLE, SIGxxx, /proc, fork(, waitpid(, sigaction(, <unistd.h>, <windows.h>,
+//   <signal.h>, <csignal>, <sys/...>, <poll.h>, <spawn.h>, <fcntl.h>, <dirent.h>). Files whose name contains
+//   `_linux`, `_windows`, `_macos` or `_posix` (before a `_` or `.`) are exempt.
+// - Rule 2: the third-party library headers (backtrace.h, sentry.h, ft2build.h and FreeType's) are included only by the
+//   one implementation file named for each library in the boundary table (`header|path|reason` lines).
+// - Rule 3: ENGINE_VERIFY, ENGINE_CHECK_SLOW and ENGINE_UNREACHABLE are not used in headers.
+// - Rule 4: the Windows SDK headers appear only under the Windows directories, and only through the wrappers:
+//   <windows.h> by engine/foundation/os/windows/win32.h alone, the D3D12 and DXGI headers by
+//   engine/rhi/dx12/d3d12_api.h alone, any other SDK header only after win32.h in the same file.
+//   tests/windows/discovery/ is exempt.
+// - Rule 5: a windowed program under game/ (a file including platform/window_host.h or platform/window.h) defines no
+//   main, wmain, WinMain or wWinMain; it writes ENGINE_WINDOWED_PROGRAM (platform/entry_point.h).
+// - Rule 6: no file names a compiler's or an operating system's own predefined macro; code asks ENGINE_PLATFORM_*,
+//   ENGINE_COMPILER_*, ENGINE_ARCH_* and ENGINE_SANITIZER_* (engine/foundation/build_defs.h reads the raw macros).
+// - Rule 7: Apple's headers and `.m`/`.mm` files appear only in the macOS directories (a `macos/` folder,
+//   engine/rhi/metal/).
 //
 // The lines are read the way the script read them: `;`, `[` and `]` are replaced by `<SEMI>`, `<LB>` and `<RB>` first,
 // and a message shows the line with those tags, so that the two agree.
@@ -294,7 +288,7 @@ bool IncludesPlatformHeader(StringView code)
     {
         return true;
     }
-    if (t.StartsWith("sys/") && t.EndsWith(".h") && t.Length() > 7 && OnlyPathChars(t.Substring(4, t.Length() - 6)))
+    if (t.StartsWith("sys/") && t.EndsWith(".h") && t.Length() >= 7 && OnlyPathChars(t.Substring(4, t.Length() - 6)))
     {
         return true;
     }
@@ -374,7 +368,7 @@ StringView LibraryIncluded(StringView code)
             }
         }
     }
-    if (t.StartsWith("freetype/") && t.EndsWith(".h") && t.Length() > 12 &&
+    if (t.StartsWith("freetype/") && t.EndsWith(".h") && t.Length() >= 12 &&
         OnlyPathChars(t.Substring(9, t.Length() - 11)))
     {
         return "ft2build";
@@ -725,6 +719,7 @@ int main(int argc, char** argv)
 
     List<Text> bucket[8];  // the problems of each rule, reported in the order of the rules
     gates::CodeOptions code_options;
+    code_options.open_on_any_comment_start = true;
 
     // Rule 1.
     {

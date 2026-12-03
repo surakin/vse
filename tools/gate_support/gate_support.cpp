@@ -211,6 +211,15 @@ bool ListSources(const vse::io::Path& root, StringView dirs, const StringView* e
 void Lines(StringView text, List<StringView>* lines)
 {
     Split(text, '\n', lines);
+    // CMake's file(READ) and file(STRINGS) give no carriage return at the end of a line of a CRLF file.
+    for (usize i = 0; i < lines->Size(); ++i)
+    {
+        StringView& l = (*lines)[i];
+        if (l.Length() > 0 && l[l.Length() - 1] == '\r')
+        {
+            l = l.Substring(0, l.Length() - 1);
+        }
+    }
 }
 
 void StripStringLiterals(StringView text, Text* out)
@@ -313,7 +322,7 @@ bool CodeLines::Next(StringView line, const CodeOptions& options, Text* code_out
         code = vsebuild::MakeText(code.View().Substring(0, slashes));
     }
     const usize open = code.View().Find("/*");
-    if (open != code.Length() && code.View().Find("*/") == code.Length())
+    if (open != code.Length() && (options.open_on_any_comment_start || code.View().Find("*/") == code.Length()))
     {
         code = vsebuild::MakeText(code.View().Substring(0, open));
         in_block_ = true;

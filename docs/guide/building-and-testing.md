@@ -322,13 +322,13 @@ gives them back later. The checks allow four such blocks on Windows.
 ### The RHI boundary gate
 
 `rhi_boundary_check` (label `boundary`, no GPU needed) enforces the rule that only `engine/rhi/vulkan/` may name the
-Vulkan API. It is a CMake script, `tools/rhi_boundary_check/check.cmake`, that scans every `.h`, `.hpp`, `.cpp`, `.cc`,
+Vulkan API. It is a C++ program, `tools/rhi_boundary_check`, that scans every `.h`, `.hpp`, `.cpp`, `.cc`,
 `.c`, `.inl` and `.mm` file under `engine/`, `game/`, `tools/` and `tests/renderer/` for `vk*`/`Vk*`/`VK_*`/`PFN_vk*` identifiers and
 `vulkan` includes (comments do not count), and checks that the backend-agnostic `engine/rhi/*.h` headers include
 no Vulkan, Wayland, X11 or backend-directory header. To run it by hand:
 
 ```
-cmake -DROOT=$PWD -DALLOWLIST=tools/rhi_boundary_check/allowlist.txt -P tools/rhi_boundary_check/check.cmake
+build/linux/tools/rhi_boundary_check/rhi_boundary_check --root $PWD --allowlist tools/rhi_boundary_check/allowlist.txt
 ```
 
 A file that genuinely needs the exemption goes in `tools/rhi_boundary_check/allowlist.txt` as `path|reason`. An entry

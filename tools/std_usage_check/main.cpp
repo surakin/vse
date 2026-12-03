@@ -11,9 +11,10 @@
 // wrapper modules replace them (docs/guide/foundation-cstr.md, foundation-sync.md, foundation-types.md; PLAN.md
 // assumption #23). Comments and string literals are ignored. The allow list has one line per exception:
 // `path|headers|reason`.
-//   path     a file, or a directory with a trailing `/` (the wrapper modules, the documented boundaries, the
-//   Windows-only files) headers  the standard headers the covered files may include, `<a>,<b>`, or `-` for none reason
-//   why; an entry without one fails the gate
+//   - path: a file, or a directory with a trailing `/` (the wrapper modules, the documented boundaries, the
+//     Windows-only files).
+//   - headers: the standard headers the covered files may include, `<a>,<b>`, or `-` for none.
+//   - reason: why; an entry without one fails the gate.
 // A covered file may spell `std::`, call C library names and use the raw integer spellings freely (that is what a
 // wrapper is), but may include only the headers listed for it. An entry that covers no file that uses the standard
 // library, or that lists a header no covered file includes, is stale and fails the gate, so the list only shrinks.

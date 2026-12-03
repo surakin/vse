@@ -1,8 +1,8 @@
 #pragma once
-// The support the source gates share (tools/*_check): the files of a tree in a fixed order, an allow list with a reason
-// per entry, the lines of a source file with its comments and literals taken out, and the problem report in the
-// scripts' format
-// (`error: <file>:<line>: <what>`). The gates were CMake scripts until Phase 29 Day 527; the messages are the scripts'.
+// The support the source gates share (tools/*_check): the files of a tree in a fixed order, an allow list with a
+// reason per entry, the lines of a source file with its comments and literals taken out, and the problem report in the
+// scripts' format (`error: <file>:<line>: <what>`). The gates were CMake scripts until Phase 29 Day 527; the messages
+// are the scripts'.
 #include "common.h"
 #include "io/path.h"
 
@@ -64,6 +64,8 @@ struct CodeOptions
 {
     bool strip_characters = false;            ///< A character literal becomes `''`.
     bool strip_strings = false;               ///< A string literal becomes `""`.
+    bool open_on_any_comment_start = false;   ///< A `/*` left on the line opens a block even when a `*/` follows it
+                                              ///< (platform_neutral_check).
     bool line_comment_after_strings = false;  ///< A `//` inside a string literal that has no backslash does not start a
                                               ///< comment (the scripts' pattern
                                               ///< `^(([^"/]|"([^"\\]|.)*"|/[^/])*)//.*$`); else the first `//` does.

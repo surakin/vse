@@ -38,3 +38,10 @@ platform_neutral_test(platform_neutral_check_comment_prefix ${PLATFORM_NEUTRAL_F
 set_tests_properties(platform_neutral_check_comment_prefix PROPERTIES
   PASS_REGULAR_EXPRESSION "engine/other/hidden.cpp:2: includes ft2build.h.*engine/other/hidden.cpp:5: a Windows SDK header outside.*engine/other/hidden.cpp:3: a raw compiler or system macro \\(__linux__\\).*3 violation")
 engine_label_tests(platform_neutral_check_comment_prefix)
+
+# An include with a one-character name is still read: <sys/a.h> in a neutral file, <freetype/x.h> outside the FreeType facade (found by the
+# review of the C++ port).
+platform_neutral_test(platform_neutral_check_short_names ${PLATFORM_NEUTRAL_FIXTURES}/short_names)
+set_tests_properties(platform_neutral_check_short_names PROPERTIES
+  PASS_REGULAR_EXPRESSION "engine/foundation/debug/short.h:2: platform header.*engine/other/ft.cpp:1: includes ft2build.h.*2 violation")
+engine_label_tests(platform_neutral_check_short_names)

@@ -302,7 +302,6 @@ module tools/container_use_check/ tools/container_use_check 14
 module tools/rhi_boundary_check/ tools/rhi_boundary_check 14
 module tools/settings_fixtures_check/ tools/gates 14
 module tools/signal_safety_check/ tools/gates 14
-module tools/std_usage_check/ tools/gates 14
 same-layer-ok 14
 
 # --- per-platform code -------------------------------------------------------------------------------------------------
