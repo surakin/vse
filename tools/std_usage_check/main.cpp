@@ -162,23 +162,6 @@ const char* const kCNames[] = {
     "system",   "perror",  "fseek",   "ftell",   "fgetc",         "getline",  "setvbuf",   "assert",
 };
 
-bool InList(const char* const* list, usize count, StringView name)
-{
-    for (usize i = 0; i < count; ++i)
-    {
-        if (name == StringView(list[i]))
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool IsIdentifierChar(char c)
-{
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
-}
-
 bool IsBlank(char c)
 {
     return c == ' ' || c == '\t';
@@ -227,7 +210,7 @@ bool MatchInclude(StringView code, StringView* header)
     const StringView after = code.Substring(i + 1);
     const usize close = after.IndexOf('>');
     if (close == after.Length() ||
-        !InList(kStdHeaders, sizeof(kStdHeaders) / sizeof(kStdHeaders[0]), after.Substring(0, close)))
+        !gates::InList(kStdHeaders, sizeof(kStdHeaders) / sizeof(kStdHeaders[0]), after.Substring(0, close)))
     {
         return false;
     }
@@ -239,40 +222,8 @@ bool MatchInclude(StringView code, StringView* header)
 // `>` or `:`.
 bool HasCLibraryCall(StringView code)
 {
-    for (usize t = 0; t < code.Length(); ++t)
-    {
-        if (t > 0)
-        {
-            const char before = code[t - 1];
-            if (IsIdentifierChar(before) || before == '.' || before == '>' || before == ':')
-            {
-                continue;
-            }
-        }
-        usize u = t;
-        if (code.Substring(u).StartsWith("::"))
-        {
-            u += 2;
-        }
-        usize end = u;
-        while (end < code.Length() && IsIdentifierChar(code[end]))
-        {
-            ++end;
-        }
-        if (end == u || !InList(kCNames, sizeof(kCNames) / sizeof(kCNames[0]), code.Substring(u, end - u)))
-        {
-            continue;
-        }
-        while (end < code.Length() && IsBlank(code[end]))
-        {
-            ++end;
-        }
-        if (end < code.Length() && code[end] == '(')
-        {
-            return true;
-        }
-    }
-    return false;
+    static const char* const kPrefixes[] = {"::"};
+    return gates::HasCall(code, kCNames, sizeof(kCNames) / sizeof(kCNames[0]), ".>:", kPrefixes, 1);
 }
 
 // `unsigned char`, `signed char`, `int8_t` ... `uint64_t` (optionally `std::`-qualified) as whole words.
@@ -289,8 +240,8 @@ bool HasRawInteger(StringView code)
             {
                 continue;
             }
-            const bool before = i == 0 || !IsIdentifierChar(code[i - 1]);
-            const bool after = i + word.Length() == code.Length() || !IsIdentifierChar(code[i + word.Length()]);
+            const bool before = i == 0 || !gates::IsIdentifierChar(code[i - 1]);
+            const bool after = i + word.Length() == code.Length() || !gates::IsIdentifierChar(code[i + word.Length()]);
             if (before && after)
             {
                 return true;
@@ -458,8 +409,11 @@ int main(int argc, char** argv)
             const StringView l = lines[n];
             StringView header;
             const bool include_line = MatchInclude(l, &header);
+            gates::CodeOptions code_options;
+            code_options.strip_characters = true;
+            code_options.strip_strings = !include_line;
             Text code = vsebuild::MakeText("");
-            if (!stripper.Next(l, include_line, &code))
+            if (!stripper.Next(l, code_options, &code))
             {
                 continue;
             }

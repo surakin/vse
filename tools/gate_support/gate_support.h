@@ -55,18 +55,71 @@ extern const StringView kSourceExtensions[9];
 /// Splits `text` into its lines at `\n` (a trailing `\r` stays, as in the scripts).
 void Lines(StringView text, List<StringView>* lines);
 
-/// The code of source lines, one by one, with the comments and the literals replaced: a character literal by `''`, a
-/// string literal by `""` (not on an `#include` line), a block comment by a blank and a line comment cut off; it
-/// carries whether a block comment is open at the end of the previous line.
+/// What `CodeLines` takes out of a line besides block comments.
+struct CodeOptions
+{
+    bool strip_characters = false;            ///< A character literal becomes `''`.
+    bool strip_strings = false;               ///< A string literal becomes `""`.
+    bool line_comment_after_strings = false;  ///< A `//` inside a string literal that has no backslash does not start a
+                                              ///< comment (the scripts' pattern
+                                              ///< `^(([^"/]|"([^"\\]|.)*"|/[^/])*)//.*$`); else the first `//` does.
+};
+
+/// The code of source lines, one by one, with the comments and the literals replaced: a character literal by `''` (when
+/// `strip_characters`), a string literal by `""` (when `strip_strings`; the gates keep them on an `#include` line), a
+/// block comment by a blank and a line comment cut off; it carries whether a block comment is open at the end of the
+/// previous line.
 class CodeLines
 {
 public:
     /// Sets the code of `line` in `code` and returns true, or returns false when the whole line is inside a block
     /// comment.
-    bool Next(StringView line, bool keep_strings, Text* code);
+    bool Next(StringView line, const CodeOptions& options, Text* code);
 
 private:
     bool in_block_ = false;
 };
+
+/// An allow list of `path|reason` lines (`#` comments and blank lines are skipped; a path ending in `/` covers a
+/// directory).
+class AllowList
+{
+public:
+    /// One entry of the list.
+    struct Entry
+    {
+        Text path = vsebuild::MakeText("");
+        Text reason = vsebuild::MakeText("");
+        bool used = false;  ///< Set by the gate when the entry exempted something.
+    };
+
+    /// Reads the list at `path` (a missing file is an empty list). Reports an entry without a `|` or a path, and an
+    /// entry without a reason, the way the scripts do.
+    void Load(StringView path, Report* report);
+
+    /// The index of the last entry that covers `file`, or -1.
+    int Find(StringView file) const;
+
+    /// The path the list was read from, as the messages name it.
+    StringView Path() const { return path_.View(); }
+
+    List<Entry> entries;
+
+private:
+    Text path_ = vsebuild::MakeText("");
+};
+
+/// Whether `code` holds a call of one of `names`: the name (a whole identifier, optionally after one of `prefixes`,
+/// such as
+/// `::` or `std::`) then blanks and `(`, not preceded by an identifier character or one of `not_before` (`.>` keeps
+/// member calls out).
+bool HasCall(StringView code, const char* const* names, usize name_count, const char* not_before,
+             const char* const* prefixes, usize prefix_count);
+
+/// Whether `list` holds `name` (the lists of the gates are arrays of C strings).
+bool InList(const char* const* list, usize count, StringView name);
+
+/// Whether `c` is a letter, a digit or `_`.
+bool IsIdentifierChar(char c);
 
 }  // namespace gates

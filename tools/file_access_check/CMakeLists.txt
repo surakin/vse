@@ -1,14 +1,17 @@
-# File access gate: see check.cmake. Registered as ctest cases (label: io).
-set(FILE_ACCESS_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# File access gate: see main.cpp. Registered as ctest cases (label: io). A C++ program since Phase 29 Day 527 (it was check.cmake, run with
+# cmake -P; the two gave the same report on the tree and on every fixture before the script was deleted).
+add_executable(file_access_check main.cpp)
+target_compile_options(file_access_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(file_access_check PRIVATE gate_support)
 set(FILE_ACCESS_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(file_access_test name root allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allowlist} -P ${FILE_ACCESS_SCRIPT})
+  add_test(NAME ${name} COMMAND file_access_check --root ${root} --allowlist ${allowlist})
   set_tests_properties(${name} PROPERTIES LABELS io)
 endfunction()
 
 # The real tree must be clean, with its own allow list.
-add_test(NAME file_access_check COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${FILE_ACCESS_SCRIPT})
+add_test(NAME file_access_check COMMAND file_access_check --root ${CMAKE_SOURCE_DIR})
 set_tests_properties(file_access_check PROPERTIES LABELS io)
 
 # Planted violations (stdio, POSIX, directory, stream and filesystem calls, a violation in tools/) must be reported, each by line.

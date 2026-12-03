@@ -61,6 +61,47 @@ vse::io::WalkAction Visit(void* user, const vse::io::WalkEntry& entry)
     return vse::io::WalkAction::Continue;
 }
 
+// Where the scripts' `^(([^"/]|"([^"\\]|\.)*"|/[^/])*)//.*$` cuts a line (its length when it does not match): at the
+// first `//` that is not inside a string literal; a string literal with a backslash in it, or one that is not closed,
+// is not read as a string, and then the pattern does not match at all.
+usize LineCommentStart(StringView line)
+{
+    usize i = 0;
+    while (i < line.Length())
+    {
+        if (line.Substring(i).StartsWith("//"))
+        {
+            return i;
+        }
+        if (line[i] == '"')
+        {
+            usize j = i + 1;
+            while (j < line.Length() && line[j] != '"' && line[j] != '\\')
+            {
+                ++j;
+            }
+            if (j >= line.Length() || line[j] != '"')
+            {
+                return line.Length();
+            }
+            i = j + 1;
+        }
+        else if (line[i] == '/')
+        {
+            if (i + 1 >= line.Length())
+            {
+                return line.Length();
+            }
+            i += 2;
+        }
+        else
+        {
+            ++i;
+        }
+    }
+    return line.Length();
+}
+
 }  // namespace
 
 StringView Strip(StringView text)
@@ -163,14 +204,19 @@ void Lines(StringView text, List<StringView>* lines)
     Split(text, '\n', lines);
 }
 
-bool CodeLines::Next(StringView line, bool keep_strings, Text* code_out)
+bool CodeLines::Next(StringView line, const CodeOptions& options, Text* code_out)
 {
     Text code = vsebuild::MakeText("");
     // A character literal ('x', '\n') becomes '', the way the scripts' regular expression reads it.
     for (usize i = 0; i < line.Length();)
     {
-        if (line[i] == '\'' && i + 2 < line.Length() && line[i + 1] != '\'' && line[i + 1] != '\\' &&
-            line[i + 2] == '\'')
+        if (!options.strip_characters)
+        {
+            code.Append(line[i]);
+            ++i;
+        }
+        else if (line[i] == '\'' && i + 2 < line.Length() && line[i + 1] != '\'' && line[i + 1] != '\\' &&
+                 line[i + 2] == '\'')
         {
             code.Append("''");
             i += 3;
@@ -186,7 +232,7 @@ bool CodeLines::Next(StringView line, bool keep_strings, Text* code_out)
             ++i;
         }
     }
-    if (!keep_strings)
+    if (options.strip_strings)
     {
         Text stripped = vsebuild::MakeText("");
         const StringView s = code.View();
@@ -247,7 +293,7 @@ bool CodeLines::Next(StringView line, bool keep_strings, Text* code_out)
         ++i;
     }
     code = vse::Move(no_blocks);
-    const usize slashes = code.View().Find("//");
+    const usize slashes = options.line_comment_after_strings ? LineCommentStart(code.View()) : code.View().Find("//");
     if (slashes != code.Length())
     {
         code = vsebuild::MakeText(code.View().Substring(0, slashes));
@@ -260,6 +306,123 @@ bool CodeLines::Next(StringView line, bool keep_strings, Text* code_out)
     }
     *code_out = vse::Move(code);
     return true;
+}
+
+void AllowList::Load(StringView path, Report* report)
+{
+    path_ = vsebuild::MakeText(path);
+    Text text = vsebuild::MakeText("");
+    if (!ReadTextAt(path, &text))
+    {
+        return;
+    }
+    List<StringView> lines;
+    Lines(text.View(), &lines);
+    for (const StringView raw : lines)
+    {
+        const StringView line = Strip(raw);
+        if (line.Length() == 0 || line[0] == '#')
+        {
+            continue;
+        }
+        const usize bar = line.IndexOf('|');
+        if (bar == line.Length() || bar < 1)
+        {
+            report->Problem(vsebuild::Concat({path, ": an entry needs `path|reason`: ", line}).View());
+            continue;
+        }
+        Entry entry;
+        entry.path = vsebuild::MakeText(line.Substring(0, bar));
+        entry.reason = vsebuild::MakeText(Strip(line.Substring(bar + 1)));
+        if (entry.reason.Length() == 0)
+        {
+            report->Problem(vsebuild::Concat({path, ": the entry for ", entry.path.View(), " has no reason"}).View());
+        }
+        entries.Push(vse::Move(entry));
+    }
+}
+
+int AllowList::Find(StringView file) const
+{
+    int found = -1;
+    for (usize i = 0; i < entries.Size(); ++i)
+    {
+        if (Covers(entries[i].path.View(), file))
+        {
+            found = static_cast<int>(i);
+        }
+    }
+    return found;
+}
+
+bool IsIdentifierChar(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
+}
+
+bool InList(const char* const* list, usize count, StringView name)
+{
+    for (usize i = 0; i < count; ++i)
+    {
+        if (name == StringView(list[i]))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool HasCall(StringView code, const char* const* names, usize name_count, const char* not_before,
+             const char* const* prefixes, usize prefix_count)
+{
+    for (usize t = 0; t < code.Length(); ++t)
+    {
+        if (t > 0)
+        {
+            const char before = code[t - 1];
+            bool excluded = IsIdentifierChar(before);
+            for (const char* p = not_before; *p != '\0'; ++p)
+            {
+                excluded = excluded || before == *p;
+            }
+            if (excluded)
+            {
+                continue;
+            }
+        }
+        // The start of the name: after a prefix that is there, or right here.
+        usize starts[8];
+        usize start_count = 0;
+        for (usize p = 0; p < prefix_count && start_count < 7; ++p)
+        {
+            if (code.Substring(t).StartsWith(StringView(prefixes[p])))
+            {
+                starts[start_count++] = t + StringView(prefixes[p]).Length();
+            }
+        }
+        starts[start_count++] = t;
+        for (usize s = 0; s < start_count; ++s)
+        {
+            usize end = starts[s];
+            while (end < code.Length() && IsIdentifierChar(code[end]))
+            {
+                ++end;
+            }
+            if (end == starts[s] || !InList(names, name_count, code.Substring(starts[s], end - starts[s])))
+            {
+                continue;
+            }
+            while (end < code.Length() && (code[end] == ' ' || code[end] == '\t'))
+            {
+                ++end;
+            }
+            if (end < code.Length() && code[end] == '(')
+            {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 }  // namespace gates

@@ -1,14 +1,16 @@
-# Configuration access gate: see check.cmake. Registered as ctest cases (label: settings).
-set(CONFIG_ACCESS_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Configuration access gate: see main.cpp. Registered as ctest cases (label: settings). A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(config_access_check main.cpp)
+target_compile_options(config_access_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(config_access_check PRIVATE gate_support)
 set(CONFIG_ACCESS_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(config_access_test name root allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allowlist} -P ${CONFIG_ACCESS_SCRIPT})
+  add_test(NAME ${name} COMMAND config_access_check --root ${root} --allowlist ${allowlist})
   set_tests_properties(${name} PROPERTIES LABELS settings)
 endfunction()
 
 # The real tree must be clean, with its own allow list.
-add_test(NAME config_access_check COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CONFIG_ACCESS_SCRIPT})
+add_test(NAME config_access_check COMMAND config_access_check --root ${CMAKE_SOURCE_DIR})
 set_tests_properties(config_access_check PROPERTIES LABELS settings)
 
 # Planted violations (getenv, std::getenv, a --flag string; comments are not violations) must be reported by line.

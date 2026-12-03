@@ -29,3 +29,5 @@ The checks written as CMake scripts become C++ programs; first the shared suppor
 ## Post-implementation code review
 
 (To be filled in when the day is done.)
+
+Progress (second stretch): `file_access_check`, `config_access_check` and `cmdline_access_check` are C++ programs too (`gates::AllowList`, `CodeOptions`, `HasCall` added to `gate_support`); each gave the same report as its script on the tree, the planted fixtures, the stale and no-reason allow lists and a hand-written tricky file, and its `check.cmake` is deleted. Seven gates remain: `shared_unit_check`, `shared_state_check`, `platform_neutral_check`, `rhi_boundary_check`, `net_access_check`, `raw_new_check`, `container_use_check`.
