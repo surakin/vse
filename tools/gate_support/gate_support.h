@@ -84,6 +84,13 @@ private:
     bool in_block_ = false;
 };
 
+/// Sorts `paths` bytewise (the order of CMake's `list(SORT)`, which differs from the walk's order where one name is a
+/// prefix of another).
+void SortPaths(List<Text>* paths);
+
+/// `text` with every `from` replaced by `to`.
+Text ReplaceAll(StringView text, StringView from, StringView to);
+
 /// An allow list of `path|reason` lines (`#` comments and blank lines are skipped; a path ending in `/` covers a
 /// directory).
 class AllowList

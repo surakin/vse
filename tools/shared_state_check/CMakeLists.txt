@@ -1,9 +1,11 @@
-# Shared-state gate: see check.cmake (Phase 23 Day 345).
-set(SHARED_STATE_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Shared-state gate: see main.cpp (Phase 23 Day 345). A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(shared_state_check main.cpp)
+target_compile_options(shared_state_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(shared_state_check PRIVATE gate_support)
 set(SHARED_STATE_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(shared_state_test name root allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allowlist} -P ${SHARED_STATE_SCRIPT})
+  add_test(NAME ${name} COMMAND shared_state_check --root ${root} --allowlist ${allowlist})
   set_tests_properties(${name} PROPERTIES LABELS engine_library)
 endfunction()
 

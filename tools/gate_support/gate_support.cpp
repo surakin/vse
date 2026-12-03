@@ -1,5 +1,6 @@
 #include "gate_support.h"
 
+#include "algorithm.h"
 #include "io/directory.h"
 #include "io/file.h"
 #include "log/output.h"
@@ -311,6 +312,32 @@ bool CodeLines::Next(StringView line, const CodeOptions& options, Text* code_out
     }
     *code_out = vse::Move(code);
     return true;
+}
+
+void SortPaths(List<Text>* paths)
+{
+    vse::Sort(vse::Span<Text>(paths->Data(), paths->Size()),
+              [](const Text& a, const Text& b) { return a.View() < b.View(); });
+}
+
+Text ReplaceAll(StringView text, StringView from, StringView to)
+{
+    Text out = vsebuild::MakeText("");
+    usize i = 0;
+    while (i < text.Length())
+    {
+        if (from.Length() > 0 && text.Substring(i).StartsWith(from))
+        {
+            out.Append(to);
+            i += from.Length();
+        }
+        else
+        {
+            out.Append(text[i]);
+            ++i;
+        }
+    }
+    return out;
 }
 
 void AllowList::Load(StringView path, Report* report)
