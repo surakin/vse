@@ -177,3 +177,4 @@ flag-vsebuild|tests/shader_mint/* -I${source}/tools/shader_mint|the scan gives t
 object-vsebuild|engine_c_tests_* tests/engine_library/surface_*|the window tests are compiled into every flavor of the executable and left out of the sanitized runs by tag (`test_exclude_tags`); CMake leaves the files out of those flavors
 only-vsebuild|tests/engine_library/surface_*|as above
 object-vsebuild|renderer_demo_mint game/common/*|the minter reaches two shared demo sources through the include closure of the demo library it links (the scan compiles an included module source into the program that reaches it); CMake's minter has only mint_assets.cpp and the library
+flag-cmake|tools/gate_support/* -I${source}/tools/gate_support|CMake gives the library its own directory as an include directory (PUBLIC, for the gates); the source includes its header from the same directory

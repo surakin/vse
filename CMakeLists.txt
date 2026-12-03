@@ -367,6 +367,7 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   add_subdirectory(tools/shader_mint)  # Day 163: the shader minter, with DXIL
   add_subdirectory(tests/shader_mint)
   add_subdirectory(shaders)  # the `shaders` target and shaders_check / shaders_portability, when slangc is found
+  add_subdirectory(tools/gate_support)  # Phase 29 Day 527: the support of the gates ported to C++ (its own line, as net_access_check)
   # The source gates are CMake scripts over the tree, the same on every platform (Day 150).
   foreach(gate rhi_boundary_check raw_new_check file_access_check std_usage_check settings_fixtures_check config_access_check
                signal_safety_check platform_neutral_check module_deps_check ui_widget_style_check sqlite_boundary_check database_sql_check luajit_boundary_check container_use_check)
@@ -483,6 +484,7 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tests/cstr)
   add_subdirectory(tests/vsebuild)  # Phase 29: the build tool's tests
   add_subdirectory(tests/macos)  # the macOS-only checks (phase 21): build_defs.h on Apple clang, the headers beside AppKit and Metal
+  add_subdirectory(tools/gate_support)  # Phase 29 Day 527: the support of the gates ported to C++ (its own line, as net_access_check)
   # The source gates are CMake scripts over the tree, the same on every platform (Day 286, as Windows on Phase 13 Day 150).
   foreach(gate rhi_boundary_check raw_new_check file_access_check std_usage_check settings_fixtures_check config_access_check
                signal_safety_check platform_neutral_check module_deps_check ui_widget_style_check sqlite_boundary_check database_sql_check luajit_boundary_check container_use_check)
@@ -564,6 +566,7 @@ add_subdirectory(tools/shader_mint)
 add_subdirectory(tools/rhi_boundary_check)
 add_subdirectory(tools/raw_new_check)
 add_subdirectory(tools/file_access_check)
+add_subdirectory(tools/gate_support)  # Phase 29 Day 527: the support of the gates ported to C++
 add_subdirectory(tools/std_usage_check)
 add_subdirectory(tools/settings_fixtures_check)
 add_subdirectory(tools/config_access_check)

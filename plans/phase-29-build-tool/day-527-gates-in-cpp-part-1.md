@@ -7,7 +7,7 @@ The checks written as CMake scripts become C++ programs; first the shared suppor
 
 ## Tasks
 
-- [ ] `tools/gate_support/` (a library for the gates, built on the foundation and on `tools/vsebuild/graph` where a gate needs includes): scan a tree with excludes, read an allow list `path|...|reason` (a reason required, a stale entry fails), report `file:line: message` in the scripts' format, exit codes as today.
+- [x] `tools/gate_support/` (a library for the gates, built on the foundation and on `tools/vsebuild/graph` where a gate needs includes): scan a tree with excludes, read an allow list `path|...|reason` (a reason required, a stale entry fails), report `file:line: message` in the scripts' format, exit codes as today.
 - [ ] **Regular expressions:** the foundation has none (`plans/future/foundation-regex.md`, written down 2026-11-29). Port each gate with direct C++ tests (prefixes, tokens, character classes) where they are as clear as the CMake regex; if a gate truly needs regexes, stop and schedule the foundation regex module first (a day inserted before this one), never a private matcher in the gate.
 - [ ] Ported, each with the same name, arguments, messages and allow list, each run on its planted fixtures and on the tree with output identical to the script's before the script is deleted: `std_usage_check`, `file_access_check`, `config_access_check`, `cmdline_access_check`, `shared_unit_check`, `shared_state_check`, `platform_neutral_check`, `rhi_boundary_check`, `net_access_check`, `raw_new_check`, `container_use_check` (the eleven with the most callers first; the exact split between Days 527 and 528 follows the inventory).
 - [ ] Each ported gate's ctest switches to the program and its `vsebuild test` entry exists; a gate that read `CMakeLists.txt` files reads build files and the scan's result instead (recorded per gate).
@@ -17,6 +17,8 @@ The checks written as CMake scripts become C++ programs; first the shared suppor
 - [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 538.
 - [ ] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a regression test shown to fail without the fix) or decline each finding with a reason; record the count and outcome under "Post-implementation code review" below and in `STATUS.md`.
 - [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated in the same commit; commit and push (standing permission).
+
+**Progress (2026-12-03):** `tools/gate_support` and `std_usage_check` are done: the program's report equals the script's on the tree, the five fixture trees and a tree of tricky lines (comments, literals, `::`, member calls; the same 12 problems), 4.8 s against the script's 17.9 s (debug build); the ctest names are unchanged and `vsebuild test -L types` runs its 8 tests; the comparison against CMake is clean (3652 compiles, 197 links, four trees). The other ten gates follow.
 
 **Done:** Eleven gates are C++ programs with output identical to their scripts on the tree and their fixtures, and their scripts are deleted.
 

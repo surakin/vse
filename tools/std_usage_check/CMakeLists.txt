@@ -1,14 +1,17 @@
-# Standard-library gate: see check.cmake. Registered as ctest cases (label: types).
-set(STD_USAGE_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Standard-library gate: see main.cpp. Registered as ctest cases (label: types). A C++ program since Phase 29 Day 527 (it was check.cmake,
+# run with cmake -P; the two gave the same report on the tree and on every fixture before the script was deleted).
+add_executable(std_usage_check main.cpp)
+target_compile_options(std_usage_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(std_usage_check PRIVATE gate_support)
 set(STD_USAGE_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(std_usage_test name root allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allowlist} "-DDIRS=engine;tools" -P ${STD_USAGE_SCRIPT})
+  add_test(NAME ${name} COMMAND std_usage_check --root ${root} --allowlist ${allowlist} --dirs "engine;tools")
   set_tests_properties(${name} PROPERTIES LABELS types)
 endfunction()
 
 # The real tree must be clean, with its own allow list.
-add_test(NAME std_usage_check COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${STD_USAGE_SCRIPT})
+add_test(NAME std_usage_check COMMAND std_usage_check --root ${CMAKE_SOURCE_DIR})
 set_tests_properties(std_usage_check PROPERTIES LABELS types)
 
 # Planted violations (an include, std::, an unqualified C call, a raw integer spelling, a header outside its module's list, a violation in

@@ -1,4 +1,4 @@
-# path|headers|reason - the only places that may use the C++/C standard library (Phase 16 Day 220; gate: tools/std_usage_check/check.cmake).
+# path|headers|reason - the only places that may use the C++/C standard library (Phase 16 Day 220; gate: tools/std_usage_check/main.cpp).
 # A covered file may spell `std::` and call C library names; it may include only the standard headers listed for it (`-` = none).
 # An entry that covers no use, or lists a header no covered file includes, is stale and fails the gate. Every entry has a reason.
 # The rule: CLAUDE.md ("The standard library is used only through the wrapper modules"), PLAN.md assumption #23, docs/guide/foundation-cstr.md.

@@ -40,6 +40,7 @@ include-dir game/ui_demo
 include-dir shaders
 include-dir tools/docgen/src
 include-dir tools/vsebuild
+include-dir tools/gate_support
 include-dir tools/shader_mint
 include-dir third_party/nlohmann_json
 include-dir third_party/yyjson
@@ -280,6 +281,8 @@ module tools/unicode_data_gen/ tools/unicode_data_gen 14
 module tools/vsebuild/ tools/vsebuild 14   # Phase 29: the build tool
 module tools/vsebuild/graph/ tools/vsebuild_graph 14   # Phase 29 Day 508: the module map and include graph, shared with module_deps_check
 module tools/vsebuild/common.h tools/vsebuild_common 14   # the types every part of the tool uses (below the graph and the tool)
+module tools/gate_support/ tools/gate_support 14   # Phase 29 Day 527: the support of the gates written in C++ (files, allow lists, code lines, the report)
+module tools/std_usage_check/ tools/std_usage_check 14   # a C++ program since Day 527 (its own module: one program per module)
 module tools/config_access_check/ tools/gates 14
 module tools/file_access_check/ tools/gates 14
 module tools/net_access_check/ tools/gates 14
@@ -418,6 +421,8 @@ target vsebuild tools/vsebuild
 target vsebuild_lib tools/vsebuild
 target vsebuild_graph tools/vsebuild_graph
 target module_deps_check tools/gates
+target gate_support tools/gate_support
+target std_usage_check tools/std_usage_check
 target shader_mint_lib tools/shader_mint
 target shader_mint tools/shader_mint
 target net_probe tools/net_probe
