@@ -829,6 +829,7 @@ void AddStep(const BuildFile& file, const BuildSection& section, Platform platfo
     };
     step.program = text("program");
     step.target = text("target");
+    step.group = text("group");
     auto list = [&](const char* key, List<Text>* dest, bool path)
     {
         if (const BuildSection::Value* v = section.Find(key))
@@ -1380,7 +1381,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
 
     // Build files.
     List<Text> all;
-    for (const char* dir : {"engine", "game", "include", "tools", "tests", "third_party"})
+    for (const char* dir : {"engine", "game", "include", "tools", "tests", "third_party", "shaders", "docs"})
     {
         if (!ListFiles(root, StringView(dir), &all, error))
         {
@@ -1585,12 +1586,19 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
     {
         const Target* program = FindTarget(*out, step.program.View());
         const Target* target = FindTarget(*out, step.target.View());
-        if (program == nullptr || program->kind != TargetKind::Program || target == nullptr || step.outputs.Size() == 0)
+        // A step waits for a target, or belongs to a group a build names (and then waits for nothing).
+        const bool placed = step.group.Length() > 0
+                                ? step.target.Length() == 0 && FindTarget(*out, step.group.View()) == nullptr
+                                : target != nullptr;  // a group named like a target would be shadowed
+        if (program == nullptr || program->kind != TargetKind::Program || !placed || step.outputs.Size() == 0)
         {
-            Report(out, true,
-                   Concat({step.dir.View(), "/build.conf: [step.", step.name.View(),
-                           "] needs `program` (a program target), `target` (a target) and `outputs`; program '",
-                           step.program.View(), "', target '", step.target.View(), "'"}));
+            Report(
+                out, true,
+                Concat(
+                    {step.dir.View(), "/build.conf: [step.", step.name.View(),
+                     "] needs `program` (a program target), `target` (a target) or `group` (not both) and `outputs`; "
+                     "program '",
+                     step.program.View(), "', target '", step.target.View(), "', group '", step.group.View(), "'"}));
         }
     }
 

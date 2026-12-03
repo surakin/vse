@@ -134,6 +134,19 @@ Text StepPath(const PlanRequest& request, const Step& step, StringView path)
     return Join(request.root, path);
 }
 
+// Whether a step belongs to the group `name`.
+bool IsStepGroup(const TargetSet& set, StringView name)
+{
+    for (const Step& s : set.steps)
+    {
+        if (s.group == name)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 // The files the steps of a target write: its compiles wait for them.
 void StepOutputs(const TargetSet& set, const PlanRequest& request, const Target& t, List<Text>* out)
 {
@@ -850,11 +863,20 @@ private:
     }
 
     // The steps that write what `t` needs: each once, after the host program it runs is planned.
-    bool PlanSteps(const Target& t, Text* error)
+    bool PlanSteps(const Target& t, Text* error) { return PlanStepsOf(t.name.View(), false, error); }
+
+public:
+    // The steps of the group a build names (`vsebuild build shaders`): they wait for nothing and nothing waits for
+    // them.
+    bool PlanGroup(StringView group, Text* error) { return PlanStepsOf(group, true, error); }
+
+private:
+    bool PlanStepsOf(StringView owner, bool group, Text* error)
     {
         for (const Step& s : set_.steps)
         {
-            if (s.target != t.name.View() || planned_steps_.Find(Concat({s.dir, "|", s.name})) != nullptr)
+            if ((group ? s.group != owner : s.target != owner) ||
+                planned_steps_.Find(Concat({s.dir, "|", s.name})) != nullptr)
             {
                 continue;
             }
@@ -890,6 +912,7 @@ private:
             const Text build = NormalizePath(View(Join(request_.build_dir, s.dir)));
             const Text dir = NormalizePath(View(Join(request_.root, s.dir)));
             const Text root = NormalizePath(request_.root);
+            Text missing = MakeText("");  // a program the step names that the probes did not find
             auto expand = [&](StringView item, List<Text>* out)
             {
                 if (item == StringView("${in}"))
@@ -926,6 +949,48 @@ private:
                         text.Append(dir);
                         i += 6;
                     }
+                    else if (item.Substring(i).StartsWith("${slangc_version}"))
+                    {
+                        // As the CMake build records it: "v<version>" on every platform.
+                        StringView version;
+                        for (const ProgramProbe& p : probes_.programs)
+                        {
+                            if (p.name == StringView("slangc"))
+                            {
+                                version = p.version.View();
+                            }
+                        }
+                        if (version.Length() == 0)
+                        {
+                            missing = MakeText("slangc");
+                        }
+                        text.Append('v');
+                        text.Append(version.StartsWith("v") ? version.Substring(1) : version);
+                        i += 17;
+                    }
+                    else if (item.Substring(i).StartsWith("${slangc}") || item.Substring(i).StartsWith("${spirv_val}"))
+                    {
+                        const bool slang = item.Substring(i).StartsWith("${slangc}");
+                        const char* const name = slang ? "slangc" : "spirv-val";
+                        Text found = MakeText("");
+                        for (const ProgramProbe& p : probes_.programs)
+                        {
+                            if (p.name == StringView(name))
+                            {
+                                found = MakeText(p.path.View());
+                            }
+                        }
+                        if (slang && found.Length() == 0)
+                        {
+                            found = MakeText(probes_.slangc.View());
+                        }
+                        if (found.Length() == 0 && slang)
+                        {
+                            missing = MakeText(name);
+                        }
+                        text.Append(found);
+                        i += slang ? 9 : 12;
+                    }
                     else
                     {
                         text.Append(item[i]);
@@ -947,6 +1012,12 @@ private:
                     continue;
                 }
                 expand(a.View(), &n.command);
+            }
+            if (missing.Length() > 0)
+            {
+                *error = Concat({"step ", s.name, " (", s.dir, ") needs ", missing,
+                                 ", which configure did not find (set ENGINE_SLANGC to the slangc of BUILD.md)"});
+                return false;
             }
             n.description = Concat({"generate ", s.dir, ": ", s.name});
             out_->graph.Add(vse::Move(n));
@@ -1320,6 +1391,14 @@ bool PlanBuild(const TargetSet& set, const ConfiguredTree& tree, const ProbeResu
     {
         const Target* t = set.Find(name);
         List<Flavor> flavors;
+        if (t == nullptr && IsStepGroup(set, name.View()))
+        {
+            if (!planner.PlanGroup(name.View(), error))
+            {
+                return false;
+            }
+            continue;
+        }
         if (t != nullptr)
         {
             for (const Flavor f : request.flavors)

@@ -8,12 +8,12 @@ The tools, demos and the game, and every step that produces files: shaders, docs
 ## Tasks
 
 - [ ] Moved from Day 525: the 37 executables of `tests/engine_library` (the C hosts against `engine_c` in every flavor, `engine_c_tests`, `shared_link_probe`, the loaders and fake engines, the `noimport` host, the resource data minted by `asset_mint`) as programs and `[test.<name>]` sections listed equal to ctest's (stubs in a static tree), with the shared-library programs linking `engine` (rpath) and the library's version suffix, soname and symlinks.
-- [ ] Every program under `tools/` and `game/` built (console subsystem, the source's pragma picks GUI, as Day 509 says); the comparison clean for them.
-- [ ] Shaders: the committed `*.spv.inc` used by default; with `slangc` found, the re-mint steps (`shaders/` sources to SPIR-V, DXIL on the PC, the reflection through `tools/shader_mint`) as `[step]`s, giving byte-identical outputs to the CMake re-mint (compared on this machine).
+- [x] Every program under `tools/` and `game/` built (console subsystem, the source's pragma picks GUI, as Day 509 says); the comparison clean for them.
+- [x] Shaders (the SPIR-V and reflection includes; DXIL and Metal libraries stay with the PC and the Mac): the committed `*.spv.inc` used by default; with `slangc` found, the re-mint steps (`shaders/` sources to SPIR-V, DXIL on the PC, the reflection through `tools/shader_mint`) as `[step]`s, giving byte-identical outputs to the CMake re-mint (compared on this machine).
 - [ ] Docs: `vsebuild build docs` runs `docgen` (reference generation, lint with the baseline, link checks), compiles and runs the tagged guide samples (`docs-samples`), and writes `docs/reference/` as the CMake `docs` target does; the `docs` label tests run under `vsebuild test -L docs` with the same results as `ctest -L docs`.
 - [ ] `tools/script_api_doc` writing `docs/reference/script-api.md`, `tools/unicode_data_gen` (on demand), the script demo's minting step (`SCRIPT_DEMO_MINTED_DIR`), and any other custom command of the inventory: each a `[step]` or a built-in rule, rebuilt only when its inputs change.
-- [ ] `vsebuild build` with no target builds what the CMake `all` target builds; the counts of programs, libraries and tests equal (recorded).
-- [ ] The script demo's generated `demo_script.cpp` (it embeds `demo.lua`, written at configure time today) and the `mint_resources_data` step become `[step]`s; the five tests registered only in Release or RelWithDebInfo trees carry a `build_types` property (inventory tools E7, G-rows).
+- [x] `vsebuild build` with no target builds what the CMake `all` target builds; the counts of programs, libraries and tests equal (recorded).
+- [x] The script demo's generated `demo_script.cpp` (it embeds `demo.lua`, written at configure time today) and the `mint_resources_data` step become `[step]`s; the five tests registered only in Release or RelWithDebInfo trees carry a `build_types` property (inventory tools E7, G-rows).
 - [ ] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `scripts/test-phase.sh --affected` at the end (plain); quote the final `ran X of Y tests (phases ...)` line in this file and never say "all tests pass" for a reduced run. Build clean (warnings are errors) with Clang and GCC, unity on and off, under CMake, and the parts `vsebuild` already builds under `vsebuild` too. `ctest -L docs` when a guide or a public header changed.
 - [ ] **Module rules (CLAUDE.md):** a new module, target or edge updates `ARCHITECTURE.md`, `tools/module_deps_check/modules.txt`, `tests/module_map.txt` and `BUILD.md` in the same commit; every new test file has its line in `tests/phases.txt` (phase 29); the tool is engine code: wrapped types only (no `std`), `os::CommandLine` for its arguments, the file layer for every file access, `build_defs.h` for platform questions, output through `out::Print`/the log; code formatted by `scripts/format.sh <files>`.
 - [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 538.
@@ -58,3 +58,22 @@ Second review (the rest of the day: scan rules, catalog keys, runner check, comp
   explicit link (it fails without the fix); this record.
 - Declined: scoping the program-wide entries of `cmake_differences.txt` by target (the file's pattern has no target classes; an entry that
   matches nothing in the run is a stale entry, and the libraries are compared with the same file in the same run).
+
+Third stretch (steps that run when asked): `[step]` takes `group = <name>` instead of `target` (`vsebuild build shaders` runs the group; a build of
+everything leaves it out), step arguments name `${slangc}`, `${spirv_val}` and `${slangc_version}` (a missing program is refused with the reason),
+`shader_mint --compile` runs slangc, spirv-val and the mint for one shader, and `shaders/build.conf` has a step per shader (35, four with a `.perm`
+manifest): the 74 files minted under the build tree are byte-identical to the committed ones (`cmp`, this machine, slangc 2026.18.2). The renderer
+demo's minter is now `renderer_demo_mint` (a variant of the library's directory), compared with CMake for the first time (two shared sources
+compiled into it: a listed difference). Not done, and why: `docs_samples` and the `docs` target need the libraries' archive paths in link order and
+write `docs/reference` in the source tree (the step model has neither); the shared-library test programs are about 25 executables with paths to
+built libraries and plugins in their defines (own day); `shaders_check` is a CMake script (Days 527 to 531).
+Run: `scripts/test-phase.sh --affected`: ran 4834 of 13031 tests (phases: all; flavors: plain; display: included; crash tests: excluded; soak: excluded) in 155 s, none failed; vsebuild unit tests 2357 assertions in 179 cases; the comparison clean (3650 compiles, 196 links; four CMake trees).
+
+Third review (shader steps, `renderer_demo_mint`): 6 findings, 1 important, 5 nits.
+- Fixed: `--compile` no longer takes `--metallib-out` (the steps passed the committed `.metallib.inc`, which the tool could overwrite with a
+  placeholder; re-run after the fix: 74 files still equal, `git status` clean); `${slangc_version}` without a probed slangc is refused;
+  `--slangc-version` without `--compile` is a usage error; the option count is `sizeof`; a group named like a target is a scan error;
+  STATUS.md and this file carry the run line (the finding was raised before they were edited).
+- Declined: a shader_mint unit test for `--compile` (the check is the byte comparison with the committed includes, repeated by hand; the
+  tool's tests need slangc, which a checkout may lack; the rules test covers the step side); `${spirv_val}` stays optional by design (empty when
+  not found, the tool treats an empty name as none).

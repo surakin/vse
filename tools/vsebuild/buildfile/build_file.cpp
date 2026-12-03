@@ -106,8 +106,8 @@ constexpr KeyRule kTargetKeys[] = {
     {"cases", false},
 };
 constexpr KeyRule kStepKeys[] = {
-    {"program", true},  {"arguments", false}, {"inputs", false},        {"outputs", false},
-    {"defines", false}, {"platforms", false}, {"jit_arguments", false}, {"target", true},
+    {"program", true},    {"arguments", false},     {"inputs", false}, {"outputs", false}, {"defines", false},
+    {"platforms", false}, {"jit_arguments", false}, {"target", true},  {"group", true},
 };
 constexpr KeyRule kTestKeys[] = {
     {"program", true}, {"arguments", false}, {"labels", false}, {"items", false}, {"platforms", false},

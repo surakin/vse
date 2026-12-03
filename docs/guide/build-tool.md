@@ -357,6 +357,13 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   target links whoever named it (the directory's `links` too). A `[variant.<name>]` that renames itself (`name = other`) or is
   `kind = none` also removes the target the scan made under `<name>`. In a `[test.<name>]` section the item `build_types=release,relwithdebinfo`
   lists the test only in a tree of those build types, and `no_dir_label` leaves out the label of the section's directory.
+- **Steps that run when asked (`group`).** A `[step.<name>]` with `group = <name>` instead of `target` waits for nothing and nothing waits for it:
+  `vsebuild build <name>` runs the group's steps, and a build of everything leaves them out. A step's arguments may name `${slangc}`,
+  `${spirv_val}` (the programs configure found; a step that needs one that is missing is refused with the reason) and `${slangc_version}`
+  (`v2026.18.2`). `shaders/build.conf` re-mints the shaders this way (`vsebuild build shaders`): `shader_mint --compile` runs `slangc`
+  (SPIR-V, and the Metal build's reflection), checks the SPIR-V with `spirv-val` and writes `.spv.inc`, `.refl.inc` and, for a shader with a
+  `.perm` manifest, `.perm.inc` under the build tree, equal byte for byte to the committed files; the DXIL and the Metal libraries stay
+  with the machines that have their compilers. The directories `shaders` and `docs` are searched for build files as well.
 - **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
   it by name in another tree is refused), `whole_archive = on` links every library of ours that it reaches whole (nothing is dropped
   as unreferenced: a host reaches the modules at run time), and `exports = <file>` writes the export list from `abi/engine.exports`

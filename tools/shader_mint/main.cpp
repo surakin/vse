@@ -72,6 +72,9 @@ int Usage()
         "--spv-out FILE --refl-out FILE\n"
         "                   [--dxil FILE --dxil-reflection FILE --dxil-out FILE --dxil-compiler TEXT]\n"
         "                   [--metal-reflection FILE] [--metallib FILE --metallib-info FILE --metallib-out FILE]\n"
+        "       shader_mint --compile --source-path FILE.slang --slangc-version vN.N.N --slangc PATH --work-dir DIR\n"
+        "                   [--spirv-val PATH] --spv-out FILE --refl-out FILE\n"
+        "                   [--manifest FILE --perm-out FILE]   (the name, stage and slangc arguments follow from the file)\n"
         "       shader_mint --permute --name IDENT --source LABEL --source-path FILE --manifest FILE --compiler TEXT\n"
         "                   --slangc PATH [--slang-arg ARG]... [--spirv-val PATH] --work-dir DIR\n"
         "                   --spv-out FILE --refl-out FILE --perm-out FILE\n"
@@ -684,23 +687,42 @@ int main(int argc, char** argv)
     Vector<Text> slang_args;
     Vector<Text> dxil_args;
     Vector<Text> metal_args;
-    static const os::CommandLineOption cli_options[] = {
-        {"permute", false},         {"name", true},           {"source", true},
-        {"source-path", true},      {"compiler", true},       {"spv", true},
-        {"reflection", true},       {"spv-out", true},        {"refl-out", true},
-        {"perm-out", true},         {"manifest", true},       {"slangc", true},
-        {"spirv-val", true},        {"work-dir", true},       {"dxil", true},
-        {"dxil-reflection", true},  {"dxil-out", true},       {"dxil-compiler", true},
-        {"metal-reflection", true}, {"metallib", true},       {"metallib-info", true},
-        {"metallib-out", true},     {"metal-mint", true},     {"slang-arg", true, true},
-        {"dxil-arg", true, true},   {"metal-arg", true, true}};
-    const os::CommandLine<HeapAllocator> line(HeapAllocator::Default(), argc, argv,
-                                              Span<const os::CommandLineOption>(cli_options, 26));
+    static const os::CommandLineOption cli_options[] = {{"permute", false},
+                                                        {"compile", false},
+                                                        {"slangc-version", true},
+                                                        {"name", true},
+                                                        {"source", true},
+                                                        {"source-path", true},
+                                                        {"compiler", true},
+                                                        {"spv", true},
+                                                        {"reflection", true},
+                                                        {"spv-out", true},
+                                                        {"refl-out", true},
+                                                        {"perm-out", true},
+                                                        {"manifest", true},
+                                                        {"slangc", true},
+                                                        {"spirv-val", true},
+                                                        {"work-dir", true},
+                                                        {"dxil", true},
+                                                        {"dxil-reflection", true},
+                                                        {"dxil-out", true},
+                                                        {"dxil-compiler", true},
+                                                        {"metal-reflection", true},
+                                                        {"metallib", true},
+                                                        {"metallib-info", true},
+                                                        {"metallib-out", true},
+                                                        {"metal-mint", true},
+                                                        {"slang-arg", true, true},
+                                                        {"dxil-arg", true, true},
+                                                        {"metal-arg", true, true}};
+    const os::CommandLine<HeapAllocator> line(
+        HeapAllocator::Default(), argc, argv,
+        Span<const os::CommandLineOption>(cli_options, sizeof(cli_options) / sizeof(cli_options[0])));
     if (!line.Ok() || line.ArgCount() != 0)
     {
         return Usage();
     }
-    const bool permute = line.HasFlag("permute");
+    const bool compile = line.HasFlag("compile");
     name = line.OptionOr("name", nullptr);
     source = line.OptionOr("source", nullptr);
     source_path = line.OptionOr("source-path", nullptr);
@@ -723,6 +745,10 @@ int main(int argc, char** argv)
     metallib_info_path = line.OptionOr("metallib-info", nullptr);
     metallib_out = line.OptionOr("metallib-out", nullptr);
     metal_mint = line.OptionOr("metal-mint", nullptr);
+    if (spirv_val != nullptr && spirv_val[0] == '\0')
+    {
+        spirv_val = nullptr;  // a build that found no spirv-val passes an empty name
+    }
     for (usize k = 0; k < line.OptionCount("slang-arg"); ++k)
     {
         slang_args.Push(MakeText(line.OptionAt("slang-arg", k)));
@@ -734,6 +760,135 @@ int main(int argc, char** argv)
     for (usize k = 0; k < line.OptionCount("metal-arg"); ++k)
     {
         metal_args.Push(MakeText(line.OptionAt("metal-arg", k)));
+    }
+    const char* slangc_version = line.OptionOr("slangc-version", nullptr);
+    if (slangc_version != nullptr && !compile)
+    {
+        return Usage();
+    }
+    Text compile_compiler = MakeText();
+    Text compile_name = MakeText();
+    Text compile_label = MakeText();
+    Text compile_spv = MakeText();
+    Text compile_json = MakeText();
+    Text compile_metal_json = MakeText();
+    bool permute = line.HasFlag("permute");
+    if (compile)
+    {
+        // The whole of a plain or permuted shader in one run (what the `shaders` target of CMake does in several
+        // commands): the name, the stage and the slangc arguments follow from the file's name, as shaders/names.cmake
+        // derives them.
+        if (slangc_version == nullptr || compiler != nullptr || metallib_out != nullptr)
+        {
+            return Usage();
+        }
+        compile_compiler = Join("slangc ", StringView(slangc_version));
+        compiler = compile_compiler.CStr();
+        if (permute || source_path == nullptr || slangc == nullptr || work_dir == nullptr || spv_path != nullptr ||
+            json_path != nullptr || name != nullptr || source != nullptr ||
+            (manifest_path != nullptr) != (perm_out != nullptr))
+        {
+            return Usage();
+        }
+        const StringView path(source_path);
+        const usize slash = path.LastIndexOf('/');
+        StringView file = slash == path.Length() ? path : path.Substring(slash + 1);
+        if (!file.EndsWith(".slang"))
+        {
+            return Usage();
+        }
+        compile_label = MakeText(file);
+        file = file.Substring(0, file.Length() - 6);  // "triangle.vert"
+        const usize dot = file.LastIndexOf('.');
+        const StringView extension = dot == file.Length() ? StringView() : file.Substring(dot + 1);
+        const char* stage = extension == "vert"   ? "vertex"
+                            : extension == "frag" ? "fragment"
+                            : extension == "comp" ? "compute"
+                                                  : nullptr;
+        if (stage == nullptr)
+        {
+            out::PrintError("shader_mint: cannot tell the stage of %s (expected .vert, .frag or .comp)\n", source_path);
+            return 1;
+        }
+        Text dotted = MakeText();
+        for (usize i = 0; i < file.Length(); ++i)
+        {
+            dotted.Append(file[i] == '.' ? '_' : file[i]);
+        }
+        compile_name = Join("k", Pascal(dotted.CStr()).View());
+        name = compile_name.CStr();
+        source = compile_label.CStr();
+        for (const char* a : {"-target", "spirv", "-profile", "spirv_1_5", "-entry", "main", "-stage", stage,
+                              "-matrix-layout-column-major", "-O2"})
+        {
+            slang_args.Push(MakeText(a));
+        }
+        for (const char* a : {"-target", "metal", "-entry", "main", "-stage", stage, "-matrix-layout-column-major",
+                              "-O2", "-DENGINE_TARGET_METAL=1"})
+        {
+            metal_args.Push(MakeText(a));
+        }
+        if (manifest_path != nullptr)
+        {
+            permute = true;
+        }
+        else
+        {
+            const Text stem = Join(StringView(work_dir), "/", file);
+            compile_spv = Join(stem.View(), ".spv");
+            compile_json = Join(stem.View(), ".json");
+            compile_metal_json = Join(stem.View(), ".metal.json");
+            Vector<Text> command;
+            command.Push(MakeText(StringView(slangc)));
+            command.Push(MakeText(path));
+            for (const Text& a : slang_args)
+            {
+                command.Push(MakeText(a.View()));
+            }
+            for (const char* a : {"-o", compile_spv.CStr(), "-reflection-json", compile_json.CStr()})
+            {
+                command.Push(MakeText(a));
+            }
+            if (!RunProcess(command))
+            {
+                out::PrintError("shader_mint: %s: slangc failed\n", source);
+                return 1;
+            }
+            if (spirv_val != nullptr)
+            {
+                Vector<Text> validate;
+                for (const char* a : {spirv_val, "--target-env", "vulkan1.3", compile_spv.CStr()})
+                {
+                    validate.Push(MakeText(a));
+                }
+                if (!RunProcess(validate))
+                {
+                    out::PrintError("shader_mint: %s: spirv-val rejected the SPIR-V\n", source);
+                    return 1;
+                }
+            }
+            const Text metal_source = Join(stem.View(), ".metal");
+            Vector<Text> metal_command;
+            metal_command.Push(MakeText(StringView(slangc)));
+            metal_command.Push(MakeText(path));
+            for (const Text& a : metal_args)
+            {
+                metal_command.Push(MakeText(a.View()));
+            }
+            for (const char* a : {"-o", metal_source.CStr(), "-reflection-json", compile_metal_json.CStr()})
+            {
+                metal_command.Push(MakeText(a));
+            }
+            if (!RunProcess(metal_command))
+            {
+                out::PrintError("shader_mint: %s: slangc failed to build Metal\n", source);
+                return 1;
+            }
+            spv_path = compile_spv.CStr();
+            json_path = compile_json.CStr();
+            metal_json_path = compile_metal_json.CStr();
+            metal_args.Clear();  // plain mode is given the reflection file, not the arguments
+        }
     }
     if (!IsIdentifier(name) || source == nullptr || compiler == nullptr || spv_out == nullptr || refl_out == nullptr)
     {

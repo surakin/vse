@@ -872,6 +872,57 @@ TEST_CASE("a step runs its host program before the target's compiles, and its ar
     CHECK(Joined(NodeNamed(nojit, "compile third_party/v/a.c")->command).View().Contains("-DNO_JIT"));
 }
 
+TEST_CASE("a step of a group runs only when the group is named, with the programs the probes found", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::Target gen;
+    gen.name = MakeText("gen");
+    gen.kind = TargetKind::Program;
+    gen.dir = MakeText("tools/gen");
+    gen.module = MakeText("gen");
+    gen.sources.Push(vsebuild::Source{MakeText("tools/gen/gen.cpp"), Language::Cxx, false});
+    gen.flavors.Push(MakeText("plain"));
+    set.targets.Push(vse::Move(gen));
+    vsebuild::Step step;
+    step.name = MakeText("mint_a");
+    step.dir = MakeText("shaders");
+    step.program = MakeText("gen");
+    step.group = MakeText("shaders");
+    step.arguments.Push(MakeText("--tool=${slangc}"));
+    step.arguments.Push(MakeText("--version=${slangc_version}"));
+    step.arguments.Push(MakeText("${build}/a.inc"));
+    step.outputs.Push(MakeText("${build}/a.inc"));
+    set.steps.Push(vse::Move(step));
+    vsebuild::ConfiguredTree tree;
+    tree.toolchain = LinuxClang();
+    tree.flavors.Push(Flavor::Plain);
+    vsebuild::ProbeResults probes;
+    vsebuild::ProgramProbe slangc;
+    slangc.name = MakeText("slangc");
+    slangc.path = MakeText("/opt/slang/bin/slangc");
+    slangc.version = MakeText("2026.18.2");
+    probes.programs.Push(vse::Move(slangc));
+    probes.slangc = MakeText("/opt/slang/bin/slangc");
+    // Named, the group's steps run (and the program they run is built); `all` leaves them out.
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("shaders"));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, probes, request, &plan, &error));
+    const vsebuild::BuildNode* node = NodeNamed(plan, "generate shaders: mint_a");
+    REQUIRE(node != nullptr);
+    CHECK(Joined(node->command) ==
+          StringView("/b/tools/gen/gen --tool=/opt/slang/bin/slangc --version=v2026.18.2 /b/shaders/a.inc"));
+    vsebuild::PlanRequest all = Request();
+    vsebuild::BuildPlan all_plan;
+    REQUIRE(vsebuild::PlanBuild(set, tree, probes, all, &all_plan, &error));
+    CHECK(NodeNamed(all_plan, "generate shaders: mint_a") == nullptr);
+    // Without slangc the step is refused with the reason, not run with an empty program name.
+    vsebuild::BuildPlan refused;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &refused, &error));
+    CHECK(error.View().Contains("slangc"));
+}
+
 TEST_CASE(
     "an object a step writes is linked as it is, never compiled or listed in compile_commands.json; C programs link with the C compiler",
     "[rules]")

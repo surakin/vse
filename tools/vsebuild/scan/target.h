@@ -163,10 +163,12 @@ struct Step
     Text dir = MakeText("");      ///< The build file's directory, relative to the root.
     Text program = MakeText("");  ///< The name of a host program target.
     Text target = MakeText("");   ///< The target whose compiles wait for the step's outputs.
-    List<Text> arguments;         ///< `${source}`, `${build}`, `${dir}`, `${in}`, `${out}`, `${jit_arguments}` allowed.
-    List<Text> jit_arguments;     ///< What `${jit_arguments}` stands for when the tree builds the JIT compiler.
-    List<Text> inputs;            ///< Relative to `dir`, or `${source}/...`.
-    List<Text> outputs;           ///< Under `${build}` (the build tree's directory of `dir`).
+    Text group = MakeText(
+        "");               ///< Instead of `target`: a name a build asks for (`vsebuild build shaders`) to run the step.
+    List<Text> arguments;  ///< `${source}`, `${build}`, `${dir}`, `${in}`, `${out}`, `${jit_arguments}` allowed.
+    List<Text> jit_arguments;  ///< What `${jit_arguments}` stands for when the tree builds the JIT compiler.
+    List<Text> inputs;         ///< Relative to `dir`, or `${source}/...`.
+    List<Text> outputs;        ///< Under `${build}` (the build tree's directory of `dir`).
 };
 
 /// A `[test.<name>]` section: a test that is not a Catch2 case, run as a program with arguments.
