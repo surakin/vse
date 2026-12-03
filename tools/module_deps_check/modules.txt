@@ -299,7 +299,7 @@ module tools/module_deps_check/ tools/gates 14
 module tools/platform_neutral_check/ tools/gates 14
 module tools/raw_new_check/ tools/raw_new_check 14
 module tools/container_use_check/ tools/container_use_check 14
-module tools/rhi_boundary_check/ tools/gates 14
+module tools/rhi_boundary_check/ tools/rhi_boundary_check 14
 module tools/settings_fixtures_check/ tools/gates 14
 module tools/signal_safety_check/ tools/gates 14
 module tools/std_usage_check/ tools/gates 14
@@ -429,6 +429,7 @@ target cmdline_access_check tools/cmdline_access_check
 target net_access_check tools/net_access_check
 target raw_new_check tools/raw_new_check
 target container_use_check tools/container_use_check
+target rhi_boundary_check tools/rhi_boundary_check
 target config_access_check tools/config_access_check
 target shader_mint_lib tools/shader_mint
 target shader_mint tools/shader_mint

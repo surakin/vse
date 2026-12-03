@@ -1,10 +1,12 @@
-# RHI boundary gate: see check.cmake. Registered as ctest cases (label: boundary).
-set(RHI_BOUNDARY_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# RHI boundary gate: see main.cpp. Registered as ctest cases (label: boundary). A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(rhi_boundary_check main.cpp)
+target_compile_options(rhi_boundary_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(rhi_boundary_check PRIVATE gate_support)
 set(RHI_BOUNDARY_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(rhi_boundary_test name root allow)
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allow} -P ${RHI_BOUNDARY_SCRIPT})
+    COMMAND rhi_boundary_check --root ${root} --allowlist ${allow})
   set_tests_properties(${name} PROPERTIES LABELS boundary)
 endfunction()
 
