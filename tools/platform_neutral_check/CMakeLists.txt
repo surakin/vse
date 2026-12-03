@@ -1,10 +1,12 @@
-# Platform-neutral gate: see check.cmake. Registered as ctest cases (phase 7).
-set(PLATFORM_NEUTRAL_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Platform-neutral gate: see main.cpp. Registered as ctest cases (phase 7). A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(platform_neutral_check main.cpp)
+target_compile_options(platform_neutral_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(platform_neutral_check PRIVATE gate_support)
 set(PLATFORM_NEUTRAL_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 set(PLATFORM_NEUTRAL_BOUNDARY ${CMAKE_CURRENT_SOURCE_DIR}/library_boundary.txt)
 
 function(platform_neutral_test name root)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DBOUNDARY=${PLATFORM_NEUTRAL_BOUNDARY} -P ${PLATFORM_NEUTRAL_SCRIPT})
+  add_test(NAME ${name} COMMAND platform_neutral_check --root ${root} --boundary ${PLATFORM_NEUTRAL_BOUNDARY})
   set_tests_properties(${name} PROPERTIES LABELS debug)
 endfunction()
 

@@ -364,9 +364,9 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   (SPIR-V, and the Metal build's reflection), checks the SPIR-V with `spirv-val` and writes `.spv.inc`, `.refl.inc` and, for a shader with a
   `.perm` manifest, `.perm.inc` under the build tree, equal byte for byte to the committed files; the DXIL and the Metal libraries stay
   with the machines that have their compilers. The directories `shaders` and `docs` are searched for build files as well.
-- **The source gates are C++ programs** (`tools/std_usage_check` first; the others follow): each takes `--root <tree>` and the options its script took as `-D` variables, prints
+- **The source gates are C++ programs** (`std_usage_check`, `file_access_check`, `config_access_check`, `cmdline_access_check`, `shared_unit_check`, `shared_state_check`, `platform_neutral_check`, `rhi_boundary_check`, `net_access_check`, `raw_new_check`, `container_use_check`; the rest are still CMake scripts): each takes `--root <tree>` and the options its script took as `-D` variables, prints
   `error: <file>:<line>: <what>` per problem on the error stream and a count, and exits 0 (clean), 1 (problems) or 2 (a file could not be read); `tools/gate_support` holds what
-  they share. Their tests are `[test.<name>]` sections of the gate's build file, listed by `vsebuild test` as ctest lists them.
+  they share. Their tests are `[test.<name>]` sections of the gate's build file, listed by `vsebuild test` as ctest lists them (a section name is at most 31 characters: a longer test name is written `ctest_name=`). A gate reads a file list sorted by whole path, as `file(GLOB_RECURSE)` returns it, and the tags a script put in a line (`<SEMI>`, `<LB>`, `<RB>`) are read the same way by the gates that matched on them.
 - **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
   it by name in another tree is refused), `whole_archive = on` links every library of ours that it reaches whole (nothing is dropped
   as unreferenced: a host reaches the modules at run time), and `exports = <file>` writes the export list from `abi/engine.exports`
