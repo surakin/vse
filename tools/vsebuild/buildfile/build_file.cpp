@@ -62,6 +62,7 @@ constexpr KeyRule kTargetKeys[] = {
     {"macos_generated_sources", false},
     {"host", true},
     {"shared_only", true},
+    {"zone", true},
     {"whole_archive", true},
     {"exports", true},
     {"more_sources", false},
@@ -267,6 +268,10 @@ Text CheckScalar(StringView key, StringView value)
     if ((key == "shared_only" || key == "whole_archive") && !IsOneOf(value, {"on", "off"}))
     {
         return Cat({key, " is on or off, not '", value, "'"});
+    }
+    if (key == "zone" && !IsOneOf(value, {"production", "test"}))
+    {
+        return Cat({"zone is production or test, not '", value, "'"});
     }
     if (key == "unity" && !IsOneOf(value, {"on", "off"}))
     {

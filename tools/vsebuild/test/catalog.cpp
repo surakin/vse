@@ -387,6 +387,16 @@ bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
         {
             AddLabel(&test->labels, name);
         }
+        else if (name == vse::StringView("ctest_name"))
+        {
+            // The name ctest gives it, when the section's own name is too long for a key (31 characters).
+            test->name = MakeText(value);
+        }
+        else if (name == vse::StringView("ctest_soak_name"))
+        {
+            // The name of a soak form of a program test: `<value> [soak]`.
+            test->name = Concat({value, " [soak]"});
+        }
         else if (name == vse::StringView("timeout"))
         {
             if (!ParseUnsigned(value, &test->timeout_seconds))
@@ -584,7 +594,8 @@ Text SubstitutedArgument(const CatalogRequest& request, const TestSpec& spec, vs
     return out;
 }
 
-// The tests that are programs run with arguments (`[test.<name>]` sections), for the plain flavor.
+// The tests that are programs run with arguments (`[test.<name>]` sections): the plain flavor's executable, or the
+// flavor the program name's suffix gives (`host_c_asan`).
 bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog* out, Text* error)
 {
     for (const TestSpec& spec : request.set->tests)
@@ -595,8 +606,12 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         {
             stubbed = stubbed || (item.View().StartsWith("stub=") && item.Length() > 5);
         }
+        // A program named with its flavor's suffix (`host_c_asan`) is that flavor's executable.
+        const char* flavor = spec.program.View().EndsWith("_asan")   ? "asan"
+                             : spec.program.View().EndsWith("_tsan") ? "tsan"
+                                                                     : "plain";
         if (!stubbed && spec.program_path.Length() == 0 &&
-            (!FindProgram(listing, "plain", spec.program.View(), &program) || !PathExists(program.View())))
+            (!FindProgram(listing, flavor, spec.program.View(), &program) || !PathExists(program.View())))
         {
             out->notes.Push(Concat({spec.program.View(), " is not built"}));
             continue;
@@ -612,12 +627,18 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         item.working_directory = spec.program_path.Length() > 0 ? MakeText(request.build_dir.View())
                                                                 : MakeText(DirectoryName(program.View()));
         item.skip_return_code = -1;  // only Catch2 skips with 4
+        Text why = MakeText("");
+        if (!ApplyMarkerItems(spec.items, &item, &why))
+        {
+            *error = Concat({spec.dir.View(), "/build.conf: [test.", spec.name.View(), "]: ", why.View()});
+            return false;
+        }
         if (request.phases != nullptr)
         {
             vse::u32 phase = 0;
-            if (request.phases->LookupTest(spec.name.View(), &phase) != PhaseLookup::Found)
+            if (request.phases->LookupTest(item.name.View(), &phase) != PhaseLookup::Found)
             {
-                *error = Concat({"tests/phases.txt gives the test '", spec.name.View(), "' no phase, or two"});
+                *error = Concat({"tests/phases.txt gives the test '", item.name.View(), "' no phase, or two"});
                 return false;
             }
             item.phase = phase;
@@ -631,12 +652,6 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         for (const Text& l : spec.labels)
         {
             AddLabel(&item.labels, l.View());
-        }
-        Text why = MakeText("");
-        if (!ApplyMarkerItems(spec.items, &item, &why))
-        {
-            *error = Concat({spec.dir.View(), "/build.conf: [test.", spec.name.View(), "]: ", why.View()});
-            return false;
         }
         vse::Sort(vse::Span<Text>(item.labels.Data(), item.labels.Size()),
                   [](const Text& a, const Text& b) { return a.View() < b.View(); });

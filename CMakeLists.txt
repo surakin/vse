@@ -384,6 +384,7 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   add_subdirectory(tools/net_probe)  # Phase 20 Day 281
   add_subdirectory(tools/audio_probe)  # Phase 26 Day 440: listening to the WASAPI backend by hand
   add_subdirectory(tools/script_api_doc)  # Phase 27 Day 473: docs/reference/script-api.md from the binding registry
+  add_subdirectory(tools/embed_text)  # runs during the build (vsebuild steps)
   add_subdirectory(tests/phase_labels)
   add_subdirectory(tests/test_phase_script)
   message(STATUS "Windows: building the foundation, jobs, the platform layer, the RHI with its Direct3D 12 backend (and Vulkan when "
@@ -499,6 +500,7 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tests/engine_library)  # Phase 23 Day 342: the shared-build option and, later, the C hosts
   add_subdirectory(tools/net_probe)  # Phase 21 Day 310
   add_subdirectory(tools/script_api_doc)  # Phase 27 Day 450: docs/reference/script-api.md (macOS from 2026-11-19: it was left out)
+  add_subdirectory(tools/embed_text)  # runs during the build (vsebuild steps)
   add_subdirectory(tests/phase_labels)
   add_subdirectory(tests/test_phase_script)
   return()
@@ -584,6 +586,7 @@ add_subdirectory(tests/engine_library)  # Phase 23 Day 342: the shared-build opt
 add_subdirectory(tools/net_probe)  # Phase 20 Day 281
 add_subdirectory(tools/audio_probe)  # Phase 26 Day 425
 add_subdirectory(tools/script_api_doc)  # Phase 27 Day 450: docs/reference/script-api.md from the binding registry
+add_subdirectory(tools/embed_text)  # runs during the build (vsebuild steps)
 add_subdirectory(tools/crash_extract)
 add_subdirectory(tools/vsebuild)  # Phase 29: the build tool, built here while CMake and it coexist
 add_subdirectory(tests/foundation)

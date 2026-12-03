@@ -670,6 +670,10 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             {
                 target->host = v.items[0] == "on";
             }
+            else if (key == "zone")
+            {
+                target->zone = v.items[0] == "test" ? Zone::Test : Zone::Production;
+            }
             else if (key == "shared_only")
             {
                 target->shared_only = v.items[0] == "on";
@@ -1579,7 +1583,29 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
     // A test names a program target of this platform.
     for (const TestSpec& test : out->tests)
     {
-        const Target* program = FindTarget(*out, test.program.View());
+        // A program named with its flavor's suffix (`host_c_asan`) is that flavor's executable.
+        vse::StringView program_name = test.program.View();
+        if (program_name.EndsWith("_asan") || program_name.EndsWith("_tsan"))
+        {
+            program_name = program_name.Substring(0, program_name.Length() - 5);
+        }
+        const Target* program = FindTarget(*out, program_name);
+        const bool flavored = program_name.Length() != test.program.Length();
+        if (flavored && program != nullptr)
+        {
+            const vse::StringView want = test.program.View().EndsWith("_asan") ? "asan" : "tsan";
+            bool has = false;
+            for (const Text& f : program->flavors)
+            {
+                has = has || f.View() == want;
+            }
+            if (!has)
+            {
+                Report(out, true,
+                       Concat({test.dir.View(), "/build.conf: [test.", test.name.View(), "]: '", program_name,
+                               "' is not built in the ", want, " flavor"}));
+            }
+        }
         bool stubbed = false;
         for (const Text& item : test.items)
         {

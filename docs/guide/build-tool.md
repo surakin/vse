@@ -345,6 +345,13 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   the scanned ones, `${source}/...` for another directory; `exclude` runs after all of them (write `sources` before `more_sources`: `sources` replaces the list and drops what an earlier line added). `drop_links` names libraries the scan's
   include graph would link but the target must not (a test that compiles a tool's sources itself, not the tool's library).
   `private_system_libs` names system libraries (from the probes) whose include directories and defines reach this target only.
+- **Programs, tools and the generated steps:** `zone = test` marks a tool that only tests use (it is built in the plain flavor of a
+  test zone and may include third-party headers the production zone may not). A `[step.<name>]` runs a program target of the tree
+  (`embed_text` puts a script into a source template, `asset_mint` mints a blob) and names its `inputs` and `outputs`; a step whose
+  outputs lie outside the target's own build directory is refused (the object paths would be shared across flavors). A `[test.<name>]`
+  section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable; the marker `ctest_name=<name>`
+  gives the test the name ctest shows when the section's name is too long for a key (31 characters), and `ctest_soak_name=<name>` makes
+  it the soak form `<name> [soak]`. `test_labels = <label>` adds a label to a test target's cases in every flavor.
 - **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
   it by name in another tree is refused), `whole_archive = on` links every library of ours that it reaches whole (nothing is dropped
   as unreferenced: a host reaches the modules at run time), and `exports = <file>` writes the export list from `abi/engine.exports`

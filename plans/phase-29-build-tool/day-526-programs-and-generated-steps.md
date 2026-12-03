@@ -28,4 +28,18 @@ The tools, demos and the game, and every step that produces files: shaders, docs
 
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+## Result (2026-12-03, Linux): done in part
+
+Done: `tools/shader_mint` and its tests, the script demo and its tests (steps with the new `tools/embed_text`), the 37 C hosts and the Catch2
+target of `tests/engine_library` in every flavor, their `[test.*]` sections (equal to ctest's: `test_runner_check.sh`, 11460 tests, 101
+executables). `vsebuild test -L engine_library`: 101 passed, 11 failed (no `resource_data` step), 3 skipped. Not done (docs target, shader
+re-mint steps, shared-library test programs, `script_api_doc`/`unicode_data_gen` steps, the `all` count, `build_types`): `KNOWN-ISSUES.md`.
+Run: gates and vsebuild unit tests (2333 assertions in 177 cases) pass; no asan/tsan run of the tool's own code this day.
+
+## Post-implementation code review
+
+`/code-review high`: 8 findings (1 important, 7 nits).
+- Fixed: a `[test]` whose `program` carries `_asan`/`_tsan` is refused when the base target lacks that flavor; `embed_text` replaces every
+  placeholder; `ARCHITECTURE.md` names `embed_text`; the catalog comment; this record.
+- Declined: duplicate check on renamed test names (the runner check compares with ctest's names, so a duplicate shows there); `zone` order
+  in a build file (no build file hits it); the hand-written program list in `test_runner_check.sh` (a missing test shows in the comparison).
