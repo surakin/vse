@@ -1,9 +1,11 @@
-# Raw new/delete gate: see check.cmake. Registered as ctest cases (label: arrays).
-set(RAW_NEW_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Raw new/delete gate: see main.cpp. Registered as ctest cases (label: arrays). A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(raw_new_check main.cpp)
+target_compile_options(raw_new_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(raw_new_check PRIVATE gate_support)
 set(RAW_NEW_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(raw_new_test name root)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -P ${RAW_NEW_SCRIPT})
+  add_test(NAME ${name} COMMAND raw_new_check --root ${root})
   set_tests_properties(${name} PROPERTIES LABELS arrays)
 endfunction()
 

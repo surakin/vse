@@ -1,14 +1,16 @@
-# Network access gate: see check.cmake. Registered as ctest cases (label: net).
-set(NET_ACCESS_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Network access gate: see main.cpp. Registered as ctest cases (label: net). A C++ program since Phase 29 Day 527 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(net_access_check main.cpp)
+target_compile_options(net_access_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(net_access_check PRIVATE gate_support)
 set(NET_ACCESS_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(net_access_test name root allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allowlist} -P ${NET_ACCESS_SCRIPT})
+  add_test(NAME ${name} COMMAND net_access_check --root ${root} --allowlist ${allowlist})
   set_tests_properties(${name} PROPERTIES LABELS net)
 endfunction()
 
 # The real tree must be clean, with its own allow list.
-add_test(NAME net_access_check COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${NET_ACCESS_SCRIPT})
+add_test(NAME net_access_check COMMAND net_access_check --root ${CMAKE_SOURCE_DIR})
 set_tests_properties(net_access_check PROPERTIES LABELS net)
 
 # Planted violations (calls, headers of both operating systems, a violation in tools/) must be reported, each by line.

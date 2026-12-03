@@ -285,7 +285,7 @@ module tools/gate_support/ tools/gate_support 14   # Phase 29 Day 527: the suppo
 module tools/std_usage_check/ tools/std_usage_check 14   # a C++ program since Day 527 (its own module: one program per module)
 module tools/config_access_check/ tools/config_access_check 14
 module tools/file_access_check/ tools/file_access_check 14   # a C++ program since Day 527
-module tools/net_access_check/ tools/gates 14
+module tools/net_access_check/ tools/net_access_check 14
 module tools/shared_unit_check/ tools/gates 14
 module tools/cmdline_access_check/ tools/cmdline_access_check 14
 module tools/docs_phase_check/ tools/gates 14
@@ -297,7 +297,7 @@ module tools/sqlite_boundary_check/ tools/gates 14
 module tools/database_sql_check/ tools/gates 14
 module tools/module_deps_check/ tools/gates 14
 module tools/platform_neutral_check/ tools/gates 14
-module tools/raw_new_check/ tools/gates 14
+module tools/raw_new_check/ tools/raw_new_check 14
 module tools/rhi_boundary_check/ tools/gates 14
 module tools/settings_fixtures_check/ tools/gates 14
 module tools/signal_safety_check/ tools/gates 14
@@ -425,6 +425,8 @@ target gate_support tools/gate_support
 target std_usage_check tools/std_usage_check
 target file_access_check tools/file_access_check
 target cmdline_access_check tools/cmdline_access_check
+target net_access_check tools/net_access_check
+target raw_new_check tools/raw_new_check
 target config_access_check tools/config_access_check
 target shader_mint_lib tools/shader_mint
 target shader_mint tools/shader_mint
