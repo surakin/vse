@@ -116,6 +116,11 @@ struct Target
     /// Files a step writes that the target compiles (`${build}/gen/lj_vm.S`) or links as they are (`.obj`); absolute
     /// once `${build}` is replaced.
     List<Text> generated_sources;
+    bool shared_only = false;    ///< Exists only in a `--shared` tree (the engine's shared library).
+    bool whole_archive = false;  ///< Links every library of ours it reaches whole (the shared library: nothing is
+                                 ///< dropped).
+    Text exports = MakeText(
+        "");                   ///< The export list (`abi/engine.exports`): the version script, `.def` or symbol list.
     bool host = false;         ///< A program that runs during the build: built with the host toolchain.
     List<Text> unity_exclude;  ///< Sources kept out of unity batches.
     List<Text> uses;    ///< Targets whose files this one reads by path (`build_paths.h`): built first, not linked.

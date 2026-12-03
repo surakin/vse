@@ -345,6 +345,14 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   the scanned ones, `${source}/...` for another directory; `exclude` runs after all of them (write `sources` before `more_sources`: `sources` replaces the list and drops what an earlier line added). `drop_links` names libraries the scan's
   include graph would link but the target must not (a test that compiles a tool's sources itself, not the tool's library).
   `private_system_libs` names system libraries (from the probes) whose include directories and defines reach this target only.
+- **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
+  it by name in another tree is refused), `whole_archive = on` links every library of ours that it reaches whole (nothing is dropped
+  as unreferenced: a host reaches the modules at run time), and `exports = <file>` writes the export list from `abi/engine.exports`
+  beside the objects (a version script on Linux, a symbol list on macOS, a `.def` on Windows) and names it on the link line. In a
+  shared tree every library of ours is compiled position independent and with hidden symbols. `include/engine/build.conf` makes
+  `engine` this way, in every flavor (`libengine.so`, `libengine_asan.so`, `libengine_tsan.so` under `include/engine/` of the build
+  tree). The library has no version suffix, soname or symlinks yet; its exported symbols equal CMake's and `tools/abi_check`
+  accepts it (`tests/vsebuild/compare_cmake_check.sh` checks both on a CMake shared tree).
 - **`kind = compile_fail`** (a `[variant]`) is a check that its `sources` are refused: `cases` lists numbers, and each source and
   case becomes a test, `<directory>_<source>_case_<n>`, labelled `compile_fail`, that runs the C++ compiler with `-fsyntax-only
   -DCASE=<n>`. Case 0 is the control and must compile; every other case must fail with an error in the output. No library or
@@ -544,7 +552,7 @@ What is left is a difference, printed as `<kind>|<subject>`, with the flavors it
 | `object-cmake`, `object-vsebuild` | `<program> <source>` | an object only one side's link takes |
 | `link-cmake`, `link-vsebuild` | `<program> <item>` | a system library or link option of one side only |
 
-`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, one `<kind>|<pattern>|<reason>` line
+`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones (`cmake_differences_shared.txt` adds those of the shared-library build, read together with it for that tree only), one `<kind>|<pattern>|<reason>` line
 each, `#` comments; the pattern matches the subject with `*` (any run of characters) and `?`. A line that matches no
 difference is stale when the part of its pattern before the first blank matches a source or program that was compared (a
 line about something outside the comparison is not judged; with `--partial`, for a comparison of some of the targets, no

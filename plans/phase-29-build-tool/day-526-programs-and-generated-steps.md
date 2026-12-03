@@ -7,6 +7,7 @@ The tools, demos and the game, and every step that produces files: shaders, docs
 
 ## Tasks
 
+- [ ] Moved from Day 525: the 37 executables of `tests/engine_library` (the C hosts against `engine_c` in every flavor, `engine_c_tests`, `shared_link_probe`, the loaders and fake engines, the `noimport` host, the resource data minted by `asset_mint`) as programs and `[test.<name>]` sections listed equal to ctest's (stubs in a static tree), with the shared-library programs linking `engine` (rpath) and the library's version suffix, soname and symlinks.
 - [ ] Every program under `tools/` and `game/` built (console subsystem, the source's pragma picks GUI, as Day 509 says); the comparison clean for them.
 - [ ] Shaders: the committed `*.spv.inc` used by default; with `slangc` found, the re-mint steps (`shaders/` sources to SPIR-V, DXIL on the PC, the reflection through `tools/shader_mint`) as `[step]`s, giving byte-identical outputs to the CMake re-mint (compared on this machine).
 - [ ] Docs: `vsebuild build docs` runs `docgen` (reference generation, lint with the baseline, link checks), compiles and runs the tagged guide samples (`docs-samples`), and writes `docs/reference/` as the CMake `docs` target does; the `docs` label tests run under `vsebuild test -L docs` with the same results as `ctest -L docs`.

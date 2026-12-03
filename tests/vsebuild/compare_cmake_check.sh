@@ -13,10 +13,8 @@ root=$1 cmake_dir=$2 tool=$3 work=$4
 cache="$cmake_dir/CMakeCache.txt"
 [ -f "$cmake_dir/build.ninja" ] || { echo "compare_cmake_check: $cmake_dir is not a Ninja tree: skipped"; exit 77; }
 value() { sed -n "s/^$1:[A-Z]*=//p" "$cache" | head -n 1; }
-if [ "$(value ENGINE_BUILD_SHARED)" = "ON" ]; then
-  echo "compare_cmake_check: the shared-library build is compared on a later day: skipped"
-  exit 77
-fi
+shared=0
+[ "$(value ENGINE_BUILD_SHARED)" = "ON" ] && shared=1
 # The compiler family from CMake's own identification (the compiler's file name may be `c++` for either).
 # (from the directory of the CMake version that configured the tree, not one an older CMake left)
 version="$(value CMAKE_CACHE_MAJOR_VERSION).$(value CMAKE_CACHE_MINOR_VERSION).$(value CMAKE_CACHE_PATCH_VERSION)"
@@ -86,5 +84,26 @@ theirs+=(--cmake-target foundation_tests --cmake-target tsan_canary)
 
 rm -rf "$work"
 mkdir -p "$work"
+if [ "$shared" = 1 ]; then
+  # The shared engine library in every flavor (its modules come with it); the intended differences of both files.
+  cat "$root/tools/vsebuild/cmake_differences.txt" "$root/tools/vsebuild/cmake_differences_shared.txt" >"$work/differences.txt"
+  "$tool" configure linux --shared --root "$root" --build-dir "$work/tree" --compiler "$compiler" --unity "$unity" >/dev/null
+  "$tool" compare-cmake "$cmake_dir" engine engine_asan engine_tsan --partial --differences "$work/differences.txt" \
+    --root "$root" --build-dir "$work/tree" || exit 1
+  [ "$(uname)" = Linux ] || { echo "compare_cmake_check: the exports are compared with nm on Linux only: skipped"; exit 77; }
+  command -v nm >/dev/null && command -v cmake >/dev/null || { echo "compare_cmake_check: no nm or cmake: skipped"; exit 77; }
+  # The library itself: built under vsebuild in every flavor, the same exported symbols as CMake's (nm -D) and the ABI check passes.
+  "$tool" build --root "$root" --build-dir "$work/tree" --flavor all engine >"$work/build.log" 2>&1 \
+    || { cat "$work/build.log"; echo "compare_cmake_check: the shared library did not build" >&2; exit 1; }
+  for suffix in "" _asan _tsan; do
+    ours_lib="$work/tree/include/engine/libengine$suffix.so"
+    theirs_lib="$cmake_dir/engine/engine_c/libengine$suffix.so"
+    diff <(nm -D --defined-only "$ours_lib" | awk '{print $3}' | sort) <(nm -D --defined-only "$theirs_lib" | awk '{print $3}' | sort) \
+      || { echo "compare_cmake_check: libengine$suffix.so exports other symbols than CMake's" >&2; exit 1; }
+    cmake -DEXPORTS="$root/abi/engine.exports" -DVERSION_HEADER="$root/include/engine/engine_abi_version.h" -DLIBRARY="$ours_lib" \
+      -DNM="$(command -v nm)" -P "$root/tools/abi_check/check.cmake" || exit 1
+  done
+  exit 0
+fi
 "$tool" configure linux --root "$root" --build-dir "$work/tree" --compiler "$compiler" --unity "$unity" >/dev/null
 "$tool" compare-cmake "$cmake_dir" "${ours[@]}" --root "$root" --build-dir "$work/tree" "${theirs[@]}"

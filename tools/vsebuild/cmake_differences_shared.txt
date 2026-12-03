@@ -1,0 +1,12 @@
+# The intended differences of the shared-library build (`vsebuild configure --shared` against CMake's -DENGINE_BUILD_SHARED=ON), the
+# same form as cmake_differences.txt: tests/vsebuild/compare_cmake_check.sh reads both files when it compares that tree, and only the
+# first one for a static tree (these lines would be stale there).
+order|third_party/* options|shared tree: the vendored libraries' own options (`-std`, `-w`) stay where their build file wrote them, after the position-independent flags
+flag-vsebuild|third_party/luajit/src/host/* -fPIC|shared tree: the programs that run during the build are position independent here, CMake builds them -fPIE
+flag-cmake|third_party/luajit/src/host/* -fPIE|as for -fPIC above
+only-cmake|libengine.so.1.0|shared tree: vsebuild names the library libengine.so (no version suffix, no soname, no symlinks)
+only-cmake|libengine_asan.so.1.0|as for libengine.so.1.0
+only-cmake|libengine_tsan.so.1.0|as for libengine.so.1.0
+only-vsebuild|libengine.so|as for libengine.so.1.0
+only-vsebuild|libengine_asan.so|as for libengine.so.1.0
+only-vsebuild|libengine_tsan.so|as for libengine.so.1.0

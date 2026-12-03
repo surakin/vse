@@ -16,6 +16,13 @@ namespace vsebuild
 {
 
 /// What to plan.
+/// One export list file of a target.
+struct ExportList
+{
+    Text path = MakeText("");
+    Text text = MakeText("");
+};
+
 struct PlanRequest
 {
     Text root = MakeText("");       ///< The tree's root, absolute.
@@ -32,6 +39,9 @@ struct PlanRequest
     /// `<build>/generated/<flavor>/build_paths.h` for each flavor it plans and gives the targets of ours that directory
     /// as an include directory.
     Text build_paths_table = MakeText("");
+    /// The export lists the targets name (`exports =`): the path as the build file wrote it and the file's text (empty
+    /// when it could not be read).
+    List<ExportList> exports;
 };
 
 /// A file the plan needs written before the build (a unity file, a response file): written only when its contents

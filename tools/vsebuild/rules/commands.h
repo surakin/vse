@@ -44,7 +44,9 @@ struct LinkSpec
     Text sanitize = MakeText("");  ///< As `CompileSpec::sanitize`.
     List<Text> objects;            ///< Absolute.
     List<Text> libraries;          ///< Static libraries, absolute, each before the libraries it uses.
-    List<Text> system_items;       ///< From the probes: library files, `-ldl`, `d3d12.lib`, `-framework AppKit`.
+    List<Text> extra_inputs;     ///< Files the link reads that no flag shows (an export list): the node waits for them.
+    List<Text> whole_libraries;  ///< Those of `libraries` linked whole (nothing dropped for being unreferenced).
+    List<Text> system_items;     ///< From the probes: library files, `-ldl`, `d3d12.lib`, `-framework AppKit`.
     List<Text> options;   ///< The target's own linker options (dashes for the GNU-style linkers, slashes for link).
     bool c_only = false;  ///< Everything linked is C: the C compiler links (CMake's C linker language).
     bool group = false;   ///< The libraries need each other (a cycle): GNU `--start-group` on Linux.

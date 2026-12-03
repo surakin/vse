@@ -326,7 +326,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     spec->flavor = flavor;
     spec->sanitize = MakeText(t.sanitize);
     spec->pic = tree.choices.shared || t.kind == TargetKind::Module;
-    spec->hidden = tree.choices.shared && t.kind != TargetKind::Module;
+    spec->hidden = tree.choices.shared && (t.kind != TargetKind::Module || t.whole_archive);
     spec->defines.Clear();
     spec->include_dirs.Clear();
     spec->options.Clear();
@@ -739,6 +739,15 @@ public:
         cur_host_ = t.host;
         cur_order_only_.Clear();
         StepOutputs(set_, request_, t, &cur_order_only_);
+        List<Text> dep_outputs;
+        for (const Target* dep : closure.libraries)
+        {
+            StepOutputs(set_, request_, *dep, &dep_outputs);  // a generated header of a library it includes
+        }
+        for (const Text& o : dep_outputs)
+        {
+            AddUniqueText(&cur_order_only_, o.View());
+        }
         for (const Text& o : used_outputs)
         {
             cur_order_only_.Push(MakeText(o));
@@ -778,6 +787,10 @@ public:
         {
             link.options.Push(Substituted(request_, t, o));
         }
+        if (t.exports.Length() > 0 && !AddExports(t, flavor, &link, error))
+        {
+            return false;
+        }
         List<Text> system_names;
         auto add_system = [&](const Target& from)
         {
@@ -793,6 +806,10 @@ public:
             if (dep->kind == TargetKind::Library)
             {
                 link.libraries.Push(OutputPath(request_, tree_, *dep, dep_flavors[i]));
+                if (t.whole_archive && dep->zone != Zone::Vendored)
+                {
+                    link.whole_libraries.Push(MakeText(link.libraries[link.libraries.Size() - 1]));
+                }
             }
             add_system(*dep);
         }
@@ -1056,6 +1073,114 @@ private:
         out_->graph.Add(vse::Move(n));
     }
 
+    // The export list of a shared library: the version script (Linux), the symbol list (macOS) or the `.def` (Windows),
+    // written from `abi/engine.exports` beside the library's objects, and the link option that names it.
+    bool AddExports(const Target& t, Flavor flavor, LinkSpec* link, Text* error)
+    {
+        Text major = MakeText("");
+        List<Text> symbols;
+        const ExportList* list = nullptr;
+        for (const ExportList& e : request_.exports)
+        {
+            if (e.path == t.exports)
+            {
+                list = &e;
+            }
+        }
+        if (list == nullptr || list->text.Length() == 0)
+        {
+            *error = Concat({"target ", t.name, " exports ", t.exports, ", which cannot be read"});
+            return false;
+        }
+        const StringView text = list->text.View();
+        StringView rest = text;
+        while (rest.Length() > 0)
+        {
+            const usize end = rest.IndexOf('\n');
+            StringView line = end == rest.Length() ? rest : rest.Substring(0, end);
+            rest = end == rest.Length() ? StringView("") : rest.Substring(end + 1);
+            usize first = 0;
+            while (first < line.Length() && (line[first] == ' ' || line[first] == '\t' || line[first] == '\r'))
+            {
+                ++first;
+            }
+            usize last = line.Length();
+            while (last > first && (line[last - 1] == ' ' || line[last - 1] == '\t' || line[last - 1] == '\r'))
+            {
+                --last;
+            }
+            line = line.Substring(first, last - first);
+            if (line.Length() == 0 || line[0] == '#' || line == StringView("status unreleased"))
+            {
+                continue;
+            }
+            if (line.StartsWith("version "))
+            {
+                const StringView number = line.Substring(8);
+                const usize dot = number.IndexOf('.');
+                major = MakeText(number.Substring(0, dot));
+                continue;
+            }
+            symbols.Push(MakeText(line));
+        }
+        if (major.Length() == 0 || symbols.Size() == 0)
+        {
+            *error = Concat(
+                {"target ", t.name, " exports ", t.exports, ", which has no `version MAJOR.MINOR` line or no symbol"});
+            return false;
+        }
+        const Platform platform = Tc().platform;
+        Text body = MakeText("");
+        const char* extension = ".map";
+        if (platform == Platform::Windows)
+        {
+            extension = ".def";
+            body.Append("; Generated from abi/engine.exports by vsebuild: do not edit.\nEXPORTS\n");
+            for (const Text& s : symbols)
+            {
+                body.Append(Concat({s.View(), "\n"}).View());
+            }
+        }
+        else if (platform == Platform::Macos)
+        {
+            extension = ".exported_symbols";
+            for (const Text& s : symbols)
+            {
+                body.Append(Concat({"_", s.View(), "\n"}).View());
+            }
+        }
+        else
+        {
+            body.Append(Concat({"# Generated from abi/engine.exports by vsebuild: do not edit.\nENGINE_", major.View(),
+                                " {\n  global:\n"})
+                            .View());
+            for (const Text& s : symbols)
+            {
+                body.Append(Concat({"    ", s.View(), ";\n"}).View());
+            }
+            body.Append("  local:\n    *;\n};\n");
+        }
+        Text path = ObjectDir(request_, t, flavor);
+        path.Append("/exports");
+        path.Append(extension);
+        out_->generated.Push(GeneratedFile{MakeText(path), vse::Move(body)});
+        if (platform == Platform::Windows)
+        {
+            link->options.Push(Concat({"/DEF:", path.View()}));
+        }
+        else if (platform == Platform::Macos)
+        {
+            link->options.Push(Concat({"-Wl,-exported_symbols_list,", path.View()}));
+        }
+        else
+        {
+            link->options.Push(MakeText("-Xlinker"));
+            link->options.Push(Concat({"--version-script=", path.View()}));
+        }
+        link->extra_inputs.Push(MakeText(path));
+        return true;
+    }
+
     void AddLink(const Target& t, Flavor flavor, const LinkSpec& link)
     {
         BuildNode n;
@@ -1072,6 +1197,10 @@ private:
         for (const Text& l : link.libraries)
         {
             n.inputs.Push(MakeText(l));
+        }
+        for (const Text& e : link.extra_inputs)
+        {
+            n.inputs.Push(MakeText(e));
         }
         n.outputs.Push(MakeText(link.output));
         const Toolchain& tc = Tc();
@@ -1174,7 +1303,7 @@ bool PlanBuild(const TargetSet& set, const ConfiguredTree& tree, const ProbeResu
     {
         for (const Target& t : set.targets)
         {
-            if (t.kind == TargetKind::CompileFail)
+            if (t.kind == TargetKind::CompileFail || (t.shared_only && !tree.choices.shared))
             {
                 continue;
             }
@@ -1214,6 +1343,11 @@ bool PlanBuild(const TargetSet& set, const ConfiguredTree& tree, const ProbeResu
             *error = Concat({"no target named ", name, " (vsebuild explain ", name, " says what the scan made)"});
             return false;
         }
+        if (t->shared_only && !tree.choices.shared)
+        {
+            *error = Concat({"target ", t->name, " is built only in a shared tree (vsebuild configure --shared)"});
+            return false;
+        }
         const bool by_suffix = set.Find(name) == nullptr;
         usize planned = 0;
         for (const Flavor f : flavors)
@@ -1247,7 +1381,7 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
 {
     for (const Target& t : set.targets)
     {
-        if (t.kind == TargetKind::CompileFail)
+        if (t.kind == TargetKind::CompileFail || (t.shared_only && !tree.choices.shared))
         {
             continue;
         }

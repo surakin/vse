@@ -206,6 +206,36 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
         Add(out, "-std=c++20");
     }
     Append(out, tc.compile_flags);
+    // A library that names the flags itself (the vendored ones) gets each once, where it wrote it.
+    List<Text> own;
+    AppendOptions(&own, spec.options, tc.family, spec.language);
+    AppendOptions(&own, spec.flavor_options, tc.family, spec.language);
+    auto names = [&own](StringView flag)
+    {
+        for (const Text& o : own)
+        {
+            if (o.View() == flag)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    if (spec.pic && !names("-fPIC"))
+    {
+        Add(out, "-fPIC");
+    }
+    if (spec.hidden && spec.language != Language::Asm)
+    {
+        if (!names("-fvisibility=hidden"))
+        {
+            Add(out, "-fvisibility=hidden");
+        }
+        if (IsCxxLike(spec.language))
+        {
+            Add(out, "-fvisibility-inlines-hidden");
+        }
+    }
     if (ours)
     {
         AddAll(out, {"-Wall", "-Wextra", "-Werror", "-ffp-contract=off", "-fno-fast-math"});
@@ -235,18 +265,6 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
     FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
     Append(out, sanitizer_compile);
     AppendOptions(out, spec.flavor_options, tc.family, spec.language);
-    if (spec.pic)
-    {
-        Add(out, "-fPIC");
-    }
-    if (spec.hidden)
-    {
-        Add(out, "-fvisibility=hidden");
-        if (IsCxxLike(spec.language))
-        {
-            Add(out, "-fvisibility-inlines-hidden");
-        }
-    }
     AddAll(out, {"-MD", "-MT"});
     Add(out, spec.object);
     Add(out, "-MF");
@@ -349,6 +367,54 @@ void AppendWindowsQuoted(StringView a, Text* out)
     out->Append('"');
 }
 
+bool IsWhole(const LinkSpec& spec, const Text& library)
+{
+    for (const Text& w : spec.whole_libraries)
+    {
+        if (w.View() == library.View())
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// The static libraries of a GNU-like link: those named whole stand in runs between push-state and pop-state (macOS:
+// force_load for each), as CMake's WHOLE_ARCHIVE link feature writes them.
+void GnuLibraries(const Toolchain& tc, const LinkSpec& spec, List<Text>* out)
+{
+    bool open = false;
+    for (const Text& l : spec.libraries)
+    {
+        const bool whole = IsWhole(spec, l);
+        if (tc.platform == Platform::Macos)
+        {
+            if (whole)
+            {
+                AddJoined(out, "-Wl,-force_load,", l);
+                continue;
+            }
+        }
+        else if (whole != open)
+        {
+            if (whole)
+            {
+                AddAll(out, {"-Xlinker", "--push-state", "-Xlinker", "--whole-archive"});
+            }
+            else
+            {
+                AddAll(out, {"-Xlinker", "--pop-state"});
+            }
+            open = whole;
+        }
+        Add(out, l);
+    }
+    if (open)
+    {
+        AddAll(out, {"-Xlinker", "--pop-state"});
+    }
+}
+
 }  // namespace
 
 void CompileCommand(const Toolchain& toolchain, const Choices& choices, const CompileSpec& spec, List<Text>* out,
@@ -396,6 +462,10 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
         Add(out, "/nologo");
         Append(out, spec.objects);
         Append(out, spec.libraries);
+        for (const Text& w : spec.whole_libraries)
+        {
+            AddJoined(out, "/WHOLEARCHIVE:", w);
+        }
         Append(out, spec.system_items);
         Append(out, toolchain.link_libraries);
         AddJoined(out, "/OUT:", spec.output);
@@ -430,7 +500,14 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
     {
         Add(out, "-Wl,--start-group");
     }
-    Append(out, spec.libraries);
+    if (spec.whole_libraries.Size() > 0)
+    {
+        GnuLibraries(toolchain, spec, out);
+    }
+    else
+    {
+        Append(out, spec.libraries);
+    }
     if (group)
     {
         Add(out, "-Wl,--end-group");

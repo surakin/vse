@@ -132,10 +132,10 @@ TEST_CASE("GCC-like compiles carry the engine's options in CMake's order", "[rul
     asan.pic = true;
     asan.hidden = true;
     CHECK(CompileLine(LinuxClang(), asan) ==
-          StringView("/usr/bin/clang++ -DA=1 -I/r/engine -g -std=c++20 -Wall -Wextra -Werror -ffp-contract=off "
-                     "-fno-fast-math -fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer -g -fPIC "
-                     "-fvisibility=hidden -fvisibility-inlines-hidden -MD -MT /b/t.o -MF /b/t.o.d -o /b/t.o -c "
-                     "/r/t.cpp"));
+          StringView("/usr/bin/clang++ -DA=1 -I/r/engine -g -std=c++20 -fPIC -fvisibility=hidden "
+                     "-fvisibility-inlines-hidden -Wall -Wextra -Werror -ffp-contract=off "
+                     "-fno-fast-math -fsanitize=address,undefined -fno-sanitize=vptr -fno-omit-frame-pointer -g "
+                     "-MD -MT /b/t.o -MF /b/t.o.d -o /b/t.o -c /r/t.cpp"));
     // A target's own sanitizer whatever the flavor.
     CompileSpec own = Spec(Language::C, Zone::Vendored, "/r/v.c", "/b/v.o");
     own.sanitize = MakeText("thread");
@@ -1164,4 +1164,84 @@ TEST_CASE("compile-fail targets become one test per source and case, the control
     // the control must compile: only the other cases look for a diagnostic
     CHECK(set.tests[0].items.Size() == 0);
     CHECK(set.tests[1].items.Size() == 1);
+}
+
+TEST_CASE("a shared library links its libraries whole and names the export list", "[rules][shared]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    tree.choices.shared = true;
+    set.targets[0].kind = TargetKind::Module;
+    set.targets[0].whole_archive = true;
+    set.targets[0].shared_only = true;
+    set.targets[0].exports = MakeText("abi/engine.exports");
+    vsebuild::PlanRequest request = Request();
+    request.exports.Push(vsebuild::ExportList{
+        MakeText("abi/engine.exports"), MakeText("# the list\nversion 2.1\nstatus unreleased\nengine_get_api\n")});
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    const vsebuild::BuildNode* link = NodeNamed(plan, "link app");
+    REQUIRE(link != nullptr);
+    const Text command = Joined(link->command);
+    CHECK(Has(command, "-shared"));
+    CHECK(Has(command, "-Xlinker --version-script=/b/game/app/app.dir/exports.map"));
+    CHECK(Has(command, "-Xlinker --push-state -Xlinker --whole-archive /b/engine/lib/liblib.a -Xlinker --pop-state"));
+    bool found = false;
+    for (const vsebuild::GeneratedFile& g : plan.generated)
+    {
+        if (g.path == StringView("/b/game/app/app.dir/exports.map"))
+        {
+            found = true;
+            CHECK(g.text.View().Find("ENGINE_2 {") != g.text.Length());
+            CHECK(g.text.View().Find("    engine_get_api;\n") != g.text.Length());
+            CHECK(g.text.View().Find("local:\n    *;") != g.text.Length());
+        }
+    }
+    CHECK(found);
+    // The other platforms' forms: the .def of Windows, the symbol list of macOS, and their whole-archive options.
+    tree.toolchain = WindowsMsvc();
+    vsebuild::BuildPlan windows;
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &windows, &error));
+    bool def = false;
+    for (const vsebuild::GeneratedFile& g : windows.generated)
+    {
+        if (g.path.View().EndsWith("exports.def"))
+        {
+            def = true;
+            CHECK(g.text.View().StartsWith("; Generated"));
+            CHECK(g.text.View().Find("EXPORTS\nengine_get_api\n") != g.text.Length());
+        }
+    }
+    CHECK(def);
+    const vsebuild::BuildNode* wlink = NodeNamed(windows, "link app");
+    REQUIRE(wlink != nullptr);
+    CHECK(Has(Joined(wlink->command), "/DEF:"));
+    CHECK(Has(Joined(wlink->command), "/WHOLEARCHIVE:"));
+    tree.toolchain = MacosClang();
+    vsebuild::BuildPlan mac;
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &mac, &error));
+    const vsebuild::BuildNode* mlink = NodeNamed(mac, "link app");
+    REQUIRE(mlink != nullptr);
+    CHECK(Has(Joined(mlink->command), "-dynamiclib"));
+    CHECK(Has(Joined(mlink->command), "-Wl,-exported_symbols_list,/b/game/app/app.dir/exports.exported_symbols"));
+    CHECK(Has(Joined(mlink->command), "-Wl,-force_load,/b/engine/lib/liblib.a"));
+    bool list = false;
+    for (const vsebuild::GeneratedFile& g : mac.generated)
+    {
+        if (g.path.View().EndsWith(".exported_symbols"))
+        {
+            list = true;
+            CHECK(g.text == StringView("_engine_get_api\n"));
+        }
+    }
+    CHECK(list);
+    tree.toolchain = LinuxClang();
+    // A tree that is not shared has no such target: building it by name is refused, and a build of everything leaves it
+    // out.
+    tree.choices.shared = false;
+    request.targets.Push(MakeText("app"));
+    vsebuild::BuildPlan refused;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &refused, &error));
 }

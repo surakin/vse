@@ -670,6 +670,18 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             {
                 target->host = v.items[0] == "on";
             }
+            else if (key == "shared_only")
+            {
+                target->shared_only = v.items[0] == "on";
+            }
+            else if (key == "whole_archive")
+            {
+                target->whole_archive = v.items[0] == "on";
+            }
+            else if (key == "exports")
+            {
+                target->exports = MakeText(v.items[0].View());
+            }
             else if (key == "sanitize")
             {
                 target->sanitize = MakeText(v.items[0].View());
@@ -900,6 +912,9 @@ Target CloneTarget(const Target& from)
     t.nojit_public_defines = CopyTexts(from.nojit_public_defines);
     t.generated_sources = CopyTexts(from.generated_sources);
     t.host = from.host;
+    t.shared_only = from.shared_only;
+    t.whole_archive = from.whole_archive;
+    t.exports = MakeText(from.exports.View());
     t.unity_exclude = CopyTexts(from.unity_exclude);
     t.unity = from.unity;
     t.sanitize = MakeText(from.sanitize.View());
@@ -1930,6 +1945,18 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
     AppendList(out, "test exclude tags", t.test_exclude_tags);
     AppendList(out, "display tags", t.display_tags);
     AppendList(out, "dropped links", t.drop_links);
+    if (t.shared_only)
+    {
+        out->Append("  shared only: yes\n");
+    }
+    if (t.whole_archive)
+    {
+        out->Append("  whole archive: yes\n");
+    }
+    if (t.exports.Length() > 0)
+    {
+        out->Append(Concat({"  exports: ", t.exports.View(), "\n"}).View());
+    }
     AppendList(out, "private system libs", t.private_system_libs);
     AppendList(out, "test labels", t.test_labels);
     if (t.test_label.Length() > 0)
