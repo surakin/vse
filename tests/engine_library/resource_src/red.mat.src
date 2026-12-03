@@ -1,0 +1,3 @@
+id 0000000000000e02
+template gbuffer
+param base_color color 1 0 0 1

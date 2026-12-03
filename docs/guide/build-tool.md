@@ -347,7 +347,7 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   `private_system_libs` names system libraries (from the probes) whose include directories and defines reach this target only.
 - **Programs, tools and the generated steps:** `zone = test` marks a tool that only tests use (it is built in the plain flavor of a
   test zone and may include third-party headers the production zone may not). A `[step.<name>]` runs a program target of the tree
-  (`embed_text` puts a script into a source template, `asset_mint` mints a blob) and names its `inputs` and `outputs`; a step whose
+  (`embed_text` puts a script into a source template, or with `--stage DIR` copies files beside the blobs a minter writes; `asset_mint` mints a blob) and names its `inputs` and `outputs`; a step whose
   outputs lie outside the target's own build directory is refused (the object paths would be shared across flavors). A `[test.<name>]`
   section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable; the marker `ctest_name=<name>`
   gives the test the name ctest shows when the section's name is too long for a key (31 characters), and `ctest_soak_name=<name>` makes

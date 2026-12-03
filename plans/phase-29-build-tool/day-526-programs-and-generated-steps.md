@@ -32,7 +32,7 @@ The tools, demos and the game, and every step that produces files: shaders, docs
 
 Done: `tools/shader_mint` and its tests, the script demo and its tests (steps with the new `tools/embed_text`), the 37 C hosts and the Catch2
 target of `tests/engine_library` in every flavor, their `[test.*]` sections (equal to ctest's: `test_runner_check.sh`, 11460 tests, 101
-executables). `vsebuild test -L engine_library`: 101 passed, 11 failed (no `resource_data` step), 3 skipped. Not done (docs target, shader
+executables). `vsebuild test -L engine_library`: 112 passed, 0 failed, 3 skipped (the `resource_data` steps added; blobs equal CMake's). Not done (docs target, shader
 re-mint steps, shared-library test programs, `script_api_doc`/`unicode_data_gen` steps, the `all` count, `build_types`): `KNOWN-ISSUES.md`.
 Run: gates and vsebuild unit tests (2333 assertions in 177 cases) pass; no asan/tsan run of the tool's own code this day.
 
