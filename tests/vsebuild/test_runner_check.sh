@@ -16,16 +16,16 @@ targets=(cstr_tests foundation_sanitized_tests io_tests lang_tests settings_test
          jobs_tests text_tests ui_tests rhi_tests renderer_tests
          animation_tests asset_tests asset_tests_sockets audio_physics_tests audio_tests database_tests ecs_tests
          model_viewer_tests net_tests physics_tests scene_tests script_media_tests script_physics_tests script_tests
-         spatial_tests storage_tests net_tests_sockets script_demo_tests shader_mint_tests engine_library_tests)
+         spatial_tests storage_tests net_tests_sockets script_demo_tests shader_mint_tests engine_c_tests)
 # The programs the `[test.*]` sections of tests/engine_library run (built with the tests, not test targets).
-programs=(audio_sample audio_sample_asan audio_sample_tsan host_acceptance_scene host_acceptance_scene_asan host_audio host_audio_asan host_audio_live host_audio_live_asan host_audio_live_tsan host_audio_streams host_audio_streams_asan host_audio_streams_tsan host_audio_tsan host_audio_world host_audio_world_asan host_audio_world_tsan host_c host_c_asan host_character_world host_character_world_asan host_character_world_tsan host_cpp host_cpp_asan host_cpp_tsan host_c_tsan host_glass_screen host_glass_screen_asan host_glass_screen_tsan host_import host_import_asan host_import_off host_import_tsan host_instances host_instances_asan host_instances_tsan host_offscreen host_offscreen_asan host_physics host_physics_asan host_physics_joints host_physics_joints_asan host_physics_joints_tsan host_physics_tsan host_resources host_resources_asan host_resources_tsan host_runtime host_runtime_asan host_runtime_tsan host_scene host_scene_asan host_script host_script_asan host_script_character host_script_character_asan host_script_character_tsan host_script_instances host_script_instances_asan host_script_instances_tsan host_script_scene host_script_scene_asan host_script_scene_tsan host_script_tsan host_surface host_surface_asan host_terrain host_terrain_asan host_terrain_tsan physics_fuzz physics_fuzz_asan physics_fuzz_tsan physics_sample physics_sample_asan physics_sample_tsan script_sample script_sample_asan script_sample_tsan walk_around walk_around_asan )
+programs=(docgen script_api_doc tutorial_clear_window audio_sample audio_sample_asan audio_sample_tsan host_acceptance_scene host_acceptance_scene_asan host_audio host_audio_asan host_audio_live host_audio_live_asan host_audio_live_tsan host_audio_streams host_audio_streams_asan host_audio_streams_tsan host_audio_tsan host_audio_world host_audio_world_asan host_audio_world_tsan host_c host_c_asan host_character_world host_character_world_asan host_character_world_tsan host_cpp host_cpp_asan host_cpp_tsan host_c_tsan host_glass_screen host_glass_screen_asan host_glass_screen_tsan host_import host_import_asan host_import_off host_import_tsan host_instances host_instances_asan host_instances_tsan host_offscreen host_offscreen_asan host_physics host_physics_asan host_physics_joints host_physics_joints_asan host_physics_joints_tsan host_physics_tsan host_resources host_resources_asan host_resources_tsan host_runtime host_runtime_asan host_runtime_tsan host_scene host_scene_asan host_script host_script_asan host_script_character host_script_character_asan host_script_character_tsan host_script_instances host_script_instances_asan host_script_instances_tsan host_script_scene host_script_scene_asan host_script_scene_tsan host_script_tsan host_surface host_surface_asan host_terrain host_terrain_asan host_terrain_tsan physics_fuzz physics_fuzz_asan physics_fuzz_tsan physics_sample physics_sample_asan physics_sample_tsan script_sample script_sample_asan script_sample_tsan walk_around walk_around_asan )
 
 rm -rf "$work"
 mkdir -p "$work"
 "$tool" configure linux --root "$root" --build-dir "$work/tree" >/dev/null
 "$tool" build --root "$root" --build-dir "$work/tree" --flavor all "${targets[@]}" "${programs[@]}" >"$work/build.log" 2>&1 \
   || { cat "$work/build.log"; echo "test_runner_check: the build failed" >&2; exit 1; }
-"$tool" test --root "$root" --build-dir "$work/tree" --flavor all --all --no-build --list "${targets[@]}" >"$work/vsebuild.txt"
+"$tool" test --root "$root" --build-dir "$work/tree" --flavor all --all --no-build --list >"$work/vsebuild.txt"
 (cd "$cmake_dir" && ctest --show-only=json-v1) >"$work/ctest.json"
 
 python3 -I - "$work/vsebuild.txt" "$work/ctest.json" "$work" <<'PY'
@@ -52,8 +52,10 @@ for n in sorted(ours):
         bad.append("only in vsebuild: " + n)
     elif ours[n] != theirs[n][0]:
         bad.append("labels of %s: vsebuild %s, ctest %s" % (n, sorted(ours[n]), sorted(theirs[n][0])))
+# Tests vsebuild does not list yet (KNOWN-ISSUES.md): docgen's samples check needs the libraries' paths in link order.
+not_yet = {"docs_samples"}
 for n in sorted(theirs):
-    if theirs[n][1] in programs and n not in ours:
+    if theirs[n][1] in programs and n not in ours and n not in not_yet:
         bad.append("only in ctest: " + n)
 print("test_runner_check: %d tests listed, %d executables compared" % (len(ours), len(programs)))
 if len(ours) == 0:

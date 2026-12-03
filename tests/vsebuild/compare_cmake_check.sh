@@ -106,4 +106,17 @@ if [ "$shared" = 1 ]; then
   exit 0
 fi
 "$tool" configure linux --root "$root" --build-dir "$work/tree" --compiler "$compiler" --unity "$unity" >/dev/null
+# The programs and tools: the C hosts of the engine library (the programs of its [test.*] sections), the shader tool and the script demo with
+# their tests, the generated-source tool and the minter, each in the flavors its build file gives (what `explain` says).
+extra=$(sed -n 's/^program = //p' "$root/tests/engine_library/build.conf" | sed -E 's/_(asan|tsan)$//' | sort -u | grep -vx asset_mint)
+for t in asset_mint engine_c_tests engine_c_api_bench_static abi_snapshot_gen module_deps_check $extra shader_mint shader_mint_tests script_demo script_demo_tests embed_text; do
+  flavors=$("$tool" explain --root "$root" "$t" 2>&1 | sed -n 's/^  flavors: //p')
+  [ -n "$flavors" ] || { echo "compare_cmake_check: the scan has no target '$t' (or it has no flavor)" >&2; exit 1; }
+  for f in $flavors; do
+    n=$t
+    [ "$f" = plain ] || n="${t}_$f"
+    ours+=("$n")
+    theirs+=(--cmake-target "$n")
+  done
+done
 "$tool" compare-cmake "$cmake_dir" "${ours[@]}" --root "$root" --build-dir "$work/tree" "${theirs[@]}"

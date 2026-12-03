@@ -352,6 +352,11 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable; the marker `ctest_name=<name>`
   gives the test the name ctest shows when the section's name is too long for a key (31 characters), and `ctest_soak_name=<name>` makes
   it the soak form `<name> [soak]`. `test_labels = <label>` adds a label to a test target's cases in every flavor.
+- **Flavors of a program, build types, dropped links:** a program of `game/` or `tools/` is built in the plain flavor unless its build file
+  says more (`flavors = plain asan`); the programs and tests of the test zone get every flavor. `drop_links` removes a library from what a
+  target links whoever named it (the directory's `links` too). A `[variant.<name>]` that renames itself (`name = other`) or is
+  `kind = none` also removes the target the scan made under `<name>`. In a `[test.<name>]` section the item `build_types=release,relwithdebinfo`
+  lists the test only in a tree of those build types, and `no_dir_label` leaves out the label of the section's directory.
 - **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
   it by name in another tree is refused), `whole_archive = on` links every library of ours that it reaches whole (nothing is dropped
   as unreferenced: a host reaches the modules at run time), and `exports = <file>` writes the export list from `abi/engine.exports`

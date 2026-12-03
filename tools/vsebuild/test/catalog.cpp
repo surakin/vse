@@ -448,6 +448,10 @@ bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
             }
             *field = MakeText(text);
         }
+        else if (name == vse::StringView("no_dir_label"))
+        {
+            // Read where the labels of a program test are made: its directory gives it no label.
+        }
         else if (name == vse::StringView("build_types"))
         {
             // Read by the build, not by the runner.
@@ -616,6 +620,29 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
             out->notes.Push(Concat({spec.program.View(), " is not built"}));
             continue;
         }
+        bool in_build_type = true;  // `build_types=release,relwithdebinfo`: only a tree of those types has the test
+        for (const Text& marker : spec.items)
+        {
+            if (marker.View().StartsWith("build_types="))
+            {
+                const vse::StringView types = marker.View().Substring(12);
+                in_build_type = false;
+                for (vse::usize at = 0; at <= types.Length();)
+                {
+                    vse::usize end = at;
+                    while (end < types.Length() && types[end] != ',')
+                    {
+                        ++end;
+                    }
+                    in_build_type = in_build_type || types.Substring(at, end - at) == request.build_type.View();
+                    at = end + 1;
+                }
+            }
+        }
+        if (!in_build_type)
+        {
+            continue;
+        }
         TestItem item;
         item.name = MakeText(spec.name.View());
         item.target = MakeText(spec.program.View());
@@ -644,8 +671,13 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
             item.phase = phase;
             AddLabel(&item.labels, Concat({"phase", DecimalText(phase).View()}).View());
         }
+        bool dir_label = true;
+        for (const Text& marker : spec.items)
+        {
+            dir_label = dir_label && marker.View() != vse::StringView("no_dir_label");
+        }
         const vse::StringView base = Basename(spec.dir.View());
-        if (base.Length() > 0)
+        if (dir_label && base.Length() > 0)
         {
             AddLabel(&item.labels, base);
         }

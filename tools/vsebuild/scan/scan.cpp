@@ -1295,6 +1295,12 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             t.zone = zone;
             t.why = vse::Move(why);
             DefaultFlavors(platform, zone, &t.flavors);
+            if (!tests && kind == TargetKind::Program)
+            {
+                // A program of game/ or tools/ is built plain, as CMake builds it (a build file asks for more).
+                t.flavors.Clear();
+                t.flavors.Push(MakeText("plain"));
+            }
             if (tests)
             {
                 AddUnique(&t.include_dirs, module.View());
@@ -1529,16 +1535,24 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 {
                     return false;
                 }
+                // A variant named like a target the scan made of this directory (a program of an entry file) takes
+                // its place, also when it renames itself or is `kind = none`: the scan's own is dropped (a target
+                // without a name is removed below).
+                for (const usize h : home)
+                {
+                    if (!targets[h].variant && (targets[h].name.View() == section.name.View() ||
+                                                (!removed && targets[h].name.View() == t.name.View())))
+                    {
+                        targets[h].name = MakeText("");
+                    }
+                }
                 if (!removed)
                 {
-                    // A variant named like a target the scan made of this directory (a program of an entry file)
-                    // takes its place: the scan's own is dropped (a target without a name is removed below).
-                    for (const usize h : home)
+                    if (t.kind == TargetKind::Program && t.zone == Zone::Production &&
+                        section.Find("flavors") == nullptr)
                     {
-                        if (!targets[h].variant && targets[h].name.View() == t.name.View())
-                        {
-                            targets[h].name = MakeText("");
-                        }
+                        t.flavors.Clear();  // a program of game/ or tools/ is plain, as CMake builds it
+                        t.flavors.Push(MakeText("plain"));
                     }
                     targets.Push(vse::Move(t));
                 }
@@ -1670,6 +1684,18 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
             }
         };
+        if (t.drop_links.Size() > 0)  // a dropped library is not linked, whoever named it (the directory's `links` too)
+        {
+            List<Link> kept;
+            for (Link& l : t.links)
+            {
+                if (!InList(t.drop_links, l.target.View()))
+                {
+                    kept.Push(vse::Move(l));
+                }
+            }
+            t.links = vse::Move(kept);
+        }
         enqueue_target(ti);
         for (const Link& l : t.links)  // the build file's and the rule's links come first, and are followed too
         {

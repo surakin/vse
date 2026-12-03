@@ -1,7 +1,7 @@
 // embed_text: puts a text file into a C++ source. The template names a placeholder; the output is the template with the
 // placeholder replaced by the input file's text, as the build writes demo_script.cpp for the script demo.
 //
-//   embed_text --template FILE --input FILE --placeholder TEXT --out FILE
+//   embed_text --template FILE --input FILE --placeholder NAME --out FILE
 //   embed_text --stage DIR FILE...
 //
 // The second form copies the files into DIR (made if missing), each under its own file name: the sources a minter reads
@@ -83,10 +83,17 @@ int main(int argc, char** argv)
     {
         return Stage(line);
     }
-    const StringView placeholder(line.OptionOr("placeholder", ""));
-    if (placeholder.Length() == 0 || StringView(line.OptionOr("out", "")).Length() == 0)
+    String<HeapAllocator> wrapped(
+        HeapAllocator::Default());  // `NAME` stands for `@NAME@` (an argument may not start with `@`)
+    const StringView given(line.OptionOr("placeholder", ""));
+    const bool already = given.Length() > 2 && given[0] == '@' && given[given.Length() - 1] == '@';
+    wrapped.Append('@');
+    wrapped.Append(already ? given.Substring(1, given.Length() - 2) : given);  // `@NAME@` is accepted as `NAME`
+    wrapped.Append('@');
+    const StringView placeholder = wrapped.View();
+    if (placeholder.Length() == 2 || StringView(line.OptionOr("out", "")).Length() == 0)
     {
-        out::PrintError("usage: embed_text --template FILE --input FILE --placeholder TEXT --out FILE\n");
+        out::PrintError("usage: embed_text --template FILE --input FILE --placeholder NAME --out FILE\n");
         return 64;
     }
     String<HeapAllocator> source(HeapAllocator::Default());

@@ -44,7 +44,7 @@ program demo
   dir: game/demo
   module: game/demo
   zone: production
-  flavors: plain asan tsan
+  flavors: plain
   source: game/demo/main.cpp (entry point)
   link: demo_lib
   link: gfx2
@@ -102,7 +102,7 @@ program multi
   dir: game/multi
   module: game/multi
   zone: production
-  flavors: plain asan tsan
+  flavors: plain
   source: game/multi/main.cpp (entry point)
   link: multi_lib
   link: core
@@ -116,15 +116,6 @@ library multi_lib
   link: core
   defines: MULTI=1
   compile include dirs: engine
-program multi_tool
-  dir: game/multi
-  module: game/multi
-  zone: production
-  flavors: plain asan tsan
-  source: game/multi/tool.cpp (entry point)
-  link: multi_lib
-  link: core
-  defines: MULTI=1
 test odd
   dir: tests/bad
   module: tests/bad
@@ -148,6 +139,14 @@ compile_fail refused
   compile include dirs: tests/extras tests/support
   dropped links: core
   private system libs: display
+  variant: yes
+program renamed_tool
+  dir: game/multi
+  module: game/multi
+  zone: production
+  flavors: plain
+  source: game/multi/tool.cpp
+  defines: MULTI=1
   variant: yes
 test solo_tests
   dir: tests/solo

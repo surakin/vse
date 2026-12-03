@@ -1112,6 +1112,7 @@ int Test(const Line& line)
         catalog_request.flavors.Push(f);
     }
     catalog_request.phases = &phases;
+    catalog_request.build_type = vsebuild::MakeText(vsebuild::BuildTypeName(opened.tree.choices.build_type));
     for (const vsebuild::Text& t : request.targets)
     {
         catalog_request.targets.Push(vsebuild::MakeText(t.View()));

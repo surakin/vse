@@ -495,3 +495,45 @@ TEST_CASE("vsebuild test: the report names the failures, the slowest tests and t
     CHECK(report.View().Contains("failed:\n  bad one [process_child] (Failed)\n"));
     CHECK(report.View().Contains("vsebuild test: 1 passed, 1 failed, 0 skipped, 0 timed out of 2\n"));
 }
+
+TEST_CASE("vsebuild test: a program test can be limited to build types, drop its directory label and take a ctest name",
+          "[vsebuild]")
+{
+    const Text build = vsebuild::Concat({vse::build_paths::PROCESS_TEST_TMP_DIR, "/program_tests_types"});
+    REQUIRE(vsebuild::MakeDirectories(build.View()));
+    const Text listing = vsebuild::Concat({"plain|child|", vse::build_paths::PROCESS_CHILD_PATH, "\n"});
+    REQUIRE(vsebuild::WriteFileReplacing(vsebuild::JoinPath(build, "flavor_targets.txt").View(), listing.View()));
+    vsebuild::TargetSet set;
+    vsebuild::TestSpec spec;
+    spec.name = MakeText("short");
+    spec.dir = MakeText("tests/probe");
+    spec.program = MakeText("child");
+    spec.items.Push(MakeText("build_types=release,relwithdebinfo"));
+    spec.items.Push(MakeText("no_dir_label"));
+    spec.items.Push(MakeText("ctest_name=a_long_name_ctest_gives_it"));
+    set.tests.Push(vse::Move(spec));
+    vsebuild::PhaseMap phases;
+    Text error = MakeText("");
+    REQUIRE(phases.Parse("test:a_long_name_ctest_gives_it 29\n", &error));
+    const char* types[] = {"release", "relwithdebinfo", "debug", ""};
+    const vse::usize expected[] = {1, 1, 0, 0};
+    for (vse::usize i = 0; i < 4; ++i)
+    {
+        vsebuild::CatalogRequest request;
+        request.set = &set;
+        request.root = MakeText("/src");
+        request.build_dir = MakeText(build.View());
+        request.phases = &phases;
+        request.build_type = MakeText(types[i]);
+        request.flavors.Push(vsebuild::Flavor::Plain);
+        vsebuild::Catalog catalog;
+        REQUIRE(vsebuild::BuildCatalog(request, &catalog, &error));
+        REQUIRE(catalog.tests.Size() == expected[i]);
+        if (expected[i] == 1)
+        {
+            CHECK(catalog.tests[0].name.View() == "a_long_name_ctest_gives_it");
+            REQUIRE(catalog.tests[0].labels.Size() == 1);  // the phase label only, not `probe`
+            CHECK(catalog.tests[0].labels[0].View() == "phase29");
+        }
+    }
+}

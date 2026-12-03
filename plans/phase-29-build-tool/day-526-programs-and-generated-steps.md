@@ -30,16 +30,31 @@ The tools, demos and the game, and every step that produces files: shaders, docs
 
 ## Result (2026-12-03, Linux): done in part
 
-Done: `tools/shader_mint` and its tests, the script demo and its tests (steps with the new `tools/embed_text`), the 37 C hosts and the Catch2
-target of `tests/engine_library` in every flavor, their `[test.*]` sections (equal to ctest's: `test_runner_check.sh`, 11460 tests, 101
-executables). `vsebuild test -L engine_library`: 112 passed, 0 failed, 3 skipped (the `resource_data` steps added; blobs equal CMake's). Not done (docs target, shader
-re-mint steps, shared-library test programs, `script_api_doc`/`unicode_data_gen` steps, the `all` count, `build_types`): `KNOWN-ISSUES.md`.
-Run: gates and vsebuild unit tests (2333 assertions in 177 cases) pass; no asan/tsan run of the tool's own code this day.
+Done: every program of `tools/` and `game/` builds (plain, as CMake builds them) and the comparison against CMake is clean for them and for the
+engine library's hosts (`compare_cmake_check.sh`: 3649 compiles, 195 links, no unlisted difference, no stale entry; Clang and GCC, unity and
+not); `tools/shader_mint` and its tests, the script demo and its tests (steps with the new `tools/embed_text`), the 37 C hosts, the tutorial
+program and the Catch2 target of `tests/engine_library` in every flavor; the `resource_data` blobs minted by steps (byte-identical to CMake's);
+the program tests listed equal to ctest's (`test_runner_check.sh` now lists with no target named, so the program tests are compared: 11568
+tests, 184 executables; `docs_samples` is the one ctest test of a covered program that vsebuild does not list); `vsebuild test -L
+engine_library`: 112 passed, 0 failed, 3 skipped; `-L docs`: `docs_check`, `docs_links`, `docs_lint`, `docs_script_api` pass; the five
+Release-only tests carry `build_types`; `vsebuild build` builds every program of CMake's `all`. Not done (shared-library test programs, shader
+re-mint steps, the `docs` target and `docs_samples`, the CMake-script tests that Days 527 to 531 port): `KNOWN-ISSUES.md`.
+Run: gates (228 tests) and `ctest -L docs` (13) pass; vsebuild unit tests 2333 assertions in 177 cases; no asan/tsan run of the tool's own code.
 
 ## Post-implementation code review
 
-`/code-review high`: 8 findings (1 important, 7 nits).
+(First review, of the first commits of the day: `/code-review high` found 8 findings, 1 important, 7 nits.)
 - Fixed: a `[test]` whose `program` carries `_asan`/`_tsan` is refused when the base target lacks that flavor; `embed_text` replaces every
   placeholder; `ARCHITECTURE.md` names `embed_text`; the catalog comment; this record.
 - Declined: duplicate check on renamed test names (the runner check compares with ctest's names, so a duplicate shows there); `zone` order
   in a build file (no build file hits it); the hand-written program list in `test_runner_check.sh` (a missing test shows in the comparison).
+
+Second review (the rest of the day: scan rules, catalog keys, runner check, comparison script): 6 findings, all nits.
+- Fixed: a `[variant]` program of `game/` or `tools/` without `flavors` is plain too; `embed_text` accepts `--placeholder @NAME@` as `NAME`; the
+  comparison script fails when `explain` finds no flavors for a target. That check found the script had listed none of the new programs (it
+  called `explain` with an option it refuses); with it fixed the comparison covers 3649 compiles and 195 links and needed two more entries (the
+  window tests of `engine_c_tests` in the sanitized flavors, the shader tests' include) and `flavors = plain` for `abi_snapshot_gen`; a unit
+  test (`test_runner_test.cpp`) covers `build_types`, `no_dir_label` and `ctest_name`; the fixture tree covers a renaming variant and a dropped
+  explicit link (it fails without the fix); this record.
+- Declined: scoping the program-wide entries of `cmake_differences.txt` by target (the file's pattern has no target classes; an entry that
+  matches nothing in the run is a stale entry, and the libraries are compared with the same file in the same run).

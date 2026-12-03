@@ -67,6 +67,9 @@ struct CatalogRequest
     List<Flavor> flavors;           ///< The flavors to list.
     const PhaseMap* phases = nullptr;
     List<Text> targets;  ///< Test targets to list (without a flavor suffix); empty: every one.
+    /// The tree's build type (`debug`, `release`, ...): a program test whose `build_types` item names others is not
+    /// listed.
+    Text build_type = MakeText("");
 };
 
 /// The tests found and what was said about the rest.
