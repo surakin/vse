@@ -4,7 +4,7 @@
 #include "lang/utility.h"
 
 // What every platform shares: names, the Windows quoting rules (tested everywhere), moving and destroying. The rest is
-// in os/posix/process.cpp and os/windows/process.cpp.
+// in os/posix/posix_process.cpp and os/windows/process.cpp.
 namespace vse::os
 {
 

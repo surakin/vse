@@ -4,7 +4,7 @@
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   set(FOUNDATION_PLATFORM_SOURCES
     os/posix/os_posix.cpp
-    os/posix/process.cpp  # Phase 29 Day 510: os::Process
+    os/posix/posix_process.cpp  # Phase 29 Day 510: os::Process
     os/linux/os.cpp
     os/linux/session.cpp
     os/vulkan/gpu_driver_probe.cpp
@@ -82,7 +82,7 @@ elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
   # (os/posix/) and macOS's own (os/macos/). No GPU driver probe on macOS (decision 8).
   set(FOUNDATION_PLATFORM_SOURCES
     os/posix/os_posix.cpp
-    os/posix/process.cpp  # Phase 29 Day 510: os::Process
+    os/posix/posix_process.cpp  # Phase 29 Day 510: os::Process
     os/macos/os.cpp
     os/macos/session.mm
   )

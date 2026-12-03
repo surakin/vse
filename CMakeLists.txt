@@ -503,6 +503,7 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tools/embed_text)  # runs during the build (vsebuild steps)
   add_subdirectory(tests/phase_labels)
   add_subdirectory(tests/test_phase_script)
+  engine_generate_build_paths()  # build_paths.h of each flavor, once every target exists
   return()
 endif()
 
