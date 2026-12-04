@@ -3,6 +3,9 @@
 // tests/phase_labels/check.cmake, run with cmake -P; the two gave the same report on the build and on every fixture
 // before the script was deleted).
 //
+//   phase_labels_check --module-map <tests/module_map.txt> --root <tree>
+//       every path a line of the module map names exists, and every tracked file is covered by a line (the file itself
+//       or a directory above it), so `--affected` can tell which phases a change touches.
 //   phase_labels_check --map <tests/phases.txt> (--ctest <ctest> --build-dir <dir> | --listing <file>)
 //       [--check-flavors --platform linux|windows|macos [--built-flavors plain,asan,...]] [--check-unused]
 //       [--current-phase-file <file> [--side-phases-file <file>]]
@@ -267,6 +270,100 @@ bool AnyPathMatches(StringView root, StringView prefix, StringView pattern)
     return false;
 }
 
+// tests/module_map.txt: every named path exists, and every tracked path has a line (checked per directory, with git's
+// file list).
+int CheckModuleMap(StringView map_path, StringView root)
+{
+    Text text = vsebuild::MakeText("");
+    if (!gates::ReadTextAt(map_path, &text))
+    {
+        vse::out::PrintError("phase_labels_check: cannot read %.*s\n", static_cast<int>(map_path.Length()),
+                             map_path.Data());
+        return 2;
+    }
+    List<Text> paths;
+    List<StringView> lines;
+    gates::Lines(text.View(), &lines);
+    Text missing = vsebuild::MakeText("");
+    for (const StringView raw : lines)
+    {
+        const Text no_comment = WithoutComment(raw);
+        const StringView l = gates::Strip(no_comment.View());
+        if (l.Length() == 0)
+        {
+            continue;
+        }
+        usize end = 0;
+        while (end < l.Length() && l[end] != ' ' && l[end] != '\t')
+        {
+            ++end;
+        }
+        paths.Push(vsebuild::MakeText(l.Substring(0, end)));
+        if (!gates::PathExists(vsebuild::Concat({root, "/", l.Substring(0, end)}).View()))
+        {
+            missing.Append(vsebuild::Concat({"  ", l.Substring(0, end), "\n"}).View());
+        }
+    }
+    if (missing.Length() > 0)
+    {
+        vse::out::PrintError("tests/module_map.txt names paths that do not exist:\n%s", missing.CStr());
+        return 1;
+    }
+    // The other direction: a tracked file the map does not cover. The build system and the vendored code are decided
+    // before the map.
+    List<Text> args;
+    args.Push(vsebuild::MakeText("-C"));
+    args.Push(vsebuild::MakeText(root));
+    args.Push(vsebuild::MakeText("ls-files"));
+    const gates::ToolRun git = gates::RunTool("git", args, true);
+    if (git.code != 0 || !gates::PathExists(vsebuild::Concat({root, "/.git"}).View()))
+    {
+        vse::out::Print("module map: the paths exist (no git file list here)\n");
+        return 0;
+    }
+    List<StringView> files;
+    gates::Lines(git.output.View(), &files);
+    List<Text> checked;
+    Text unmapped = vsebuild::MakeText("");
+    for (const StringView file : files)
+    {
+        const usize slash = file.LastIndexOf('/');
+        const StringView name = slash == file.Length() ? file : file.Substring(slash + 1);
+        if (file.Length() == 0 || name == ".gitkeep" || name == "CMakeLists.txt" || file.StartsWith("cmake/") ||
+            file.StartsWith("third_party/") || file == "CMakePresets.json")
+        {
+            continue;
+        }
+        const StringView key = slash == file.Length() ? file : file.Substring(0, slash);
+        if (HasLabel(checked, key))
+        {
+            continue;
+        }
+        checked.Push(vsebuild::MakeText(key));
+        bool covered = false;
+        for (const Text& p : paths)
+        {
+            covered = covered || file == p.View() ||
+                      (file.StartsWith(p.View()) && file.Length() > p.Length() && file[p.Length()] == '/');
+        }
+        if (!covered)
+        {
+            unmapped.Append(vsebuild::Concat({"  ", key, "\n"}).View());
+        }
+    }
+    if (unmapped.Length() > 0)
+    {
+        vse::out::PrintError(
+            "these tracked paths have no line in tests/module_map.txt, so a scoped run could not tell which phases a "
+            "change in them touches (add a line: the path, then the phases whose tests exercise it, or - for "
+            "none):\n%s",
+            unmapped.CStr());
+        return 1;
+    }
+    vse::out::Print("module map: every path exists and every tracked path has a line\n");
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv)
@@ -280,9 +377,11 @@ int main(int argc, char** argv)
                                                          {"built-flavors", true},
                                                          {"check-unused", false},
                                                          {"current-phase-file", true},
-                                                         {"side-phases-file", true}};
+                                                         {"side-phases-file", true},
+                                                         {"module-map", true},
+                                                         {"root", true}};
     const vse::os::CommandLine<vse::HeapAllocator> line(vse::HeapAllocator::Default(), argc, argv,
-                                                        vse::Span<const vse::os::CommandLineOption>(options, 10));
+                                                        vse::Span<const vse::os::CommandLineOption>(options, 12));
     StringView map_path;
     StringView ctest;
     StringView build_dir;
@@ -291,6 +390,16 @@ int main(int argc, char** argv)
     StringView built_text;
     StringView current_file;
     StringView side_file;
+    StringView module_map;
+    StringView tree_root;
+    if (line.Ok() && line.TryGetOption("module-map", module_map))
+    {
+        if (!line.TryGetOption("root", tree_root))
+        {
+            return Usage("--module-map needs --root");
+        }
+        return CheckModuleMap(module_map, tree_root);
+    }
     if (!line.Ok() || line.ArgCount() != 0 || !line.TryGetOption("map", map_path))
     {
         return Usage(line.Ok() ? StringView("--map is required, and nothing else") : line.Error());

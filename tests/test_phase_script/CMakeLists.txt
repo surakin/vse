@@ -155,8 +155,7 @@ phase_script_refuses(unknown_option "unknown option" --everything)
 
 # Every path in the module map exists, so a renamed directory cannot leave a stale line behind.
 add_test(NAME test_phase_script_module_map_paths
-  COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -DMAP=${CMAKE_SOURCE_DIR}/tests/module_map.txt
-    -P ${CMAKE_CURRENT_SOURCE_DIR}/module_map_paths.cmake)
+  COMMAND phase_labels_check --module-map ${CMAKE_SOURCE_DIR}/tests/module_map.txt --root ${CMAKE_SOURCE_DIR})
 list(APPEND PHASE_SCRIPT_TESTS test_phase_script_module_map_paths)
 # The flavors of a phase add up to all of its tests: the label expressions neither overlap nor leave one out. On Windows the flavors
 # are plain and asan, over the phases that have asan tests there.
