@@ -68,7 +68,7 @@ endif()
 # Without ENGINE_BUILD_SHARED every test exists as a skipped stub, so that the phase has the same tests in every configuration.
 function(engine_library_c_test name suffix)
   # engine_library_c_test(<test> <flavor suffix> SOURCE <file> [DEFINES ...] [PLANTED] [PASS_REGEX <re>] [PLUGIN <target>])
-  # WRAP <script>: the test runs `cmake -DPROGRAM=<the program> -P <script>` (a check of the program's output) instead of the program itself.
+  # WRAP <mode>: the test runs `macos_checks --mode <mode> --program <the program>` (a check of the program's output) instead of the program itself.
   cmake_parse_arguments(ARG "PLANTED" "SOURCE;PASS_REGEX;PLUGIN;WRAP" "DEFINES;ENV;LIBS" ${ARGN})
   set(flavor_label "")
   if(suffix STREQUAL "_asan")
@@ -104,7 +104,7 @@ function(engine_library_c_test name suffix)
       target_link_options(${name} PRIVATE ${ENGINE_TSAN_LINK_OPTIONS})
     endif()
     if(ARG_WRAP)
-      add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:${name}> -P ${ARG_WRAP})
+      add_test(NAME ${name} COMMAND macos_checks --mode ${ARG_WRAP} --program $<TARGET_FILE:${name}>)
     else()
       add_test(NAME ${name} COMMAND ${name})
     endif()
@@ -503,7 +503,7 @@ if((ENGINE_LIBRARY_HOSTS OR WIN32) AND TARGET engine_c)
     endif()
     # Day 355: an Objective-C program with its own Cocoa window embeds the engine, which renders with Metal into its NSView (every flavor: Metal runs under
     # the sanitizers on the Mac). Metal's validation stops the test on an error, and a missing autorelease pool on the host's main thread (an entry of the
-    # engine that drains none) fails it (macos/run_cocoa_host.cmake).
+    # engine that drains none) fails it (tools/macos_checks).
     if(APPLE)
       add_executable(host_cocoa${suffix} macos/host_cocoa.m)
       target_include_directories(host_cocoa${suffix} PRIVATE ${ENGINE_PUBLIC_INCLUDE_DIR} ${CMAKE_SOURCE_DIR}/engine)
@@ -517,7 +517,7 @@ if((ENGINE_LIBRARY_HOSTS OR WIN32) AND TARGET engine_c)
         target_compile_options(host_cocoa_tsan PRIVATE ${ENGINE_TSAN_COMPILE_OPTIONS})
         target_link_options(host_cocoa_tsan PRIVATE ${ENGINE_TSAN_LINK_OPTIONS})
       endif()
-      add_test(NAME engine_c_cocoa${suffix} COMMAND ${CMAKE_COMMAND} -DPROGRAM=$<TARGET_FILE:host_cocoa${suffix}> -P ${CMAKE_CURRENT_SOURCE_DIR}/macos/run_cocoa_host.cmake)
+      add_test(NAME engine_c_cocoa${suffix} COMMAND macos_checks --mode cocoa_host --program $<TARGET_FILE:host_cocoa${suffix}>)
       set_tests_properties(engine_c_cocoa${suffix} PROPERTIES LABELS "engine_library;${flavor_label}" PASS_REGULAR_EXPRESSION "host_cocoa: (ok|skipped)"
                            ENVIRONMENT "MTL_DEBUG_LAYER=1;MTL_DEBUG_LAYER_ERROR_MODE=assert;MTL_SHADER_VALIDATION=1;OBJC_DEBUG_MISSING_POOLS=YES")
       engine_label_tests(engine_c_cocoa${suffix})
@@ -859,7 +859,7 @@ endif()
 if(APPLE)
   foreach(suffix "" "_asan" "_tsan")
     engine_library_c_test(engine_c_cocoa_shared${suffix} "${suffix}" SOURCE macos/host_cocoa.m DEFINES HOST_COCOA_DYNAMIC=1 PASS_REGEX "host_cocoa: (ok|skipped)"
-                          WRAP ${CMAKE_CURRENT_SOURCE_DIR}/macos/run_cocoa_host.cmake
+                          WRAP cocoa_host
                           LIBS "-framework AppKit" "-framework QuartzCore" "-framework CoreVideo"
                           ENV "MTL_DEBUG_LAYER=1;MTL_DEBUG_LAYER_ERROR_MODE=assert;MTL_SHADER_VALIDATION=1;OBJC_DEBUG_MISSING_POOLS=YES")
   endforeach()

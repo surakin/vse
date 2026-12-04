@@ -539,7 +539,7 @@ code back runs the engine in a helper process.
 code (`engine/engine_c/macos/cocoa_surface.mm`) wrap their bodies in `@autoreleasepool`, so a host may call from a thread, or a part of its main loop,
 that has none (`MetalSwapchain`'s creation, `Apply` and `Acquire` did not before; the Cocoa host's test found them). The Cocoa host test runs with
 `OBJC_DEBUG_MISSING_POOLS=YES` and fails on a missing pool on the host's main thread, where it calls the engine outside every pool of its own
-(`macos/run_cocoa_host.cmake`); Apple's own queues (Metal's completion queue, Core Animation) report missing pools too, with no engine frame in their
+(`macos_checks`); Apple's own queues (Metal's completion queue, Core Animation) report missing pools too, with no engine frame in their
 stacks, and are counted, not failed.
 
 **A Cocoa surface.** `ENGINE_SURFACE_COCOA` (caps `ENGINE_CAP_SURFACE_COCOA` and `ENGINE_CAP_READBACK`) renders with Metal into a view the host owns:

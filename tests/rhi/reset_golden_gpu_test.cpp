@@ -192,7 +192,7 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
           "[rhi][gpu][reset]")
 {
 #if ENGINE_PLATFORM_MACOS
-    // For the ctest metal_autorelease_pools (tests/rhi/macos/run_autorelease_pools.cmake): the reports it fails on are
+    // For the ctest metal_autorelease_pools (tools/macos_checks): the reports it fails on are
     // this thread's, the engine's calls; Metal's own threads release what it held and report too (Day 309).
     const char* print_thread = os::GetEnvironment("ENGINE_RHI_PRINT_TEST_THREAD");
     if (print_thread != nullptr && print_thread[0] == '1')

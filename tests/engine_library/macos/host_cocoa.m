@@ -13,7 +13,7 @@
    surface_input_test.cpp), a frame and a destroy off the main thread, and destroy refused while the surface exists.
 
    The engine's calls are made outside any autorelease pool of the host's (main has none around them; the host's own
-   AppKit work is inside its pools): the test runs with OBJC_DEBUG_MISSING_POOLS=YES and run_cocoa_host.cmake fails on
+   AppKit work is inside its pools): the test runs with OBJC_DEBUG_MISSING_POOLS=YES and tools/macos_checks fails on
    a missing pool on the main thread, so every entry that touches AppKit or Metal must drain its own pool. The window
    needs an unlocked console (the session check skips otherwise). */
 #import <AppKit/AppKit.h>
@@ -587,7 +587,7 @@ int main(void)
     }
 #endif
     printf("host_cocoa: main thread %p\n",
-           (void*)pthread_self()); /* what run_cocoa_host.cmake counts the missing pools of */
+           (void*)pthread_self()); /* what tools/macos_checks counts the missing pools of */
     fflush(stdout);
     if (!SessionUsable())
     {
