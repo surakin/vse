@@ -21,6 +21,18 @@ The rest, including the tests of the test layer itself and of the Windows toolch
 
 **Done:** Every CMake-script test or check of ours is C++ with the same result; the only CMake left is the build itself.
 
+## Progress (2026-12-04, in part; the day is not done)
+
+Done, each with its script deleted after the same report on the tree and on the fixtures (ctest on Linux; `test_runner_check` for the sections vsebuild lists):
+
+- `backend_lists_check` gained `--kind io|net|settings|window|lifecycle` (the four backend-list scripts and `check_lifecycle_list.cmake`); sections `[test.*]` in `tests/{io,net,settings,foundation,rhi}/build.conf`.
+- `cross_syntax_check` (`--kind debug|io|rhi|settings|types --triple T`): the five `check_*cross_syntax.cmake`; sections per platform.
+- `expect_run` (`--code --out [--skip-if] [--skip-no-display] [--forbid] -- program args`): `game/rhi_demo/expect_run.cmake`; 22 registrations rewritten (the `-E env` ones keep `cmake -E env`). The 164 demo, probe and viewer tests passed or skipped (no display session) under ctest.
+- `demo_checks` (`readme_current`, `assets_current`, `settings_cli golden|regex|reproduce`): the three scripts under `game/`; 34 tests. The settings check runs the demo with an environment of its own (`replace_environment`) and keeps stdout and stderr apart.
+- `macos_checks` (`autorelease_pools`, `validation_planted`, `cocoa_host`): the three macOS runner scripts; tested here with stand-in programs only (a Mac run is the user's).
+
+Left (not started): `tests/phase_labels/check.cmake` (reads `ctest -N -V`; its fixtures are ctest trees), `tests/test_phase_script/*.cmake` (five scripts that run `scripts/test-phase.sh --dry-run` and compare with `ctest -N`), `tests/windows/discovery/check.cmake`, the closing `find`, the Day 529 leftovers of the list, the day's runs, review and STATUS.
+
 ## Notes
 
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
