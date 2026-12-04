@@ -199,7 +199,7 @@ endif()
 
 # Phase 8 Day 114: the lifecycle checklist for the DX12 and Metal backends stays in step with the interfaces, and the neutral RHI
 # headers compile for the Windows and macOS targets (needs clang++; skips without it).
-add_test(NAME rhi_lifecycle_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_lifecycle_list.cmake)
+add_test(NAME rhi_lifecycle_lists COMMAND backend_lists_check --kind lifecycle --root ${CMAKE_SOURCE_DIR})
 function(engine_rhi_cross_syntax_test name triple)
   add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTRIPLE=${triple} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/check_rhi_cross_syntax.cmake)
 endfunction()

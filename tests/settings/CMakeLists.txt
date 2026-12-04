@@ -44,7 +44,7 @@ if(ENGINE_HAVE_TSAN)
 endif()
 
 # The backend checklist stays in step with the headers, and the neutral headers compile for the Windows and macOS targets (needs clang++; skips without it).
-add_test(NAME settings_backend_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_settings_backend_lists.cmake)
+add_test(NAME settings_backend_lists COMMAND backend_lists_check --kind settings --root ${CMAKE_SOURCE_DIR})
 function(engine_settings_cross_syntax_test name triple)
   add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTRIPLE=${triple} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/check_settings_cross_syntax.cmake)
 endfunction()
@@ -52,7 +52,7 @@ engine_settings_cross_syntax_test(settings_cross_syntax_windows x86_64-pc-window
 # Kept now that macOS builds for real (Phase 21 Day 286): the Intel development Mac builds x86-64 only, so this is what compiles these
 # headers for arm64 (Apple silicon) until Phase 21 Day 311's arm64 build.
 engine_settings_cross_syntax_test(settings_cross_syntax_macos arm64-apple-macos13)
-add_test(NAME settings_backend_lists_planted COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR}
-         -DBACKEND_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md -P ${CMAKE_CURRENT_SOURCE_DIR}/check_settings_backend_lists.cmake)
+add_test(NAME settings_backend_lists_planted COMMAND backend_lists_check --kind settings --root ${CMAKE_SOURCE_DIR}
+           --backend-file ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md)
 set_tests_properties(settings_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
 engine_label_tests(settings_backend_lists settings_backend_lists_planted settings_cross_syntax_windows settings_cross_syntax_macos)

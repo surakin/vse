@@ -57,8 +57,8 @@ if(ENGINE_HAVE_TSAN)  # not with MSVC
 endif()
 
 # The backend checklist gate (a CMake script, run on every platform) and its self-test.
-add_test(NAME net_backend_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_net_backend_lists.cmake)
-add_test(NAME net_backend_lists_planted COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR}
-         -DBACKEND_FILE=${CMAKE_CURRENT_SOURCE_DIR}/planted_backend.md -P ${CMAKE_CURRENT_SOURCE_DIR}/check_net_backend_lists.cmake)
+add_test(NAME net_backend_lists COMMAND backend_lists_check --kind net --root ${CMAKE_SOURCE_DIR})
+add_test(NAME net_backend_lists_planted COMMAND backend_lists_check --kind net --root ${CMAKE_SOURCE_DIR}
+           --backend-file ${CMAKE_CURRENT_SOURCE_DIR}/planted_backend.md)
 set_tests_properties(net_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
 engine_label_tests(net_backend_lists net_backend_lists_planted)

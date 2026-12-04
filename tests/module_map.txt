@@ -109,7 +109,7 @@ tests/macos         26
 tools/platform_neutral_check 7
 tools/crash_extract 7
 tools/crash_extract_check 7
-tools/backend_lists_check 7,26
+tools/backend_lists_check 7,8,9,11,15,20,26
 tools/no_network_check 7
 tools/engine_library_check 23
 tools/shaders_check 5

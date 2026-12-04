@@ -99,8 +99,8 @@ if(TARGET foundation_tests)
 endif()
 
 # The window-layer checklist gate (engine/platform/BACKEND.md lists every platform directory); a CMake script, so it runs on every platform.
-add_test(NAME window_backend_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_window_backend_lists.cmake)
-add_test(NAME window_backend_lists_planted COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR}
-         -DBACKEND_FILE=${CMAKE_CURRENT_SOURCE_DIR}/planted/planted_window_backend.md -P ${CMAKE_CURRENT_SOURCE_DIR}/check_window_backend_lists.cmake)
+add_test(NAME window_backend_lists COMMAND backend_lists_check --kind window --root ${CMAKE_SOURCE_DIR})
+add_test(NAME window_backend_lists_planted COMMAND backend_lists_check --kind window --root ${CMAKE_SOURCE_DIR}
+           --backend-file ${CMAKE_CURRENT_SOURCE_DIR}/planted/planted_window_backend.md)
 set_tests_properties(window_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
 engine_label_tests(window_backend_lists window_backend_lists_planted)

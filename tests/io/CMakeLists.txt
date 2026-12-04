@@ -34,9 +34,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   endif()
   # The backend checklist gate is a CMake script and runs here too (BACKEND.md gains the Windows notes from Day 151); the cross-syntax
   # checks stay Linux-only, the Windows build being the real check of the neutral headers.
-  add_test(NAME io_backend_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_io_backend_lists.cmake)
-  add_test(NAME io_backend_lists_planted COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR}
-           -DBACKEND_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md -P ${CMAKE_CURRENT_SOURCE_DIR}/check_io_backend_lists.cmake)
+  add_test(NAME io_backend_lists COMMAND backend_lists_check --kind io --root ${CMAKE_SOURCE_DIR})
+  add_test(NAME io_backend_lists_planted COMMAND backend_lists_check --kind io --root ${CMAKE_SOURCE_DIR}
+           --backend-file ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md)
   set_tests_properties(io_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
   engine_label_tests(io_backend_lists io_backend_lists_planted)
   return()
@@ -54,9 +54,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
   engine_discover_tests(io_tests TEST_SUFFIX "" PROPERTIES LABELS "io")
   engine_discover_tests(io_tests_asan TEST_SUFFIX " [asan]" PROPERTIES LABELS "asan")
   engine_discover_tests(io_tests_tsan TEST_SUFFIX " [tsan]" PROPERTIES LABELS "tsan")
-  add_test(NAME io_backend_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_io_backend_lists.cmake)
-  add_test(NAME io_backend_lists_planted COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR}
-           -DBACKEND_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md -P ${CMAKE_CURRENT_SOURCE_DIR}/check_io_backend_lists.cmake)
+  add_test(NAME io_backend_lists COMMAND backend_lists_check --kind io --root ${CMAKE_SOURCE_DIR})
+  add_test(NAME io_backend_lists_planted COMMAND backend_lists_check --kind io --root ${CMAKE_SOURCE_DIR}
+           --backend-file ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md)
   set_tests_properties(io_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
   engine_label_tests(io_backend_lists io_backend_lists_planted)
   return()
@@ -75,7 +75,7 @@ engine_add_io_tests(io_tests_tsan foundation_io_tsan jobs_tsan " [tsan]" "tsan")
 
 # Phase 9 Day 124: the backend checklist stays in step with the headers, and the neutral headers compile for the Windows and macOS targets
 # (needs clang++; skips without it).
-add_test(NAME io_backend_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_io_backend_lists.cmake)
+add_test(NAME io_backend_lists COMMAND backend_lists_check --kind io --root ${CMAKE_SOURCE_DIR})
 function(engine_io_cross_syntax_test name triple)
   add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTRIPLE=${triple} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/check_io_cross_syntax.cmake)
 endfunction()
@@ -84,7 +84,7 @@ engine_io_cross_syntax_test(io_cross_syntax_windows x86_64-pc-windows-msvc)
 # headers for arm64 (Apple silicon) until Phase 21 Day 311's arm64 build.
 engine_io_cross_syntax_test(io_cross_syntax_macos arm64-apple-macos13)
 # A list with a section for a function that has no label, and a missing section, must both fail (planted copies of the checklist).
-add_test(NAME io_backend_lists_planted COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR}
-         -DBACKEND_FILE=${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md -P ${CMAKE_CURRENT_SOURCE_DIR}/check_io_backend_lists.cmake)
+add_test(NAME io_backend_lists_planted COMMAND backend_lists_check --kind io --root ${CMAKE_SOURCE_DIR}
+           --backend-file ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/planted_backend.md)
 set_tests_properties(io_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
 engine_label_tests(io_backend_lists io_backend_lists_planted io_cross_syntax_windows io_cross_syntax_macos)
