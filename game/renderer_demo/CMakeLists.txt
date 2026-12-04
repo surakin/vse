@@ -15,14 +15,13 @@ add_executable(renderer_demo_mint mint_assets.cpp)
 target_compile_options(renderer_demo_mint PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
 target_link_libraries(renderer_demo_mint PRIVATE renderer_demo_lib)
 
-# Failure injection and missing-Vulkan behaviour, as for rhi_demo (its expect_run.cmake is reused). Tests that need a GPU skip
+# Failure injection and missing-Vulkan behaviour, as for rhi_demo (its runner, tools/expect_run, is reused). Tests that need a GPU skip
 # (77) without one.
 # Each test gets its own output file and pipeline-cache directory, so they can run in parallel.
 function(renderer_demo_expect name code out skip_re)
   string(REPLACE "RENDERER_DEMO_SHOT" "${ENGINE_TEST_TMP_DIR}/screenshots/${name}.ppm" args "${ARGN}")
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:renderer_demo>;${args}" -DEXPECT_CODE=${code} "-DEXPECT_OUT=${out}"
-      "-DSKIP_IF_OUT=${skip_re}" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code "${code}" --out "${out}" --skip-if "${skip_re}" -- "$<TARGET_FILE:renderer_demo>" ${args})
   set_tests_properties(${name} PROPERTIES LABELS "gpu;demo" SKIP_RETURN_CODE 77
     ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/${name};${DEMO_PROFILE_ENV}")
 endfunction()
@@ -87,10 +86,7 @@ renderer_demo_expect(renderer_demo_bad_objects 2 "usage" "" --objects 3)
 # These open a window, so they hold the `display` resource like the other window tests and skip without a session.
 function(renderer_demo_scripted name backend rhi)
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:renderer_demo>;--backend;${backend};--rhi;${rhi};--validation;--frames;120;--script;frame:10 set:present_mode=immediate frame:20 reset frame:30 set:shader_quality=low frame:40 loss frame:100 quit"
-      -DEXPECT_CODE=0 "-DEXPECT_OUT=swapchain done in.*device-reset done in.*pipeline-rebuild done in.*recovered after 1 attempt"
-      "-DSKIP_IF_OUT=${RENDERER_NO_GPU}" "-DSKIP_NO_DISPLAY_OUT=could not open a window"
-      "-DFORBID_OUT=a Vulkan validation error was reported|(ERROR|WARN): D3D12 debug layer" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code 0 --out "swapchain done in.*device-reset done in.*pipeline-rebuild done in.*recovered after 1 attempt" --skip-if "${RENDERER_NO_GPU}" --skip-no-display "could not open a window" --forbid "a Vulkan validation error was reported|(ERROR|WARN): D3D12 debug layer" -- "$<TARGET_FILE:renderer_demo>" --backend "${backend}" --rhi "${rhi}" --validation --frames 120 --script "frame:10 set:present_mode=immediate frame:20 reset frame:30 set:shader_quality=low frame:40 loss frame:100 quit")
   set_tests_properties(${name} PROPERTIES LABELS "gpu;demo;display" RESOURCE_LOCK display SKIP_RETURN_CODE 77
     ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/${name};${DEMO_PROFILE_ENV}")
 endfunction()
@@ -119,10 +115,7 @@ function(renderer_demo_overlay_scripted name backend)
     set(rhi metal)  # Phase 21 Day 307 (null from Day 298)
   endif()
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:renderer_demo>;--backend;${backend};--rhi;${rhi};--validation;--frames;60;--script;frame:5 overlay frame:15 overlay frame:20 reset frame:30 quit"
-      -DEXPECT_CODE=0 "-DEXPECT_OUT=text overlay is off.*text overlay is on.*device-reset done in"
-      "-DSKIP_IF_OUT=${RENDERER_NO_GPU}" "-DSKIP_NO_DISPLAY_OUT=could not open a window"
-      "-DFORBID_OUT=a Vulkan validation error was reported|failed assertion" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code 0 --out "text overlay is off.*text overlay is on.*device-reset done in" --skip-if "${RENDERER_NO_GPU}" --skip-no-display "could not open a window" --forbid "a Vulkan validation error was reported|failed assertion" -- "$<TARGET_FILE:renderer_demo>" --backend "${backend}" --rhi "${rhi}" --validation --frames 60 --script "frame:5 overlay frame:15 overlay frame:20 reset frame:30 quit")
   set_tests_properties(${name} PROPERTIES LABELS "gpu;demo;display" RESOURCE_LOCK display SKIP_RETURN_CODE 77
     ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/${name};${DEMO_PROFILE_ENV}")
 endfunction()
@@ -143,17 +136,13 @@ engine_label_tests(renderer_demo_screenshot_text)
 
 # A crash after a device reset: the report (Phase 7) shows the device epoch and the reset count in its state section.
 add_test(NAME renderer_demo_crash_after_reset
-  COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:renderer_demo>;--backend;${_crash_backend};--frames;60;--script;frame:10 reset frame:20 crash:abort"
-    "-DEXPECT_CODE=${_abort_code}" "-DEXPECT_OUT=rhi_device: epoch [0-9]+, 1 reset\\(s\\)" "-DSKIP_IF_OUT=${RENDERER_NO_GPU}" "-DSKIP_NO_DISPLAY_OUT=could not open a window"
-    -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+  COMMAND $<TARGET_FILE:expect_run> --code "${_abort_code}" --out "rhi_device: epoch [0-9]+, 1 reset\\(s\\)" --skip-if "${RENDERER_NO_GPU}" --skip-no-display "could not open a window" -- "$<TARGET_FILE:renderer_demo>" --backend "${_crash_backend}" --frames 60 --script "frame:10 reset frame:20 crash:abort")
 set_tests_properties(renderer_demo_crash_after_reset PROPERTIES LABELS "gpu;demo;display;crash" RESOURCE_LOCK display SKIP_RETURN_CODE 77
   ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/renderer_demo_crash_after_reset;${DEMO_PROFILE_ENV}")
 
 if(ENGINE_HAVE_VULKAN)  # not on macOS, nor in a Windows tree without the Vulkan SDK
   add_test(NAME renderer_demo_no_vulkan
-    COMMAND ${CMAKE_COMMAND} -E env ENGINE_VULKAN_LIBRARY=/nonexistent
-      ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:renderer_demo>;--screenshot;${ENGINE_TEST_TMP_DIR}/screenshots/renderer_demo_no_vulkan.ppm;--rhi;vulkan" -DEXPECT_CODE=1 "-DEXPECT_OUT=no vulkan device"
-      -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND ${CMAKE_COMMAND} -E env ENGINE_VULKAN_LIBRARY=/nonexistent $<TARGET_FILE:expect_run> --code 1 --out "no vulkan device" -- "$<TARGET_FILE:renderer_demo>" --screenshot "${ENGINE_TEST_TMP_DIR}/screenshots/renderer_demo_no_vulkan.ppm" --rhi vulkan)
   set_tests_properties(renderer_demo_no_vulkan PROPERTIES LABELS demo ENVIRONMENT "${DEMO_PROFILE_ENV}")
   set(_renderer_demo_no_vulkan renderer_demo_no_vulkan)
 endif()

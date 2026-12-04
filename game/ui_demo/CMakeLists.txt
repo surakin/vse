@@ -10,12 +10,11 @@ engine_split_debug_info(ui_demo)
 target_compile_options(ui_demo PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
 target_link_libraries(ui_demo PRIVATE ui_demo_lib ui_window rhi_backends)
 
-# Failure behaviour and the scripted paths, as for renderer_demo (its expect_run.cmake is reused). Tests that need a GPU skip (77) without one.
+# Failure behaviour and the scripted paths, as for renderer_demo (its runner, tools/expect_run, is reused). Tests that need a GPU skip (77) without one.
 function(ui_demo_expect name code out skip_re)
   string(REPLACE "UI_DEMO_SHOT" "${ENGINE_TEST_TMP_DIR}/screenshots/${name}.ppm" args "${ARGN}")
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:ui_demo>;${args}" -DEXPECT_CODE=${code} "-DEXPECT_OUT=${out}"
-      "-DSKIP_IF_OUT=${skip_re}" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code "${code}" --out "${out}" --skip-if "${skip_re}" -- "$<TARGET_FILE:ui_demo>" ${args})
   set_tests_properties(${name} PROPERTIES LABELS "gpu;demo" SKIP_RETURN_CODE 77
     ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/${name};${DEMO_PROFILE_ENV}")
   engine_label_tests(${name})
@@ -39,9 +38,7 @@ ui_demo_expect(ui_demo_bad_script 1 "unknown script word|cannot do" "${UI_DEMO_N
 ui_demo_expect(ui_demo_bad_scale 2 "usage" "" --scale 3)
 if(ENGINE_HAVE_VULKAN)  # not on macOS, nor in a Windows tree without the Vulkan SDK
   add_test(NAME ui_demo_no_vulkan
-    COMMAND ${CMAKE_COMMAND} -E env ENGINE_VULKAN_LIBRARY=/nonexistent
-      ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:ui_demo>;--screenshot;${ENGINE_TEST_TMP_DIR}/screenshots/ui_demo_no_vulkan.ppm;--rhi;vulkan" -DEXPECT_CODE=1 "-DEXPECT_OUT=no vulkan device"
-      -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND ${CMAKE_COMMAND} -E env ENGINE_VULKAN_LIBRARY=/nonexistent $<TARGET_FILE:expect_run> --code 1 --out "no vulkan device" -- "$<TARGET_FILE:ui_demo>" --screenshot "${ENGINE_TEST_TMP_DIR}/screenshots/ui_demo_no_vulkan.ppm" --rhi vulkan)
   set_tests_properties(ui_demo_no_vulkan PROPERTIES LABELS demo ENVIRONMENT "${DEMO_PROFILE_ENV}")
   engine_label_tests(ui_demo_no_vulkan)
 endif()
@@ -50,10 +47,7 @@ endif()
 # applies to a window, a forced device reset and a lost device with its recovery. These open a window, so they hold the `display` resource and skip without a session.
 function(ui_demo_scripted name backend rhi)
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:ui_demo>;--backend;${backend};--rhi;${rhi};--validation;--frames;150;--script;frame:5 click:btn_new frame:8 menu:View/Theme/Dark frame:12 drop:text:hello frame:15 set:render_scale=0.5 frame:20 set:present_mode=immediate frame:30 reset frame:40 set:shader_quality=low rendering frame:55 theme:light frame:60 loss frame:120 quit"
-      -DEXPECT_CODE=0 "-DEXPECT_OUT=swapchain done in.*device-reset done in.*pipeline-rebuild done in.*recovered after 1 attempt"
-      "-DSKIP_IF_OUT=${UI_DEMO_NO_GPU}" "-DSKIP_NO_DISPLAY_OUT=could not open a window"
-      "-DFORBID_OUT=a Vulkan validation error was reported|(ERROR|WARN): D3D12 debug layer|failed assertion" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code 0 --out "swapchain done in.*device-reset done in.*pipeline-rebuild done in.*recovered after 1 attempt" --skip-if "${UI_DEMO_NO_GPU}" --skip-no-display "could not open a window" --forbid "a Vulkan validation error was reported|(ERROR|WARN): D3D12 debug layer|failed assertion" -- "$<TARGET_FILE:ui_demo>" --backend "${backend}" --rhi "${rhi}" --validation --frames 150 --script "frame:5 click:btn_new frame:8 menu:View/Theme/Dark frame:12 drop:text:hello frame:15 set:render_scale=0.5 frame:20 set:present_mode=immediate frame:30 reset frame:40 set:shader_quality=low rendering frame:55 theme:light frame:60 loss frame:120 quit")
   set_tests_properties(${name} PROPERTIES LABELS "gpu;demo;display" RESOURCE_LOCK display SKIP_RETURN_CODE 77
     ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/${name};${DEMO_PROFILE_ENV}")
   engine_label_tests(${name})

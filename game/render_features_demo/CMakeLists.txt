@@ -23,9 +23,7 @@ endforeach()
 # Offscreen: 240 frames of the scene, the last one reduced and compared with the committed reference image (a mean channel
 # difference of at most 1.5%; `--write-reference` makes a new one). Skips (77) without a GPU.
 add_test(NAME render_features_screenshot
-  COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:render_features_demo>;--frames;240;--screenshot;${ENGINE_TEST_TMP_DIR}/screenshots/render_features_screenshot.ppm;--reference;${CMAKE_CURRENT_SOURCE_DIR}/reference/forest.ppm;--tolerance;15"
-    -DEXPECT_CODE=0 "-DEXPECT_OUT=the frame matches the reference.*wrote .*render_features_screenshot.ppm \\(200000 trees, [1-9][0-9]* draws"
-    "-DSKIP_IF_OUT=cannot open loader library|no physical devices|no suitable GPU|VK_ERROR_INCOMPATIBLE_DRIVER" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+  COMMAND $<TARGET_FILE:expect_run> --code 0 --out "the frame matches the reference.*wrote .*render_features_screenshot.ppm \\(200000 trees, [1-9][0-9]* draws" --skip-if "cannot open loader library|no physical devices|no suitable GPU|VK_ERROR_INCOMPATIBLE_DRIVER" -- "$<TARGET_FILE:render_features_demo>" --frames 240 --screenshot "${ENGINE_TEST_TMP_DIR}/screenshots/render_features_screenshot.ppm" --reference "${CMAKE_CURRENT_SOURCE_DIR}/reference/forest.ppm" --tolerance 15)
 set_tests_properties(render_features_screenshot PROPERTIES LABELS "gpu;demo" SKIP_RETURN_CODE 77 TIMEOUT 1200
   ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/render_features_screenshot;${DEMO_PROFILE_ENV}")
 engine_label_tests(render_features_screenshot)
@@ -38,10 +36,7 @@ function(render_features_windowed name backend reset_every)
     set(extra ";--reset-every;${reset_every}")
   endif()
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:render_features_demo>;--backend;${backend};--set;renderer.validation=on;--frames;1000;--trees;20000${extra}"
-      -DEXPECT_CODE=0 "-DEXPECT_OUT=showed the scene for 1000 frames"
-      "-DSKIP_IF_OUT=cannot open loader library|no physical devices|no suitable GPU|VK_ERROR_INCOMPATIBLE_DRIVER" "-DSKIP_NO_DISPLAY_OUT=could not open a window"
-      "-DFORBID_OUT=a Vulkan validation error was reported|(ERROR|WARN): D3D12 debug layer|failed assertion" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code 0 --out "showed the scene for 1000 frames" --skip-if "cannot open loader library|no physical devices|no suitable GPU|VK_ERROR_INCOMPATIBLE_DRIVER" --skip-no-display "could not open a window" --forbid "a Vulkan validation error was reported|(ERROR|WARN): D3D12 debug layer|failed assertion" -- "$<TARGET_FILE:render_features_demo>" --backend "${backend}" --set renderer.validation=on --frames 1000 --trees 20000 ${extra})
   set_tests_properties(${name} PROPERTIES LABELS "gpu;demo;display" RESOURCE_LOCK display SKIP_RETURN_CODE 77 TIMEOUT 600
     ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/${name};${DEMO_PROFILE_ENV}")
   engine_label_tests(${name})
@@ -61,8 +56,6 @@ else()
 endif()
 
 # A sky name that is not one, and a reset without a window: a message and exit 2, before any device.
-add_test(NAME render_features_bad_sky COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:render_features_demo>;--sky;marble"
-  -DEXPECT_CODE=2 "-DEXPECT_OUT=--sky is procedural or cube" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
-add_test(NAME render_features_reset_needs_window COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:render_features_demo>;--headless;--reset-every;10"
-  -DEXPECT_CODE=2 "-DEXPECT_OUT=--reset-every needs a window" -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+add_test(NAME render_features_bad_sky COMMAND $<TARGET_FILE:expect_run> --code 2 --out "--sky is procedural or cube" -- "$<TARGET_FILE:render_features_demo>" --sky marble)
+add_test(NAME render_features_reset_needs_window COMMAND $<TARGET_FILE:expect_run> --code 2 --out "--reset-every needs a window" -- "$<TARGET_FILE:render_features_demo>" --headless --reset-every 10)
 engine_label_tests(render_features_bad_sky render_features_reset_needs_window)

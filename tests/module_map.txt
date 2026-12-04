@@ -197,3 +197,4 @@ ARCHITECTURE.md     -
 BUILD.md            -
 README.md           -
 LICENSE             -
+tools/expect_run 1,3,4,5,15,22,25,27,28

@@ -16,9 +16,7 @@ else()
 endif()
 foreach(backend ${INPUT_PROBE_BACKENDS})
   add_test(NAME input_probe_runs_${backend}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:input_probe>;--backend=${backend};--run-seconds=1"
-      -DEXPECT_CODE=0 "-DEXPECT_OUT=backend ${backend}: shapes=" "-DSKIP_NO_DISPLAY_OUT=no window could be opened|could not open a window"
-      -P ${CMAKE_SOURCE_DIR}/game/rhi_demo/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code 0 --out "backend ${backend}: shapes=" --skip-no-display "no window could be opened|could not open a window" -- "$<TARGET_FILE:input_probe>" "--backend=${backend}" --run-seconds=1)
   set_tests_properties(input_probe_runs_${backend} PROPERTIES LABELS "demo;display" RESOURCE_LOCK display SKIP_RETURN_CODE 77)
   engine_label_tests(input_probe_runs_${backend})
 endforeach()

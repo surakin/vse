@@ -12,8 +12,7 @@ target_link_libraries(rhi_demo PRIVATE renderer rhi_backends rhi foundation)
 set(RHI_DEMO_SHOT ${ENGINE_TEST_TMP_DIR}/screenshots/rhi_demo_fault.ppm)
 function(rhi_demo_expect name code out skip_re)
   add_test(NAME ${name}
-    COMMAND ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:rhi_demo>;${ARGN}" -DEXPECT_CODE=${code} "-DEXPECT_OUT=${out}"
-      "-DSKIP_IF_OUT=${skip_re}" -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_run.cmake)
+    COMMAND $<TARGET_FILE:expect_run> --code "${code}" --out "${out}" --skip-if "${skip_re}" -- "$<TARGET_FILE:rhi_demo>" ${ARGN})
   set_tests_properties(${name} PROPERTIES LABELS "gpu;demo" SKIP_RETURN_CODE 77
     ENVIRONMENT "ENGINE_RHI_CACHE_DIR=${ENGINE_TEST_TMP_DIR}/pipeline-cache/rhi_demo;${DEMO_PROFILE_ENV}")
 endfunction()
@@ -71,9 +70,7 @@ rhi_demo_expect(rhi_demo_negative_injection 2 "usage" "" --inject-device-loss -1
 # Without a Vulkan loader the demo reports it and exits 1; it does not crash. Needs no GPU. (Not on macOS, which has no Vulkan.)
 if(ENGINE_HAVE_VULKAN)  # not on macOS, nor in a Windows tree without the Vulkan SDK
   add_test(NAME rhi_demo_no_vulkan
-    COMMAND ${CMAKE_COMMAND} -E env ENGINE_VULKAN_LIBRARY=/nonexistent
-      ${CMAKE_COMMAND} "-DCMD=$<TARGET_FILE:rhi_demo>;--screenshot;${RHI_DEMO_SHOT};--rhi;vulkan" -DEXPECT_CODE=1 "-DEXPECT_OUT=no vulkan device"
-      -P ${CMAKE_CURRENT_SOURCE_DIR}/expect_run.cmake)
+    COMMAND ${CMAKE_COMMAND} -E env ENGINE_VULKAN_LIBRARY=/nonexistent $<TARGET_FILE:expect_run> --code 1 --out "no vulkan device" -- "$<TARGET_FILE:rhi_demo>" --screenshot "${RHI_DEMO_SHOT}" --rhi vulkan)
   set_tests_properties(rhi_demo_no_vulkan PROPERTIES LABELS demo ENVIRONMENT "${DEMO_PROFILE_ENV}")
   set(_rhi_demo_no_vulkan rhi_demo_no_vulkan)
 endif()
