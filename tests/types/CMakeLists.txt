@@ -43,7 +43,7 @@ endif()
 # The type vocabulary headers compile for the Windows and macOS targets (needs clang++; skips without it). Windows has no __int128, so this is the
 # portable 128-bit path compiled for real.
 function(engine_types_cross_syntax_test name triple)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTRIPLE=${triple} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/check_types_cross_syntax.cmake)
+  add_test(NAME ${name} COMMAND cross_syntax_check --kind types --triple ${triple} --root ${CMAKE_SOURCE_DIR})
 endfunction()
 engine_types_cross_syntax_test(types_cross_syntax_windows x86_64-pc-windows-msvc)
 # Kept now that macOS builds for real (Phase 21 Day 286): the Intel development Mac builds x86-64 only, so this is what compiles these

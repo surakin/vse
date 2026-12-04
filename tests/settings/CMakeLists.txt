@@ -46,7 +46,7 @@ endif()
 # The backend checklist stays in step with the headers, and the neutral headers compile for the Windows and macOS targets (needs clang++; skips without it).
 add_test(NAME settings_backend_lists COMMAND backend_lists_check --kind settings --root ${CMAKE_SOURCE_DIR})
 function(engine_settings_cross_syntax_test name triple)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTRIPLE=${triple} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/check_settings_cross_syntax.cmake)
+  add_test(NAME ${name} COMMAND cross_syntax_check --kind settings --triple ${triple} --root ${CMAKE_SOURCE_DIR})
 endfunction()
 engine_settings_cross_syntax_test(settings_cross_syntax_windows x86_64-pc-windows-msvc)
 # Kept now that macOS builds for real (Phase 21 Day 286): the Intel development Mac builds x86-64 only, so this is what compiles these

@@ -382,6 +382,7 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   add_subdirectory(tools/backend_lists_check)  # Phase 29 Day 529: the backend list gates of the debugging facilities and the audio devices
   add_subdirectory(tools/no_network_check)  # Phase 29 Day 529: no built binary links or imports networking
   add_subdirectory(tools/engine_library_check)  # Phase 29 Day 529: the ABI snapshot, option, header coverage and tutorial checks
+  add_subdirectory(tools/cross_syntax_check)  # Phase 29 Day 530: the cross-target syntax checks of the neutral headers
   add_subdirectory(tools/shaders_check)  # Phase 29 Day 529: the shader re-mint and portability tests
   add_subdirectory(tools/fp_flags_check)  # Phase 29 Day 529: no compile command turns on fast-math or FMA contraction
   add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
@@ -506,6 +507,7 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tools/backend_lists_check)  # Phase 29 Day 529: the backend list gates of the debugging facilities and the audio devices
   add_subdirectory(tools/no_network_check)  # Phase 29 Day 529: no built binary links or imports networking
   add_subdirectory(tools/engine_library_check)  # Phase 29 Day 529: the ABI snapshot, option, header coverage and tutorial checks
+  add_subdirectory(tools/cross_syntax_check)  # Phase 29 Day 530: the cross-target syntax checks of the neutral headers
   add_subdirectory(tools/shaders_check)  # Phase 29 Day 529: the shader re-mint and portability tests
   add_subdirectory(tools/fp_flags_check)  # Phase 29 Day 529: no compile command turns on fast-math or FMA contraction
   add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
@@ -601,6 +603,7 @@ add_subdirectory(tools/asset_mint_check)  # Phase 29 Day 528: the tool tests of 
 add_subdirectory(tools/backend_lists_check)  # Phase 29 Day 529: the backend list gates of the debugging facilities and the audio devices
 add_subdirectory(tools/no_network_check)  # Phase 29 Day 529: no built binary links or imports networking
 add_subdirectory(tools/engine_library_check)  # Phase 29 Day 529: the ABI snapshot, option, header coverage and tutorial checks
+add_subdirectory(tools/cross_syntax_check)  # Phase 29 Day 530: the cross-target syntax checks of the neutral headers
 add_subdirectory(tools/shaders_check)  # Phase 29 Day 529: the shader re-mint and portability tests
 add_subdirectory(tools/fp_flags_check)  # Phase 29 Day 529: no compile command turns on fast-math or FMA contraction
 add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp

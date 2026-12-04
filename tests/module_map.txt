@@ -112,6 +112,7 @@ tools/crash_extract_check 7
 tools/backend_lists_check 7,8,9,11,15,20,26
 tools/no_network_check 7
 tools/engine_library_check 23
+tools/cross_syntax_check 7,8,9,10,11
 tools/shaders_check 5
 tools/fp_flags_check 25
 game/hello_window  1

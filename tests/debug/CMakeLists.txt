@@ -373,7 +373,7 @@ engine_label_tests(debug_backend_lists debug_backend_lists_clean debug_backend_l
 # module_list.cpp (they include libbacktrace's and sentry's headers, which need the target's operating system headers; see
 # KNOWN-ISSUES.md).
 function(engine_cross_syntax_test name triple)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DTRIPLE=${triple} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/cross_syntax/check_cross_syntax.cmake)
+  add_test(NAME ${name} COMMAND cross_syntax_check --kind debug --triple ${triple} --root ${CMAKE_SOURCE_DIR})
   set_tests_properties(${name} PROPERTIES LABELS "debug" SKIP_REGULAR_EXPRESSION "clang\\+\\+ not found")
 endfunction()
 engine_cross_syntax_test(debug_cross_syntax_windows x86_64-pc-windows-msvc)
