@@ -14,6 +14,18 @@ using vse::usize;
 using vsebuild::List;
 using vsebuild::Text;
 
+/// What the command line of a gate gave.
+struct GateArguments
+{
+    vse::io::Path root;
+    Text root_text = vsebuild::MakeText("");
+    Text allowlist = vsebuild::MakeText("");  ///< The given `--allowlist`, else `<root>/tools/<gate>/allowlist.txt`.
+};
+
+/// Reads `--root <tree> [--allowlist <file>]`; false, with the exit status 64 in `status` and the usage printed, when
+/// they are wrong.
+bool ParseGateArguments(const char* gate, int argc, char** argv, GateArguments* out, int* status);
+
 /// Counts the problems of a gate and prints each as `error: <text>` on the error stream (one line, whatever the path's
 /// length).
 class Report
@@ -85,6 +97,9 @@ public:
 private:
     bool in_block_ = false;
 };
+
+/// `text` as the scripts held it: `;` as `<SEMI>`, `[` as `<LB>` and `]` as `<RB>` (a CMake list cannot hold them).
+Text TagText(StringView text);
 
 /// Sorts `paths` bytewise (the order of CMake's `list(SORT)`, which differs from the walk's order where one name is a
 /// prefix of another).

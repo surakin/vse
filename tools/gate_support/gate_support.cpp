@@ -4,6 +4,7 @@
 #include "io/directory.h"
 #include "io/file.h"
 #include "log/output.h"
+#include "os/command_line.h"
 
 namespace gates
 {
@@ -331,6 +332,32 @@ bool CodeLines::Next(StringView line, const CodeOptions& options, Text* code_out
     return true;
 }
 
+Text TagText(StringView text)
+{
+    Text tagged(vse::HeapAllocator::Default());
+    for (usize i = 0; i < text.Length(); ++i)
+    {
+        const char c = text[i];
+        if (c == ';')
+        {
+            tagged.Append("<SEMI>");
+        }
+        else if (c == '[')
+        {
+            tagged.Append("<LB>");
+        }
+        else if (c == ']')
+        {
+            tagged.Append("<RB>");
+        }
+        else
+        {
+            tagged.Append(c);
+        }
+    }
+    return tagged;
+}
+
 void SortPaths(List<Text>* paths)
 {
     vse::Sort(vse::Span<Text>(paths->Data(), paths->Size()),
@@ -472,6 +499,47 @@ bool HasCall(StringView code, const char* const* names, usize name_count, const 
         }
     }
     return false;
+}
+
+namespace
+{
+
+int Usage(const char* gate, StringView detail)
+{
+    vse::out::PrintError("%s: %.*s\nusage: %s --root <tree> [--allowlist <file>]\n", gate,
+                         static_cast<int>(detail.Length()), detail.Data(), gate);
+    return 64;
+}
+
+}  // namespace
+
+bool ParseGateArguments(const char* gate, int argc, char** argv, GateArguments* out, int* status)
+{
+    static const vse::os::CommandLineOption options[] = {{"root", true}, {"allowlist", true}};
+    const vse::os::CommandLine<vse::HeapAllocator> line(vse::HeapAllocator::Default(), argc, argv,
+                                                        vse::Span<const vse::os::CommandLineOption>(options, 2));
+    StringView root_text;
+    if (!line.Ok() || line.ArgCount() != 0 || !line.TryGetOption("root", root_text))
+    {
+        *status = Usage(gate, line.Ok() ? StringView("--root is required, and nothing else") : line.Error());
+        return false;
+    }
+    if (!vse::io::Path::Parse(root_text, vse::io::NativePathStyle(), &out->root))
+    {
+        *status = Usage(gate, "--root is not a path");
+        return false;
+    }
+    out->root_text = vsebuild::MakeText(root_text);
+    StringView allowlist_path;
+    if (line.TryGetOption("allowlist", allowlist_path))
+    {
+        out->allowlist = vsebuild::MakeText(allowlist_path);
+    }
+    else
+    {
+        out->allowlist = vsebuild::Concat({root_text, "/tools/", gate, "/allowlist.txt"});
+    }
+    return true;
 }
 
 }  // namespace gates

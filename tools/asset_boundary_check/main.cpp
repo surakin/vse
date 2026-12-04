@@ -209,9 +209,9 @@ bool AnyToken(StringView code, bool (*fn)(StringView))
 
 int main(int argc, char** argv)
 {
-    gates::BoundaryArguments args;
+    gates::GateArguments args;
     int status = 0;
-    if (!gates::ParseBoundaryArguments("asset_boundary_check", argc, argv, &args, &status))
+    if (!gates::ParseGateArguments("asset_boundary_check", argc, argv, &args, &status))
     {
         return status;
     }

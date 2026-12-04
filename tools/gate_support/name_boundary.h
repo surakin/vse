@@ -20,18 +20,6 @@ struct NameBoundary
     const char* stale;                       ///< After `stale entry <path>: `.
 };
 
-/// What the command line of a boundary gate gave.
-struct BoundaryArguments
-{
-    vse::io::Path root;
-    Text root_text = vsebuild::MakeText("");
-    Text allowlist = vsebuild::MakeText("");  ///< The given `--allowlist`, else `<root>/tools/<gate>/allowlist.txt`.
-};
-
-/// Reads `--root <tree> [--allowlist <file>]`; false, with the exit status 64 in `status` and the usage printed, when
-/// they are wrong.
-bool ParseBoundaryArguments(const char* gate, int argc, char** argv, BoundaryArguments* out, int* status);
-
 /// The files the boundary gates read, in the order of `file(GLOB_RECURSE)` over `engine`, `game`, `tools` and `tests`:
 /// `.h .hpp .cpp .cc .inl .mm .c` files and the files named `CMakeLists.txt`, not those under fixtures or generated
 /// code. False when the tree cannot be read.
