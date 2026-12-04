@@ -7,5 +7,5 @@ add_test(NAME crash_extract_tool
   COMMAND crash_extract_check
     --fixtures ${CMAKE_SOURCE_DIR}/tools/crash_extract/fixtures
     --work ${ENGINE_TEST_TMP_DIR}/crash_extract)
-set_tests_properties(crash_extract_tool PROPERTIES LABELS debug)
+set_tests_properties(crash_extract_tool PROPERTIES LABELS debug TIMEOUT 120)
 engine_label_tests(crash_extract_tool)

@@ -6,6 +6,6 @@ target_link_libraries(asset_mint_check PRIVATE gate_support)
 foreach(mode mint verify incremental bad_source edit target gltf)
   add_test(NAME asset_mint_${mode} COMMAND asset_mint_check --sample ${CMAKE_SOURCE_DIR}/tests/asset/mint_sample
            --work ${CMAKE_CURRENT_BINARY_DIR}/test_${mode} --mode ${mode})
-  set_tests_properties(asset_mint_${mode} PROPERTIES LABELS "asset")
+  set_tests_properties(asset_mint_${mode} PROPERTIES LABELS "asset" TIMEOUT 120)
   engine_label_tests(asset_mint_${mode})
 endforeach()

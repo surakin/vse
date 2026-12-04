@@ -96,9 +96,16 @@ int main(int argc, char** argv)
 
     // A write that fails leaves nothing behind (no partial output, no temporary file).
     RunExpecting(tool, Two(in_fix("good.envelope").View(), in_work("no-such-directory/out.dmp").View()), 2);
-    if (PathExists(in_work("no-such-directory").View()) || PathExists(in_work("out.dmp.partial").View()))
+    if (PathExists(in_work("no-such-directory").View()))
     {
-        Die("unwritable output: left something behind");
+        Die("unwritable output: made the missing directory");
+    }
+    for (const Text& name : ListNames(w.View()))
+    {
+        if (name.View().EndsWith(".partial") || name.View().EndsWith(".tmp"))
+        {
+            Die(vsebuild::Concat({"unwritable output: left ", name.View()}).View());
+        }
     }
     RunExpecting(tool, List<Text>(), 64);
     List<Text> three;

@@ -41,6 +41,9 @@ void WriteOrDie(StringView path, StringView content);
 /// The `.blob` files directly in a directory (names only, sorted).
 List<Text> BlobsIn(StringView directory);
 
+/// The names in a directory (sorted); empty when it cannot be listed.
+List<Text> ListNames(StringView directory);
+
 bool PathExists(StringView path);
 
 }  // namespace gates

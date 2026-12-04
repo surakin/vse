@@ -163,6 +163,20 @@ List<Text> BlobsIn(StringView directory)
     return names;
 }
 
+List<Text> ListNames(StringView directory)
+{
+    List<Text> names;
+    vse::Vector<vse::io::DirectoryItem> items;
+    if (vse::io::ListDirectory(ParsePath(directory), true, &items).Ok())
+    {
+        for (const vse::io::DirectoryItem& item : items)
+        {
+            names.Push(vsebuild::MakeText(item.name.View()));
+        }
+    }
+    return names;
+}
+
 bool PathExists(StringView path)
 {
     return vse::io::Exists(ParsePath(path));

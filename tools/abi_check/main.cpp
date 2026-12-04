@@ -842,7 +842,14 @@ int main(int argc, char** argv)
                 const StringView header_dir = cut == c_header.Length() ? StringView(".") : c_header.Substring(0, cut);
                 char id[32];
                 vse::FormatTo(id, sizeof(id), "%llx", static_cast<unsigned long long>(vse::os::MonotonicTimeNanos()));
-                const Text empty_c = vsebuild::Concat({"abi_check_empty_", cc_name.View(), "_", id, ".c"});
+                vse::io::Path temp_dir;
+                if (!vse::io::TempDirectory(&temp_dir).Ok())
+                {
+                    vse::out::PrintError("abi_check: no temporary directory for the empty C file\n");
+                    return 2;
+                }
+                const Text empty_c = vsebuild::Concat(
+                    {temp_dir.View(), "/abi_check_empty_", cc_name.View(), "_", id, ".c"});
                 vse::io::Path empty_path;
                 bool wrote = false;
                 List<Text> args;
@@ -867,6 +874,11 @@ int main(int argc, char** argv)
                 if (vse::io::Path::Parse(empty_c.View(), vse::io::NativePathStyle(), &empty_path))
                 {
                     wrote = vse::io::WriteFile(empty_path, "", 0).Ok();
+                }
+                if (!wrote)
+                {
+                    vse::out::PrintError("abi_check: cannot write %s\n", empty_c.CStr());
+                    return 2;
                 }
                 run = Run(c_compiler, args, vse::os::ProcessOutput::Pipe, vse::os::ProcessOutput::Pipe);
                 run.err.Append(run.out.View());
