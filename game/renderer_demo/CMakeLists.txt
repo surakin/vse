@@ -149,8 +149,8 @@ endif()
 
 # The committed textures are what the generator writes, byte for byte, and writing is deterministic.
 add_test(NAME renderer_demo_assets_current
-  COMMAND ${CMAKE_COMMAND} -DMINT=$<TARGET_FILE:renderer_demo_mint> -DASSETS=${CMAKE_CURRENT_SOURCE_DIR}/assets
-    -DWORK=${ENGINE_TEST_TMP_DIR}/renderer_demo_assets_check -P ${CMAKE_CURRENT_SOURCE_DIR}/check_assets.cmake)
+  COMMAND demo_checks --mode assets_current --mint $<TARGET_FILE:renderer_demo_mint> --assets ${CMAKE_CURRENT_SOURCE_DIR}/assets
+    --work ${ENGINE_TEST_TMP_DIR}/renderer_demo_assets_check)
 set_tests_properties(renderer_demo_assets_current PROPERTIES LABELS demo)
 if(WIN32)
   engine_label_tests(renderer_demo_script_win32 renderer_demo_script_win32_dx12)
