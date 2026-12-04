@@ -564,8 +564,16 @@ bool Listing(const CatalogRequest& request, const Text& program, const Text& wor
 namespace
 {
 
-// `${source}`, `${build}` and `${dir}` of a test's argument.
-Text SubstitutedArgument(const CatalogRequest& request, const TestSpec& spec, vse::StringView text)
+// The flavor an executable's name says (`debug_tests_asan` is the asan flavor's).
+const char* FlavorOfName(vse::StringView name)
+{
+    return name.EndsWith("_asan") ? "asan" : name.EndsWith("_tsan") ? "tsan" : "plain";
+}
+
+// `${source}`, `${build}` and `${dir}` of a test's argument, and `${exe:<target>}`, the file of that executable (in the
+// flavor its name gives); `missing` receives the name of an executable that is not built.
+Text SubstitutedArgument(const CatalogRequest& request, const Text& listing, const TestSpec& spec, vse::StringView text,
+                         Text* missing)
 {
     const Text build = JoinPath(request.build_dir, spec.dir.View());
     const Text dir = JoinPath(request.root, spec.dir.View());
@@ -588,6 +596,26 @@ Text SubstitutedArgument(const CatalogRequest& request, const TestSpec& spec, vs
         {
             out.Append(dir.View());
             i += 6;
+        }
+        else if (rest.StartsWith("${exe:"))
+        {
+            vse::usize end = 6;
+            while (end < rest.Length() && rest[end] != '}')
+            {
+                ++end;
+            }
+            const vse::StringView name = rest.Substring(6, end - 6);
+            Text file = MakeText("");
+            if (end >= rest.Length())
+            {
+                *missing = Concat({"(malformed ${exe: in ", spec.name.View(), ")"});
+            }
+            else if (!FindProgram(listing, FlavorOfName(name), name, &file) || !PathExists(file.View()))
+            {
+                *missing = MakeText(name);
+            }
+            out.Append(file.View());
+            i += end + 1;
         }
         else
         {
@@ -647,9 +675,15 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         item.name = MakeText(spec.name.View());
         item.target = MakeText(spec.program.View());
         item.program = MakeText(program.View());
+        Text missing_executable = MakeText("");
         for (const Text& a : spec.arguments)
         {
-            item.arguments.Push(SubstitutedArgument(request, spec, a.View()));
+            item.arguments.Push(SubstitutedArgument(request, listing, spec, a.View(), &missing_executable));
+        }
+        if (missing_executable.Length() > 0)
+        {
+            out->notes.Push(Concat({missing_executable.View(), " is not built"}));
+            continue;
         }
         item.working_directory = spec.program_path.Length() > 0 ? MakeText(request.build_dir.View())
                                                                 : MakeText(DirectoryName(program.View()));

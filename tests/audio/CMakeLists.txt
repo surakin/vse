@@ -64,9 +64,9 @@ if(ENGINE_HAVE_TSAN)  # not with MSVC
   engine_add_audio_tests(audio_tests_tsan audio_tsan " [tsan]" "tsan")
 endif()
 
-# The backend checklist gate (CMake script, like io_backend_lists): BACKEND.md matches the Backend: labels of the audio headers.
-add_test(NAME audio_backend_lists COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_audio_backend_lists.cmake)
-add_test(NAME audio_backend_lists_planted COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR}
-         -DBACKEND_FILE=${CMAKE_SOURCE_DIR}/tests/io/cross_syntax/planted_backend.md -P ${CMAKE_CURRENT_SOURCE_DIR}/check_audio_backend_lists.cmake)
+# The backend checklist gate (a C++ program, backend_lists_check): BACKEND.md matches the Backend: labels of the audio headers.
+add_test(NAME audio_backend_lists COMMAND backend_lists_check --kind audio --root ${CMAKE_SOURCE_DIR})
+add_test(NAME audio_backend_lists_planted COMMAND backend_lists_check --kind audio --root ${CMAKE_SOURCE_DIR}
+         --backend-file ${CMAKE_SOURCE_DIR}/tests/io/cross_syntax/planted_backend.md)
 set_tests_properties(audio_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
 engine_label_tests(audio_backend_lists audio_backend_lists_planted)

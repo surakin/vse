@@ -101,7 +101,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 root)
-    add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_backend_lists.cmake)
+    add_test(NAME ${name} COMMAND backend_lists_check --kind debug --root ${root})
     set_tests_properties(${name} PROPERTIES LABELS "debug")
   endforeach()
   set_tests_properties(debug_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
@@ -109,7 +109,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     PASS_REGULAR_EXPRESSION "windows: BACKEND.md lists `Stale`.*windows: BACKEND.md has no section heading for `Forgotten`.*macos: BACKEND.md lists `Stale`.*macos: BACKEND.md has no section heading for `Forgotten`.*4 problem")
   engine_label_tests(debug_backend_lists debug_backend_lists_clean debug_backend_lists_planted debug_backend_lists_planted_count)
   # Nothing can upload (PLAN.md assumption #20), as on Linux below: no built binary imports or names a network library
-  # (check_no_network_windows.cmake). The import table is read with link.exe /dump (MSVC) or llvm-readobj (clang-cl, next to the compiler).
+  # (no_network_check --kind coff). The import table is read with link.exe /dump (MSVC) or llvm-readobj (clang-cl, next to the compiler).
   if(CMAKE_LINKER MATCHES "lld-link")
     get_filename_component(_llvm_bin "${CMAKE_LINKER}" DIRECTORY)
     set(_import_dump_tool "${_llvm_bin}/llvm-readobj.exe")
@@ -123,7 +123,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
   endif()
   foreach(binary IN LISTS _no_network_binaries)
     add_test(NAME debug_no_network_${binary}
-      COMMAND ${CMAKE_COMMAND} -DBINARY=$<TARGET_FILE:${binary}> -DDUMP_TOOL=${_import_dump_tool} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network_windows.cmake)
+      COMMAND no_network_check --kind coff --binary $<TARGET_FILE:${binary}> --dump-tool ${_import_dump_tool})
     engine_flavor_label(${binary} labels debug)  # a sanitized binary's check runs with its flavor, which builds it
     set_tests_properties(debug_no_network_${binary} PROPERTIES LABELS "${labels}" SKIP_REGULAR_EXPRESSION "no import dump tool found")
     engine_label_tests(debug_no_network_${binary})
@@ -133,7 +133,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     list(GET parts 0 name)
     list(GET parts 1 fixture)
     add_test(NAME debug_no_network_check_windows_${name}
-      COMMAND ${CMAKE_COMMAND} -DIMPORTS_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${fixture} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network_windows.cmake)
+      COMMAND no_network_check --kind coff --text ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${fixture})
     set_tests_properties(debug_no_network_check_windows_${name} PROPERTIES LABELS "debug")
     engine_label_tests(debug_no_network_check_windows_${name})
   endforeach()
@@ -208,17 +208,17 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     string(REPLACE "|" ";" parts "${case}")
     list(GET parts 0 name)
     list(GET parts 1 root)
-    add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_backend_lists.cmake)
+    add_test(NAME ${name} COMMAND backend_lists_check --kind debug --root ${root})
     set_tests_properties(${name} PROPERTIES LABELS "debug")
   endforeach()
   set_tests_properties(debug_backend_lists_planted PROPERTIES WILL_FAIL TRUE)
   set_tests_properties(debug_backend_lists_planted_count PROPERTIES
     PASS_REGULAR_EXPRESSION "windows: BACKEND.md lists `Stale`.*windows: BACKEND.md has no section heading for `Forgotten`.*macos: BACKEND.md lists `Stale`.*macos: BACKEND.md has no section heading for `Forgotten`.*4 problem")
   engine_label_tests(debug_backend_lists debug_backend_lists_clean debug_backend_lists_planted debug_backend_lists_planted_count)
-  # Nothing can upload (PLAN.md assumption #20): no built binary links or imports networking (check_no_network_macos.cmake: otool -L, nm -u).
+  # Nothing can upload (PLAN.md assumption #20): no built binary links or imports networking (no_network_check --kind macho: otool -L, nm -u).
   foreach(binary debug_tests debug_tests_asan debug_tests_tsan debug_checks_off_tests crash_extract)
     add_test(NAME debug_no_network_${binary}
-      COMMAND ${CMAKE_COMMAND} -DBINARY=$<TARGET_FILE:${binary}> -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network_macos.cmake)
+      COMMAND no_network_check --kind macho --binary $<TARGET_FILE:${binary}>)
     engine_flavor_label(${binary} labels debug)  # a sanitized binary's check runs with its flavor, which builds it
     set_tests_properties(debug_no_network_${binary} PROPERTIES LABELS "${labels}" SKIP_REGULAR_EXPRESSION "otool or nm not found")
     engine_label_tests(debug_no_network_${binary})
@@ -228,7 +228,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     list(GET parts 0 name)
     list(GET parts 1 fixture)
     add_test(NAME debug_no_network_check_macos_${name}
-      COMMAND ${CMAKE_COMMAND} -DTOOL_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${fixture} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network_macos.cmake)
+      COMMAND no_network_check --kind macho --text ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/${fixture})
     set_tests_properties(debug_no_network_check_macos_${name} PROPERTIES LABELS "debug")
     engine_label_tests(debug_no_network_check_macos_${name})
   endforeach()
@@ -315,11 +315,14 @@ endif()
 # functions. The check itself is tested on two canned readelf outputs.
 function(engine_no_network_test name binary_target)
   add_test(NAME debug_no_network_${name}
-    COMMAND ${CMAKE_COMMAND} -DBINARY=$<TARGET_FILE:${binary_target}> -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network.cmake)
+    COMMAND no_network_check --kind elf --binary $<TARGET_FILE:${binary_target}>)
   engine_flavor_label(${binary_target} labels debug)  # a sanitized binary's check runs with its flavor, which builds it
   set_tests_properties(debug_no_network_${name} PROPERTIES LABELS "${labels}" SKIP_REGULAR_EXPRESSION "readelf not found")
   engine_label_tests(debug_no_network_${name})
 endfunction()
+# The sanitized flavors run no_network_check, which is not itself sanitized: their build targets make it.
+engine_flavor_needs(asan no_network_check)
+engine_flavor_needs(tsan no_network_check)
 engine_no_network_test(debug_tests debug_tests)
 engine_no_network_test(debug_tests_asan debug_tests_asan)
 engine_no_network_test(debug_tests_tsan debug_tests_tsan)
@@ -332,9 +335,9 @@ engine_no_network_test(renderer_demo renderer_demo)
 engine_no_network_test(renderer_bench renderer_bench)
 
 add_test(NAME debug_no_network_check_clean
-  COMMAND ${CMAKE_COMMAND} -DREADELF_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_clean.txt -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network.cmake)
+  COMMAND no_network_check --kind elf --text ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_clean.txt)
 add_test(NAME debug_no_network_check_planted
-  COMMAND ${CMAKE_COMMAND} -DREADELF_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_with_curl.txt -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network.cmake)
+  COMMAND no_network_check --kind elf --text ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_with_curl.txt)
 set_tests_properties(debug_no_network_check_clean PROPERTIES LABELS "debug")
 set_tests_properties(debug_no_network_check_planted PROPERTIES LABELS "debug"
   PASS_REGULAR_EXPRESSION "links a network library: Shared library: \\[libcurl.so.4\\]")
@@ -342,9 +345,9 @@ engine_label_tests(debug_no_network_check_clean debug_no_network_check_planted)
 
 # The symbol half of the check: an imported network function fails, a defined one (a sanitizer runtime's interceptor) does not.
 add_test(NAME debug_no_network_check_imports_planted
-  COMMAND ${CMAKE_COMMAND} -DREADELF_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_imports_only.txt -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network.cmake)
+  COMMAND no_network_check --kind elf --text ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_imports_only.txt)
 add_test(NAME debug_no_network_check_defines_clean
-  COMMAND ${CMAKE_COMMAND} -DREADELF_TEXT_FILE=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_defines_only.txt -P ${CMAKE_CURRENT_SOURCE_DIR}/check_no_network.cmake)
+  COMMAND no_network_check --kind elf --text ${CMAKE_CURRENT_SOURCE_DIR}/fixtures/readelf_defines_only.txt)
 set_tests_properties(debug_no_network_check_imports_planted PROPERTIES LABELS "debug"
   PASS_REGULAR_EXPRESSION "imports a network function: getaddrinfo")
 set_tests_properties(debug_no_network_check_defines_clean PROPERTIES LABELS "debug")
@@ -353,7 +356,7 @@ engine_label_tests(debug_no_network_check_imports_planted debug_no_network_check
 # The neutral functions a platform backend implements carry a `Backend:` doc label; the Windows and macOS checklists must list
 # every one of them (and name no function without the label). Tested on a good and a bad fixture tree.
 function(engine_backend_lists_test name root)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_backend_lists.cmake)
+  add_test(NAME ${name} COMMAND backend_lists_check --kind debug --root ${root})
   set_tests_properties(${name} PROPERTIES LABELS "debug")
 endfunction()
 engine_backend_lists_test(debug_backend_lists ${CMAKE_SOURCE_DIR})

@@ -282,6 +282,11 @@ module tools/vsebuild/ tools/vsebuild 14   # Phase 29: the build tool
 module tools/vsebuild/graph/ tools/vsebuild_graph 14   # Phase 29 Day 508: the module map and include graph, shared with module_deps_check
 module tools/vsebuild/common.h tools/vsebuild_common 14   # the types every part of the tool uses (below the graph and the tool)
 module tools/gate_support/ tools/gate_support 14   # Phase 29 Day 527: the support of the gates written in C++ (files, allow lists, code lines, the report)
+module tools/fp_flags_check/ tools/fp_flags_check 14
+module tools/shaders_check/ tools/shaders_check 14
+module tools/engine_library_check/ tools/engine_library_check 14
+module tools/no_network_check/ tools/no_network_check 14
+module tools/backend_lists_check/ tools/backend_lists_check 14
 module tools/crash_extract_check/ tools/crash_extract_check 14
 module tools/asset_mint_check/ tools/asset_mint_check 14
 module tools/ui_widget_style_check/ tools/ui_widget_style_check 14
@@ -426,6 +431,11 @@ target vsebuild_lib tools/vsebuild
 target vsebuild_graph tools/vsebuild_graph
 target module_deps_check tools/module_deps_check
 target gate_support tools/gate_support
+target fp_flags_check tools/fp_flags_check
+target shaders_check tools/shaders_check
+target engine_library_check tools/engine_library_check
+target no_network_check tools/no_network_check
+target backend_lists_check tools/backend_lists_check
 target crash_extract_check tools/crash_extract_check
 target asset_mint_check tools/asset_mint_check
 target abi_check tools/abi_check

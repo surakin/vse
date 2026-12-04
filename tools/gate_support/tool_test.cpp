@@ -55,7 +55,7 @@ void Die(StringView message)
     vse::os::Exit(1);
 }
 
-ToolRun RunTool(StringView program, const List<Text>& arguments)
+ToolRun RunTool(StringView program, const List<Text>& arguments, bool search_path)
 {
     ToolRun result;
     List<StringView> views;
@@ -65,6 +65,7 @@ ToolRun RunTool(StringView program, const List<Text>& arguments)
     }
     vse::os::ProcessOptions options;
     options.program = program;
+    options.search_path = search_path;
     options.arguments = vse::Span<const StringView>(views.Data(), views.Size());
     options.stdout_to = vse::os::ProcessOutput::Pipe;
     options.stderr_to = vse::os::ProcessOutput::Stdout;

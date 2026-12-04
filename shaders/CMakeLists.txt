@@ -223,16 +223,19 @@ if(SLANGC)
   endforeach()
   add_custom_target(shaders DEPENDS ${SHADER_INCS})
 
-  set(_metal_mint_define "")
+  set(_shaders_check_extra "")
+  if(SPIRV_VAL)
+    list(APPEND _shaders_check_extra --spirv-val ${SPIRV_VAL})
+  endif()
+  if(DXIL_DIR)
+    list(APPEND _shaders_check_extra --dxil-dir ${DXIL_DIR} --dxil-compiler "${DXIL_COMPILER}")
+  endif()
   if(METAL_MINT_TARGET)
-    set(_metal_mint_define "-DMETAL_MINT=$<TARGET_FILE:metal_mint>")
+    list(APPEND _shaders_check_extra --metal-mint $<TARGET_FILE:metal_mint>)
   endif()
   add_test(NAME shaders_check
-    COMMAND ${CMAKE_COMMAND}
-      -DSLANGC=${SLANGC} -DSPIRV_VAL=${SPIRV_VAL} -DSHADER_MINT=$<TARGET_FILE:shader_mint>
-      -DDXIL_DIR=${DXIL_DIR} "-DDXIL_COMPILER=${DXIL_COMPILER}" ${_metal_mint_define}
-      -DSHADER_DIR=${CMAKE_CURRENT_SOURCE_DIR} -DWORK_DIR=${SHADER_WORK_DIR}/check
-      "-DSHADERS=${ENGINE_SHADERS}" -P ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+    COMMAND shaders_check --mode check --slangc ${SLANGC} --shader-mint $<TARGET_FILE:shader_mint> ${_shaders_check_extra}
+      --shader-dir ${CMAKE_CURRENT_SOURCE_DIR} --work-dir ${SHADER_WORK_DIR}/check)
   set_tests_properties(shaders_check PROPERTIES LABELS "shaders" SKIP_REGULAR_EXPRESSION "SKIP:")
 
   # Every shader (and permutation key) must also compile to HLSL and Metal Shading Language; `dxc` adds a DXIL check of the HLSL,
@@ -244,10 +247,19 @@ if(SLANGC)
   if(WIN32 AND DXIL_DIR)
     set(DXC_REQUIRED ON)
   endif()
+  set(_portability_extra "")
+  if(DXC)
+    list(APPEND _portability_extra --dxc ${DXC})
+  endif()
+  if(DXC_REQUIRED)
+    list(APPEND _portability_extra --dxc-required)
+  endif()
+  if(METAL_MINT_TARGET)
+    list(APPEND _portability_extra --metal-mint $<TARGET_FILE:metal_mint>)
+  endif()
   add_test(NAME shaders_portability
-    COMMAND ${CMAKE_COMMAND}
-      -DSLANGC=${SLANGC} -DDXC=${DXC} -DDXC_REQUIRED=${DXC_REQUIRED} ${_metal_mint_define} -DSHADER_DIR=${CMAKE_CURRENT_SOURCE_DIR} -DWORK_DIR=${SHADER_WORK_DIR}/portability
-      "-DSHADERS=${ENGINE_SHADERS}" -P ${CMAKE_CURRENT_SOURCE_DIR}/portability.cmake)
+    COMMAND shaders_check --mode portability --slangc ${SLANGC} ${_portability_extra}
+      --shader-dir ${CMAKE_CURRENT_SOURCE_DIR} --work-dir ${SHADER_WORK_DIR}/portability)
   set_tests_properties(shaders_portability PROPERTIES LABELS "shaders")
   engine_label_tests(shaders_check shaders_portability)
 else()

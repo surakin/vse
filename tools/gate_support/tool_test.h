@@ -17,8 +17,9 @@ struct ToolRun
 /// Prints `message` to standard error and exits with status 1.
 [[noreturn]] void Die(StringView message);
 
-/// Runs `program` with `arguments`. Never fails by itself: a program that does not start has code -1.
-ToolRun RunTool(StringView program, const List<Text>& arguments);
+/// Runs `program` with `arguments` (found on the PATH when `search_path`). Never fails by itself: a program that does
+/// not start has code -1.
+ToolRun RunTool(StringView program, const List<Text>& arguments, bool search_path = false);
 
 /// Runs it and dies unless it exits with `expected`; the message names the arguments and holds the output.
 ToolRun RunExpecting(StringView program, const List<Text>& arguments, int expected);

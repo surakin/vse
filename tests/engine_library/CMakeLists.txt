@@ -5,8 +5,8 @@ set(ENGINE_LIBRARY_HOSTS FALSE)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR APPLE)
   set(ENGINE_LIBRARY_HOSTS TRUE)
 endif()
-add_test(NAME engine_shared_option COMMAND ${CMAKE_COMMAND} -DCACHE=${CMAKE_BINARY_DIR}/CMakeCache.txt -DROOT=${CMAKE_SOURCE_DIR}
-         -P ${CMAKE_CURRENT_SOURCE_DIR}/check_option.cmake)
+add_test(NAME engine_shared_option COMMAND engine_library_check --mode option --root ${CMAKE_SOURCE_DIR}
+         --cache ${CMAKE_BINARY_DIR}/CMakeCache.txt)
 set_tests_properties(engine_shared_option PROPERTIES LABELS "engine_library")
 engine_label_tests(engine_shared_option)
 
@@ -769,17 +769,17 @@ endif()
 
 # Day 347: the loader (include/engine/engine_loader.h) and the ABI snapshot.
 # abi/engine_api.snapshot records the statuses' values and the size and field offsets of every struct of engine_c.h, written by abi_snapshot_gen (compiled
-# against the header); the test fails unless the generator's output equals it, or is an append under a higher minor version (abi_snapshot_check.cmake).
+# against the header); the test fails unless the generator's output equals it, or is an append under a higher minor version (engine_library_check --mode abi_snapshot).
 # Windows x64 (Day 354) has the same layout, so the same snapshot is checked there.
 if((ENGINE_LIBRARY_HOSTS OR WIN32))
   add_executable(abi_snapshot_gen abi_snapshot_gen.c)
   target_include_directories(abi_snapshot_gen PRIVATE ${ENGINE_PUBLIC_INCLUDE_DIR} ${CMAKE_SOURCE_DIR}/engine)
-  add_test(NAME engine_abi_snapshot COMMAND ${CMAKE_COMMAND} -DGENERATOR=$<TARGET_FILE:abi_snapshot_gen> -DSNAPSHOT=${CMAKE_SOURCE_DIR}/abi/engine_api.snapshot
-           -P ${CMAKE_CURRENT_SOURCE_DIR}/abi_snapshot_check.cmake)
+  add_test(NAME engine_abi_snapshot COMMAND engine_library_check --mode abi_snapshot --generator $<TARGET_FILE:abi_snapshot_gen>
+           --snapshot ${CMAKE_SOURCE_DIR}/abi/engine_api.snapshot)
   set_tests_properties(engine_abi_snapshot PROPERTIES LABELS "engine_library")
   engine_label_tests(engine_abi_snapshot)
-  add_custom_target(engine_abi_snapshot_update COMMAND ${CMAKE_COMMAND} -DGENERATOR=$<TARGET_FILE:abi_snapshot_gen> -DSNAPSHOT=${CMAKE_SOURCE_DIR}/abi/engine_api.snapshot -P ${CMAKE_CURRENT_SOURCE_DIR}/abi_snapshot_update.cmake
-                    DEPENDS abi_snapshot_gen COMMENT "Regenerating abi/engine_api.snapshot" VERBATIM)
+  add_custom_target(engine_abi_snapshot_update COMMAND engine_library_check --mode abi_snapshot_update --generator $<TARGET_FILE:abi_snapshot_gen>
+                    --snapshot ${CMAKE_SOURCE_DIR}/abi/engine_api.snapshot DEPENDS abi_snapshot_gen engine_library_check COMMENT "Regenerating abi/engine_api.snapshot" VERBATIM)
 endif()
 
 # The libraries the loader must refuse, and the host that loads the real one (host_dl.c).
@@ -867,8 +867,8 @@ endif()
 
 # Day 355: the C API's header compiles for iOS (static linking only there; a freestanding check, the Mac has no iOS SDK).
 if(APPLE)
-  add_test(NAME engine_c_header_ios COMMAND ${CMAKE_COMMAND} -DCOMPILER=${CMAKE_C_COMPILER} -DINCLUDE=${ENGINE_PUBLIC_INCLUDE_DIR}
-           -DSOURCE=${CMAKE_CURRENT_SOURCE_DIR}/ios_header_tu.c -P ${CMAKE_CURRENT_SOURCE_DIR}/ios_header_check.cmake)
+  add_test(NAME engine_c_header_ios COMMAND engine_library_check --mode ios_header --compiler ${CMAKE_C_COMPILER}
+           --include ${ENGINE_PUBLIC_INCLUDE_DIR} --source ${CMAKE_CURRENT_SOURCE_DIR}/ios_header_tu.c)
   set_tests_properties(engine_c_header_ios PROPERTIES LABELS "engine_library")
   engine_label_tests(engine_c_header_ios)
 endif()
@@ -898,14 +898,14 @@ if(TARGET engine_c AND CMAKE_SYSTEM_NAME STREQUAL "Linux" AND TARGET PkgConfig::
   add_test(NAME engine_tutorial_loading COMMAND tutorial_clear_window)
   set_tests_properties(engine_tutorial_loading PROPERTIES LABELS "engine_library" PASS_REGULAR_EXPRESSION "tutorial: (ok|skipped)")
   engine_label_tests(engine_tutorial_loading)
-  add_test(NAME engine_tutorial_loading_matches_doc COMMAND ${CMAKE_COMMAND} -DPROGRAM=${CMAKE_CURRENT_SOURCE_DIR}/tutorial_clear_window.c
-           -DDOC=${CMAKE_SOURCE_DIR}/docs/tutorials/loading-the-engine.md -P ${CMAKE_CURRENT_SOURCE_DIR}/tutorial_doc_check.cmake)
+  add_test(NAME engine_tutorial_loading_matches_doc COMMAND engine_library_check --mode tutorial_doc --program ${CMAKE_CURRENT_SOURCE_DIR}/tutorial_clear_window.c
+           --doc ${CMAKE_SOURCE_DIR}/docs/tutorials/loading-the-engine.md)
   set_tests_properties(engine_tutorial_loading_matches_doc PROPERTIES LABELS "engine_library;docs")
   engine_label_tests(engine_tutorial_loading_matches_doc)
 endif()
 
 # Phase 25 Day 413 (the user's request): the C++ layer include/engine/engine.h calls every function of the table.
-add_test(NAME engine_h_covers_table COMMAND ${CMAKE_COMMAND} -DC_HEADER=${ENGINE_PUBLIC_INCLUDE_DIR}/engine/engine_c.h
-         -DCXX_HEADER=${ENGINE_PUBLIC_INCLUDE_DIR}/engine/engine.h -P ${CMAKE_CURRENT_SOURCE_DIR}/engine_h_coverage.cmake)
+add_test(NAME engine_h_covers_table COMMAND engine_library_check --mode h_coverage --c-header ${ENGINE_PUBLIC_INCLUDE_DIR}/engine/engine_c.h
+         --cxx-header ${ENGINE_PUBLIC_INCLUDE_DIR}/engine/engine.h)
 set_tests_properties(engine_h_covers_table PROPERTIES LABELS "engine_library")
 engine_label_tests(engine_h_covers_table)

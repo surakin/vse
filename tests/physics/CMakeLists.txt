@@ -85,5 +85,5 @@ set_tests_properties(physics_fp_determinism_probe PROPERTIES PASS_REGULAR_EXPRES
 engine_label_tests(physics_fp_determinism_probe)
 
 # The configure-time flag check on planted flags.
-add_test(NAME physics_fp_flags_check COMMAND ${CMAKE_COMMAND} -DSOURCE_DIR=${CMAKE_SOURCE_DIR} -P ${CMAKE_CURRENT_SOURCE_DIR}/fp_flags_check.cmake)
+add_test(NAME physics_fp_flags_check COMMAND fp_flags_check --fixtures ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 engine_label_tests(physics_fp_flags_check)

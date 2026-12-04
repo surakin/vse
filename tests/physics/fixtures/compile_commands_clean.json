@@ -1,0 +1,17 @@
+[
+  {
+    "directory": "/build",
+    "command": "/usr/bin/clang++ -I/src/engine -O2 -g -Wall -ffp-contract=off -fno-fast-math -std=c++20 -o a.o -c /src/engine/physics/step.cpp",
+    "file": "/src/engine/physics/step.cpp"
+  },
+  {
+    "directory": "/build",
+    "arguments": ["/usr/bin/clang++", "-O3", "-march=native", "-c", "/src/engine/physics/world.cpp"],
+    "file": "/src/engine/physics/world.cpp"
+  },
+  {
+    "directory": "/build",
+    "command": "/usr/bin/clang++ -DFP_PROBE_NAME=ProbeControl -O2 -ffp-contract=fast -mfma -c /src/tests/physics/fp_contract_probe.cpp",
+    "file": "/src/tests/physics/fp_contract_probe.cpp"
+  }
+]
