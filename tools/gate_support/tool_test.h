@@ -1,0 +1,46 @@
+#pragma once
+// The support of the tool tests written in C++ (Phase 29 Day 528; they were ctest scripts run with cmake -P): run a
+// program and keep its exit code and its output, expect a text in it, copy a tree, and stop with a message at the first
+// failed check.
+#include "gate_support.h"
+
+namespace gates
+{
+
+/// What a program printed (standard output and standard error as one stream) and how it ended.
+struct ToolRun
+{
+    int code = -1;  ///< The exit code; -1 when it did not start or was ended by a signal.
+    Text output = vsebuild::MakeText("");
+};
+
+/// Prints `message` to standard error and exits with status 1.
+[[noreturn]] void Die(StringView message);
+
+/// Runs `program` with `arguments`. Never fails by itself: a program that does not start has code -1.
+ToolRun RunTool(StringView program, const List<Text>& arguments);
+
+/// Runs it and dies unless it exits with `expected`; the message names the arguments and holds the output.
+ToolRun RunExpecting(StringView program, const List<Text>& arguments, int expected);
+
+/// Dies unless `output` contains `text`.
+void ExpectText(StringView text, StringView output);
+
+/// Removes `to` and copies the tree `from` there (`file(REMOVE_RECURSE)` then `file(COPY)`).
+void CopyTree(StringView from, StringView to);
+
+/// Removes a directory and everything in it, then creates it empty.
+void ResetDirectory(StringView path);
+
+/// Reads a whole file; dies when it cannot be read.
+Text ReadOrDie(StringView path);
+
+/// Writes a whole file; dies when it cannot be written.
+void WriteOrDie(StringView path, StringView content);
+
+/// The `.blob` files directly in a directory (names only, sorted).
+List<Text> BlobsIn(StringView directory);
+
+bool PathExists(StringView path);
+
+}  // namespace gates

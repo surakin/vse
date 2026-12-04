@@ -36,6 +36,7 @@ EXECUTOR_TEST_TMP_DIR              build test-tmp/vsebuild/executor_{flavor}
 # Programs, libraries and modules the tests start or load (the plain build of the target, in every flavor's header).
 DEBUG_TEST_PLUGIN_PATH             program debug_test_plugin
 ENGINE_CRASH_EXTRACT_PATH          program crash_extract
+ENGINE_ASSET_MINT_PATH             program asset_mint
 UNIVERSAL_PROGRAM_PATH             program debug_universal_program
 ENGINE_PROGRAM_RHI_DEMO            program rhi_demo
 ENGINE_PROGRAM_RHI_BENCH           program rhi_bench

@@ -10,10 +10,3 @@ else()
   target_compile_definitions(asset_mint PRIVATE ASSET_MINT_HAVE_LUAJIT=0)
 endif()  # animation: its components in a level, Day 327
 
-# Day 333: the tool's own tests (ctest scripts over a copy of tests/asset/mint_sample).
-foreach(mode mint verify incremental bad_source edit target gltf)
-  add_test(NAME asset_mint_${mode} COMMAND ${CMAKE_COMMAND} -DTOOL=$<TARGET_FILE:asset_mint> -DSAMPLE=${CMAKE_SOURCE_DIR}/tests/asset/mint_sample
-           -DWORK=${CMAKE_CURRENT_BINARY_DIR}/test_${mode} -DMODE=${mode} -P ${CMAKE_CURRENT_SOURCE_DIR}/check_mint.cmake)
-  set_tests_properties(asset_mint_${mode} PROPERTIES LABELS "asset")
-  engine_label_tests(asset_mint_${mode})
-endforeach()

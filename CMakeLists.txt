@@ -377,6 +377,8 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   add_subdirectory(tools/shared_unit_check)  # Phase 22 (the shared-ownership gate; its own line, as net_access_check)
   add_subdirectory(tools/cmdline_access_check)  # the command-line gate (out of plan, 2026-11-14; its own line, as net_access_check)
   add_subdirectory(tools/docs_phase_check)  # the documentation phase gate (its own line, as net_access_check)
+  add_subdirectory(tools/crash_extract_check)  # Phase 29 Day 528: the tool test of crash_extract
+  add_subdirectory(tools/asset_mint_check)  # Phase 29 Day 528: the tool tests of asset_mint
   add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
   add_subdirectory(tools/asset_boundary_check)  # Phase 22 Day 339: the runtime never includes or links the importer; only the importer includes the decoders
   add_subdirectory(tools/abi_check)  # Phase 23 Day 354: engine.dll exports exactly abi/engine.exports (dumpbin /exports); the C header is C
@@ -494,6 +496,8 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tools/shared_unit_check)  # Phase 22 (the shared-ownership gate; its own line, as net_access_check)
   add_subdirectory(tools/cmdline_access_check)  # the command-line gate (out of plan, 2026-11-14; its own line, as net_access_check)
   add_subdirectory(tools/docs_phase_check)  # the documentation phase gate (its own line, as net_access_check)
+  add_subdirectory(tools/crash_extract_check)  # Phase 29 Day 528: the tool test of crash_extract
+  add_subdirectory(tools/asset_mint_check)  # Phase 29 Day 528: the tool tests of asset_mint
   add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
   add_subdirectory(tools/asset_boundary_check)  # Phase 22 Day 339: the runtime never includes or links the importer; only the importer includes the decoders
   add_subdirectory(engine/engine_c)  # Phase 23 Day 355: the C API and the shared library (libengine.dylib) on macOS
@@ -582,6 +586,8 @@ add_subdirectory(tools/net_access_check)  # Phase 20 Day 268
 add_subdirectory(tools/shared_unit_check)  # Phase 22: shared units are held by SharedPtr aliases and never pointed at
 add_subdirectory(tools/cmdline_access_check)  # programs read their command line through os::CommandLine, never by indexing argv
 add_subdirectory(tools/docs_phase_check)  # the published docs never name development phases or days
+add_subdirectory(tools/crash_extract_check)  # Phase 29 Day 528: the tool test of crash_extract
+add_subdirectory(tools/asset_mint_check)  # Phase 29 Day 528: the tool tests of asset_mint
 add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
 add_subdirectory(tools/asset_boundary_check)  # Phase 22 Day 339: the runtime never includes or links the importer; only the importer includes the decoders
 add_subdirectory(tools/abi_check)  # Phase 23 Day 344: the shared library exports exactly abi/engine.exports; the C header is C
