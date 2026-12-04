@@ -302,7 +302,7 @@ module tools/raw_new_check/ tools/raw_new_check 14
 module tools/container_use_check/ tools/container_use_check 14
 module tools/rhi_boundary_check/ tools/rhi_boundary_check 14
 module tools/settings_fixtures_check/ tools/gates 14
-module tools/signal_safety_check/ tools/gates 14
+module tools/signal_safety_check/ tools/signal_safety_check 14
 same-layer-ok 14
 
 # --- per-platform code -------------------------------------------------------------------------------------------------
@@ -423,6 +423,7 @@ target vsebuild_lib tools/vsebuild
 target vsebuild_graph tools/vsebuild_graph
 target module_deps_check tools/gates
 target gate_support tools/gate_support
+target signal_safety_check tools/signal_safety_check
 target docs_phase_check tools/docs_phase_check
 target database_sql_check tools/database_sql_check
 target std_usage_check tools/std_usage_check
