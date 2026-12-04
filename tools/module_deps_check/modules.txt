@@ -291,13 +291,13 @@ module tools/shared_unit_check/ tools/shared_unit_check 14
 module tools/cmdline_access_check/ tools/cmdline_access_check 14
 module tools/docs_phase_check/ tools/docs_phase_check 14
 module tools/json_boundary_check/ tools/json_boundary_check 14
-module tools/abi_check/ tools/gates 14
+module tools/abi_check/ tools/abi_check 14
 module tools/shared_state_check/ tools/shared_state_check 14
 module tools/asset_boundary_check/ tools/asset_boundary_check 14
 module tools/sqlite_boundary_check/ tools/sqlite_boundary_check 14
 module tools/luajit_boundary_check/ tools/luajit_boundary_check 14
 module tools/database_sql_check/ tools/database_sql_check 14
-module tools/module_deps_check/ tools/gates 14
+module tools/module_deps_check/ tools/module_deps_check 14
 module tools/platform_neutral_check/ tools/platform_neutral_check 14
 module tools/raw_new_check/ tools/raw_new_check 14
 module tools/container_use_check/ tools/container_use_check 14
@@ -422,8 +422,9 @@ target crash_extract tools/crash_extract
 target vsebuild tools/vsebuild
 target vsebuild_lib tools/vsebuild
 target vsebuild_graph tools/vsebuild_graph
-target module_deps_check tools/gates
+target module_deps_check tools/module_deps_check
 target gate_support tools/gate_support
+target abi_check tools/abi_check
 target ui_widget_style_check tools/ui_widget_style_check
 target settings_fixtures_check tools/settings_fixtures_check
 target signal_safety_check tools/signal_safety_check

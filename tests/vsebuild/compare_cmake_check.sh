@@ -100,8 +100,8 @@ if [ "$shared" = 1 ]; then
     theirs_lib="$cmake_dir/engine/engine_c/libengine$suffix.so"
     diff <(nm -D --defined-only "$ours_lib" | awk '{print $3}' | sort) <(nm -D --defined-only "$theirs_lib" | awk '{print $3}' | sort) \
       || { echo "compare_cmake_check: libengine$suffix.so exports other symbols than CMake's" >&2; exit 1; }
-    cmake -DEXPORTS="$root/abi/engine.exports" -DVERSION_HEADER="$root/include/engine/engine_abi_version.h" -DLIBRARY="$ours_lib" \
-      -DNM="$(command -v nm)" -P "$root/tools/abi_check/check.cmake" || exit 1
+    "$cmake_dir/tools/abi_check/abi_check" --exports "$root/abi/engine.exports" --version-header "$root/include/engine/engine_abi_version.h" \
+      --library "$ours_lib" --nm "$(command -v nm)" || exit 1
   done
   exit 0
 fi
@@ -109,7 +109,7 @@ fi
 # The programs and tools: the C hosts of the engine library (the programs of its [test.*] sections), the shader tool and the script demo with
 # their tests, the generated-source tool and the minter, each in the flavors its build file gives (what `explain` says).
 extra=$(sed -n 's/^program = //p' "$root/tests/engine_library/build.conf" | sed -E 's/_(asan|tsan)$//' | sort -u | grep -vx asset_mint)
-for t in asset_mint engine_c_tests engine_c_api_bench_static abi_snapshot_gen module_deps_check $extra shader_mint shader_mint_tests script_demo script_demo_tests embed_text renderer_demo_mint std_usage_check file_access_check config_access_check cmdline_access_check net_access_check raw_new_check container_use_check rhi_boundary_check shared_state_check shared_unit_check platform_neutral_check json_boundary_check sqlite_boundary_check luajit_boundary_check asset_boundary_check database_sql_check docs_phase_check signal_safety_check settings_fixtures_check ui_widget_style_check gate_support; do
+for t in asset_mint engine_c_tests engine_c_api_bench_static abi_snapshot_gen module_deps_check $extra shader_mint shader_mint_tests script_demo script_demo_tests embed_text renderer_demo_mint std_usage_check file_access_check config_access_check cmdline_access_check net_access_check raw_new_check container_use_check rhi_boundary_check shared_state_check shared_unit_check platform_neutral_check json_boundary_check sqlite_boundary_check luajit_boundary_check asset_boundary_check database_sql_check docs_phase_check signal_safety_check settings_fixtures_check ui_widget_style_check abi_check gate_support; do
   flavors=$("$tool" explain --root "$root" "$t" 2>&1 | sed -n 's/^  flavors: //p')
   [ -n "$flavors" ] || { echo "compare_cmake_check: the scan has no target '$t' (or it has no flavor)" >&2; exit 1; }
   for f in $flavors; do
