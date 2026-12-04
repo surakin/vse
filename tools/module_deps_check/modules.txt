@@ -292,7 +292,7 @@ module tools/docs_phase_check/ tools/gates 14
 module tools/json_boundary_check/ tools/json_boundary_check 14
 module tools/abi_check/ tools/gates 14
 module tools/shared_state_check/ tools/shared_state_check 14
-module tools/asset_boundary_check/ tools/gates 14
+module tools/asset_boundary_check/ tools/asset_boundary_check 14
 module tools/sqlite_boundary_check/ tools/sqlite_boundary_check 14
 module tools/luajit_boundary_check/ tools/luajit_boundary_check 14
 module tools/database_sql_check/ tools/gates 14
@@ -432,6 +432,7 @@ target container_use_check tools/container_use_check
 target sqlite_boundary_check tools/sqlite_boundary_check
 target json_boundary_check tools/json_boundary_check
 target luajit_boundary_check tools/luajit_boundary_check
+target asset_boundary_check tools/asset_boundary_check
 target rhi_boundary_check tools/rhi_boundary_check
 target shared_state_check tools/shared_state_check
 target shared_unit_check tools/shared_unit_check

@@ -1,14 +1,16 @@
-# Asset boundary gate: see check.cmake. Registered as ctest cases (label: asset).
-set(ASSET_BOUNDARY_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/check.cmake)
+# Asset boundary gate: see main.cpp. Registered as ctest cases (label: asset). A C++ program since Phase 29 Day 528 (it was check.cmake; the two gave the same report on the tree and on every fixture).
+add_executable(asset_boundary_check main.cpp)
+target_compile_options(asset_boundary_check PRIVATE ${ENGINE_PRODUCTION_COMPILE_OPTIONS})
+target_link_libraries(asset_boundary_check PRIVATE gate_support)
 set(ASSET_BOUNDARY_FIXTURES ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 function(asset_boundary_test name root allowlist)
-  add_test(NAME ${name} COMMAND ${CMAKE_COMMAND} -DROOT=${root} -DALLOWLIST=${allowlist} -P ${ASSET_BOUNDARY_SCRIPT})
+  add_test(NAME ${name} COMMAND asset_boundary_check --root ${root} --allowlist ${allowlist})
   set_tests_properties(${name} PROPERTIES LABELS asset)
 endfunction()
 
 # The real tree must be clean, with its own allow list.
-add_test(NAME asset_boundary_check COMMAND ${CMAKE_COMMAND} -DROOT=${CMAKE_SOURCE_DIR} -P ${ASSET_BOUNDARY_SCRIPT})
+add_test(NAME asset_boundary_check COMMAND asset_boundary_check --root ${CMAKE_SOURCE_DIR})
 set_tests_properties(asset_boundary_check PROPERTIES LABELS asset)
 
 # Planted violations (a runtime include of the importer and of a tool, a link, a game and a tool that include the importer, a decoder header) are

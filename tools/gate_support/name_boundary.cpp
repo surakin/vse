@@ -113,16 +113,16 @@ bool AnyToken(StringView code, bool (*fn)(StringView))
     return false;
 }
 
-int Usage(const NameBoundary& gate, StringView detail)
+int Usage(const char* gate, StringView detail)
 {
-    vse::out::PrintError("%s: %.*s\nusage: %s --root <tree> [--allowlist <file>]\n", gate.gate,
-                         static_cast<int>(detail.Length()), detail.Data(), gate.gate);
+    vse::out::PrintError("%s: %.*s\nusage: %s --root <tree> [--allowlist <file>]\n", gate,
+                         static_cast<int>(detail.Length()), detail.Data(), gate);
     return 64;
 }
 
 }  // namespace
 
-int RunNameBoundary(const NameBoundary& gate, int argc, char** argv)
+bool ParseBoundaryArguments(const char* gate, int argc, char** argv, BoundaryArguments* out, int* status)
 {
     static const vse::os::CommandLineOption options[] = {{"root", true}, {"allowlist", true}};
     const vse::os::CommandLine<vse::HeapAllocator> line(vse::HeapAllocator::Default(), argc, argv,
@@ -130,33 +130,36 @@ int RunNameBoundary(const NameBoundary& gate, int argc, char** argv)
     StringView root_text;
     if (!line.Ok() || line.ArgCount() != 0 || !line.TryGetOption("root", root_text))
     {
-        return Usage(gate, line.Ok() ? StringView("--root is required, and nothing else") : line.Error());
+        *status = Usage(gate, line.Ok() ? StringView("--root is required, and nothing else") : line.Error());
+        return false;
     }
-    vse::io::Path root;
-    if (!vse::io::Path::Parse(root_text, vse::io::NativePathStyle(), &root))
+    if (!vse::io::Path::Parse(root_text, vse::io::NativePathStyle(), &out->root))
     {
-        return Usage(gate, "--root is not a path");
+        *status = Usage(gate, "--root is not a path");
+        return false;
     }
+    out->root_text = vsebuild::MakeText(root_text);
     StringView allowlist_path;
-    Text default_allowlist = vsebuild::MakeText("");
-    if (!line.TryGetOption("allowlist", allowlist_path))
+    if (line.TryGetOption("allowlist", allowlist_path))
     {
-        default_allowlist = vsebuild::Concat({root_text, "/tools/", gate.gate, "/allowlist.txt"});
-        allowlist_path = default_allowlist.View();
+        out->allowlist = vsebuild::MakeText(allowlist_path);
     }
-    Report report;
-    AllowList allow;
-    allow.Load(allowlist_path, &report);
+    else
+    {
+        out->allowlist = vsebuild::Concat({root_text, "/tools/", gate, "/allowlist.txt"});
+    }
+    return true;
+}
 
+bool ListBoundaryFiles(const vse::io::Path& root, List<Text>* files)
+{
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm", ".c", "CMakeLists.txt"};
-    List<Text> files;
-    if (!ListSources(root, "engine;game;tools;tests", kExtensions, 8, &files))
+    List<Text> listed;
+    if (!ListSources(root, "engine;game;tools;tests", kExtensions, 8, &listed))
     {
-        vse::out::PrintError("%s: cannot read the tree under %s\n", gate.gate, root_text.Data());
-        return 2;
+        return false;
     }
-    usize scanned = 0;
-    for (const Text& file : files)
+    for (Text& file : listed)
     {
         const StringView f = file.View();
         StringView base = f;
@@ -165,8 +168,7 @@ int RunNameBoundary(const NameBoundary& gate, int argc, char** argv)
         {
             base = f.Substring(slash + 1);
         }
-        const bool is_cmake = base == "CMakeLists.txt";
-        if (!is_cmake && !HasSourceExtension(base))
+        if (base != "CMakeLists.txt" && !HasSourceExtension(base))
         {
             continue;  // `xCMakeLists.txt` is not the file the pattern names
         }
@@ -174,6 +176,35 @@ int RunNameBoundary(const NameBoundary& gate, int argc, char** argv)
         {
             continue;  // data for the tools' own tests
         }
+        files->Push(vse::Move(file));
+    }
+    return true;
+}
+
+int RunNameBoundary(const NameBoundary& gate, int argc, char** argv)
+{
+    BoundaryArguments args;
+    int status = 0;
+    if (!ParseBoundaryArguments(gate.gate, argc, argv, &args, &status))
+    {
+        return status;
+    }
+    const vse::io::Path& root = args.root;
+    Report report;
+    AllowList allow;
+    allow.Load(args.allowlist.View(), &report);
+
+    List<Text> files;
+    if (!ListBoundaryFiles(root, &files))
+    {
+        vse::out::PrintError("%s: cannot read the tree under %s\n", gate.gate, args.root_text.CStr());
+        return 2;
+    }
+    usize scanned = 0;
+    for (const Text& file : files)
+    {
+        const StringView f = file.View();
+        const bool is_cmake = f.EndsWith("CMakeLists.txt");
         if (gate.is_home(f))
         {
             continue;  // the one place the library is named
