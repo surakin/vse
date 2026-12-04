@@ -71,6 +71,10 @@ void Lines(StringView text, List<StringView>* lines);
 /// closed stays). `out` may be the text `text` views.
 void StripStringLiterals(StringView text, Text* out);
 
+/// `text` with every `"..."` (no escapes: a quote up to the next quote) replaced by `""`; a quote with no partner stays
+/// (the scripts' pattern `"[^"]*"`).
+Text StripQuotedPairs(StringView text);
+
 /// What `CodeLines` takes out of a line besides block comments.
 struct CodeOptions
 {

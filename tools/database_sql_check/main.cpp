@@ -27,32 +27,6 @@ bool IsBlankChar(char c)
     return c == ' ' || c == '\t';
 }
 
-// The script's `"[^"]*"` replaced by `""`: each closed pair, left to right; a quote with no partner stays.
-Text StripPairs(StringView s)
-{
-    Text out = vsebuild::MakeText("");
-    for (usize i = 0; i < s.Length();)
-    {
-        if (s[i] == '"')
-        {
-            usize j = i + 1;
-            while (j < s.Length() && s[j] != '"')
-            {
-                ++j;
-            }
-            if (j < s.Length())
-            {
-                out.Append("\"\"");
-                i = j + 1;
-                continue;
-            }
-        }
-        out.Append(s[i]);
-        ++i;
-    }
-    return out;
-}
-
 // `(^|[^A-Za-z0-9_])Unchecked[ \t]*\(`
 bool CallsUnchecked(StringView code)
 {
@@ -126,7 +100,7 @@ int main(int argc, char** argv)
             {
                 code = code.Substring(0, slashes);
             }
-            const Text stripped = StripPairs(code);
+            const Text stripped = gates::StripQuotedPairs(code);
             if (!CallsUnchecked(stripped.View()))
             {
                 continue;

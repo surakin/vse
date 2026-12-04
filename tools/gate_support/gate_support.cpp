@@ -332,6 +332,31 @@ bool CodeLines::Next(StringView line, const CodeOptions& options, Text* code_out
     return true;
 }
 
+Text StripQuotedPairs(StringView s)
+{
+    Text out = vsebuild::MakeText("");
+    for (usize i = 0; i < s.Length();)
+    {
+        if (s[i] == '"')
+        {
+            usize j = i + 1;
+            while (j < s.Length() && s[j] != '"')
+            {
+                ++j;
+            }
+            if (j < s.Length())
+            {
+                out.Append("\"\"");
+                i = j + 1;
+                continue;
+            }
+        }
+        out.Append(s[i]);
+        ++i;
+    }
+    return out;
+}
+
 Text TagText(StringView text)
 {
     Text tagged(vse::HeapAllocator::Default());
