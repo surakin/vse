@@ -386,6 +386,7 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   add_subdirectory(tools/expect_run)  # Phase 29 Day 530: the runner behind the demo and GPU tests
   add_subdirectory(tools/demo_checks)  # Phase 29 Day 530: the README, assets and settings checks of the demos
   add_subdirectory(tools/macos_checks)  # Phase 29 Day 530: the runners of the macOS autorelease-pool and validation tests
+  add_subdirectory(tools/phase_labels_check)  # Phase 29 Day 530: the phase-label check of the test list
   add_subdirectory(tools/shaders_check)  # Phase 29 Day 529: the shader re-mint and portability tests
   add_subdirectory(tools/fp_flags_check)  # Phase 29 Day 529: no compile command turns on fast-math or FMA contraction
   add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
@@ -514,6 +515,7 @@ if(ENGINE_PLATFORM STREQUAL "macos")
   add_subdirectory(tools/expect_run)  # Phase 29 Day 530: the runner behind the demo and GPU tests
   add_subdirectory(tools/demo_checks)  # Phase 29 Day 530: the README, assets and settings checks of the demos
   add_subdirectory(tools/macos_checks)  # Phase 29 Day 530: the runners of the macOS autorelease-pool and validation tests
+  add_subdirectory(tools/phase_labels_check)  # Phase 29 Day 530: the phase-label check of the test list
   add_subdirectory(tools/shaders_check)  # Phase 29 Day 529: the shader re-mint and portability tests
   add_subdirectory(tools/fp_flags_check)  # Phase 29 Day 529: no compile command turns on fast-math or FMA contraction
   add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
@@ -613,6 +615,7 @@ add_subdirectory(tools/cross_syntax_check)  # Phase 29 Day 530: the cross-target
 add_subdirectory(tools/expect_run)  # Phase 29 Day 530: the runner behind the demo and GPU tests
 add_subdirectory(tools/demo_checks)  # Phase 29 Day 530: the README, assets and settings checks of the demos
 add_subdirectory(tools/macos_checks)  # Phase 29 Day 530: the runners of the macOS autorelease-pool and validation tests
+add_subdirectory(tools/phase_labels_check)  # Phase 29 Day 530: the phase-label check of the test list
 add_subdirectory(tools/shaders_check)  # Phase 29 Day 529: the shader re-mint and portability tests
 add_subdirectory(tools/fp_flags_check)  # Phase 29 Day 529: no compile command turns on fast-math or FMA contraction
 add_subdirectory(tools/json_boundary_check)  # Phase 22 Day 335: yyjson is included only by asset_import/json_view.cpp
