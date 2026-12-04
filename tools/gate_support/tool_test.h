@@ -7,7 +7,8 @@
 namespace gates
 {
 
-/// What a program printed (standard output and standard error as one stream) and how it ended.
+/// What a program printed (standard output and standard error as one stream, except from RunToolInEnvironment) and how
+/// it ended.
 struct ToolRun
 {
     int code = -1;  ///< The exit code; -1 when it did not start or was ended by a signal.
@@ -20,6 +21,12 @@ struct ToolRun
 /// Runs `program` with `arguments` (found on the PATH when `search_path`). Never fails by itself: a program that does
 /// not start has code -1.
 ToolRun RunTool(StringView program, const List<Text>& arguments, bool search_path = false);
+
+/// Runs `program` with exactly the environment `environment` (`NAME=value` entries; the parent's own is not passed on)
+/// and keeps standard output and standard error apart: `output` of the result is standard output, `error_output`
+/// standard error.
+ToolRun RunToolInEnvironment(StringView program, const List<Text>& arguments, const List<Text>& environment,
+                             Text* error_output);
 
 /// Runs it and dies unless it exits with `expected`; the message names the arguments and holds the output.
 ToolRun RunExpecting(StringView program, const List<Text>& arguments, int expected);

@@ -23,7 +23,6 @@
 #include "log/output.h"
 #include "os/command_line.h"
 #include "os/console.h"
-#include "os/process.h"
 #include "test/regex.h"
 
 namespace
@@ -231,39 +230,11 @@ Run Execute(StringView exe, StringView work, const List<Text>& env, const List<T
     {
         variables.Push(vsebuild::MakeText(e.View()));
     }
-    List<StringView> env_views;
-    for (const Text& v : variables)
-    {
-        env_views.Push(v.View());
-    }
-    List<StringView> arg_views;
-    for (const Text& a : arguments)
-    {
-        arg_views.Push(a.View());
-    }
-    vse::os::ProcessOptions options;
-    options.program = exe;
-    options.arguments = vse::Span<const StringView>(arg_views.Data(), arg_views.Size());
-    options.environment = vse::Span<const StringView>(env_views.Data(), env_views.Size());
-    options.replace_environment = true;
-    options.stdout_to = vse::os::ProcessOutput::Pipe;
-    options.stderr_to = vse::os::ProcessOutput::Pipe;
+    Text se = vsebuild::MakeText("");
+    const gates::ToolRun result = gates::RunToolInEnvironment(exe, arguments, variables, &se);
     Run run;
-    vse::os::Process process;
-    if (vse::os::Process::Spawn(options, &process) != vse::os::SpawnError::None)
-    {
-        return run;
-    }
-    vse::Vector<vse::u8, vse::HeapAllocator> out_bytes;
-    vse::Vector<vse::u8, vse::HeapAllocator> err_bytes;
-    process.CollectOutput(&out_bytes, &err_bytes);
-    vse::os::ProcessExit exit;
-    if (process.Wait(&exit) && !exit.signaled)
-    {
-        run.code = exit.code;
-    }
-    Text so = vsebuild::MakeText(StringView(reinterpret_cast<const char*>(out_bytes.Data()), out_bytes.Size()));
-    Text se = vsebuild::MakeText(StringView(reinterpret_cast<const char*>(err_bytes.Data()), err_bytes.Size()));
+    run.code = result.code;
+    Text so = vsebuild::MakeText(result.output.View());
 #if ENGINE_PLATFORM_WINDOWS
     so = ReplaceAll(so.View(), "\r\n", "\n");
     se = ReplaceAll(se.View(), "\r\n", "\n");

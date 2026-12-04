@@ -86,6 +86,46 @@ ToolRun RunTool(StringView program, const List<Text>& arguments, bool search_pat
     return result;
 }
 
+ToolRun RunToolInEnvironment(StringView program, const List<Text>& arguments, const List<Text>& environment,
+                             Text* error_output)
+{
+    ToolRun result;
+    *error_output = vsebuild::MakeText("");
+    List<StringView> arg_views;
+    for (const Text& a : arguments)
+    {
+        arg_views.Push(a.View());
+    }
+    List<StringView> env_views;
+    for (const Text& e : environment)
+    {
+        env_views.Push(e.View());
+    }
+    vse::os::ProcessOptions options;
+    options.program = program;
+    options.arguments = vse::Span<const StringView>(arg_views.Data(), arg_views.Size());
+    options.environment = vse::Span<const StringView>(env_views.Data(), env_views.Size());
+    options.replace_environment = true;
+    options.stdout_to = vse::os::ProcessOutput::Pipe;
+    options.stderr_to = vse::os::ProcessOutput::Pipe;
+    vse::os::Process process;
+    if (vse::os::Process::Spawn(options, &process) != vse::os::SpawnError::None)
+    {
+        return result;
+    }
+    vse::Vector<vse::u8, vse::HeapAllocator> out_bytes;
+    vse::Vector<vse::u8, vse::HeapAllocator> err_bytes;
+    process.CollectOutput(&out_bytes, &err_bytes);
+    vse::os::ProcessExit exit;
+    if (process.Wait(&exit) && !exit.signaled)
+    {
+        result.code = exit.code;
+    }
+    result.output = vsebuild::MakeText(StringView(reinterpret_cast<const char*>(out_bytes.Data()), out_bytes.Size()));
+    *error_output = vsebuild::MakeText(StringView(reinterpret_cast<const char*>(err_bytes.Data()), err_bytes.Size()));
+    return result;
+}
+
 ToolRun RunExpecting(StringView program, const List<Text>& arguments, int expected)
 {
     ToolRun run = RunTool(program, arguments);

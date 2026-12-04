@@ -31,6 +31,9 @@ flag-vsebuild|* -I${source}/third_party/sentry_native/vendor/libunwind/engine_co
 # foundation (so the crash layer's libraries); the scan links what the includes reach, and io_tests reaches no crash header.
 object-cmake|io_tests* third_party/*|CMake's jobs links the whole foundation, the crash layer's vendored libraries too; the scan links the layers a test's includes reach
 order|settings_tests* system_libs|`-lrt -ldl -lpthread` in CMake, `-lrt -lpthread -ldl` here: both name each library after everything that uses it; the order among the three is not a dependency
+order|demo_checks system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
+order|expect_run system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
+order|phase_labels_check system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
 link-cmake|io_tests* -lrt|sentry-native's `-lrt` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
 link-cmake|io_tests* -lpthread|libunwind's `-lpthread` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
 flag-cmake|third_party/sentry_native/src/sentry_mpack.c -w|CMake silences the one file (mpack); vsebuild gives it the library's flags like the others (it compiles without a warning)
