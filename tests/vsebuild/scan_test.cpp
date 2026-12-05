@@ -143,6 +143,25 @@ TEST_CASE("Build file: lists, continuations, sections", "[vsebuild][buildfile]")
     CHECK(file.sections[1].Find("test_exclude_tags") != nullptr);
 }
 
+TEST_CASE("Build file: an item that starts with a quote holds blanks and escapes", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    const auto problems = ParseProblems("[test.t]\n"
+                                        "program = p\n"
+                                        "arguments = --out \"a b\" --re \"x[^\\n]*y\\\\z\\\"q\" plain NAME=\"v\"\n",
+                                        &file);
+    CHECK(problems.Size() == 0);
+    REQUIRE(file.sections.Size() == 1);
+    const vsebuild::BuildSection::Value* arguments = file.sections[0].Find("arguments");
+    REQUIRE(arguments != nullptr);
+    REQUIRE(arguments->items.Size() == 6);
+    CHECK(arguments->items[1].View() == StringView("a b"));
+    CHECK(arguments->items[3].View() ==
+          StringView("x[^\n]*y\\z\"q"));  // a new line inside the class, a backslash, a quote
+    CHECK(arguments->items[4].View() == StringView("plain"));
+    CHECK(arguments->items[5].View() == StringView("NAME=\"v\""));  // a quote inside an item is ordinary
+}
+
 TEST_CASE("Build file: the language may be asm", "[vsebuild][buildfile]")
 {
     vsebuild::BuildFile file;

@@ -1,0 +1,5 @@
+# The intended differences of the `linux-nojit` configuration (`vsebuild configure linux-nojit` against CMake's -DENGINE_LUAJIT_JIT=OFF), the
+# same form as cmake_differences.txt: tests/vsebuild/compare_cmake_check.sh reads both files when it compares that tree, and only the first one
+# for another tree (these lines would be stale there).
+flag-vsebuild|tests/* -DLUAJIT_DISABLE_JIT|nojit tree: a test that includes script headers links `script`, so LuaJIT's public define reaches it; CMake's test targets do not link it. The define changes nothing in a file that does not include LuaJIT
+flag-vsebuild|tools/asset_mint/* -DLUAJIT_DISABLE_JIT|nojit tree: asset_mint's other files come with the library that links `script` (CMake compiles them without LuaJIT's public define); only the files that include LuaJIT's headers use it

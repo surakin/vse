@@ -26,6 +26,9 @@ case "$id" in
 esac
 unity=on
 [ "$(value ENGINE_UNITY_BUILD)" = "OFF" ] && unity=off
+# The configuration: the `linux-nojit` preset leaves LuaJIT's JIT out.
+config=linux
+[ "$(value ENGINE_LUAJIT_JIT)" = "OFF" ] && config=linux-nojit
 
 # The layers below debug in every flavor, and the tool (plain only in CMake).
 ours=() theirs=()
@@ -105,7 +108,7 @@ if [ "$shared" = 1 ]; then
   done
   exit 0
 fi
-"$tool" configure linux --root "$root" --build-dir "$work/tree" --compiler "$compiler" --unity "$unity" >/dev/null
+"$tool" configure "$config" --root "$root" --build-dir "$work/tree" --compiler "$compiler" --unity "$unity" >/dev/null
 # The programs and tools: the C hosts of the engine library (the programs of its [test.*] sections), the shader tool and the script demo with
 # their tests, the generated-source tool and the minter, each in the flavors its build file gives (what `explain` says).
 extra=$(sed -n 's/^program = //p' "$root/tests/engine_library/build.conf" | sed -E 's/_(asan|tsan)$//' | sort -u | grep -vx asset_mint)
@@ -119,4 +122,9 @@ for t in asset_mint engine_c_tests engine_c_api_bench_static abi_snapshot_gen mo
     theirs+=(--cmake-target "$n")
   done
 done
-"$tool" compare-cmake "$cmake_dir" "${ours[@]}" --root "$root" --build-dir "$work/tree" "${theirs[@]}"
+differences=()
+if [ "$config" = linux-nojit ]; then
+  cat "$root/tools/vsebuild/cmake_differences.txt" "$root/tools/vsebuild/cmake_differences_nojit.txt" >"$work/differences.txt"
+  differences=(--differences "$work/differences.txt")
+fi
+"$tool" compare-cmake "$cmake_dir" "${ours[@]}" --root "$root" --build-dir "$work/tree" "${theirs[@]}" "${differences[@]}"

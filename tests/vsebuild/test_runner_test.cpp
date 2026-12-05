@@ -218,6 +218,12 @@ TEST_CASE("vsebuild test: marker items set a test's labels and properties", "[vs
     CHECK(test.serial);
     CHECK(test.skip_return_code == 77);
 
+    // No marker: Catch2's own skip code.
+    vsebuild::List<Text> none;
+    vsebuild::TestItem fresh;
+    REQUIRE(vsebuild::ApplyMarkerItems(none, &fresh, &error));
+    CHECK(fresh.skip_return_code == 4);
+
     vsebuild::List<Text> bad;
     bad.Push(MakeText("timeout=soon"));
     CHECK_FALSE(vsebuild::ApplyMarkerItems(bad, &test, &error));

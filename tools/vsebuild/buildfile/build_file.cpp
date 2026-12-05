@@ -179,6 +179,9 @@ bool IsNumber(StringView value)
     return true;
 }
 
+// Splits a value into its blank-separated items. An item that starts with a double quote runs to the closing quote and
+// may hold blanks; inside it `\"`, `\\`, `\n` and `\t` are a quote, a backslash, a new line and a tab. A quote inside
+// an item (a define `NAME="text"`) is an ordinary character.
 void SplitItems(StringView value, List<Text>* out)
 {
     usize i = 0;
@@ -187,6 +190,28 @@ void SplitItems(StringView value, List<Text>* out)
         while (i < value.Length() && (value[i] == ' ' || value[i] == '\t'))
         {
             ++i;
+        }
+        if (i < value.Length() && value[i] == '"')
+        {
+            Text item = MakeText("");
+            ++i;
+            while (i < value.Length() && value[i] != '"')
+            {
+                if (value[i] == '\\' && i + 1 < value.Length() &&
+                    (value[i + 1] == '"' || value[i + 1] == '\\' || value[i + 1] == 'n' || value[i + 1] == 't'))
+                {
+                    item.Append(value[i + 1] == 'n' ? '\n' : value[i + 1] == 't' ? '\t' : value[i + 1]);
+                    i += 2;
+                }
+                else
+                {
+                    item.Append(value[i]);
+                    ++i;
+                }
+            }
+            ++i;  // the closing quote (none: the item ran to the end)
+            out->Push(vse::Move(item));
+            continue;
         }
         const usize start = i;
         while (i < value.Length() && value[i] != ' ' && value[i] != '\t')

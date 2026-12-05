@@ -319,7 +319,9 @@ A `build.conf` is optional anywhere: with none the scan decides; one in a direct
 there, and one in a directory the scan made nothing for (`third_party/`) makes a target of its own from its `sources`. Outside
 `third_party/` it starts with a comment saying what the scan got wrong and why the layout was not changed (a warning otherwise).
 The format is the settings system's config text ([settings](settings.md), "The file format"); a list is one value of
-blank-separated items, continued in `sources_2`, `sources_3`, ... when it is long.
+blank-separated items, continued in `sources_2`, `sources_3`, ... when it is long. An item that starts with a double quote runs to
+the closing quote and may hold blanks (`arguments = --out "a b"`); inside it `\"`, `\\`, `\n` and `\t` are a quote, a backslash, a new line
+and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary character.
 
 - **Top-level keys** describe the directory's target. Lists add (`defines`, `include_dirs`, `links`, ...), `sources` replaces
   the scanned files, `exclude` removes files, scalars replace. Paths and globs are relative to the build file's directory, or to
@@ -668,7 +670,9 @@ the tests so far.
   not above a `TEST_CASE`, `TEMPLATE_TEST_CASE` or `SCENARIO`: `soak`, `display`, `crash` and `docs` are labels;
   `timeout=<seconds>` kills the test (reported as a timeout); `env=NAME=value` adds an environment variable;
   `lock=<name>` keeps two tests with the same lock from running together; `serial` runs the test alone; `will_fail` passes it
-  when it fails; `skip_return_code=<n>` (4 by default, as Catch2's skip) reports that exit code as a skip.
+  when it fails; `skip_return_code=<n>` (4 by default, as Catch2's skip) reports that exit code as a skip. A `[test.<name>]` section
+  has no skip code unless it names one (the demos' `expect_run` skips with 77); its `env=NAME=value` items may name
+  `${source}`, `${build}`, `${tree}`, `${dir}` and `${exe:<target>}` like its arguments.
   The output rules read what the test printed, with the regular expressions of `-L`: `skip_regex="<re>"` reports a skip when
   the output matches, `fail_regex="<re>"` fails the test when it matches (whatever the exit code), `pass_regex="<re>"` passes
   it only when it matches (the exit code does not count); they are checked in that order, and `will_fail` inverts the result.

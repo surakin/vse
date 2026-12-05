@@ -699,6 +699,17 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
             *error = Concat({spec.dir.View(), "/build.conf: [test.", spec.name.View(), "]: ", why.View()});
             return false;
         }
+        // `env=NAME=value` may name `${source}`, `${build}`, `${tree}`, `${dir}` and `${exe:<target>}` like an
+        // argument.
+        for (Text& e : item.environment)
+        {
+            e = SubstitutedArgument(request, listing, spec, e.View(), &missing_executable);
+        }
+        if (missing_executable.Length() > 0)
+        {
+            out->notes.Push(Concat({missing_executable.View(), " is not built"}));
+            continue;
+        }
         if (request.phases != nullptr)
         {
             vse::u32 phase = 0;
