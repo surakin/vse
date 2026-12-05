@@ -25,6 +25,7 @@ Before the other machines: prove on Linux that `vsebuild` does everything CMake 
 - `compare-cmake`: 0 not listed, 0 stale on `linux`, `check-gcc`, `check-nounity`, `check-gcc-nounity`, `check-shared`, `linux-nojit`.
 - `vsebuild test --all --flavor all`: `ran 12993 of 12993 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 480 s`; `scripts/test-phase.sh --all --flavor all`: `ran 13070 of 13070 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 440 s`. The test lists differ by what KNOWN-ISSUES lists (Day 532 entry).
 - `--affected`: plain `ran 3928 of 13070`, asan `ran 3359 of 13070`, tsan `ran 3032 of 13070`.
+- Fresh clone (`git clone` of commit 05e5566e into /tmp, same machine): `./bootstrap.sh && build/bootstrap/vsebuild configure linux && ... build && ... test` ran: `ran 192 of 4992 tests (phases: 29; flavors: plain; display: excluded; crash tests: excluded; soak: excluded) in 5 s`, 191 passed, 1 skipped, 38 s in all. Not a clean container: CMake and Ninja were installed on the machine (the commands never called them), so "nothing but the prerequisites" is not shown; a container run is left to the CI day (KNOWN-ISSUES Day 532 entry).
 
 ## Notes
 
