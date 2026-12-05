@@ -1,0 +1,3 @@
+# The intended differences between CMake and vsebuild on Windows with MSVC only (cl's spellings, the asan flavor, which the
+# clang-cl tree does not build), read by `vsebuild compare-cmake` after cmake_differences_windows.txt. The file goes with CMake.
+order|third_party/sentry_native/* options|/utf-8 among the library's options; CMake adds it before the build type's flags

@@ -16,6 +16,7 @@
 #include "sync/thread.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_defs.h"
 #include "build_paths.h"
 
 namespace
@@ -917,15 +918,18 @@ TEST_CASE("a node's post commands run after it, and one that fails fails the nod
         CHECK(s.Exists("app.debug"));
     }
     {
+        // A post command that fails (the fake compiler's --fail: exit status 1; a program on every platform, unlike
+        // /bin/sh).
         BuildGraph g;
-        g.Add(node({"/bin/sh", "-c", "exit 3"}));
+        g.Add(node({vse::build_paths::FAKE_COMPILER_PATH, "--out", vsebuild::View(s.At("post.out")), "--fail"}));
         Text error = MakeText("");
         REQUIRE(g.Finalize(&error));
         const BuildResult r = Build(g, Options(s, &captured));
         CHECK(r.failed == 1);
-        CHECK(captured.text.View().Contains("/bin/sh -c 'exit 3': exit status 3"));
+        CHECK(captured.text.View().Contains("--fail: exit status 1"));
         CHECK_FALSE(s.Exists("app"));  // a failed node's outputs are deleted
     }
+#if !ENGINE_PLATFORM_WINDOWS
     {
         // Ended by a signal: said so, not as an exit status.
         BuildGraph g;
@@ -936,4 +940,5 @@ TEST_CASE("a node's post commands run after it, and one that fails fails the nod
         CHECK(r.failed == 1);
         CHECK(captured.text.View().Contains("ended by signal 15"));
     }
+#endif  // a signal is POSIX's: Windows has no signal end to report
 }

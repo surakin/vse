@@ -118,6 +118,32 @@ test odd
   unity: off
   variant: yes
   marker: tests/bad/bad_test.cpp:2 soak
+program plat_probe
+  dir: tests/plat
+  module: tests/plat
+  zone: test
+  flavors: plain asan
+  source: tests/plat/probe.cpp
+  include dirs: tests/plat tests/support
+  compile include dirs: tests/plat tests/support
+  variant: yes
+test plat_tests
+  dir: tests/plat
+  module: tests/plat
+  zone: test
+  flavors: plain asan
+  source: tests/plat/plat_test.cpp
+  link: Catch2WithMain
+  include dirs: tests/plat tests/support
+  compile include dirs: tests/plat tests/support
+program probe
+  dir: tests/plat
+  module: tests/plat
+  zone: test
+  flavors: plain asan
+  source: tests/plat/probe.cpp (entry point)
+  include dirs: tests/plat tests/support
+  compile include dirs: tests/plat tests/support
 compile_fail refused
   dir: tests/extras
   module: tests/extras
@@ -212,6 +238,7 @@ test widget_tests
   include dirs: tests/widget tests/support
   compile include dirs: tests/widget tests/support engine
   marker: tests/widget/widget_test.cpp:3 soak timeout=600
+declared test plat_probe_tsan in tests/plat
 error: game/multi/build.conf:3:1: `sources` is ambiguous: game/multi has 3 targets (multi_lib, multi, multi_tool); give the target its own directory or a [variant] section
 error: tests/bad/build.conf:1:1: unknown key 'frobnicate' at the top level
 error: tests/bad/build.conf:2:1: flavors are plain, asan or tsan, not 'purple'

@@ -8,6 +8,7 @@
 #include "io/path.h"
 
 #include <catch2/catch_test_macros.hpp>
+#include "build_defs.h"
 #include "build_paths.h"
 
 namespace
@@ -190,9 +191,17 @@ TEST_CASE("Dependency check: an include through a missing directory does not res
 {
     // game/prog/main.cpp includes "ghost/../mid/b.h": folded as text it is engine/mid/b.h, but engine/ghost does not
     // exist, so the compiler cannot open it and neither may the gate.
+    // Windows folds `ghost/..` before it looks, so there the compiler opens the header, and the gate (asking the same
+    // file system) resolves it as well.
     const vsebuild::DepsReport report = CheckFixture("unresolved");
-    CHECK(HasProblem(report, "unresolved include \"ghost/../mid/b.h\" in game/prog/main.cpp (not found in the file's "
-                             "directory or the include-dir list, and not a system-include)"));
+    const bool unresolved = HasProblem(
+        report, "unresolved include \"ghost/../mid/b.h\" in game/prog/main.cpp (not found in the file's "
+                "directory or the include-dir list, and not a system-include)");
+#if ENGINE_PLATFORM_WINDOWS
+    CHECK_FALSE(unresolved);
+#else
+    CHECK(unresolved);
+#endif
 }
 
 TEST_CASE("Dependency check: a root that does not exist cannot be checked", "[vsebuild][graph]")

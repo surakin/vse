@@ -152,10 +152,12 @@ struct Difference
 /// Compares the sides: every difference once (its flavors joined in `detail`), sorted by kind and subject.
 void CompareCommands(const NormalCommands& ours, const NormalCommands& cmake, List<Difference>* out);
 
-/// An entry of the differences file.
+/// An entry of the differences file. `kind[flavor]` (`only-vsebuild[asan]`) names the flavor the difference comes from:
+/// in a comparison of trees that compile nothing in that flavor, the entry is not judged stale.
 struct Allowance
 {
     Text kind = MakeText("");
+    Text flavor = MakeText("");  ///< The flavor of `kind[flavor]`, or empty.
     Text pattern = MakeText("");
     Text reason = MakeText("");
     vse::u32 line = 0;

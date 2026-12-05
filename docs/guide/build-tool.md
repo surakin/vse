@@ -632,8 +632,8 @@ What is left is a difference, printed as `<kind>|<subject>`, with the flavors it
 | `object-cmake`, `object-vsebuild` | `<program> <source>` | an object only one side's link takes |
 | `link-cmake`, `link-vsebuild` | `<program> <item>` | a system library or link option of one side only |
 
-`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, followed by the platform's own: `cmake_differences_windows.txt` on Windows, `cmake_differences_posix.txt` on Linux and macOS (`cmake_differences_shared.txt` adds those of the shared-library build, read together with them for that tree only), one `<kind>|<pattern>|<reason>` line
-each, `#` comments; the pattern matches the subject with `*` (any run of characters) and `?`. A line that matches no
+`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, followed by the platform's own: `cmake_differences_windows.txt` on Windows (then `cmake_differences_windows_msvc.txt` or `cmake_differences_windows_clang_cl.txt` for the tree's compiler), `cmake_differences_posix.txt` on Linux and macOS (`cmake_differences_shared.txt` adds those of the shared-library build, read together with them for that tree only), one `<kind>|<pattern>|<reason>` line
+each, `#` comments; the pattern matches the subject with `*` (any run of characters) and `?`. A kind may name the flavor its difference comes from, `only-vsebuild[asan]|...`: in a comparison that compiles nothing in that flavor (the clang-cl tree builds plain only) the line is not judged stale. A line that matches no
 difference is stale when the part of its pattern before the first blank matches a source or program that was compared (a
 line about something outside the comparison is not judged; with `--partial`, for a comparison of some of the targets, no
 line is judged stale). Every line that matches a difference counts as used, so a narrow line under a broad one is not

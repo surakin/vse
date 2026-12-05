@@ -1551,18 +1551,31 @@ int CompareCmake(const Line& line)
         // The intended differences of the tree's platform follow the shared ones: `cmake_differences_windows.txt` on
         // Windows, `cmake_differences_posix.txt` on Linux and macOS (a line of one platform would be stale on the
         // other).
-        const char* platform_file = opened.tree.toolchain.platform == vsebuild::Platform::Windows
-                                        ? "tools/vsebuild/cmake_differences_windows.txt"
-                                        : "tools/vsebuild/cmake_differences_posix.txt";
-        const vsebuild::Text path = vsebuild::JoinPath(opened.root_text, platform_file);
-        vsebuild::Text more = vsebuild::MakeText("");
-        if (!host.ReadTextFile(path, &more))
+        // On Windows, the lines of one compiler follow: `cmake_differences_windows_msvc.txt` or `..._clang_cl.txt` (a
+        // line about cl's spelling, or about the asan flavor the clang-cl tree does not build, would be stale in the
+        // other tree).
+        const bool windows = opened.tree.toolchain.platform == vsebuild::Platform::Windows;
+        const bool clang_cl = opened.tree.toolchain.family == vsebuild::CompilerFamily::ClangCl;
+        for (const char* file :
+             {windows ? "tools/vsebuild/cmake_differences_windows.txt" : "tools/vsebuild/cmake_differences_posix.txt",
+              !windows   ? ""
+              : clang_cl ? "tools/vsebuild/cmake_differences_windows_clang_cl.txt"
+                         : "tools/vsebuild/cmake_differences_windows_msvc.txt"})
         {
-            vse::out::PrintError("vsebuild compare-cmake: cannot read %s\n", path.CStr());
-            return 2;
+            if (file[0] == '\0')
+            {
+                continue;
+            }
+            const vsebuild::Text path = vsebuild::JoinPath(opened.root_text, file);
+            vsebuild::Text more = vsebuild::MakeText("");
+            if (!host.ReadTextFile(path, &more))
+            {
+                vse::out::PrintError("vsebuild compare-cmake: cannot read %s\n", path.CStr());
+                return 2;
+            }
+            differences_text.Append("\n");
+            differences_text.Append(more);
         }
-        differences_text.Append("\n");
-        differences_text.Append(more);
     }
     if (!vsebuild::ParseDifferences(differences_text, &allowances, &error))
     {

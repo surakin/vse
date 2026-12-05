@@ -34,7 +34,7 @@ flag-vsebuild|* -I${source}/third_party/libvorbis|a header name shared with libv
 # crash_extract's three sources are compiled into the sanitized test executables: CMake compiles them with the test
 # executable's flags, the scan compiles a file with the flags of its own directory's zone (a tool).
 flag-cmake|tools/crash_extract/* *|compiled with the test executable's flags in CMake (its defines and include directories)
-only-vsebuild|tools/crash_extract/*|the sanitized test executables compile crash_extract's sources themselves in the scan (CMake: the same sources, listed per target)
+only-vsebuild[asan]|tools/crash_extract/*|the sanitized test executables compile crash_extract's sources themselves in the scan (CMake: the same sources, listed per target)
 object-vsebuild|libdebug_test_plugin.so *|the plugin's own copies of the foundation base sources: CMake's plugin links nothing, the scan links the base layer it includes
 only-cmake|game/*|the demo and bench programs the debug tests run: no build files yet
 flag-cmake|tests/debug/plugin.cpp -Ddebug_test_plugin_EXPORTS|CMake's define for a shared library's own symbols; nothing reads it
@@ -63,7 +63,7 @@ flag-cmake|engine/rhi/null/* -DENGINE_RHI_VULKAN_IN_BUILD=1|CMake's rhi library 
 # directories, no production options); vsebuild builds each demo directory as a library of its own with the production zone's flags.
 flag-cmake|game/* *|compiled into the test executables with their flags in CMake
 flag-vsebuild|game/* -I${source}/shaders|the demo library's own include directory
-only-vsebuild|game/common/settings_main.cpp|game_common is a library of the scan in every flavor; CMake compiles its sources into each executable
+only-vsebuild[asan]|game/common/settings_main.cpp|game_common is a library of the scan in every flavor; CMake compiles its sources into each executable
 flag-cmake|tests/support/* *|the two self-registering sources are compiled with the test executable's flags
 object-cmake|jobs_tests* third_party/*|CMake's foundation libraries carry the crash layer's vendored libraries into every program; vsebuild links what the includes reach
 object-vsebuild|ui_tests* *|CMake's ui_tests compiles ui_demo_app.cpp and ui_script.cpp itself and links the UI libraries; vsebuild links ui_demo_lib, whose GPU glue reaches the renderer's layers
@@ -84,7 +84,7 @@ flag-cmake|tests/physics/* -DFP_PROBE_NAME=ProbeControl|CMake compiles the probe
 flag-cmake|tests/physics/* -DFP_PROBE_NAME=ProbeProject|as for ProbeControl
 flag-vsebuild|tests/physics/* -DFP_PROBE_NAME=ProbeControl|as for the cmake side's ProbeControl
 flag-vsebuild|tests/physics/* -DFP_PROBE_NAME=ProbeProject|as for the cmake side's ProbeControl
-only-vsebuild|tests/physics/fp_contract_probe.cpp|the probe pair is compiled for each sanitized flavor too; CMake's is one plain object pair
+only-vsebuild[asan]|tests/physics/fp_contract_probe.cpp|the probe pair is compiled for each sanitized flavor too; CMake's is one plain object pair
 object-vsebuild|animation_tests* engine/*|CMake links the libraries a test names; vsebuild links the modules its includes reach (including those of the minters compiled into it), more than CMake names; an archive keeps what the link needs
 object-vsebuild|animation_tests* third_party/*|the vendored libraries of those modules
 object-vsebuild|animation_tests* ${build}/*|the generated header of the vendored libraries
@@ -123,6 +123,6 @@ flag-vsebuild|${build}/game/script_demo/demo_script.cpp *|as above
 flag-cmake|tests/engine_library/* -I${source}/engine/foundation|CMake names the foundation directory for the hosts that include its headers (the scan reaches them from engine/)
 flag-vsebuild|tests/shader_mint/* -I${source}/tools/shader_mint|the scan gives the test directory the include directories its sources need; CMake names the tool's directory only for the targets that include its headers
 object-vsebuild|engine_c_tests_* tests/engine_library/surface_*|the window tests are compiled into every flavor of the executable and left out of the sanitized runs by tag (`test_exclude_tags`); CMake leaves the files out of those flavors
-only-vsebuild|tests/engine_library/surface_*|as above
+only-vsebuild[asan]|tests/engine_library/surface_*|as above
 object-vsebuild|renderer_demo_mint game/common/*|the minter reaches two shared demo sources through the include closure of the demo library it links (the scan compiles an included module source into the program that reaches it); CMake's minter has only mint_assets.cpp and the library
 flag-cmake|tools/gate_support/* -I${source}/tools/gate_support|CMake gives the library its own directory as an include directory (PUBLIC, for the gates); the source includes its header from the same directory

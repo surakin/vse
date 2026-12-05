@@ -377,6 +377,33 @@ void SortedDifference(const List<Text>& a, const List<Text>& b, List<Text>* only
     }
 }
 
+// Whether a clang-cl option (without its leading `-` or `/`) is one of cl's, which clang-cl reads with either: the
+// uppercase ones (`MDd`, `TP`, `Zi`, `EHs-c-`, `O2`) but clang's `-W...` and `-X...`, and the lowercase ones cl has.
+bool IsClStyleOption(StringView o)
+{
+    if (o.Length() == 0)
+    {
+        return false;
+    }
+    if (o[0] >= 'A' && o[0] <= 'Z')
+    {
+        return o[0] != 'W' && o[0] != 'X';
+    }
+    if (o == StringView("w") || o == StringView("nologo") || o == StringView("utf-8") ||
+        o == StringView("showIncludes"))
+    {
+        return true;
+    }
+    for (const char* prefix : {"std:", "external:", "permissive", "wd", "fp:", "clang:"})
+    {
+        if (o.StartsWith(prefix))
+        {
+            return true;
+        }
+    }
+    return o.StartsWith("imsvc") && o.Length() > StringView("imsvc").Length();
+}
+
 void NormalizeCompile(const RawCompile& raw, StringView directory, const PathMapper& mapper, NormalCommands* out)
 {
     const List<Text>& args = raw.arguments;
@@ -394,10 +421,12 @@ void NormalizeCompile(const RawCompile& raw, StringView directory, const PathMap
         // cl reads `-X` and `/X` as the same option, and CMake writes some of its own with a dash (`-MDd`,
         // `-std:c++20`,
         // `-external:W0`): spelled with a slash here, so the two builds compare on what they ask. clang-cl's dash
-        // options include clang's own (`-fsanitize=`), so only cl's are respelled.
+        // options include clang's own (`-fsanitize=`, `-Wno-...`), so only its cl-style ones are respelled.
         Text slashed = MakeText("");
         StringView a = args[i];
-        if (c.compiler.View() == StringView("cl") && a.Length() > 1 && a[0] == '-' && !(a == raw.input.View()))
+        const bool clang_cl = c.compiler.View() == StringView("clang-cl");
+        if (a.Length() > 1 && a[0] == '-' && !(a == raw.input.View()) &&
+            (c.compiler.View() == StringView("cl") || (clang_cl && IsClStyleOption(a.Substring(1)))))
         {
             slashed = Concat({"/", a.Substring(1)});
             a = slashed.View();
@@ -405,6 +434,17 @@ void NormalizeCompile(const RawCompile& raw, StringView directory, const PathMap
         const bool has_next = i + 1 < args.Size();
         if (a == raw.input.View())
         {
+            continue;
+        }
+        if (clang_cl && (a == StringView("--") || a == StringView("/clang:-MD") || a.StartsWith("/clang:-MF") ||
+                         a.StartsWith("/clang:-MT")))
+        {
+            continue;  // the end of options, and CMake's dependency file (vsebuild reads /showIncludes instead)
+        }
+        if (clang_cl && a.StartsWith("/imsvc") && a.Length() > StringView("/imsvc").Length())
+        {
+            // The joined form (`-imsvcC:\dir`, clang-cl's system directory): the directory, mapped.
+            c.include_dirs.Push(Concat({"-imsvc ", View(mapped_dir(a.Substring(StringView("/imsvc").Length())))}));
             continue;
         }
         if (msvc && a.StartsWith("/external:I") && a.Length() > StringView("/external:I").Length())
@@ -1475,6 +1515,19 @@ bool ParseDifferences(StringView text, List<Allowance>* out, Text* error)
         }
         Allowance a;
         a.kind = MakeText(line.Substring(0, first));
+        const usize bracket = a.kind.View().IndexOf('[');
+        if (bracket < a.kind.Length())
+        {
+            const StringView qualifier = a.kind.View().Substring(bracket);
+            if (!qualifier.EndsWith("]") || !(qualifier == StringView("[plain]") || qualifier == StringView("[asan]") ||
+                                              qualifier == StringView("[tsan]")))
+            {
+                *error = Concat({where.View(), "the flavor of a kind is [plain], [asan] or [tsan], not ", qualifier});
+                return false;
+            }
+            a.flavor = MakeText(qualifier.Substring(1, qualifier.Length() - 2));
+            a.kind = MakeText(a.kind.View().Substring(0, bracket));
+        }
         a.pattern = MakeText(line.Substring(first + 1, second - first - 1));
         a.reason = MakeText(line.Substring(second + 1));
         a.line = number;
@@ -1542,9 +1595,24 @@ void ApplyDifferences(const List<Difference>& differences, const NormalCommands&
         }
     }
     SortTexts(&scope);
+    // The flavors compiled on either side: an entry about a flavor neither compiles cannot happen here.
+    auto compared_flavor = [&](StringView flavor)
+    {
+        for (const NormalCommands* side : {&ours, &cmake})
+        {
+            for (const NormalCompile& c : side->compiles)
+            {
+                if (c.flavor.View() == flavor)
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
     for (const Allowance& a : *allowances)
     {
-        if (a.used)
+        if (a.used || (a.flavor.Length() > 0 && !compared_flavor(a.flavor.View())))
         {
             continue;
         }
@@ -1553,7 +1621,8 @@ void ApplyDifferences(const List<Difference>& differences, const NormalCommands&
         {
             if ((i == 0 || !(scope[i].View() == scope[i - 1].View())) && vse::io::MatchesWildcard(head, scope[i]))
             {
-                out->stale.Push(Allowance{MakeText(a.kind), MakeText(a.pattern), MakeText(a.reason), a.line, false});
+                out->stale.Push(Allowance{MakeText(a.kind), MakeText(a.flavor), MakeText(a.pattern), MakeText(a.reason),
+                                          a.line, false});
                 break;
             }
         }

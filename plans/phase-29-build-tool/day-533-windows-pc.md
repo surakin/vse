@@ -45,16 +45,27 @@ Build and run everything on the Windows PC with `vsebuild`; the Windows code is 
   library, `/pdb:` and `/implib:` are outputs. The intended differences are split: `cmake_differences.txt` (every platform),
   `cmake_differences_posix.txt` (Linux and macOS; the 54 lines that were stale on Windows), `cmake_differences_windows.txt` (new);
   the command reads the platform's file after the shared one.
-- **Comparison now (MSVC, unity off, plain and asan, against `build/cmake-msvc-nounity` built with `ninja -d keeprsp`):**
-  `2725 compiles and 216 links compared; 13364 listed differences, 704 not listed, 0 stale entries`. With unity on, `vsebuild build
-  --flavor all` builds the whole `windows-msvc` tree (plain and asan) with no failure (after `gdi32` for sentry's Windows
-  screenshot and `dbghelp` for `crash_extract`, `tools/crash_extract/build.conf`). Open: the asan test
-  executables CMake does not build on Windows (`model_viewer_tests`, the game sources compiled into them), the socket test
-  executables' names (`*_asan_sockets` in CMake's Windows branch), sentry's include and option order, the demo sources and
-  `tsan_options.cpp` linked into tests, `debug_test_plugin.dll`'s objects, `windows_header_check`.
-- **`vsebuild_tests` on Windows (ctest, CMake tree):** 188 of 191 passed before the rule tests were updated; the two left are
-  POSIX assumptions of the tests (`a node's post commands run after it` runs `/bin/sh`; `Dependency check: an include through a
-  missing directory` expects `ghost/../` not to resolve, and Windows folds it).
+- **`compare-cmake` is clean for both compilers (unity off; the CMake trees `build/cmake-msvc-nounity` and
+  `build/cmake-clang-cl-nounity`, built with `ninja -d keeprsp` so the response files stay):** MSVC (plain and asan) `2712
+  compiles and 213 links compared; 13604 listed differences, 0 not listed, 0 stale entries`; clang-cl (plain) `1587 compiles and
+  148 links compared; 12361 listed differences, 0 not listed, 0 stale entries`. Fixed on the way: the script demo's tests are
+  Linux only (`tests/script_demo/build.conf`, as CMake: the user's decision of 2026-11-19), the TSan canary and the TSan option
+  files are not built on Windows, `surface_wayland_test.cpp` is Linux only, the debug plugin's `-fvisibility=default` and
+  Catch2's `-ffile-prefix-map` are Linux and macOS options (clang-cl refuses them), and sentry and Breakpad give clang-cl `/utf-8`
+  as well. The comparison reads clang-cl's options in either spelling and leaves out its dependency-file options and `--`; the
+  Windows differences are split by compiler (`cmake_differences_windows_msvc.txt`, `..._clang_cl.txt`), and a line may name the
+  flavor its difference comes from (`only-vsebuild[asan]|...`): it is not judged stale in a tree that compiles nothing in that
+  flavor (the clang-cl tree is plain only). The intended differences (the CMake-only ones listed in KNOWN-ISSUES.md: the
+  portable 128-bit tests under clang-cl, `windows_header_check`) are in those files with a reason each.
+- **Built under `vsebuild`, every flavor, no failure:** `windows-msvc` unity on (plain and asan; after `gdi32` for sentry's
+  Windows screenshot and `dbghelp` for `crash_extract`, `tools/crash_extract/build.conf`) and unity off (3085 commands, 404 s);
+  `windows-clang-cl` unity on and off (plain).
+- **`vsebuild_tests` on Windows (ctest, the MSVC CMake tree):** `100% tests passed out of 194` (plain and asan). Two tests had
+  POSIX assumptions and now hold on Windows too: `a node's post commands run after it` fails a post command with the fake
+  compiler's `--fail` instead of `/bin/sh` (the signal case stays POSIX's), and `Dependency check: an include through a missing
+  directory` expects Windows to resolve `ghost/../mid/b.h`, as its compiler does. New tests: the MSVC rule for C files and a
+  target's own optimization, the Windows and clang-cl spellings of the comparison, the `[flavor]` qualifier, and the scan
+  fixture `tests/plat` (a section of another platform, a tsan test, a platform `exclude`).
 - **Moved:** the CMake baseline (first task) goes to Day 536 (the user: the PC was on battery).
 
 ## Notes

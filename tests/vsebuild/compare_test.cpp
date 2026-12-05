@@ -264,6 +264,64 @@ TEST_CASE("compare: the differences file lists, and an entry that matches nothin
     CHECK(text.View().Contains("1 listed differences, 1 not listed, 1 stale entries"));
 }
 
+TEST_CASE("compare: an entry of a flavor nothing compiles in is not judged stale", "[vsebuild][compare]")
+{
+    List<Allowance> allowances;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::ParseDifferences("flag-vsebuild[asan]|engine/a.cpp -DB|an asan compile's define\n"
+                                       "flag-vsebuild|engine/a.cpp -DC|a plain compile's define\n",
+                                       &allowances, &error));
+    REQUIRE(allowances.Size() == 2);
+    CHECK(allowances[0].kind.View() == StringView("flag-vsebuild"));
+    CHECK(allowances[0].flavor.View() == StringView("asan"));
+    CHECK(allowances[1].flavor.Length() == 0);
+    // Plain compiles only: the [asan] entry cannot happen, the plain one is stale.
+    const NormalCommands cmake = CmakeSide("/usr/bin/clang++ -o a.o -c /r/engine/a.cpp\n");
+    const NormalCommands ours = OurSide("/usr/bin/clang++ -o a.o -c /r/engine/a.cpp\n");
+    List<Difference> found;
+    vsebuild::CompareCommands(ours, cmake, &found);
+    CompareReport report;
+    vsebuild::ApplyDifferences(found, ours, cmake, true, &allowances, &report);
+    REQUIRE(report.stale.Size() == 1);
+    CHECK(report.stale[0].line == 2);
+    // An asan compile in the comparison: the [asan] entry is judged like any other.
+    List<Allowance> again;
+    REQUIRE(vsebuild::ParseDifferences("flag-vsebuild[asan]|engine/a.cpp -DB|reason\n", &again, &error));
+    const NormalCommands cmake_asan = CmakeSide("/usr/bin/clang++ -fsanitize=address -o a.o -c /r/engine/a.cpp\n");
+    const NormalCommands ours_asan = OurSide("/usr/bin/clang++ -fsanitize=address -o a.o -c /r/engine/a.cpp\n");
+    found.Clear();
+    vsebuild::CompareCommands(ours_asan, cmake_asan, &found);
+    CompareReport asan_report;
+    vsebuild::ApplyDifferences(found, ours_asan, cmake_asan, true, &again, &asan_report);
+    CHECK(asan_report.stale.Size() == 1);
+    // A flavor that is not one is refused.
+    List<Allowance> bad;
+    CHECK_FALSE(vsebuild::ParseDifferences("only-cmake[fast]|x|reason\n", &bad, &error));
+    CHECK(error.View().Contains("[plain], [asan] or [tsan]"));
+}
+
+TEST_CASE("compare: clang-cl's cl options compare with either spelling; its dependency-file options are left out",
+          "[vsebuild][compare]")
+{
+    FakeHost host;
+    Text error = MakeText("");
+    RawCommands raw;
+    REQUIRE(vsebuild::ReadNinjaCommands(
+        "C:\\LLVM\\bin\\clang-cl.exe /nologo -TP -imsvcC:\\inc -MDd -std:c++20 -Wno-x -w -clang:-MD "
+        "-clang:-MFa.d -clang:-MTa.obj /Foa.obj -c -- C:\\r\\engine\\a.cpp\n",
+        "C:/r/build/w", vsebuild::QuoteStyle::Windows, host, &raw, &error));
+    ComparePaths paths;
+    paths.root = MakeText("C:/r");
+    paths.cmake_build = MakeText("C:/r/build/w");
+    paths.our_build = MakeText("C:/r/build/vse-w");
+    NormalCommands normal;
+    vsebuild::NormalizeCommands(raw, paths, &normal);
+    REQUIRE(normal.compiles.Size() == 1);
+    CHECK(JoinedItems(normal.compiles[0].options).View() == StringView("/nologo;/TP;/MDd;/std:c++20;/w;"));
+    CHECK(JoinedItems(normal.compiles[0].warnings).View() == StringView("-Wno-x;"));  // clang's own, left as it is
+    CHECK(JoinedItems(normal.compiles[0].include_dirs).View() == StringView("-imsvc C:/inc;"));
+}
+
 TEST_CASE("compare: a malformed differences line is refused with its line", "[vsebuild][compare]")
 {
     List<Allowance> allowances;
