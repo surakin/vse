@@ -333,7 +333,7 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   takes its place); `[flavor.<plain|asan|tsan>]` holds `defines`, `options` and `test_exclude_tags` for one
   flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
 - **Platform keys.** `linux_`, `windows_` and `macos_` before `defines`, `public_defines`, `include_dirs`,
-  `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links` or `sources` give the list on that
+  `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links`, `sources` or `exclude` give the list on that
   platform only. `plain_`, `asan_` and `tsan_` before `defines` or `options` give the list for that flavor of this target only
   (a `[flavor.x]` section reaches every target of the file).
 - **Test keys** (a Catch2 executable): `test_exclude_tags` (also in a `[flavor.x]` section) lists tags whose cases are not tests of it
@@ -615,10 +615,12 @@ cache names, so the CMake tree must be a Ninja tree), puts both sides into one f
 - **A compile** is its source and flavor (from `-fsanitize=`), its defines and warnings as sets, its include directories and
   its other options in order. The object and dependency file names, `-c`, `-MD`, `-MMD` and `/showIncludes` are left out,
   and so is CMake's `CMAKE_INTDIR`. A command that only preprocesses (`-E`, `-S`, `/E`, `/P`) or compiles a file that is
-  not a C, C++, Objective-C or assembly source (a precompiled header) is not compared.
-- **A link** is its output's file name and flavor (links of one name pair in order), the sources whose objects reach it (directly or through a library of either build),
-  its system libraries in order (each once) and its other options. `-o`, the group options and the linker's dependency file
-  are left out.
+  not a C, C++, Objective-C or assembly source (a precompiled header) is not compared. For `cl`, an option written with a
+  dash is the same option with a slash (`-MDd` is `/MDd`), a repeated `/Zi`, `/FS` or `/external:W0` counts once, and
+  `/external:I<dir>` is an include directory.
+- **A link** is its output's file name (without `.exe`) and flavor (links of one name pair in order), the sources whose objects reach it (directly or through a library of either build),
+  its system libraries in order (each once; a library named without a directory, `kernel32.lib`, is one) and its other options. `-o`, the group options, the linker's dependency file,
+  `/pdb:` and `/implib:` are left out.
 
 What is left is a difference, printed as `<kind>|<subject>`, with the flavors it was seen in:
 
@@ -630,7 +632,7 @@ What is left is a difference, printed as `<kind>|<subject>`, with the flavors it
 | `object-cmake`, `object-vsebuild` | `<program> <source>` | an object only one side's link takes |
 | `link-cmake`, `link-vsebuild` | `<program> <item>` | a system library or link option of one side only |
 
-`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones (`cmake_differences_shared.txt` adds those of the shared-library build, read together with it for that tree only), one `<kind>|<pattern>|<reason>` line
+`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, followed by the platform's own: `cmake_differences_windows.txt` on Windows, `cmake_differences_posix.txt` on Linux and macOS (`cmake_differences_shared.txt` adds those of the shared-library build, read together with them for that tree only), one `<kind>|<pattern>|<reason>` line
 each, `#` comments; the pattern matches the subject with `*` (any run of characters) and `?`. A line that matches no
 difference is stale when the part of its pattern before the first blank matches a source or program that was compared (a
 line about something outside the comparison is not judged; with `--partial`, for a comparison of some of the targets, no

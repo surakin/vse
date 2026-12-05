@@ -404,6 +404,7 @@ if(ENGINE_PLATFORM STREQUAL "windows")
   message(STATUS "Windows: building the foundation, jobs, the platform layer, the RHI with its Direct3D 12 backend (and Vulkan when "
                  "ENGINE_HAVE_VULKAN), the renderer, the demos and the benchmarks, docgen, crash_extract, shader_mint and the shaders, the gates "
                  "and their tests. See docs/guide/windows.md.")
+  engine_generate_build_paths()  # build_paths.h of each flavor, once every target exists
   return()
 endif()
 

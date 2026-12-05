@@ -1546,6 +1546,24 @@ int CompareCmake(const Line& line)
         vse::out::PrintError("vsebuild compare-cmake: cannot read %s\n", differences_path.CStr());
         return 2;
     }
+    if (!line.TryGetOption("differences", given))
+    {
+        // The intended differences of the tree's platform follow the shared ones: `cmake_differences_windows.txt` on
+        // Windows, `cmake_differences_posix.txt` on Linux and macOS (a line of one platform would be stale on the
+        // other).
+        const char* platform_file = opened.tree.toolchain.platform == vsebuild::Platform::Windows
+                                        ? "tools/vsebuild/cmake_differences_windows.txt"
+                                        : "tools/vsebuild/cmake_differences_posix.txt";
+        const vsebuild::Text path = vsebuild::JoinPath(opened.root_text, platform_file);
+        vsebuild::Text more = vsebuild::MakeText("");
+        if (!host.ReadTextFile(path, &more))
+        {
+            vse::out::PrintError("vsebuild compare-cmake: cannot read %s\n", path.CStr());
+            return 2;
+        }
+        differences_text.Append("\n");
+        differences_text.Append(more);
+    }
     if (!vsebuild::ParseDifferences(differences_text, &allowances, &error))
     {
         vse::out::PrintError("vsebuild compare-cmake: %s:%s\n", differences_path.CStr(), error.CStr());

@@ -246,20 +246,48 @@ TEST_CASE("macOS compiles add ARC to Objective-C and the unwind tables of produc
 TEST_CASE("MSVC-like compiles report their headers with /showIncludes", "[rules]")
 {
     DepsKind deps = DepsKind::None;
-    CHECK(CompileLine(WindowsMsvc(), Spec(Language::Cxx, Zone::Production, "C:/r/x.cpp", "C:/b/x.obj"), &deps) ==
-          StringView("C:/VS/bin/cl.exe /nologo /TP /DWIN32 /D_WINDOWS /DA=1 /I/r/engine /Zi /FS /Ob0 /Od /MDd "
-                     "/std:c++20 /utf-8 /permissive- /Zc:__cplusplus /Zc:preprocessor /DNOMINMAX /DWIN32_LEAN_AND_MEAN "
-                     "/DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS /W4 /WX /wd4324 /fp:precise /EHs-c- /GR- /GS- "
-                     "/D_HAS_EXCEPTIONS=0 /showIncludes /FoC:/b/x.obj /FdC:/b/x.obj.pdb /c C:/r/x.cpp"));
+    CHECK(
+        CompileLine(WindowsMsvc(), Spec(Language::Cxx, Zone::Production, "C:/r/x.cpp", "C:/b/x.obj"), &deps) ==
+        StringView("C:/VS/bin/cl.exe /nologo /TP /DWIN32 /D_WINDOWS /DA=1 /I/r/engine /Zi /Ob0 /Od /std:c++20 /MDd /FS "
+                   "/utf-8 /permissive- /Zc:__cplusplus /Zc:preprocessor /DNOMINMAX /DWIN32_LEAN_AND_MEAN "
+                   "/DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS /W4 /WX /wd4324 /fp:precise /EHs-c- /GR- /GS- "
+                   "/D_HAS_EXCEPTIONS=0 /showIncludes /FoC:/b/x.obj /FdC:/b/x.obj.pdb /c C:/r/x.cpp"));
     CHECK(deps == DepsKind::ShowIncludes);
     CompileSpec asan = Spec(Language::Cxx, Zone::Test, "C:/r/t.cpp", "C:/b/t.obj");
     asan.flavor = Flavor::Asan;
     CHECK(
         CompileLine(WindowsMsvc(CompilerFamily::ClangCl), asan) ==
-        StringView("C:/LLVM/bin/clang-cl.exe /nologo /TP /DWIN32 /D_WINDOWS /DA=1 /I/r/engine /Zi /FS /Ob0 /Od /MDd "
-                   "/std:c++20 /utf-8 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS "
-                   "/W4 /WX /wd4324 /clang:-ffp-contract=off /clang:-fno-fast-math /EHsc /showIncludes "
-                   "/FoC:/b/t.obj /FdC:/b/t.obj.pdb /c C:/r/t.cpp"));
+        StringView(
+            "C:/LLVM/bin/clang-cl.exe /nologo /TP /DWIN32 /D_WINDOWS /DA=1 /I/r/engine /Zi /Ob0 /Od /std:c++20 /MDd /FS "
+            "/utf-8 /DNOMINMAX /DWIN32_LEAN_AND_MEAN /DUNICODE /D_UNICODE /D_CRT_SECURE_NO_WARNINGS "
+            "/W4 /WX /wd4324 /clang:-ffp-contract=off /clang:-fno-fast-math /EHsc /showIncludes "
+            "/FoC:/b/t.obj /FdC:/b/t.obj.pdb /c C:/r/t.cpp"));
+}
+
+TEST_CASE("MSVC compiles a C file as CMake does, and a target's own optimization replaces the build type's", "[rules]")
+{
+    // A C file: no /TC (its extension says C), no /EHsc and no production options (C++ only), in production or test
+    // code.
+    const Text c_production = CompileLine(WindowsMsvc(), Spec(Language::C, Zone::Production, "C:/r/x.c", "C:/b/x.obj"));
+    CHECK_FALSE(c_production.View().Contains("/TC"));
+    CHECK_FALSE(c_production.View().Contains("/TP"));
+    CHECK_FALSE(c_production.View().Contains("/EHs-c-"));
+    CHECK_FALSE(c_production.View().Contains("/GS-"));
+    const Text c_test = CompileLine(WindowsMsvc(), Spec(Language::C, Zone::Test, "C:/r/t.c", "C:/b/t.obj"));
+    CHECK_FALSE(c_test.View().Contains("/EHsc"));
+    // A C++ test file under ASan: the sanitizer before /EHsc, where CMake's Catch2 flag lands.
+    CompileSpec asan = Spec(Language::Cxx, Zone::Test, "C:/r/t.cpp", "C:/b/t.obj");
+    asan.flavor = Flavor::Asan;
+    const Text asan_line = CompileLine(WindowsMsvc(), asan);
+    CHECK(asan_line.View().Contains("/fsanitize=address"));
+    CHECK(asan_line.View().Find("/fsanitize=address") < asan_line.View().Find("/EHsc"));
+    // LuaJIT's /O2: the build type's /Od and /Ob0 are left out (cl would warn that /O2 overrides /Od).
+    CompileSpec optimized = Spec(Language::C, Zone::Vendored, "C:/r/l.c", "C:/b/l.obj");
+    optimized.options.Push(MakeText("/O2"));
+    const Text optimized_line = CompileLine(WindowsMsvc(), optimized);
+    CHECK(optimized_line.View().Contains(" /O2 "));
+    CHECK_FALSE(optimized_line.View().Contains("/Od"));
+    CHECK_FALSE(optimized_line.View().Contains("/Ob0"));
 }
 
 TEST_CASE("archives are written whole to a fresh name", "[rules]")

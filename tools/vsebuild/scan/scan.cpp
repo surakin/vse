@@ -497,7 +497,11 @@ int KeyPhase(StringView key)
     {
         return 0;
     }
-    return key == "exclude" ? 1 : key == "language" ? 2 : 3;
+    if (key == "exclude" || key == "linux_exclude" || key == "windows_exclude" || key == "macos_exclude")
+    {
+        return 1;  // a platform's own `exclude` (`linux_exclude = dx12_*`) runs with the shared one
+    }
+    return key == "language" ? 2 : 3;
 }
 
 struct PlatformPrefix
@@ -510,6 +514,16 @@ constexpr PlatformPrefix kPlatformPrefixes[] = {
 
 bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* target)
 {
+    // A section for other platforms is dropped before anything in it is read: its sources (a `*_linux_test.cpp`) may be
+    // ones this platform's scan never lists.
+    if (const BuildSection::Value* platforms = section.Find("platforms"))
+    {
+        if (!PlatformListed(platforms->items, ctx.platform))
+        {
+            *ctx.removed = true;
+            return true;
+        }
+    }
     for (int phase = 0; phase < 4; ++phase)
     {
         for (const BuildSection::Value& v : section.values)
@@ -1602,6 +1616,23 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         }
     }
 
+    // A test of a flavor this platform never builds (`host_c_tsan` on Windows, which has no ThreadSanitizer) is not
+    // registered here, as CMake leaves it out where ENGINE_HAVE_TSAN is off.
+    {
+        List<Text> platform_flavors;
+        DefaultFlavors(platform, Zone::Production, &platform_flavors);
+        for (usize i = out->tests.Size(); i > 0; --i)
+        {
+            const vse::StringView p = out->tests[i - 1].program.View();
+            const bool asan = p.EndsWith("_asan");
+            const bool tsan = p.EndsWith("_tsan");
+            if ((asan && !InList(platform_flavors, "asan")) || (tsan && !InList(platform_flavors, "tsan")))
+            {
+                out->tests.Remove(i - 1);
+            }
+        }
+    }
+
     // A test names a program target of this platform.
     for (const TestSpec& test : out->tests)
     {
@@ -1771,6 +1802,10 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 if (lib.module == t.module.View())
                 {
                     const char* probe = ProbeNameOfSyslib(lib.name);
+                    if (probe != nullptr && platform != Platform::Linux)
+                    {
+                        continue;  // the table's libraries are the Linux packages (Wayland, X11): not linked elsewhere
+                    }
                     AddUnique(&t.system_libs, probe != nullptr ? vse::StringView(probe) : lib.name.View());
                 }
             }

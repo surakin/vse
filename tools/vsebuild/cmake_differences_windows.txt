@@ -1,0 +1,76 @@
+# The intended differences between CMake and vsebuild on Windows only (MSVC and clang-cl), read by `vsebuild compare-cmake` after
+# cmake_differences.txt on that system, in the same form. The file goes with CMake.
+# Links: CMake adds its default libraries (CMAKE_CXX_STANDARD_LIBRARIES) and links incrementally with a version stamp; vsebuild
+# names the libraries its probes and build files give (the C runtime pulls kernel32 itself) and links without incremental state.
+link-cmake|* kernel32.lib|CMake's default library list on every Windows link; the C runtime's own directives bring kernel32
+link-cmake|* user32.lib|CMake's default list; vsebuild links user32 where a module names it (os, platform)
+link-cmake|* gdi32.lib|CMake's default list; vsebuild links gdi32 where a module names it (platform, and sentry for its Windows screenshot)
+link-cmake|* winspool.lib|CMake's default list; nothing of ours calls the print spooler
+link-cmake|* shell32.lib|CMake's default list; vsebuild links shell32 where a module names it (io, platform)
+link-cmake|* ole32.lib|CMake's default list; vsebuild links ole32 where a module names it (io, platform, audio)
+link-cmake|* oleaut32.lib|CMake's default list; nothing of ours calls OLE automation
+link-cmake|* uuid.lib|CMake's default list; the interface ids we use come from dxguid and the SDK headers
+link-cmake|* comdlg32.lib|CMake's default list; nothing of ours opens a common dialog
+link-cmake|* advapi32.lib|CMake's default list; vsebuild links advapi32 where a module names it (io, settings)
+link-cmake|* /debug|CMake's own /debug beside the engine's /DEBUG:FULL, which both pass
+link-cmake|* /INCREMENTAL|CMake links Debug programs incrementally; vsebuild links them whole (/INCREMENTAL:NO): no .ilk state to keep in step
+link-vsebuild|* /INCREMENTAL:NO|as above
+link-cmake|* /version:0.0|CMake stamps an image version from the target's VERSION (none); vsebuild leaves the default
+# The foundation umbrella: CMake's foundation libraries carry their system libraries into every program; vsebuild links the
+# libraries of the modules a program's includes reach (as cmake_differences_posix.txt's -lpthread and -lrt).
+link-cmake|* bcrypt.lib|the foundation umbrella's library (os, io); vsebuild links it where the includes reach those modules
+link-cmake|* wtsapi32.lib|as for bcrypt.lib (os)
+link-cmake|* dbghelp.lib|as for bcrypt.lib (debug)
+link-cmake|* psapi.lib|as for bcrypt.lib (debug)
+link-cmake|* synchronization.lib|as for bcrypt.lib (debug)
+link-cmake|* shlwapi.lib|the crash reporter's library, which comes with CMake's foundation umbrella
+link-cmake|* version.lib|as for shlwapi.lib
+# The backend rule: whatever reaches rhi links rhi_backends and the backends, Direct3D 12 here (as engine/rhi/vulkan/* in
+# cmake_differences.txt).
+object-vsebuild|* engine/rhi/dx12/*|the backend rule: whatever reaches rhi links rhi_backends and the Direct3D 12 backend; CMake only what names rhi_backends
+link-vsebuild|* d3d12.lib|the Direct3D 12 backend's libraries, with the backend rule above
+link-vsebuild|* dxgi.lib|as for d3d12.lib
+link-vsebuild|* dxguid.lib|as for d3d12.lib
+link-vsebuild|* avrt.lib|the audio module's MMCSS library, linked where the includes reach audio; CMake links audio only into what names it
+link-vsebuild|* ws2_32.lib|the net module's library, linked where the includes reach net (the asset loader's codec)
+link-vsebuild|* iphlpapi.lib|as for ws2_32.lib
+# System include directories: CMake gives a SYSTEM directory with /external:I (and /external:W0), vsebuild every directory with /I
+# (as -isystem in cmake_differences_posix.txt); the headers compile clean either way.
+flag-cmake|* /external:I ${build}/vulkan_headers|CMake's foundation_base exports the tree's copy of the Vulkan headers as a SYSTEM directory; vsebuild as /I (the vulkan-headers probe)
+flag-vsebuild|* -I${build}/vulkan_headers|the same directory as /I
+flag-cmake|* /external:I ${source}/third_party/luajit/src|CMake gives a vendored library's public include directories as SYSTEM directories; the build file gives them as /I
+flag-cmake|* /external:I ${build}/third_party/luajit/gen|as for luajit/src
+flag-cmake|* /external:I ${source}/third_party/nlohmann_json|as for luajit/src (the header-only JSON library of shader_mint)
+# Vendored code: CMake's /W0 from the library's own CMake, vsebuild's /w from the build file (`-w /w`): both turn every warning off.
+flag-cmake|third_party/* /W0|warnings off, CMake's spelling
+flag-vsebuild|third_party/* /w|warnings off, the build file's spelling
+# Sources CMake compiles into test executables with the executable's flags (Catch2's /EHsc, no production options) and vsebuild
+# compiles once in their own directory's zone, with the production options (as -fno-exceptions in cmake_differences_posix.txt).
+flag-vsebuild|game/* /EHs-c-|a library of its own, in the production zone; CMake compiles the demo sources into the tests with their flags
+flag-vsebuild|game/* /GR-|as for /EHs-c-
+flag-vsebuild|game/* /GS-|as for /EHs-c-
+flag-vsebuild|game/* -D_HAS_EXCEPTIONS=0|as for /EHs-c-
+flag-vsebuild|tools/crash_extract/* /EHs-c-|the tool zone's flags: a file takes the zone of its own directory (CMake: the test executable's)
+flag-vsebuild|tools/crash_extract/* /GR-|as for /EHs-c-
+flag-vsebuild|tools/crash_extract/* /GS-|as for /EHs-c-
+flag-vsebuild|tools/crash_extract/* -D_HAS_EXCEPTIONS=0|as for /EHs-c-
+flag-vsebuild|tools/asset_mint/* /EHs-c-|the minters compiled into a test take the tool zone's flags; CMake compiles them with the test executable's
+flag-vsebuild|tools/asset_mint/* /GR-|as for /EHs-c-
+flag-vsebuild|tools/asset_mint/* /GS-|as for /EHs-c-
+flag-vsebuild|tools/asset_mint/* -D_HAS_EXCEPTIONS=0|as for /EHs-c-
+flag-cmake|tools/asset_mint/* /EHsc|the test executable's flag on the minters CMake compiles into it
+flag-cmake|tools/asset_mint/* /EHs-c-|CMake's asset_mint program compiles the minters with the production options too, besides the copies in the tests
+flag-cmake|tools/asset_mint/* /GR-|as for /EHs-c-
+flag-cmake|tools/asset_mint/* /GS-|as for /EHs-c-
+flag-cmake|tools/asset_mint/* -D_HAS_EXCEPTIONS=0|as for /EHs-c-
+flag-cmake|tools/asset_mint/* -DASSET_MINT_HAVE_LUAJIT=1|the minters' define, on CMake's copies in the tests
+flag-vsebuild|tools/asset_mint/* -DASSET_MINT_HAVE_LUAJIT=1|the same define where vsebuild's one compile of a minter takes it
+flag-cmake|tools/asset_mint/* -I${source}/tools/asset_mint|CMake names the tool's directory for the copies in the tests; the minters include from beside themselves either way
+flag-cmake|tools/asset_mint/* -I${source}/tests/*|the test executable's directories on CMake's copies of the minters
+flag-vsebuild|tests/* -I${source}/tools/asset_mint|the scan gives a test the directory of the minters it includes
+# Exception handling: CMake turns /EHsc on for Catch2 and what links it; vsebuild for every C++ file of the test zone and of
+# vendored code (test probes and vendored libraries that throw nothing compile the same with it).
+flag-vsebuild|tests/* /EHsc|every C++ file of the test zone takes /EHsc; CMake's test probes that do not link Catch2 compile without it
+flag-vsebuild|third_party/* /EHsc|vendored C++ (Breakpad, the regex matcher) takes /EHsc; CMake's directories give it to Catch2 only
+flag-vsebuild|game/ecs_bench/bench.cpp /EHsc|the bench source compiled into the ECS tests, in the test zone
+flag-vsebuild|game/ecs_bench/bench.cpp -I${source}/third_party/catch2/src|as above: the test executable's Catch2 directory

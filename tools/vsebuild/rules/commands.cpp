@@ -280,8 +280,13 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     const bool ours = spec.zone != Zone::Vendored;
     const bool clang_cl = tc.family == CompilerFamily::ClangCl;
     Add(out, spec.language == Language::C || spec.language == Language::Asm ? tc.cc.View() : tc.cxx.View());
-    AddAll(out, {"/nologo", spec.language == Language::C || spec.language == Language::Asm ? "/TC" : "/TP", "/DWIN32",
-                 "/D_WINDOWS"});
+    // `/TP` for C++, as CMake writes it; a C file is C by its extension (CMake gives it no /TC).
+    Add(out, "/nologo");
+    if (spec.language != Language::C)
+    {
+        Add(out, spec.language == Language::Asm ? "/TC" : "/TP");
+    }
+    AddAll(out, {"/DWIN32", "/D_WINDOWS"});
     for (const Text& d : spec.defines)
     {
         AddJoined(out, "/D", d);
@@ -290,13 +295,41 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     {
         AddJoined(out, "/I", i);
     }
-    AddAll(out, {"/Zi", "/FS"});
-    BuildTypeCompileFlags(tc.family, choices.build_type, out);
+    // In CMake's order: the toolchain's system directories, the build type's flags, the standard, the runtime library,
+    // then /FS (CMake's /Zi /FS come after its runtime flag).
+    Append(out, tc.compile_flags);
+    Add(out, "/Zi");
+    List<Text> build_type;
+    BuildTypeCompileFlags(tc.family, choices.build_type, &build_type);
+    // A target with an optimization level of its own (LuaJIT's /O2) drops the build type's /Od and /Ob0, as CMake's
+    // directory does, so cl does not warn that one overrides the other.
+    bool own_optimization = false;
+    for (const Text& o : spec.options)
+    {
+        own_optimization = own_optimization || o.View() == StringView("/O1") || o.View() == StringView("/O2") ||
+                           o.View() == StringView("/Ox");
+    }
+    Text runtime = MakeText("");
+    for (const Text& f : build_type)
+    {
+        if (f.View() == StringView("/MDd") || f.View() == StringView("/MD"))
+        {
+            runtime = MakeText(f.View());
+        }
+        else if (!(own_optimization && (f.View() == StringView("/Od") || f.View() == StringView("/Ob0"))))
+        {
+            Add(out, f.View());
+        }
+    }
     if (spec.language == Language::Cxx && !OwnCxxStandard(spec.options, tc.family))
     {
         Add(out, "/std:c++20");
     }
-    Append(out, tc.compile_flags);
+    if (runtime.Length() > 0)
+    {
+        Add(out, runtime.View());
+    }
+    Add(out, "/FS");
     if (ours)
     {
         Add(out, "/utf-8");
@@ -315,19 +348,21 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
             Add(out, "/fp:precise");
         }
     }
-    if (spec.zone == Zone::Production)
+    if (spec.zone == Zone::Production && spec.language == Language::Cxx)
     {
-        AddAll(out, {"/EHs-c-", "/GR-", "/GS-", "/D_HAS_EXCEPTIONS=0"});
-    }
-    else
-    {
-        Add(out, "/EHsc");
+        AddAll(out, {"/EHs-c-", "/GR-", "/GS-", "/D_HAS_EXCEPTIONS=0"});  // C++ only, as CMake gives them
     }
     AppendOptions(out, spec.options, tc.family, spec.language);
     List<Text> sanitizer_compile;
     List<Text> sanitizer_link;
     FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
     Append(out, sanitizer_compile);
+    if (spec.zone != Zone::Production && spec.language == Language::Cxx)
+    {
+        // C++ only: exception handling means nothing to a C file, and CMake gives it none. After the sanitizer, where
+        // CMake's /EHsc lands (Catch2's interface options follow a target's own).
+        Add(out, "/EHsc");
+    }
     AppendOptions(out, spec.flavor_options, tc.family, spec.language);
     Add(out, "/showIncludes");
     AddJoined(out, "/Fo", spec.object);

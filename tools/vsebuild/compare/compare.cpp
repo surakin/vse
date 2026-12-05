@@ -391,11 +391,42 @@ void NormalizeCompile(const RawCompile& raw, StringView directory, const PathMap
     auto mapped_dir = [&](StringView dir) { return mapper.Map(View(AbsoluteIn(dir, directory))); };
     for (usize i = 1; i < args.Size(); ++i)
     {
-        const StringView a = args[i];
+        // cl reads `-X` and `/X` as the same option, and CMake writes some of its own with a dash (`-MDd`,
+        // `-std:c++20`,
+        // `-external:W0`): spelled with a slash here, so the two builds compare on what they ask. clang-cl's dash
+        // options include clang's own (`-fsanitize=`), so only cl's are respelled.
+        Text slashed = MakeText("");
+        StringView a = args[i];
+        if (c.compiler.View() == StringView("cl") && a.Length() > 1 && a[0] == '-' && !(a == raw.input.View()))
+        {
+            slashed = Concat({"/", a.Substring(1)});
+            a = slashed.View();
+        }
         const bool has_next = i + 1 < args.Size();
         if (a == raw.input.View())
         {
             continue;
+        }
+        if (msvc && a.StartsWith("/external:I") && a.Length() > StringView("/external:I").Length())
+        {
+            // The joined form (`/external:IC:\dir`, as CMake writes a SYSTEM directory): the directory, mapped.
+            c.include_dirs.Push(
+                Concat({"/external:I ", View(mapped_dir(a.Substring(StringView("/external:I").Length())))}));
+            continue;
+        }
+        if (msvc && (a == StringView("/Zi") || a == StringView("/FS") || a == StringView("/external:W0")))
+        {
+            // CMake gives /Zi and /FS twice (its debug flags and its debug-information format) and /external:W0 twice
+            // (its SYSTEM directories and the toolchain's); the second changes nothing.
+            bool seen = false;
+            for (const Text& o : c.options)
+            {
+                seen = seen || o.View() == a;
+            }
+            if (seen)
+            {
+                continue;
+            }
         }
         if (a == StringView("-o") || a == StringView("-MT") || a == StringView("-MF") || a == StringView("-MQ"))
         {
@@ -526,6 +557,12 @@ void NormalizeLink(const RawCommands& raw, const RawLink& link, const IndexMap& 
     }
     NormalLink l;
     l.name = MakeText(LastSegment(link.output));
+    // A Windows program is named as on the other systems (`net_tests_asan`, not `net_tests_asan.exe`), so the listed
+    // differences name it once.
+    if (l.name.Length() > 4 && EqualsIgnoringCase(l.name.View().Substring(l.name.Length() - 4), ".exe"))
+    {
+        l.name = MakeText(l.name.View().Substring(0, l.name.Length() - 4));
+    }
     l.compiler = ToolName(args[0]);
     l.flavor = MakeText("plain");
     for (usize i = 1; i < args.Size(); ++i)
@@ -549,6 +586,8 @@ void NormalizeLink(const RawCommands& raw, const RawLink& link, const IndexMap& 
             continue;
         }
         if ((a.Length() >= 5 && EqualsIgnoringCase(a.Substring(0, 5), "/OUT:")) ||
+            (a.Length() >= 5 && EqualsIgnoringCase(a.Substring(0, 5), "/pdb:")) ||
+            (a.Length() >= 8 && EqualsIgnoringCase(a.Substring(0, 8), "/implib:")) ||
             a.StartsWith("-Wl,--dependency-file") || a == StringView("-Wl,--start-group") ||
             a == StringView("-Wl,--end-group") || a == StringView("-Wl,-(") || a == StringView("-Wl,-)"))
         {
@@ -571,6 +610,13 @@ void NormalizeLink(const RawCommands& raw, const RawLink& link, const IndexMap& 
         if (a == StringView("-framework") && has_next)
         {
             AddSystemLibrary(&l.system, Concat({"-framework ", args[++i]}));
+            continue;
+        }
+        if (a.Length() > 0 && a[0] != '-' && a[0] != '/' && !a.Contains("\\") && !a.Contains("/") && IsLibraryFile(a))
+        {
+            // A library named without a directory (`kernel32.lib`): the linker searches its library path for it, so it
+            // is a system library by its name, not a file of the build tree.
+            AddSystemLibrary(&l.system, MakeText(a));
             continue;
         }
         if (a.Length() > 0 && a[0] != '-')

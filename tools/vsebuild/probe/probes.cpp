@@ -620,6 +620,23 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
             return false;
         }
     }
+    if (t.platform == Platform::Windows)
+    {
+        // The copy as a header-only library: `os` names it (engine/foundation/os/build.conf), so every compile that
+        // links the foundation sees it, as CMake's foundation_base exports it. Without Vulkan it is there and empty.
+        LibraryProbe headers;
+        headers.name = MakeText("vulkan-headers");
+        headers.cmake_name = MakeText("ENGINE_VULKAN_HEADERS_DIR");
+        headers.targets.Push(MakeText("os"));
+        headers.found = true;
+        headers.source = MakeText(tree.have_vulkan ? "the tree's copy of the Vulkan SDK's headers"
+                                                   : "none (no Vulkan)");
+        if (tree.have_vulkan)
+        {
+            headers.include_dirs.Push(MakeText(results.vulkan_headers));
+        }
+        results.libraries.Push(vse::Move(headers));
+    }
     ProbePrograms(tree, host, &results);
 
     // The feature defines (and the targets the CMake files set them on).

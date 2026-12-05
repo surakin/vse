@@ -1,6 +1,8 @@
 # The intended differences between the CMake build and vsebuild's, for `vsebuild compare-cmake` (docs/guide/build-tool.md,
 # "Comparing with CMake"): one `<kind>|<pattern>|<reason>` line each. A difference no line matches fails the comparison,
-# and so does a line that matches nothing within what was compared (stale). The file goes with CMake.
+# and so does a line that matches nothing within what was compared (stale). The lines of one platform only are in
+# cmake_differences_posix.txt (Linux and macOS) and cmake_differences_windows.txt, which the command reads after this one.
+# The files go with CMake.
 #
 # Kinds and subjects (`vsebuild compare-cmake` prints each difference in this form):
 #   only-cmake, only-vsebuild      <source> or <program>    built by one side only
@@ -13,38 +15,18 @@
 # Libraries follow the module map: CMake's foundation_base holds what the map calls base, os, mem, log, math and string,
 # and a program that links it takes all of them; vsebuild links the module libraries the program's includes reach.
 object-cmake|* engine/foundation/*|a program links the foundation module libraries its includes reach; CMake's four foundation libraries carry every module of theirs into every program that links one
-link-cmake|lang_tests* -ldl|the lang tests include only header-only modules, so vsebuild links no os library (and none of its dl) into them; CMake links foundation_base
-link-cmake|sync_tests* -ldl|the sync tests include only header-only modules, so vsebuild links no os library (and none of its dl) into them; CMake links foundation_base
 # Include directories follow the includes and the module map.
-order|engine/* include_dirs|vsebuild passes the module map's include directories in the map's order, which is the order the scan resolved each include in; CMake's order is its own (a target's own directory, then each link's)
-order|tools/* include_dirs|as for engine/: the module map's order, not CMake's target order
 flag-vsebuild|* -I${source}/tests/support|every test target gets tests/support, the tests' shared headers; CMake names it only for the tests that include from it
 flag-cmake|tools/vsebuild/main.cpp -I${source}/engine|a file gets a module's include directory when its includes reach that module: main.cpp includes no jobs header, and CMake hands jobs' directory to every user of vsebuild_lib
-# The crash layer's vendored libraries: the headers CMake generates into the build tree (libbacktrace's config.h and
-# backtrace-supported.h, libunwind's config.h and libunwind-common.h) are committed per platform under engine_config/, found
-# through a directory of the source tree (VENDORED.md of each library lists the configure checks and their answers).
-flag-cmake|* -I${build}/third_party/libbacktrace/generated|CMake generates libbacktrace's two headers into the build tree; third_party/libbacktrace/engine_config holds the committed copies
-flag-vsebuild|* -I${source}/third_party/libbacktrace/engine_config|the committed copies of libbacktrace's generated headers
-flag-cmake|* -I${build}/third_party/sentry_native/vendor/libunwind/include|CMake generates libunwind's config.h and libunwind-common.h into the build tree; engine_config holds the committed copies
-flag-vsebuild|* -I${source}/third_party/sentry_native/vendor/libunwind/engine_config|the committed copies of libunwind's generated headers
 # The crash layer is linked into the tests whose includes reach it. CMake's io_tests links jobs, which links the whole
 # foundation (so the crash layer's libraries); the scan links what the includes reach, and io_tests reaches no crash header.
 object-cmake|io_tests* third_party/*|CMake's jobs links the whole foundation, the crash layer's vendored libraries too; the scan links the layers a test's includes reach
-order|settings_tests* system_libs|`-lrt -ldl -lpthread` in CMake, `-lrt -lpthread -ldl` here: both name each library after everything that uses it; the order among the three is not a dependency
-order|demo_checks system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
-order|expect_run system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
-order|phase_labels_check system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
-link-cmake|io_tests* -lrt|sentry-native's `-lrt` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
-link-cmake|io_tests* -lpthread|libunwind's `-lpthread` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
-flag-cmake|third_party/sentry_native/src/sentry_mpack.c -w|CMake silences the one file (mpack); vsebuild gives it the library's flags like the others (it compiles without a warning)
 # Catch2's generated configuration header: CMake writes it into the build tree, the tool uses the committed copy.
 flag-cmake|* -I${build}/third_party/catch2/generated-includes|CMake generates catch_user_config.hpp into the build tree; third_party/catch2/engine_config holds the committed copy
 flag-vsebuild|* -I${source}/third_party/catch2/engine_config|the committed copy of the generated catch_user_config.hpp (third_party/catch2/VENDORED.md)
 # crash_extract, the program the debug tests start (their `uses`): CMake links the crash layer's libraries whole; vsebuild links
 # the libraries its includes reach.
 object-cmake|crash_extract *|CMake's crash_extract takes every object of the libraries it links; vsebuild links the libraries its includes reach
-link-cmake|crash_extract -lpthread|a system library of the crash layer that CMake's foundation libraries carry and the includes of crash_extract do not reach
-link-cmake|crash_extract -lrt|as for -lpthread
 # The debug tests (tests/debug/build.conf).
 # The scan resolves `#include "envelope.h"` of the crash_extract sources through the module map's directories first and
 # finds libvorbis' header of the same name; the compiler still finds the right one (the file's own directory comes first).
@@ -52,23 +34,15 @@ flag-vsebuild|* -I${source}/third_party/libvorbis|a header name shared with libv
 # crash_extract's three sources are compiled into the sanitized test executables: CMake compiles them with the test
 # executable's flags, the scan compiles a file with the flags of its own directory's zone (a tool).
 flag-cmake|tools/crash_extract/* *|compiled with the test executable's flags in CMake (its defines and include directories)
-flag-vsebuild|tools/crash_extract/* -fno-*|the tool zone's flags: a file takes the zone of its own directory
-flag-vsebuild|tools/crash_extract/* -fno-stack-protector|the tool zone's flags: a file takes the zone of its own directory
 only-vsebuild|tools/crash_extract/*|the sanitized test executables compile crash_extract's sources themselves in the scan (CMake: the same sources, listed per target)
-only-cmake|renderer_*|programs without build files yet
-only-cmake|rhi_*|programs without build files yet
 object-vsebuild|libdebug_test_plugin.so *|the plugin's own copies of the foundation base sources: CMake's plugin links nothing, the scan links the base layer it includes
-order|tests/debug/plugin.cpp options|-fvisibility=default placement
 only-cmake|game/*|the demo and bench programs the debug tests run: no build files yet
 flag-cmake|tests/debug/plugin.cpp -Ddebug_test_plugin_EXPORTS|CMake's define for a shared library's own symbols; nothing reads it
 flag-vsebuild|tests/debug/* -I${source}/tests/debug|the scan adds the test directory to the include directories of every test target, CMake only where the target names it
 link-cmake|libdebug_test_plugin.so -fPIC|CMake marks the module position independent on its link line; the compile flags carry -fPIC here
 # LuaJIT (third_party/luajit): CMake marks the library's public include directories as system headers.
-flag-cmake|* -isystem ${source}/third_party/luajit/src|CMake gives a vendored library's public include directories as system directories; the build file gives them as -I
-flag-cmake|* -isystem ${build}/third_party/luajit/gen|the same, for the directory the steps write into
 flag-vsebuild|* -I${source}/third_party/luajit/src|the same directory as -I
 flag-vsebuild|* -I${build}/third_party/luajit/gen|the same directory as -I
-link-vsebuild|luajit_buildvm -lm|buildvm is a variant of minilua in one directory and takes its `-lm`; CMake's buildvm has none
 # The middle layers: jobs, platform, the RHI and its backends, the renderer, text and the UI, with their tests and the demos' libraries.
 # Include directories follow the includes: CMake names the engine directory for every target that links a library of ours, vsebuild for a
 # file whose includes reach a module of it (a file that includes no `jobs/...`-style header needs none).
@@ -88,30 +62,14 @@ flag-cmake|engine/rhi/null/* -DENGINE_RHI_VULKAN_IN_BUILD=1|CMake's rhi library 
 # The demos' sources: CMake compiles them into each test executable that needs them, with the executable's flags (Catch2, test include
 # directories, no production options); vsebuild builds each demo directory as a library of its own with the production zone's flags.
 flag-cmake|game/* *|compiled into the test executables with their flags in CMake
-flag-vsebuild|game/* -fno-exceptions|a library of its own, in the production zone
-flag-vsebuild|game/* -fno-rtti|as for -fno-exceptions
-flag-vsebuild|game/* -fno-stack-protector|as for -fno-exceptions
 flag-vsebuild|game/* -I${source}/shaders|the demo library's own include directory
 only-vsebuild|game/common/settings_main.cpp|game_common is a library of the scan in every flavor; CMake compiles its sources into each executable
 flag-cmake|tests/support/* *|the two self-registering sources are compiled with the test executable's flags
-link-vsebuild|* /usr/lib/libm.so|`-lm` of a .pc file (wayland-client) as the library file; CMake links `-lm`
-link-cmake|* -lm|the same, as `-lm`
-link-cmake|jobs_tests* -lpthread|the test links foundation_base in CMake, which carries pthread and rt; vsebuild links the libraries its includes reach
-link-cmake|jobs_tests* -lrt|as for -lpthread
-link-cmake|text_tests* -lpthread|as for jobs_tests
-link-cmake|text_tests* -lrt|as for jobs_tests
 object-cmake|jobs_tests* third_party/*|CMake's foundation libraries carry the crash layer's vendored libraries into every program; vsebuild links what the includes reach
-object-cmake|text_tests* third_party/*|as for jobs_tests
 object-vsebuild|ui_tests* *|CMake's ui_tests compiles ui_demo_app.cpp and ui_script.cpp itself and links the UI libraries; vsebuild links ui_demo_lib, whose GPU glue reaches the renderer's layers
 object-vsebuild|renderer_tests* game/common/*|CMake compiles the shared demo sources into the executable; vsebuild links game_common
 object-vsebuild|rhi_tests* game/common/*|as for renderer_tests
-flag-vsebuild|tests/jobs/tsan_canary.cpp *|the scan gives the test directory's include directories and the tsan flavor's own flags; CMake's canary names only engine/foundation and -fsanitize=thread
-object-vsebuild|tsan_canary *|the scan links the base layer its include (sync/thread.h) reaches; CMake's canary links nothing
 # The upper layers: storage to scripting, with their tests.
-flag-cmake|engine/audio/* -isystem /usr/include/pipewire-0.3|CMake gives the PipeWire headers as system include directories; vsebuild gives every include directory as -I
-flag-cmake|engine/audio/* -isystem /usr/include/spa-0.2|as for pipewire-0.3
-flag-vsebuild|engine/audio/* -I/usr/include/pipewire-0.3|the same directory as -isystem
-flag-vsebuild|engine/audio/* -I/usr/include/spa-0.2|the same directory as -isystem
 flag-vsebuild|tests/audio/* -I${source}/tests/audio|the scan adds the test directory to the include directories of every file of its executables, CMake only where the target names it
 flag-vsebuild|tests/audio_physics/* -I${source}/tests/audio_physics|as for tests/audio
 flag-vsebuild|tests/model_viewer/* -I${source}/tests/model_viewer|as for tests/audio
@@ -124,14 +82,8 @@ flag-vsebuild|tools/asset_mint/* -I${source}/tests/script|as for tests/audio
 flag-vsebuild|tests/physics/* -I${source}/tests/ecs|the two probe libraries take the executable's include directories; CMake's name only the probe's own
 flag-cmake|tests/physics/* -DFP_PROBE_NAME=ProbeControl|CMake compiles the probe once, plain, for every flavor's executable; vsebuild compiles each flavor's own pair
 flag-cmake|tests/physics/* -DFP_PROBE_NAME=ProbeProject|as for ProbeControl
-flag-cmake|tests/physics/* -O2|the control's flags, as for ProbeControl
-flag-cmake|tests/physics/* -ffp-contract=fast|as for -O2
-flag-cmake|tests/physics/* -mfma|as for -O2
 flag-vsebuild|tests/physics/* -DFP_PROBE_NAME=ProbeControl|as for the cmake side's ProbeControl
 flag-vsebuild|tests/physics/* -DFP_PROBE_NAME=ProbeProject|as for the cmake side's ProbeControl
-flag-vsebuild|tests/physics/* -O2|as for the cmake side's ProbeControl
-flag-vsebuild|tests/physics/* -ffp-contract=fast|as for the cmake side's ProbeControl
-flag-vsebuild|tests/physics/* -mfma|as for the cmake side's ProbeControl
 only-vsebuild|tests/physics/fp_contract_probe.cpp|the probe pair is compiled for each sanitized flavor too; CMake's is one plain object pair
 object-vsebuild|animation_tests* engine/*|CMake links the libraries a test names; vsebuild links the modules its includes reach (including those of the minters compiled into it), more than CMake names; an archive keeps what the link needs
 object-vsebuild|animation_tests* third_party/*|the vendored libraries of those modules
@@ -153,7 +105,6 @@ object-vsebuild|script_media_tests* engine/*|as for animation_tests
 object-vsebuild|script_physics_tests* engine/*|as for animation_tests
 object-vsebuild|model_viewer_tests* engine/*|as for animation_tests
 flag-cmake|tools/shader_mint/* -I${source}/tools/shader_mint|CMake names the tool's own directory; its quoted includes are found beside the file either way
-flag-cmake|tools/shader_mint/* -isystem ${source}/third_party/nlohmann_json|CMake gives the header-only library as a system directory; vsebuild has no system include directories, the library compiles clean with them as ordinary ones
 flag-vsebuild|tools/shader_mint/* -I${source}/third_party/nlohmann_json|as above
 flag-vsebuild|tests/shader_mint/* -I${source}/third_party/nlohmann_json|as for tools/shader_mint
 object-vsebuild|shader_mint engine/rhi/backends/*|the backend rule: a target that reaches rhi links rhi_backends and the backends with it; CMake's shader_mint links only renderer_reflection
@@ -163,17 +114,11 @@ object-vsebuild|shader_mint_tests engine/rhi/vulkan/*|as above
 # Programs and tools: CMake links the foundation umbrella (with the crash reporter and its stack-trace library) into every program; vsebuild links what the
 # program's includes reach.
 object-cmake|* third_party/sentry_native/*|the crash reporter comes with CMake's foundation umbrella; vsebuild links the layers a target includes
-object-cmake|* third_party/libbacktrace/*|the stack-trace library, as above
-link-cmake|* -lpthread|the same, as the system library list vsebuild takes from its probes
-link-cmake|* -lrt|the same
 object-vsebuild|* engine/rhi/vulkan/*|the backend rule: whatever reaches rhi links rhi_backends and the backends; CMake only what names rhi_backends
 object-vsebuild|* engine/rhi/backends/*|as above
 flag-vsebuild|* -I${source}/tests/*|the scan adds the test directory to the include directories of every file of its executables
 object-vsebuild|script_demo game/common/cube_scene.cpp|as above
-object-vsebuild|script_demo_tests* game/script_demo/demo_view.cpp|the tests' sources are the directory's files plus demo_world.cpp; the scan adds the demo's view, which CMake's tests do not compile
 only-vsebuild|${build}/tests/script_demo/demo_script.cpp|the tests' embedded script is written beside the tests, not under the demo's build directory
-only-cmake|${build}/game/script_demo/demo_script.cpp|as above
-object-vsebuild|script_demo_tests* ${build}/tests/script_demo/demo_script.cpp|as above
 flag-vsebuild|${build}/game/script_demo/demo_script.cpp *|as above
 flag-cmake|tests/engine_library/* -I${source}/engine/foundation|CMake names the foundation directory for the hosts that include its headers (the scan reaches them from engine/)
 flag-vsebuild|tests/shader_mint/* -I${source}/tools/shader_mint|the scan gives the test directory the include directories its sources need; CMake names the tool's directory only for the targets that include its headers

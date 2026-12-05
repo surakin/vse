@@ -626,19 +626,19 @@ private:
         }
         if (!exit.Succeeded())
         {
-            Text why = MakeText("");
-            AppendExit(exit, &why);
-            return Fail(node, why, output);
+            Text exit_why = MakeText("");
+            AppendExit(exit, &exit_why);
+            return Fail(node, exit_why, output);
         }
         for (usize i = 0; i + 1 < n.renames.Size(); i += 2)
         {
             if (!RenameFile(n.renames[i], n.renames[i + 1]))
             {
-                Text why = MakeText("cannot rename ");
-                why.Append(n.renames[i]);
-                why.Append(" to ");
-                why.Append(n.renames[i + 1]);
-                return Fail(node, why, output);
+                Text rename_why = MakeText("cannot rename ");
+                rename_why.Append(n.renames[i]);
+                rename_why.Append(" to ");
+                rename_why.Append(n.renames[i + 1]);
+                return Fail(node, rename_why, output);
             }
         }
         for (const List<Text>& post : n.post_commands)
@@ -673,24 +673,24 @@ private:
         {
             if (!PathExists(o))
             {
-                Text why = MakeText("the command did not write ");
-                why.Append(o);
-                return Fail(node, why, output);
+                Text missing_why = MakeText("the command did not write ");
+                missing_why.Append(o);
+                return Fail(node, missing_why, output);
             }
         }
         if (n.deps == DepsKind::Depfile)
         {
             Text text = MakeText("");
             List<Text> targets;
-            Text why = MakeText("");
-            if (!ReadWholeFile(n.depfile, &text) || !ParseDepfile(text, &targets, &headers, &why))
+            Text depfile_why = MakeText("");
+            if (!ReadWholeFile(n.depfile, &text) || !ParseDepfile(text, &targets, &headers, &depfile_why))
             {
                 Text message = MakeText("cannot read the depfile ");
                 message.Append(n.depfile);
-                if (why.Length() > 0)
+                if (depfile_why.Length() > 0)
                 {
                     message.Append(": ");
-                    message.Append(why);
+                    message.Append(depfile_why);
                 }
                 return Fail(node, message, output);
             }

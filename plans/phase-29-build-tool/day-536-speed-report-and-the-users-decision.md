@@ -7,7 +7,7 @@ The user asked to see the numbers before the final decision; this day measures t
 
 ## Tasks
 
-- [ ] On each machine (Linux, the PC, the Mac): the four measurements of the baseline (clean build, no-change build, one module file, one foundation header; median of three) for `vsebuild`, for the configurations measured with CMake on Days 506, 533 and 534; the PC and Mac numbers measured there and committed from there.
+- [ ] On each machine (Linux, the PC, the Mac): the four measurements of the baseline (clean build, no-change build, one module file, one foundation header; median of three) for `vsebuild`, for the configurations measured with CMake on Days 506, 533 and 534; the PC and Mac numbers measured there and committed from there. **The PC's CMake baseline (`windows-msvc`) is measured here too, before the `vsebuild` figures and on mains power** (moved from Day 533 by the user, 2026-12-05).
 - [ ] `docs/superpowers/specs/2026-11-29-build-tool-design.md`, `## Appendix B: speed`: a table, CMake with Ninja beside `vsebuild`, per machine and measurement, with the targets of the spec (no-change under 1 s, clean within 10 percent, one file rebuilds only its users) marked met or not, and for each miss what the profile shows (where the time goes).
 - [ ] The report is shown to the user, with a recommendation (delete CMake, or first fix named slow spots). **Day 537 does not start until the user has decided** (the decision and its date recorded here and in the phase file's Decisions).
 - [ ] If the user asks for speed work first, it is planned as new day files inserted before Day 537 (renumbering the days after it in the same commit).

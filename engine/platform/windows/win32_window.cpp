@@ -547,7 +547,7 @@ LRESULT Win32Window::Proc::Handle(Win32Window& self, HWND hwnd, UINT message, WP
             const bool size_changed = width != self.width_ || height != self.height_;
             self.width_ = width;
             self.height_ = height;
-            self.resize_serial_ = detail::NextResizeSerial();
+            self.resize_serial_ = os::detail::NextResizeSerial();  // win32::detail may share its unity batch
             if (size_changed)
             {
                 InputEvent resize;
@@ -812,7 +812,7 @@ bool Win32Window::Open(StringView title, u32 width, u32 height, InputState* inpu
     GetClientRect(hwnd, &client);
     width_ = static_cast<u32>(client.right - client.left);
     height_ = static_cast<u32>(client.bottom - client.top);
-    resize_serial_ = detail::NextResizeSerial();
+    resize_serial_ = os::detail::NextResizeSerial();  // win32::detail may share its unity batch
     DndOpen();
     // The clipboard: requests announce themselves in this window's stream; another program's change queues
     // ClipboardChanged.

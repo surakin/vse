@@ -295,9 +295,11 @@ TEST_CASE("compare: Windows command lines: backslashes, cmd /C, vs_link_exe and 
     REQUIRE(host.Load("file C:/r/build/w/x.rsp = \"CMakeFiles\\x.dir\\a.cpp.obj\"\n", &error));
     RawCommands raw;
     REQUIRE(vsebuild::ReadNinjaCommands(
-        "C:\\VS\\bin\\cl.exe /nologo /TP -DA /FoCMakeFiles\\x.dir\\a.cpp.obj /FdTARGET_COMPILE_PDB -c C:\\r\\engine\\a.cpp\n"
+        "C:\\VS\\bin\\cl.exe /nologo /TP -DA -external:IC:\\inc -external:W0 /external:W0 -MDd /Zi /Zi /FS "
+        "/FoCMakeFiles\\x.dir\\a.cpp.obj /FdTARGET_COMPILE_PDB -c C:\\r\\engine\\a.cpp\n"
         "C:\\Windows\\system32\\cmd.exe /C \"cd . && C:\\cmake\\bin\\cmake.exe -E vs_link_exe --intdir=x.dir "
-        "--rc=rc.exe --mt=mt.exe --manifests -- C:\\VS\\bin\\link.exe /nologo @x.rsp /out:tools\\p.exe /debug\"\n",
+        "--rc=rc.exe --mt=mt.exe --manifests -- C:\\VS\\bin\\link.exe /nologo @x.rsp /out:tools\\p.exe /debug "
+        "/pdb:tools\\p.pdb kernel32.lib\"\n",
         "C:/r/build/w", vsebuild::QuoteStyle::Windows, host, &raw, &error));
     REQUIRE(raw.compiles.Size() == 1);
     CHECK(raw.compiles[0].sources[0].View() == StringView("C:/r/engine/a.cpp"));
@@ -313,7 +315,15 @@ TEST_CASE("compare: Windows command lines: backslashes, cmd /C, vs_link_exe and 
     vsebuild::NormalizeCommands(raw, paths, &normal);
     REQUIRE(normal.links.Size() == 1);
     CHECK(JoinedItems(normal.links[0].sources).View() == StringView("engine/a.cpp;"));
-    CHECK(JoinedItems(normal.links[0].options).View() == StringView("/nologo;/debug;"));  // /out: is not an option
+    CHECK(JoinedItems(normal.links[0].options).View() == StringView("/nologo;/debug;"));  // /out:, /pdb: are no options
+    // A program is named without .exe; a library without a directory is a system library by its name.
+    CHECK(normal.links[0].name.View() == StringView("p"));
+    CHECK(JoinedItems(normal.links[0].system).View() == StringView("kernel32.lib;"));
+    // cl's dash options are its slash options; a repeated /Zi or /external:W0 counts once; a joined /external:I is a
+    // directory.
+    REQUIRE(normal.compiles.Size() == 1);
+    CHECK(JoinedItems(normal.compiles[0].options).View() == StringView("/nologo;/TP;/external:W0;/MDd;/Zi;/FS;"));
+    CHECK(JoinedItems(normal.compiles[0].include_dirs).View() == StringView("/external:I C:/inc;"));
 }
 
 TEST_CASE("compare: preprocessing steps and compiles of unknown inputs are not compiles or links",
