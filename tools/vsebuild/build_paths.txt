@@ -32,6 +32,7 @@ SCRIPT_DEMO_DEV_DIR                build game/script_demo/dev
 GIT_STATE_TMP_DIR                  build test-tmp/vsebuild/git_state
 PROCESS_TEST_TMP_DIR               build test-tmp/vsebuild/process_{flavor}
 EXECUTOR_TEST_TMP_DIR              build test-tmp/vsebuild/executor_{flavor}
+INSTALL_TEST_TMP_DIR               build test-tmp/vsebuild/install_{flavor}
 
 # Programs, libraries and modules the tests start or load (the plain build of the target, in every flavor's header).
 DEBUG_TEST_PLUGIN_PATH             program debug_test_plugin

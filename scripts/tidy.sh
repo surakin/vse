@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Runs clang-tidy (.clang-tidy) over the engine's sources on a separate non-unity build tree, build/tidy, which exports compile_commands.json.
+# Runs clang-tidy (.clang-tidy) over the engine's sources on a separate non-unity build tree, build/tidy, whose compile_commands.json is
+# the build tool's (`vsebuild configure linux --unity off`; VSEBUILD=<path> names the tool, else the first build/*/tools/vsebuild/vsebuild).
 #
 #   scripts/tidy.sh                 every .cpp under engine/, game/, tools/ and tests/ (a few minutes)
 #   scripts/tidy.sh FILE...         just these files
@@ -30,9 +31,21 @@ for arg in "$@"; do
 done
 
 command -v run-clang-tidy >/dev/null 2>&1 || { echo "tidy: run-clang-tidy is not installed (BUILD.md; clang-tidy 18 or newer)" >&2; exit 2; }
+# The compile database is the build tool's: a non-unity tree, configured by vsebuild (the paths header the commands name is written with it).
 if [ ! -f "$build/compile_commands.json" ]; then
-    echo "tidy: configuring $build (non-unity, with compile_commands.json)" >&2
-    cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENGINE_UNITY_BUILD=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null
+    tool="${VSEBUILD:-}"
+    if [ -z "$tool" ]; then
+        for candidate in "$root"/build/*/tools/vsebuild/vsebuild; do
+            [ -x "$candidate" ] && tool="$candidate" && break
+        done
+    fi
+    if [ -n "$tool" ]; then
+        echo "tidy: configuring $build with $tool (non-unity)" >&2
+        "$tool" configure linux --unity off --root "$root" --build-dir "$build" >/dev/null
+    else
+        echo "tidy: configuring $build with CMake (non-unity, with compile_commands.json); build the tool for its own database: vsebuild or VSEBUILD=<path>" >&2
+        cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENGINE_UNITY_BUILD=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null
+    fi
 fi
 
 if [ ${#files[@]} -eq 0 ]; then

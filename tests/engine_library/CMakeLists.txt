@@ -49,17 +49,22 @@ if(ENGINE_LIBRARY_HOSTS)
   endforeach()
 endif()
 
-# The SDK install (include/engine, libengine.so, the Engine package): installs to a scratch prefix and builds a consumer against that prefix alone.
+# The SDK install (include/engine, libengine.so, the Engine package): installs to a scratch prefix and builds a consumer against that prefix alone
+# (install_consumer, tools/install_consumer). CMake's install writes no engine.pc, so the pkg-config form is a skipped stub here: `vsebuild install`
+# writes it and runs that test.
 if(ENGINE_LIBRARY_HOSTS)
   if(ENGINE_BUILD_SHARED AND TARGET engine)
-    add_test(NAME engine_install_consumer COMMAND ${CMAKE_COMMAND} -DBUILD_DIR=${CMAKE_BINARY_DIR} -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
-             -DWORK=${ENGINE_TEST_TMP_DIR}/engine_install_consumer -P ${CMAKE_CURRENT_SOURCE_DIR}/install_consumer.cmake)
+    add_test(NAME engine_install_consumer COMMAND install_consumer --root ${CMAKE_SOURCE_DIR} --work ${ENGINE_TEST_TMP_DIR}/engine_install_consumer
+             --form cmake --cmake ${CMAKE_COMMAND} --install-program ${CMAKE_COMMAND} --install-arg=--install --install-arg=${CMAKE_BINARY_DIR}
+             --install-arg=--prefix --install-arg=@PREFIX@ --install-arg=--component --install-arg=engine_sdk)
   else()
     add_test(NAME engine_install_consumer COMMAND ${CMAKE_COMMAND} -E echo "skipped: ENGINE_BUILD_SHARED is OFF")
     set_tests_properties(engine_install_consumer PROPERTIES SKIP_REGULAR_EXPRESSION "skipped: ")
   endif()
-  set_tests_properties(engine_install_consumer PROPERTIES LABELS "engine_library")
-  engine_label_tests(engine_install_consumer)
+  add_test(NAME engine_install_pkgconfig COMMAND ${CMAKE_COMMAND} -E echo "skipped: engine.pc is written by vsebuild install")
+  set_tests_properties(engine_install_pkgconfig PROPERTIES SKIP_REGULAR_EXPRESSION "skipped: ")
+  set_tests_properties(engine_install_consumer engine_install_pkgconfig PROPERTIES LABELS "engine_library")
+  engine_label_tests(engine_install_consumer engine_install_pkgconfig)
 endif()
 
 # Day 345 (one of everything across the boundary): C hosts and plugins that load the shared library with dlopen and check that the engine's

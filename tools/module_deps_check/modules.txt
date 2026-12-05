@@ -282,6 +282,7 @@ module tools/vsebuild/ tools/vsebuild 14   # Phase 29: the build tool
 module tools/vsebuild/graph/ tools/vsebuild_graph 14   # Phase 29 Day 508: the module map and include graph, shared with module_deps_check
 module tools/vsebuild/common.h tools/vsebuild_common 14   # the types every part of the tool uses (below the graph and the tool)
 module tools/gate_support/ tools/gate_support 14   # Phase 29 Day 527: the support of the gates written in C++ (files, allow lists, code lines, the report)
+module tools/install_consumer/ tools/install_consumer 14
 module tools/phase_labels_check/ tools/phase_labels_check 14
 module tools/macos_checks/ tools/macos_checks 14
 module tools/demo_checks/ tools/demo_checks 14
@@ -436,6 +437,7 @@ target vsebuild_lib tools/vsebuild
 target vsebuild_graph tools/vsebuild_graph
 target module_deps_check tools/module_deps_check
 target gate_support tools/gate_support
+target install_consumer tools/install_consumer
 target phase_labels_check tools/phase_labels_check
 target macos_checks tools/macos_checks
 target demo_checks tools/demo_checks

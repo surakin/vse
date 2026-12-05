@@ -57,7 +57,9 @@ vsebuild <command> [options]
 | `compdb` | writes the tree's `compile_commands.json` (below) |
 | `compare-cmake` | compares the tree's commands with a CMake build tree's (below) |
 | `test` | builds test executables and runs their Catch2 cases, each in its own process (below) |
-| `clean`, `install` | not yet available |
+| `install` | installs the shared engine library, the public headers and the package files to a prefix (below) |
+| `vscode` | writes the build, test and debug entries of `.vscode/tasks.json` and `launch.json` (below) |
+| `clean` | not yet available |
 
 Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument, an option of
 another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs,
@@ -377,7 +379,7 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   as configure does and print `SKIP:` without it) and `fp_flags_check` (no `-ffast-math`, `-ffp-contract=fast` or other contraction or reassociation flag
   in a compile command; `--compile-commands <file>` reads a tree's `compile_commands.json`, and the one entry that builds the contraction probe's control
   is the exception). `engine_library_check --mode option` reads the tree's own record of the choice (`vsebuild.conf` here, `CMakeCache.txt` in CMake) and the
-  default the root build file declares. A test argument may name `${exe:<target>}`, the file of that executable in the flavor its name gives (`debug_tests_asan`
+  default the root build file declares. A test argument may name `${tree}` (the build tree's root) and `${exe:<target>}`, the file of that executable in the flavor its name gives (`debug_tests_asan`
   is the asan one); a test whose executable is not built is not listed.
 - **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
   it by name in another tree is refused), `whole_archive = on` links every library of ours that it reaches whole (nothing is dropped
@@ -385,7 +387,7 @@ blank-separated items, continued in `sources_2`, `sources_3`, ... when it is lon
   beside the objects (a version script on Linux, a symbol list on macOS, a `.def` on Windows) and names it on the link line. In a
   shared tree every library of ours is compiled position independent and with hidden symbols. `include/engine/build.conf` makes
   `engine` this way, in every flavor (`libengine.so`, `libengine_asan.so`, `libengine_tsan.so` under `include/engine/` of the build
-  tree). The library has no version suffix, soname or symlinks yet; its exported symbols equal CMake's and `tools/abi_check`
+  tree). The library file has no version suffix and no symlinks (`vsebuild install` writes the versioned name), and carries its soname; its exported symbols equal CMake's and `tools/abi_check`
   accepts it (`tests/vsebuild/compare_cmake_check.sh` checks both on a CMake shared tree).
 - **`kind = compile_fail`** (a `[variant]`) is a check that its `sources` are refused: `cases` lists numbers, and each source and
   case becomes a test, `<directory>_<source>_case_<n>`, labelled `compile_fail`, that runs the C++ compiler with `-fsyntax-only
@@ -550,6 +552,46 @@ target the scan made (also those whose links cannot be built yet), plain flavor,
 that compiles it (its unity file's options when it is batched; `output` is that unity file's object), as an `arguments`
 array, and the build tree as `directory`. `--link-root` (to either command) also writes a copy at the root, refreshed by
 every later configure and `compdb` of that tree (the file layer makes no symbolic links).
+
+`configure` and `compdb` also write the paths header the commands name (`<build>/generated/plain/build_paths.h`), so an editor or
+clang-tidy reads the entries without a build. `scripts/tidy.sh` runs on this database: a tree configured with `--unity off`
+(`VSEBUILD=<path>` names the tool, else the first `build/*/tools/vsebuild/vsebuild`).
+
+## Installing the engine: `vsebuild install`
+
+```
+vsebuild install <prefix> [--config NAME | --build-dir DIR] [--root DIR]
+```
+
+Installs from a shared tree (`vsebuild configure <configuration> --shared`, then `vsebuild build engine`; a static tree is
+refused: there is no single library to install). It writes, under the prefix and nowhere else:
+
+| File | Content |
+|---|---|
+| `include/engine/*.h` | the public headers (`engine.h`, `engine_c.h`, `engine_loader.h`, `engine_abi_version.h`), no header of the engine's own |
+| `lib/libengine.so.<major>` (macOS `lib/libengine.<major>.dylib`; Windows `bin/engine.dll`, `lib/engine.lib` and `bin/engine.pdb` when it exists) | the library, which carries its soname (macOS: install name `@rpath/libengine.<major>.dylib`); no development symbolic link is installed (the file layer makes none), the package files name the file itself |
+| `lib/pkgconfig/engine.pc` | `Cflags: -I${includedir}` and `Libs: ${libdir}/libengine.so.<major> -Wl,-rpath,${libdir}` (Windows: `${libdir}/engine.lib`), version `<major>.<minor>.0` from `engine_abi_version.h` |
+| `lib/cmake/Engine/EngineConfig.cmake`, `EngineConfigVersion.cmake` | plain text: `find_package(Engine)` gives the imported target `engine::engine` (its include path is the installed headers only); the version file accepts the same major version |
+| `share/engine/manifest.txt` | every installed file but itself, one prefix-relative path per line, sorted |
+
+Installing again over the same prefix replaces the files and gives the same manifest. The tests `engine_install_pkgconfig` (the
+compiler and `engine.pc` alone) and `engine_install_consumer` (`find_package(Engine)`, skipped where `cmake` is not installed)
+install to a scratch prefix and build and run `tests/engine_library/consumer` against it; a tree that is not shared prints
+`SKIP:`.
+
+## Editors: `vsebuild vscode`
+
+```
+vsebuild vscode [--config NAME | --build-dir DIR] [--root DIR]
+```
+
+Writes `.vscode/tasks.json` (build, test the current phase, test what changed; each runs this executable with the tree's
+`--build-dir`) and `.vscode/launch.json` (one entry for every program and test program of the tree: `cppdbg` with gdb on Linux and
+lldb on macOS, `cppvsdbg` on Windows). The entries sit between the two comment lines `// vsebuild:begin ...` and
+`// vsebuild:end`, first in the `tasks` or `configurations` array; the next run replaces what is between them, and your own entries,
+outside the lines, are kept (the files are read as JSON with comments). A file without the array, or with one marker line, is
+refused and left alone. `.vscode/` is ignored by git. For clangd and the C/C++ extension, `vsebuild compdb --link-root` keeps
+`compile_commands.json` at the root.
 
 ## Comparing with CMake: `vsebuild compare-cmake`
 

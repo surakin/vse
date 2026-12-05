@@ -25,9 +25,9 @@ bool Contains(const vsebuild::Text& text, const char* needle)
 
 TEST_CASE("vsebuild: every command name parses back to its command", "[vsebuild]")
 {
-    const Command all[] = {Command::Configure, Command::Build,  Command::Test,    Command::Clean,
-                           Command::Install,   Command::Compdb, Command::Explain, Command::CompareCmake,
-                           Command::Version,   Command::Help};
+    const Command all[] = {Command::Configure,    Command::Build,   Command::Test,   Command::Clean,
+                           Command::Install,      Command::Compdb,  Command::Vscode, Command::Explain,
+                           Command::CompareCmake, Command::Version, Command::Help};
     for (Command command : all)
     {
         CHECK(vsebuild::ParseCommand(vse::StringView(vsebuild::CommandName(command))) == command);
@@ -55,6 +55,8 @@ TEST_CASE("vsebuild: the written commands are available, the others not yet", "[
     CHECK(vsebuild::IsAvailable(Command::Build));
     CHECK(vsebuild::IsAvailable(Command::Compdb));
     CHECK(vsebuild::IsAvailable(Command::Test));
+    CHECK(vsebuild::IsAvailable(Command::Install));
+    CHECK(vsebuild::IsAvailable(Command::Vscode));
     CHECK_FALSE(vsebuild::IsAvailable(Command::Clean));
     CHECK_FALSE(vsebuild::IsAvailable(Command::Unknown));
 }

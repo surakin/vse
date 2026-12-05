@@ -28,6 +28,7 @@ enum class Command : vse::u8
     Clean,
     Install,
     Compdb,
+    Vscode,
     Explain,
     CompareCmake,
     Version,

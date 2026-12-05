@@ -559,7 +559,7 @@ the files you name; `scripts/format.sh --check` changes nothing and lists what i
 those edits): run `scripts/format.sh FILE` and stage what you mean. clang-format also wraps comments at 120 columns; doc-comment labels are list items (`/// - Fails: ...`) so that wrapping leaves them alone. Vendored code, generated code and test fixtures are listed in `.clang-format-ignore`. The installer also tells
 `git blame` to skip the formatting-only commits listed in `.git-blame-ignore-revs`.
 
-clang-tidy is configured in `.clang-tidy` and run by `scripts/tidy.sh` on a separate non-unity build tree (`build/tidy`, which exports `compile_commands.json`). It is not part of the
+clang-tidy is configured in `.clang-tidy` and run by `scripts/tidy.sh` on a separate non-unity build tree (`build/tidy`, configured by `vsebuild configure linux --unity off`, whose `compile_commands.json` it reads; delete the tree to have it made again). It is not part of the
 commit hook. A finding is fixed, or suppressed on its line with `// NOLINT(check-name): the reason`.
 
 ### What "done" means before you commit

@@ -10,6 +10,11 @@
 //                                     build targets (every target of the flavors by default) in a configured tree
 //   vsebuild compdb [--config NAME | --build-dir DIR] [--root DIR] [--link-root]
 //                                     write the tree's compile_commands.json (configure writes it too)
+//   vsebuild vscode [--config NAME | --build-dir DIR] [--root DIR]
+//                                     write the build, test and debug entries of .vscode/tasks.json and launch.json
+//   vsebuild install <prefix> [--config NAME | --build-dir DIR] [--root DIR]
+//                                     copy the shared engine library, the public headers and the package files to a
+//                                     prefix
 //   vsebuild compare-cmake <cmake build dir> [target...] [--config NAME | --build-dir DIR] [--root DIR]
 //                  [--flavor F]... [--cmake-target NAME]... [--differences FILE] [--partial]
 //                                     compare the tree's commands with a CMake build tree's
@@ -30,7 +35,9 @@
 #include "graph/module_map.h"
 #include "exec/executor.h"
 #include "algorithm.h"
+#include "editor/vscode.h"
 #include "exec/files.h"
+#include "install/install.h"
 #include "os/os.h"
 #include "rules/plan.h"
 #include "scan/scan.h"
@@ -426,6 +433,33 @@ bool WriteCompileCommands(const OpenedTree& opened, bool link_root, vsebuild::Te
         return false;
     }
     *written = vsebuild::MakeText(path);
+    // The paths header the commands name (`-I<build>/generated/plain`) is written too, so the entries can be read by an
+    // editor or clang-tidy without a build; a tree that cannot be planned leaves it out (the database is still
+    // written).
+    vsebuild::PlanRequest plan_request = RequestFor(opened);
+    plan_request.flavors.Push(vsebuild::Flavor::Plain);
+    vsebuild::BuildPlan plan;
+    vsebuild::Text plan_error = vsebuild::MakeText("");
+    if (vsebuild::PlanBuild(opened.set, opened.tree, opened.probes, plan_request, &plan, &plan_error))
+    {
+        for (const vsebuild::GeneratedFile& g : plan.generated)
+        {
+            vsebuild::Text current = vsebuild::MakeText("");
+            if (g.path.View().EndsWith("/build_paths.h") &&
+                !(vsebuild::ReadWholeFile(g.path, &current) && current == g.text.View()) &&
+                !vsebuild::WriteFileReplacing(g.path, g.text))
+            {
+                *written = vsebuild::MakeText(g.path);
+                return false;
+            }
+        }
+    }
+    else
+    {
+        vse::out::PrintError(
+            "vsebuild: note: the tree cannot be planned (%s): the paths header the commands name is not written\n",
+            plan_error.CStr());
+    }
     const vsebuild::Text marker = vsebuild::JoinPath(opened.build_dir, ".vsebuild/link-root");
     if (link_root && !vsebuild::WriteFileReplacing(marker, "the root's compile_commands.json is this tree's\n"))
     {
@@ -463,6 +497,128 @@ int Compdb(const Line& line)
         return 2;
     }
     vse::out::Print("wrote %s\n", path.CStr());
+    return vsebuild::kExitOk;
+}
+
+// Writes `file` under `.vscode/`: the entries between the tool's two marker lines, the person's own entries kept.
+bool WriteVscodeFile(const char* who, const vsebuild::Text& root, const char* name, const char* array,
+                     const vsebuild::Text& entries)
+{
+    const vsebuild::Text path = vsebuild::JoinPath(root, vsebuild::Concat({".vscode/", name}).View());
+    vsebuild::Text existing = vsebuild::MakeText("");
+    if (vsebuild::PathExists(path.View()) && !vsebuild::ReadWholeFile(path.View(), &existing))
+    {
+        vse::out::PrintError("vsebuild %s: cannot read %s\n", who, path.CStr());
+        return false;
+    }
+    vsebuild::Text merged = vsebuild::MakeText("");
+    vsebuild::Text error = vsebuild::MakeText("");
+    if (!vsebuild::MergeVscodeFile(existing, array, entries, &merged, &error))
+    {
+        vse::out::PrintError("vsebuild %s: %s: %s\n", who, path.CStr(), error.CStr());
+        return false;
+    }
+    if (!vsebuild::MakeParentDirectories(path.View()) || !vsebuild::WriteFileReplacing(path.View(), merged.View()))
+    {
+        vse::out::PrintError("vsebuild %s: cannot write %s\n", who, path.CStr());
+        return false;
+    }
+    vse::out::Print("wrote %s\n", path.CStr());
+    return true;
+}
+
+// `vsebuild vscode`: tasks to build and test, and a launch entry for each program and test program of the tree.
+int Vscode(const Line& line)
+{
+    if (line.ArgCount() != 1)
+    {
+        vse::out::PrintError("vsebuild vscode: takes no arguments\n");
+        return vsebuild::kExitUsage;
+    }
+    OpenedTree opened;
+    if (const int status = OpenTree("vscode", line, &opened); status != 0)
+    {
+        return status;
+    }
+    vsebuild::VscodeRequest request;
+    request.root = vsebuild::MakeText(opened.root_text);
+    request.build_dir = vsebuild::MakeText(opened.build_dir);
+    request.platform = opened.tree.toolchain.platform;
+    vse::io::Path self;
+    if (!vse::io::ExecutablePath(&self).Ok())
+    {
+        vse::out::PrintError("vsebuild vscode: cannot find this program's own file\n");
+        return 2;
+    }
+    request.tool = vsebuild::NormalizePath(self.View());
+    for (const vsebuild::Target& t : opened.set.targets)
+    {
+        if ((t.kind == vsebuild::TargetKind::Program || t.kind == vsebuild::TargetKind::Test) &&
+            (!t.shared_only || opened.choices.shared))
+        {
+            vsebuild::VscodeProgram program;
+            program.name = vsebuild::MakeText(t.name.View());
+            program.directory = vsebuild::JoinPath(opened.build_dir, t.dir.View());
+            program.path = vsebuild::JoinPath(
+                program.directory, vsebuild::OutputFileName(opened.tree.toolchain, t.kind, t.name.View()).View());
+            request.programs.Push(vse::Move(program));
+        }
+    }
+    vse::Sort(vse::Span<vsebuild::VscodeProgram>(request.programs.Data(), request.programs.Size()),
+              [](const vsebuild::VscodeProgram& a, const vsebuild::VscodeProgram& b)
+              { return a.name.View() < b.name.View(); });
+    if (!WriteVscodeFile("vscode", request.root, "tasks.json", "tasks", vsebuild::VscodeTaskEntries(request)) ||
+        !WriteVscodeFile("vscode", request.root, "launch.json", "configurations",
+                         vsebuild::VscodeLaunchEntries(request)))
+    {
+        return 2;
+    }
+    vse::out::Print(
+        "%zu programs; clangd and the C/C++ extension read compile_commands.json (vsebuild compdb --link-root)\n",
+        request.programs.Size());
+    return vsebuild::kExitOk;
+}
+
+// `vsebuild install <prefix>`: the shared library (built), the public headers and the package files, under the prefix
+// only.
+int Install(const Line& line)
+{
+    if (line.ArgCount() != 2)
+    {
+        vse::out::PrintError("vsebuild install: give the prefix to install to\n");
+        return vsebuild::kExitUsage;
+    }
+    OpenedTree opened;
+    if (const int status = OpenTree("install", line, &opened); status != 0)
+    {
+        return status;
+    }
+    vse::io::Path prefix;
+    if (!ParseAbsolute(line.Arg(1), &prefix))
+    {
+        vse::out::PrintError("vsebuild install: the prefix is not a path\n");
+        return vsebuild::kExitUsage;
+    }
+    if (!opened.choices.shared)
+    {
+        vse::out::PrintError(
+            "vsebuild install: the tree is not a shared one: only the shared engine library is installed "
+            "(vsebuild configure <configuration> --shared)\n");
+        return vsebuild::kExitUsage;
+    }
+    vsebuild::InstallRequest request;
+    request.root = vsebuild::MakeText(opened.root_text);
+    request.build_dir = vsebuild::MakeText(opened.build_dir);
+    request.prefix = vsebuild::NormalizePath(prefix.View());
+    request.platform = opened.tree.toolchain.platform;
+    vsebuild::Text manifest = vsebuild::MakeText("");
+    vsebuild::Text error = vsebuild::MakeText("");
+    if (!vsebuild::Install(request, &manifest, &error))
+    {
+        vse::out::PrintError("vsebuild install: %s\n", error.CStr());
+        return 2;
+    }
+    vse::out::Print("installed to %s:\n%s", request.prefix.CStr(), manifest.CStr());
     return vsebuild::kExitOk;
 }
 
@@ -1618,7 +1774,8 @@ bool CommandTakes(vsebuild::Command command, StringView option)
         return false;  // it would print the build's plan and then run tests
     }
     if (command == vsebuild::Command::Build || command == vsebuild::Command::Compdb ||
-        command == vsebuild::Command::CompareCmake || command == vsebuild::Command::Test)
+        command == vsebuild::Command::CompareCmake || command == vsebuild::Command::Test ||
+        command == vsebuild::Command::Install || command == vsebuild::Command::Vscode)
     {
         if (option == StringView("root") || option == StringView("build-dir") || option == StringView("config"))
         {
@@ -1742,6 +1899,14 @@ int main(int argc, char** argv)
     if (command == vsebuild::Command::Compdb)
     {
         return Compdb(line);
+    }
+    if (command == vsebuild::Command::Install)
+    {
+        return Install(line);
+    }
+    if (command == vsebuild::Command::Vscode)
+    {
+        return Vscode(line);
     }
     if (command == vsebuild::Command::CompareCmake)
     {

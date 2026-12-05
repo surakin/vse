@@ -26,6 +26,8 @@
 #include "exec/build_state.cpp"
 #include "exec/executor.cpp"
 #include "exec/files.cpp"
+#include "editor/vscode.cpp"
+#include "install/install.cpp"
 #include "rules/build_paths.cpp"
 #include "rules/commands.cpp"
 #include "rules/plan.cpp"

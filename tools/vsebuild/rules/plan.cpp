@@ -1242,11 +1242,15 @@ private:
         else if (platform == Platform::Macos)
         {
             link->options.Push(Concat({"-Wl,-exported_symbols_list,", path.View()}));
+            // The name a host records for the library: the major version, as CMake's SOVERSION gives it.
+            link->options.Push(
+                Concat({"-Wl,-install_name,@rpath/lib", FlavoredName(t, flavor).View(), ".", major.View(), ".dylib"}));
         }
         else
         {
             link->options.Push(MakeText("-Xlinker"));
             link->options.Push(Concat({"--version-script=", path.View()}));
+            link->options.Push(Concat({"-Wl,-soname,lib", FlavoredName(t, flavor).View(), ".so.", major.View()}));
         }
         link->extra_inputs.Push(MakeText(path));
         return true;
