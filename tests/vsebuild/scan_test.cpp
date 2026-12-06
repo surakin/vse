@@ -176,9 +176,16 @@ TEST_CASE("Build file: platform, flavor and link keys are known", "[vsebuild][bu
                                         "private_links = sentry\n"
                                         "linux_private_links = backtrace\n"
                                         "plain_defines = A=1\n"
-                                        "tsan_options = -O1\n",
+                                        "tsan_options = -O1\n"
+                                        "linux_exclude = dx12_*\n"
+                                        "windows_exclude = tsan_options.cpp\n"
+                                        "macos_exclude = dx12_*\n"
+                                        "[test.t]\n"
+                                        "program = p\n"
+                                        "windows_items = env=A=B\n",
                                         &file);
     CHECK(problems.Size() == 0);
+    CHECK(file.top.Find("windows_exclude") != nullptr);
     CHECK(file.top.Find("windows_link_options") != nullptr);
     CHECK(file.top.Find("linux_private_links") != nullptr);
     CHECK(file.top.Find("plain_defines") != nullptr);

@@ -54,6 +54,7 @@
 #include "io/file.h"
 #include "io/file_system.h"
 #include "io/path.h"
+#include "lang/limits.h"
 #include "os/command_line.h"
 #include "os/terminal.h"
 #include "sync/thread.h"
@@ -269,11 +270,16 @@ constexpr vse::Array<vse::os::CommandLineOption, 3> kCompareOptions = {{
     {"partial", false},
 }};
 
-// The options of `test` besides those of `build`: the label filters (`-L` as ctest's, `--label-exclude` for its `-LE`).
-constexpr vse::Array<vse::os::CommandLineOption, 19> kTestOptions = {{
+// The options of `test` besides those of `build`: the label filters (`-L` as ctest's, `--label-exclude` for its `-LE`)
+// and the name filter (`--name-exclude` for its `-E`).
+constexpr vse::Array<vse::os::CommandLineOption, 23> kTestOptions = {{
     {"-L", true},
     {"label", true},
     {"label-exclude", true},
+    {"name-exclude", true},
+    {"name", true},
+    {"-R", true},
+    {"timeout", true},
     {"list", false},
     {"no-build", false},
     {"current", false},
@@ -1091,8 +1097,14 @@ int Test(const Line& line)
     vsebuild::Regex exclude;
     bool has_include = false;
     bool has_exclude = false;
+    vsebuild::Regex name_exclude;
+    bool has_name_exclude = false;
+    vsebuild::Regex name_include;
+    bool has_name_include = false;
     if (!CompileFilter(line, "label", "-L", &include, &has_include) ||
-        !CompileFilter(line, "label-exclude", nullptr, &exclude, &has_exclude))
+        !CompileFilter(line, "label-exclude", nullptr, &exclude, &has_exclude) ||
+        !CompileFilter(line, "name-exclude", nullptr, &name_exclude, &has_name_exclude) ||
+        !CompileFilter(line, "name", "-R", &name_include, &has_name_include))
     {
         return vsebuild::kExitUsage;
     }
@@ -1301,7 +1313,9 @@ int Test(const Line& line)
     // The side phases (SIDE_PHASES) that have tests in this run are added to an --affected run.
     auto matches_kinds = [&](const vsebuild::TestItem& t, vsebuild::Regex* kinds_re, bool has_kinds)
     {
-        return vsebuild::LabelsSelected(t.labels, nullptr, has_kinds ? kinds_re : nullptr) &&
+        return (!has_name_exclude || !name_exclude.Search(t.name.View())) &&
+               (!has_name_include || name_include.Search(t.name.View())) &&
+               vsebuild::LabelsSelected(t.labels, nullptr, has_kinds ? kinds_re : nullptr) &&
                vsebuild::LabelsSelected(t.labels, has_include ? &include : nullptr, has_exclude ? &exclude : nullptr);
     };
     vsebuild::Regex kinds_re;
@@ -1373,6 +1387,26 @@ int Test(const Line& line)
         {
             vse::out::PrintError("vsebuild test: %s\n", error.CStr());
             return 2;
+        }
+    }
+    vse::usize timeout_cap = 0;
+    if (line.TryGetOption("timeout", value) &&
+        (!ParseCount(value, &timeout_cap) || timeout_cap == 0 || timeout_cap > vse::Limits<vse::u32>::Max()))
+    {
+        vse::out::PrintError("vsebuild test: --timeout takes a number of seconds from 1 to %u\n",
+                             static_cast<unsigned>(vse::Limits<vse::u32>::Max()));
+        return vsebuild::kExitUsage;
+    }
+    if (timeout_cap > 0)
+    {
+        // No test runs longer than the cap, whatever its own timeout says (a test that needs more shows up as a
+        // timeout).
+        for (vsebuild::TestItem& t : catalog.tests)
+        {
+            if (t.timeout_seconds == 0 || t.timeout_seconds > timeout_cap)
+            {
+                t.timeout_seconds = static_cast<vse::u32>(timeout_cap);
+            }
         }
     }
     vsebuild::List<vse::usize> selected;

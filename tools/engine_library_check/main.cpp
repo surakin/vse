@@ -211,7 +211,8 @@ int OptionCheck(StringView root, StringView cache, StringView choices)
     if (cache.Length() > 0)
     {
         List<StringView> lines;
-        LinesStartingWith(gates::ReadOrDie(cache).View(), "ENGINE_BUILD_SHARED:BOOL=", &lines);
+        const Text cache_text = gates::ReadOrDie(cache);  // the views in `lines` point into it
+        LinesStartingWith(cache_text.View(), "ENGINE_BUILD_SHARED:BOOL=", &lines);
         if (lines.Size() != 1)
         {
             Fail(vsebuild::Concat({"ENGINE_BUILD_SHARED is not in ", cache}).View());
@@ -226,7 +227,8 @@ int OptionCheck(StringView root, StringView cache, StringView choices)
     {
         // vsebuild's tree keeps the choice in vsebuild.conf: `shared = on` or `off`.
         List<StringView> lines;
-        LinesStartingWith(gates::ReadOrDie(choices).View(), "shared", &lines);
+        const Text choices_text = gates::ReadOrDie(choices);  // the views in `lines` point into it
+        LinesStartingWith(choices_text.View(), "shared", &lines);
         usize found = 0;
         for (const StringView l : lines)
         {
@@ -250,7 +252,8 @@ int OptionCheck(StringView root, StringView cache, StringView choices)
     // The declared default, in every platform branch of the root CMakeLists.txt, is OFF.
     const Text declared_file = vsebuild::Concat({root, "/CMakeLists.txt"});
     List<StringView> all;
-    gates::Lines(gates::ReadOrDie(declared_file.View()).View(), &all);
+    const Text declared_text = gates::ReadOrDie(declared_file.View());  // the views in `all` point into it
+    gates::Lines(declared_text.View(), &all);
     usize declared = 0;
     for (const StringView l : all)
     {

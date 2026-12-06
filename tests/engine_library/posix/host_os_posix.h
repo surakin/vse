@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -73,6 +74,13 @@ static inline int host_thread_equal(host_thread_id a, host_thread_id b)
 static inline void host_sleep_ms(unsigned ms)
 {
     usleep((useconds_t)ms * 1000u);
+}
+/* Milliseconds on the monotonic clock (for the timestamps of a program's progress lines). */
+static inline unsigned long long host_now_ms(void)
+{
+    struct timespec t;
+    clock_gettime(CLOCK_MONOTONIC, &t);
+    return (unsigned long long)t.tv_sec * 1000ull + (unsigned long long)t.tv_nsec / 1000000ull;
 }
 
 /* ---- libraries ---- */

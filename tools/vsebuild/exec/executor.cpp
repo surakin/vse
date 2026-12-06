@@ -400,6 +400,19 @@ private:
     // is used by this thread only).
     RunState RunCommand(const List<Text>& command, const Text& output_file, vse::os::ProcessExit* exit, Text* why)
     {
+        if (command.Size() == 3 && command[0].View() == StringView(kCopyCommand))
+        {
+            // The executor's own copy (no program runs): the file as it is, under the new name.
+            Text bytes = MakeText("");
+            if (!ReadWholeFile(command[1], &bytes) || !WriteFileReplacing(command[2], bytes.View()))
+            {
+                *why = Concat({"cannot copy ", command[1].View(), " to ", command[2].View()});
+                return RunState::Failed;
+            }
+            WriteFileReplacing(output_file, "");
+            *exit = vse::os::ProcessExit{};
+            return RunState::Ended;
+        }
         List<StringView> arguments;
         for (usize i = 1; i < command.Size(); ++i)
         {

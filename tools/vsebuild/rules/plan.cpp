@@ -1292,6 +1292,42 @@ private:
             n.post_commands.Push(vse::Move(mt));
             n.inputs.Push(MakeText(manifest));
         }
+        if (tc.platform == Platform::Windows && tc.family == CompilerFamily::Msvc && IsExecutable(t.kind) &&
+            (flavor == Flavor::Asan || t.sanitize.View() == StringView("address")))
+        {
+            // MSVC's ASan runtime is a DLL the program loads from its own directory: copied beside it, once per
+            // directory (as CMake's engine_asan_runtime), before anything runs the program (test discovery does).
+            const StringView compiler = tc.cxx.View();
+            usize slash = compiler.Length();
+            for (usize i = 0; i < compiler.Length(); ++i)
+            {
+                slash = compiler[i] == '/' || compiler[i] == '\\' ? i : slash;
+            }
+            const StringView output = link.output.View();
+            usize out_slash = output.Length();
+            for (usize i = 0; i < output.Length(); ++i)
+            {
+                out_slash = output[i] == '/' || output[i] == '\\' ? i : out_slash;
+            }
+            for (const char* dll : {"clang_rt.asan_dynamic-x86_64.dll", "clang_rt.asan_dbg_dynamic-x86_64.dll"})
+            {
+                const Text from = Concat({compiler.Substring(0, slash), "/", dll});
+                const Text to = Concat({output.Substring(0, out_slash), "/", dll});
+                if (planned_copies_.Find(to) != nullptr)
+                {
+                    continue;
+                }
+                planned_copies_.Insert(MakeText(to), true);
+                BuildNode copy;
+                copy.description = Concat({"copy ", dll});
+                copy.command.Push(MakeText(kCopyCommand));
+                copy.command.Push(MakeText(from));
+                copy.command.Push(MakeText(to));
+                copy.inputs.Push(MakeText(from));
+                copy.outputs.Push(MakeText(to));
+                out_->graph.Add(vse::Move(copy));
+            }
+        }
         if (tc.platform == Platform::Linux && tree_.choices.split_debug_info && IsExecutable(t.kind) &&
             t.dir.View().StartsWith("game/"))
         {
@@ -1314,6 +1350,7 @@ private:
     BuildPlan* out_;
     vse::HashMap<Text, bool, vse::HeapAllocator> planned_{vse::HeapAllocator::Default()};
     vse::HashMap<Text, bool, vse::HeapAllocator> planned_steps_{vse::HeapAllocator::Default()};
+    vse::HashMap<Text, bool, vse::HeapAllocator> planned_copies_{vse::HeapAllocator::Default()};  // the DLLs copied
     bool cur_host_ = false;      // the target being planned is built with the host toolchain
     List<Text> cur_order_only_;  // what its compiles wait for: its steps' outputs
 };

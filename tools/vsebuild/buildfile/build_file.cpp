@@ -113,7 +113,8 @@ constexpr KeyRule kStepKeys[] = {
     {"platforms", false}, {"jit_arguments", false}, {"target", true},  {"group", true},
 };
 constexpr KeyRule kTestKeys[] = {
-    {"program", true}, {"arguments", false}, {"labels", false}, {"items", false}, {"platforms", false},
+    {"program", true},      {"arguments", false},     {"labels", false},      {"items", false},
+    {"linux_items", false}, {"windows_items", false}, {"macos_items", false}, {"platforms", false},
 };
 constexpr KeyRule kFlavorKeys[] = {
     {"defines", false},

@@ -17,17 +17,26 @@ static const engine_api* g_api = NULL;
 /* Where the program is, for the watchdog: a hang on a hosted runner (run 8: engine_c_runtime sat until ctest's timeout,
    its buffered output lost) names its step on stderr and ends the program with the output intact. */
 static const char* volatile g_step = "start";
+static int g_finished = 0; /* set by main when the program is done: the watchdog ends and is joined (a thread left
+                              running at exit is a thread leak to ThreadSanitizer) */
 #define STEP(name)                                                                                                     \
     do                                                                                                                 \
     {                                                                                                                  \
         g_step = (name);                                                                                               \
-        fprintf(stderr, "host_runtime: step %s\n", (name));                                                            \
+        fprintf(stderr, "host_runtime: step %s (at %llu ms)\n", (name), host_now_ms());                                \
     } while (0)
 
 static void Watchdog(void* user)
 {
     (void)user;
-    host_sleep_ms(120000);
+    for (int waited_ms = 0; waited_ms < 120000; waited_ms += 50)
+    {
+        if (host_atomic_load(&g_finished) != 0)
+        {
+            return;
+        }
+        host_sleep_ms(50);
+    }
     fprintf(stderr, "host_runtime: still running after 120 s, in step '%s'; ending the program\n", g_step);
     host_exit_now(9);
 }
@@ -756,6 +765,8 @@ int main(void)
     }
     STEP("thread detach");
     g_api->thread_detach();
+    host_atomic_store(&g_finished, 1);
+    host_thread_join(&watchdog);
 
     if (g_failures != 0)
     {

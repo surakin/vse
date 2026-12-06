@@ -355,7 +355,8 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   outputs lie outside the target's own build directory is refused (the object paths would be shared across flavors). A `[test.<name>]`
   section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable; the marker `ctest_name=<name>`
   gives the test the name ctest shows when the section's name is too long for a key (31 characters), and `ctest_soak_name=<name>` makes
-  it the soak form `<name> [soak]`. `test_labels = <label>` adds a label to a test target's cases in every flavor.
+  it the soak form `<name> [soak]`. `test_labels = <label>` adds a label to a test target's cases in every flavor. `linux_items`, `windows_items` and
+  `macos_items` add items on that platform only (the profile directories a program writes to are named per system).
 - **Flavors of a program, build types, dropped links:** a program of `game/` or `tools/` is built in the plain flavor unless its build file
   says more (`flavors = plain asan`); the programs and tests of the test zone get every flavor. `drop_links` removes a library from what a
   target links whoever named it (the directory's `links` too). A `[variant.<name>]` that renames itself (`name = other`) or is
@@ -533,7 +534,9 @@ tree for the configuration's platform, and plans:
   `--start-group` on Linux only when two need each other), then the system libraries its probes found, then the
   toolchain's own (clang-cl: compiler-rt's builtins). Every Linux link has `-Wl,--build-id`; a module links with `-shared`
   (`-dynamiclib` on macOS, `/DLL` on Windows); a Windows program links as a console program (`ENGINE_WINDOWED_PROGRAM`'s
-  linker pragma picks the GUI subsystem) with `/DEBUG:FULL`, and `mt.exe` embeds `cmake/engine.manifest` after the link.
+  linker pragma picks the GUI subsystem) with `/DEBUG:FULL`, and `mt.exe` embeds `cmake/engine.manifest` after the link. A program of the
+  ASan flavor linked with MSVC has the two ASan runtime DLLs of the compiler's directory copied beside it (the build's own copy step, once
+  for each directory), where the program loads them from.
   With `--split-debug-info` on Linux, the programs under `game/` are split by `scripts/split-debug.sh` after the link
   (`<program>.debug` beside it); an edited script splits them again.
 - **Response files:** a command line longer than 8,000 characters on Windows (100,000 elsewhere) passes its arguments in
@@ -646,7 +649,7 @@ commands cannot be read.
 
 ```
 vsebuild test [target...] [--config NAME | --build-dir DIR] [--root DIR] [--flavor plain|asan|tsan|all]...
-              [-L REGEX | --label REGEX] [--label-exclude REGEX] [--jobs N] [--keep-going N] [--no-build] [--list] [--verbose]
+              [-L REGEX | --label REGEX] [--label-exclude REGEX] [-R REGEX | --name REGEX] [--name-exclude REGEX] [--timeout SECONDS] [--jobs N] [--keep-going N] [--no-build] [--list] [--verbose]
 ```
 
 builds the test executables named (`vsebuild build`'s rules; none named is every target of the flavors, which fails while a
@@ -666,8 +669,10 @@ the tests so far.
   source with no phase, or two, is an error); in the plain flavor the target's `test_label` (default the directory's name under
   `tests/`; `none` for no label), in the others the flavor's name; the target's `test_labels`; and the labels of the case's
   markers. `-L` (or `--label`) keeps the tests with a label matching the regular expression, `--label-exclude` (ctest's `-LE`)
-  drops those with one; the expressions are searched anywhere in the label, as ctest's are (`.`, `[a-z]`, `[^x]`, `*`, `+`, `?`,
-  `|`, `( )`, `^`, `$`, `\`).
+  drops those with one, `-R` (or `--name`) keeps the tests whose name matches and `--name-exclude` (ctest's `-E`) drops those whose name matches; the expressions are searched anywhere in the label or
+  name, as ctest's are (`.`, `[a-z]`, `[^x]`, `*`, `+`, `?`,
+  `|`, `( )`, `^`, `$`, `\`). `--timeout` caps the seconds any test may take (a test with a longer timeout of its own is
+  killed at the cap and reported as a timeout).
 - **Markers** apply to the case on the line below a group of `// vsebuild:` lines, or to every case of the file when the group is
   not above a `TEST_CASE`, `TEMPLATE_TEST_CASE` or `SCENARIO`: `soak`, `display`, `crash` and `docs` are labels;
   `timeout=<seconds>` kills the test (reported as a timeout); `env=NAME=value` adds an environment variable;

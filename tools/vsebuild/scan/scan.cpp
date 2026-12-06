@@ -897,6 +897,12 @@ void AddTest(const BuildFile& file, const BuildSection& section, Platform platfo
     list("arguments", &test.arguments);
     list("labels", &test.labels);
     list("items", &test.items);
+    // The items of one platform (`windows_items = env=APPDATA=...`: the profile a program writes to is named per
+    // system).
+    list(platform == Platform::Linux     ? "linux_items"
+         : platform == Platform::Windows ? "windows_items"
+                                         : "macos_items",
+         &test.items);
     out->tests.Push(vse::Move(test));
 }
 

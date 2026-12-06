@@ -14,6 +14,10 @@ enum class DepsKind : vse::u8
     ShowIncludes,  ///< Lines of its output (`/showIncludes`, with `BuildNode::show_includes_prefix`), not printed.
 };
 
+/// A node whose command is `{kCopyCommand, from, to}` copies `from` to `to` itself, without running a program (the ASan
+/// runtime DLLs put beside the Windows programs).
+constexpr const char* kCopyCommand = "vsebuild:copy";
+
 /// One command of a build.
 struct BuildNode
 {

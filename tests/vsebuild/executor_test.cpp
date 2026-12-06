@@ -890,6 +890,68 @@ TEST_CASE("a build told the tree's outputs drops the records of outputs the tree
     REQUIRE(state.Compact(&error));
 }
 
+TEST_CASE("a copy node copies the file itself, and again only when the source changes", "[exec]")
+{
+    Sandbox s("copy");
+    s.Write("src.bin", "abc\n");
+    Captured captured;
+    auto graph = [&](BuildGraph* g)
+    {
+        BuildNode n;
+        n.description = MakeText("copy src.bin");
+        n.command.Push(MakeText(vsebuild::kCopyCommand));
+        n.command.Push(s.At("src.bin"));
+        n.command.Push(s.At("out/dst.bin"));  // the directory is made
+        n.inputs.Push(s.At("src.bin"));
+        n.outputs.Push(s.At("out/dst.bin"));
+        g->Add(vse::Move(n));
+        Text error = MakeText("");
+        REQUIRE(g->Finalize(&error));
+    };
+    {
+        BuildGraph g;
+        graph(&g);
+        const BuildResult r = Build(g, Options(s, &captured));
+        CHECK(r.ran == 1);
+        Text copied = MakeText("");
+        REQUIRE(vsebuild::ReadWholeFile(vsebuild::View(s.At("out/dst.bin")), &copied));
+        CHECK(copied.View() == StringView("abc\n"));
+    }
+    {
+        BuildGraph g;
+        graph(&g);
+        const BuildResult r = Build(g, Options(s, &captured));
+        CHECK(r.ran == 0);
+        CHECK(r.up_to_date == 1);
+    }
+    {
+        s.Write("src.bin", "changed\n");
+        BuildGraph g;
+        graph(&g);
+        const BuildResult r = Build(g, Options(s, &captured));
+        CHECK(r.ran == 1);
+        Text copied = MakeText("");
+        REQUIRE(vsebuild::ReadWholeFile(vsebuild::View(s.At("out/dst.bin")), &copied));
+        CHECK(copied.View() == StringView("changed\n"));
+    }
+    {
+        // A source that is not there fails the node.
+        BuildGraph g;
+        BuildNode n;
+        n.description = MakeText("copy nothing");
+        n.command.Push(MakeText(vsebuild::kCopyCommand));
+        n.command.Push(s.At("missing.bin"));
+        n.command.Push(s.At("out/other.bin"));
+        n.outputs.Push(s.At("out/other.bin"));
+        g.Add(vse::Move(n));
+        Text error = MakeText("");
+        REQUIRE(g.Finalize(&error));
+        const BuildResult r = Build(g, Options(s, &captured));
+        CHECK(r.failed == 1);
+        CHECK(captured.text.View().Contains("cannot copy"));
+    }
+}
+
 TEST_CASE("a node's post commands run after it, and one that fails fails the node", "[exec]")
 {
     Sandbox s("post");

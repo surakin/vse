@@ -86,6 +86,11 @@ static inline void host_sleep_ms(unsigned ms)
 {
     Sleep(ms);
 }
+/* Milliseconds since the machine started (for the timestamps of a program's progress lines). */
+static inline unsigned long long host_now_ms(void)
+{
+    return (unsigned long long)GetTickCount64();
+}
 
 /* ---- paths ---- */
 
