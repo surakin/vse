@@ -42,7 +42,7 @@ fp_determinism_probe: hash 50e1be9251ea408f contraction=off denormals=kept
 ```
 
 The hash is the same under GCC and Clang, `-O0` to `-O3`, unity and non-unity builds, and with `-march=native -ffp-contract=off`; with contraction on it is
-`60498f6f6e05389d` under both compilers. The ctest `physics_fp_determinism_probe` and the test `Determinism: the probe's hash is the committed constant`
+`60498f6f6e05389d` under both compilers. The test `physics_fp_determinism_probe` and the test `Determinism: the probe's hash is the committed constant`
 compare it with the committed value; the Windows PC and the Mac compare it (arm64 can only be compiled, not run). A control probe
 compiled with contraction allowed shows that a fused multiply-add would be seen (`Determinism: the control probe does fuse`; skipped where the machine has no
 FMA instruction).
@@ -456,12 +456,12 @@ more of them spawning in the air and falling. Every shape is an entity (`scene::
 `ecs::LocalTransform`); one `ecs::Schedule` runs the physics step system, the transform propagation, the camera system
 and the render sync, and `SyncBodies` makes the bodies of the shapes spawned since the last frame. Run
 `build/linux/game/physics_demo/physics_demo` (Space pauses, Left/Right turn the camera) or `--frames 600 --screenshot shot.ppm`
-for an offscreen picture; the ctest `physics_demo_screenshot` runs it headless. It is a program written against the
+for an offscreen picture; the test `physics_demo_screenshot` runs it headless. It is a program written against the
 engine's modules, not the C API (which is for hosts that embed the engine).
 
 ## Cost: the benchmark and the smoke test
 
-`game/physics_bench` (`--bodies N --steps N --threads N --scene drop|mesh|joints|rays|occlusion|characters|all`) measures the step on scenes of the day: a grid of spheres and boxes dropped on a floor (awake while falling and landing, then asleep), a world with a one-million-triangle mesh, chains of joints, ray casts and walking characters. It prints the step's time and its parts from `StepStats` (`broad_ns`, `narrow_ns`, `solve_ns`, `integrate_ns`, `after_ns`: wall-clock, not state, never in a snapshot or a hash). It is not run by ctest except for the `large` scene (below); `tests/physics/perf_smoke_test.cpp` runs 500 falling bodies with a bound far above any build's time, so only a gross regression fails.
+`game/physics_bench` (`--bodies N --steps N --threads N --scene drop|mesh|joints|rays|occlusion|characters|all`) measures the step on scenes of the day: a grid of spheres and boxes dropped on a floor (awake while falling and landing, then asleep), a world with a one-million-triangle mesh, chains of joints, ray casts and walking characters. It prints the step's time and its parts from `StepStats` (`broad_ns`, `narrow_ns`, `solve_ns`, `integrate_ns`, `after_ns`: wall-clock, not state, never in a snapshot or a hash). It is not run by test except for the `large` scene (below); `tests/physics/perf_smoke_test.cpp` runs 500 falling bodies with a bound far above any build's time, so only a gross regression fails.
 
 Release build, one thread, Ryzen 9 7950X3D (Linux, clang), milliseconds per step:
 
@@ -478,7 +478,7 @@ A mesh of 1,000,000 triangles builds in 0.43 s; 1,000 bodies on it step in 12.8 
 
 ### The Release-only stress run
 
-`physics_bench --scene large` (ctest `physics_bench_large`, registered only for Release and RelWithDebInfo builds, about three minutes on one thread) drops 50,000 spheres and boxes between four walls and steps them 300 times with the state checked every 50 steps (finite, inside the walls, unit orientations, a valid state hash, no body or collider slot gained or lost), then steps a walled box of 100 bodies 1,000,000 times with a body kicked every 500 steps so the world never sleeps for good, checking every 50,000 steps. The pile of 50,000 bodies steps in 719 ms ( solver 353, broad 225, narrow 74, the rest 65, 135,624 contacts); the long run takes about 25 s per million steps. It exits 1 on a failed check.
+`physics_bench --scene large` (test `physics_bench_large`, registered only for Release and RelWithDebInfo builds, about three minutes on one thread) drops 50,000 spheres and boxes between four walls and steps them 300 times with the state checked every 50 steps (finite, inside the walls, unit orientations, a valid state hash, no body or collider slot gained or lost), then steps a walled box of 100 bodies 1,000,000 times with a body kicked every 500 steps so the world never sleeps for good, checking every 50,000 steps. The pile of 50,000 bodies steps in 719 ms ( solver 353, broad 225, narrow 74, the rest 65, 135,624 contacts); the long run takes about 25 s per million steps. It exits 1 on a failed check.
 
 ## Limits
 

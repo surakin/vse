@@ -495,7 +495,7 @@ keep a plain `main` and stay console programs; no build file chooses a subsystem
 object (a regular app with a Quit menu) before `EngineMain` runs. The `platform_neutral_check` gate fails on a windowed
 program under `game/` that defines its own `main`.
 
-A GUI program's output goes to the handles it inherited (a pipe, a redirected file, ctest's capture). Started from a terminal with
+A GUI program's output goes to the handles it inherited (a pipe, a redirected file, a test runner's capture). Started from a terminal with
 none, it attaches to that terminal's console and prints there, after the shell's next prompt (a shell does not wait for a GUI
 program). Started from Explorer it has no console: the writes fail and the log file has everything.
 

@@ -1113,7 +1113,7 @@ past 100000 objects.
   `MarkReady` once the upload completed.
 - **Passing a null list to `RenderGraph::Execute`.** `CreateCommandList` returns null when the device is lost; check it.
 - **Tuning on a Debug build or with validation on.** The numbers in "Performance notes" are Release without validation.
-- **Naming Vulkan outside `engine/rhi/vulkan/`.** The `rhi_boundary_check` ctest fails the build.
+- **Naming Vulkan outside `engine/rhi/vulkan/`.** The `rhi_boundary_check` test fails the build.
 - **Lights past the buffer.** More than `max_lights` point lights keep the nearest and count the rest in `LightSummary::dropped`.
 
 ### Platform notes
@@ -1121,7 +1121,7 @@ past 100000 objects.
 The renderer is written and tested on Linux with the Vulkan backend (and the null device, which every non-GPU test uses), and on Windows
 with Vulkan and Direct3D 12, and on macOS with Metal (the renderer's GPU suites run through it, as on the other backends, since they run once per GPU backend). The renderer needs nothing of its own for Metal: the minted
 shader libraries carry their slots, a pass is a render encoder (so a pass that samples what an earlier one wrote is ordered by the encoder
-boundary), and a depth texture is sampled as `depth32_float` itself. The `backend` setting's `auto` on macOS is Metal ([[renderer::BackendForSetting]]); `renderer_demo`'s scripted and named ctests on macOS run on Metal. The points that shape code are in the [renderer portability
+boundary), and a depth texture is sampled as `depth32_float` itself. The `backend` setting's `auto` on macOS is Metal ([[renderer::BackendForSetting]]); `renderer_demo`'s scripted and named tests on macOS run on Metal. The points that shape code are in the [renderer portability
 review](../superpowers/specs/2026-11-04-renderer-portability-review.md); a deferred G-buffer is a poor fit for tile-based mobile GPUs
 unless the passes are merged.
 

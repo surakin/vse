@@ -108,7 +108,7 @@ Two devices need no hardware and are the test and offline route. `CreateDevice(D
 `AudioDevice::Pump(frames)` on the caller's thread, in calls of at most the buffer size, and `FramesRendered()` is their clock; a hardware device runs from its own
 thread and `Pump` returns `Unsupported`. `CreateDevice(DeviceKind::Platform)` is the platform's output, and the null device on a platform with no backend yet.
 `EnumerateDevices` lists the outputs of a kind (one fake device for the null and file kinds). A new backend implements `engine/audio/BACKEND.md`, kept in step
-with the header by the ctest `audio_backend_lists`.
+with the header by the test `audio_backend_lists`.
 
 The settings (`audio/audio_settings.h`, `RegisterAudioSettings`, `AudioSettingsFromRegistry`) are `audio.device`, `audio.sample_rate`, `audio.buffer_frames` and
 `audio.channels` (each needs a device restart), and `audio.master_volume`, `audio.max_voices`, `audio.resampler_quality` and `audio.ramp_frames` (live), with the environment variables

@@ -221,7 +221,7 @@ errors: 1
 `PFN_vk*` identifier and no `vulkan` include. Gameplay, renderer and tool code create a device with
 [[rhi::CreateDevice]] and talk to [[rhi::Device]] and [[rhi::CommandList]] only. The reverse holds too: the
 backend-agnostic headers directly under `engine/rhi/` never include a Vulkan, Wayland, X11 or backend-directory
-header. Both rules are checked by the `rhi_boundary_check` ctest (see "Building and Testing"); the one allowed
+header. Both rules are checked by the `rhi_boundary_check` test (see "Building and Testing"); the one allowed
 exception is the GPU driver probe, listed with its reason in `tools/rhi_boundary_check/allowlist.txt`.
 
 **Programming errors abort; bad descriptions and the environment fail softly.** The RHI sorts every problem into one of
@@ -265,7 +265,7 @@ demo with exit code 3 and a message, a failed allocation with exit code 1.
 - **Assuming the swapchain image lives on.** `CurrentTexture()` is valid until the next `Acquire` or `Resize`.
 - **Tuning on a Debug build with validation on.** The numbers in "Performance notes" are Release without validation;
   validation costs more than the engine does.
-- **Naming Vulkan outside `engine/rhi/vulkan/`.** The `rhi_boundary_check` ctest will fail the build.
+- **Naming Vulkan outside `engine/rhi/vulkan/`.** The `rhi_boundary_check` test will fail the build.
 - **Forgetting `rhi::RegisterCompiledBackends()`.** Without it no backend exists and `CreateDevice` fails with "backend is not registered".
 - **Rendering after `Acquire` returned `Minimized`.** No image was acquired: skip the frame (but still pair `BeginFrame` with `EndFrame`).
   `Recreated` is not a failure; an image was acquired, but size-dependent resources such as a depth texture need rebuilding.

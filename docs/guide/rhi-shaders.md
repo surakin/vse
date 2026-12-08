@@ -14,7 +14,7 @@ and get a shader handle. You touch this page when you add or change a `.slang` f
 | I need | Do | Notes |
 |---|---|---|
 | to add a shader | put `<name>.<vert\|frag\|comp>.slang` in `shaders/`, add the name to `ENGINE_SHADERS` | entry point is `main`; the stage comes from the file name |
-| to rebuild after editing | `cmake --build build/linux --target shaders` | needs `slangc`; without it your edit is silently ignored |
+| to rebuild after editing | `vsebuild build shaders` | needs `slangc`; without it your edit is silently ignored |
 | to create a module in C++ | `ShaderDesc` + `Device::CreateShader`, or `CreateShaderFromSet` | a bad module gives an invalid handle and a logged reason |
 | a bind group layout or vertex layout | `renderer::BuildBindGroupLayout` / `BuildVertexLayout` from reflection | do not write layouts by hand |
 | variants (normal map, alpha test, ...) | permutations: a `.perm` manifest and `MakePermutationKey` / `FindPermutation` | only listed combinations exist |
@@ -73,13 +73,13 @@ The generated files are committed, so a checkout without a shader compiler build
 change a `.slang` file, run:
 
 ```
-cmake --build build/linux --target shaders
+vsebuild build shaders
 ```
 
 That runs `slangc` (with the arguments from `slang_compile_args()` in `shaders/names.cmake`, plus
 `-reflection-json`), then `spirv-val` if it is installed, then `shader_mint`, and rewrites both `.inc` files. Commit
 the source and both `.inc` files together. The
-`shaders_check` ctest recompiles every shader and compares it with the committed file; it notes and skips a shader
+`shaders_check` test recompiles every shader and compares it with the committed file; it notes and skips a shader
 when the installed `slangc` is not the version that generated the file (the compiler and version are recorded in
 each file's `// compiler:` line). Changing a shader needs `slangc`: without it the `shaders` target and the
 `shaders_check` test do not exist, the build keeps using the committed `.spv.inc` and an edit to a `.slang` file is
@@ -96,7 +96,7 @@ Pitfalls that cost time and how the sources avoid them (each is explained in `sh
 `-matrix-layout-column-major` so a `Mat4` copied into a uniform block is not transposed.
 
 The RHI takes precompiled bytecode in [[rhi::ShaderDesc]]. Slang also produces HLSL and Metal from the same
-sources, which is how the DX12 and Metal backends get their shaders, and `ctest -R shaders_portability` proves it
+sources, which is how the DX12 and Metal backends get their shaders, and `vsebuild test --all -R shaders_portability` proves it
 today: every shader and every permutation key compiles to both. Four things to handle then, all recorded in
 `shaders/README.md`: the clip-space Y flip (the RHI follows Vulkan's convention, and the flip lives in the projection),
 Metal's renaming of an entry point called `main`, Metal's flattening of descriptor sets to buffer slots, and the missing
@@ -190,7 +190,7 @@ A permuted shader has three parts:
    combinations exist; adding an option does not build every combination.
 3. **Add the shader to `ENGINE_SHADERS`** like any other. The presence of the `.perm` file is what makes it permuted.
 
-`cmake --build build/linux --target shaders` then runs `slangc` once per listed key (the cost of the manifest is one compiler
+`vsebuild build shaders` then runs `slangc` once per listed key (the cost of the manifest is one compiler
 run per line: the 7-key test shader takes about a second), mints each result like a plain shader, drops modules whose SPIR-V and
 reflection are identical to an earlier key's, and commits four files: `<name>.spv.inc` and `<name>.refl.inc` (the base
 module, as for any shader) and `<name>.perm.inc` (the other modules and the table). The output is deterministic, and

@@ -344,7 +344,7 @@ contents stay after the window closes.
 The toolkit's CPU side runs on macOS unchanged (`tests/ui` in three flavors, without the tests that need a window). The window adapter, the
 system cursors, the clipboard and the drag bridge come with the Cocoa window layer. The UI renderer, the viewport widget and the surfaces
 draw through Metal: their GPU tests run once per backend, so through Metal on macOS, and `ui_demo`'s macOS
-ctests use `--rhi metal`. The
+tests use `--rhi metal`. The
 clip rectangles are pixels of the target, which on a Retina window is the backing size (the window reports pixels, `ContentScale` gives the scale).
 
 ## The viewport

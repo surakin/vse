@@ -33,10 +33,25 @@ sub-tasks (see "How the plan is structured" below), is not yet
 startable; doing that breakdown is itself planning work that has to
 happen, and be committed, first.
 
+## The build is `vsebuild` (required, 2026-12-08)
+
+The build and the tests run on our own tool, `vsebuild` (`tools/vsebuild`, `docs/guide/build-tool.md`); CMake stays in the tree, unused by the rules below, until the user decides
+it goes (it is not maintained: a change that breaks it is acceptable and noted in `KNOWN-ISSUES.md`).
+
+- **Commands** (from the checkout's root): `./bootstrap.sh` (`bootstrap.ps1` on Windows) builds the tool as `build/bootstrap/vsebuild`; `vsebuild configure <configuration>` (`linux`, `linux-nojit`,
+  `windows-msvc`, `windows-clang-cl`, `macos-clang-x86_64`, `macos-clang-arm64`; options `--unity=on|off`, `--shared`, `--compiler=clang|gcc`, `--build-type`) makes the tree `build/vse-<configuration>`;
+  `vsebuild build [target...] [--flavor plain|asan|tsan|all]`; `vsebuild test ...` (below); `vsebuild explain <target|source|directory>` says what the scan decided and why.
+- **What a build file is.** The scan of the source tree decides the targets, their sources, their links (from the includes) and their platform; a `build.conf` exists only where the scan is wrong or
+  something cannot be known from the files (a define, a system library, a generated step, a test section). **It starts with a comment saying what the scan got wrong and why the layout was not changed**
+  (a warning otherwise; none under `third_party/`, where a build file makes the target). Keys are the ones of `docs/guide/build-tool.md`; do not list sources the scan finds, do not repeat a link an include
+  gives, and do not add a build file to restate the defaults. A new directory of sources needs no build file; a new test needs its `tests/phases.txt` line.
+- **Where the old names went:** a CMake target is the scan's target (`explain` names it), `ENGINE_UNITY_BUILD` is `--unity`, `SKIP_UNITY_BUILD_INCLUSION` is the `unity_exclude` key, `add_test` of a program is a
+  `[test.<name>]` section, `engine_label_tests` is the labels of the section, the `docs` target is `docgen reference` (below), ctest is `vsebuild test`.
+
 ## Module dependencies follow ARCHITECTURE.md (required)
 
 `ARCHITECTURE.md` lists every module, its layer and what it may depend on, measured from the code. **A module includes and links only modules
-below it, never one above, and no cycles.** The gate `module_deps_check` (`tools/module_deps_check`; ctest `module_deps_check`) enforces it: `modules.txt` maps files and CMake targets to modules,
+below it, never one above, and no cycles.** The gate `module_deps_check` (`tools/module_deps_check`; test `module_deps_check`) enforces it: `modules.txt` maps files and CMake targets to modules,
 `allowlist.txt` holds the known violations with the day that removes each, and a stale entry fails. A change that adds a module, moves one or adds an allowed edge updates `ARCHITECTURE.md` in the same
 commit; a new upward edge or cycle is not added, even temporarily. The known violations are listed there with their fixes.
 
@@ -67,14 +82,15 @@ in a day file or in `STATUS.md` prose.
 Every test carries one phase label (`tests/phases.txt`, enforced by `test_phase_labels`), and `CURRENT_PHASE` names the
 phase in progress. Day to day, run only what the work can have affected:
 
+- **`scripts/test-phase.sh` is `vsebuild test`** (a wrapper that finds the tool; the options below are the tool's, `docs/guide/build-tool.md`, "Tests").
 - **A day starts with `scripts/test-phase.sh --start-day`**, which records the commit the day starts from; `--affected` compares with it
   (else with the upstream branch, else with the phase's start) and prints the base it used.
 - `scripts/test-phase.sh --affected` (plain flavor) runs the current phase plus the phases of every module the work
-  touched; it runs everything by itself when `cmake/`, `third_party/` or an `engine/foundation` header changed, or when a
-  module's or the root `CMakeLists.txt`, the phase map or the module map had a line edited or removed (a change that only adds lines,
-  such as a new module or test, selects just its own phases; the `CMakeLists.txt` of a directory under `tests/`, `tools/` or `game/` never
+  touched; it runs everything by itself when `third_party/`, an `engine/foundation` header or the tool's own rules, scan or executor changed, or when a
+  `build.conf`, the phase map or the module map had a line edited or removed (a change that only adds lines,
+  such as a new module or test, selects just its own phases; a `build.conf` under `tests/`, `tools/` or `game/` never
   widens it). It says why before the build starts, and **a changed path that is in no line of `tests/module_map.txt` is an error that
-  stops before building** (add the line in the day the directory appears: the ctest `test_phase_script_module_map_paths` fails on a
+  stops before building** (add the line in the day the directory appears: `--affected` stops on it, and `phase_labels_check` (built by `vsebuild build phase_labels_check`; the CMake test `test_phase_labels` runs it) fails on a
   source directory without one). Before the end-of-day review, also run the sanitizer flavors of the same selection
   (`--affected --flavor asan`, then `--flavor tsan`) when the day touched concurrency, lifetime or memory code.
 - **A reduced run is reported as what it was**: the day file and `STATUS.md` quote the script's final line
@@ -83,14 +99,14 @@ phase in progress. Day to day, run only what the work can have affected:
   changes a module with soak tests also runs `--affected --soak` before its review, and a test the script warns about (over 30 s, 60 s
   sanitized, unlabelled) gets a short form or the label (`docs/guide/building-and-testing.md`, "Long tests").
 - **A phase's last day runs the whole suite in every flavor**: `scripts/test-phase.sh --all --flavor all`, plus
-  `ctest -L docs` and the demos the phase ships, and records the line in the day file. A phase is not complete without
+  `scripts/test-phase.sh --all -L docs` and the demos the phase ships, and records the line in the day file. A phase is not complete without
   it. `CURRENT_PHASE` changes only in the commit that starts the next phase.
 - **Side phases (confirmed by the user, 2026-11-11; Phase 21 Day 283):** a phase the user runs beside the main line, on
   another machine (Phase 21, the macOS port), was listed in `SIDE_PHASES` and did not change `CURRENT_PHASE`; its line was removed on Phase 22 Day 313, when `CURRENT_PHASE` passed it (the closing runs it left are in `KNOWN-ISSUES.md`). Its tests carry its own label;
   `scripts/test-phase.sh --affected` adds every side phase on a machine that builds its tests (Phase 21 Day 286), and its days quote their own
   `ran X of Y` line. Its last day closes it with the full run like any phase, and removes it from `SIDE_PHASES`.
-- A new test file needs a line in `tests/phases.txt` (the build stops without one); any other `add_test` needs a
-  `test:` line there and `engine_label_tests(<name>)`. `ctest -L docs` is not scoped: run it on every day that changes
+- A new test file needs a line in `tests/phases.txt` (the build stops without one); any other test (a `[test.<name>]`
+  section of a `build.conf`) needs a `test:` line there. `scripts/test-phase.sh --all -L docs` is not scoped: run it on every day that changes
   a public header or a guide.
 - A flaky test is recorded in `KNOWN-ISSUES.md` with the phase it belongs to, so a scoped run that skips it is not
   mistaken for a fix.
@@ -99,7 +115,7 @@ See `docs/guide/building-and-testing.md` ("Test phases and scoped runs").
 
 ## Unity builds: fix conflicts with macros first, exclude files last (required)
 
-`ENGINE_UNITY_BUILD` (root `CMakeLists.txt`, default ON) merges each target's sources into a few translation units.
+Unity builds (`vsebuild configure --unity=on|off`, default on) merge each target's sources into a few translation units.
 When a file breaks under it, work down this list and stop at the first step that fixes it:
 
 1. **Surround the problematic `#include` with an enable/disable pair** that keeps the header's macros from leaking
@@ -108,19 +124,19 @@ When a file breaks under it, work down this list and stop at the first step that
    header gets its own `unity/<name>_enable.h` / `_disable.h` pair in `engine/foundation/unity/`, same shape.
 2. **Rename or share colliding file-local symbols** (anonymous-namespace helpers with the same name in two files):
    give them distinct names or move the common helper to a header.
-3. **Only then** exclude the file with `SKIP_UNITY_BUILD_INCLUSION`, and list it in `KNOWN-ISSUES.md` with the
+3. **Only then** exclude the file with the `unity_exclude` key of its `build.conf`, and list it in `KNOWN-ISSUES.md` with the
    reason steps 1-2 did not work.
 
-Never skip a file from unity builds as the first response to a conflict. The plain `-DENGINE_UNITY_BUILD=OFF` build
+Never skip a file from unity builds as the first response to a conflict. The `--unity=off` build
 must keep passing too, so every source still compiles on its own.
 
 ## Warnings are errors, on every platform (required)
 
 Every target of ours (`engine/`, `game/`, `tools/`, `tests/`) compiles with warnings as errors: `-Wall -Wextra -Werror` on Clang/GCC, `/W4 /WX` on cl and clang-cl
-(`ENGINE_WARNING_COMPILE_OPTIONS` in `cmake/EngineCompilerOptions.cmake`, added by the root `CMakeLists.txt` after `third_party/`, so the vendored libraries keep their
+(the tool's option table, `tools/vsebuild/rules/commands.cpp`, not applied to `third_party/`, so the vendored libraries keep their
 own flags). **Fix the code; do not silence the warning.** No `-Wno-...`, no `#pragma` that disables a warning, no `(void)` to hide a defect. The rule starts as an absolute;
-if a real exception turns up, it is added here with its reason (and to the CMake file) in the same commit, not decided locally. A change must build clean in unity and
-`-DENGINE_UNITY_BUILD=OFF` (unused-function and unused-field warnings differ between the two), and with both compilers: on Linux CMake picks Clang when `clang++` is installed and GCC otherwise, and GCC reports things Clang does not (`-Wformat-truncation`, `-Wsubobject-linkage`).
+if a real exception turns up, it is added here with its reason (and to the tool's option table) in the same commit, not decided locally. A change must build clean in unity and
+`--unity=off` (unused-function and unused-field warnings differ between the two), and with both compilers: on Linux `vsebuild configure linux` picks Clang when `clang++` is installed and GCC otherwise (`--compiler=gcc` asks for it), and GCC reports things Clang does not (`-Wformat-truncation`, `-Wsubobject-linkage`).
 
 ## Platform, compiler, processor and sanitizer are asked through `build_defs.h` (required)
 
@@ -139,8 +155,8 @@ Linux x86-64 is where every system is built and proven first: Wayland primary, X
 Windows x64 builds and runs everything, with the Vulkan and Direct3D 12 backends (`docs/guide/windows.md`, `BUILD.md`).
 
 - **Build and test** from a plain PowerShell or Git Bash (never a Developer Command Prompt; the toolchain files find MSVC, the SDK and LLVM):
-  `cmake --preset windows-msvc` / `cmake --build --preset windows-msvc` (tree `build/windows-msvc`, plain and asan) and `windows-clang-cl`
-  (`build/windows-clang-cl`, plain only); tests through `scripts/test-phase.sh` under Git Bash, as on Linux. A change must build clean with both compilers
+  `bootstrap.ps1`, then `vsebuild configure windows-msvc` (tree `build/vse-windows-msvc`, plain and asan) and `windows-clang-cl`
+  (`build/vse-windows-clang-cl`, plain only), `vsebuild build`, `vsebuild test`; `scripts/test-phase.sh` under Git Bash is the same, as on Linux. A change must build clean with both compilers
   and in both unity modes there as well.
 - **Flavors per platform:** Windows runs plain and asan (MSVC has no ThreadSanitizer); tsan runs on Linux only. A phase's closing
   `--all --flavor all` therefore runs on both machines.
@@ -148,7 +164,7 @@ Windows x64 builds and runs everything, with the Vulkan and Direct3D 12 backends
   and `windows.h` only through `engine/foundation/os/windows/win32.h` (the `platform_neutral_check`, `module_deps_check` and `rhi_boundary_check`
   gates enforce it).
 - **Three machines** (the Linux machine, the Windows PC and, from Phase 21, the Mac): a day is built and tested on the machine it is done on; changes to
-  shared code (CMake, the phase map, the gates, the scripts, shared tests) are checked on the other machines no later than the phase's close, and
+  shared code (the build files, the tool, the phase map, the gates, the scripts, shared tests) are checked on the other machines no later than the phase's close, and
   `KNOWN-ISSUES.md` lists what is waiting for those runs.
 - **The graphics backend is chosen at start** (`renderer.backend`, `--rhi`; `auto` is Direct3D 12 on Windows): there is no run-time backend
   switch (the user's decision, 2026-11-08).
@@ -158,15 +174,14 @@ Windows x64 builds and runs everything, with the Vulkan and Direct3D 12 backends
 macOS builds and runs everything, with the Cocoa window and the Metal backend (`docs/guide/macos.md`, `BUILD.md`); there is no Vulkan on macOS (MoltenVK is
 third-party, Phase 21 decision 8).
 
-- **Build and test** with Apple clang from the Command Line Tools (no Xcode): `cmake --preset macos-clang-x86_64` / `cmake --build --preset macos-clang-x86_64` (tree
-  `build/macos-clang-x86_64`, x86-64; under Rosetta 2 on Apple silicon) and `macos-clang-arm64` (tree `build/macos-clang-arm64`, native on Apple silicon, compile-only when
-  configured on an Intel Mac), tests through `scripts/test-phase.sh` (the system's bash 3.2; it defaults to `build/macos-clang-arm64` on an Apple silicon Mac,
-  `--build-dir build/macos-clang-x86_64` for the x86-64 tree). Flavors are plain, asan and tsan (no LeakSanitizer). A change must build clean in both unity modes
+- **Build and test** with Apple clang from the Command Line Tools (no Xcode): `./bootstrap.sh`, then `vsebuild configure macos-clang-x86_64` (tree
+  `build/vse-macos-clang-x86_64`, x86-64; under Rosetta 2 on Apple silicon) and `macos-clang-arm64` (tree `build/vse-macos-clang-arm64`, native on Apple silicon, compile-only when
+  configured on an Intel Mac), `vsebuild build` and `vsebuild test` (or `scripts/test-phase.sh`, the system's bash 3.2; both take the platform's first configuration, `build/vse-macos-clang-arm64` on an Apple silicon Mac, unless `--config` or `--build-dir` names another). Flavors are plain, asan and tsan (no LeakSanitizer). A change must build clean in both unity modes
   there as well, and a day that changes macOS code builds both architectures in both unity modes. Format with MacPorts' `clang-format` 23.x, never the Command Line Tools' Apple one.
 - **macOS code lives in macOS directories:** Apple's headers and `.mm` files only under `*/macos/` (and `engine/rhi/metal/`); Metal only in
   `engine/rhi/metal/` and `tools/metal_mint/` (the `platform_neutral_check`, `rhi_boundary_check` and `net_access_check` gates enforce it). Objective-C++
   uses ARC, and every backend entry point that calls AppKit or Metal wraps its body in `@autoreleasepool` (callers may have none; `metal_autorelease_pools`).
-- **Metal runs validated in the tests** (`MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert MTL_SHADER_VALIDATION=1` in the ctests): a validation error
+- **Metal runs validated in the tests** (`MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert MTL_SHADER_VALIDATION=1` in the tests): a validation error
   stops the test. Window tests need the Mac's console unlocked.
 - **Shaders:** the `.metallib` files are minted on the Mac (`tools/metal_mint`, an interim route pending the user's next Mac); a block written by the CPU
   must lay out the same in Metal as in std140 (`shader_mint` refuses a difference).
@@ -217,17 +232,17 @@ documented.** "Public API" is anything in a header named by
    (summary, plus the contract labels the module's `strict` rules demand),
    and `docgen lint` passes with the baseline at zero known findings —
    no new undocumented symbol is parked in the baseline.
-2. `cmake --build build/linux --target docs` has been run and its output
-   (`docs/reference/`) is committed with the code.
+2. `docgen reference --root .` has been run (the program `vsebuild build docgen` builds, in `build/vse-<configuration>/tools/docgen/`)
+   and its output (`docs/reference/`) is committed with the code.
 3. The relevant guide page under `docs/guide/` is updated or created, and
-   any tagged code samples in it compile and run.
+   any tagged code samples in it compile and run (`docgen samples`: the CMake test `docs_samples` runs it; `vsebuild test` does not yet).
 4. The day file's Done condition names the pages touched, and
-   `ctest -L docs` passes.
+   `scripts/test-phase.sh --all -L docs` passes.
 
 Contract labels name the macro family: `Aborts:` for a function with an `ENGINE_ASSERT`, `ENGINE_VERIFY` or `ENGINE_CHECK_SLOW`
 precondition, `Fails:` for a failure reported by return value or by an `ENGINE_ENSURE` the function survives. A function a
 platform backend must implement (the debugging facilities) also carries `Backend:` and a section in both
-`engine/foundation/os/windows/debug/BACKEND.md` and `os/macos/debug/BACKEND.md`; the ctest `debug_backend_lists` checks it.
+`engine/foundation/os/windows/debug/BACKEND.md` and `os/macos/debug/BACKEND.md`; the test `debug_backend_lists` checks it.
 Code that runs inside a crashing process sits between `// SIGNAL-SAFE-BEGIN` and `// SIGNAL-SAFE-END` and may not allocate, lock
 or format with the C library (`tools/signal_safety_check` enforces it).
 
@@ -238,7 +253,7 @@ Planning-only commits are exempt, as are days that change no public header.
 
 Phases and days only guide development: `plans/`, `PLAN.md`, `STATUS.md`, `KNOWN-ISSUES.md` and the design specs under `docs/superpowers/` keep them. **Everything a user reads does not**: the guide pages (`docs/guide/`), the tutorials, the generated
 reference (`docs/reference/`), `docs/DOC-CONVENTIONS.md`, `README.md` and the doc comments (`///`, `///<`, `//!`) of the headers, from which the reference is generated. Write what is true ("on Windows", "deferred", "built on the job scheduler"),
-never when it was built or in which phase. The gate `docs_phase_check` (`tools/docs_phase_check`; ctest `docs_phase_check`) fails on `Phase N`, `Day N` and a wrapped `Phase`/`Day` at the end of a line in those places. Plain `//` comments in code may still name them.
+never when it was built or in which phase. The gate `docs_phase_check` (`tools/docs_phase_check`; test `docs_phase_check`) fails on `Phase N`, `Day N` and a wrapped `Phase`/`Day` at the end of a line in those places. Plain `//` comments in code may still name them.
 
 ## Tutorials and user-facing guides wait for the phase to be done (required, 2026-11-19)
 
@@ -268,12 +283,12 @@ order untouched (it is part of the build: the unity enable/disable pairs). Do no
 A program (a tool, a demo, a bench, a test probe) reads its arguments with `os::CommandLine` (`engine/foundation/os/command_line.h`, `docs/guide/platform-os.md`): it declares its options (`os::CommandLineOption`: a name, whether it takes a value, whether it may repeat), and the class
 accepts `--name value`, `--name=value`, bare flags and positional arguments, and reports an unknown option or a missing value (`Ok()`, `Error()`) instead of ignoring it. **Never index `argv` or loop over it by hand**; pass `argc, argv` on to `os::CommandLine`,
 to the settings system (`--set` and the flags that name settings) or to `StartProgramDebugging` (`--crash-handler`, `--crash-test`: list `debug::kCrashHandlerOption` and `debug::kCrashTestOption` among your options). The gate `cmdline_access_check`
-(`tools/cmdline_access_check`, ctest `cmdline_access_check`) fails on `argv[i]` outside its allow list (`tools/cmdline_access_check/allowlist.txt`, a reason per entry, a stale entry fails): the implementers of the command line, the settings and debugging layers that
+(`tools/cmdline_access_check`, test `cmdline_access_check`) fails on `argv[i]` outside its allow list (`tools/cmdline_access_check/allowlist.txt`, a reason per entry, a stale entry fails): the implementers of the command line, the settings and debugging layers that
 read the raw arguments before anything exists, the code that builds the `argv` of a child process, and test programs that echo or build a raw `argv`. A setting still belongs to the settings system (`config_access_check`); this rule is for the options a program has of its own.
 
 ## Shared representations: share a `SharedPtr` to a small class, never a pointer into another class (required, 2026-11-14)
 
-When classes need the same data, put the data in a small class and let each of them hold a `SharedPtr` to it. **Never keep a raw pointer or reference (or a span) into another class's storage, and never give a class two members for the same thing ("owned" and "shared").** One way to hold each shared thing: the shared units are listed in `tools/shared_unit_check/units.txt` (today `GpuMesh`, `GpuTexture`, `GpuSampler`, `GpuMaterial`, `MeshData`, `BlobBuffer`, `SharedBytes`) and each has aliases for its `SharedPtr`, written `TypePtr` and `TypeConstPtr` (`GpuMeshPtr`, `SharedBytesPtr`): **spell the alias, never `SharedPtr<Type>`**, and define the aliases beside the class. Bytes that several classes read (a loaded blob, the geometry and texels uploaded from it) are a `SharedBytes` held by `SharedBytesPtr` and named by offsets, not pointers. The gate `shared_unit_check` (`tools/shared_unit_check`, ctest `shared_unit_check`) fails on a data member that is a raw pointer or reference to a shared unit, on a `ByteSpan` member in the blob and renderer code, and on a spelled-out `SharedPtr<Unit>`; its `allowlist.txt` lists today's debts (`path|reason`, removed by the shared-ownership refactor; a stale entry fails). A new shared unit is added to `units.txt` with its aliases in the same commit; do not add to the allow list.
+When classes need the same data, put the data in a small class and let each of them hold a `SharedPtr` to it. **Never keep a raw pointer or reference (or a span) into another class's storage, and never give a class two members for the same thing ("owned" and "shared").** One way to hold each shared thing: the shared units are listed in `tools/shared_unit_check/units.txt` (today `GpuMesh`, `GpuTexture`, `GpuSampler`, `GpuMaterial`, `MeshData`, `BlobBuffer`, `SharedBytes`) and each has aliases for its `SharedPtr`, written `TypePtr` and `TypeConstPtr` (`GpuMeshPtr`, `SharedBytesPtr`): **spell the alias, never `SharedPtr<Type>`**, and define the aliases beside the class. Bytes that several classes read (a loaded blob, the geometry and texels uploaded from it) are a `SharedBytes` held by `SharedBytesPtr` and named by offsets, not pointers. The gate `shared_unit_check` (`tools/shared_unit_check`, test `shared_unit_check`) fails on a data member that is a raw pointer or reference to a shared unit, on a `ByteSpan` member in the blob and renderer code, and on a spelled-out `SharedPtr<Unit>`; its `allowlist.txt` lists today's debts (`path|reason`, removed by the shared-ownership refactor; a stale entry fails). A new shared unit is added to `units.txt` with its aliases in the same commit; do not add to the allow list.
 
 ## Always use the wrapped types, never `std` (required, Phase 16)
 
@@ -291,7 +306,7 @@ Every facility has an engine wrapper in the module of its category (`PLAN.md` as
 | strings, sequences, maps, owned pointers, views, sorting, fixed-width integers | Phase 10 types | `String`/`StringView`/`StringBuilder`, `Vector`, `Array`, `HashMap`, `UniquePtr`/`SharedPtr`, `Span`, `Sort`/`Min`/`Max`, `byte`, `u8`..`u128` |
 
 **If a facility has no wrapper yet, add the wrapper to the module of its category first** (with `///` docs, a test and, for the rare oracle test, a line in the allow list), then use it; never include the standard header at the use site.
-The gate `std_usage_check` (`tools/std_usage_check`, ctest `std_usage_check`) fails on every violation; its allow list `tools/std_usage_check/allowlist.txt` has one `path|headers|reason` line per exception (the wrapper modules with the headers each may include, `types.h`,
+The gate `std_usage_check` (`tools/std_usage_check`, test `std_usage_check`) fails on every violation; its allow list `tools/std_usage_check/allowlist.txt` has one `path|headers|reason` line per exception (the wrapper modules with the headers each may include, `types.h`,
 `tools/shader_mint/reflect_json.cpp` and its test for nlohmann/json, `tests/support/catch_engine_types.h` for Catch2, oracle tests that compare a wrapper with the standard function it forwards to, and the Windows-only files until their port), and a stale entry fails.
 Names the compiler requires stay inside the wrapper modules (`std::initializer_list`, `std::strong_ordering`, `std::align_val_t`, `std::nothrow_t`, the coroutine names). Third-party code under `third_party/` is not touched. The POSIX and OS headers (`<time.h>`, `<signal.h>` types, `<unistd.h>`, X11, Wayland, Vulkan) are not the standard library, and their calls (`::time`, `::sigaction`, `::read`) are the operating system's, written with the `::` prefix; where `os/` has a wrapper (`os::SetSignalHandler`, `os::MonotonicTimeNanos`, `os::Write`) use it. The gate's list of banned C names (`tools/std_usage_check/main.cpp`) is the C library's own functions, not POSIX.
 See `docs/guide/foundation-cstr.md`, `foundation-sync.md`, `foundation-types.md` and `docs/guide/building-and-testing.md`.
@@ -364,7 +379,7 @@ table in `PLAN.md`.
   asynchronous operations (only the local file is implemented; the network-like test double proves it fits others); `Path` is a value type with no syscalls and
   a `PathStyle`, so Windows rules are tested on Linux; errors are values (`io::Status`). Do not call `fopen`, `open`, `opendir`, `stat`, `mkdir`, `rename`,
   `realpath`, `getcwd`, `std::ifstream` and the like, or paste path strings, in `engine/`, `game/`, `tools/` or `tests/`: the `file_access_check` gate
-  (`tools/file_access_check`, ctest `file_access_check`) fails on them. Its allow list (`tools/file_access_check/allowlist.txt`, a reason per entry, a stale
+  (`tools/file_access_check`, test `file_access_check`) fails on them. Its allow list (`tools/file_access_check/allowlist.txt`, a reason per entry, a stale
   entry fails) holds the documented exceptions: the Linux backend itself, the descriptor primitives of `os/` (`os::Open`, `os::CreateFileForWriting`), code between
   `SIGNAL-SAFE` markers, `memfd` shared memory, console output (`os::Write`, stdout and stderr), tests that plant raw file-system shapes on purpose, and third-party
   code. A new platform implements `engine/foundation/io/BACKEND.md` (kept in step by `io_backend_lists`). Config files and the settings system (Phase 11) are built
@@ -372,7 +387,7 @@ table in `PLAN.md`.
 - **Anything a user can configure is a setting** (Phase 11): declared with `settings::Registry` (`engine/foundation/settings/`; guide `docs/guide/settings.md`;
   design `docs/superpowers/specs/2026-11-07-settings-design.md`; `PLAN.md` assumption #22) and read through `Setting<T>` or `Settings`. Do not add an ad hoc `getenv`, a
   `--flag` parse or a configuration file format of your own in `engine/` or `game/`: declare the setting with its `env` and `flag` names and the settings system reads
-  them. The `config_access_check` gate (`tools/config_access_check`, ctest `config_access_check`) fails on them outside its allow list
+  them. The `config_access_check` gate (`tools/config_access_check`, test `config_access_check`) fails on them outside its allow list
   (`tools/config_access_check/allowlist.txt`, a reason per entry, a stale entry fails). Exceptions: variables read before any `Settings` can exist (window host, job
   scheduler, crash handler, Vulkan loader and validation switches), the death-test child protocol, the launch-only options of demos and benchmarks, third-party code and
   the tools' own command lines. A new platform store implements `engine/foundation/settings/BACKEND.md` (kept in step by `settings_backend_lists`).
@@ -445,7 +460,7 @@ table in `PLAN.md`.
   the committed outputs. Don't add GLSL or hand-written SPIR-V. DX12 and
   Metal output comes from the same Slang sources in Phases 13 and 21 (note
   the clip-space Y flip and Metal's `main` rename in `shaders/README.md`).
-- **Scripting is multithreaded by design** (Phase 27, `engine/script`, built on Linux; `PLAN.md` assumptions #13 and #31; `docs/guide/scripting.md`, `docs/guide/scripting-and-threads.md`): gameplay scripts run in `P` partitions (`script.partitions`, default 64) on the job scheduler, each partition owning one Lua state that exactly one job uses at a time (the lease); no Lua object crosses a state (only `Value` copies do); scripts read the world as of the tick start and change it only through per-partition command buffers merged in a fixed order at the sync point; events deliver one tick later, at sync points; parallel work from scripts is `task.*` over pure task states that see no world; a script never blocks a thread (waits are coroutines on the simulation clock). The world state must be identical for any thread count (`tests/script`, `tests/script_demo`, the C sample compare hashes at 1 to 16 threads): **do not add a script binding that reads or writes engine state outside this model, that blocks, or that keeps a pointer into a state**; mark every binding `pure`, `world-read`, `world-write` or `main-thread-only` (`docs/reference/script-api.md` is generated from the registry). A host function the C API registers is `pure` or frame-thread only. LuaJIT is vendored under `third_party/luajit/` and included only by `engine/script/luajit/` (`luajit_boundary_check`); `script`, `script_physics` and `script_media` never include each other's targets' headers upward (physics and audio reach scripts through service slots); scripts are untrusted input (a whitelist environment, instruction, time and memory budgets, hostile-script suite `tests/script/script_hostile_test.cpp`); budgeted worlds run interpreter-only, trusted worlds may JIT (`script.jit`, `ENGINE_LUAJIT_JIT`, preset `linux-nojit`).
+- **Scripting is multithreaded by design** (Phase 27, `engine/script`, built on Linux; `PLAN.md` assumptions #13 and #31; `docs/guide/scripting.md`, `docs/guide/scripting-and-threads.md`): gameplay scripts run in `P` partitions (`script.partitions`, default 64) on the job scheduler, each partition owning one Lua state that exactly one job uses at a time (the lease); no Lua object crosses a state (only `Value` copies do); scripts read the world as of the tick start and change it only through per-partition command buffers merged in a fixed order at the sync point; events deliver one tick later, at sync points; parallel work from scripts is `task.*` over pure task states that see no world; a script never blocks a thread (waits are coroutines on the simulation clock). The world state must be identical for any thread count (`tests/script`, `tests/script_demo`, the C sample compare hashes at 1 to 16 threads): **do not add a script binding that reads or writes engine state outside this model, that blocks, or that keeps a pointer into a state**; mark every binding `pure`, `world-read`, `world-write` or `main-thread-only` (`docs/reference/script-api.md` is generated from the registry). A host function the C API registers is `pure` or frame-thread only. LuaJIT is vendored under `third_party/luajit/` and included only by `engine/script/luajit/` (`luajit_boundary_check`); `script`, `script_physics` and `script_media` never include each other's targets' headers upward (physics and audio reach scripts through service slots); scripts are untrusted input (a whitelist environment, instruction, time and memory budgets, hostile-script suite `tests/script/script_hostile_test.cpp`); budgeted worlds run interpreter-only, trusted worlds may JIT (`script.jit`, `ENGINE_LUAJIT_JIT`, configuration `linux-nojit`).
 - **Debugging facilities are built on existing libraries** (Phase 7): libbacktrace (stack traces and symbols) and
   sentry-native 0.17.6 with its Breakpad backend and **no upload** (`none` transport, crash capture and minidumps only) - a
   deliberate, individually justified exception chosen by spike (`PLAN.md` assumption #20,

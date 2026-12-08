@@ -13,39 +13,39 @@ run (below).
 
 | I want to | Do this |
 |---|---|
-| build | `cmake --preset macos-clang-x86_64` then `cmake --build --preset macos-clang-x86_64` (Apple clang from the Command Line Tools; no Xcode) |
+| build | `./bootstrap.sh` once, then `build/bootstrap/vsebuild configure macos-clang-x86_64` and `build/bootstrap/vsebuild build` (Apple clang from the Command Line Tools; no Xcode) |
 | run tests | `scripts/test-phase.sh --affected` (plain, asan and tsan; no LeakSanitizer) |
-| build for Apple silicon | `cmake --preset macos-clang-arm64` then `cmake --build --preset macos-clang-arm64` (tree `build/macos-clang-arm64`; native on an Apple silicon Mac, compile-only on an Intel one) |
+| build for Apple silicon | `build/bootstrap/vsebuild configure macos-clang-arm64` then `build/bootstrap/vsebuild build --config macos-clang-arm64` (tree `build/vse-macos-clang-arm64`; native on an Apple silicon Mac, compile-only on an Intel one) |
 | pick the graphics API | `auto` is Metal; `--rhi metal\|null` at start (not changeable while running) |
 | turn on GPU validation | `MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert MTL_SHADER_VALIDATION=1` in the environment (`--validation` cannot turn it on) |
-| mint shaders | `cmake --build build/macos-clang-x86_64 --target shaders` with `slangc` v2026.18.2 in `~/tools` |
+| mint shaders | `build/bootstrap/vsebuild build shaders --config macos-clang-x86_64` with `slangc` v2026.18.2 in `~/tools` |
 | read a crash | `scripts/crash-report.sh <envelope> <program> <symbol store>` (`lldb`, `crash_extract`) |
 | find user files | `~/Library/Application Support/<app>` (settings, crashes), `~/Library/Caches/engine` (pipeline cache) |
 
 ## Source of truth
 
 - `BUILD.md` ("macOS"): the prerequisites, each with the version in use and how to install it.
-- `CMakePresets.json` (`macos-clang-x86_64`, `macos-clang-arm64`), the macOS branch of the root `CMakeLists.txt`, `cmake/EngineCompilerOptions.cmake`.
+- [The build tool](build-tool.md): the `macos-clang-x86_64` and `macos-clang-arm64` configurations and how the Apple toolchain is found (`tools/vsebuild/toolchain/`).
 - `docs/superpowers/specs/2026-11-11-macos-port-design.md`: the decisions of the port and the measurements behind them.
 
 ## Prerequisites
 
-The Command Line Tools for Xcode (`xcode-select --install`: Apple clang, `lldb`, `dsymutil`, the macOS SDK), CMake and Ninja; `clang-format` 23.x
+The Command Line Tools for Xcode (`xcode-select --install`: Apple clang, `lldb`, `dsymutil`, the macOS SDK), which is all `bootstrap.sh` needs; `clang-format` 23.x
 to commit (MacPorts `clang-23`, linked as `clang-format`: the Command Line Tools' Apple `clang-format` formats differently); `slangc` v2026.18.2 only to
 mint shaders. Versions and install lines are in `BUILD.md`. Xcode itself is optional (Instruments, the Metal debugger).
 
 ## Building
 
-- **The preset** `macos-clang-x86_64` configures `build/macos-clang-x86_64` (Ninja, Debug, x86-64, deployment target macOS 13.3). The configure takes Apple clang
+- **The configuration** `macos-clang-x86_64` makes `build/vse-macos-clang-x86_64` (Debug, x86-64, deployment target macOS 13.3). The configure takes Apple clang
   through `xcrun`, so a MacPorts or Homebrew clang first on `PATH` is not picked up. A Release tree is configured the usual way
-  (`-DCMAKE_BUILD_TYPE=Release`); measure only there.
+  (`--build-type release`, in a tree of its own with `--build-dir`); measure only there.
 - **Flavors:** plain, asan (ASan with UBSan) and tsan, as on Linux. Apple clang has no LeakSanitizer (ASan aborts when asked for `detect_leaks=1`);
   `leaks --atExit -- <program>` is the macOS tool.
-- **Both unity modes** build clean, as everywhere (`-DENGINE_UNITY_BUILD=OFF` in a second tree).
-- **Apple silicon.** `macos-clang-arm64` configures `build/macos-clang-arm64` for arm64. On an Apple silicon Mac it builds and runs natively like any
-  tree, and `macos-clang-x86_64` runs there under Rosetta 2. Configured on an Intel Mac, arm64 is compile-only (`ENGINE_COMPILE_ONLY` is set by the
+- **Both unity modes** build clean, as everywhere (`--unity=off` in a second tree).
+- **Apple silicon.** `macos-clang-arm64` makes `build/vse-macos-clang-arm64` for arm64. On an Apple silicon Mac it builds and runs natively like any
+  tree, and `macos-clang-x86_64` runs there under Rosetta 2. Configured on an Intel Mac, arm64 is compile-only (`--compile-only` is set by the
   configure): every target builds, nothing built runs, there is no test discovery and no shader minting (the committed outputs are used).
-  `scripts/test-phase.sh` defaults to `build/macos-clang-arm64` on an Apple silicon Mac and to `build/macos-clang-x86_64` otherwise; `--build-dir build/macos-clang-x86_64` runs
+  `scripts/test-phase.sh` defaults to `build/vse-macos-clang-arm64` on an Apple silicon Mac and to `build/vse-macos-clang-x86_64` otherwise; `--build-dir build/vse-macos-clang-x86_64` runs
   the x86-64 tree there. A day that changes macOS code builds both architectures, in both unity modes.
 
 ## Where macOS code goes
@@ -59,19 +59,19 @@ mint shaders. Versions and install lines are in `BUILD.md`. Xcode itself is opti
   write `__strong*` when the callee only stores into it.
 - **Autorelease pools.** A caller of the engine may have no pool (a job thread, a C++ test). Every backend entry point that calls into AppKit or
   Metal wraps its body in `@autoreleasepool`, or what Metal autoreleases is never released (it held devices alive: about 37 MiB over 100 resets).
-  The ctest `metal_autorelease_pools` checks it.
+  The test `metal_autorelease_pools` checks it.
 - **Apple's macros.** `AssertMacros.h` defines short names (`check`, `verify`, `require`) unless `__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES`
   is 0, which the build defines (`ENGINE_MACOS_DEFINITIONS`). AppKit's QuickDraw headers declare global `Handle` and `Pattern`: import AppKit before
   any engine name is in scope in a unity-merged file (`tests/rhi/macos/metal_test_support.h`).
 
 ## Running tests
 
-`scripts/test-phase.sh` runs under the system's `/bin/bash` 3.2 and defaults to `build/macos-clang-x86_64`; `--flavor all` is plain, asan and tsan, and
+`scripts/test-phase.sh` runs under the system's `/bin/bash` 3.2 and defaults to `build/vse-macos-clang-x86_64`; `--flavor all` is plain, asan and tsan, and
 `--affected` adds phase 21 while it is a side phase. **Window tests need the console unlocked**: a locked Mac (or a VNC session that ended, which
 relocks it) gives no window activation and no vsync, so check the summary for skipped `display` tests. The Metal tests run with Metal's
-validation in assert mode (`MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert MTL_SHADER_VALIDATION=1`, set by the ctests), so a validation error
+validation in assert mode (`MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert MTL_SHADER_VALIDATION=1`, set by the tests), so a validation error
 stops the test. The pipeline archive is off while shader validation is on (Metal stops inside it), so the archive tests (tag `[archive]`) run in a
-ctest of their own with API validation alone. Set `ENGINE_RHI_REQUIRE_GPU=1` to make a GPU test that cannot get a device fail instead of skip.
+test of their own with API validation alone. Set `ENGINE_RHI_REQUIRE_GPU=1` to make a GPU test that cannot get a device fail instead of skip.
 
 ## Running the demos
 

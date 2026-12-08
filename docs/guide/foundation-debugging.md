@@ -195,7 +195,7 @@ including whatever the program held in memory, so treat the files as sensitive.
 
 **Nothing is ever sent anywhere.** The library is built with no network transport, so no upload code exists in the program;
 the only "transport" it is given is a function that copies an envelope into the `saved/` folder. The options have no field
-for an address or an account, and ctests (`debug_no_network_*`) fail if a test binary lists a network or TLS library or
+for an address or an account, and tests (`debug_no_network_*`) fail if a test binary lists a network or TLS library or
 imports their functions (on Windows: imports one of `winhttp`, `wininet`, `ws2_32` and the like, or names one in its data) (the demos and benches that install the handler are added to that check when they are wired in). Sending a dump, if a project ever wants
 to, is its own tool that reads the file.
 

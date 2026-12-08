@@ -21,8 +21,8 @@ Two choices shape everything you will read:
 
 ## Prerequisites
 
-You need a C++20 compiler (Clang is the reference; GCC and, on Windows, MSVC and `clang-cl` also work; on macOS, Apple clang from the Command Line Tools), CMake 3.21 or newer, Ninja or Make and the
-platform's window libraries. `BUILD.md` in the repository root lists every tool and library per platform with the versions in use; on Linux you also need
+You need a C++20 compiler (Clang is the reference; GCC and, on Windows, MSVC and `clang-cl` also work; on macOS, Apple clang from the Command Line Tools), and the
+platform's window libraries. The build tool (`vsebuild`, [The build tool](build-tool.md)) is built by `bootstrap.sh` (`bootstrap.ps1` on Windows) from the compiler alone. `BUILD.md` in the repository root lists every tool and library per platform with the versions in use; on Linux you also need
 a Wayland compositor or an X server to open windows, and a Vulkan 1.3 driver to run the graphics demos.
 
 Third-party libraries are **vendored**: do not install FreeType, Catch2 or anything else yourself.
@@ -32,33 +32,35 @@ Third-party libraries are **vendored**: do not install FreeType, Catch2 or anyth
 On Linux, from the repository root:
 
 ```bash
-cmake --preset linux
-cmake --build build/linux
+./bootstrap.sh                          # once: builds build/bootstrap/vsebuild
+build/bootstrap/vsebuild configure linux
+build/bootstrap/vsebuild build
 ```
 
-The preset makes `build/linux/`, a Debug tree built with Ninja. A tree made by an older configure with Make has to be removed first: CMake refuses to
-change the generator of an existing tree.
+The configuration makes `build/vse-linux/`, a Debug tree.
 
 The first build compiles everything, so expect it to take a while. Our own targets are built as *unity builds* (several source files merged into one translation unit) to be fast;
-`-DENGINE_UNITY_BUILD=OFF` compiles each file alone, and both must keep working. Warnings are errors on every compiler: a clean build is the rule, not a goal.
+`configure --unity=off` compiles each file alone, and both must keep working. Warnings are errors on every compiler: a clean build is the rule, not a goal.
 
-**On Windows**, from any terminal: the toolchain files find MSVC, the Windows SDK and the Vulkan SDK themselves, so no
+**On Windows**, from any terminal: `vsebuild configure` finds MSVC, the Windows SDK and the Vulkan SDK themselves, so no
 Developer Command Prompt is needed.
 
 ```
-cmake --preset windows-msvc            # or windows-clang-cl; the build tree is build/windows-msvc (build/windows-clang-cl)
-cmake --build --preset windows-msvc
-ctest --preset windows-msvc
+.\bootstrap.ps1
+build\bootstrap\vsebuild configure windows-msvc   # or windows-clang-cl; the build tree is build/vse-windows-msvc (build/vse-windows-clang-cl)
+build\bootstrap\vsebuild build
+build\bootstrap\vsebuild test --all
 ```
 
-**On Linux**, with Clang (or GCC), CMake, Ninja and the Wayland and X11 client libraries; the graphics backend is Vulkan. [Linux](linux.md) has the rest.
+**On Linux**, with Clang (or GCC) and the Wayland and X11 client libraries; the graphics backend is Vulkan. [Linux](linux.md) has the rest.
 
-**On macOS**, with the Command Line Tools (no Xcode), CMake and Ninja; the graphics backend is Metal. [macOS](macos.md) has the rest.
+**On macOS**, with the Command Line Tools (no Xcode); the graphics backend is Metal. [macOS](macos.md) has the rest.
 
 ```
-cmake --preset macos-clang-x86_64             # the build tree is build/macos-clang-x86_64
-cmake --build --preset macos-clang-x86_64
-ctest --preset macos-clang-x86_64
+./bootstrap.sh
+build/bootstrap/vsebuild configure macos-clang-x86_64   # the build tree is build/vse-macos-clang-x86_64
+build/bootstrap/vsebuild build
+build/bootstrap/vsebuild test --all
 ```
 
 ## Running your first program
@@ -66,8 +68,8 @@ ctest --preset macos-clang-x86_64
 `hello_window` is the smallest program: it opens a window, prints the keyboard and mouse state when it changes, and closes itself after six seconds.
 
 ```bash
-build/linux/game/hello_window/hello_window
-build/linux/game/hello_window/hello_window --run-seconds=30 --log-level=info
+build/vse-linux/game/hello_window/hello_window
+build/vse-linux/game/hello_window/hello_window --run-seconds=30 --log-level=info
 ```
 
 | Flag | Meaning |
@@ -95,7 +97,7 @@ A demo's settings file is `%APPDATA%\<demo>\settings.cfg` (`--save-settings` wri
 
 ### The demos
 
-| Program (`build/linux/game/<name>/<name>`) | What it shows |
+| Program (`build/vse-linux/game/<name>/<name>`) | What it shows |
 |---|---|
 | `hello_window` | a window and the input state |
 | `input_probe` | prints the input event stream; keys try the pointer lock (`L`), cursor shapes (`C`) and the clipboard (`Y`) |
@@ -151,7 +153,7 @@ so you cannot accidentally make the renderer depend on the UI toolkit.
 4. **Ask `build_defs.h` for the platform**, never `_WIN32` or `__linux__` directly: write `#if ENGINE_PLATFORM_WINDOWS`.
 5. **Warnings are errors.** Fix the code; do not silence the warning.
 
-The rules are enforced by tests (the "gates"), so a violation fails the build or `ctest` with a message naming the file.
+The rules are enforced by tests (the "gates"), so a violation fails the build or `vsebuild test` with a message naming the file.
 
 ## Where to go next
 

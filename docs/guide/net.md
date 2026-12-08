@@ -179,7 +179,7 @@ The same interface and the same tests run on macOS, through the POSIX backend wi
 
 ### Tests that use real sockets
 
-Tests with real sockets are tagged `[network]`, live in the executable `net_tests_sockets` (ctest label `network`) and use loopback with ports the system
+Tests with real sockets are tagged `[network]`, live in the executable `net_tests_sockets` (label `network`) and use loopback with ports the system
 chooses. A machine that cannot bind loopback skips them with a printed reason, so a sandbox without networking does not fail the suite.
 
 ## The reactor: waiting without a thread per connection
@@ -430,4 +430,4 @@ Nothing is trusted before the handshake is done, every length is checked against
 
 - **A new transport** implements `net::Transport` (`net/transport.h`) and passes the conformance suite (`tests/net/transport_conformance.h`): a fixture supplying `MakeServer`, `MakeClient`, `ServerEndpoint`, `DeadEndpoint`, `Destroy`, `Pump` and `Lossy`, and one `TEST_CASE` per check. A transport that cannot do a reliability kind says so in `Supports` and `DegradesUnreliable`.
 - **A new byte-stream or datagram carrier** (a platform's sockets, a test double) implements `StreamProvider`/`StreamIo` or `DatagramPort`; the transports above them do not change.
-- **A new platform** implements the socket backend checklist `engine/net/BACKEND.md` (kept in step with the code by the ctest `net_backend_lists`): the error map, the socket flags, the poller and the address conversions, in the platform's directory; raw socket calls are allowed only there (`net_access_check`).
+- **A new platform** implements the socket backend checklist `engine/net/BACKEND.md` (kept in step with the code by the test `net_backend_lists`): the error map, the socket flags, the poller and the address conversions, in the platform's directory; raw socket calls are allowed only there (`net_access_check`).

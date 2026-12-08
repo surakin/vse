@@ -27,14 +27,14 @@ Read, in order: this page; the checklist for your platform (`engine/foundation/o
 
 The facade (`engine/foundation/debug/*.cpp` outside `stack_trace_backtrace_posix.cpp`'s platform seams), the assert family and handler
 chain, the report writer, the log ring, the crash state helpers, `StartProgramDebugging`, and every test in `tests/debug` that
-is not in a `*_linux_*` file. The neutral headers and the platform-free sources compile for Windows and macOS today: the ctests
+is not in a `*_linux_*` file. The neutral headers and the platform-free sources compile for Windows and macOS today: the tests
 `debug_cross_syntax_windows` and `debug_cross_syntax_macos` check that they parse for those targets with clang `-fsyntax-only` and
 stand-in standard headers (`tests/debug/cross_syntax/shim`: a parse check, not a build; the stand-ins are looser than the real
 libraries). Keep them passing as you add code.
 
 ## What you write
 
-Every neutral function a platform implements has a `Backend:` line in its doc comment; the ctest `debug_backend_lists` fails if a
+Every neutral function a platform implements has a `Backend:` line in its doc comment; the test `debug_backend_lists` fails if a
 labeled function is missing from either checklist, or a checklist names a function without the label. Add the label when you
 add a function a platform must implement, and an entry to both `BACKEND.md` files.
 
@@ -135,7 +135,7 @@ symbol store holds dSYM bundles named by UUID.
 - **Adding a platform function without its `Backend:` label** or without an entry in both `BACKEND.md` files: `debug_backend_lists` fails.
 - **Calling DbgHelp or allocating inside the crash hook** (Windows), or taking a lock a crashed thread may hold: the report then hangs or double-faults.
 - **Deleting a test that cannot hold on your platform.** It skips with a printed reason instead.
-- **Putting a compilable fence in this page** that cannot compile on Linux: `ctest -L docs` compiles every tagged block.
+- **Putting a compilable fence in this page** that cannot compile on Linux: `vsebuild test --all -L docs` compiles every tagged block.
 
 ## Where a test expectation differs by platform
 
@@ -145,7 +145,7 @@ that cannot hold on a platform skips with a printed reason; it is never deleted.
 
 ## Sharing this page
 
-Code blocks above that cannot compile on Linux are plain fences on purpose. Keep it that way, or `ctest -L docs` will try to
+Code blocks above that cannot compile on Linux are plain fences on purpose. Keep it that way, or `vsebuild test --all -L docs` will try to
 compile them.
 
 ## See also

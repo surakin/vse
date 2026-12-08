@@ -68,7 +68,7 @@ once; `vector.SwapRemove(i)` removes in O(1) when the order of the rest does not
 
 ### Array and Vector: which one
 
-Engine code never writes `new T[n]` / `delete[]`; a ctest source scan (`raw_array_check`) fails the build if it
+Engine code never writes `new T[n]` / `delete[]`; a source scan test (`raw_array_check`) fails the build if it
 does. Instead:
 
 - [[Array]]`<T, N>` when the size is a compile-time constant. The elements live inside the object, so an
@@ -104,7 +104,7 @@ An arena-backed `Vector<T, ArenaAllocator>` does not free: its old blocks stay i
 
 ### UniquePtr and SharedPtr: single objects
 
-The same rule covers single objects: engine code never writes `new T` / `delete p` (the `raw_new_check` ctest fails
+The same rule covers single objects: engine code never writes `new T` / `delete p` (the `raw_new_check` test fails
 if it does). Placement `new` into storage a container owns, and the allocators in `engine/foundation/mem/`, are the only
 exceptions.
 

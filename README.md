@@ -16,17 +16,18 @@ off** (errors are values). The first page of the guide explains both.
 
 ## Build and run
 
-You need a C++20 compiler (Clang is the reference), CMake 3.21 or newer, Ninja, and the platform's window libraries. [BUILD.md](BUILD.md) lists every
+You need a C++20 compiler (Clang is the reference) and the platform's window libraries. The build tool, `vsebuild`, is built by a script from the compiler alone. [BUILD.md](BUILD.md) lists every
 prerequisite per platform with the versions in use.
 
 ```bash
-cmake --preset linux
-cmake --build build/linux
-build/linux/game/hello_window/hello_window
+./bootstrap.sh                                  # once: builds build/bootstrap/vsebuild
+build/bootstrap/vsebuild configure linux
+build/bootstrap/vsebuild build
+build/vse-linux/game/hello_window/hello_window
 ```
 
-`hello_window` opens a window and prints keyboard and mouse input for six seconds. Windows and macOS use their own presets (`cmake --preset windows-msvc`,
-`cmake --preset macos-clang-x86_64`); [Getting started](docs/guide/getting-started.md) has the commands.
+`hello_window` opens a window and prints keyboard and mouse input for six seconds. Windows and macOS use their own configurations (`vsebuild configure windows-msvc`,
+`vsebuild configure macos-clang-x86_64`; `bootstrap.ps1` on Windows); [Getting started](docs/guide/getting-started.md) has the commands.
 
 Other demos live in `game/`: `rhi_demo` (a lit, textured cube), `renderer_demo` (a lit scene), `ui_demo` (a window built from the engine's widgets), `physics_demo`,
 `net_demo`, `storage_demo`, `spatial_demo`, `script_demo`, `asset_demo`, `audio_bench` (an audio benchmark), and more. Each takes `--help`.

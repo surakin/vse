@@ -18,7 +18,7 @@ endif()
 if(NOT BASH_PROGRAM)
   message(FATAL_ERROR "tests/test_phase_script: no bash found (Windows: Git for Windows' bash, next to git.exe); BUILD.md lists it as required")
 endif()
-set(TEST_PHASE_SCRIPT ${CMAKE_SOURCE_DIR}/scripts/test-phase.sh)
+set(TEST_PHASE_SCRIPT ${CMAKE_SOURCE_DIR}/scripts/test-phase-cmake.sh)
 set(FIX ${CMAKE_CURRENT_SOURCE_DIR}/fixtures)
 
 # phase_script_case(<name> PHASES <expected> [DISPLAY yes|no] [SIDE <side phases file>] ARGS <script arguments...> [CTEST <ctest -N arguments...>])

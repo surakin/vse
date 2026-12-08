@@ -7,11 +7,11 @@ the flavors, how to choose and run tests, what each sanitizer catches, and how t
 
 ## Build targets and flavors
 
-Every preset configures its tree under `build/`, in a directory named like the preset: `build/linux`, `build/linux-nojit`, `build/windows-msvc`,
-`build/windows-clang-cl`, `build/macos-clang-x86_64` and `build/macos-clang-arm64` (`scripts/test-phase.sh` defaults to the one of the machine's
-platform; `--build-dir` names another).
+`vsebuild configure <configuration>` makes the tree under `build/`, in a directory named `vse-` and the configuration: `build/vse-linux`, `build/vse-linux-nojit`,
+`build/vse-windows-msvc`, `build/vse-windows-clang-cl`, `build/vse-macos-clang-x86_64` and `build/vse-macos-clang-arm64` (`scripts/test-phase.sh` defaults to the one of the machine's
+platform; `--build-dir` names another). `./bootstrap.sh` (`bootstrap.ps1` on Windows) builds the tool itself, `build/bootstrap/vsebuild` (written `vsebuild` below); [The build tool](build-tool.md) is the reference.
 
-One configure produces three *flavors* of every library and test program, so the same code is checked in three ways:
+One tree builds three *flavors* of every library and test program, so the same code is checked in three ways:
 
 | Flavor | Target names | Compiled with | Catches |
 |---|---|---|---|
@@ -19,8 +19,8 @@ One configure produces three *flavors* of every library and test program, so the
 | ASan + UBSan | `*_asan` | AddressSanitizer and UndefinedBehaviorSanitizer | out-of-bounds, use-after-free, leaks, overflow, misaligned and null access |
 | TSan | `*_tsan` | ThreadSanitizer (Linux and macOS; not Windows) | data races |
 
-Useful targets: `cmake --build build/linux` builds everything; `cmake --build build/linux --target ecs_tests` builds one test program; `--target docs` regenerates the reference
-pages. Production code is compiled with `-fno-exceptions -fno-rtti` and **warnings as errors**; tests are not (Catch2 uses exceptions), but still build warning-free.
+Useful commands: `vsebuild build` builds everything (the plain flavor; `--flavor asan|tsan|all` the others); `vsebuild build ecs_tests` builds one test program (`ecs_tests_asan` is its ASan form); `vsebuild build docgen` builds the program that
+regenerates the reference pages (see "Documentation tests"). Production code is compiled with `-fno-exceptions -fno-rtti` and **warnings as errors**; tests are not (Catch2 uses exceptions), but still build warning-free.
 The Windows build has plain and ASan only (MSVC has no ThreadSanitizer).
 
 ### Libraries and layers
@@ -31,7 +31,7 @@ is proved (the include rules are checked by the `module_deps_check` gate).
 
 | Library | Layers | Link it for | Notes |
 |---|---|---|---|
-| `foundation_base` | 0-5 | `types.h`, `string_view.h`, memory, log, containers, strings, math, `os/` (clocks, environment, dynamic libraries, command line, session) | Needs no other library; `${CMAKE_DL_LIBS}` is PUBLIC. The sanitizer flags of the `_asan`/`_tsan` flavors are PUBLIC here, so every layer above inherits them. |
+| `foundation_base` | 0-5 | `types.h`, `string_view.h`, memory, log, containers, strings, math, `os/` (clocks, environment, dynamic libraries, command line, session) | Needs no other library; the dynamic-loading library is linked publicly. The sanitizer flags of the `_asan`/`_tsan` flavors are PUBLIC here, so every layer above inherits them. |
 | `foundation_io` | 6 | `io::File`, `io::Path`, `io::Directory` | Links `foundation_base`. |
 | `foundation_debug` | 7 | asserts with traces, crash handling, `StartProgramDebugging`, death tests | Links `foundation_io`; the only library that links libbacktrace and sentry-native (PRIVATE). Without it an assert prints one line and aborts (the hooks of `log/diagnostics_hooks.h` are not installed); a program or test that wants traces calls `debug::InitDebugFacilities`. |
 | `foundation_settings` | 8 | `settings::Registry`, `Setting<T>`, `Settings` | Links `foundation_debug`. |
@@ -49,12 +49,13 @@ Each test has labels (its phase, its flavor, and groups such as `gpu`, `display`
 narrows the run to what you changed:
 
 ```bash
-ctest --test-dir build -L '^phase17$'            # every test of one phase (the anchors stop phase1 matching phase17)
-ctest --test-dir build -L '^phase4$' -L gpu      # labels combine: both
-ctest --test-dir build -R 'World:'               # by name (a regular expression)
-build/linux/tests/ecs/ecs_tests "[world]"              # one executable, one Catch2 tag
-build/linux/tests/ecs/ecs_tests "World: create*"       # one executable, by name pattern
-build/linux/tests/ecs/ecs_tests --list-tests           # what is in it
+vsebuild test --all -L '^phase17$'            # every test of one phase (the anchors stop phase1 matching phase17)
+vsebuild test 4 -L gpu                       # the tests of phase 4 that also carry a label: both
+vsebuild test --all -R 'World:'              # by name (a regular expression)
+vsebuild test --all -L gpu --list            # only list what would run (one line per test, with its labels)
+build/vse-linux/tests/ecs/ecs_tests "[world]"              # one executable, one Catch2 tag
+build/vse-linux/tests/ecs/ecs_tests "World: create*"       # one executable, by name pattern
+build/vse-linux/tests/ecs/ecs_tests --list-tests           # what is in it
 ```
 
 Running the test executable directly is the fastest loop while you work; use `scripts/test-phase.sh` (below) before you commit.
@@ -85,28 +86,29 @@ Tests use the engine's own types, like the code they test: `String`, `StringView
 - Use the wrappers of `sync/`: `Thread`, `Mutex`, `ConditionVariable` and `Atomic<T>` ([Synchronization](foundation-sync.md)), not the `std::` ones.
 - Where Catch2 itself needs `std::` (the text it returns from a printer, `GENERATE` ranges), the use stays local and has a comment.
 
-The `std_usage_check` gate (ctest `std_usage_check`, it replaced `std_container_check`) fails on any `#include` of a standard header, any `std::` name, any unqualified C library call (`strlen(`, `memcpy(`, `printf(`, ...) and any raw `unsigned char`/`uint8_t` spelling in `engine/`, `game/`, `tools/` and `tests/`. Its allow list (`tools/std_usage_check/allowlist.txt`) has one line per exception, `path|headers|reason`: the wrapper modules (`lang`, `sync`, `cstr`, the `os` console, error-number and signal headers, `jobs/coroutine.h`) with the standard headers each may include, the documented boundaries (`types.h`, the nlohmann/json files, `tests/support/catch_engine_types.h`) and the oracle tests of the wrappers. An entry that covers no use, or lists a header nobody includes, is stale and fails, so the list only shrinks. A test never needs the standard library: use the wrappers (Windows-only files are listed until the Windows port of the wrappers is done).
+The `std_usage_check` gate (test `std_usage_check`, it replaced `std_container_check`) fails on any `#include` of a standard header, any `std::` name, any unqualified C library call (`strlen(`, `memcpy(`, `printf(`, ...) and any raw `unsigned char`/`uint8_t` spelling in `engine/`, `game/`, `tools/` and `tests/`. Its allow list (`tools/std_usage_check/allowlist.txt`) has one line per exception, `path|headers|reason`: the wrapper modules (`lang`, `sync`, `cstr`, the `os` console, error-number and signal headers, `jobs/coroutine.h`) with the standard headers each may include, the documented boundaries (`types.h`, the nlohmann/json files, `tests/support/catch_engine_types.h`) and the oracle tests of the wrappers. An entry that covers no use, or lists a header nobody includes, is stale and fails, so the list only shrinks. A test never needs the standard library: use the wrappers (Windows-only files are listed until the Windows port of the wrappers is done).
 
-The `cmdline_access_check` gate (ctest `cmdline_access_check`) fails on `argv[i]` in `engine/`, `game/`, `tools/` and `tests/`: a program reads its command line with `os::CommandLine`, which accepts `--name value` and `--name=value` for the options it declares and refuses unknown ones (`docs/guide/platform-os.md`). Its allow list (`tools/cmdline_access_check/allowlist.txt`, `path|reason`) names the implementers of the command line, the settings and debugging layers that read the raw arguments before anything exists, the code that builds a child process's `argv` and the test programs that echo a raw one; a stale entry fails.
+The `cmdline_access_check` gate (test `cmdline_access_check`) fails on `argv[i]` in `engine/`, `game/`, `tools/` and `tests/`: a program reads its command line with `os::CommandLine`, which accepts `--name value` and `--name=value` for the options it declares and refuses unknown ones (`docs/guide/platform-os.md`). Its allow list (`tools/cmdline_access_check/allowlist.txt`, `path|reason`) names the implementers of the command line, the settings and debugging layers that read the raw arguments before anything exists, the code that builds a child process's `argv` and the test programs that echo a raw one; a stale entry fails.
 
-The `docs_phase_check` gate (ctest `docs_phase_check`) fails when a guide page, the generated reference, `README.md` or a header's doc comment (`///`, `///<`, `//!`) names a development phase or day (`Phase N`, `Day N`): the documentation says what is true, not when it was built. Plain `//` comments are not checked.
+The `docs_phase_check` gate (test `docs_phase_check`) fails when a guide page, the generated reference, `README.md` or a header's doc comment (`///`, `///<`, `//!`) names a development phase or day (`Phase N`, `Day N`): the documentation says what is true, not when it was built. Plain `//` comments are not checked.
 
 ### Test phases and scoped runs
 
 Every test carries exactly one phase label: `phase0` (foundation), `phase1` (Linux platform), `phase2` (jobs),
 `phase3` (documentation tooling), `phase4` (RHI), `phase5` (renderer), and so on for later phases. Select a phase
-with `ctest -L '^phase5$'`; labels combine as in `ctest -L '^phase4$' -L gpu` (both), `-L 'phase4|phase5'` (either)
-and `-LE gpu` (exclude). The anchors keep `phase2` from matching `phase3`.
+with `vsebuild test --all -L '^phase5$'` (or `vsebuild test 5`); `vsebuild test 4 -L gpu` keeps the tests of phase 4 that also carry `gpu`, `-L 'phase4|phase5'` takes either
+and `--label-exclude gpu` excludes. The anchors keep `phase2` from matching `phase3`.
+
+**Checks that only CMake runs for now:** `test_phase_labels`, the `test_phase_script_*` tests and `docs_samples` are registered by the CMake build (`ctest` in a CMake tree). `vsebuild test` does not run them yet: it stops on its own when a test has no phase or a changed path has no line in `tests/module_map.txt`, and `phase_labels_check` (a program the tool builds) can be run by hand for the label, flavor and map-line checks.
 
 `tests/phases.txt` is the only place a test's phase is decided: a line per source file or directory (`tests/rhi/cube_test.cpp  3`),
 or `test:<name>` for a test that is not a Catch2 case. Add a line when you add a test file; the build stops,
-naming the file, if a Catch2 test has none. A test that is not a Catch2 case (`add_test`) gets its label from
-`engine_label_tests(<name>)`, called after `add_test`. `test_phase_labels` fails, naming the tests, if any test in the
-build has no phase label or more than one. Catch2 tests are registered through `engine_discover_tests`
-(`cmake/EngineTestPhases.cmake`), a wrapper of `catch_discover_tests` that adds the label.
+naming the file, if a Catch2 test has none. A test that is not a Catch2 case (a program with arguments) is a `[test.<name>]` section of the
+`build.conf` beside it, with a `test:<name> N` line in `tests/phases.txt`. `test_phase_labels` fails, naming the tests, if any test in the
+tree has no phase label or more than one. `vsebuild test` finds the Catch2 cases of each built test program by asking it to list them, and gives each its phase label from `tests/phases.txt`.
 
 Tests per phase and flavor on 2026-11-06 (`plain` is neither `asan` nor `tsan`; recount with
-`ctest -N -L ^phase5$ -L ^asan$`):
+`vsebuild test --all --flavor asan -L '^phase5$' --list`):
 
 | Phase | plain | ASan | TSan |
 |---|---|---|---|
@@ -130,26 +132,25 @@ appears or disappears.
 
 **Tests that crash on purpose.** The debugging suite (`tests/debug`) makes processes fault deliberately, and the kernel hands each
 fault to `systemd-coredump`, which makes a desktop crash reporter (Plasma's systray) raise a notification. Those tests carry the
-ctest label `crash` and `scripts/test-phase.sh` leaves them out of every run but `--all` (which closes a phase), unless you pass
-`--crashes`. The summary line says so (`crash tests: excluded`), so a reduced run is never mistaken for a full one. The script also
-sets a soft core limit of 0 for the tests it starts. Plain `ctest` runs them.
+label `crash` (the `// vsebuild: crash` marker) and `vsebuild test` (and `scripts/test-phase.sh`) leaves them out of every run but `--all` (which closes a phase), unless you pass
+`--crashes`. The summary line says so (`crash tests: excluded`), so a reduced run is never mistaken for a full one. The runner also
+sets a soft core limit of 0 for the tests it starts.
 
-**Long tests: the `soak` label.** A test whose length is its point carries the label `soak` (`engine_soak_tests(<name>)` after
-`engine_label_tests`): today `audio_bench_large`, `physics_bench_large` and `script_stress_large`, each several minutes. The script
+**Long tests: the `soak` label.** A test whose length is its point carries the label `soak` (the `// vsebuild: soak` marker above the case, or `soak` in the `items` of a `[test.<name>]` section): today `audio_bench_large`, `physics_bench_large` and `script_stress_large`, each several minutes. The runner
 leaves them out of every run but `--all`, unless you pass `--soak`. The summary line says `soak: excluded`. A day that changes a module with soak
 tests (audio, physics, scripting) runs `--affected --soak` once before its review.
 
-After a run the script warns about each test that took over 30 s (60 s for a sanitizer test, one whose name has `asan` or `tsan` as a word)
-without the label. It reads the run's own JUnit file (`<build>/Testing/test-phase-<pid>.xml`, removed after the run). It is a warning, not a failure, because times
+After a run the runner warns about each test that took over 30 s (60 s for a sanitizer test, one whose name has `asan` or `tsan` as a word)
+without the label. It reads the run's own timings. It is a warning, not a failure, because times
 depend on the load. For a test it lists:
 - if its length is its point (a benchmark, a million-step stress run), label it `soak`;
 - if it is long only because of its count (a loop of resets, a sweep of failure points), give it a short form for the ordinary run and
   register the full count as a second, `soak`-labelled test. Both run the same checks. In the test, take the count from
-  `test_support::SoakCount(short, full)` (`tests/support/soak.h`, which reads `ENGINE_TEST_SOAK=1`). In its directory's CMake, register
-  the soak form with `engine_soak_catch_test(<target> "<case name>" SOURCE <file> [SUFFIX " [asan]"] [LABELS asan] [ENVIRONMENT ...])`,
-  which runs that one case as `<case name> [soak]`. Today the reset loop (20 resets, 100 in soak) and the hostile-script run (ten
+  `test_support::SoakCount(short, full)` (`tests/support/soak.h`, which reads `ENGINE_TEST_SOAK=1`). Above the case, write the marker
+  `// vsebuild: soak_form` (`soak_form_all` for every flavor; `docs/guide/build-tool.md`, "Test markers"), which also registers the case, run with `ENGINE_TEST_SOAK=1`,
+  as `<case name> [soak]`. Today the reset loop (20 resets, 100 in soak) and the hostile-script run (ten
   seconds, a minute in soak) have both forms.
-- **First measure the test alone** (`ctest -j1 -R ...`): a test that is long only in a full run is waiting for the GPU or a lock, and a
+- **First measure the test alone** (`vsebuild test --jobs 1 -R ...`): a test that is long only in a full run is waiting for the GPU or a lock, and a
   short form saves nothing. On 2026-11-19 most GPU tests on the warning's list took 1-4 s alone and 30-90 s beside dozens of others.
   The plain suite's wall time is set by the window tests, which hold the `display` lock and run one at a time (125 of them, 115 to 205 s).
 - **The demos run on one display backend in ordinary runs** (the user, 2026-11-19). On Linux that is Wayland: the X11 copies of the
@@ -160,7 +161,7 @@ depend on the load. For a test it lists:
 
 #### The runner
 
-`scripts/test-phase.sh` builds, selects tests by label and runs them. It is how day-to-day work runs tests:
+`scripts/test-phase.sh` is a thin wrapper over `vsebuild test` (same options, same last line): it builds, selects tests by label and runs them. It is how day-to-day work runs tests:
 
 ```
 scripts/test-phase.sh                  # the phase in CURRENT_PHASE, plain flavor, without the window tests
@@ -173,21 +174,15 @@ scripts/test-phase.sh --affected --dry-run # show the selection only
 
 Every run ends with how much it ran, for example `ran 35 of 1874 tests (phases: 5; flavors: plain; display: excluded)`,
 and says so loudly when it left tests out. Quote that line when reporting a reduced run; "all tests pass" means the
-`--all --flavor all` line. `--help` lists the options. A scoped run with `--flavor asan` or `tsan` needs ctest 3.29 or newer (it combines two label filters); the script stops with a message on an older one.
+`--all --flavor all` line. `--help` lists the options.
 
-**The build step builds only the flavors the run tests, in parallel.** Each flavor has one build target, `engine_tests_plain`,
-`engine_tests_asan` and `engine_tests_tsan` (`cmake/EngineFlavorTargets.cmake`). A plain run builds `engine_tests_plain` and compiles
-no `_asan` or `_tsan` object; `--flavor all` builds all three. The build uses `--jobs` jobs (default: the number of CPUs), unless
-`CMAKE_BUILD_PARALLEL_LEVEL` is set, which `cmake --build` reads instead.
+**The build step builds only the flavors the run tests, in parallel.** A plain run compiles no `_asan` or `_tsan` object; `--flavor all` builds all three.
+The build uses `--jobs` jobs (default: the number of CPUs).
 - A target belongs to a flavor by its name: `asan` or `tsan` as a word of it (`ecs_tests_asan`, `tsan_canary`); everything else is plain.
-- A test belongs to a flavor by its `asan` or `tsan` label. A test that inspects a sanitized program without being one (the no-network
-  checks of `debug_tests_asan`) takes that program's flavor through `engine_flavor_label`.
-- A sanitized test that runs a plain program adds the program to its flavor with `engine_flavor_needs(<flavor> <target>)`.
-- A program a target's POST_BUILD step makes beside it (the stripped copy of `debug_tests`) is listed in the target's
-  `ENGINE_FLAVOR_EXTRA_FILES` property.
-- The ctest `test_phase_script_flavor_targets` checks that every test's programs are built by its flavor's target. It fails naming the
+- A test belongs to a flavor by its `asan` or `tsan` label. A test that runs a program of another flavor says so in its `build.conf` section.
+- The test `test_phase_script_flavor_targets` checks that every test's programs are built by its flavor. It fails naming the
   test, so a test cannot quietly run a stale binary.
-- `--dry-run` prints the build step it would run (`would build: cmake --build build/linux --parallel 32 --target engine_tests_plain`).
+- `--dry-run` prints the build step it would run (`would build: vsebuild build --flavor plain`) and how many tests it would run.
 
 Measured on 2026-11-19 (Linux, 32 CPUs, Unix Makefiles), after touching `engine/renderer/gbuffer.h`:
 
@@ -198,14 +193,12 @@ Measured on 2026-11-19 (Linux, 32 CPUs, Unix Makefiles), after touching `engine/
 | plain only, `-j32` | 21 s |
 
 `--affected` reads the paths changed since its **base** (the commits since it, the working tree and new files) and adds the phases listed for each directory in `tests/module_map.txt`: `engine/rhi` selects
-the RHI and renderer tests and the docs checks, `engine/foundation` almost everything. It runs everything when the root or a module's
-`CMakeLists.txt`, `cmake/`, `third_party/`, a header under `engine/foundation`, `tests/phases.txt` or `tests/module_map.txt` changed,
-and it says so, with the reasons, before the build starts. A `CMakeLists.txt`, `tests/phases.txt` or `tests/module_map.txt` whose change
-only **adds** lines (a new library, a new test file, a new map line; in the root `CMakeLists.txt` only `add_subdirectory` calls and
-comments) does not widen the run, so a day that adds a module or a test costs its own phases, not the suite. Editing or removing an
-existing line there still runs everything. The `CMakeLists.txt` of a directory under `tests/`, `tools/` or `game/` never widens it (the
+the RHI and renderer tests and the docs checks, `engine/foundation` almost everything. It runs everything when a `build.conf`, `third_party/`, a header under `engine/foundation`, the build tool's own rules, scan or executor, `tests/phases.txt` or `tests/module_map.txt` changed,
+and it says so, with the reasons, before the build starts. A `build.conf`, `tests/phases.txt` or `tests/module_map.txt` whose change
+only **adds** lines (a new test section, a new test file, a new map line) does not widen the run, so a day that adds a module or a test costs its own phases, not the suite. Editing or removing an
+existing line there still runs everything. The `build.conf` of a directory under `tests/`, `tools/` or `game/` never widens it (the
 map line of the directory names the phases; `tools/docgen`'s goes to phase 3). Because the diff reaches back to the start of the
-day, one non-additive edit to a module's CMake widens the rest of that day's runs: keep such edits to the day that needs them.
+day, one non-additive edit to a module's build file widens the rest of that day's runs: keep such edits to the day that needs them.
 
 **The base** is chosen in this order, and the first line the script prints names it and the rule:
 1. `--since REF`;
@@ -218,11 +211,11 @@ day, one non-additive edit to a module's CMake widens the rest of that day's run
 
 Before 2026-11-19 the base was always the phase's start, so a long phase, or a stretch of maintenance work, kept every run at the whole
 suite. Measured on the unlit-materials change (`258cc983`): the old base ran every phase (10,928 tests in every flavor); its own day's base
-selects phases 3, 4, 5, 17, 18, 22 and 27 (1,651 tests plain, 4,430 in every flavor). The ctest `test_phase_script_base` checks each rule in a
+selects phases 3, 4, 5, 17, 18, 22 and 27 (1,651 tests plain, 4,430 in every flavor). The test `test_phase_script_base` checks each rule in a
 scratch repository.
 
 **A changed path that is in no line of the module map is an error**, not a reason to run everything: the script stops before it
-builds, names the paths and asks for the map line (`path  phases`, the phases whose tests exercise the directory). The ctest
+builds, names the paths and asks for the map line (`path  phases`, the phases whose tests exercise the directory). The test
 `test_phase_script_module_map_paths` checks the other direction as well: a source directory directly under `engine/`, `game/`,
 `tools/` or `tests/` that holds a file and has no line in the map fails it, so a new module is mapped the day it is created.
 
@@ -256,15 +249,14 @@ and a phase number never add it; `scripts/test-phase.sh 26` runs it alone. `test
 #### Adding a test
 
 Add a line for the new source file to `tests/phases.txt` (`tests/rhi/vulkan_foo_test.cpp  4`); the build stops, naming the
-file, if a Catch2 test has none. A test that is not a Catch2 case gets a `test:<name>` line and an
-`engine_label_tests(<name>)` call after its `add_test`. `ctest -R test_phase` checks the rules (labels, flavors, runner).
+file, if a Catch2 test has none. A test that is not a Catch2 case gets a `test:<name>` line and a `[test.<name>]` section in the `build.conf` of its directory. `phase_labels_check` and, in a CMake tree, `ctest -R test_phase` check the rules (labels, flavors, runner).
 Run one flavor with `--flavor asan|tsan|plain`; plain means neither sanitizer label.
 
 Window tests also carry the label `display` (they share the one desktop and run one at a time).
 
 ### Where tests keep their files
 
-What a test makes while it runs goes under one folder of the build tree, `test-tmp/` (`ENGINE_TEST_TMP_DIR` in the root `CMakeLists.txt`), safe to
+What a test makes while it runs goes under one folder of the build tree, `test-tmp/` (`build/vse-<configuration>/test-tmp/`), safe to
 delete at any time: `profile/` (the demo tests' `APPDATA` and `LOCALAPPDATA`, or `XDG_CONFIG_HOME` and `XDG_STATE_HOME` on Linux, so your own settings are never read or written),
 `pipeline-cache/<test>/` (each GPU test's `ENGINE_RHI_CACHE_DIR`), `screenshots/` (what the demos' `--screenshot` tests write), `cli/<demo>_<hash>/` (the demos' command-line checks; the suffix is the first 8 hex
 digits of an MD5 of what the check runs, so parallel checks never share a folder and a rerun reuses its own), `crash_extract/`,
@@ -274,12 +266,12 @@ digits of an MD5 of what the check runs, so parallel checks never share a folder
 
 A window never appears while the screen is locked, idle or switched to another user, so a window test run then fails for a reason that is not a defect. A test that opens a real window starts with
 `SKIP_IF_NO_DISPLAY_SESSION()` (`tests/support/display_session.h`): it asks `os::QuerySessionState()` (`engine/foundation/os/session.h`) and skips with the state as the reason unless the session is `Active`. An `Unknown`
-state (no session manager, a container) does not skip, so such a machine still runs and can fail. Tag the test `[x11]` or `[wayland]` so it also holds the ctest `display` resource. On Linux the query asks systemd-logind
+state (no session manager, a container) does not skip, so such a machine still runs and can fail. Tag the test `[x11]` or `[wayland]` so it also holds the `display` lock. On Linux the query asks systemd-logind
 through `libsystemd.so.0`, loaded at run time; `os/windows/SESSION.md` and `os/macos/SESSION.md` say what the other ports call.
 
 ### GPU tests and validation layers
 
-Tests tagged `[gpu]` (CTest label `gpu`) need a GPU backend: a Vulkan driver on Linux and Windows, Metal on macOS (where the
+Tests tagged `[gpu]` (label `gpu`) need a GPU backend: a Vulkan driver on Linux and Windows, Metal on macOS (where the
 Vulkan-only tests skip). Without one they skip; set
 `ENGINE_RHI_REQUIRE_GPU=1` (do this on a development machine) to make a skip a failure so a broken driver cannot
 hide. They run under `gpu_test::GpuFixture`, which enables the Khronos validation layer with synchronization
@@ -328,7 +320,7 @@ Vulkan API. It is a C++ program, `tools/rhi_boundary_check`, that scans every `.
 no Vulkan, Wayland, X11 or backend-directory header. To run it by hand:
 
 ```
-build/linux/tools/rhi_boundary_check/rhi_boundary_check --root $PWD --allowlist tools/rhi_boundary_check/allowlist.txt
+build/vse-linux/tools/rhi_boundary_check/rhi_boundary_check --root $PWD --allowlist tools/rhi_boundary_check/allowlist.txt
 ```
 
 A file that genuinely needs the exemption goes in `tools/rhi_boundary_check/allowlist.txt` as `path|reason`. An entry
@@ -343,7 +335,7 @@ those seven reports; the `_clean` case (block, trailing and inline comments nami
 `tests/rhi/vulkan_fault_test.cpp` (tag `[fault]`) drives the error paths with `rhi::FaultInjection`: a device lost at a
 chosen frame, device creation and later resource creation failing for lack of memory, and a 200-step resize storm with
 zero and one-pixel sizes on both Wayland and X11. Each ends with the device destroyed, the live-object counts at zero
-and the validation layer silent. `rhi_demo_*` ctests (label `demo`) run the demo itself with `--inject-device-loss` and
+and the validation layer silent. `rhi_demo_*` tests (label `demo`) run the demo itself with `--inject-device-loss` and
 `--inject-oom`, and with `ENGINE_VULKAN_LIBRARY=/nonexistent`, and check the exit code and message; those that need a GPU
 skip without one.
 
@@ -359,8 +351,8 @@ typeinfo they do not define), and the asan test binaries keep the Vulkan driver 
 (an environment setting made in `lsan_options_linux.cpp`), because a leak in an unloaded driver is reported without a module
 name and cannot be suppressed.
 
-Time budget for the RHI suite (`ctest -L rhi -j4`): about 15 seconds with a GPU, about one second on a machine without
-Vulkan, where every `[gpu]` test skips (check with `ENGINE_VULKAN_LIBRARY=/nonexistent ctest -L rhi`). A GPU test that takes
+Time budget for the RHI suite (`vsebuild test --all -L rhi --jobs 4`): about 15 seconds with a GPU, about one second on a machine without
+Vulkan, where every `[gpu]` test skips (check with `ENGINE_VULKAN_LIBRARY=/nonexistent vsebuild test --all -L rhi`). A GPU test that takes
 more than a few seconds belongs in a stress label, not in the default run.
 
 ### GPU tests per backend
@@ -413,7 +405,7 @@ person is needed. `tests/rhi/render_target.h` is the offscreen target (RGBA8 col
 - **On failure** the test writes the amplified difference to `$TMPDIR/rhi_<pid>_diff_<name>.ppm` (`/tmp` when unset; the process id keeps parallel test runs apart) and
   prints its path.
 - **Regenerating.** Run the test with `ENGINE_RHI_UPDATE_GOLDEN=1` (for example
-  `ENGINE_RHI_UPDATE_GOLDEN=1 ./build/linux/tests/rhi/rhi_tests "[golden]"`). It rewrites the golden instead of comparing and
+  `ENGINE_RHI_UPDATE_GOLDEN=1 ./build/vse-linux/tests/rhi/rhi_tests "[golden]"`). It rewrites the golden instead of comparing and
   warns. Regeneration is deliberate: open the PPM and look at it, check the analytic assertions passed, and only then
   commit it. Never regenerate to make a failing run pass without understanding the difference.
 - **The numbers of a passing run.** `ENGINE_RHI_GOLDEN_REPORT=1` prints one line per comparison, passed or not: the
@@ -424,7 +416,7 @@ person is needed. `tests/rhi/render_target.h` is the offscreen target (RGBA8 col
 
 ### Testing a UI
 
-A widget test needs no window and no GPU: `ui::Harness` (`engine/ui/testing/harness.h`) is an offscreen surface with a font, an atlas, input helpers and a software rasteriser; the sample in `docs/guide/ui.md` ("The widget tree, the surface and the test harness") is the pattern, and `tests/ui/` has one file per widget family. A test of the toolkit on a real device is a golden picture (`tests/rhi/ui_golden_gpu_test.cpp`, `ui_demo_gpu_test.cpp`; the pictures are `tests/rhi/golden/ui_*.ppm`, Vulkan on Linux, both backends on Windows, Metal on macOS) and, for anything that owns device objects, the reset check of "Testing a reset". `ui_demo` runs scripted (`--script`, `--screenshot`) under the ctests `ui_demo_*`, including `ui_demo_script_wayland|x11` on a live display. The CPU cost of the toolkit is `renderer_bench --section ui`, which asserts nothing.
+A widget test needs no window and no GPU: `ui::Harness` (`engine/ui/testing/harness.h`) is an offscreen surface with a font, an atlas, input helpers and a software rasteriser; the sample in `docs/guide/ui.md` ("The widget tree, the surface and the test harness") is the pattern, and `tests/ui/` has one file per widget family. A test of the toolkit on a real device is a golden picture (`tests/rhi/ui_golden_gpu_test.cpp`, `ui_demo_gpu_test.cpp`; the pictures are `tests/rhi/golden/ui_*.ppm`, Vulkan on Linux, both backends on Windows, Metal on macOS) and, for anything that owns device objects, the reset check of "Testing a reset". `ui_demo` runs scripted (`--script`, `--screenshot`) under the tests `ui_demo_*`, including `ui_demo_script_wayland|x11` on a live display. The CPU cost of the toolkit is `renderer_bench --section ui`, which asserts nothing.
 
 ### Stress tests and replaying a failing seed (`ENGINE_STRESS_SEED`)
 
@@ -433,7 +425,7 @@ Tests that use random data take a **fixed seed**, so a run is repeatable: the sa
 `graph seed 17 (replay: ENGINE_STRESS_SEED=17)`. Re-run that single case with the environment variable set:
 
 ```bash
-ENGINE_STRESS_SEED=17 build/linux/tests/jobs/jobs_tests "[stress]"
+ENGINE_STRESS_SEED=17 build/vse-linux/tests/jobs/jobs_tests "[stress]"
 ```
 
 Randomized tests of other modules (the ECS model tests, for instance) hard-code their seeds in the test; to replay a failure, run the test directly and
@@ -444,17 +436,19 @@ the failure message name the seed or the step, and never seed from the clock.
 
 ### Documentation checks
 
-`docgen` (built from `tools/docgen`) keeps the documentation honest. One
-target runs everything; `ctest` runs the four checks without regenerating:
+`docgen` (built from `tools/docgen`) keeps the documentation honest. One command regenerates the reference and the checks run without regenerating:
 
 ```
-cmake --build build/linux --target docs     # regenerate docs/reference, then run all checks
-ctest --test-dir build -L docs        # docs_check, docs_links, docs_samples, docs_lint
+build/bootstrap/vsebuild build docgen                          # once, and after changing docgen
+build/vse-linux/tools/docgen/docgen reference --root .         # regenerate docs/reference
+build/bootstrap/vsebuild test --all -L docs                    # docs_check, docs_links, docs_lint
 ```
+
+`vsebuild` does not run `docs_samples` yet.
 
 | Check | Fails when |
 |---|---|
-| `docs_check` | `docs/reference/` differs from what `docgen reference` generates from the headers (run the `docs` target and commit the result) |
+| `docs_check` | `docs/reference/` differs from what `docgen reference` generates from the headers (regenerate with `docgen reference` and commit the result) |
 | `docs_links` | a Markdown link, `#anchor`, image or `[[Symbol]]` reference is broken, or a page under `docs/` is not reachable from `docs/README.md` |
 | `docs_samples` | a tagged code block does not compile, exits non-zero, times out or prints something other than its `output` block |
 | `docs_lint` | a new undocumented public symbol, a missing required label in a strict module, or lower coverage than `docs/reference/lint-baseline.txt` |
@@ -491,18 +485,18 @@ answer = 42
 ### Building and testing on Windows
 
 Every layer builds and is tested on Windows x64, with the Vulkan and Direct3D 12 backends; `BUILD.md` lists what to install
-and `docs/guide/windows.md` is the Windows page (building, the demos, validation, crash dumps, where things live). CMake finds MSVC, the Windows SDK, LLVM's `clang-cl` and the Vulkan SDK
+and `docs/guide/windows.md` is the Windows page (building, the demos, validation, crash dumps, where things live). `vsebuild configure` finds MSVC, the Windows SDK, LLVM's `clang-cl` and the Vulkan SDK
 itself (vswhere, the registry, the default install folders), so any terminal works: no Developer Command Prompt and no `vcvars`.
 
-- **Presets.** `cmake --preset windows-msvc` configures `build/windows-msvc` (MSVC, the primary compiler, plain and ASan flavors);
-  `cmake --preset windows-clang-cl` configures `build/windows-clang-cl`, the second compiler: it builds every day and its full plain suite runs at a
+- **Configurations.** `vsebuild configure windows-msvc` makes `build/vse-windows-msvc` (MSVC, the primary compiler, plain and ASan flavors);
+  `vsebuild configure windows-clang-cl` makes `build/vse-windows-clang-cl`, the second compiler: it builds every day and its full plain suite runs at a
   phase's close (no ASan flavor). Build and test with
-  `cmake --build --preset <name>` and `ctest --preset <name>`. On Linux the preset is `linux` (`build`).
-- **`scripts/test-phase.sh` runs under Git for Windows' `bash`.** It finds the platform from `uname -s`, defaults to `build/windows-msvc`, and
+  `vsebuild build --config <name>` and `vsebuild test --config <name>`. On Linux the configuration is `linux` (`build/vse-linux`).
+- **`scripts/test-phase.sh` runs under Git for Windows' `bash`.** It finds the platform from `uname -s`, defaults to `build/vse-windows-msvc`, and
   takes the same options as on Linux. `--flavor tsan` stops with a message (MSVC has no ThreadSanitizer), and `--flavor all` runs
   plain and asan and says so: `flavors: all (plain and asan, no tsan on Windows)`. Git Bash rewrites an argument that looks like an
   absolute path, so a `/flag` meant for `cl` or `clang-cl` becomes a file name; a script or test that passes such flags sets
-  `MSYS2_ARG_CONV_EXCL='*'` or calls the tool through CMake.
+  `MSYS2_ARG_CONV_EXCL='*'` or calls the tool through `vsebuild`.
 - **The phase map per platform.** File patterns in `tests/phases.txt` need no platform: every source file is in both checkouts, and only
   the built tests differ. What differs is which phases have tests in which flavors, so every phase has a `flavors <phase> windows: ...`
   and a `flavors <phase> macos: ...` line (`none` where the platform has no tests of it), and a change that adds or removes a phase's tests on
@@ -513,43 +507,42 @@ itself (vswhere, the registry, the default install folders), so any terminal wor
 - **The `display` group.** `SKIP_IF_NO_DISPLAY_SESSION()` asks `os::QuerySessionState()`, which on Windows asks the Terminal Services
   API whether this session is the active one and checks that the input desktop is `Default` (a locked workstation or a screen saver
   switches it; `engine/foundation/os/windows/session.cpp`), so a locked screen skips the window tests, as on Linux.
-- **The source gates** (`*_check`) are CMake scripts and run unchanged on all three machines; they also know the Windows rules: `windows.h`
+- **The source gates** (`*_check`) are C++ programs and run unchanged on all three machines; they also know the Windows rules: `windows.h`
   only through `engine/foundation/os/windows/win32.h` and the Windows SDK headers only in the Windows directories
   (`platform_neutral_check`), no platform system header in neutral code (`module_deps_check`), D3D12 and DXGI only in
   `engine/rhi/dx12/` (`rhi_boundary_check`), and the Win32 and C runtime file, environment and command-line calls
   (`file_access_check`, `config_access_check`) and heap, lock and formatting calls in signal-safe code (`signal_safety_check`).
-  A gate prints each problem on one line (`message(NOTICE)`), so its self-tests do not depend on the console width or the
+  A gate prints each problem on one line, so its self-tests do not depend on the console width or the
   checkout's path.
-- **Two machines.** While Windows was being ported, the Windows machine ran the Windows build every day, and the shared changes (CMake, the phase map, the
+- **Two machines.** While Windows was being ported, the Windows machine ran the Windows build every day, and the shared changes (the build files, the phase map, the
   gates, `scripts/test-phase.sh`, shared tests) were checked on Linux once, at the end; `KNOWN-ISSUES.md` lists what
   waits for a Linux run.
 
 ### Building and testing on macOS
 
 Every layer builds and is tested on macOS (x86-64, Apple clang), with the Cocoa window and the Metal backend in place of
-Vulkan; [macOS](macos.md) is the platform's page. `BUILD.md` lists what to install: the Command Line Tools (Apple clang), CMake and
-Ninja; no Xcode.
+Vulkan; [macOS](macos.md) is the platform's page. `BUILD.md` lists what to install: the Command Line Tools (Apple clang), which is all `bootstrap.sh` needs; no Xcode.
 
-- **Preset.** `cmake --preset macos-clang-x86_64` configures `build/macos-clang-x86_64` (Ninja, Debug, x86-64, deployment target macOS 13.3); build and test with
-  `cmake --build --preset macos-clang-x86_64` and `ctest --preset macos-clang-x86_64`. The configure takes Apple clang through `xcrun`, so a MacPorts or
+- **Configuration.** `vsebuild configure macos-clang-x86_64` makes `build/vse-macos-clang-x86_64` (Debug, x86-64, deployment target macOS 13.3); build and test with
+  `vsebuild build` and `vsebuild test`. The configure takes Apple clang through `xcrun`, so a MacPorts or
   Homebrew clang first on `PATH` is not picked up, and stops with a message without the Command Line Tools. Everything the Linux build has is
   built, with the Metal backend in place of Vulkan.
-- **Apple silicon.** `cmake --preset macos-clang-arm64` configures `build/macos-clang-arm64` for arm64: native, with tests, on an Apple silicon Mac
-  (where `macos-clang-x86_64` runs under Rosetta 2). On an Intel Mac the configure makes it compile-only (`ENGINE_COMPILE_ONLY`): every target
+- **Apple silicon.** `vsebuild configure macos-clang-arm64` makes `build/vse-macos-clang-arm64` for arm64: native, with tests, on an Apple silicon Mac
+  (where `macos-clang-x86_64` runs under Rosetta 2). On an Intel Mac the configure makes it compile-only (`--compile-only`): every target
   builds and nothing built runs, so there is no test discovery and no shader minting (the committed outputs are used). `scripts/test-phase.sh`
-  defaults to `build/macos-clang-arm64` on an Apple silicon Mac (`--build-dir build/macos-clang-x86_64` for the x86-64 tree). Build both architectures, unity and
-  `-DENGINE_UNITY_BUILD=OFF`, on every macOS day that changes macOS code.
+  defaults to `build/vse-macos-clang-arm64` on an Apple silicon Mac (`--build-dir build/vse-macos-clang-x86_64` for the x86-64 tree). Build both architectures, unity and
+  `--unity=off`, on every macOS day that changes macOS code.
 - **Flavors.** plain, asan (ASan and UBSan) and tsan, as on Linux. Apple clang has no LeakSanitizer: ASan aborts when asked for
   `detect_leaks=1` (`KNOWN-ISSUES.md`), so leak checks run on Linux.
 - **Objective-C++.** `.mm` files (only in macOS directories) compile with ARC and the warnings of every target. `tests/macos` checks that
   every neutral foundation header compiles beside AppKit, Metal and QuartzCore in either order (`macos_header_apple_first`, `_last`).
-- **The test script** runs under the system's `/bin/bash` 3.2 (`scripts/test-phase.sh`, defaulting to `build/macos-clang-x86_64` there), so it keeps to
+- **The test script** runs under the system's `/bin/bash` 3.2 (`scripts/test-phase.sh`, defaulting to `build/vse-macos-clang-x86_64` there), so it keeps to
   what that bash has: no associative arrays, `mapfile` or `${x,,}`. `--flavor all` is plain, asan and tsan. `--affected` adds phase 21 as a
   side phase.
 - **The gates** run here as on Linux and Windows. Rule 7 of `platform_neutral_check` keeps Apple's headers (the frameworks, `<mach/...>`,
   `<dispatch/...>`, `<objc/...>`, `<sys/sysctl.h>`, `<copyfile.h>`, `<libproc.h>`) and `.mm` files in the macOS directories (a `macos/`
   folder, `engine/rhi/metal/`); `std_usage_check` and `module_deps_check` read `.mm` files and count `#import` as `#include`.
-- **Documentation** (`docgen`, the reference, `ctest -L docs` with its samples) builds and runs on the Mac as on Linux (with the samples).
+- **Documentation** (`docgen`, the reference, `vsebuild test --all -L docs`) builds and runs on the Mac as on Linux.
 
 ### Formatting and clang-tidy
 
@@ -570,7 +563,7 @@ committed:
 1. It builds with **no warnings** in unity and in `-DENGINE_UNITY_BUILD=OFF`, with Clang and, on Linux, also GCC.
 2. `scripts/test-phase.sh --affected` passes (plain), and the `asan` and `tsan` flavors of the same selection when you touched memory or threads. Quote the
    `ran X of Y tests` line when you report it.
-3. `ctest -L docs` passes if you changed a public header or a guide page.
+3. `vsebuild test --all -L docs` passes if you changed a public header or a guide page.
 4. The gates (`std_usage_check`, `module_deps_check`, `platform_neutral_check`, ...) pass; they run with the normal tests.
 5. If a test fails or a check is deferred, `KNOWN-ISSUES.md` is updated in the same commit.
 6. At the end of a phase, `scripts/test-phase.sh --all --flavor all` runs everything, on every platform the project supports.
@@ -591,12 +584,12 @@ of release builds ("Turning a dump into a trace" and "Keeping symbols for releas
 
 ## The shared build option
 
-`ENGINE_BUILD_SHARED` (default OFF, `cmake -DENGINE_BUILD_SHARED=ON`) builds the engine as one shared library with hidden symbols and a flat C API instead of
+`ENGINE_BUILD_SHARED` (default OFF, `vsebuild configure <configuration> --shared`) builds the engine as one shared library with hidden symbols and a flat C API instead of
 only the static libraries; the design is in `docs/superpowers/specs/2026-11-16-engine-library-design.md`. On Linux it makes every module and
 vendored library position independent, compiles with hidden visibility, and adds the targets `engine`, `engine_asan` and `engine_tsan` (`libengine.so.1` and its
 flavors: every module's static library whole-archived, a version script as the export list, `SONAME libengine.so.1`). A C program per flavor links it and runs jobs
 inside it (`engine_shared_link_probe*`; without the option the three tests are skipped stubs, so the suite has the same flavors in every configuration). A
 sanitized library loads only into a program built with the same sanitizer. With the option OFF nothing changes: no compile command differs. On macOS
 the same targets build `libengine.1.dylib` (and `libengine_asan.1.dylib`, `libengine_tsan.1.dylib`), with an exported-symbols list in place of the version script
-and the install name `@rpath/libengine.1.dylib`; the shared tree is configured with `cmake --preset macos-clang-x86_64 -B build/macos-shared -DENGINE_BUILD_SHARED=ON`.
-Windows builds it too. The ctest `engine_shared_option` checks that the option exists and is declared OFF.
+and the install name `@rpath/libengine.1.dylib`; the shared tree is configured with `vsebuild configure macos-clang-x86_64 --shared --build-dir build/vse-macos-shared`.
+Windows builds it too. The test `engine_shared_option` checks that the option exists and is declared OFF.

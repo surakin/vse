@@ -2,7 +2,9 @@ name: CI
 
 # Builds the engine and runs every test of the plain flavor on Linux x86-64, Windows x64 (MSVC) and macOS arm64
 # (Apple silicon, native). Sanitizer flavors and the window ("display") tests are not run here: the hosted runners
-# have no GPU and no desktop session. Prerequisites per platform: BUILD.md. Plan: plans/maintenance/github-ci.md.
+# have no GPU and no desktop session. Every job builds the build tool from source (bootstrap), configures one configuration and
+# runs `vsebuild test`: no CMake and no Ninja. It does not run the checks that only CMake registers (`test_phase_labels`, the
+# `test_phase_script_*` tests, `docs_samples`, the shared-library tests): KNOWN-ISSUES.md, "The switch to `vsebuild`". Prerequisites per platform: BUILD.md. Plan: plans/maintenance/github-ci.md.
 
 # Only a change to code, build files, shaders, assets or this workflow starts a run: documentation, plans and status
 # files do not. A manual run (workflow_dispatch) always works.
@@ -18,10 +20,10 @@ on:
       - 'shaders/**'
       - 'assets/**'
       - 'abi/**'
-      - 'cmake/**'
       - 'third_party/**'
-      - 'CMakeLists.txt'
-      - 'CMakePresets.json'
+      - '**/build.conf'
+      - 'bootstrap.sh'
+      - 'bootstrap.ps1'
       - 'scripts/test-phase.sh'
       - 'CURRENT_PHASE'
       - 'SIDE_PHASES'
@@ -37,10 +39,10 @@ on:
       - 'shaders/**'
       - 'assets/**'
       - 'abi/**'
-      - 'cmake/**'
       - 'third_party/**'
-      - 'CMakeLists.txt'
-      - 'CMakePresets.json'
+      - '**/build.conf'
+      - 'bootstrap.sh'
+      - 'bootstrap.ps1'
       - 'scripts/test-phase.sh'
       - 'CURRENT_PHASE'
       - 'SIDE_PHASES'
@@ -67,22 +69,25 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang cmake ninja-build pkg-config binutils elfutils gdb lldb \
+            clang pkg-config binutils elfutils gdb lldb \
             libwayland-dev libxkbcommon-dev libx11-dev libxcursor-dev libxi-dev libxfixes-dev \
             libvulkan-dev mesa-vulkan-drivers
 
+      - name: Build the build tool
+        run: ./bootstrap.sh
+
       - name: Configure
-        run: cmake --preset linux
+        run: build/bootstrap/vsebuild configure linux
 
       - name: Build and run every test
-        run: scripts/test-phase.sh --all --no-display
+        run: build/bootstrap/vsebuild test --all --no-display
 
       - name: Keep the test log of a failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: linux-test-logs
-          path: build/linux/Testing/Temporary/
+          path: build/vse-linux/Testing/
           if-no-files-found: ignore
 
   windows:
@@ -105,18 +110,18 @@ jobs:
         shell: bash
         run: echo "VULKAN_SDK/" >> .git/info/exclude
 
-      - name: Make sure Ninja is there
-        shell: bash
-        run: ninja --version || choco install ninja -y
+      # A plain shell, never a Developer Command Prompt: the tool finds MSVC and the SDK itself.
+      - name: Build the build tool
+        shell: pwsh
+        run: ./bootstrap.ps1
 
-      # A plain shell, never a Developer Command Prompt: the toolchain file finds MSVC and the SDK itself.
       - name: Configure
         shell: bash
-        run: cmake --preset windows-msvc
+        run: build/bootstrap/vsebuild.exe configure windows-msvc
 
       - name: Build and run every test
         shell: bash
-        run: scripts/test-phase.sh --all --no-display
+        run: build/bootstrap/vsebuild.exe test --all --no-display
 
       # engine_c_acceptance_scene ends in a segmentation fault on the runner's software adapter and the test has no crash handler:
       # run it again under the debugger and print the stack at the fault (KNOWN-ISSUES.md). Remove this step with the fault.
@@ -126,7 +131,7 @@ jobs:
         shell: pwsh
         run: |
           $cdb = Get-ChildItem -Path "C:\Program Files (x86)\Windows Kits\10\Debuggers\x64" -Filter cdb.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          $exe = Get-ChildItem -Path build/windows-msvc -Recurse -Filter host_acceptance_scene.exe | Select-Object -First 1
+          $exe = Get-ChildItem -Path build/vse-windows-msvc -Recurse -Filter host_acceptance_scene.exe | Select-Object -First 1
           if (-not $cdb) { Write-Host "no cdb on this image"; exit 0 }
           if (-not $exe) { Write-Host "no host_acceptance_scene.exe"; exit 0 }
           Write-Host "cdb: $($cdb.FullName)"
@@ -138,7 +143,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-test-logs
-          path: build/windows-msvc/Testing/Temporary/
+          path: build/vse-windows-msvc/Testing/
           if-no-files-found: ignore
 
   macos:
@@ -148,21 +153,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Make sure CMake and Ninja are there
-        run: |
-          command -v cmake || brew install cmake
-          command -v ninja || brew install ninja
+      - name: Build the build tool
+        run: ./bootstrap.sh
 
       - name: Configure
-        run: cmake --preset macos-clang-arm64
+        run: build/bootstrap/vsebuild configure macos-clang-arm64
 
       - name: Build and run every test
-        run: scripts/test-phase.sh --all --no-display
+        run: build/bootstrap/vsebuild test --all --no-display
 
       - name: Keep the test log of a failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: macos-test-logs
-          path: build/macos-clang-arm64/Testing/Temporary/
+          path: build/vse-macos-clang-arm64/Testing/
           if-no-files-found: ignore

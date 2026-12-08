@@ -13,8 +13,8 @@ primary one, and X11 as the fallback) and three sanitizer flavors (plain, ASan w
 
 | I want to | Do this |
 |---|---|
-| build | `cmake --preset linux` then `cmake --build --preset linux` (tree `build`, Ninja, Clang) |
-| build without LuaJIT's JIT | the `linux-nojit` preset (tree `build/linux-nojit`) |
+| build | `./bootstrap.sh` once, then `build/bootstrap/vsebuild configure linux` and `build/bootstrap/vsebuild build` (tree `build/vse-linux`, Clang) |
+| build without LuaJIT's JIT | the `linux-nojit` configuration (tree `build/vse-linux-nojit`) |
 | run tests | `scripts/test-phase.sh --affected` (add `--flavor asan` or `--flavor tsan`) |
 | close a phase | `scripts/test-phase.sh --all --flavor all` |
 | pick the window system | `--backend=wayland\|x11` (demos) or `ENGINE_WINDOW_BACKEND`; the default is Wayland when `$WAYLAND_DISPLAY` is set, else X11 |
@@ -28,14 +28,14 @@ primary one, and X11 as the fallback) and three sanitizer flavors (plain, ASan w
 ## Source of truth
 
 - `BUILD.md` ("Linux"): the prerequisites with the version in use, what each is for, and the package names on Arch Linux.
-- `CMakePresets.json`: the `linux` and `linux-nojit` presets.
+- [The build tool](build-tool.md): the `linux` and `linux-nojit` configurations, `vsebuild configure`, `build` and `test`.
 - [Platform: windowing and input](platform-windowing-and-input.md): the Wayland and X11 backends.
 - [Foundation: Debugging](foundation-debugging.md): the crash handler, minidumps and core dumps.
 
 ## Prerequisites
 
-Install what `BUILD.md` lists as required: CMake 3.21 or newer, Clang (the compiler CMake picks first; GCC is the fallback and must build clean too),
-Ninja, `pkg-config`, the headers of `libwayland-client`, `libxkbcommon`, `libX11`, `libXcursor`, `libXi` and `libXfixes`, `bash`, and at run time the
+Install what `BUILD.md` lists as required: Clang (the compiler `vsebuild` picks first; GCC is the fallback and must build clean too),
+`pkg-config`, the headers of `libwayland-client`, `libxkbcommon`, `libX11`, `libXcursor`, `libXi` and `libXfixes`, `bash`, and at run time the
 Vulkan loader (`libvulkan.so.1`) with a Vulkan 1.3 driver. For the checks: the Vulkan validation layers, `slangc` exactly v2026.18.2 (only if you change
 shaders), `spirv-val`, `lldb` and `gdb`, `binutils`, a Wayland compositor and an X server (or Xwayland) for the window tests, and `clang-format` 18 or
 newer to commit. The PipeWire headers are optional: without them audio uses ALSA.
@@ -45,13 +45,14 @@ Nothing else is linked: the engine takes no third-party convenience library, and
 ## Building
 
 ```
-cmake --preset linux
-cmake --build --preset linux
+./bootstrap.sh                              # once: builds build/bootstrap/vsebuild
+build/bootstrap/vsebuild configure linux
+build/bootstrap/vsebuild build
 ```
 
-The preset uses Ninja and a Debug build in `build/linux/`. The unity build is on by default; `-DENGINE_UNITY_BUILD=OFF` must build clean too. Warnings are
+The configuration makes a Debug tree in `build/vse-linux/`. The unity build is on by default; `configure linux --unity=off` must build clean too. Warnings are
 errors, and both compilers have to pass: Clang reports some things GCC does not, and GCC reports others (`-Wformat-truncation`,
-`-Wsubobject-linkage`). To build with GCC, configure a tree with `-DCMAKE_CXX_COMPILER=g++` (or without Clang installed). The test suite also runs
+`-Wsubobject-linkage`). To build with GCC, configure a tree with `--compiler=gcc` (or without Clang installed). The test suite also runs
 cross-target syntax checks of the Windows and macOS code (the `*_cross_syntax_*` tests), so most platform mistakes show up here.
 
 A shader checkout without `slangc` builds from the committed minted outputs; with the wrong `slangc` version the minted-output checks fail, because a
@@ -65,10 +66,10 @@ scripts/test-phase.sh --affected             # the current phase plus the phases
 scripts/test-phase.sh --affected --flavor asan
 scripts/test-phase.sh --affected --flavor tsan
 scripts/test-phase.sh --all --flavor all     # the whole suite in every flavor
-ctest --test-dir build -L docs
+build/bootstrap/vsebuild test --all -L docs
 ```
 
-All three flavors run on Linux (`engine_tests_plain`, `_asan`, `_tsan`). AddressSanitizer includes LeakSanitizer here (macOS has none). The last line the
+All three flavors run on Linux (`--flavor plain|asan|tsan|all`). AddressSanitizer includes LeakSanitizer here (macOS has none). The last line the
 script prints says what ran (`ran X of Y tests ...`); quote it, and never call a reduced run "all tests pass". The details are in
 [Building and testing](building-and-testing.md), "Test phases and scoped runs".
 
@@ -79,15 +80,15 @@ script prints says what ran (`ran X of Y tests ...`); quote it, and never call a
   depend on it, and `--rhi null` runs the renderer without one.
 - **ThreadSanitizer and the NVIDIA driver.** The proprietary driver's own threads crash inside ThreadSanitizer, so the tsan flavor of the RHI tests
   runs only the tests that need no GPU (`rhi_tests_tsan`).
-- **Tests keep their files in the build tree** (`test-tmp/`), and the runner points `ENGINE_RHI_CACHE_DIR` there, so a test never writes to your home
+- **Tests keep their files in the build tree** (`build/vse-linux/test-tmp/`), and the runner points `ENGINE_RHI_CACHE_DIR` there, so a test never writes to your home
   directory. When you run `rhi_tests` or `renderer_tests` by hand, set it yourself.
 
 ## Running the demos
 
 ```
-build/linux/game/renderer_demo/renderer_demo
-build/linux/game/renderer_demo/renderer_demo --backend=x11 --validation
-build/linux/game/rhi_demo/rhi_demo --list-gpus
+build/vse-linux/game/renderer_demo/renderer_demo
+build/vse-linux/game/renderer_demo/renderer_demo --backend=x11 --validation
+build/vse-linux/game/rhi_demo/rhi_demo --list-gpus
 ```
 
 Programs that open a window choose Wayland when `$WAYLAND_DISPLAY` is set and X11 otherwise. A forced backend never falls back: `--backend=wayland`

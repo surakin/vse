@@ -6,7 +6,7 @@ of the shared build and the limits. To write a host step by step, start with the
 
 ## Building it
 
-`cmake -DENGINE_BUILD_SHARED=ON` (see `building-and-testing.md`) adds the targets `engine`, `engine_asan` and `engine_tsan`. The option
+`vsebuild configure linux --shared` (see `building-and-testing.md`) adds the targets `engine`, `engine_asan` and `engine_tsan`. The option
 also compiles every target position independent with hidden symbols, so nothing leaves the library unless it is exported on purpose.
 
 ## What the library exports
@@ -16,7 +16,7 @@ Only the C API: `extern "C"` functions marked `ENGINE_API` (`foundation/build_de
 everywhere else, so a static build is unaffected. Nothing else is exported: no C++ type, no function with a C++ signature, no variable.
 
 The list that counts is `abi/engine.exports`: the linker's version script is generated from it (`engine_shared.map` in the build tree, a node named
-`ENGINE_<major>`, everything else local), and the gate `abi_check` (`tools/abi_check`, ctest `abi_check*`) compares it with three things:
+`ENGINE_<major>`, everything else local), and the gate `abi_check` (`tools/abi_check`, test `abi_check*`) compares it with three things:
 
 1. `include/engine/engine_abi_version.h`: the version line of the list and `ENGINE_ABI_VERSION_MAJOR` and `_MINOR` must be the same numbers;
 2. the built library's dynamic symbol table (`nm -D --defined-only`): the library exports every listed symbol and nothing else;
@@ -30,7 +30,7 @@ The C header `engine_c.h` is checked too: it must compile as C11 with `-pedantic
 1. Declare and define the function in `engine/engine_c/` as `extern "C" ENGINE_API ...` (only `engine_get_api` is exported: a new function is a new member at the end of the `engine_api` table in `engine_c.h`, not a new export; a new
    export is for a second entry point, which needs a reason).
 2. Add its name to `abi/engine.exports` and raise the minor version there (and in `engine_abi_version.h`); a removal raises the major version.
-3. Build with `-DENGINE_BUILD_SHARED=ON` and run `ctest -R abi_check`: it names every symbol that differs.
+3. Build with `vsebuild configure linux --shared` and run `vsebuild test --all -R abi_check`: it names every symbol that differs.
 4. Update the ABI snapshot and the guide when the function is part of the C API's documented surface.
 
 ## One of everything
@@ -42,7 +42,7 @@ links an engine static library); what it needs it gets through the function tabl
 
 The rules, and what enforces them:
 
-- **No mutable static state in a public header.** The gate `shared_state_check` (`tools/shared_state_check`, ctest `shared_state_check*`) fails on a
+- **No mutable static state in a public header.** The gate `shared_state_check` (`tools/shared_state_check`, test `shared_state_check*`) fails on a
   `static` non-const object (function scope or `static inline` member), a `thread_local` or a non-const `inline` variable in any header under `engine/`.
   Move the object into the module's `.cpp` (one definition, inside the library) or list the header in `tools/shared_state_check/allowlist.txt` with the reason
   it is safe (`path|reason`; a stale entry fails). Moved: the log channel registry head, `jobs::Counter::PathStats()` and
@@ -120,7 +120,7 @@ thread exits (see "One of everything").
 ### Building and testing it
 
 `engine_c` is a static library (plain, asan, tsan; Linux) built always, so a C program can link the C API without the shared library. `host_c`
-(`tests/engine_library/host_c.c`, ctest `engine_c_host*`) is such a program: it creates an engine with settings, a command line and a log callback, reads and
+(`tests/engine_library/host_c.c`, test `engine_c_host*`) is such a program: it creates an engine with settings, a command line and a log callback, reads and
 changes a setting, destroys the engine, and makes every bad call the API documents (null and wrong-size structs, a stale and a never-issued handle, a version
 too new, a second engine, a bad key and a bad value); each must return its documented status. The same C API is what the shared library exports
 loads it with `dlopen`).
@@ -215,7 +215,7 @@ removes the handler if the host did not.
   the original code; a `SIGABRT` handler set before runs after them for an `abort()`, which raises no exception (a crash inside a job can end that way on Windows: the job's assert aborts). `foundation-debugging.md`, "If your program has its
   own unhandled-exception filter (Windows)". `crash_host.c`'s Windows child installs both, and one of them leaves the marker.
 
-**Tests.** `host_runtime` (ctest `engine_c_runtime*`, plain, asan and tsan; static link) creates a world with a thousand entities with transforms, names and mesh references, queries by every combination, runs frames and reads the
+**Tests.** `host_runtime` (test `engine_c_runtime*`, plain, asan and tsan; static link) creates a world with a thousand entities with transforms, names and mesh references, queries by every combination, runs frames and reads the
 matrices, runs a frame with a budget over two worlds, submits 500 jobs and waits, runs jobs that create entities through the table, waits with a timeout, destroys a counter with a pending job (refused), makes every bad call (a stale
 world and entity, a counter used as a world, a wrong struct size, a name too long, a non-finite transform), runs two host threads each with a world and a counter beside a third that runs frames (the thread-safe subset, under tsan), and,
 in a child process that starts before any thread exists, crashes inside a job and counts the envelope the handler left.
@@ -449,7 +449,7 @@ directory, **`include/engine/`**: `engine_c.h`, `engine_loader.h` and `engine_ab
 are the only headers a host includes (`#include "engine/engine_c.h"`); the engine's own headers (`engine/engine_c/*.h` and the modules) are not part of the
 interface. Inside the repository `ENGINE_PUBLIC_INCLUDE_DIR` is that directory, and the `engine_c` targets pass it on to what links them.
 
-`cmake --install <build> --prefix <dir> --component engine_sdk` installs `include/engine/*.h` and, in a build with `-DENGINE_BUILD_SHARED=ON`, `lib/libengine.so.1`
+`vsebuild install <dir>` installs `include/engine/*.h` and, in a `--shared` build, `lib/libengine.so.1`
 with the package `lib/cmake/Engine` (`EngineConfig.cmake`, `EngineTargets.cmake`, a version file that accepts the same major version). A host's CMake file:
 
 ```cmake
@@ -901,7 +901,7 @@ label font; `World` has entities, components, names, parents, queries, the envir
 forces, impulses, velocities, teleport, ray cast, overlaps, joint reactions, the character, events, snapshot and restore; `MoveCharacter` sets a held move
 carried out in each fixed step and `JumpCharacter` jumps at the next step, on the world's one set of characters shared with its scripts, see "The held move"
 and "Scripts with physics"); `Surface`, `Texture`, `Ticket`,
-`ImportTicket` and `Counter` have their own. The ctest `engine_h_covers_table` reads the table in `engine_c.h` and fails when a member is not called by
+`ImportTicket` and `Counter` have their own. The test `engine_h_covers_table` reads the table in `engine_c.h` and fails when a member is not called by
 `engine.h`, so a function added to the table without a wrapper cannot pass. The layer adds no ABI: `owner.Get()` still gives the raw handle. Declare a world
 after its engine so it is destroyed first (the engine refuses with `IN_USE` while one exists). Test: `host_cpp.cpp` (`engine_c_host_cpp`; it drives components,
 names, parents, queries, physics, a counter and a job through the layer; the surface, texture, import and resource wrappers are compiled by it but not yet run
