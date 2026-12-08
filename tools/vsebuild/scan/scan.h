@@ -39,11 +39,14 @@ namespace vsebuild
 /// - Param root: the tree's root.
 /// - Param map: the parsed module map.
 /// - Param platform: the platform the targets are for.
+/// - Param arch: the processor; build-file keys that start `x64_` or `arm64_` (and `macos_x64_`, `macos_arm64_`) and a
+///   section's `architectures` key read it.
 /// - Param out: receives the targets, the declared steps and tests, and the problems (an unreadable file, a build file
 ///   error, a source no module owns, an unknown marker item).
 /// - Param error: receives why the scan could not run at all (the root cannot be read).
 /// - Returns: false when the scan could not run.
-bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform, TargetSet* out, Text* error);
+bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform, TargetSet* out, Text* error,
+              TargetArch arch = TargetArch::X64);
 
 /// Returns whether a root-relative path belongs to the platform by the rules above.
 bool IsForPlatform(vse::StringView path, Platform platform);

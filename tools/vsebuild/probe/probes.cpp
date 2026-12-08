@@ -65,7 +65,7 @@ constexpr vse::Array<NamedSpec, 18> kWindowsLibraries = {{
     {"iphlpapi", "net"},
 }};
 
-constexpr vse::Array<NamedSpec, 9> kMacosFrameworks = {{
+constexpr vse::Array<NamedSpec, 11> kMacosFrameworks = {{
     {"Foundation", "foundation_base foundation_io rhi_metal metal_mint"},
     {"CoreGraphics", "foundation_base"},
     {"CoreServices", "foundation_io"},
@@ -75,6 +75,8 @@ constexpr vse::Array<NamedSpec, 9> kMacosFrameworks = {{
     {"Metal", "rhi_metal metal_mint"},
     {"AudioToolbox", "audio"},
     {"CoreAudio", "audio"},
+    {"CoreVideo", "host_cocoa"},
+    {"Carbon", "macos_input_tests"},
 }};
 
 void SplitWords(StringView text, List<Text>* out)
@@ -654,9 +656,12 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
     {
         AddDefine(&results, "ENGINE_RHI_HAVE_METAL=1", "rhi_backends", false);
     }
-    if (t.platform == Platform::Linux)
+    if (t.platform !=
+        Platform::Windows)  // CMake names it on Linux and macOS (macOS has no PipeWire: 0, whatever headers are about)
     {
-        AddDefine(&results, results.have_pipewire ? "ENGINE_AUDIO_HAVE_PIPEWIRE=1" : "ENGINE_AUDIO_HAVE_PIPEWIRE=0",
+        AddDefine(&results,
+                  t.platform == Platform::Linux && results.have_pipewire ? "ENGINE_AUDIO_HAVE_PIPEWIRE=1"
+                                                                         : "ENGINE_AUDIO_HAVE_PIPEWIRE=0",
                   "audio", false);
     }
     AddDefine(&results, "ASSET_MINT_HAVE_LUAJIT=1", "asset_mint", false);  // LuaJIT is built on every platform

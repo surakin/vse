@@ -38,6 +38,15 @@ constexpr KeyRule kTargetKeys[] = {
     {"uses", false},
     {"system_libs", false},
     {"platforms", false},
+    {"architectures", false},
+    {"x64_defines", false},
+    {"x64_options", false},
+    {"arm64_defines", false},
+    {"arm64_options", false},
+    {"macos_x64_defines", false},
+    {"macos_x64_options", false},
+    {"macos_arm64_defines", false},
+    {"macos_arm64_options", false},
     {"flavors", false},
     {"options", false},
     {"language", true},
@@ -64,6 +73,9 @@ constexpr KeyRule kTargetKeys[] = {
     {"windows_generated_sources", false},
     {"macos_generated_sources", false},
     {"host", true},
+    {"universal", true},
+    {"dsym", true},
+    {"macos_test_env", false},
     {"shared_only", true},
     {"zone", true},
     {"whole_archive", true},
@@ -109,12 +121,13 @@ constexpr KeyRule kTargetKeys[] = {
     {"cases", false},
 };
 constexpr KeyRule kStepKeys[] = {
-    {"program", true},    {"arguments", false},     {"inputs", false}, {"outputs", false}, {"defines", false},
-    {"platforms", false}, {"jit_arguments", false}, {"target", true},  {"group", true},
+    {"program", true},    {"arguments", false},     {"inputs", false},        {"outputs", false}, {"defines", false},
+    {"platforms", false}, {"architectures", false}, {"jit_arguments", false}, {"target", true},   {"group", true},
 };
 constexpr KeyRule kTestKeys[] = {
-    {"program", true},      {"arguments", false},     {"labels", false},      {"items", false},
-    {"linux_items", false}, {"windows_items", false}, {"macos_items", false}, {"platforms", false},
+    {"program", true},      {"arguments", false},   {"labels", false},
+    {"items", false},       {"linux_items", false}, {"windows_items", false},
+    {"macos_items", false}, {"platforms", false},   {"architectures", false},
 };
 constexpr KeyRule kFlavorKeys[] = {
     {"defines", false},
@@ -290,7 +303,7 @@ Text CheckScalar(StringView key, StringView value)
     {
         return Cat({"language is c, c++, objc, objc++ or asm, not '", value, "'"});
     }
-    if (key == "host" && !IsOneOf(value, {"on", "off"}))
+    if ((key == "host" || key == "universal" || key == "dsym") && !IsOneOf(value, {"on", "off"}))
     {
         return Cat({"host is on or off, not '", value, "'"});
     }
@@ -325,6 +338,10 @@ Text CheckItems(StringView key, const List<Text>& items)
         if (key == "platforms" && !IsOneOf(item.View(), {"linux", "windows", "macos"}))
         {
             return Cat({"platforms are linux, windows or macos, not '", item.View(), "'"});
+        }
+        if (key == "architectures" && !IsOneOf(item.View(), {"x64", "arm64"}))
+        {
+            return Cat({"architectures are x64 or arm64, not '", item.View(), "'"});
         }
         if (key == "flavors" && !IsOneOf(item.View(), {"plain", "asan", "tsan"}))
         {

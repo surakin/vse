@@ -1,0 +1,282 @@
+library Catch2WithMain
+  dir: third_party/catch2
+  zone: vendored
+  flavors: plain
+  source: third_party/catch2/main.cpp
+library arch_lib
+  dir: engine/arch
+  module: arch
+  zone: test
+  flavors: plain asan tsan
+  source: engine/arch/arch.cpp
+  defines: ARCH_ARM64=1
+  options: -mcpu=native
+program arch_uni
+  dir: engine/arch
+  module: arch
+  zone: test
+  flavors: plain asan tsan
+  source: engine/arch/uni.cpp
+  defines: ARCH_ARM64=1
+  options: -mcpu=native
+  variant: yes
+  universal: yes
+  dsym: on
+library arm_only
+  dir: engine/arch
+  module: arch
+  zone: test
+  flavors: plain asan tsan
+  source: engine/arch/arm_only.cpp
+  defines: ARCH_ARM64=1
+  options: -mcpu=native
+  variant: yes
+test bad_tests
+  dir: tests/bad
+  module: tests/bad
+  zone: test
+  flavors: plain asan tsan
+  source: tests/bad/bad_test.cpp
+  link: Catch2WithMain
+  include dirs: tests/bad tests/support
+  compile include dirs: tests/bad tests/support
+  unity: off
+  marker: tests/bad/bad_test.cpp:2 soak
+library core
+  dir: engine/core
+  module: core
+  zone: production
+  flavors: plain asan tsan
+  source: engine/core/core.cpp
+  source: engine/core/thing_macos.cpp
+  compile include dirs: engine
+program crash_child
+  dir: tests/widget
+  module: tests/widget
+  zone: test
+  flavors: plain asan tsan
+  source: tests/widget/crash_child.cpp (entry point)
+  include dirs: tests/widget tests/support
+  compile include dirs: tests/widget tests/support
+  marker: tests/widget/crash_child.cpp:1 lock=display env=A=1
+test debug_tests
+  dir: tests/debug
+  module: tests/debug
+  zone: test
+  flavors: plain asan tsan
+  source: tests/debug/support/death_test_child.cpp
+  link: Catch2WithMain
+  include dirs: tests/debug tests/support
+  compile include dirs: tests/debug tests/support
+program demo
+  dir: game/demo
+  module: game/demo
+  zone: production
+  flavors: plain
+  source: game/demo/main.cpp (entry point)
+  link: demo_lib
+  link: gfx2
+  link: core
+library demo_lib
+  dir: game/demo
+  module: game/demo
+  zone: production
+  flavors: plain asan tsan
+  source: game/demo/helper.cpp
+  link: gfx2
+  link: core
+  compile include dirs: engine
+test extras_tests
+  dir: tests/extras
+  module: tests/extras
+  zone: test
+  flavors: plain asan tsan
+  source: game/demo/helper.cpp
+  source: tests/extras/extras_test.cpp
+  link: Catch2WithMain
+  link: gfx2
+  include dirs: tests/extras tests/support
+  compile include dirs: tests/extras tests/support engine
+  dropped links: core
+  private system libs: display
+library gfx2
+  dir: engine/gfx
+  module: gfx
+  zone: production
+  flavors: plain asan tsan
+  source: engine/gfx/gfx.cpp
+  link: core
+  system libraries: PkgConfig::Display
+  defines: GFX_EXTRA=1
+  compile include dirs: engine shaders
+  asan defines: GFX_ASAN=1
+library legacy
+  dir: engine/legacy
+  module: legacy
+  zone: production
+  flavors: plain asan tsan
+  source: engine/legacy/fresh.cpp
+program multi
+  dir: game/multi
+  module: game/multi
+  zone: production
+  flavors: plain
+  source: game/multi/main.cpp (entry point)
+  link: multi_lib
+  link: core
+  defines: MULTI=1
+library multi_lib
+  dir: game/multi
+  module: game/multi
+  zone: production
+  flavors: plain asan tsan
+  source: game/multi/shared.cpp
+  link: core
+  defines: MULTI=1
+  compile include dirs: engine
+test odd
+  dir: tests/bad
+  module: tests/bad
+  zone: test
+  flavors: plain asan tsan
+  source: tests/bad/bad_test.cpp
+  link: Catch2WithMain
+  include dirs: tests/bad tests/support
+  compile include dirs: tests/bad tests/support
+  unity: off
+  variant: yes
+  marker: tests/bad/bad_test.cpp:2 soak
+program onlymac
+  dir: game/onlymac
+  module: game/onlymac
+  zone: production
+  flavors: plain
+  source: game/onlymac/macos/main.mm (objc++) (entry point)
+  system libraries: Foundation
+program plat_probe
+  dir: tests/plat
+  module: tests/plat
+  zone: test
+  flavors: plain asan tsan
+  source: tests/plat/probe.cpp
+  include dirs: tests/plat tests/support
+  compile include dirs: tests/plat tests/support
+  variant: yes
+test plat_tests
+  dir: tests/plat
+  module: tests/plat
+  zone: test
+  flavors: plain asan tsan
+  source: tests/plat/plat_test.cpp
+  source: tests/plat/posix_only_test.cpp
+  link: Catch2WithMain
+  include dirs: tests/plat tests/support
+  compile include dirs: tests/plat tests/support
+program probe
+  dir: tests/plat
+  module: tests/plat
+  zone: test
+  flavors: plain asan tsan
+  source: tests/plat/probe.cpp (entry point)
+  include dirs: tests/plat tests/support
+  compile include dirs: tests/plat tests/support
+compile_fail refused
+  dir: tests/extras
+  module: tests/extras
+  zone: test
+  flavors: plain asan tsan
+  source: tests/extras/refused.cpp
+  link: Catch2WithMain
+  include dirs: tests/extras tests/support
+  compile include dirs: tests/extras tests/support
+  dropped links: core
+  private system libs: display
+  variant: yes
+program renamed_tool
+  dir: game/multi
+  module: game/multi
+  zone: production
+  flavors: plain
+  source: game/multi/tool.cpp
+  defines: MULTI=1
+  variant: yes
+test solo_tests
+  dir: tests/solo
+  module: tests/solo
+  zone: test
+  flavors: plain asan tsan
+  source: tests/debug/support/death_test_child.cpp
+  source: tests/solo/runs_child.cpp
+  source: tests/solo/solo_test.cpp
+  link: Catch2WithMain
+  include dirs: tests/solo tests/support
+  compile include dirs: tests/solo tests/support engine
+  marker: tests/solo/runs_child.cpp:2 crash
+library svc
+  dir: engine/svc
+  module: svc
+  zone: production
+  flavors: plain asan tsan
+  source: engine/svc/a.cpp
+  defines: SVC=1
+library test_support
+  dir: tests/support
+  module: tests/support
+  zone: test
+  flavors: plain asan tsan
+  source: tests/support/support_helper.cpp
+  include dirs: tests/support
+  compile include dirs: tests/support
+library vend
+  dir: third_party/vend
+  zone: vendored
+  flavors: plain
+  source: third_party/vend/src/a.c (c)
+  source: third_party/vend/src/b.c (c)
+  defines: VEND_STATIC=1
+  public include dirs: third_party/vend/src
+  plain defines: VEND_PLAIN=1
+  plain options: -fplain-only
+library vend_all
+  dir: third_party/vend
+  zone: vendored
+  flavors: plain
+  source: third_party/vend/src/a.c (c)
+  source: third_party/vend/src/b.c (c)
+  source: third_party/vend/src/sub/c.c (c)
+  defines: VEND_STATIC=1
+  public include dirs: third_party/vend/src
+  plain defines: VEND_PLAIN=1
+  plain options: -fplain-only
+  variant: yes
+library vend_debug
+  dir: third_party/vend
+  zone: vendored
+  flavors: plain
+  source: third_party/vend/src/a.c (c)
+  source: third_party/vend/src/b.c (c)
+  defines: VEND_STATIC=1 VEND_DEBUG=1
+  public include dirs: third_party/vend/src
+  plain defines: VEND_PLAIN=1
+  plain options: -fplain-only
+  variant: yes
+test widget_tests
+  dir: tests/widget
+  module: tests/widget
+  zone: test
+  flavors: plain asan tsan
+  source: tests/debug/support/death_test_child.cpp
+  source: tests/widget/widget_test.cpp
+  link: core
+  link: Catch2WithMain
+  include dirs: tests/widget tests/support
+  compile include dirs: tests/widget tests/support engine
+  marker: tests/widget/widget_test.cpp:3 soak timeout=600
+declared test plat_probe_tsan in tests/plat
+error: game/multi/build.conf:3:1: `sources` is ambiguous: game/multi has 3 targets (multi_lib, multi, multi_tool); give the target its own directory or a [variant] section
+error: tests/bad/build.conf:1:1: unknown key 'frobnicate' at the top level
+error: tests/bad/build.conf:2:1: flavors are plain, asan or tsan, not 'purple'
+warning: tests/bad/build.conf:4:1: repeated key; the last one (this line) wins; first on line 3
+error: tests/bad/build.conf:6:1: kind is library, program, test, module, compile_fail or none, not 'bogus'
+warning: tests/bad/build.conf:1:1: a build file outside third_party/ starts with a comment saying what the scan got wrong and why the layout was not changed
+error: tests/bad/bad_test.cpp:2:1: unknown marker item 'frobnicate'

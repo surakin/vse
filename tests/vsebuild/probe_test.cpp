@@ -493,7 +493,7 @@ TEST_CASE("macOS probes: the frameworks in the SDK", "[vsebuild][probe]")
     FakeHost host;
     Text text = MakeText("host macos\nenv PATH=/usr/bin\nfile /usr/bin/bash\n");
     for (const char* fw : {"Foundation", "CoreGraphics", "CoreServices", "CoreFoundation", "AppKit", "QuartzCore",
-                           "Metal", "AudioToolbox"})
+                           "Metal", "AudioToolbox", "CoreVideo", "Carbon"})
     {
         text.Append("dir /SDK/System/Library/Frameworks/");
         text.Append(fw);

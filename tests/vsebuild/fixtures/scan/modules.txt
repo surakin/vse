@@ -12,6 +12,8 @@ module engine/svc/linux/b.cpp svc 1
 module engine/svc/windows/c.cpp svc 1
 module engine/linuxonly/ linuxonly 1
 module engine/debug/ debug 1
+module engine/arch/ arch 1
 module game/demo/ game/demo 3
 module game/multi/ game/multi 3
+module game/onlymac/ game/onlymac 3
 syslib PkgConfig::Display gfx

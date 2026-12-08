@@ -570,8 +570,8 @@ const char* FlavorOfName(vse::StringView name)
     return name.EndsWith("_asan") ? "asan" : name.EndsWith("_tsan") ? "tsan" : "plain";
 }
 
-// `${source}`, `${build}`, `${tree}` and `${dir}` of a test's argument, and `${exe:<target>}`, the file of that
-// executable (in the flavor its name gives); `missing` receives the name of an executable that is not built.
+// `${source}`, `${build}`, `${tree}`, `${dir}` and `${cc}` of a test's argument, and `${exe:<target>}`, the file of
+// that executable (in the flavor its name gives); `missing` receives the name of an executable that is not built.
 Text SubstitutedArgument(const CatalogRequest& request, const Text& listing, const TestSpec& spec, vse::StringView text,
                          Text* missing)
 {
@@ -601,6 +601,11 @@ Text SubstitutedArgument(const CatalogRequest& request, const Text& listing, con
         {
             out.Append(dir.View());
             i += 6;
+        }
+        else if (rest.StartsWith("${cc}"))
+        {
+            out.Append(request.c_compiler.View());  // the tree's C compiler
+            i += 5;
         }
         else if (rest.StartsWith("${exe:"))
         {

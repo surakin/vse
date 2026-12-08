@@ -65,8 +65,15 @@ namespace
 using vse::HeapAllocator;
 using vse::StringView;
 
+// The scan's name for a toolchain's processor.
+vsebuild::TargetArch ScanArch(vsebuild::Arch arch)
+{
+    return arch == vsebuild::Arch::Arm64 ? vsebuild::TargetArch::Arm64 : vsebuild::TargetArch::X64;
+}
+
 // Reads the module map under a root and scans the tree for a platform; prints why when it cannot.
-int ScanFor(const char* who, const vse::io::Path& root, vsebuild::Platform platform, vsebuild::TargetSet* set)
+int ScanFor(const char* who, const vse::io::Path& root, vsebuild::Platform platform, vsebuild::TargetSet* set,
+            vsebuild::TargetArch arch = vsebuild::TargetArch::X64)
 {
     vsebuild::List<vse::u8> bytes;
     if (!vse::io::ReadFile(root.Join("tools/module_deps_check/modules.txt"), &bytes).Ok())
@@ -88,7 +95,7 @@ int ScanFor(const char* who, const vse::io::Path& root, vsebuild::Platform platf
         return 2;  // a scan over a map with unreadable lines would put files in the wrong modules
     }
     vsebuild::Text error(HeapAllocator::Default());
-    if (!vsebuild::ScanTree(root, map, platform, set, &error))
+    if (!vsebuild::ScanTree(root, map, platform, set, &error, arch))
     {
         vse::out::PrintError("vsebuild %s: %s\n", who, error.CStr());
         return 2;
@@ -135,7 +142,13 @@ int Explain(StringView query, StringView root_text, StringView platform_text)
         return vsebuild::kExitUsage;
     }
     vsebuild::TargetSet set;
-    if (const int status = ScanFor("explain", root, platform, &set); status != 0)
+    // The processor of the machine, not of this binary (an x86-64 tool under Rosetta 2 explains the arm64 Mac's tree):
+    // only macOS has two.
+    vsebuild::SystemHost explain_host;
+    const vsebuild::TargetArch explain_arch = platform == vsebuild::Platform::Macos && explain_host.HostRunsArm64()
+                                                  ? vsebuild::TargetArch::Arm64
+                                                  : vsebuild::TargetArch::X64;
+    if (const int status = ScanFor("explain", root, platform, &set, explain_arch); status != 0)
     {
         return status;
     }
@@ -385,7 +398,9 @@ int OpenTree(const char* who, const Line& line, OpenedTree* out)
         vse::out::PrintError("vsebuild %s: configure: %s\n", who, error.CStr());
         return 2;
     }
-    if (const int status = ScanFor(who, out->root, out->tree.toolchain.platform, &out->set); status != 0)
+    if (const int status = ScanFor(who, out->root, out->tree.toolchain.platform, &out->set,
+                                   ScanArch(out->tree.toolchain.arch));
+        status != 0)
     {
         return status;
     }
@@ -1270,6 +1285,15 @@ int Test(const Line& line)
             return status;
         }
     }
+    if (!line.HasFlag("list") && !line.HasFlag("dry-run") &&
+        (opened.tree.choices.compile_only || !opened.tree.toolchain.can_run))
+    {
+        // An arm64 tree on an Intel Mac, or one configured `--compile-only`: everything was built, and the programs
+        // cannot run here.
+        vse::out::Print("vsebuild test: ran 0 tests: this tree is compile-only (the host cannot run what it builds, or "
+                        "--compile-only), so it was built and nothing ran\n");
+        return 0;
+    }
     vsebuild::CompileFailTests(opened.tree, request, &opened.set);
     vsebuild::CatalogRequest catalog_request;
     catalog_request.set = &opened.set;
@@ -1281,6 +1305,7 @@ int Test(const Line& line)
     }
     catalog_request.phases = &phases;
     catalog_request.build_type = vsebuild::MakeText(vsebuild::BuildTypeName(opened.tree.choices.build_type));
+    catalog_request.c_compiler = vsebuild::MakeText(opened.tree.toolchain.cc.View());
     for (const vsebuild::Text& t : request.targets)
     {
         catalog_request.targets.Push(vsebuild::MakeText(t.View()));
@@ -1582,19 +1607,54 @@ int CompareCmake(const Line& line)
     }
     if (!line.TryGetOption("differences", given))
     {
-        // The intended differences of the tree's platform follow the shared ones: `cmake_differences_windows.txt` on
-        // Windows, `cmake_differences_posix.txt` on Linux and macOS (a line of one platform would be stale on the
-        // other).
-        // On Windows, the lines of one compiler follow: `cmake_differences_windows_msvc.txt` or `..._clang_cl.txt` (a
+        // The intended differences of the tree's platform follow the shared ones: Windows reads
+        // cmake_differences_windows.txt (then the compiler's: `..._windows_msvc.txt` or `..._windows_clang_cl.txt`: a
         // line about cl's spelling, or about the asan flavor the clang-cl tree does not build, would be stale in the
-        // other tree).
-        const bool windows = opened.tree.toolchain.platform == vsebuild::Platform::Windows;
+        // other tree); Linux and macOS read cmake_differences_posix.txt, then their own (`..._linux.txt`,
+        // `..._macos.txt`, `..._macos_arm64.txt` for the processor whose JIT is off by default, `..._macos_x86_64.txt`
+        // for the other, and `..._macos_rosetta.txt` for an x86-64 tree on an Apple silicon Mac). A tree with the
+        // Vulkan backend reads `..._vulkan.txt`, one without LuaJIT's JIT `..._nojit.txt`: every line of every file
+        // read must match something, so a line of another case is never here.
+        const vsebuild::Platform platform = opened.tree.toolchain.platform;
+        const bool windows = platform == vsebuild::Platform::Windows;
+        const bool macos = platform == vsebuild::Platform::Macos;
         const bool clang_cl = opened.tree.toolchain.family == vsebuild::CompilerFamily::ClangCl;
-        for (const char* file :
-             {windows ? "tools/vsebuild/cmake_differences_windows.txt" : "tools/vsebuild/cmake_differences_posix.txt",
-              !windows   ? ""
-              : clang_cl ? "tools/vsebuild/cmake_differences_windows_clang_cl.txt"
-                         : "tools/vsebuild/cmake_differences_windows_msvc.txt"})
+        const bool arm64 = opened.tree.toolchain.arch == vsebuild::Arch::Arm64;
+        vsebuild::List<const char*> files;
+        if (windows)
+        {
+            files.Push("tools/vsebuild/cmake_differences_windows.txt");
+            files.Push(clang_cl ? "tools/vsebuild/cmake_differences_windows_clang_cl.txt"
+                                : "tools/vsebuild/cmake_differences_windows_msvc.txt");
+        }
+        else
+        {
+            files.Push("tools/vsebuild/cmake_differences_posix.txt");
+            files.Push(macos ? "tools/vsebuild/cmake_differences_macos.txt"
+                             : "tools/vsebuild/cmake_differences_linux.txt");
+            if (macos && arm64)
+            {
+                files.Push("tools/vsebuild/cmake_differences_macos_arm64.txt");
+            }
+            if (macos && !arm64)
+            {
+                files.Push("tools/vsebuild/cmake_differences_macos_x86_64.txt");
+            }
+            if (macos && !arm64 && host.HostRunsArm64())
+            {
+                files.Push(
+                    "tools/vsebuild/cmake_differences_macos_rosetta.txt");  // an x86-64 tree on an Apple silicon Mac
+            }
+        }
+        if (opened.tree.have_vulkan)
+        {
+            files.Push("tools/vsebuild/cmake_differences_vulkan.txt");
+        }
+        if (!opened.tree.choices.jit)
+        {
+            files.Push("tools/vsebuild/cmake_differences_nojit.txt");
+        }
+        for (const char* file : files)
         {
             if (file[0] == '\0')
             {
@@ -1799,7 +1859,9 @@ int Configure(const Line& line)
     opened.build_dir = vsebuild::MakeText(build_dir);
     opened.tree = vse::Move(tree);
     opened.probes = vse::Move(probes);
-    if (const int status = ScanFor("configure", opened.root, opened.tree.toolchain.platform, &opened.set); status != 0)
+    if (const int status = ScanFor("configure", opened.root, opened.tree.toolchain.platform, &opened.set,
+                                   ScanArch(opened.tree.toolchain.arch));
+        status != 0)
     {
         return status;
     }

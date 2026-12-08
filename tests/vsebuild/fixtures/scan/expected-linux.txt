@@ -3,6 +3,13 @@ library Catch2WithMain
   zone: vendored
   flavors: plain
   source: third_party/catch2/main.cpp
+library arch_lib
+  dir: engine/arch
+  module: arch
+  zone: test
+  flavors: plain asan tsan
+  source: engine/arch/arch.cpp
+  defines: ARCH_X64=1
 test bad_tests
   dir: tests/bad
   module: tests/bad

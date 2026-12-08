@@ -7,6 +7,7 @@
 #include "os/os.h"
 #include "os/process.h"
 
+#include <dlfcn.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -92,6 +93,28 @@ void CloseIfOpen(int* fd)
         ::close(*fd);
         *fd = -1;
     }
+}
+
+// Runs the spawned program in `directory`. Linux has posix_spawn_file_actions_addchdir_np. macOS 26 deprecates that
+// name for posix_spawn_file_actions_addchdir, which older macOS does not have (the deployment target is older), so
+// macOS looks both up at run time and calls the one that exists; neither name is spelled in a call there.
+int AddChdir(posix_spawn_file_actions_t* actions, const char* directory)
+{
+#if ENGINE_PLATFORM_MACOS
+    using AddChdirFunction = int (*)(posix_spawn_file_actions_t*, const char*);
+    void* symbol = ::dlsym(RTLD_DEFAULT, "posix_spawn_file_actions_addchdir");
+    if (symbol == nullptr)
+    {
+        symbol = ::dlsym(RTLD_DEFAULT, "posix_spawn_file_actions_addchdir_np");
+    }
+    if (symbol == nullptr)
+    {
+        return ENOSYS;
+    }
+    return reinterpret_cast<AddChdirFunction>(symbol)(actions, directory);
+#else
+    return ::posix_spawn_file_actions_addchdir_np(actions, directory);
+#endif
 }
 
 // What the child's descriptor `target` (1 or 2) gets; `write_end` receives a pipe's write end to close after the spawn.
@@ -243,7 +266,7 @@ SpawnError Process::Spawn(const ProcessOptions& options, Process* out, int* syst
     if (options.working_directory.Length() > 0)
     {
         other.Add(options.working_directory);
-        step(::posix_spawn_file_actions_addchdir_np(&actions, other.owned[other.owned.Size() - 1].CStr()));
+        step(AddChdir(&actions, other.owned[other.owned.Size() - 1].CStr()));
     }
     // Its own process group (so Kill reaches what it starts), default signal handling, nothing blocked.
     sigset_t all;

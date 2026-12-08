@@ -85,6 +85,7 @@ struct BufferOwner final : DeviceObserver
 
 using namespace metal_lifecycle_test;
 
+// vsebuild: env=MTL_SHADER_VALIDATION=0
 TEST_CASE("A hundred Metal device resets keep the counts and memory, change the epoch, and leave nothing behind",
           "[rhi][metal][gpu][reset][archive]")
 {

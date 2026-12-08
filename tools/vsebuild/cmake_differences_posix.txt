@@ -3,8 +3,6 @@
 # after cmake_differences.txt on those systems (Windows reads cmake_differences_windows.txt instead), in the same form. They
 # were in cmake_differences.txt until the PC's first comparison (Phase 29 Day 533) found them stale there. The file goes with
 # CMake.
-link-cmake|lang_tests* -ldl|the lang tests include only header-only modules, so vsebuild links no os library (and none of its dl) into them; CMake links foundation_base
-link-cmake|sync_tests* -ldl|the sync tests include only header-only modules, so vsebuild links no os library (and none of its dl) into them; CMake links foundation_base
 order|engine/* include_dirs|vsebuild passes the module map's include directories in the map's order, which is the order the scan resolved each include in; CMake's order is its own (a target's own directory, then each link's)
 order|tools/* include_dirs|as for engine/: the module map's order, not CMake's target order
 # The crash layer's vendored libraries: the headers CMake generates into the build tree (libbacktrace's config.h and
@@ -12,51 +10,27 @@ order|tools/* include_dirs|as for engine/: the module map's order, not CMake's t
 # through a directory of the source tree (VENDORED.md of each library lists the configure checks and their answers).
 flag-cmake|* -I${build}/third_party/libbacktrace/generated|CMake generates libbacktrace's two headers into the build tree; third_party/libbacktrace/engine_config holds the committed copies
 flag-vsebuild|* -I${source}/third_party/libbacktrace/engine_config|the committed copies of libbacktrace's generated headers
-flag-cmake|* -I${build}/third_party/sentry_native/vendor/libunwind/include|CMake generates libunwind's config.h and libunwind-common.h into the build tree; engine_config holds the committed copies
-flag-vsebuild|* -I${source}/third_party/sentry_native/vendor/libunwind/engine_config|the committed copies of libunwind's generated headers
 order|settings_tests* system_libs|`-lrt -ldl -lpthread` in CMake, `-lrt -lpthread -ldl` here: both name each library after everything that uses it; the order among the three is not a dependency
 order|demo_checks system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
 order|expect_run system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
 order|phase_labels_check system_libs|as for settings_tests*: the same libraries (the tool links vsebuild_lib), each named after everything that uses it, in another order among themselves
-link-cmake|io_tests* -lrt|sentry-native's `-lrt` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
-link-cmake|io_tests* -lpthread|libunwind's `-lpthread` comes with the crash layer, which io_tests links in CMake only through jobs' umbrella of the whole foundation
 flag-cmake|third_party/sentry_native/src/sentry_mpack.c -w|CMake silences the one file (mpack); vsebuild gives it the library's flags like the others (it compiles without a warning)
-link-cmake|crash_extract -lpthread|a system library of the crash layer that CMake's foundation libraries carry and the includes of crash_extract do not reach
-link-cmake|crash_extract -lrt|as for -lpthread
 flag-vsebuild|tools/crash_extract/* -fno-*|the tool zone's flags: a file takes the zone of its own directory
 flag-vsebuild|tools/crash_extract/* -fno-stack-protector|the tool zone's flags: a file takes the zone of its own directory
-only-cmake|renderer_*|programs without build files yet
-only-cmake|rhi_*|programs without build files yet
-order|tests/debug/plugin.cpp options|-fvisibility=default placement
 flag-cmake|* -isystem ${source}/third_party/luajit/src|CMake gives a vendored library's public include directories as system directories; the build file gives them as -I
 flag-cmake|* -isystem ${build}/third_party/luajit/gen|the same, for the directory the steps write into
 link-vsebuild|luajit_buildvm -lm|buildvm is a variant of minilua in one directory and takes its `-lm`; CMake's buildvm has none
 flag-vsebuild|game/* -fno-exceptions|a library of its own, in the production zone
 flag-vsebuild|game/* -fno-rtti|as for -fno-exceptions
 flag-vsebuild|game/* -fno-stack-protector|as for -fno-exceptions
-link-vsebuild|* /usr/lib/libm.so|`-lm` of a .pc file (wayland-client) as the library file; CMake links `-lm`
-link-cmake|* -lm|the same, as `-lm`
-link-cmake|jobs_tests* -lpthread|the test links foundation_base in CMake, which carries pthread and rt; vsebuild links the libraries its includes reach
-link-cmake|jobs_tests* -lrt|as for -lpthread
-link-cmake|text_tests* -lpthread|as for jobs_tests
-link-cmake|text_tests* -lrt|as for jobs_tests
 object-cmake|text_tests* third_party/*|as for jobs_tests
 flag-vsebuild|tests/jobs/tsan_canary.cpp *|the scan gives the test directory's include directories and the tsan flavor's own flags; CMake's canary names only engine/foundation and -fsanitize=thread
 object-vsebuild|tsan_canary *|the scan links the base layer its include (sync/thread.h) reaches; CMake's canary links nothing
-flag-cmake|engine/audio/* -isystem /usr/include/pipewire-0.3|CMake gives the PipeWire headers as system include directories; vsebuild gives every include directory as -I
-flag-cmake|engine/audio/* -isystem /usr/include/spa-0.2|as for pipewire-0.3
-flag-vsebuild|engine/audio/* -I/usr/include/pipewire-0.3|the same directory as -isystem
-flag-vsebuild|engine/audio/* -I/usr/include/spa-0.2|the same directory as -isystem
 flag-cmake|tests/physics/* -O2|the control's flags, as for ProbeControl
 flag-cmake|tests/physics/* -ffp-contract=fast|as for -O2
-flag-cmake|tests/physics/* -mfma|as for -O2
 flag-vsebuild|tests/physics/* -O2|as for the cmake side's ProbeControl
 flag-vsebuild|tests/physics/* -ffp-contract=fast|as for the cmake side's ProbeControl
-flag-vsebuild|tests/physics/* -mfma|as for the cmake side's ProbeControl
 flag-cmake|tools/shader_mint/* -isystem ${source}/third_party/nlohmann_json|CMake gives the header-only library as a system directory; vsebuild has no system include directories, the library compiles clean with them as ordinary ones
 object-cmake|* third_party/libbacktrace/*|the stack-trace library, as above
-link-cmake|* -lpthread|the same, as the system library list vsebuild takes from its probes
-link-cmake|* -lrt|the same
 object-vsebuild|script_demo_tests* game/script_demo/demo_view.cpp|the tests' sources are the directory's files plus demo_world.cpp; the scan adds the demo's view, which CMake's tests do not compile
-only-cmake|${build}/game/script_demo/demo_script.cpp|as above
 object-vsebuild|script_demo_tests* ${build}/tests/script_demo/demo_script.cpp|as above

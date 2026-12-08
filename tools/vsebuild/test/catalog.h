@@ -70,6 +70,9 @@ struct CatalogRequest
     /// The tree's build type (`debug`, `release`, ...): a program test whose `build_types` item names others is not
     /// listed.
     Text build_type = MakeText("");
+    /// The tree's C compiler (the file itself, not a name a launcher on `PATH` may answer): `${cc}` in a test's
+    /// arguments.
+    Text c_compiler = MakeText("");
 };
 
 /// The tests found and what was said about the rest.

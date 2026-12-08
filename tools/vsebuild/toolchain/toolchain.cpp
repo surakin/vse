@@ -352,9 +352,9 @@ bool DiscoverMacos(const ToolchainRequest& request, DiscoveryHost* host, Toolcha
     {
         flags->Push(MakeText("-arch"));
         flags->Push(MakeText(arch));
-        flags->Push(MakeText("-mmacosx-version-min=13.3"));  // the presets' deployment target
-        flags->Push(MakeText("-isysroot"));
+        flags->Push(MakeText("-isysroot"));  // CMake's order: the SDK, then the deployment target
         flags->Push(MakeText(t->sysroot));
+        flags->Push(MakeText("-mmacosx-version-min=13.3"));  // the presets' deployment target
     }
     // arm64 runs on Apple silicon only; an Intel Mac builds it compile-only. x86-64 runs everywhere (Rosetta 2).
     t->can_run = request.arch == Arch::X64 || host->HostRunsArm64();

@@ -570,6 +570,7 @@ TEST_CASE("Metal refuses SPIR-V, wrong stages and a layout that lacks a shader's
     device->DestroyShader(fs);
 }
 
+// vsebuild: env=MTL_SHADER_VALIDATION=0
 TEST_CASE("The Metal pipeline cache round-trips, and a damaged or foreign file is discarded",
           "[rhi][metal][gpu][archive]")
 {
@@ -648,6 +649,7 @@ TEST_CASE("The Metal pipeline cache round-trips, and a damaged or foreign file i
     }
 }
 
+// vsebuild: env=MTL_SHADER_VALIDATION=0
 TEST_CASE("The Metal pipeline cache creates its directory when it is not there yet", "[rhi][metal][gpu][archive]")
 {
     if (ShaderValidationOn())
@@ -675,6 +677,7 @@ TEST_CASE("The Metal pipeline cache creates its directory when it is not there y
     CHECK(ReadAll(path, &saved));
 }
 
+// vsebuild: env=MTL_SHADER_VALIDATION=0
 TEST_CASE("When Metal will not serialize the archive, a fresh one of the run's pipelines is written",
           "[rhi][metal][gpu][archive]")
 {

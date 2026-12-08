@@ -97,6 +97,27 @@ void Append(List<Text>* out, const List<Text>& more)
     }
 }
 
+// The toolchain's flags; a universal macOS target gets both processors (`-arch x86_64 -arch arm64`, as CMake's
+// OSX_ARCHITECTURES "x86_64;arm64") where the toolchain names the tree's one.
+void AppendToolchainFlags(List<Text>* out, const List<Text>& flags, bool universal)
+{
+    for (usize i = 0; i < flags.Size(); ++i)
+    {
+        if (universal && flags[i].View() == StringView("-arch") && i + 1 < flags.Size())
+        {
+            Add(out, "-arch");
+            Add(out, "x86_64");
+            Add(out, "-arch");
+            Add(out, "arm64");
+            ++i;
+        }
+        else
+        {
+            out->Push(MakeText(flags[i].View()));
+        }
+    }
+}
+
 // A target's own options: the ones written with a dash are for every compiler but cl, the ones with a slash for cl only
 // (a vendored library lists `-w /w`). clang-cl takes the dash ones except the two CMake writes nothing for with the
 // MSVC front end: position-independent code (there is none on Windows) and a C standard (`-std=gnu99`); a C++ standard
@@ -205,10 +226,25 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
     {
         Add(out, "-std=c++20");
     }
-    Append(out, tc.compile_flags);
+    // macOS: CMake writes a vendored C library's own standard (`-std=gnu99`) before the toolchain's `-arch` and SDK
+    // flags.
+    List<Text> own_options;
+    AppendOptions(&own_options, spec.options, tc.family, spec.language);
+    const bool standard_first = tc.platform == Platform::Macos;
+    if (standard_first)
+    {
+        for (const Text& o : own_options)
+        {
+            if (o.View().StartsWith("-std="))
+            {
+                Add(out, o.View());
+            }
+        }
+    }
+    AppendToolchainFlags(out, tc.compile_flags, spec.universal);
     // A library that names the flags itself (the vendored ones) gets each once, where it wrote it.
     List<Text> own;
-    AppendOptions(&own, spec.options, tc.family, spec.language);
+    Append(&own, own_options);
     AppendOptions(&own, spec.flavor_options, tc.family, spec.language);
     auto names = [&own](StringView flag)
     {
@@ -246,7 +282,7 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
         {
             AddAll(out, {"-fno-exceptions", "-fno-rtti", "-fno-stack-protector"});
         }
-        if (tc.platform == Platform::Macos)
+        if (tc.platform == Platform::Macos && IsCxxLike(spec.language))  // CMake gives a C file none of them
         {
             Add(out, "-fasynchronous-unwind-tables");
         }
@@ -259,7 +295,13 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
         }
         Add(out, "-D__ASSERT_MACROS_DEFINE_VERSIONS_WITHOUT_UNDERSCORES=0");
     }
-    AppendOptions(out, spec.options, tc.family, spec.language);
+    for (const Text& o : own_options)
+    {
+        if (!(standard_first && o.View().StartsWith("-std=")))  // written above
+        {
+            Add(out, o.View());
+        }
+    }
     List<Text> sanitizer_compile;
     List<Text> sanitizer_link;
     FlavorFlags(tc.family, spec.flavor, spec.sanitize, &sanitizer_compile, &sanitizer_link);
@@ -526,7 +568,7 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
     }
     AppendOptions(out, spec.options, toolchain.family, Language::Cxx);  // after --build-id, as CMake puts them
     Append(out, sanitizer_link);  // after the tree's linker flags, as CMake puts a target's link options
-    Append(out, toolchain.link_flags);
+    AppendToolchainFlags(out, toolchain.link_flags, spec.universal);
     Append(out, spec.objects);
     Add(out, "-o");
     Add(out, spec.output);

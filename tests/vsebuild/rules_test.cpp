@@ -243,6 +243,58 @@ TEST_CASE("macOS compiles add ARC to Objective-C and the unwind tables of produc
                      "-o /b/w.o -c /r/w.mm"));
 }
 
+// The Command Line Tools' flags as the toolchain gives them: the processor, the SDK and the deployment target (CMake's
+// order).
+Toolchain MacosClangWithSdk()
+{
+    Toolchain t = MacosClang();
+    for (const char* flag : {"-arch", "arm64", "-isysroot", "/SDK", "-mmacosx-version-min=13.3"})
+    {
+        t.compile_flags.Push(MakeText(flag));
+        t.link_flags.Push(MakeText(flag));
+    }
+    return t;
+}
+
+TEST_CASE("macOS: a universal target names both processors on its compile and its link", "[rules]")
+{
+    CompileSpec spec = Spec(Language::Cxx, Zone::Test, "/r/u.cpp", "/b/u.o");
+    const Text plain = CompileLine(MacosClangWithSdk(), spec);
+    CHECK(plain.View().Contains("-arch arm64 -isysroot /SDK -mmacosx-version-min=13.3"));
+    CHECK_FALSE(plain.View().Contains("x86_64"));
+    spec.universal = true;
+    const Text both = CompileLine(MacosClangWithSdk(), spec);
+    CHECK(both.View().Contains("-arch x86_64 -arch arm64 -isysroot /SDK -mmacosx-version-min=13.3"));
+
+    LinkSpec link;
+    link.kind = TargetKind::Program;
+    link.objects.Push(MakeText("/b/u.o"));
+    link.output = MakeText("/b/u");
+    List<Text> command;
+    vsebuild::LinkCommand(MacosClangWithSdk(), vsebuild::Choices(), link, &command);
+    CHECK(Joined(command).View().Contains("-arch arm64 -isysroot /SDK"));
+    CHECK_FALSE(Joined(command).View().Contains("x86_64"));
+    link.universal = true;
+    vsebuild::LinkCommand(MacosClangWithSdk(), vsebuild::Choices(), link, &command);
+    CHECK(Joined(command).View().Contains("-arch x86_64 -arch arm64 -isysroot /SDK"));
+}
+
+TEST_CASE("macOS: a C file gets no unwind tables, and a vendored C library's own standard comes before the SDK flags",
+          "[rules]")
+{
+    CompileSpec spec = Spec(Language::C, Zone::Production, "/r/c.c", "/b/c.o");
+    CHECK_FALSE(CompileLine(MacosClangWithSdk(), spec).View().Contains("-fasynchronous-unwind-tables"));
+    spec.options.Push(MakeText("-std=gnu99"));
+    const Text line = CompileLine(MacosClangWithSdk(), spec);
+    CHECK(line.View().Contains("-std=gnu99 -arch arm64 -isysroot /SDK"));
+    usize count = 0;  // the standard appears once
+    for (usize i = 0; i + 9 <= line.Length(); ++i)
+    {
+        count += line.View().Substring(i, 9) == StringView("-std=gnu9") ? 1 : 0;
+    }
+    CHECK(count == 1);
+}
+
 TEST_CASE("MSVC-like compiles report their headers with /showIncludes", "[rules]")
 {
     DepsKind deps = DepsKind::None;

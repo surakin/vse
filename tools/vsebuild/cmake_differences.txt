@@ -57,8 +57,6 @@ flag-cmake|* -I${source}/game/renderer_demo|as for tests/io
 flag-cmake|* -I${source}/shaders|as for tests/io
 flag-cmake|* -I${source}/third_party/catch2/src|Catch2's headers for the demo sources CMake compiles into the test executables
 # The backend rule: a target that links rhi links rhi/backends, whose public define ENGINE_RHI_HAVE_VULKAN follows (CMake: only what links rhi_backends).
-flag-vsebuild|* -DENGINE_RHI_HAVE_VULKAN=1|the backend rule: whatever links rhi takes rhi_backends' define; CMake gives it only to what links rhi_backends
-flag-cmake|engine/rhi/null/* -DENGINE_RHI_VULKAN_IN_BUILD=1|CMake's rhi library carries the null backend and the define; vsebuild's null backend is a module of its own and is not given it
 # The demos' sources: CMake compiles them into each test executable that needs them, with the executable's flags (Catch2, test include
 # directories, no production options); vsebuild builds each demo directory as a library of its own with the production zone's flags.
 flag-cmake|game/* *|compiled into the test executables with their flags in CMake
@@ -108,13 +106,10 @@ flag-cmake|tools/shader_mint/* -I${source}/tools/shader_mint|CMake names the too
 flag-vsebuild|tools/shader_mint/* -I${source}/third_party/nlohmann_json|as above
 flag-vsebuild|tests/shader_mint/* -I${source}/third_party/nlohmann_json|as for tools/shader_mint
 object-vsebuild|shader_mint engine/rhi/backends/*|the backend rule: a target that reaches rhi links rhi_backends and the backends with it; CMake's shader_mint links only renderer_reflection
-object-vsebuild|shader_mint engine/rhi/vulkan/*|as above
 object-vsebuild|shader_mint_tests engine/rhi/backends/*|as above
-object-vsebuild|shader_mint_tests engine/rhi/vulkan/*|as above
 # Programs and tools: CMake links the foundation umbrella (with the crash reporter and its stack-trace library) into every program; vsebuild links what the
 # program's includes reach.
 object-cmake|* third_party/sentry_native/*|the crash reporter comes with CMake's foundation umbrella; vsebuild links the layers a target includes
-object-vsebuild|* engine/rhi/vulkan/*|the backend rule: whatever reaches rhi links rhi_backends and the backends; CMake only what names rhi_backends
 object-vsebuild|* engine/rhi/backends/*|as above
 flag-vsebuild|* -I${source}/tests/*|the scan adds the test directory to the include directories of every file of its executables
 object-vsebuild|script_demo game/common/cube_scene.cpp|as above

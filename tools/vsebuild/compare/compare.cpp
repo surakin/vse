@@ -194,13 +194,20 @@ void SplitResponseWords(StringView text, QuoteStyle style, List<Text>* out)
     }
 }
 
+// A word that starts with `@` and is a dynamic loader path (macOS: `-install_name @rpath/libx.dylib`), not a response
+// file.
+bool IsLoaderPath(StringView word)
+{
+    return word.StartsWith("@rpath/") || word.StartsWith("@loader_path/") || word.StartsWith("@executable_path/");
+}
+
 // Copies a command with each `@file` replaced by the file's words (read by `read`); false when one cannot be read.
 template <typename Read>
 bool ExpandResponseFiles(const List<Text>& command, QuoteStyle style, Read read, List<Text>* out, Text* missing)
 {
     for (const Text& word : command)
     {
-        if (word.Length() > 1 && word.View()[0] == '@')
+        if (word.Length() > 1 && word.View()[0] == '@' && !IsLoaderPath(word.View()))
         {
             Text text = MakeText("");
             if (!read(word.View().Substring(1), &text))

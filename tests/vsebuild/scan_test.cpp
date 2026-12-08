@@ -29,14 +29,14 @@ Text ReadText(const vse::io::Path& path)
     return vsebuild::MakeText(StringView(reinterpret_cast<const char*>(bytes.Data()), bytes.Size()));
 }
 
-vsebuild::TargetSet ScanFixtureFor(vsebuild::Platform platform)
+vsebuild::TargetSet ScanFixtureFor(vsebuild::Platform platform, vsebuild::TargetArch arch = vsebuild::TargetArch::X64)
 {
     vsebuild::ModuleMap map;
     map.Parse(ReadText(ScanFixture().Join("modules.txt")).View(), "modules.txt");
     REQUIRE(map.Errors().Size() == 0);
     vsebuild::TargetSet set;
     Text error(vse::HeapAllocator::Default());
-    REQUIRE(vsebuild::ScanTree(ScanFixture(), map, platform, &set, &error));
+    REQUIRE(vsebuild::ScanTree(ScanFixture(), map, platform, &set, &error, arch));
     return set;
 }
 
@@ -250,6 +250,99 @@ TEST_CASE("Scan: the fixture tree for Windows is described as expected", "[vsebu
 {
     const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Windows);
     CompareDescription(vsebuild::DescribeTargets(set), "expected-windows.txt");
+}
+
+TEST_CASE("Scan: the fixture tree for macOS x86-64 is described as expected", "[vsebuild][scan]")
+{
+    const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Macos, vsebuild::TargetArch::X64);
+    CompareDescription(vsebuild::DescribeTargets(set), "expected-macos-x64.txt");
+}
+
+TEST_CASE("Scan: the fixture tree for macOS arm64 is described as expected", "[vsebuild][scan]")
+{
+    const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Macos, vsebuild::TargetArch::Arm64);
+    CompareDescription(vsebuild::DescribeTargets(set), "expected-macos-arm64.txt");
+}
+
+TEST_CASE("Scan: processor keys and the architectures filter follow the tree's processor", "[vsebuild][scan]")
+{
+    auto find = [](const vsebuild::TargetSet& set, StringView name) -> const vsebuild::Target*
+    {
+        for (const vsebuild::Target& t : set.targets)
+        {
+            if (t.name.View() == name)
+            {
+                return &t;
+            }
+        }
+        return nullptr;
+    };
+    auto has = [](const List<Text>& list, StringView item)
+    {
+        for (const Text& t : list)
+        {
+            if (t.View() == item)
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    const vsebuild::TargetSet x64 = ScanFixtureFor(vsebuild::Platform::Macos, vsebuild::TargetArch::X64);
+    const vsebuild::Target* lib = find(x64, "arch_lib");
+    REQUIRE(lib != nullptr);
+    CHECK(has(lib->defines, "ARCH_X64=1"));
+    CHECK_FALSE(has(lib->defines, "ARCH_ARM64=1"));
+    CHECK(has(lib->options, "-mfma"));
+    CHECK_FALSE(has(lib->options, "-mcpu=native"));
+    CHECK(find(x64, "arm_only") == nullptr);  // `architectures = arm64`: not in an x86-64 tree
+    const vsebuild::Target* uni = find(x64, "arch_uni");
+    REQUIRE(uni != nullptr);
+    CHECK(uni->universal);
+    CHECK(uni->dsym == 1);
+
+    const vsebuild::TargetSet arm = ScanFixtureFor(vsebuild::Platform::Macos, vsebuild::TargetArch::Arm64);
+    lib = find(arm, "arch_lib");
+    REQUIRE(lib != nullptr);
+    CHECK(has(lib->defines, "ARCH_ARM64=1"));
+    CHECK_FALSE(has(lib->defines, "ARCH_X64=1"));
+    CHECK(has(lib->options, "-mcpu=native"));
+    CHECK_FALSE(has(lib->options, "-mfma"));
+    CHECK(find(arm, "arm_only") != nullptr);
+
+    // A key of the platform and processor is not another platform's: Linux reads neither macos_x64_ nor macos_arm64_.
+    const vsebuild::TargetSet linux_set = ScanFixtureFor(vsebuild::Platform::Linux, vsebuild::TargetArch::X64);
+    lib = find(linux_set, "arch_lib");
+    REQUIRE(lib != nullptr);
+    CHECK(has(lib->defines, "ARCH_X64=1"));
+    CHECK_FALSE(has(lib->options, "-mfma"));
+}
+
+TEST_CASE("Scan: a build file for another platform in a directory without a target here is not an error",
+          "[vsebuild][scan]")
+{
+    for (const vsebuild::Platform platform : {vsebuild::Platform::Linux, vsebuild::Platform::Windows})
+    {
+        const vsebuild::TargetSet set = ScanFixtureFor(platform);
+        bool named = false;  // the fixture's tests/bad has planted problems: none may be about game/onlymac
+        for (const vsebuild::ScanProblem& problem : set.problems)
+        {
+            named = named || problem.message.View().Contains("onlymac");
+        }
+        CHECK_FALSE(named);
+    }
+}
+
+TEST_CASE("Build file: the processor keys, universal, dsym and architectures are known", "[vsebuild][buildfile]")
+{
+    vsebuild::BuildFile file;
+    CHECK(ParseProblems("x64_defines = A=1\narm64_options = -O1\nmacos_x64_options = -mfma\nmacos_arm64_defines = B=1\n"
+                        "universal = on\ndsym = off\narchitectures = x64 arm64\nmacos_test_env = A=B\n",
+                        &file)
+              .Size() == 0);
+    CHECK(ParseProblems("universal = maybe\n", &file).Size() == 1);
+    CHECK(ParseProblems("dsym = yes\n", &file).Size() == 1);
+    CHECK(ParseProblems("architectures = ppc\n", &file).Size() == 1);
 }
 
 TEST_CASE("Build file: a flavor section takes options, and a key it does not know is an error", "[vsebuild][buildfile]")

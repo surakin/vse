@@ -1,0 +1,11 @@
+# The intended differences of the macOS x86-64 configuration on an Apple silicon Mac (it runs under Rosetta 2), in the same form as
+# cmake_differences.txt: read after cmake_differences_macos.txt only there (on an Intel Mac the host processor is the target's).
+#
+# LuaJIT's host programs (minilua and buildvm) run during the build. CMake builds them for the host's processor (arm64); vsebuild builds them
+# with the tree's own toolchain, for x86-64, and runs them under Rosetta 2 (they write the same files).
+flag-cmake|third_party/luajit/src/host/* arm64|CMake's host programs are arm64
+flag-vsebuild|third_party/luajit/src/host/* x86_64|vsebuild's are the tree's processor
+link-cmake|luajit_buildvm arm64|as above
+link-cmake|luajit_minilua arm64|as above
+link-vsebuild|luajit_buildvm x86_64|as above
+link-vsebuild|luajit_minilua x86_64|as above

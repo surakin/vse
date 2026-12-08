@@ -216,6 +216,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
     PASS_REGULAR_EXPRESSION "windows: BACKEND.md lists `Stale`.*windows: BACKEND.md has no section heading for `Forgotten`.*macos: BACKEND.md lists `Stale`.*macos: BACKEND.md has no section heading for `Forgotten`.*4 problem")
   engine_label_tests(debug_backend_lists debug_backend_lists_clean debug_backend_lists_planted debug_backend_lists_planted_count)
   # Nothing can upload (PLAN.md assumption #20): no built binary links or imports networking (no_network_check --kind macho: otool -L, nm -u).
+  # The sanitized flavors run no_network_check, which is not itself sanitized: their build targets make it.
+  engine_flavor_needs(asan no_network_check)
+  engine_flavor_needs(tsan no_network_check)
   foreach(binary debug_tests debug_tests_asan debug_tests_tsan debug_checks_off_tests crash_extract)
     add_test(NAME debug_no_network_${binary}
       COMMAND no_network_check --kind macho --binary $<TARGET_FILE:${binary}>)

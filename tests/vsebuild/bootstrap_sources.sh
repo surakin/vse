@@ -49,7 +49,14 @@ cd "$root"
 # The flags bootstrap.sh compiles with, minus the output.
 flags=(-std=c++20 -fno-exceptions -fno-rtti -fno-stack-protector -ffp-contract=off -fno-fast-math -Wall -Wextra -Werror
        -O0 -Iengine/foundation -Iengine -Itools/vsebuild -Ithird_party/kwsys_regex)
-[ "$(uname -s)" = Darwin ] && flags+=(-fasynchronous-unwind-tables -fobjc-arc)
+if [ "$(uname -s)" = Darwin ]; then
+  flags+=(-fasynchronous-unwind-tables -fobjc-arc)
+  # The SDK, as bootstrap.sh gives it: the Command Line Tools' own clang++ does not add one.
+  if [ -z "${SDKROOT:-}" ]; then
+    sdk=$(xcrun --show-sdk-path 2>/dev/null || true)
+    [ -z "$sdk" ] || flags+=(-isysroot "$sdk")
+  fi
+fi
 
 # bash 3.2 (macOS) has no mapfile: read the lists line by line.
 candidates=()

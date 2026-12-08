@@ -54,6 +54,11 @@ case "$(uname -s)" in
     # The macOS backends include Objective-C++ (ARC): a second input of the same command, and the frameworks the
     # foundation links (CoreGraphics and Foundation for the os layer, CoreServices for the file layer).
     flags+=(-fasynchronous-unwind-tables -fobjc-arc)
+    # The SDK: /usr/bin/clang++ adds it, the Command Line Tools' own clang++ (what CMake names) does not.
+    if [ -z "${SDKROOT:-}" ]; then
+      sdk=$(xcrun --show-sdk-path 2>/dev/null || true)
+      [ -z "$sdk" ] || flags+=(-isysroot "$sdk")
+    fi
     inputs+=("$root/tools/vsebuild/macos/bootstrap_macos.mm")
     libs+=(-framework Foundation -framework CoreGraphics -framework CoreServices) ;;
   Linux) libs+=(-ldl) ;;

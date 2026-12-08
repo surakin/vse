@@ -340,6 +340,7 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
     spec->sanitize = MakeText(t.sanitize);
     spec->pic = tree.choices.shared || t.kind == TargetKind::Module;
     spec->hidden = tree.choices.shared && (t.kind != TargetKind::Module || t.whole_archive);
+    spec->universal = t.universal;
     spec->defines.Clear();
     spec->include_dirs.Clear();
     spec->options.Clear();
@@ -791,6 +792,7 @@ public:
         link.objects = vse::Move(objects);
         link.group = closure.cycle;
         link.c_only = IsCOnly(t);
+        link.universal = t.universal;
         for (const Target* dep : closure.libraries)
         {
             link.c_only = link.c_only && IsCOnly(*dep);
@@ -841,16 +843,39 @@ public:
             }
         }
         // A system library is named after everything that uses it, as CMake's link lines do: of a repeated item, the
-        // last one stays (a static library listed later may still need `-ldl`).
-        List<Text> last_only;
-        for (usize i = link.system_items.Size(); i > 0; --i)
+        // last one stays (a static library listed later may still need `-ldl`). `-framework NAME` is one item of two
+        // words: the pair repeats or stays together, never the flag alone.
+        List<Text> pieces;  // each item, or a `-framework` and its name joined by a blank
+        for (usize i = 0; i < link.system_items.Size(); ++i)
         {
-            AddUniqueText(&last_only, link.system_items[i - 1]);
+            if (link.system_items[i].View() == StringView("-framework") && i + 1 < link.system_items.Size())
+            {
+                pieces.Push(Concat({"-framework ", link.system_items[i + 1].View()}));
+                ++i;
+            }
+            else
+            {
+                pieces.Push(MakeText(link.system_items[i].View()));
+            }
+        }
+        List<Text> last_only;
+        for (usize i = pieces.Size(); i > 0; --i)
+        {
+            AddUniqueText(&last_only, pieces[i - 1]);
         }
         link.system_items.Clear();
         for (usize i = last_only.Size(); i > 0; --i)
         {
-            link.system_items.Push(MakeText(last_only[i - 1]));
+            const StringView unit = last_only[i - 1].View();
+            if (unit.StartsWith("-framework "))
+            {
+                link.system_items.Push(MakeText("-framework"));
+                link.system_items.Push(MakeText(unit.Substring(11, unit.Length() - 11)));
+            }
+            else
+            {
+                link.system_items.Push(MakeText(unit));
+            }
         }
         AddLink(t, flavor, link);
         return true;
@@ -1066,6 +1091,7 @@ private:
         spec.sanitize = MakeText(base.sanitize);
         spec.pic = base.pic;
         spec.hidden = base.hidden;
+        spec.universal = base.universal;
         for (const Text& d : base.defines)
         {
             spec.defines.Push(MakeText(d));
@@ -1340,7 +1366,41 @@ private:
             n.post_commands.Push(vse::Move(split));
             n.outputs.Push(Concat({link.output, ".debug"}));
         }
+        if (tc.platform == Platform::Macos && tc.dsymutil.Length() > 0 && WantsDsym(t))
+        {
+            // The linker leaves the DWARF in the object files and only a debug map in the binary; libbacktrace reads
+            // file and line from the dSYM beside it (CMake's engine_dsym). An old bundle goes first so a stale one
+            // never sits beside a rebuilt binary; with the choice off (or no debug information) nothing but that
+            // removal runs.
+            List<Text> remove;
+            remove.Push(MakeText("/bin/rm"));
+            remove.Push(MakeText("-rf"));
+            remove.Push(Concat({link.output, ".dSYM"}));
+            n.post_commands.Push(vse::Move(remove));
+            if (tree_.choices.dsym &&
+                (tree_.choices.build_type == BuildType::Debug || tree_.choices.build_type == BuildType::RelWithDebInfo))
+            {
+                List<Text> dsym;
+                dsym.Push(MakeText(tc.dsymutil));
+                dsym.Push(MakeText(link.output));
+                dsym.Push(MakeText("-o"));
+                dsym.Push(Concat({link.output, ".dSYM"}));
+                n.post_commands.Push(vse::Move(dsym));
+                n.outputs.Push(Concat({link.output, ".dSYM"}));  // a bundle removed by hand makes the link run again
+            }
+        }
         out_->graph.Add(vse::Move(n));
+    }
+
+    // The targets CMake gives engine_dsym: the demos and benches (engine_split_debug_info) by default, and what a build
+    // file names (`dsym = on`: the crash tests' executables, plugin and universal program).
+    static bool WantsDsym(const Target& t)
+    {
+        if (t.dsym >= 0)
+        {
+            return t.dsym == 1;  // the build file says (`dsym = on|off`)
+        }
+        return IsExecutable(t.kind) && t.dir.View().StartsWith("game/");
     }
 
     const TargetSet& set_;
@@ -1527,6 +1587,7 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
                 alone.sanitize = MakeText(base.sanitize);
                 alone.pic = base.pic;
                 alone.hidden = base.hidden;
+                alone.universal = base.universal;
                 for (const Text& d : base.defines)
                 {
                     alone.defines.Push(MakeText(d));
@@ -1657,6 +1718,15 @@ void CompileFailTests(const ConfiguredTree& tree, const PlanRequest& request, Ta
                 spec.dir = MakeText(t.dir.View());
                 spec.program_path = MakeText(tree.toolchain.cxx.View());
                 spec.arguments.Push(MakeText("-std=c++20"));
+                if (tree.toolchain.platform == Platform::Macos)
+                {
+                    // The SDK's headers (the standard library's are in it): `-arch`, the deployment target and
+                    // `-isysroot`.
+                    for (const Text& flag : tree.toolchain.compile_flags)
+                    {
+                        spec.arguments.Push(MakeText(flag.View()));
+                    }
+                }
                 spec.arguments.Push(Concat({"-DCASE=", number.View()}));
                 for (const Text& d : t.compile_include_dirs)
                 {

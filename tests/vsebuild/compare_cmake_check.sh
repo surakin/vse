@@ -89,7 +89,7 @@ rm -rf "$work"
 mkdir -p "$work"
 if [ "$shared" = 1 ]; then
   # The shared engine library in every flavor (its modules come with it); the intended differences of both files.
-  cat "$root/tools/vsebuild/cmake_differences.txt" "$root/tools/vsebuild/cmake_differences_posix.txt" "$root/tools/vsebuild/cmake_differences_shared.txt" >"$work/differences.txt"
+  cat "$root/tools/vsebuild/cmake_differences.txt" "$root/tools/vsebuild/cmake_differences_posix.txt" "$root/tools/vsebuild/cmake_differences_linux.txt" "$root/tools/vsebuild/cmake_differences_vulkan.txt" "$root/tools/vsebuild/cmake_differences_shared.txt" >"$work/differences.txt"
   "$tool" configure linux --shared --root "$root" --build-dir "$work/tree" --compiler "$compiler" --unity "$unity" >/dev/null
   "$tool" compare-cmake "$cmake_dir" engine engine_asan engine_tsan --partial --differences "$work/differences.txt" \
     --root "$root" --build-dir "$work/tree" || exit 1
@@ -124,7 +124,7 @@ for t in asset_mint engine_c_tests engine_c_api_bench_static abi_snapshot_gen mo
 done
 differences=()
 if [ "$config" = linux-nojit ]; then
-  cat "$root/tools/vsebuild/cmake_differences.txt" "$root/tools/vsebuild/cmake_differences_posix.txt" "$root/tools/vsebuild/cmake_differences_nojit.txt" >"$work/differences.txt"
+  cat "$root/tools/vsebuild/cmake_differences.txt" "$root/tools/vsebuild/cmake_differences_posix.txt" "$root/tools/vsebuild/cmake_differences_linux.txt" "$root/tools/vsebuild/cmake_differences_vulkan.txt" "$root/tools/vsebuild/cmake_differences_nojit.txt" >"$work/differences.txt"
   differences=(--differences "$work/differences.txt")
 fi
 "$tool" compare-cmake "$cmake_dir" "${ours[@]}" --root "$root" --build-dir "$work/tree" "${theirs[@]}" "${differences[@]}"

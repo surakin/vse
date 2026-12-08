@@ -117,7 +117,7 @@ any machine against recorded ones (`tests/vsebuild/fixtures/toolchain/`).
   `-dumpfullversion`); the archiver `llvm-ar` beside Clang (else on `PATH`), else `ar`; programs link through the compiler.
 - **macOS:** Apple clang, `ar`, `dsymutil` and the SDK through `xcrun` (never a MacPorts or Homebrew `clang` first on `PATH`);
   `-arch`, `-mmacosx-version-min=13.3` and `-isysroot` on every compile and link. arm64 is compile-only unless the Mac runs
-  arm64 (`sysctl hw.optional.arm64`, also from a tool under Rosetta 2).
+  arm64 (`sysctl hw.optional.arm64`, also from a tool under Rosetta 2). `vsebuild test` in such a tree (or one configured `--compile-only`) builds it, prints that it is compile-only and runs nothing.
 - **Windows:** Visual Studio through `vswhere` (or `--vs-install-dir`), the MSVC version from
   `VC/Auxiliary/Build/Microsoft.VCToolsVersion.default.txt`, the Windows SDK from the registry's `KitsRoot10` and its newest
   version with both `um/windows.h` and `um/x64/kernel32.lib`; `clang-cl` from Visual Studio's LLVM, the LLVM installer's
@@ -155,7 +155,9 @@ more (a library it only takes headers from, or loads at run time, is not linked)
   headers (`*.h` only) are copied into `<tree>/vulkan_headers` (made again from nothing each time), so its other headers stay
   off the include path.
 - **macOS:** the frameworks (`Foundation`, `CoreGraphics`, `CoreServices`, `CoreFoundation`, `AppKit`, `QuartzCore`, `Metal`,
-  `AudioToolbox`, `CoreAudio`) in the SDK.
+  `AudioToolbox`, `CoreAudio`, `CoreVideo`, `Carbon`) in the SDK. A build file names the ones a target needs in `macos_system_libs`
+  (`macos_system_libs = AppKit QuartzCore`); a link line writes each as `-framework <name>`, a pair that is kept together when a
+  framework repeats, and in CMake's order (the SDK, then the deployment target, after `-arch`).
 
 A required library that is missing stops `configure`, every one named at once. The module map's `syslib` lines name the CMake
 imported targets (`PkgConfig::WaylandClient`); the scan reads them as the probe names (`wayland-client`) through a table in
@@ -334,8 +336,18 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
 - **Platform keys.** `linux_`, `windows_` and `macos_` before `defines`, `public_defines`, `include_dirs`,
   `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links`, `sources` or `exclude` give the list on that
-  platform only. `plain_`, `asan_` and `tsan_` before `defines` or `options` give the list for that flavor of this target only
-  (a `[flavor.x]` section reaches every target of the file).
+  platform only. `x64_` and `arm64_` before `defines` or `options` give it for that processor, and `macos_x64_` and `macos_arm64_`
+  for that platform and processor (`x64_defines = LUAJIT_TARGET=LUAJIT_ARCH_x64`, `macos_x64_options = -mfma`); the processor
+  of a tree is its configuration's. `plain_`, `asan_` and `tsan_` before `defines` or `options` give the list for that flavor of
+  this target only (a `[flavor.x]` section reaches every target of the file). `macos_test_env` is `test_env` on macOS only.
+- **Processor and macOS keys.** `architectures = x64 arm64` (in the top level, a `[variant]`, a `[step]` or a `[test]`) keeps the
+  section for those processors only, as `platforms` does for platforms; a top-level one removes the directory's scan target from the
+  others. `universal = on` (macOS) builds the target for x86-64 and arm64 at once: its compiles and its link name both `-arch`
+  options (one fat binary), so it links no library of the tree (`drop_links`, as a library built for one processor cannot supply the other
+  half). `dsym = on|off` says whether a macOS program, library or module gets a dSYM after its link (`dsymutil`; the demos and benches
+  by default, the crash tests' executables by naming it): an earlier bundle is removed first, and with `--no-dsym` or a build
+  without debug information nothing but that removal runs. A build file in another platform's directory (`windows/`, `dx12/`,
+  `macos/` elsewhere) is not read as a description of the tree: its own platform reads it.
 - **Test keys** (a Catch2 executable): `test_exclude_tags` (also in a `[flavor.x]` section) lists tags whose cases are not tests of it
   or of that flavor; `test_label` is the label of its tests in the plain flavor (the directory's name by default, `none` for
   no label), `test_labels` further labels in every flavor (`crash`), `test_suffix` words added to every test's name
@@ -635,7 +647,7 @@ What is left is a difference, printed as `<kind>|<subject>`, with the flavors it
 | `object-cmake`, `object-vsebuild` | `<program> <source>` | an object only one side's link takes |
 | `link-cmake`, `link-vsebuild` | `<program> <item>` | a system library or link option of one side only |
 
-`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, followed by the platform's own: `cmake_differences_windows.txt` on Windows (then `cmake_differences_windows_msvc.txt` or `cmake_differences_windows_clang_cl.txt` for the tree's compiler), `cmake_differences_posix.txt` on Linux and macOS (`cmake_differences_shared.txt` adds those of the shared-library build, read together with them for that tree only), one `<kind>|<pattern>|<reason>` line
+`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, followed by the platform's own: `cmake_differences_windows.txt` on Windows (then `cmake_differences_windows_msvc.txt` or `cmake_differences_windows_clang_cl.txt` for the tree's compiler), `cmake_differences_posix.txt` on Linux and macOS and then `cmake_differences_linux.txt` or `cmake_differences_macos.txt` (and `cmake_differences_macos_arm64.txt`, `cmake_differences_macos_x86_64.txt`, and for an x86-64 tree on an Apple silicon Mac `cmake_differences_macos_rosetta.txt`); `cmake_differences_vulkan.txt` for a tree with the Vulkan backend, `cmake_differences_nojit.txt` for one without LuaJIT's JIT (`cmake_differences_shared.txt` adds those of the shared-library build, read together with them for that tree only), one `<kind>|<pattern>|<reason>` line
 each, `#` comments; the pattern matches the subject with `*` (any run of characters) and `?`. A kind may name the flavor its difference comes from, `only-vsebuild[asan]|...`: in a comparison that compiles nothing in that flavor (the clang-cl tree builds plain only) the line is not judged stale. A line that matches no
 difference is stale when the part of its pattern before the first blank matches a source or program that was compared (a
 line about something outside the comparison is not judged; with `--partial`, for a comparison of some of the targets, no
@@ -679,7 +691,7 @@ the tests so far.
   `lock=<name>` keeps two tests with the same lock from running together; `serial` runs the test alone; `will_fail` passes it
   when it fails; `skip_return_code=<n>` (4 by default, as Catch2's skip) reports that exit code as a skip. A `[test.<name>]` section
   has no skip code unless it names one (the demos' `expect_run` skips with 77); its `env=NAME=value` items may name
-  `${source}`, `${build}`, `${tree}`, `${dir}` and `${exe:<target>}` like its arguments.
+  `${source}`, `${build}`, `${tree}`, `${dir}`, `${cc}` (the tree's C compiler, the file itself: on macOS `/usr/bin/clang` is a shim that adds the macOS SDK) and `${exe:<target>}` like its arguments.
   The output rules read what the test printed, with the regular expressions of `-L`: `skip_regex="<re>"` reports a skip when
   the output matches, `fail_regex="<re>"` fails the test when it matches (whatever the exit code), `pass_regex="<re>"` passes
   it only when it matches (the exit code does not count); they are checked in that order, and `will_fail` inverts the result.
@@ -687,7 +699,7 @@ the tests so far.
   lists the test and reports it as skipped with the reason, without running it.
 - **Tests that are programs.** A `[test.<name>]` section of a build file declares a test that runs a built program target:
   `program` (a program target; a section naming anything else is a scan error), `arguments` (`${source}`, `${build}`, the build
-  file's directory in the build tree, and `${dir}`, its source directory), `labels` (besides the `phase<N>` label from the
+  file's directory in the build tree, `${dir}`, its source directory, and `${cc}`, the tree's C compiler), `labels` (besides the `phase<N>` label from the
   `test:` line of `tests/phases.txt` and the directory's name) and `items` (the marker items above), `platforms`. An item is one word (a regular expression with a blank writes `.` for it). The test
   is named by the section, has no skip code, runs in the program's directory, and is listed by `--list` and selected by `-L` like
   a Catch2 case. A program that is not built is a note, not an error, unless the test is a `stub`.

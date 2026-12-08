@@ -1,0 +1,6 @@
+# The intended differences of the macOS x86-64 configuration, in the same form as cmake_differences.txt (read after cmake_differences_macos.txt).
+#
+# The control probe of the physics tests is compiled twice from one source, once with the project's flags and once with contraction allowed
+# and -mfma (x86-64 only; the arm64 Mac fuses without it): the comparison pairs the two compiles of the file the other way round, as on Linux.
+flag-cmake|tests/physics/* -mfma|as for -O2 in cmake_differences_linux.txt: the control's flag
+flag-vsebuild|tests/physics/* -mfma|as above

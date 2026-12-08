@@ -122,7 +122,7 @@ bool SystemHost::HostRunsArm64()
     // An x86-64 tool runs under Rosetta 2 on Apple silicon: ask the machine, not the tool's own processor.
     RunResult result;
     const vse::Array<StringView, 2> arguments = {"-n", "hw.optional.arm64"};
-    return Run("/usr/sbin/sysctl", vse::Span<const StringView>(arguments.Data(), arguments.Size()), &result) &&
+    return Run("/usr/sbin/sysctl", vse::Span<const StringView>(arguments.Data(), arguments.Size()), 5000, &result) &&
            result.exit_code == 0 && result.output.View().StartsWith("1");
 #else
     return false;

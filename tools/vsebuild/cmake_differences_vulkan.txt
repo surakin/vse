@@ -1,0 +1,7 @@
+# The intended differences that hold where the tree builds the Vulkan backend (Linux, and Windows with the Vulkan SDK), the same form as
+# cmake_differences.txt: the comparison reads this file only for such a tree (on macOS, which has no Vulkan, these lines would be stale).
+flag-vsebuild|* -DENGINE_RHI_HAVE_VULKAN=1|the backend rule: whatever links rhi takes rhi_backends' define; CMake gives it only to what links rhi_backends
+flag-cmake|engine/rhi/null/* -DENGINE_RHI_VULKAN_IN_BUILD=1|CMake's rhi library carries the null backend and the define; vsebuild's null backend is a module of its own and is not given it
+object-vsebuild|shader_mint engine/rhi/vulkan/*|as above
+object-vsebuild|shader_mint_tests engine/rhi/vulkan/*|as above
+object-vsebuild|* engine/rhi/vulkan/*|the backend rule: whatever reaches rhi links rhi_backends and the backends; CMake only what names rhi_backends

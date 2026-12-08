@@ -14,6 +14,13 @@ enum class Platform : vse::u8
     Macos,
 };
 
+/// The processor a scan is for (build files name them `x64` and `arm64`).
+enum class TargetArch : vse::u8
+{
+    X64,
+    Arm64,
+};
+
 /// Returns `linux`, `windows` or `macos`.
 const char* PlatformName(Platform platform);
 
@@ -120,8 +127,11 @@ struct Target
     bool whole_archive = false;  ///< Links every library of ours it reaches whole (the shared library: nothing is
                                  ///< dropped).
     Text exports = MakeText(
-        "");                   ///< The export list (`abi/engine.exports`): the version script, `.def` or symbol list.
-    bool host = false;         ///< A program that runs during the build: built with the host toolchain.
+        "");            ///< The export list (`abi/engine.exports`): the version script, `.def` or symbol list.
+    bool host = false;  ///< A program that runs during the build: built with the host toolchain.
+    int dsym = -1;  ///< macOS: a dSYM after the link (`dsym = on|off`); -1: the default rule (the demos and benches).
+    bool universal = false;    ///< macOS: built for x86-64 and arm64 at once (one fat binary), not the tree's processor
+                               ///< alone.
     List<Text> unity_exclude;  ///< Sources kept out of unity batches.
     List<Text> uses;    ///< Targets whose files this one reads by path (`build_paths.h`): built first, not linked.
     bool unity = true;  ///< Whether its sources may be merged into unity batches.
@@ -195,11 +205,12 @@ struct ScanProblem
 struct TargetSet
 {
     Platform platform = Platform::Linux;
-    List<Target> targets;            ///< Sorted by name.
-    List<DeclaredSection> sections;  ///< Steps and non-Catch2 tests declared by build files.
-    List<Step> steps;                ///< The steps of this platform.
-    List<TestSpec> tests;            ///< The non-Catch2 tests of this platform.
-    List<ScanProblem> problems;      ///< Errors and warnings, in the order found.
+    TargetArch arch = TargetArch::X64;  ///< The processor the targets are for.
+    List<Target> targets;               ///< Sorted by name.
+    List<DeclaredSection> sections;     ///< Steps and non-Catch2 tests declared by build files.
+    List<Step> steps;                   ///< The steps of this platform.
+    List<TestSpec> tests;               ///< The non-Catch2 tests of this platform.
+    List<ScanProblem> problems;         ///< Errors and warnings, in the order found.
 
     /// Returns the target with this name, or null.
     const Target* Find(vse::StringView name) const;

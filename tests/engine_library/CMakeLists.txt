@@ -522,6 +522,11 @@ if((ENGINE_LIBRARY_HOSTS OR WIN32) AND TARGET engine_c)
         target_compile_options(host_cocoa_tsan PRIVATE ${ENGINE_TSAN_COMPILE_OPTIONS})
         target_link_options(host_cocoa_tsan PRIVATE ${ENGINE_TSAN_LINK_OPTIONS})
       endif()
+      # The sanitized flavors run macos_checks, which is not itself sanitized: their build targets make it.
+      if(NOT suffix STREQUAL "")
+        string(REGEX REPLACE "^_" "" _cocoa_flavor "${suffix}")
+        engine_flavor_needs(${_cocoa_flavor} macos_checks)
+      endif()
       add_test(NAME engine_c_cocoa${suffix} COMMAND macos_checks --mode cocoa_host --program $<TARGET_FILE:host_cocoa${suffix}>)
       set_tests_properties(engine_c_cocoa${suffix} PROPERTIES LABELS "engine_library;${flavor_label}" PASS_REGULAR_EXPRESSION "host_cocoa: (ok|skipped)"
                            ENVIRONMENT "MTL_DEBUG_LAYER=1;MTL_DEBUG_LAYER_ERROR_MODE=assert;MTL_SHADER_VALIDATION=1;OBJC_DEBUG_MISSING_POOLS=YES")

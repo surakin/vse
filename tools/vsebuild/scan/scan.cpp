@@ -406,6 +406,18 @@ bool PlatformListed(const List<Text>& items, Platform platform)
     return InList(items, StringView(PlatformName(platform)));
 }
 
+const char* ArchText(TargetArch arch)
+{
+    return arch == TargetArch::Arm64 ? "arm64" : "x64";
+}
+
+// Whether a section's `architectures` list (when it has one) names this processor.
+bool ArchitectureListed(const BuildSection& section, TargetArch arch)
+{
+    const BuildSection::Value* architectures = section.Find("architectures");
+    return architectures == nullptr || InList(architectures->items, StringView(ArchText(arch)));
+}
+
 struct ApplyContext
 {
     const vse::io::Path* root;
@@ -507,10 +519,19 @@ int KeyPhase(StringView key)
 struct PlatformPrefix
 {
     const char* prefix;
+    bool any_platform;  // `x64_defines`: every platform of that processor
     Platform platform;
+    bool any_arch;  // `linux_defines`: every processor of that platform
+    TargetArch arch;
 };
-constexpr PlatformPrefix kPlatformPrefixes[] = {
-    {"linux_", Platform::Linux}, {"windows_", Platform::Windows}, {"macos_", Platform::Macos}};
+// The compound prefixes come first: `macos_arm64_` also starts with `macos_`.
+constexpr PlatformPrefix kPlatformPrefixes[] = {{"macos_x64_", false, Platform::Macos, false, TargetArch::X64},
+                                                {"macos_arm64_", false, Platform::Macos, false, TargetArch::Arm64},
+                                                {"x64_", true, Platform::Linux, false, TargetArch::X64},
+                                                {"arm64_", true, Platform::Linux, false, TargetArch::Arm64},
+                                                {"linux_", false, Platform::Linux, true, TargetArch::X64},
+                                                {"windows_", false, Platform::Windows, true, TargetArch::X64},
+                                                {"macos_", false, Platform::Macos, true, TargetArch::X64}};
 
 bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* target)
 {
@@ -523,6 +544,11 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             *ctx.removed = true;
             return true;
         }
+    }
+    if (!ArchitectureListed(section, ctx.set->arch))
+    {
+        *ctx.removed = true;
+        return true;
     }
     for (int phase = 0; phase < 4; ++phase)
     {
@@ -539,7 +565,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             {
                 if (key.StartsWith(p.prefix) && !(key.EndsWith("sources") && !key.EndsWith("generated_sources")))
                 {
-                    if (ctx.platform != p.platform)
+                    if ((!p.any_platform && ctx.platform != p.platform) || (!p.any_arch && ctx.set->arch != p.arch))
                     {
                         platform_key = true;
                         break;
@@ -650,6 +676,10 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     *ctx.removed = true;
                 }
             }
+            else if (key == "architectures")
+            {
+                // Read before the loop (ArchitectureListed): a section for another processor never gets here.
+            }
             else if (key == "flavors")
             {
                 List<Text> available;
@@ -679,6 +709,14 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
             else if (key == "unity")
             {
                 target->unity = v.items[0] == "on";
+            }
+            else if (key == "dsym")
+            {
+                target->dsym = v.items[0] == "on" ? 1 : 0;
+            }
+            else if (key == "universal")
+            {
+                target->universal = v.items[0] == "on";
             }
             else if (key == "host")
             {
@@ -819,6 +857,10 @@ const Target* FindTarget(const TargetSet& set, StringView name)
 // A `[step.<name>]` section of this platform's, kept for the plan.
 void AddStep(const BuildFile& file, const BuildSection& section, Platform platform, TargetSet* out)
 {
+    if (!ArchitectureListed(section, out->arch))
+    {
+        return;
+    }
     if (const BuildSection::Value* platforms = section.Find("platforms"))
     {
         bool here = false;
@@ -863,6 +905,10 @@ void AddStep(const BuildFile& file, const BuildSection& section, Platform platfo
 
 void AddTest(const BuildFile& file, const BuildSection& section, Platform platform, TargetSet* out)
 {
+    if (!ArchitectureListed(section, out->arch))
+    {
+        return;
+    }
     if (const BuildSection::Value* platforms = section.Find("platforms"))
     {
         bool here = false;
@@ -937,6 +983,8 @@ Target CloneTarget(const Target& from)
     t.nojit_public_defines = CopyTexts(from.nojit_public_defines);
     t.generated_sources = CopyTexts(from.generated_sources);
     t.host = from.host;
+    t.universal = from.universal;
+    t.dsym = from.dsym;
     t.shared_only = from.shared_only;
     t.whole_archive = from.whole_archive;
     t.exports = MakeText(from.exports.View());
@@ -1172,9 +1220,11 @@ void ParseMarkers(StringView file, StringView text, List<Marker>* out, List<Scan
     }
 }
 
-bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform, TargetSet* out, Text* error)
+bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform, TargetSet* out, Text* error,
+              TargetArch arch)
 {
     out->platform = platform;
+    out->arch = arch;
     vse::io::FileInfo root_info;
     if (!vse::io::Stat(root, &root_info).Ok() || root_info.type != vse::io::FileType::Directory)
     {
@@ -1432,6 +1482,13 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                    Concat({path.View(), ":1:1: a build file outside third_party/ starts with a comment saying "
                                         "what the scan got wrong and why the layout was not changed"}));
         }
+        // A build file in another platform's directory (tests/windows, engine/rhi/dx12) has no target here to describe;
+        // it is checked for form above and read on its own platform. (A top-level `platforms` or `architectures` key is
+        // another matter: it removes the scan's target of the directory, which ApplyValues does.)
+        if (!IsForPlatform(path.View(), platform))
+        {
+            continue;
+        }
         bool removed = false;
         ApplyContext ctx{&root, platform, out, &file, &removed, error};
         List<usize> home;
@@ -1444,6 +1501,13 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         }
         if (home.Size() == 0)
         {
+            // A build file for another platform or processor (`platforms = macos`) in a directory the scan made nothing
+            // of here describes nothing of this tree.
+            const BuildSection::Value* listed = file.top.Find("platforms");
+            if ((listed != nullptr && !PlatformListed(listed->items, platform)) || !ArchitectureListed(file.top, arch))
+            {
+                continue;
+            }
             if (file.top.Find("sources") == nullptr)
             {
                 if (file.top.values.Size() > 0)
@@ -2077,6 +2141,14 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
     if (t.variant)
     {
         out->Append("  variant: yes\n");
+    }
+    if (t.universal)
+    {
+        out->Append("  universal: yes\n");
+    }
+    if (t.dsym >= 0)
+    {
+        out->Append(t.dsym == 1 ? "  dsym: on\n" : "  dsym: off\n");
     }
     for (const Marker& m : t.markers)
     {

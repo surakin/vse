@@ -481,3 +481,14 @@ TEST_CASE("compare: the make program comes from the CMake cache", "[vsebuild][co
               .View() == StringView("/opt/cmake/bin/ninja-build"));
     CHECK(vsebuild::MakeProgramFromCache("CMAKE_BUILD_TYPE:STRING=Debug\n").View() == StringView("ninja"));
 }
+
+TEST_CASE("compare: a dynamic loader path (@rpath) is an argument, not a response file", "[vsebuild][compare]")
+{
+    FakeHost host;
+    Text error = MakeText("");
+    RawCommands raw;
+    CHECK(vsebuild::ReadNinjaCommands(
+        ": && /usr/bin/clang++ -dynamiclib -Wl,-headerpad_max_install_names -install_name @rpath/libp.dylib -o libp.dylib p.o && :\n",
+        "/r/build/macos", vsebuild::QuoteStyle::Posix, host, &raw, &error));
+    CHECK(error.Length() == 0);
+}
