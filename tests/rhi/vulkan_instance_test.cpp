@@ -83,6 +83,26 @@ TEST_CASE("VulkanInstance creates and destroys cleanly with and without validati
     }
 }
 
+TEST_CASE("VulkanInstance can be recreated many times in one process", "[rhi][vulkan][gpu]")
+{
+    // A device reset destroys the instance and makes a new one. A driver that is unloaded with the last instance and
+    // loaded again with the next uses up the process's static TLS (NVIDIA on glibc: no driver after about 25).
+    {
+        gpu_test::GpuFixture fx;
+        fx.Require();
+    }  // no instance may stay alive here: it would hold the driver
+    VulkanLoader loader;
+    REQUIRE(LoadVulkanLoader(&loader) == LoaderStatus::Ok);
+    VulkanInstanceDesc desc;
+    desc.validation = ValidationMode::Off;
+    for (int i = 0; i < 80; ++i)
+    {
+        INFO("instance " << i);
+        VulkanInstance instance = VulkanInstance::Create(loader, desc);
+        REQUIRE(instance.Valid());
+    }
+}
+
 TEST_CASE("VulkanInstance enables the surface extensions only when presentable", "[rhi][vulkan][gpu]")
 {
     gpu_test::GpuFixture fx(/*presentable=*/true);

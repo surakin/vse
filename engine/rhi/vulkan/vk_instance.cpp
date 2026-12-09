@@ -1,6 +1,8 @@
 #include "containers/vector.h"
 #include "rhi/vulkan/vk_instance.h"
 
+#include "build_defs.h"
+
 #include "sync/atomic.h"
 
 #include "os/console.h"
@@ -256,6 +258,34 @@ void VulkanInstance::Destroy()
     fns_ = VkInstanceFns{};
 }
 
+#if ENGINE_PLATFORM_LINUX
+namespace
+{
+Mutex g_driver_hold_mutex;
+VkInstance g_driver_hold = nullptr;  // kept reachable and never destroyed
+
+// The loader unloads a driver with the last instance and loads it again with the next. A driver with initial-exec
+// thread-local storage (NVIDIA's libnvidia-tls) takes static TLS on every load and glibc does not give all of it back:
+// after about 25 device resets no driver loads any more. One bare instance (no layers, no extensions, no messenger),
+// made once and never destroyed, holds the drivers, for the same reason the loader library is never closed.
+void HoldDrivers(const VkGlobalFns& global, const VkApplicationInfo* app)
+{
+    LockGuard<Mutex> lock(g_driver_hold_mutex);
+    if (g_driver_hold != nullptr)
+    {
+        return;
+    }
+    VkInstanceCreateInfo info{};
+    info.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    info.pApplicationInfo = app;
+    if (global.CreateInstance(&info, nullptr, &g_driver_hold) != VK_SUCCESS)
+    {
+        g_driver_hold = nullptr;  // the next instance tries again
+    }
+}
+}  // namespace
+#endif
+
 VulkanInstance VulkanInstance::Create(const VulkanLoader& loader, const VulkanInstanceDesc& desc)
 {
     VulkanInstance result;
@@ -431,6 +461,10 @@ VulkanInstance VulkanInstance::Create(const VulkanLoader& loader, const VulkanIn
         }
         return result;
     }
+
+#if ENGINE_PLATFORM_LINUX
+    HoldDrivers(global, &app);
+#endif
 
     result.loader_ = loader;
     result.instance_ = instance;

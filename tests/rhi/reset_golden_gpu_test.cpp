@@ -12,11 +12,15 @@
 #include "reset_rig.h"
 #include "rhi/rhi_log.h"
 #include "soak.h"
+#include "test_env.h"
 #include "build_defs.h"
 #include "cstr/cstr.h"
 #include "sync/atomic.h"
 #include "build_paths.h"
 
+#if ENGINE_RHI_HAVE_VULKAN
+#include "rhi/vulkan/vk_loader.h"
+#endif
 #if ENGINE_PLATFORM_MACOS
 #include <pthread.h>  // pthread_self: the thread the Objective-C runtime names in its missing-pool reports
 #endif
@@ -330,3 +334,24 @@ TEST_CASE("Resets that recreate mipmapped textures generate their mips under GPU
         rig.TearDown();
     }
 }
+
+#if ENGINE_RHI_HAVE_VULKAN
+TEST_CASE("A reset that can make no device again leaves a rig that can be torn down", "[rhi][vulkan][gpu][reset]")
+{
+    reset_rig::Rig rig;
+    if (!rig.Create(rhi::Backend::Vulkan, 64, 8, false, nullptr, nullptr, /*validation=*/false))
+    {
+        rig.TearDown();
+        SKIP("no suitable vulkan device");
+    }
+    REQUIRE(rig.Render() == FrameStatus::Ok);
+    // From here no Vulkan loader can be opened: the new device and the rollback both fail.
+    rig.on_reset_begin = [] { test_support::SetEnv(rhi::vulkan::kVulkanLibraryEnvVar, "/nonexistent/libvulkan.so"); };
+    const renderer::ApplyResult result = rig.ResetDevice(true);
+    test_support::UnsetEnv(rhi::vulkan::kVulkanLibraryEnvVar);
+    CHECK_FALSE(result.ok);
+    CHECK(result.device_lost);
+    REQUIRE(rig.host.GetDevice() == nullptr);
+    rig.TearDown();  // nothing may call into the destroyed device
+}
+#endif

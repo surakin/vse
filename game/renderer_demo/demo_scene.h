@@ -79,7 +79,7 @@ public:
     bool Create(rhi::Device* device, renderer::MaterialSystem* materials, const renderer::GBufferTemplates& templates,
                 const SceneOptions& options);
     // Points the scene at the device a reset made. Its meshes and textures were rebuilt through the registry; the scene
-    // only keeps the pointer to wait on the device when it is destroyed.
+    // only keeps the pointer to wait on the device when it is destroyed. Null after a reset that left no device.
     void Rebind(rhi::Device* device) { device_ = device; }
 
     // Releases everything, idling the device first. Safe on an empty scene; the destructor calls it. The materials of

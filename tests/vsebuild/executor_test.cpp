@@ -667,12 +667,19 @@ TEST_CASE("Executor: a stopped build kills what runs, keeps what finished and re
     Sandbox s("interrupt");
     Sources(s);
     Captured captured;
+    // Two short commands, whose completion stops the build, and six that would take 20 s each: a build that waited for
+    // the running ones instead of killing them could not end in time, on however loaded a machine. The six read their
+    // delay from a file, so the resumed build runs the very same commands, quickly.
+    s.Write("delay", "20000");
+    const Text delay = s.At("delay");  // At() returns a temporary
+    Text slow = MakeText("--sleep-ms-file=");
+    slow.Append(delay.View());
     BuildGraph g;
     for (int i = 0; i < 8; ++i)
     {
         Text out = MakeText("slow");
         out.Append(static_cast<char>('0' + i));
-        g.Add(Compile(s, out, {"a.c"}, {}, {"--sleep-ms=300"}));
+        g.Add(Compile(s, out, {"a.c"}, {}, {i < 2 ? "--sleep-ms=300" : slow.CStr()}));
     }
     Text error = MakeText("");
     REQUIRE(g.Finalize(&error));
@@ -688,8 +695,8 @@ TEST_CASE("Executor: a stopped build kills what runs, keeps what finished and re
     CHECK(first.ran >= 2);
     CHECK(first.ran < 8);
     CHECK(first.ran + first.skipped == 8);
-    // Killed, not waited for: far less than the 8 x 300 ms the rest would take on two jobs.
-    CHECK(vse::os::MonotonicTimeNanos() - started < 1200000000ull);
+    // Killed, not waited for.
+    CHECK(vse::os::MonotonicTimeNanos() - started < 15000000000ull);
     // An output is whole or absent.
     for (usize i = 0; i < 8; ++i)
     {
@@ -700,6 +707,7 @@ TEST_CASE("Executor: a stopped build kills what runs, keeps what finished and re
 
     o.stop = nullptr;
     o.node_done = nullptr;
+    s.Write("delay", "10");
     const BuildResult resumed = Build(g, o);
     CHECK(resumed.up_to_date == first.ran);
     CHECK(resumed.ran == 8 - first.ran);

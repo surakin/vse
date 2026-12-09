@@ -118,20 +118,29 @@ struct Rig
         camera = scene.OverviewCamera(static_cast<f32>(target.width) / static_cast<f32>(target.height));
         FitCameraDepthRange(scene.Scene(), &camera, 0.1f);
         frame.GetRenderer()->SetResetCallbacks(
-            nullptr,
+            [](void* user, const char*)
+            {
+                auto* self = static_cast<Rig*>(user);
+                if (self->on_reset_begin != nullptr)
+                {
+                    self->on_reset_begin();
+                }
+            },
             [](void* user, bool)
             {
                 auto* self = static_cast<Rig*>(user);
                 rhi::Device* d = self->frame.GetRenderer()->GetDevice();
+                self->scene.Rebind(d);  // also when there is no device: it must not keep the old one
                 if (d != nullptr)
                 {
                     self->frame.Rebind(d, self->frame.GetRenderer()->GetSwapchain());
-                    self->scene.Rebind(d);
                 }
             },
             this);
         return true;
     }
+    // Called when a reset starts to change things, before the device is destroyed.
+    void (*on_reset_begin)() = nullptr;
     renderer::Renderer& R() { return *frame.GetRenderer(); }
     renderer::FrameStatus Render()
     {

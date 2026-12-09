@@ -132,10 +132,7 @@ void PhysicsScene::Destroy()
 bool PhysicsScene::Create(rhi::Device* device, MaterialSystem* materials, const GBufferTemplates& templates,
                           const SceneOptions& options)
 {
-    if (device_ != nullptr)
-    {
-        Destroy();
-    }
+    Destroy();  // safe on an empty scene and on one a failed reset left without a device
     device_ = device;
     max_bodies_ = options.max_bodies < 1 ? 1 : options.max_bodies;
     spawn_interval_ = options.spawn_interval;

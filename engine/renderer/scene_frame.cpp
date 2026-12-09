@@ -17,11 +17,18 @@ SceneFrame::~SceneFrame()
     Destroy();
 }
 
+// The renderer knows the device of now: null once a failed reset left none, when device_ names a destroyed one.
+rhi::Device* SceneFrame::CurrentDevice() const
+{
+    return renderer_ ? renderer_->GetDevice() : device_;
+}
+
 void SceneFrame::Destroy()
 {
-    if (device_ != nullptr)
+    rhi::Device* device = CurrentDevice();
+    if (device != nullptr)
     {
-        device_->WaitIdle();  // frames may still be in flight
+        device->WaitIdle();  // frames may still be in flight
     }
     // Reverse order of creation: the renderer (and its pooled textures) first, then the passes, then what they borrow.
     renderer_.Reset();
@@ -142,7 +149,8 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
 
 bool SceneFrame::OpenLabelFont(ByteSpan data)
 {
-    if (device_ == nullptr)
+    rhi::Device* device = CurrentDevice();
+    if (device == nullptr)
     {
         return false;
     }
@@ -160,7 +168,7 @@ bool SceneFrame::OpenLabelFont(ByteSpan data)
         rhi::RhiLogV(LogVerbosity::Warn, "scene frame: the label font did not open: %s", opened.message);
         return false;
     }
-    if (!text_.Create(device_, &atlas_, TextRendererDesc{rhi::Format::RGBA8_SRGB, 8192}, resources_))
+    if (!text_.Create(device, &atlas_, TextRendererDesc{rhi::Format::RGBA8_SRGB, 8192}, resources_))
     {
         font_.Close();
         return false;

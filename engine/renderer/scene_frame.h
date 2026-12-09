@@ -329,6 +329,8 @@ private:
     void DropUnusedLabels(u64 frame);
     static bool Build(const FrameContext& context, void* user);
 
+    rhi::Device* CurrentDevice() const;  // null when there is no device to use
+
     rhi::Device* device_ = nullptr;
     UniquePtr<MaterialSystem> materials_;
     UniquePtr<FrameResources> frame_;

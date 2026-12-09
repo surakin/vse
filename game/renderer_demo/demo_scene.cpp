@@ -140,11 +140,10 @@ DemoScene::~DemoScene()
 
 void DemoScene::Destroy()
 {
-    if (device_ == nullptr)
+    if (device_ != nullptr)  // null on an empty scene, and after a reset that left no device
     {
-        return;
+        device_->WaitIdle();
     }
-    device_->WaitIdle();
     schedule_.Reset();  // the sync's references to the meshes
     world_.Reset();     // the entities' references
     scene_.Reset();
@@ -164,10 +163,7 @@ void DemoScene::Destroy()
 bool DemoScene::Create(rhi::Device* device, MaterialSystem* materials, const GBufferTemplates& templates,
                        const SceneOptions& options)
 {
-    if (device_ != nullptr)
-    {
-        Destroy();
-    }
+    Destroy();  // safe on an empty scene and on one a failed reset left without a device
     if (options.objects < kGroundTiles + 15)
     {
         rhi::RhiLogV(LogVerbosity::Error, "renderer_demo: need at least %u objects", kGroundTiles + 15);

@@ -354,18 +354,19 @@ int RunWindow(const Options& options, const RenderSettings& settings, ModelFile*
                 SceneFrame* frame;
                 model_viewer::ViewerScene* scene;
             } parts{&frame, &scene};
-            renderer.SetResetCallbacks([](void*, const char*) {},
-                                       [](void* user, bool)
-                                       {
-                                           auto* p = static_cast<ResetParts*>(user);
-                                           Renderer* r = p->frame->GetRenderer();
-                                           if (r->GetDevice() != nullptr)
-                                           {
-                                               p->frame->Rebind(r->GetDevice(), r->GetSwapchain());
-                                               p->scene->Rebind(r->GetDevice());
-                                           }
-                                       },
-                                       &parts);
+            renderer.SetResetCallbacks(
+                [](void*, const char*) {},
+                [](void* user, bool)
+                {
+                    auto* p = static_cast<ResetParts*>(user);
+                    Renderer* r = p->frame->GetRenderer();
+                    p->scene->Rebind(r->GetDevice());  // also when there is no device: it must not keep the old one
+                    if (r->GetDevice() != nullptr)
+                    {
+                        p->frame->Rebind(r->GetDevice(), r->GetSwapchain());
+                    }
+                },
+                &parts);
             frame.SetOverlayScale(window->ContentScale());
             const auto aspect_now = [&]()
             {

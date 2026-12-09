@@ -7,6 +7,7 @@
 //                 [--log FILE]           append the first --out and a line break (one write: the runs a test counts)
 //                 [--print TEXT]         print TEXT and a line break
 //                 [--sleep-ms N]         wait N milliseconds before writing anything
+//                 [--sleep-ms-file F]    the same, with N read from F: a delay that is no part of the command line
 //                 [--fail]               exit 1 after writing the outputs (a compiler that leaves a broken object)
 //                 [--modify FILE]        after reading the inputs, append a line to FILE (an edit during the compile)
 //                 [--write-if-changed]   leave an output whose text would not change untouched (as a generator does)
@@ -71,7 +72,7 @@ vse::u64 Number(StringView text)
 
 int main(int argc, char** argv)
 {
-    const vse::Array<vse::os::CommandLineOption, 12> options = {{
+    const vse::Array<vse::os::CommandLineOption, 13> options = {{
         {"out", true, true},
         {"in", true, true},
         {"dep", true, true},
@@ -81,6 +82,7 @@ int main(int argc, char** argv)
         {"log", true},
         {"print", true},
         {"sleep-ms", true},
+        {"sleep-ms-file", true},
         {"fail", false},
         {"write-if-changed", false},
         {"modify", true},
@@ -99,6 +101,14 @@ int main(int argc, char** argv)
     if (line.TryGetOption("sleep-ms", value))
     {
         vse::os::SleepNanos(Number(value) * 1000000ull);
+    }
+    if (line.TryGetOption("sleep-ms-file", value))
+    {
+        Text delay(vse::HeapAllocator::Default());
+        if (Read(value, &delay))
+        {
+            vse::os::SleepNanos(Number(delay) * 1000000ull);
+        }
     }
     Text content(vse::HeapAllocator::Default());
     for (const char* kind : {"in", "dep"})

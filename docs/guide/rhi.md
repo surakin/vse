@@ -936,7 +936,10 @@ The backend never links against Vulkan. [[rhi::vulkan::LoadVulkanLoader]] opens 
 simulate a machine without Vulkan, and
 resolves `vkGetInstanceProcAddr`. A missing library is reported as `NoLoader` and logged; it is not a crash,
 so an engine built with this backend still starts on a machine without a driver. The library handle is
-deliberately never unloaded: drivers and layers keep threads and global state alive past `vkDestroyInstance`.
+deliberately never unloaded: drivers and layers keep threads and global state alive past `vkDestroyInstance`. On Linux the
+drivers are kept loaded too: one bare instance (no layers, no extensions) is made with the first instance and never
+destroyed. Without it the loader unloads a driver with the last instance, and a driver that uses static thread-local
+storage (NVIDIA's) cannot be loaded again after about 25 device resets.
 
 Every other entry point is resolved into plain tables — [[rhi::vulkan::VkGlobalFns]] before an instance
 exists, [[rhi::vulkan::VkInstanceFns]] per instance and [[rhi::vulkan::VkDeviceFns]] per device (through
