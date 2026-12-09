@@ -480,3 +480,32 @@ executables, 131 static libraries and 1 module library; ctest lists 12,489 tests
 
 The PC's and the Mac's CMake figures are recorded here on Days 533 and 534, before they switch; the `vsebuild` figures on Day 536.
 
+### `vsebuild`, Linux (Day 536, 2026-12-09)
+
+The same machine (32 CPUs, clang 23.1.5), commit `a15160db`, `vsebuild configure linux` (Debug, unity on, static) and
+`vsebuild build --flavor all` (plain + asan + tsan, as the `linux` preset), a fresh tree for each clean build; median of three
+(all three in brackets). Edits are a real change (one comment line appended, reverted afterwards). CMake's figures are those of
+Day 506 above (commit `8d7802f0`, not measured again: CMake is no longer kept in step).
+
+| Measurement | CMake + Ninja | `vsebuild` | Target | |
+|---|---|---|---|---|
+| Configure, fresh tree | 20.9 s | 0.94 s (0.93, 0.94, 0.95) | none | |
+| Clean build | 49.3 s | 60.8 s (57.2, 60.8, 61.3) | within 10 percent | **not met** (+23 percent) |
+| No-change build (the third build after a clean one) | 0.05 s | 3.2 s (2.62, 3.19, 3.33) | under 1 s | **not met** |
+| One module file (`engine/spatial/static_bvh.cpp`) | 14.8 s | 12.8 s (12.8, 12.7, 13.3) | only its users | met in time; 182 commands ran |
+| A foundation header (`engine/foundation/containers/vector.h`) | 57.1 s | 46.8 s (46.8, 46.4, 47.4) | none | faster |
+
+The first build after a clean one took 11.6 s (11.6, 11.7, 11.0) and the second one 2.6 to 3.3 s; CMake's took 19.5 s (above).
+Size of the build: 1,687 commands for `--flavor all` (CMake: 1,288, plus the commands `vsebuild` adds for the tests' helper
+programs and the per-flavor objects it lists separately). Cause of the 11 s second build not examined.
+
+**Where the no-change time goes** (`strace -f`, `--flavor plain`, 2.99 s without the tracer, 943 nodes): 217,000 `newfstatat`
+and 182,000 `faccessat2` calls (128,000 of them failing), the tool alone, no compiler run. Two stretches: the first 1.8 s (scan and
+plan: about 20,000 stat calls a second, the include search of the scan) and then a second stretch of paired `faccessat2` +
+`newfstatat` on one file at a time, about 45,000 pairs a second for 3.5 s under the tracer (the executor's check of every input
+and depfile header of every node). One call of each pair is `W_OK` on a path the tool then stats. Nothing was changed. Not
+examined: whether the scan's answer could be kept between runs, and the clean build's 11 s over CMake (the tool starts 1,687
+processes where CMake starts 1,288; the unity batches are the same).
+
+The PC and the Mac: not measured (their machines); the PC's CMake baseline (`windows-msvc`) is still to be taken first.
+

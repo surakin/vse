@@ -13,6 +13,8 @@ The user asked to see the numbers before the final decision; this day measures t
 - [ ] If the user asks for speed work first, it is planned as new day files inserted before Day 537 (renumbering the days after it in the same commit).
 - [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated; commit and push (a measuring day: no `/code-review` unless code changed).
 
+**Progress (2026-12-09, Linux):** the `vsebuild` figures for Linux are in the spec (Appendix B) with the profile of the no-change build; the PC and the Mac and the PC's CMake baseline are open; the report is shown to the user and the decision is awaited.
+
 **Done:** The speed table is in the spec for all three machines, and the user's decision on deleting CMake is recorded.
 
 ## Notes
