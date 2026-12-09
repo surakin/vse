@@ -499,13 +499,27 @@ The first build after a clean one took 11.6 s (11.6, 11.7, 11.0) and the second 
 Size of the build: 1,687 commands for `--flavor all` (CMake: 1,288, plus the commands `vsebuild` adds for the tests' helper
 programs and the per-flavor objects it lists separately). Cause of the 11 s second build not examined.
 
-**Where the no-change time goes** (`strace -f`, `--flavor plain`, 2.99 s without the tracer, 943 nodes): 217,000 `newfstatat`
-and 182,000 `faccessat2` calls (128,000 of them failing), the tool alone, no compiler run. Two stretches: the first 1.8 s (scan and
-plan: about 20,000 stat calls a second, the include search of the scan) and then a second stretch of paired `faccessat2` +
-`newfstatat` on one file at a time, about 45,000 pairs a second for 3.5 s under the tracer (the executor's check of every input
-and depfile header of every node). One call of each pair is `W_OK` on a path the tool then stats. Nothing was changed. Not
-examined: whether the scan's answer could be kept between runs, and the clean build's 11 s over CMake (the tool starts 1,687
-processes where CMake starts 1,288; the unity batches are the same).
+**Where the time goes (profiles, Linux, 2026-12-10; replaces the first reading above, which blamed the stat calls).** Tools: phase
+timestamps in a temporary build of the tool (not committed), `strace -f -T` for the system calls, `gprof` (`-pg`) for the
+functions, a sampler of the compiler processes for the load over time. `perf` and `eu-stack` are not allowed here
+(`perf_event_paranoid`, ptrace), so there is no sampling profile.
+
+- **Clean build, 60.8 s: the first 10 s start no compiler.** The tool writes the generated files (the unity files, the
+  response files, about 1,100) one at a time before running anything, and `io::WriteFileAtomic` calls `fsync` on each: 1,108
+  `fsync` calls from one thread, 9.8 s (9 ms each), then 85 more (0.9 s) in the rest of the build. The load sampler shows 0
+  compiler processes in the first 10 s, then 30 to 35 (the 32 jobs) until the last 15 s, when the program links run 50 to 60
+  processes (a compiler driver and its linker each). Without those 10 s the clean build is about 51 s against CMake's 49.3 s.
+  The commands are the same ones (`compare-cmake`: 4,411 listed, none unlisted): 1,690 commands, 1,495 s of command time, of which
+  compiles 1,209 s, programs 278 s, archives 3 s.
+- **No-change build, 1.4 s on an idle disk** (the figures of 2.6 to 3.3 s above were taken straight after a clean build, with
+  gigabytes of dirty pages still being written; the same build takes 2.5 to 3.6 s then): state load 0.70 s (50 percent: the
+  state file is 27 MB, 310,000 lines, 3,380 records of about 90 lines, each listing every header the compile read with its size
+  and time; `gprof`: `SplitTabFields` and `MakeText`, character by character), state rewrite at the end 0.41 s (30 percent: `Compact`
+  writes all 27 MB again although no command ran), scan 0.20 s (14 percent), plan 0.04 s, generated files 0.004 s, the
+  up-to-date checks 0.03 s of wall time (32 threads) but 647,000 `stat` and as many `access` calls (about 380 headers per command, each
+  asked again by every command that lists it), about 1.1 s of CPU. With disk writeback going on the load and the rewrite take
+  1.7 s and 1.4 s.
+- **Not examined:** the 11 s second build after a clean one (CMake's 19.5 s above); the link phase's 50 to 60 processes against 32 jobs.
 
 The PC and the Mac: not measured (their machines); the PC's CMake baseline (`windows-msvc`) is still to be taken first.
 
