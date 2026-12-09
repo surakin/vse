@@ -304,6 +304,7 @@ test:debug_stack_trace_stripped                  7
 test:crash_extract_*                             7
 test:bootstrap_*                                 29   # the bootstrap of the build tool (Phase 29 Day 507)
 test:self_host_check                             29   # the build tool builds itself (Phase 29 Day 514)
+test:clean_check                                 29   # `vsebuild clean` on a small real tree (Phase 29 Day 537)
 testopt:compare_cmake_check                     29   # vsebuild's commands against the CMake tree's (Phase 29 Day 515; a CMake tree only: they go with CMake)
 testopt:test_runner_check                       29   # vsebuild's test list against ctest's (Phase 29 Day 519; a CMake tree only)
 test:debug_no_network_*                          7

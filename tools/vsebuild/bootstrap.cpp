@@ -24,6 +24,7 @@
 #include "probe/syslib_names.cpp"
 #include "exec/build_graph.cpp"
 #include "exec/build_state.cpp"
+#include "exec/clean.cpp"
 #include "exec/executor.cpp"
 #include "exec/files.cpp"
 #include "editor/vscode.cpp"

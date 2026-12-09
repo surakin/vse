@@ -8,6 +8,10 @@
 //   vsebuild build [target...] [--config NAME | --build-dir DIR] [--root DIR] [--flavor plain|asan|tsan|all]...
 //                  [--jobs N] [--keep-going N] [--verbose] [--dry-run] [--plan-digest]
 //                                     build targets (every target of the flavors by default) in a configured tree
+//   vsebuild clean [target...] [--config NAME | --build-dir DIR] [--root DIR] [--flavor F]... [--dry-run] [--tests]
+//                  [--all-files]
+//                                     remove what a build made (the flavors and targets asked), keeping the
+//                                     configuration
 //   vsebuild compdb [--config NAME | --build-dir DIR] [--root DIR] [--link-root]
 //                                     write the tree's compile_commands.json (configure writes it too)
 //   vsebuild vscode [--config NAME | --build-dir DIR] [--root DIR]
@@ -20,10 +24,9 @@
 //                                     compare the tree's commands with a CMake build tree's
 //
 // Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, a missing value); 69 the
-// command is not written yet; 1 `explain` found nothing for the query, a build failed, or
-// `compare-cmake` found differences that are not listed; 2 the tree or the module map
-// cannot be read, `configure` cannot find what the configuration needs, or a build cannot be planned; 130 a build was
-// stopped (Ctrl-C).
+// command is not written yet; 1 `explain` found nothing for the query, a build failed, `clean` could not remove a file,
+// or `compare-cmake` found differences that are not listed; 2 the tree or the module map cannot be read, `configure`
+// cannot find what the configuration needs, or a build cannot be planned; 130 a build was stopped (Ctrl-C).
 //
 // Built two ways: by bootstrap.sh / bootstrap.ps1 from bootstrap.cpp in one compiler command (no other build tool), and
 // by itself, like any program of the tree.
@@ -33,6 +36,8 @@
 #include "probe/cache.h"
 #include "probe/probes.h"
 #include "graph/module_map.h"
+#include "exec/build_state.h"
+#include "exec/clean.h"
 #include "exec/executor.h"
 #include "algorithm.h"
 #include "editor/vscode.h"
@@ -274,6 +279,12 @@ constexpr vse::Array<vse::os::CommandLineOption, 7> kBuildOptions = {{
     {"verbose", false},
     {"dry-run", false},
     {"plan-digest", false},
+}};
+
+// The options of `clean` besides the tree's (`config`, `flavor` and `dry-run` come from the build table).
+constexpr vse::Array<vse::os::CommandLineOption, 2> kCleanOptions = {{
+    {"tests", false},
+    {"all-files", false},
 }};
 
 // The options of `compare-cmake` besides the tree's (`config`, `flavor` from the build table).
@@ -837,6 +848,211 @@ int Build(const Line& line)
         return status;
     }
     return BuildTree("build", line, opened, request, exec);
+}
+
+// The files `clean` removes for a plan: what its commands write, their depfiles and temporary names, the links their
+// post-commands make, the generated unity files, and the debug files that sit beside a program.
+void CleanCandidates(const vsebuild::BuildPlan& plan, vsebuild::List<vsebuild::Text>* out)
+{
+    auto add = [out](StringView path) { out->Push(vsebuild::MakeText(path)); };
+    for (const vsebuild::GeneratedFile& g : plan.generated)
+    {
+        add(g.path.View());
+    }
+    for (vse::usize i = 0; i < plan.graph.Size(); ++i)
+    {
+        const vsebuild::BuildNode& n = plan.graph.Node(i);
+        if (plan.graph.IsGroup(i))
+        {
+            continue;
+        }
+        for (const vsebuild::Text& o : n.outputs)
+        {
+            add(o.View());
+            // A program or library leaves its debug files beside it: a dSYM (macOS), a .pdb and .ilk (Windows).
+            const StringView path = o.View();
+            vsebuild::Text sibling = vsebuild::MakeText(path);
+            if (!path.EndsWith(".o") && !path.EndsWith(".obj") && !path.EndsWith(".d"))
+            {
+                sibling.Append(".dSYM");  // a program's or a library's (libengine.dylib.dSYM)
+                add(sibling.View());
+            }
+            if (path.EndsWith(".exe") || path.EndsWith(".dll"))
+            {
+                for (const char* extension : {".pdb", ".ilk", ".exp"})
+                {
+                    vsebuild::Text debug = vsebuild::MakeText(path.Substring(0, path.Length() - 4));
+                    debug.Append(extension);
+                    add(debug.View());
+                }
+            }
+        }
+        if (n.depfile.Length() > 0)
+        {
+            add(n.depfile.View());
+        }
+        for (const vsebuild::Text& r : n.renames)
+        {
+            add(r.View());
+        }
+        for (const vsebuild::List<vsebuild::Text>& post : n.post_commands)
+        {
+            // `ln -sfn <leaf> <link>`: the link is the soname alias beside a shared library.
+            if (post.Size() >= 2 && (post[0].View().EndsWith("/ln") || post[0].View() == StringView("ln")))
+            {
+                add(post[post.Size() - 1].View());
+            }
+        }
+    }
+}
+
+// `vsebuild clean`: removes what a build of the tree made, for the flavors and targets asked, and keeps the tree's
+// configuration. `--tests` also removes the test logs and scratch files, `--all-files` everything but the
+// configuration.
+int Clean(const Line& line)
+{
+    OpenedTree opened;
+    if (const int status = OpenTree("clean", line, &opened); status != 0)
+    {
+        return status;
+    }
+    const bool dry_run = line.HasFlag("dry-run");
+    const bool everything = line.HasFlag("all-files");
+    vsebuild::CleanResult result;
+    if (everything)
+    {
+        if (line.ArgCount() > 1 || line.OptionCount("flavor") > 0)
+        {
+            vse::out::PrintError("vsebuild clean: --all-files takes no target and no --flavor\n");
+            return vsebuild::kExitUsage;
+        }
+        vsebuild::List<vsebuild::Text> keep;
+        keep.Push(vsebuild::MakeText("vsebuild.conf"));
+        keep.Push(vsebuild::MakeText("compile_commands.json"));
+        if (!vsebuild::CleanEverything(opened.build_dir.View(), keep, dry_run, &result))
+        {
+            vse::out::PrintError("vsebuild clean: cannot read %s\n", opened.build_dir.CStr());
+            return 2;
+        }
+    }
+    else
+    {
+        vsebuild::PlanRequest request = RequestFor(opened);
+        for (vse::usize i = 1; i < line.ArgCount(); ++i)
+        {
+            request.targets.Push(vsebuild::MakeText(line.Arg(i)));
+        }
+        if (line.OptionCount("flavor") > 0)
+        {
+            if (const int status = ParseFlavors("clean", line, opened, &request); status != 0)
+            {
+                return status;
+            }
+        }
+        else
+        {
+            request.all_flavors = true;  // what the tree built, in every flavor
+            for (const vsebuild::Flavor f : opened.tree.flavors)
+            {
+                request.flavors.Push(f);
+            }
+        }
+        vsebuild::BuildPlan plan;
+        vsebuild::Text error = vsebuild::MakeText("");
+        if (!vsebuild::PlanBuild(opened.set, opened.tree, opened.probes, request, &plan, &error))
+        {
+            vse::out::PrintError("vsebuild clean: %s\n(a tree whose build files no longer scan is removed by hand)\n",
+                                 error.CStr());
+            return 2;
+        }
+        vsebuild::List<vsebuild::Text> candidates;
+        CleanCandidates(plan, &candidates);
+        if (!vsebuild::CleanFiles(opened.build_dir.View(), candidates, dry_run, &result))
+        {
+            vse::out::PrintError("vsebuild clean: cannot read %s\n", opened.build_dir.CStr());
+            return 2;
+        }
+        if (!dry_run)
+        {
+            // The records of the commands whose outputs went: the next build runs them.
+            vsebuild::PlanRequest full = RequestFor(opened);
+            full.all_flavors = true;
+            for (const vsebuild::Flavor f : opened.tree.flavors)
+            {
+                full.flavors.Push(f);
+            }
+            vsebuild::List<vsebuild::Text> known;
+            vsebuild::KnownOutputs(opened.set, opened.tree, full, &known);
+            vse::HashMap<vsebuild::Text, bool, vse::HeapAllocator> cleaned(vse::HeapAllocator::Default());
+            for (vse::usize i = 0; i < plan.graph.Size(); ++i)
+            {
+                bool inside = true;  // a step that writes into the source tree keeps its record: its file stays
+                for (const vsebuild::Text& o : plan.graph.Node(i).outputs)
+                {
+                    inside = inside && o.View().StartsWith(opened.build_dir.View());
+                }
+                if (!plan.graph.IsGroup(i) && plan.graph.Node(i).outputs.Size() > 0 && inside)
+                {
+                    cleaned.Insert(vsebuild::MakeText(plan.graph.Node(i).outputs[0].View()), true);
+                }
+            }
+            vse::HashMap<vsebuild::Text, bool, vse::HeapAllocator> keep(vse::HeapAllocator::Default());
+            for (const vsebuild::Text& k : known)
+            {
+                if (cleaned.Find(k) == nullptr)
+                {
+                    keep.Insert(vsebuild::MakeText(k.View()), true);
+                }
+            }
+            vsebuild::BuildState state;
+            vsebuild::Text note = vsebuild::MakeText("");
+            if (!state.Open(vsebuild::JoinPath(opened.build_dir, ".vsebuild").View(), vsebuild::kToolVersion, &note,
+                            &error))
+            {
+                vse::out::PrintError("vsebuild clean: %s\n", error.CStr());
+                return 2;
+            }
+            state.Retain(keep);
+            if (!state.Compact(&error))
+            {
+                vse::out::PrintError("vsebuild clean: %s\n", error.CStr());
+                return 2;
+            }
+        }
+    }
+    if (line.HasFlag("tests") && !everything)
+    {
+        vsebuild::List<vsebuild::Text> scratch;
+        scratch.Push(vsebuild::JoinPath(opened.build_dir, "Testing"));
+        scratch.Push(vsebuild::JoinPath(opened.build_dir, "test-tmp"));
+        vsebuild::CleanFiles(opened.build_dir.View(), scratch, dry_run, &result);
+    }
+    for (const vsebuild::Text& path : result.removed)
+    {
+        if (dry_run)
+        {
+            vse::out::Print("%s\n", path.CStr());
+        }
+    }
+    for (const vsebuild::Text& f : result.failed)
+    {
+        vse::out::PrintError("vsebuild clean: %s\n", f.CStr());
+    }
+    if (result.outside.Size() > 0)
+    {
+        vse::out::Print("vsebuild clean: %zu files the build writes outside the tree were left alone\n",
+                        static_cast<vse::usize>(result.outside.Size()));
+    }
+    if (result.files == 0 && result.failed.Size() == 0)
+    {
+        vse::out::Print("vsebuild clean: nothing to clean\n");
+    }
+    else
+    {
+        vse::out::Print("vsebuild clean: %s %zu files (%zu MB)\n", dry_run ? "would remove" : "removed",
+                        static_cast<vse::usize>(result.files), static_cast<vse::usize>(result.bytes / (1024 * 1024)));
+    }
+    return result.failed.Size() == 0 ? vsebuild::kExitOk : 1;
 }
 
 // Compiles the regular expression an option gives (none when it is not given).
@@ -1907,6 +2123,18 @@ bool CommandTakes(vsebuild::Command command, StringView option)
     {
         return false;  // it would print the build's plan and then run tests
     }
+    if (command == vsebuild::Command::Clean)
+    {
+        for (const vse::os::CommandLineOption& o : kCleanOptions)
+        {
+            if (option == StringView(o.name))
+            {
+                return true;
+            }
+        }
+        return option == StringView("root") || option == StringView("build-dir") || option == StringView("config") ||
+               option == StringView("flavor") || option == StringView("dry-run");
+    }
     if (command == vsebuild::Command::Build || command == vsebuild::Command::Compdb ||
         command == vsebuild::Command::CompareCmake || command == vsebuild::Command::Test ||
         command == vsebuild::Command::Install || command == vsebuild::Command::Vscode)
@@ -1976,6 +2204,10 @@ int main(int argc, char** argv)
     {
         options.Push(o);
     }
+    for (const vse::os::CommandLineOption& o : kCleanOptions)
+    {
+        options.Push(o);
+    }
     for (const vse::os::CommandLineOption& o : kTestOptions)
     {
         options.Push(o);
@@ -2033,6 +2265,10 @@ int main(int argc, char** argv)
     if (command == vsebuild::Command::Compdb)
     {
         return Compdb(line);
+    }
+    if (command == vsebuild::Command::Clean)
+    {
+        return Clean(line);
     }
     if (command == vsebuild::Command::Install)
     {

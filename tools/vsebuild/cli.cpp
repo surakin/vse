@@ -20,7 +20,7 @@ constexpr CommandInfo kCommands[] = {
     {Command::Configure, "configure", "choose a configuration and its options for a build tree", true},
     {Command::Build, "build", "build targets (all of them by default)", true},
     {Command::Test, "test", "build and run tests, selected by label (Catch2 cases so far)", true},
-    {Command::Clean, "clean", "remove what a build tree built", false},
+    {Command::Clean, "clean", "remove what a build tree built, keeping its configuration", true},
     {Command::Install, "install", "copy the engine library, its headers and package files to a prefix", true},
     {Command::Compdb, "compdb", "write compile_commands.json for editors and clang-tidy", true},
     {Command::Vscode, "vscode", "write the build, test and debug entries of .vscode/tasks.json and launch.json", true},

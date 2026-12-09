@@ -17,8 +17,8 @@ case "$out" in
   *) echo "bootstrap_smoke: 'vsebuild version' printed something else"; exit 1 ;;
 esac
 status=0
-"$work/vsebuild" clean >/dev/null 2>&1 || status=$?
-[ $status -eq 69 ] || { echo "bootstrap_smoke: 'vsebuild clean' should exit 69 (not yet available), exited $status"; exit 1; }
+"$work/vsebuild" clean --build-dir "$work/not-a-tree" >/dev/null 2>&1 || status=$?
+[ $status -eq 2 ] || { echo "bootstrap_smoke: 'vsebuild clean' in a directory that is not a tree should exit 2, exited $status"; exit 1; }
 status=0
 "$work/vsebuild" no-such-command >/dev/null 2>&1 || status=$?
 [ $status -eq 64 ] || { echo "bootstrap_smoke: an unknown command should exit 64, exited $status"; exit 1; }

@@ -59,12 +59,12 @@ vsebuild <command> [options]
 | `test` | builds test executables and runs their Catch2 cases, each in its own process (below) |
 | `install` | installs the shared engine library, the public headers and the package files to a prefix (below) |
 | `vscode` | writes the build, test and debug entries of `.vscode/tasks.json` and `launch.json` (below) |
-| `clean` | not yet available |
+| `clean` | removes what a build made and keeps the configuration (below) |
 
 Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument, an option of
 another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs,
-or `build` and `test` cannot plan the build (an unknown target, a link to a target no build file makes, a flavor the tree does not
-build) or find the tests (a build file or marker the scan cannot read, a source `tests/phases.txt` gives no phase); 1 a build failed, a test failed, or `compare-cmake` found differences that are not listed; 130 a build was stopped (Ctrl-C);
+or `build`, `clean` and `test` cannot plan the build (an unknown target, a link to a target no build file makes, a flavor the tree does not
+build) or find the tests (a build file or marker the scan cannot read, a source `tests/phases.txt` gives no phase); 1 a build failed, a test failed, `clean` could not remove a file, or `compare-cmake` found differences that are not listed; 130 a build was stopped (Ctrl-C);
 `explain`'s own codes are below.
 
 ## Configurations and `vsebuild configure`
@@ -597,6 +597,27 @@ Installing again over the same prefix replaces the files and gives the same mani
 compiler and `engine.pc` alone) and `engine_install_consumer` (`find_package(Engine)`, skipped where `cmake` is not installed)
 install to a scratch prefix and build and run `tests/engine_library/consumer` against it; a tree that is not shared prints
 `SKIP:`.
+
+## Cleaning: `vsebuild clean`
+
+`vsebuild clean [--config C | --build-dir D] [--flavor plain|asan|tsan|all] [--dry-run] [--tests] [--all-files] [target...]`
+removes what a build of the tree made, so that the next `build` runs the commands a fresh tree runs. It makes the plan a
+`build` would make and deletes the files the plan's commands write: objects and unity files, archives, programs and libraries,
+generated files, dependency files, the soname link beside a shared library, a macOS program's `.dSYM` and a Windows program's
+`.pdb` and `.ilk`; the build state forgets those commands too. With no `--flavor` it cleans every flavor the tree builds;
+with target names, those targets and what they link (as `build` would build them).
+
+- **What stays:** the tree's choices (`vsebuild.conf`), what configure found (`.vsebuild/` but for the build state),
+  `compile_commands.json`, the test logs (`Testing/`) and the tests' scratch files (`test-tmp/`). `--tests` removes the last two
+  as well. `--all-files` removes everything in the tree but the choices and what configure kept (the old `rm -rf` and a
+  configure in one); it takes no target and no `--flavor`.
+- **What it never touches:** a path outside the build directory (a step that writes a committed file in the source tree), or
+  behind a link that leads out of it; a link is removed as itself, never followed. A directory that has no `vsebuild.conf` is
+  refused.
+- `--dry-run` lists what would be removed and removes nothing. The last line says how many files and how many megabytes
+  (`vsebuild clean: removed 30 files (5 MB)`, or `nothing to clean`). A file that cannot be removed is reported with its path and
+  the exit status is 1; the others are still removed.
+- The plan has to scan: a tree whose build files no longer scan is removed by hand.
 
 ## Editors: `vsebuild vscode`
 
