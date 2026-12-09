@@ -58,10 +58,8 @@ for n in sorted(ours):
         bad.append("only in vsebuild: " + n)
     elif ours[n] != theirs[n][0]:
         bad.append("labels of %s: vsebuild %s, ctest %s" % (n, sorted(ours[n]), sorted(theirs[n][0])))
-# Tests vsebuild does not list yet (KNOWN-ISSUES.md): docgen's samples check needs the libraries' paths in link order; the
-# abi_check_library tests read the shared library CMake builds.
-not_yet = {"docs_samples", "abi_check_library", "abi_check_library_asan", "abi_check_library_tsan",
-           "test_phase_labels"}
+# Tests of the CMake tree only (they compare vsebuild with it and go with it).
+not_yet = {"compare_cmake_check", "test_runner_check"}
 for n in sorted(theirs):
     if theirs[n][1] in programs and n not in ours and n not in not_yet:
         bad.append("only in ctest: " + n)

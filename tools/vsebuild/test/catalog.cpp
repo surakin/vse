@@ -607,6 +607,11 @@ Text SubstitutedArgument(const CatalogRequest& request, const Text& listing, con
             out.Append(request.c_compiler.View());  // the tree's C compiler
             i += 5;
         }
+        else if (rest.StartsWith("${cxx}"))
+        {
+            out.Append(request.cxx_compiler.View());  // the tree's C++ compiler
+            i += 6;
+        }
         else if (rest.StartsWith("${exe:"))
         {
             vse::usize end = 6;
@@ -652,11 +657,32 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         const char* flavor = spec.program.View().EndsWith("_asan")   ? "asan"
                              : spec.program.View().EndsWith("_tsan") ? "tsan"
                                                                      : "plain";
+        // `stub_unbuilt=<reason>`: a test whose program the tree does not build (the shared library's hosts in a static
+        // tree) is listed and skipped with the reason, as a stub is, instead of being left out.
+        List<Text> items;
+        Text stub_reason = MakeText("");
+        for (const Text& item : spec.items)
+        {
+            if (item.View().StartsWith("stub_unbuilt="))
+            {
+                // Only a tree that is not shared lacks these programs by design; elsewhere a missing one is a note.
+                stub_reason = request.shared ? MakeText("") : MakeText(item.View().Substring(13));
+            }
+            else
+            {
+                items.Push(MakeText(item.View()));
+            }
+        }
         if (!stubbed && spec.program_path.Length() == 0 &&
             (!FindProgram(listing, flavor, spec.program.View(), &program) || !PathExists(program.View())))
         {
-            out->notes.Push(Concat({spec.program.View(), " is not built"}));
-            continue;
+            if (stub_reason.Length() == 0)
+            {
+                out->notes.Push(Concat({spec.program.View(), " is not built"}));
+                continue;
+            }
+            items.Push(Concat({"stub=", stub_reason.View()}));
+            stubbed = true;
         }
         bool in_build_type = true;  // `build_types=release,relwithdebinfo`: only a tree of those types has the test
         for (const Text& marker : spec.items)
@@ -692,14 +718,20 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         }
         if (missing_executable.Length() > 0)
         {
-            out->notes.Push(Concat({missing_executable.View(), " is not built"}));
-            continue;
+            if (stub_reason.Length() == 0)
+            {
+                out->notes.Push(Concat({missing_executable.View(), " is not built"}));
+                continue;
+            }
+            // An executable named by an argument is not built: a stub, as a program that is not built is.
+            items.Push(Concat({"stub=", stub_reason.View()}));
+            missing_executable = MakeText("");
         }
         item.working_directory = spec.program_path.Length() > 0 ? MakeText(request.build_dir.View())
                                                                 : MakeText(DirectoryName(program.View()));
         item.skip_return_code = -1;  // only Catch2 skips with 4
         Text why = MakeText("");
-        if (!ApplyMarkerItems(spec.items, &item, &why))
+        if (!ApplyMarkerItems(items, &item, &why))
         {
             *error = Concat({spec.dir.View(), "/build.conf: [test.", spec.name.View(), "]: ", why.View()});
             return false;

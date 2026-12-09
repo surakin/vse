@@ -329,6 +329,55 @@ List<const Target*> CompileClosure(const TargetSet& set, const Target& root, con
     return out;
 }
 
+// `${file:<target>}` in a define: the absolute file the target links to in the flavor being compiled (a host names the
+// shared library and the plugins it loads), and `${filename:<target>}`: its name alone; a target without that flavor
+// gives its plain file. An unknown target leaves the text as it is, and the compile then fails on it.
+Text WithTargetFiles(const ConfiguredTree& tree, const PlanRequest& request, const TargetSet& set, Flavor flavor,
+                     const Text& text)
+{
+    Text out = MakeText("");
+    usize i = 0;
+    while (i < text.Length())
+    {
+        const StringView rest = text.View().Substring(i);
+        const bool whole = rest.StartsWith("${file:");
+        const bool leaf = rest.StartsWith("${filename:");
+        usize end = 0;
+        const usize open = whole ? 7 : 11;
+        if (whole || leaf)
+        {
+            end = open;
+            while (end < rest.Length() && rest[end] != '}')
+            {
+                ++end;
+            }
+        }
+        const Target* target = end > 0 && end < rest.Length() ? set.Find(rest.Substring(open, end - open)) : nullptr;
+        if (target != nullptr)
+        {
+            // A target that has no build in this flavor (a plugin built once) is the plain one.
+            Flavor of = Flavor::Plain;
+            for (const Text& f : target->flavors)
+            {
+                if (f.View() == StringView(FlavorName(flavor)))
+                {
+                    of = flavor;
+                }
+            }
+            const Text file = leaf ? OutputFileName(tree.toolchain, target->kind, FlavoredName(*target, of).View())
+                                   : NormalizePath(OutputPath(request, tree, *target, of).View());
+            out.Append(file.View());
+            i += end + 1;
+        }
+        else
+        {
+            out.Append(text.View()[i]);
+            ++i;
+        }
+    }
+    return out;
+}
+
 // The compile settings of a target in a flavor (those of every source; the source and object are set per compile).
 void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, const PlanRequest& request,
                        const TargetSet& set, const Target& t, const List<const Target*>& closure, Flavor flavor,
@@ -390,6 +439,13 @@ void TargetCompileSpec(const ConfiguredTree& tree, const ProbeResults& probes, c
             {
                 AddUniqueText(&spec->defines, View(Substituted(request, *dep, d)));
             }
+        }
+    }
+    for (Text& d : spec->defines)
+    {
+        if (d.View().Contains("${file"))
+        {
+            d = WithTargetFiles(tree, request, set, flavor, d);
         }
     }
     for (const FeatureDefine& fd : probes.defines)
@@ -750,6 +806,46 @@ public:
             }
             used_outputs.Push(OutputPath(request_, tree_, *u, uf));
         }
+        // A file a define names (`${file:<target>}`: the shared library and the plugins a host loads) is built before
+        // the host: the path is compiled in and the test runs the host alone.
+        for (const Text& d : t.defines)
+        {
+            for (usize from = 0; from < d.Length();)
+            {
+                const usize hit = d.View().Substring(from).Find("${file");
+                if (hit == d.View().Substring(from).Length())
+                {
+                    break;
+                }
+                const usize at = from + hit;
+                from = at + 1;
+                const usize open = d.View().Substring(at).StartsWith("${filename:") ? 11 : 7;
+                usize end = at + open;
+                while (end < d.Length() && d.View()[end] != '}')
+                {
+                    ++end;
+                }
+                const Target* named = end < d.Length() ? set_.Find(d.View().Substring(at + open, end - at - open))
+                                                       : nullptr;
+                if (named == nullptr)
+                {
+                    continue;
+                }
+                Flavor of = Flavor::Plain;
+                for (const Text& f : named->flavors)
+                {
+                    if (f.View() == StringView(FlavorName(flavor)))
+                    {
+                        of = flavor;
+                    }
+                }
+                if (!Plan(*named, of, error))
+                {
+                    return false;
+                }
+                used_outputs.Push(OutputPath(request_, tree_, *named, of));
+            }
+        }
         cur_host_ = t.host;
         cur_order_only_.Clear();
         StepOutputs(set_, request_, t, &cur_order_only_);
@@ -827,6 +923,25 @@ public:
                 }
             }
             add_system(*dep);
+        }
+        for (const Text& name : t.shared_links)
+        {
+            // A shared library of ours, linked by its file with the run-time search path of its directory (the
+            // library goes with the program: no install step).
+            const Target* lib = set_.Find(name.View());
+            if (lib == nullptr || lib->kind != TargetKind::Module)
+            {
+                *error = Concat({"target ", t.name, " shared_links ", name, ", which is not a module target"});
+                return false;
+            }
+            const Text file = OutputPath(request_, tree_, *lib, flavor);
+            link.system_items.Push(MakeText(file));
+            link.extra_inputs.Push(MakeText(file));
+            if (tree_.toolchain.platform != Platform::Windows)
+            {
+                const Text dir = Join(request_.build_dir, lib->dir);
+                link.system_items.Push(Concat({"-Wl,-rpath,", dir.View()}));
+            }
         }
         for (const Text& name : system_names)
         {
@@ -1271,12 +1386,14 @@ private:
             // The name a host records for the library: the major version, as CMake's SOVERSION gives it.
             link->options.Push(
                 Concat({"-Wl,-install_name,@rpath/lib", FlavoredName(t, flavor).View(), ".", major.View(), ".dylib"}));
+            link->alias = Concat({"lib", FlavoredName(t, flavor).View(), ".", major.View(), ".dylib"});
         }
         else
         {
             link->options.Push(MakeText("-Xlinker"));
             link->options.Push(Concat({"--version-script=", path.View()}));
             link->options.Push(Concat({"-Wl,-soname,lib", FlavoredName(t, flavor).View(), ".so.", major.View()}));
+            link->alias = Concat({"lib", FlavoredName(t, flavor).View(), ".so.", major.View()});
         }
         link->extra_inputs.Push(MakeText(path));
         return true;
@@ -1305,6 +1422,19 @@ private:
         }
         n.outputs.Push(MakeText(link.output));
         const Toolchain& tc = Tc();
+        if (link.alias.Length() > 0)
+        {
+            // The name the library records for itself (a program linked against it asks the loader for that name):
+            // a symlink beside the file, in the tree only (`vsebuild install` writes the versioned file).
+            const Text leaf = OutputFileName(tc, t.kind, FlavoredName(t, flavor).View());
+            const Text dir = Join(request_.build_dir, t.dir);
+            List<Text> ln;
+            ln.Push(MakeText("/bin/ln"));
+            ln.Push(MakeText("-sfn"));
+            ln.Push(MakeText(leaf));
+            ln.Push(Join(dir, link.alias.View()));
+            n.post_commands.Push(vse::Move(ln));
+        }
         if (tc.platform == Platform::Windows && IsExecutable(t.kind) && tc.manifest_tool.Length() > 0)
         {
             // Every program carries cmake/engine.manifest (UTF-8 code page, long paths, DPI, supported versions).
@@ -1618,6 +1748,149 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
     }
 }
 
+bool ExpandPlanArguments(const ConfiguredTree& tree, const ProbeResults& probes, const PlanRequest& request,
+                         TargetSet* set, Text* error)
+{
+    for (TestSpec& test : set->tests)
+    {
+        List<Text> expanded;
+        bool changed = false;
+        for (const Text& a : test.arguments)
+        {
+            const bool flags = a.View().StartsWith("${compile_flags:") && a.View().EndsWith("}");
+            const bool links = a.View().StartsWith("${link_args:") && a.View().EndsWith("}");
+            if (!flags && !links)
+            {
+                expanded.Push(MakeText(a.View()));
+                continue;
+            }
+            changed = true;
+            const usize open = flags ? 16 : 12;
+            const StringView name = a.View().Substring(open, a.Length() - open - 1);
+            const Target* target = set->Find(name);
+            if (target == nullptr || target->kind != TargetKind::Program)
+            {
+                *error = Concat({"test ", test.name, ": ", a, " names no program target"});
+                return false;
+            }
+            if (flags)
+            {
+                List<CompdbEntry> entries;
+                CompdbEntries(*set, tree, probes, request, &entries);
+                const CompdbEntry* found = nullptr;
+                for (const CompdbEntry& e : entries)
+                {
+                    if (found == nullptr &&
+                        e.output.View().Contains(Concat({"/", target->name.View(), ".dir/"}).View()))
+                    {
+                        found = &e;
+                    }
+                }
+                if (found == nullptr)
+                {
+                    *error = Concat({"test ", test.name, ": ", name, " has no source to take compile flags from"});
+                    return false;
+                }
+                for (usize i = 1; i < found->arguments.Size(); ++i)
+                {
+                    const StringView arg = found->arguments[i].View();
+                    if (arg == StringView("-o") || arg == StringView("-MT") || arg == StringView("-MF"))
+                    {
+                        ++i;  // and its value
+                    }
+                    else if (arg != StringView("-c") && arg != StringView("-MD") && arg != found->file.View())
+                    {
+                        expanded.Push(MakeText("--flag"));
+                        expanded.Push(MakeText(arg));
+                    }
+                }
+            }
+            else
+            {
+                PlanRequest one;
+                one.root = MakeText(request.root.View());
+                one.build_dir = MakeText(request.build_dir.View());
+                one.targets.Push(MakeText(name));
+                one.flavors.Push(Flavor::Plain);
+                one.build_paths_table = MakeText(request.build_paths_table.View());
+                for (const ExportList& e : request.exports)
+                {
+                    one.exports.Push(ExportList{MakeText(e.path.View()), MakeText(e.text.View())});
+                }
+                BuildPlan plan;
+                if (!PlanBuild(*set, tree, probes, one, &plan, error))
+                {
+                    return false;
+                }
+                const Text file = OutputPath(request, tree, *target, Flavor::Plain);
+                const BuildNode* link = nullptr;
+                for (usize i = 0; i < plan.graph.Size(); ++i)
+                {
+                    const BuildNode& n = plan.graph.Node(i);
+                    if (n.outputs.Size() > 0 && n.outputs[0].View() == file.View() && n.command.Size() > 0)
+                    {
+                        link = &n;
+                    }
+                }
+                if (link == nullptr)
+                {
+                    *error = Concat({"test ", test.name, ": no link of ", name, " in the plan"});
+                    return false;
+                }
+                bool in_group = false;
+                for (usize i = 1; i < link->command.Size(); ++i)
+                {
+                    const StringView arg = link->command[i].View();
+                    if (arg == StringView("-o"))
+                    {
+                        ++i;
+                        continue;
+                    }
+                    bool object = false;
+                    for (const Text& in : link->inputs)
+                    {
+                        object = object || (in.View() == arg && (arg.EndsWith(".o") || arg.EndsWith(".obj")));
+                    }
+                    if (!object)
+                    {
+                        // The libraries are one group (GNU ld takes an archive's members once, in order): the code
+                        // of a sample reaches libraries the stub that gave the line does not.
+                        const bool archive = arg.EndsWith(".a");
+                        if (archive && !in_group && tree.toolchain.platform == Platform::Linux)
+                        {
+                            expanded.Push(MakeText("--link"));
+                            expanded.Push(MakeText("-Wl,--start-group"));
+                            in_group = true;
+                        }
+                        else if (!archive && in_group)
+                        {
+                            expanded.Push(MakeText("--link"));
+                            expanded.Push(MakeText("-Wl,--end-group"));
+                            in_group = false;
+                        }
+                        expanded.Push(MakeText("--link"));
+                        expanded.Push(MakeText(arg));
+                    }
+                }
+                if (in_group)
+                {
+                    expanded.Push(MakeText("--link"));
+                    expanded.Push(MakeText("-Wl,--end-group"));
+                }
+            }
+        }
+        if (changed)
+        {
+            test.arguments.Clear();
+            for (Text& a : expanded)
+            {
+                test.arguments.Push(vse::Move(a));
+            }
+        }
+    }
+    return true;
+}
+
 void KnownOutputs(const TargetSet& set, const ConfiguredTree& tree, const PlanRequest& request, List<Text>* out)
 {
     for (const Step& s : set.steps)
@@ -1655,7 +1928,7 @@ void FlavorTargets(const TargetSet& set, const ConfiguredTree& tree, const PlanR
     List<Text> lines;
     for (const Target& t : set.targets)
     {
-        if (!IsExecutable(t.kind))
+        if (!IsExecutable(t.kind) && t.kind != TargetKind::Module)  // a shared library is named by `${exe:}` too
         {
             continue;
         }

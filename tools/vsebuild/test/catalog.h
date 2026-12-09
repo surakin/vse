@@ -72,7 +72,9 @@ struct CatalogRequest
     Text build_type = MakeText("");
     /// The tree's C compiler (the file itself, not a name a launcher on `PATH` may answer): `${cc}` in a test's
     /// arguments.
+    bool shared = false;  ///< The tree is a shared-library tree (`stub_unbuilt` stubs only in a static one).
     Text c_compiler = MakeText("");
+    Text cxx_compiler = MakeText("");
 };
 
 /// The tests found and what was said about the rest.

@@ -52,6 +52,8 @@ struct LinkSpec
     bool c_only = false;     ///< Everything linked is C: the C compiler links (CMake's C linker language).
     bool group = false;      ///< The libraries need each other (a cycle): GNU `--start-group` on Linux.
     bool universal = false;  ///< macOS: linked for x86-64 and arm64 at once.
+    Text alias = MakeText(
+        "");  ///< A shared library's soname when it differs from `output`'s file name (a symlink is made).
     Text output = MakeText("");  ///< Absolute.
 };
 

@@ -1295,6 +1295,11 @@ int Test(const Line& line)
         return 0;
     }
     vsebuild::CompileFailTests(opened.tree, request, &opened.set);
+    if (!vsebuild::ExpandPlanArguments(opened.tree, opened.probes, request, &opened.set, &error))
+    {
+        vse::out::PrintError("vsebuild test: %s\n", error.CStr());
+        return 2;
+    }
     vsebuild::CatalogRequest catalog_request;
     catalog_request.set = &opened.set;
     catalog_request.root = vsebuild::MakeText(opened.root_text);
@@ -1306,6 +1311,8 @@ int Test(const Line& line)
     catalog_request.phases = &phases;
     catalog_request.build_type = vsebuild::MakeText(vsebuild::BuildTypeName(opened.tree.choices.build_type));
     catalog_request.c_compiler = vsebuild::MakeText(opened.tree.toolchain.cc.View());
+    catalog_request.shared = opened.tree.choices.shared;
+    catalog_request.cxx_compiler = vsebuild::MakeText(opened.tree.toolchain.cxx.View());
     for (const vsebuild::Text& t : request.targets)
     {
         catalog_request.targets.Push(vsebuild::MakeText(t.View()));

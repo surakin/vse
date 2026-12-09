@@ -102,6 +102,15 @@ void FlavorTargets(const TargetSet& set, const ConfiguredTree& tree, const PlanR
 /// the others must be refused, with an error in the output. Appended to `set->tests`; labelled `compile_fail`.
 void CompileFailTests(const ConfiguredTree& tree, const PlanRequest& request, TargetSet* set);
 
+/// Expands the test arguments that ask for a program's own settings: `${compile_flags:<target>}` becomes `--flag X` for
+/// each option, define and include directory of the compile of the target's first source, and `${link_args:<target>}`
+/// `--link X` for each library and system item of the program's link line (a test that compiles code against the
+/// libraries of a program, as `docgen samples` does). The argument is one whole argument of a `[test.*]` section.
+///
+/// - Returns: false with `error` when the target is not a program of the tree or its build cannot be planned.
+bool ExpandPlanArguments(const ConfiguredTree& tree, const ProbeResults& probes, const PlanRequest& request,
+                         TargetSet* set, Text* error);
+
 /// The text of compile_commands.json for the entries (the build directory as each entry's directory).
 void WriteCompdb(const List<CompdbEntry>& entries, vse::StringView build_dir, Text* out);
 

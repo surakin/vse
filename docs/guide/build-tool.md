@@ -394,15 +394,16 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   as configure does and print `SKIP:` without it) and `fp_flags_check` (no `-ffast-math`, `-ffp-contract=fast` or other contraction or reassociation flag
   in a compile command; `--compile-commands <file>` reads a tree's `compile_commands.json`, and the one entry that builds the contraction probe's control
   is the exception). `engine_library_check --mode option` reads the tree's own record of the choice (`vsebuild.conf` here, `CMakeCache.txt` in CMake) and the
-  default the root build file declares. A test argument may name `${tree}` (the build tree's root) and `${exe:<target>}`, the file of that executable in the flavor its name gives (`debug_tests_asan`
+  default the root build file declares. A test argument may name `${tree}` (the build tree's root) and `${exe:<target>}`, the file of that executable (or shared library) in the flavor its name gives (`debug_tests_asan`
   is the asan one); a test whose executable is not built is not listed.
+- **`shared_links = <module targets>`** links a program against the shared library of a `module` target by its file, with the run-time search path of its directory (a program that is linked against the library, where a host loads it with `dlopen`); the program's link waits for the library.
 - **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
   it by name in another tree is refused), `whole_archive = on` links every library of ours that it reaches whole (nothing is dropped
   as unreferenced: a host reaches the modules at run time), and `exports = <file>` writes the export list from `abi/engine.exports`
   beside the objects (a version script on Linux, a symbol list on macOS, a `.def` on Windows) and names it on the link line. In a
   shared tree every library of ours is compiled position independent and with hidden symbols. `include/engine/build.conf` makes
   `engine` this way, in every flavor (`libengine.so`, `libengine_asan.so`, `libengine_tsan.so` under `include/engine/` of the build
-  tree). The library file has no version suffix and no symlinks (`vsebuild install` writes the versioned name), and carries its soname; its exported symbols equal CMake's and `tools/abi_check`
+  tree). The library file has no version suffix (`vsebuild install` writes the versioned name) and carries its soname, with a symlink of that name beside it in the tree (Linux and macOS: a program linked against the library asks the loader for the soname); its exported symbols equal CMake's and `tools/abi_check`
   accepts it (`tests/vsebuild/compare_cmake_check.sh` checks both on a CMake shared tree).
 - **`kind = compile_fail`** (a `[variant]`) is a check that its `sources` are refused: `cases` lists numbers, and each source and
   case becomes a test, `<directory>_<source>_case_<n>`, labelled `compile_fail`, that runs the C++ compiler with `-fsyntax-only
@@ -419,7 +420,8 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   an input or its arguments change. A target lists what steps write for it in `generated_sources`: `.S` and `.c` files are compiled, `.obj` and `.o`
   files are linked as they are; `include_dirs` and `public_include_dirs` may start with `${build}/`. `nojit_defines` and `nojit_public_defines` apply
   only where the tree builds without the JIT compiler. A program whose sources and libraries are all C is linked by the C compiler.
-- **Defines and options may name `${source}` (the root) and `${build}` (the target's build directory).**
+- **Defines and options may name `${source}` (the root) and `${build}` (the target's build directory).** A define may also name `${file:<target>}`, the absolute file the target links to in the flavor being compiled
+  (the shared library and the plugins a host loads; a target without that flavor gives its plain file), and `${filename:<target>}`, its name alone.
 - **`options` are the target's own compiler options** (vendored code, test probes): the ones written with a dash go to every
   compiler but `cl`, the ones with a slash to `cl` only, so a library writes `-w /w` once. A prefix narrows an option: `c:`
   (C files only), `cxx:` (C++ only), `gcc:` (GCC only), `notgcc:` (not GCC), combinable (`c:-std=gnu11`). A target's own
@@ -691,7 +693,10 @@ the tests so far.
   `lock=<name>` keeps two tests with the same lock from running together; `serial` runs the test alone; `will_fail` passes it
   when it fails; `skip_return_code=<n>` (4 by default, as Catch2's skip) reports that exit code as a skip. A `[test.<name>]` section
   has no skip code unless it names one (the demos' `expect_run` skips with 77); its `env=NAME=value` items may name
-  `${source}`, `${build}`, `${tree}`, `${dir}`, `${cc}` (the tree's C compiler, the file itself: on macOS `/usr/bin/clang` is a shim that adds the macOS SDK) and `${exe:<target>}` like its arguments.
+  `${source}`, `${build}`, `${tree}`, `${dir}`, `${cc}` (the tree's C compiler, the file itself: on macOS `/usr/bin/clang` is a shim that adds the macOS SDK), `${cxx}` (its C++ compiler) and `${exe:<target>}` like its arguments.
+  `stub_unbuilt=<reason>` lists the test as skipped with the reason when its program (or an executable its arguments name) is not built in the tree, as `stub=` does always (the shared library's tests in a static tree).
+  A section may take `script = <file>` instead of `program`: bash runs the script of the build file's directory (or `${source}/...`) with the `arguments` after it (Linux and macOS; the checks of the bootstrap, the stripped copy of a test program).
+  An argument that is exactly `${compile_flags:<program>}` becomes `--flag X` for each option, define and include directory of the compile of that program's first source, and `${link_args:<program>}` becomes `--link X` for each library and system item of its link line (the Linux libraries in one group): a test that compiles code against the libraries of a program, as `docgen samples` does against `docs_samples_link`.
   The output rules read what the test printed, with the regular expressions of `-L`: `skip_regex="<re>"` reports a skip when
   the output matches, `fail_regex="<re>"` fails the test when it matches (whatever the exit code), `pass_regex="<re>"` passes
   it only when it matches (the exit code does not count); they are checked in that order, and `will_fail` inverts the result.

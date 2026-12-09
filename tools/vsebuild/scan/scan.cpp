@@ -791,6 +791,7 @@ bool ApplyValues(const ApplyContext& ctx, const BuildSection& section, Target* t
                     {"test_exclude_tags", &Target::test_exclude_tags, false},
                     {"display_tags", &Target::display_tags, false},
                     {"drop_links", &Target::drop_links, false},
+                    {"shared_links", &Target::shared_links, false},
                     {"private_system_libs", &Target::private_system_libs, false},
                     {"test_env", &Target::test_env, false},
                     {"test_labels", &Target::test_labels, false},
@@ -930,6 +931,24 @@ void AddTest(const BuildFile& file, const BuildSection& section, Platform platfo
     {
         test.program = v->items.Size() == 0 ? MakeText("") : MakeText(v->items[0].View());
     }
+    // `script = x.sh`: bash runs the script of the build file's directory (or `${source}/...`) with the arguments; no
+    // program target is involved (the tests of the build tool's bootstrap, the stripped copy of a test program).
+    if (const BuildSection::Value* v = section.Find("script"))
+    {
+        if (v->items.Size() != 1 || test.program.Length() > 0)
+        {
+            Report(out, true,
+                   Concat({file.dir.View(), "/build.conf: [test.", section.name.View(),
+                           "]: `script` takes one file and replaces `program`"}));
+        }
+        else
+        {
+            test.program = MakeText(v->items[0].View());
+            test.program_path = MakeText("/bin/bash");
+            test.arguments.Push(v->items[0].View().StartsWith("${source}") ? MakeText(v->items[0].View())
+                                                                           : Concat({"${dir}/", v->items[0].View()}));
+        }
+    }
     auto list = [&](const char* key, List<Text>* dest)
     {
         if (const BuildSection::Value* v = section.Find(key))
@@ -997,6 +1016,7 @@ Target CloneTarget(const Target& from)
     t.test_exclude_tags = CopyTexts(from.test_exclude_tags);
     t.display_tags = CopyTexts(from.display_tags);
     t.drop_links = CopyTexts(from.drop_links);
+    t.shared_links = CopyTexts(from.shared_links);
     t.private_system_libs = CopyTexts(from.private_system_libs);
     t.test_env = CopyTexts(from.test_env);
     t.test_labels = CopyTexts(from.test_labels);
@@ -1732,7 +1752,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         bool stubbed = false;
         for (const Text& item : test.items)
         {
-            stubbed = stubbed || item.View().StartsWith("stub=");
+            stubbed = stubbed || item.View().StartsWith("stub=") || item.View().StartsWith("stub_unbuilt=");
         }
         for (const TestSpec& other : out->tests)
         {
@@ -1743,7 +1763,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 break;
             }
         }
-        if (!stubbed && (program == nullptr || program->kind != TargetKind::Program))
+        if (!stubbed && test.program_path.Length() == 0 && (program == nullptr || program->kind != TargetKind::Program))
         {
             Report(out, true,
                    Concat({test.dir.View(), "/build.conf: [test.", test.name.View(),
@@ -2110,6 +2130,7 @@ void DescribeOne(const Target& t, bool reasons, Text* out)
     AppendList(out, "test exclude tags", t.test_exclude_tags);
     AppendList(out, "display tags", t.display_tags);
     AppendList(out, "dropped links", t.drop_links);
+    AppendList(out, "shared links", t.shared_links);
     if (t.shared_only)
     {
         out->Append("  shared only: yes\n");

@@ -401,6 +401,19 @@ TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built pr
     stub.program = MakeText("absent");
     stub.items.Push(MakeText("stub=\"needs the shared build\""));
     set.tests.Push(vse::Move(stub));
+    vsebuild::TestSpec unbuilt;
+    unbuilt.name = MakeText("unbuilt");
+    unbuilt.dir = MakeText("tests/probe");
+    unbuilt.program = MakeText("absent");
+    unbuilt.items.Push(MakeText("stub_unbuilt=the.shared.build.is.off"));
+    set.tests.Push(vse::Move(unbuilt));
+    vsebuild::TestSpec unbuilt_argument;  // a program that is built, an executable of an argument that is not
+    unbuilt_argument.name = MakeText("unbuilt_argument");
+    unbuilt_argument.dir = MakeText("tests/probe");
+    unbuilt_argument.program = MakeText("child");
+    unbuilt_argument.arguments.Push(MakeText("${exe:absent}"));
+    unbuilt_argument.items.Push(MakeText("stub_unbuilt=the.library.is.off"));
+    set.tests.Push(vse::Move(unbuilt_argument));
     vsebuild::TestSpec missing;
     missing.name = MakeText("missing");
     missing.dir = MakeText("tests/probe");
@@ -408,7 +421,9 @@ TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built pr
     set.tests.Push(vse::Move(missing));
     vsebuild::PhaseMap phases;
     Text error = MakeText("");
-    REQUIRE(phases.Parse("test:child_echoes_arguments 29\ntest:not_here 29\ntest:missing 29\n", &error));
+    REQUIRE(phases.Parse(
+        "test:child_echoes_arguments 29\ntest:not_here 29\ntest:missing 29\ntest:unbuilt 29\ntest:unbuilt_argument 29\n",
+        &error));
     vsebuild::CatalogRequest request;
     request.set = &set;
     request.root = MakeText("/src");
@@ -417,8 +432,12 @@ TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built pr
     vsebuild::Catalog catalog;
     request.build_dir = MakeText(build.View());
     REQUIRE(vsebuild::BuildCatalog(request, &catalog, &error));
-    REQUIRE(catalog.tests.Size() == 2);
-    CHECK(catalog.notes.Size() == 1);
+    REQUIRE(catalog.tests.Size() == 4);
+    CHECK(catalog.notes.Size() == 1);  // `missing` only: the two `stub_unbuilt` tests are listed
+    CHECK(catalog.tests[2].name.View() == "unbuilt");
+    CHECK(catalog.tests[2].stub.View() == "the.shared.build.is.off");
+    CHECK(catalog.tests[3].name.View() == "unbuilt_argument");
+    CHECK(catalog.tests[3].stub.View() == "the.library.is.off");
     CHECK(catalog.tests[0].name.View() == "child_echoes_arguments");
     CHECK(catalog.tests[0].skip_return_code == -1);
     CHECK(catalog.tests[0].timeout_seconds == 30);
@@ -427,6 +446,18 @@ TEST_CASE("vsebuild test: a [test.<name>] section is a test that runs a built pr
           vsebuild::Concat({"/src/tests/probe|", build.View(), "/tests/probe"}).View());
     CHECK(catalog.tests[0].labels.Size() == 3);
     CHECK(catalog.tests[1].stub.View() == "needs the shared build");
+    // In a shared tree a missing program is a note, not a stub: only a static tree lacks it by design.
+    vsebuild::CatalogRequest shared;
+    shared.set = &set;
+    shared.root = MakeText("/src");
+    shared.build_dir = MakeText(build.View());
+    shared.phases = &phases;
+    shared.flavors.Push(vsebuild::Flavor::Plain);
+    shared.shared = true;
+    vsebuild::Catalog shared_catalog;
+    REQUIRE(vsebuild::BuildCatalog(shared, &shared_catalog, &error));
+    CHECK(shared_catalog.tests.Size() == 2);
+    CHECK(shared_catalog.notes.Size() == 3);
     // Program tests are plain-flavor tests: an asan-only run lists none of them.
     vsebuild::CatalogRequest asan;
     asan.set = &set;

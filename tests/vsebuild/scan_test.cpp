@@ -370,3 +370,22 @@ TEST_CASE("Explain: a target, a source, a directory and nothing", "[vsebuild][sc
     CHECK_FALSE(vsebuild::Explain(set, "nothing/here", &out));
     CHECK(out.View().StartsWith("nothing matches 'nothing/here'"));
 }
+
+TEST_CASE("a test section with a script runs it with bash and needs no program target", "[scan]")
+{
+    const vsebuild::TargetSet set = ScanFixtureFor(vsebuild::Platform::Linux);
+    const vsebuild::TestSpec* script = nullptr;
+    for (const vsebuild::TestSpec& t : set.tests)
+    {
+        if (t.name.View() == StringView("plat_script"))
+        {
+            script = &t;
+        }
+    }
+    REQUIRE(script != nullptr);
+    CHECK(script->program_path.View() == StringView("/bin/bash"));
+    REQUIRE(script->arguments.Size() == 3);
+    CHECK(script->arguments[0].View() == StringView("${dir}/run.sh"));
+    CHECK(script->arguments[1].View() == StringView("one"));
+    CHECK(script->arguments[2].View() == StringView("two"));
+}

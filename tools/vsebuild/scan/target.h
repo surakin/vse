@@ -145,6 +145,8 @@ struct Target
     List<Text> test_env;
     List<Text>
         drop_links;  ///< Targets the includes would link but this one does not (it compiles their sources itself).
+    List<Text>
+        shared_links;  ///< Shared libraries of ours (a `module` target) the program links by file, with an rpath.
     List<Text> private_system_libs;  ///< System libraries whose include directories only this target's compiles take.
     List<Text> display_tags;  ///< Catch2 tags of the tests that open a window: labelled `display`, one at a time.
     /// The label of the executable's tests in the plain flavor; empty: its directory's name under `tests/`, `none`: no

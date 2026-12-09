@@ -114,6 +114,7 @@ constexpr KeyRule kTargetKeys[] = {
     {"test_exclude_tags", false},
     {"display_tags", false},
     {"drop_links", false},
+    {"shared_links", false},
     {"private_system_libs", false},
     {"test_env", false},
     {"test_labels", false},
@@ -125,9 +126,9 @@ constexpr KeyRule kStepKeys[] = {
     {"platforms", false}, {"architectures", false}, {"jit_arguments", false}, {"target", true},   {"group", true},
 };
 constexpr KeyRule kTestKeys[] = {
-    {"program", true},      {"arguments", false},   {"labels", false},
-    {"items", false},       {"linux_items", false}, {"windows_items", false},
-    {"macos_items", false}, {"platforms", false},   {"architectures", false},
+    {"program", true},    {"script", true},         {"arguments", false},     {"labels", false},
+    {"items", false},     {"linux_items", false},   {"windows_items", false}, {"macos_items", false},
+    {"platforms", false}, {"architectures", false},
 };
 constexpr KeyRule kFlavorKeys[] = {
     {"defines", false},

@@ -1331,6 +1331,10 @@ TEST_CASE("a shared library links its libraries whole and names the export list"
         }
     }
     CHECK(found);
+    // The name the library records for itself (the soname) is a symlink beside the file: a program linked against it
+    // asks the loader for that name.
+    REQUIRE(link->post_commands.Size() == 1);
+    CHECK(Joined(link->post_commands[0]) == StringView("/bin/ln -sfn libapp.so /b/game/app/libapp.so.2"));
     // The other platforms' forms: the .def of Windows, the symbol list of macOS, and their whole-archive options.
     tree.toolchain = WindowsMsvc();
     vsebuild::BuildPlan windows;
@@ -1375,4 +1379,105 @@ TEST_CASE("a shared library links its libraries whole and names the export list"
     request.targets.Push(MakeText("app"));
     vsebuild::BuildPlan refused;
     CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &refused, &error));
+}
+
+TEST_CASE("a define names the file of another target, and a program links a shared library by file", "[rules][shared]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    tree.choices.shared = true;
+    vsebuild::Target plugin;
+    plugin.name = MakeText("plug");
+    plugin.kind = TargetKind::Module;
+    plugin.dir = MakeText("engine/plug");
+    plugin.module = MakeText("plug");
+    plugin.sources.Push(vsebuild::Source{MakeText("engine/plug/plug.cpp"), Language::Cxx, false});
+    plugin.flavors.Push(MakeText("plain"));
+    set.targets.Push(vse::Move(plugin));
+    set.targets[0].defines.Push(MakeText("PLUGIN_PATH=\"${file:plug}\""));
+    set.targets[0].defines.Push(MakeText("PLUGIN_NAME=\"${filename:plug}\""));
+    set.targets[0].shared_links.Push(MakeText("plug"));
+    tree.flavors.Push(Flavor::Asan);
+    vsebuild::PlanRequest request = Request();
+    request.targets.Push(MakeText("app"));
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    const vsebuild::BuildNode* compile = nullptr;
+    for (usize i = 0; i < plan.graph.Size(); ++i)
+    {
+        if (plan.graph.Node(i).description.View().StartsWith("compile") &&
+            plan.graph.Node(i).outputs[0].View().Contains("/app.dir/"))
+        {
+            compile = &plan.graph.Node(i);
+        }
+    }
+    REQUIRE(compile != nullptr);
+    // The plugin has no asan build: the plain file is named, in whatever flavor the host compiles.
+    CHECK(Has(Joined(compile->command), "PLUGIN_PATH=\"/b/engine/plug/libplug.so\""));
+    CHECK(Has(Joined(compile->command), "PLUGIN_NAME=\"libplug.so\""));
+    // The host's compile waits for the file its define names.
+    bool ordered = false;
+    for (const Text& o : compile->order_only)
+    {
+        ordered = ordered || o.View() == StringView("/b/engine/plug/libplug.so");
+    }
+    CHECK(ordered);
+    const vsebuild::BuildNode* link = NodeNamed(plan, "link app");
+    REQUIRE(link != nullptr);
+    CHECK(Has(Joined(link->command), "/b/engine/plug/libplug.so -Wl,-rpath,/b/engine/plug"));
+    bool waits = false;
+    for (const Text& in : link->inputs)
+    {
+        waits = waits || in.View() == StringView("/b/engine/plug/libplug.so");
+    }
+    CHECK(waits);
+    // Only a module target can be linked this way.
+    set.targets[0].shared_links.Clear();
+    set.targets[0].shared_links.Push(MakeText("lib"));
+    vsebuild::BuildPlan refused;
+    CHECK_FALSE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &refused, &error));
+    CHECK(Has(error, "which is not a module target"));
+}
+
+TEST_CASE("a test argument asks for the compile flags and the link line of a program", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    vsebuild::TestSpec spec;
+    spec.name = MakeText("uses_settings");
+    spec.dir = MakeText("game/app");
+    spec.program = MakeText("tool");
+    spec.arguments.Push(MakeText("first"));
+    spec.arguments.Push(MakeText("${compile_flags:app}"));
+    spec.arguments.Push(MakeText("${link_args:app}"));
+    set.tests.Push(vse::Move(spec));
+    Text error = MakeText("");
+    REQUIRE(vsebuild::ExpandPlanArguments(tree, vsebuild::ProbeResults(), Request(), &set, &error));
+    bool define = false;
+    bool library = false;
+    bool group = false;
+    for (usize i = 0; i + 1 < set.tests[0].arguments.Size(); ++i)
+    {
+        const StringView flag = set.tests[0].arguments[i].View();
+        const StringView value = set.tests[0].arguments[i + 1].View();
+        define = define || (flag == StringView("--flag") && value == StringView("-DLIB_STATIC=1"));
+        library = library || (flag == StringView("--link") && value == StringView("/b/engine/lib/liblib.a"));
+        group = group || (flag == StringView("--link") && value == StringView("-Wl,--start-group"));
+    }
+    CHECK(set.tests[0].arguments[0] == StringView("first"));
+    CHECK(define);
+    CHECK(library);
+    CHECK(group);  // a Linux link line puts the archives in one group
+    // The source file, the object and the depfile are not flags.
+    for (const Text& a : set.tests[0].arguments)
+    {
+        CHECK_FALSE(a.View().EndsWith(".o"));
+        CHECK_FALSE(a.View() == StringView("-MD"));
+    }
+    set.tests[0].arguments.Push(MakeText("${link_args:nothing}"));
+    CHECK_FALSE(vsebuild::ExpandPlanArguments(tree, vsebuild::ProbeResults(), Request(), &set, &error));
+    CHECK(Has(error, "names no program target"));
 }
