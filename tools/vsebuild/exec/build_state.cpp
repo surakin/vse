@@ -228,6 +228,9 @@ bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text*
 
     // The state, then the journal of a build that did not finish (its records are newer).
     List<NodeRecord> loaded;
+    dirty_ = false;
+    bool journal_whole = false;  // the journal parsed to its end and can be appended to as it is
+    usize journal_records = 0;
     Text expected_header = MakeText("");
     HeaderLine(tool_version, &expected_header);
     bool drop = false;
@@ -266,7 +269,14 @@ bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text*
         }
         Text why = MakeText("");
         bool cut_short = false;
-        if (!ReadNodeRecords(rest, &loaded, &why, &cut_short) && !(cut_short && path == &journal_path))
+        const usize before = loaded.Size();
+        const bool read = ReadNodeRecords(rest, &loaded, &why, &cut_short);
+        if (path == &journal_path)
+        {
+            journal_whole = read;
+            journal_records = loaded.Size() - before;
+        }
+        if (!read && !(cut_short && path == &journal_path))
         {
             *note = MakeText("the build state was damaged (");
             note->Append(*path);
@@ -278,6 +288,7 @@ bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text*
     }
     if (drop)
     {
+        journal_whole = false;
         loaded.Clear();
         // Replaced now, not at Compact: a build stopped before it would find the dropped state again next time and
         // drop the journal of what it finished with it.
@@ -304,16 +315,37 @@ bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text*
         }
     }
 
-    // The journal starts again from what was loaded: written whole, then appended to.
-    Text journal_text = MakeText("");
-    HeaderLine(tool_version, &journal_text);
-    for (const NodeRecord& r : records_)
+    // The journal of a build that did not finish and read to its end is appended to as it is. Otherwise it starts again
+    // from the records loaded, written whole (a cut-short last record must not stay in front of new ones), then
+    // appended to; without a journal that is its header alone, because `state` holds the records.
+    const bool fresh = !journal_whole && !PathExists(journal_path);
+    if (journal_records > 0 || !journal_whole)
     {
-        WriteNodeRecord(r, &journal_text);
+        dirty_ = !fresh;  // records only the journal holds, or a journal that was damaged: `state` is written at
+                          // Compact
+    }
+    if (!journal_whole)
+    {
+        Text journal_text = MakeText("");
+        HeaderLine(tool_version, &journal_text);
+        if (!fresh)
+        {
+            for (const NodeRecord& r : records_)
+            {
+                WriteNodeRecord(r, &journal_text);
+            }
+        }
+        // Not synced: a journal a crash damages is read as damaged and the commands run again, a sync waits for the
+        // disk.
+        if (!WriteGeneratedFile(journal_path, journal_text))
+        {
+            *error = MakeText("cannot write the build state's journal ");
+            error->Append(journal_path);
+            return false;
+        }
     }
     vse::io::Path journal_native;
-    if (!WriteFileReplacing(journal_path, journal_text) ||
-        !vse::io::Path::Parse(journal_path, vse::io::NativePathStyle(), &journal_native) ||
+    if (!vse::io::Path::Parse(journal_path, vse::io::NativePathStyle(), &journal_native) ||
         !vse::io::File::Open(journal_native, vse::io::OpenMode::Append, 0, &journal_).Ok())
     {
         *error = MakeText("cannot write the build state's journal ");
@@ -359,6 +391,7 @@ void BuildState::Retain(const vse::HashMap<Text, bool, vse::HeapAllocator>& keep
             kept_added.Push(vse::Move(r));
         }
     }
+    dirty_ = dirty_ || kept.Size() != records_.Size() || kept_added.Size() != added_.Size();
     records_ = vse::Move(kept);
     added_ = vse::Move(kept_added);
     index_.Clear();
@@ -371,6 +404,21 @@ void BuildState::Retain(const vse::HashMap<Text, bool, vse::HeapAllocator>& keep
 bool BuildState::Compact(Text* error)
 {
     vse::LockGuard<vse::Mutex> lock(mutex_);
+    Text state_path = MakeText("");
+    Text journal_path = MakeText("");
+    FileUrl(dir_, "state", &state_path);
+    FileUrl(dir_, "state.journal", &journal_path);
+    if (!dirty_ && added_.Size() == 0 && PathExists(state_path))
+    {
+        // Nothing ran and nothing was dropped: `state` is what the records are; do not write its megabytes again.
+        if (journal_)
+        {
+            journal_->Close();
+            journal_.Reset();
+        }
+        RemoveFile(journal_path);
+        return true;
+    }
     for (NodeRecord& r : added_)
     {
         usize* at = index_.Find(r.key);
@@ -391,10 +439,6 @@ bool BuildState::Compact(Text* error)
     {
         WriteNodeRecord(r, &text);
     }
-    Text state_path = MakeText("");
-    Text journal_path = MakeText("");
-    FileUrl(dir_, "state", &state_path);
-    FileUrl(dir_, "state.journal", &journal_path);
     if (!WriteFileReplacing(state_path, text))
     {
         *error = MakeText("cannot write the build state ");

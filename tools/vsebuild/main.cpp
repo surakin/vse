@@ -769,7 +769,7 @@ int BuildTree(const char* who, const Line& line, const OpenedTree& opened, const
         {
             continue;
         }
-        if (!vsebuild::WriteFileReplacing(g.path, g.text))
+        if (!vsebuild::WriteGeneratedFile(g.path, g.text))
         {
             vse::out::PrintError("vsebuild %s: cannot write %s\n", who, g.path.CStr());
             return 2;

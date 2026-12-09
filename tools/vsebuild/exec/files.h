@@ -29,4 +29,8 @@ bool RenameFile(vse::StringView from, vse::StringView to);
 /// Replaces a file's contents atomically (a reader sees the old file or the new one).
 bool WriteFileReplacing(vse::StringView path, vse::StringView text);
 
+/// Like `WriteFileReplacing` for a file the build can make again (a unity or response file): written to a temporary
+/// of its own name and renamed over it, but not synced to the disk, which makes writing thousands of them cheap.
+bool WriteGeneratedFile(vse::StringView path, vse::StringView text);
+
 }  // namespace vsebuild

@@ -9,51 +9,50 @@ using vse::usize;
 void AppendTabField(Text* line, StringView field)
 {
     line->Append('\t');
+    usize run = 0;  // the start of the characters that need no escape: appended together
     for (usize i = 0; i < field.Length(); ++i)
     {
         const char c = field[i];
-        if (c == '\\')
+        if (c != '\\' && c != '\t' && c != '\n' && c != '\r')
         {
-            line->Append("\\\\");
+            continue;
         }
-        else if (c == '\t')
-        {
-            line->Append("\\t");
-        }
-        else if (c == '\n')
-        {
-            line->Append("\\n");
-        }
-        else if (c == '\r')
-        {
-            line->Append("\\r");
-        }
-        else
-        {
-            line->Append(c);
-        }
+        line->Append(field.Substring(run, i - run));
+        run = i + 1;
+        line->Append(c == '\\' ? "\\\\" : (c == '\t' ? "\\t" : (c == '\n' ? "\\n" : "\\r")));
     }
+    line->Append(field.Substring(run));
 }
 
 void SplitTabFields(StringView line, List<Text>* out)
 {
     out->Clear();
-    Text field = MakeText("");
+    usize start = 0;
     for (usize i = 0; i <= line.Length(); ++i)
     {
-        if (i == line.Length() || line[i] == '\t')
+        if (i != line.Length() && line[i] != '\t')
         {
-            out->Push(vse::Move(field));
-            field = MakeText("");
             continue;
         }
-        if (line[i] == '\\' && i + 1 < line.Length())
+        const StringView raw = line.Substring(start, i - start);
+        start = i + 1;
+        if (raw.IndexOf('\\') == raw.Length())
         {
-            const char n = line[++i];
-            field.Append(n == 't' ? '\t' : (n == 'n' ? '\n' : (n == 'r' ? '\r' : n)));
+            out->Push(MakeText(raw));  // no escape in it: one copy
             continue;
         }
-        field.Append(line[i]);
+        Text field = MakeText("");
+        for (usize k = 0; k < raw.Length(); ++k)
+        {
+            if (raw[k] == '\\' && k + 1 < raw.Length())
+            {
+                const char n = raw[++k];
+                field.Append(n == 't' ? '\t' : (n == 'n' ? '\n' : (n == 'r' ? '\r' : n)));
+                continue;
+            }
+            field.Append(raw[k]);
+        }
+        out->Push(vse::Move(field));
     }
 }
 

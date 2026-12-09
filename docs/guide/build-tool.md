@@ -495,8 +495,10 @@ terminal a one-line counter (nodes ended of all nodes, and the command starting)
 `<state directory>/state` holds one record per command (by its first output): the hash, the last duration, and each input
 and header with its size and modification time in nanoseconds. Each finished command appends its record to
 `state.journal` (one write, then a flush), so a build that is killed keeps every command that finished; a journal left
-over is folded in when the next build starts, and at the end the records are written to `state` atomically and the journal
-removed. Each record ends with a checksum. A header that does not match, a record cut short or a checksum that does not
+over that reads to its end is appended to when the next build starts (a cut-short or damaged one is written again from the records loaded), and at the end the records are written to `state` (renamed over it, so a
+reader sees the old file or the new one) and the journal removed. A build in which no command ran and no record was dropped
+does not write `state` at all. The unity and response files the tool writes before a build are renamed into place without
+being synced to the disk (a clean build writes about 1,100 of them; a sync each took 10 s in all). Each record ends with a checksum. A header that does not match, a record cut short or a checksum that does not
 match discards the state and the journal with a warning, and every command runs again, except a journal whose last record
 was cut short (a build killed while writing it), which loses that record only. A state from another version of the tool is
 discarded with a note. A discarded state is replaced on disk at once, so a build stopped before it ends keeps its journal.

@@ -89,4 +89,34 @@ bool WriteFileReplacing(vse::StringView path, vse::StringView text)
            vse::io::WriteFileAtomic(p, text.Data(), text.Length(), 0644).Ok();
 }
 
+bool WriteGeneratedFile(vse::StringView path, vse::StringView text)
+{
+    vse::io::Path p;
+    if (!ToNativePath(path, &p) || !MakeParentDirectories(path))
+    {
+        return false;
+    }
+    // A temporary of its own name beside the file, renamed over it: a reader sees the old file or the new one. Not
+    // synced to the disk (WriteFileAtomic syncs each file: 9 ms each, 10 s for the 1,100 generated files of a clean
+    // build): a generated file is made again by the next build, and a damaged one is a different hash.
+    vse::usize cut = path.Length();
+    while (cut > 0 && path[cut - 1] != '/' && path[cut - 1] != '\\')
+    {
+        --cut;
+    }
+    vse::io::Path directory;
+    vse::io::Path temporary;
+    if (cut == 0 || !ToNativePath(path.Substring(0, cut - 1), &directory) ||
+        !vse::io::CreateTempFile(directory, ".vsebuild-tmp", &temporary).Ok())
+    {
+        return false;
+    }
+    if (!vse::io::WriteFile(temporary, text.Data(), text.Length()).Ok() || !vse::io::Rename(temporary, p).Ok())
+    {
+        vse::io::Remove(temporary);
+        return false;
+    }
+    return true;
+}
+
 }  // namespace vsebuild

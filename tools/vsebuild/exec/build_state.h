@@ -81,6 +81,7 @@ private:
     vse::HashMap<Text, vse::usize, vse::HeapAllocator> index_{vse::HeapAllocator::Default()};
     vse::Mutex mutex_;        // guards added_ and journal_
     List<NodeRecord> added_;  // records appended since Open, folded in by Compact
+    bool dirty_ = false;      // what is on disk in `state` differs from the records: Compact writes it only then
     vse::io::FilePtr journal_;
 };
 

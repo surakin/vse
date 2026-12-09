@@ -387,6 +387,38 @@ TEST_CASE("Executor: a second build runs nothing; a header, a flag, a deleted ou
     }
 }
 
+TEST_CASE("Executor: a build that ran nothing does not write the state again", "[vsebuild][exec]")
+{
+    Sandbox s("state_untouched");
+    Sources(s);
+    Captured captured;
+    BuildGraph g;
+    SmallProgram(s, &g);
+    REQUIRE(Build(g, Options(s, &captured)).ran == 3);
+    const Text state_path = s.At(".vsebuild/state");
+    vse::u64 size_before = 0;
+    vse::i64 time_before = 0;
+    REQUIRE(vsebuild::StatFile(vsebuild::View(state_path), &size_before, &time_before));
+    const Text before = s.Read(".vsebuild/state");
+    vse::ThisThread::SleepForMilliseconds(30);
+    // Twice: the second finds the journal of the first gone and still writes nothing.
+    for (int round = 0; round < 2; ++round)
+    {
+        const BuildResult again = Build(g, Options(s, &captured));
+        CHECK(again.ran == 0);
+        vse::u64 size_after = 0;
+        vse::i64 time_after = 0;
+        REQUIRE(vsebuild::StatFile(vsebuild::View(state_path), &size_after, &time_after));
+        CHECK(time_after == time_before);
+        CHECK(s.Read(".vsebuild/state") == before);
+        CHECK_FALSE(s.Exists(".vsebuild/state.journal"));
+    }
+    // A header that changed makes a command run, and then the state is written.
+    s.Write("h.h", "h changed\n");
+    REQUIRE(Build(g, Options(s, &captured)).ran == 2);
+    CHECK_FALSE(s.Read(".vsebuild/state") == before);
+}
+
 TEST_CASE("Executor: an output its command left untouched does not rerun what reads it (restat)", "[vsebuild][exec]")
 {
     Sandbox s("restat");
@@ -424,6 +456,26 @@ TEST_CASE("Executor: a killed build's journal is folded in: what finished does n
     CHECK(r.up_to_date == 3);
     CHECK(r.state_note.Length() == 0);
     CHECK(s.Exists(".vsebuild/state"));
+    CHECK_FALSE(s.Exists(".vsebuild/state.journal"));
+}
+
+TEST_CASE("Executor: a journal with records beside an older state is written into the state", "[vsebuild][exec]")
+{
+    Sandbox s("journal_beside_state");
+    Sources(s);
+    Captured captured;
+    BuildGraph g;
+    SmallProgram(s, &g);
+    CHECK(Build(g, Options(s, &captured)).ran == 3);
+    // A killed build after an earlier one: `state` holds nothing, the journal holds the three records.
+    const Text records = s.Read(".vsebuild/state");
+    s.Write(".vsebuild/state.journal", vsebuild::View(records));
+    const StringView text = records.View();
+    s.Write(".vsebuild/state", text.Substring(0, text.IndexOf('\n') + 1));
+    const BuildResult r = Build(g, Options(s, &captured));
+    CHECK(r.ran == 0);
+    CHECK(r.up_to_date == 3);
+    CHECK(s.Read(".vsebuild/state") == records.View());  // the records are in `state` now
     CHECK_FALSE(s.Exists(".vsebuild/state.journal"));
 }
 

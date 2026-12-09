@@ -519,6 +519,15 @@ functions, a sampler of the compiler processes for the load over time. `perf` an
   up-to-date checks 0.03 s of wall time (32 threads) but 647,000 `stat` and as many `access` calls (about 380 headers per command, each
   asked again by every command that lists it), about 1.1 s of CPU. With disk writeback going on the load and the rewrite take
   1.7 s and 1.4 s.
+- **Fixed the same day (2026-12-10).** The generated files are renamed into place without a sync (`WriteGeneratedFile`); the
+  journal is appended to instead of written whole at every start, and `state` is not written when no command ran and no
+  record was dropped; the state text is parsed and written in runs instead of by character. Measured again (median of
+  runs, same machine and settings): **clean build 51.2 s** (CMake 49.3 s: +4 percent, target met; 53.6 s in the first run),
+  **no-change build 0.47 s on an idle disk** (target under 1 s met; 0.63 s straight after a clean build once the build
+  has settled). The one module file and the foundation header figures were not measured again.
+- **A build settles only on the fourth run.** After a clean build the second runs 158 commands, the third 132 more (the
+  `generate` steps: the shader and asset mints, which write the same bytes), and only the fourth runs none; the third took 9 s. The
+  same as CMake's 19.5 s second build above. Not examined.
 - **Not examined:** the 11 s second build after a clean one (CMake's 19.5 s above); the link phase's 50 to 60 processes against 32 jobs.
 
 The PC and the Mac: not measured (their machines); the PC's CMake baseline (`windows-msvc`) is still to be taken first.
