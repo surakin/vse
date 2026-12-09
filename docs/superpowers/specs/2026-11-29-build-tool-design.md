@@ -1,6 +1,6 @@
 # Our own build tool (`vsebuild`): design
 
-Date: 2026-11-29. Status: approved by the user 2026-11-29; plan `plans/phase-29-build-tool.md`, Days 506-537. Phase: 29 (new; the first playable demo and every later phase move
+Date: 2026-11-29. Status: approved by the user 2026-11-29; plan `plans/phase-29-build-tool.md`, Days 506-539. Phase: 29 (new; the first playable demo and every later phase move
 up by one).
 
 ## Intent

@@ -697,7 +697,7 @@ are in the spec's section "Changes from the inventory".
 | engine #33, #34 | MSVC and SDK directories as `/external:I`, `/imsvc`, `/LIBPATH:` flags, never the environment; the Developer Command Prompt check | 507, 511, 533 |
 | engine #12 | split debug info is `-g` plus `scripts/split-debug.sh`, not `-gsplit-dwarf` | 514 |
 | engine #36, #48, #51, #53, tests C3 | `clang_rt.builtins`, `engine.manifest` with `mt.exe`, `--build-id`, same-name sources refused on macOS, module libraries | 514, 533 |
-| engine #48 (deletion) | `engine.manifest` is kept and moved, not deleted with `cmake/` | 537 |
+| engine #48 (deletion) | `engine.manifest` is kept and moved, not deleted with `cmake/` | 538 |
 | engine #49 | console subsystem always; the source pragma picks GUI | 509, 526, 533 |
 | engine #55, #25, #26 | no ASan for clang-cl; `ENGINE_VULKAN_SDK` and the overrides kept | 511 |
 | engine #57, tests C21 | ASan DLLs copied beside asan executables on Windows | 533 |
@@ -728,7 +728,7 @@ are in the spec's section "Changes from the inventory".
 | tools A (FreeType) | zlib and libpng are off today | 516 |
 | tools A (sentry) | libunwind on Linux, its configure checks, Breakpad's and sentry's checks | 517 |
 | tools A (LuaJIT) | `luajit.h` generated, `vmdef.lua` not | 518 |
-| tools D | the gates' fixture `CMakeLists.txt` files | 528, 537 |
+| tools D | the gates' fixture `CMakeLists.txt` files | 528, 538 |
 | tools E7, G (script demo) | Release-only tests, `demo_script.cpp`, `mint_resources_data` | 526 |
 | tools G1-G4 | the scripts under `game/`, `expect_run.cmake` (about 60 tests) | 530 |
 | tools G6, G7 | `shaders/portability.cmake`, `shaders/names.cmake` | 529 |
