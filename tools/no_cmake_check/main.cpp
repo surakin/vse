@@ -3,7 +3,8 @@
 //   no_cmake_check --root <tree>
 //
 // Fails on a `CMakeLists.txt`, a `CMakePresets.json` or a `*.cmake` anywhere under the tree, third-party code included.
-// Build trees (`build/`), version control's directory and the planted files of this gate's own tests are not walked.
+// Build trees (`build/`), version control's directory, the planted files of this gate's own tests and `VULKAN_SDK/`
+// (CI unpacks the SDK, which has CMake files of its own, into the checkout) are not walked.
 // `vsebuild install` writes `EngineConfig.cmake` for hosts that use CMake into an install prefix, never into the tree.
 //
 // Exit status: 0 clean; 1 problems; 2 the tree could not be read; 64 wrong arguments.
@@ -40,8 +41,8 @@ vse::io::WalkAction Visit(void* user, const vse::io::WalkEntry& entry)
     }
     if (entry.type == vse::io::FileType::Directory)
     {
-        const bool skipped = (entry.depth == 1 &&
-                              (entry.name == "build" || entry.name == ".git" || entry.name == "claude-memory")) ||
+        const bool skipped = (entry.depth == 1 && (entry.name == "build" || entry.name == ".git" ||
+                                                   entry.name == "claude-memory" || entry.name == "VULKAN_SDK")) ||
                              (entry.name == "fixtures" && relative.StartsWith("tools/no_cmake_check"));
         return skipped ? vse::io::WalkAction::SkipSubtree : vse::io::WalkAction::Continue;
     }
