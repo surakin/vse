@@ -107,3 +107,7 @@ object-vsebuild|* game/common/*|game_common is a library: a program links the ob
 link-cmake|libdebug_test_plugin.dylib -install_name|CMake's install name of the plugin; nothing looks it up by that name
 link-cmake|libdebug_test_plugin.dylib ${build}/@rpath/libdebug_test_plugin.dylib|the install name's argument
 object-vsebuild|libdebug_test_plugin.dylib *|the plugin's own copies of the foundation base sources; CMake's plugin links nothing
+
+# The documentation samples (`docs_samples`): CMake's check compiles them when it runs; the scan has a program of its own, linked by the build.
+only-vsebuild|tests/docgen/samples_link/main.cpp|the program the samples check links (a target of the scan; CMake's check compiles the samples when it runs)
+only-vsebuild|docs_samples_link|the same program's link
