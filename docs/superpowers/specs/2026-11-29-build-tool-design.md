@@ -530,5 +530,38 @@ functions, a sampler of the compiler processes for the load over time. `perf` an
   same as CMake's 19.5 s second build above. Not examined.
 - **Not examined:** the 11 s second build after a clean one (CMake's 19.5 s above); the link phase's 50 to 60 processes against 32 jobs.
 
-The PC and the Mac: not measured (their machines); the PC's CMake baseline (`windows-msvc`) is still to be taken first.
+### The Mac, CMake and `vsebuild` (Day 536, 2026-12-10)
+
+The Apple silicon Mac (Apple M6, 12 CPUs, macOS 27.2, Apple clang from the Command Line Tools, CMake and Ninja from Homebrew, on mains power),
+commit `2fb06cf9` plus the two edits below. Debug, unity on, static, **plain flavor only** (the Mac's standing rule), a fresh tree for each
+clean build, both tools in the same session one after the other. `arm64` is native; `x86_64` runs the compiler and the tests under Rosetta 2.
+Edits are a real change (a comment line appended, reverted afterwards, the build run again before the next measurement). The CMake trees were
+configured with the preset's variables in a scratch directory. A run of the same scripts earlier the same day, with less load on the machine,
+gave `vsebuild` arm64 a clean build of 39.7 s and CMake 96.5 s (clean, a failing link included): the absolute times of this machine move by
+a factor of two between runs, the ratios do not; the table is one session. Median of three where three were taken.
+
+| Measurement | arm64 CMake | arm64 `vsebuild` | x86-64 CMake | x86-64 `vsebuild` |
+|---|---|---|---|---|
+| Configure, fresh tree | 21.9 s | 0.87 s | 17.8 s | 0.76 s |
+| Clean build | 160.7 s | 80.0 s | 240.0 s | 72.0 s |
+| First build after the clean one | 43.6 s | 8.8 s | 73.0 s | 2.1 s |
+| No-change build (fifth build after a clean one) | 0.06 s | 2.4 s, **0.9 s after the fix below** | 0.08 s | 2.2 s, **0.9 s after the fix** |
+| One module file (`engine/spatial/static_bvh.cpp`) | 36.3 s | 13.5 s | 62.1 s | 12.5 s |
+| A foundation header (`engine/foundation/containers/vector.h`) | 163.3 s | 61.7 s | 195.2 s | 52.2 s |
+
+Targets of the spec: clean build within 10 percent of CMake: **met** (about half of CMake's time on both architectures). One file rebuilds
+only its users: **met** (faster than CMake). No-change build under 1 s: **not met at first (2.2 to 2.4 s), met after the fix** (0.85 to 1.08
+s in six runs: at the edge, run to run it falls on both sides of 1 s). CMake's second build after a clean one took 43.6 s (arm64) and 73.0 s (x86-64) and its third none (cause not examined); `vsebuild`'s settled on the second to third.
+
+**Where the no-change time went (profile with `sample`, arm64).** 75 percent of the wall time was `faccessat` and `stat` in the
+up-to-date check (12.9 s of system time over 0.8 s of user time on the 12 CPUs): each command's record lists about 380 files, most of them the SDK's headers,
+and every command asked the file system again for the same files; the other 25 percent was reading the 46 MB state file (`SplitTabFields`
+and string copies). **Fixed:** a file that no command of the build writes is asked once per build and the answer kept (`Run::StampStillMatches`,
+`tools/vsebuild/exec/executor.cpp`; a file a command writes is still asked every time, as it changes during the build): 2.3 s to
+0.9 s. What is left is the comparison of the records across the threads and the state read; the 46 MB state is not made smaller.
+
+CMake's `tools/vsebuild` target did not list `exec/clean.cpp` (added by Day 537): the first CMake runs of the day ended in a failed link; fixed
+in `tools/vsebuild/CMakeLists.txt` (CMake is deleted on Day 538).
+
+The PC: not measured (its machine); the PC's CMake baseline (`windows-msvc`) is still to be taken first.
 

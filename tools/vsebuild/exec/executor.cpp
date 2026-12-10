@@ -481,12 +481,52 @@ private:
         }
         for (const StampedFile& f : r->files)
         {
-            if (!StampUnchanged(f))
+            if (!StampStillMatches(f))
             {
                 return false;
             }
         }
         return true;
+    }
+
+    // A file no command of this build writes (a source, a system header) is asked of the file system once per build,
+    // not once by every command that lists it: a command lists about 380 headers, most of them the SDK's. The answer
+    // holds for the whole build, so a source edited while the build runs is seen by the next build, not by commands
+    // checked later in this one (the same as a command that read it before the edit). A file a command writes, and a
+    // path spelled with `.` or `..` (which `Producer` would not match to the command that writes it), is asked each
+    // time.
+    bool StampStillMatches(const StampedFile& f)
+    {
+        if (graph_.Producer(f.path) != BuildGraph::kNoNode || f.path.View().Contains("/./") ||
+            f.path.View().Contains("/../"))
+        {
+            return StampUnchanged(f);
+        }
+        SeenFile seen;
+        {
+            vse::LockGuard<vse::Mutex> lock(stat_mutex_);
+            const SeenFile* found = seen_.Find(f.path);
+            if (found != nullptr)
+            {
+                seen = *found;
+                return Matches(seen, f);
+            }
+        }
+        SeenFile now;
+        now.present = StatFile(f.path, &now.size, &now.modified_ns);
+        {
+            vse::LockGuard<vse::Mutex> lock(stat_mutex_);
+            const SeenFile* found = seen_.Find(f.path);  // another thread may have answered first: one answer per file
+            if (found != nullptr)
+            {
+                now = *found;
+            }
+            else
+            {
+                seen_.Insert(MakeText(f.path), now);
+            }
+        }
+        return Matches(now, f);
     }
 
     bool IsGroupOutput(StringView path) const
@@ -759,6 +799,21 @@ private:
     bool stopping_ = false;
     vse::Mutex print_mutex_;
     bool progress_shown_ = false;
+
+    struct SeenFile
+    {
+        bool present = false;
+        vse::u64 size = 0;
+        vse::i64 modified_ns = 0;
+    };
+
+    static bool Matches(const SeenFile& seen, const StampedFile& f)
+    {
+        return seen.present ? (seen.size == f.size && seen.modified_ns == f.modified_ns) : f.modified_ns == kAbsent;
+    }
+
+    vse::Mutex stat_mutex_;  // guards seen_
+    vse::HashMap<Text, SeenFile, vse::HeapAllocator> seen_{vse::HeapAllocator::Default()};
 };
 
 vse::Atomic<int> g_interrupts{0};

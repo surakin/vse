@@ -387,6 +387,31 @@ TEST_CASE("Executor: a second build runs nothing; a header, a flag, a deleted ou
     }
 }
 
+TEST_CASE("Executor: a header several commands read is asked once, and its change reruns all of them",
+          "[vsebuild][exec]")
+{
+    Sandbox s("shared_header");
+    s.Write("a.c", "a\n");
+    s.Write("b.c", "b\n");
+    s.Write("h.h", "h\n");
+    Captured captured;
+    BuildGraph g;
+    g.Add(Compile(s, "obj/a.o", {"a.c"}, {"h.h"}));
+    g.Add(Compile(s, "obj/b.o", {"b.c"}, {"h.h"}));
+    Text error = MakeText("");
+    REQUIRE(g.Finalize(&error));
+    CHECK(Build(g, Options(s, &captured)).ran == 2);
+    CHECK(Build(g, Options(s, &captured)).ran == 0);
+    s.Write("h.h", "h changed\n");
+    CHECK(Build(g, Options(s, &captured)).ran == 2);  // both read it, the cached answer is the same for both
+    CHECK(Build(g, Options(s, &captured)).ran == 0);
+    vsebuild::RemoveFile(
+        vsebuild::View(s.At("h.h")));  // a deleted header reruns its users (the command reads it: they fail)
+    const BuildResult deleted = Build(g, Options(s, &captured, 1));
+    CHECK(deleted.up_to_date == 0);
+    CHECK(deleted.failed >= 1);  // the first failure stops the build
+}
+
 TEST_CASE("Executor: a build that ran nothing does not write the state again", "[vsebuild][exec]")
 {
     Sandbox s("state_untouched");

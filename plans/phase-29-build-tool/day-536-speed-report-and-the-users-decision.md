@@ -13,6 +13,8 @@ The user asked to see the numbers before the final decision; this day measures t
 - [ ] If the user asks for speed work first, it is planned as new day files inserted before Day 538 (renumbering the days after it in the same commit).
 - [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated; commit and push (a measuring day: no `/code-review` unless code changed).
 
+**Progress (2026-12-10, the Mac):** the Mac's figures (arm64 and x86-64, CMake and `vsebuild`, plain) are in the spec (Appendix B); the no-change build was over target (2.2 to 2.4 s) and the stat cache of `executor.cpp` brings it to 0.85 to 1.08 s. The PC remains.
+
 **Progress (2026-12-09, Linux):** the `vsebuild` figures for Linux are in the spec (Appendix B) with the profile of the no-change build; the PC and the Mac and the PC's CMake baseline are open; the report is shown to the user and the decision is awaited.
 
 **Done:** The speed table is in the spec for all three machines, and the user's decision on deleting CMake is recorded.
@@ -27,4 +29,6 @@ The user asked to see the numbers before the final decision; this day measures t
 
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+(Mac part, 2026-12-10, `/code-review high` on the stat cache of `executor.cpp`: 6 findings.) Fixed: a path spelled with `.` or `..` is not cached (`Producer` would not match it to its command); two threads that stat the same file keep the first answer, so every command judges one file the same way; the comment says the answer holds for the whole build (a source edited during a build is seen by the next one); a test (`a header several commands read is asked once ...`) covers a shared header's change and deletion (it passes without the change too: the change keeps the behavior). Declined: one global mutex for the cache (the profile after the change shows the wait is not the cost: 0.9 s of which the state read is a quarter; a sharded map when it shows); `kAbsent` also marking a header changed during its command (not new: `StampUnchanged` has it, filed for the decision on the state format).
+
+(The rest of the day: to be filled in when the day is done.)
