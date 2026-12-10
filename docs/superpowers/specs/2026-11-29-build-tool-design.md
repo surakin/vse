@@ -563,5 +563,35 @@ and string copies). **Fixed:** a file that no command of the build writes is ask
 CMake's `tools/vsebuild` target did not list `exec/clean.cpp` (added by Day 537): the first CMake runs of the day ended in a failed link; fixed
 in `tools/vsebuild/CMakeLists.txt` (CMake is deleted on Day 538).
 
-The PC: not measured (its machine); the PC's CMake baseline (`windows-msvc`) is still to be taken first.
+### The PC, CMake and `vsebuild` (Day 536, 2026-12-10)
+
+AMD Ryzen AI 7 350 (16 logical CPUs), 64 GB, Windows 11, on mains power; MSVC 14.51, SDK 10.0.26100, CMake 4.4.3, Ninja
+1.13.2. `windows-msvc` (Debug, unity on, static, plain + asan), a fresh tree for each clean build, both tools in one session.
+Edits are a real change (a comment line appended, reverted afterwards, the build run until empty again). CMake at `b1bfb19d`;
+`vsebuild` at the same commit with the four fixes below. Median of three (all three in brackets).
+
+| Measurement | CMake + Ninja | `vsebuild` | Target | |
+|---|---|---|---|---|
+| Configure, fresh tree | 38.4 s (37.2, 38.4, 45.1) | 1.25 s (1.13, 1.27, 1.25) | none | |
+| Clean build | 129.1 s (129.1, 131.1, 127.1) | 107.8 s (106.2, 107.8, 108.9) | within 10 percent | **met** (16 percent less) |
+| No-change build | 0.18 s | 0.97 s (0.95 to 1.02, nine runs) | under 1 s | **met**, at the edge |
+| One module file (`engine/spatial/static_bvh.cpp`) | 25.8 s (29.0, 25.8, 22.4), 117 commands | 14.9 s (14.8, 14.9, 14.9), 135 commands | only its users | **met**; faster |
+| A foundation header (`engine/foundation/containers/vector.h`) | 101.8 s (98.8, 104.0, 101.8), 571 commands | 83.1 s (83.1, 83.5, 83.0), 709 commands | none | faster |
+
+Both tools' second build after a clean one is empty here.
+
+**What the first measurement found, and the fixes (the profile: phase timestamps in a temporary build of the tool).** The
+first `vsebuild` run never settled: every build ran 299 commands, 27 to 33 s.
+
+- A tree with a flavor left out is probed again, and MSVC never has ThreadSanitizer, so every build probed; each probe made
+  the copy of the Vulkan headers anew, and everything that includes them was recompiled. A flavor the compiler never has no
+  longer causes a probe, and a header is written only when it differs.
+- The copies of the AddressSanitizer runtime DLLs (62) were not among the known outputs, so each build forgot their records
+  and copied them again.
+- The no-change build then took 2.4 s: 1.6 s in the scan, 1.3 s of it asking the file system about include candidates (on
+  Windows each question opens the file). The answers are kept for the length of the scan, seeded with the files it has just
+  listed: 1.33 s.
+- The tool itself was built `/O1 /MDd`; with `/O2 /MD` (assertions kept) it takes 0.97 s (state load 0.34 to 0.13 s).
+
+What is left of the 0.97 s: the scan about 0.5 s, the up-to-date checks 0.2 s, the state load 0.13 s, the plan 0.03 s.
 

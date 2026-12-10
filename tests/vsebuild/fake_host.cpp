@@ -326,6 +326,7 @@ bool FakeHost::ReadTextFile(StringView path, Text* out) const
 
 bool FakeHost::WriteTextFile(StringView path, StringView text)
 {
+    ++writes_;
     Entry e;
     e.key = MakeText(path);
     e.value = MakeText(text);

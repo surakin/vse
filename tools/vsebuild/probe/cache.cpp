@@ -324,6 +324,10 @@ void WriteConfigureCache(const Choices& choices, const RecordingHost& host, cons
     {
         AddLine(out, {"dropped", d});
     }
+    if (tree.dropped_for_good > 0)
+    {
+        AddLine(out, {"forgood", tree.dropped_for_good == 1 ? "1" : "2"});  // asan and tsan at most
+    }
     for (const Text& d : tree.defines)
     {
         AddLine(out, {"tdef", d});
@@ -472,6 +476,14 @@ bool ReadConfigureCache(StringView text, const Choices& choices, DiscoveryHost* 
         {
             tree.dropped_flavors.Push(MakeText(f[1]));
         }
+        else if (kind == StringView("forgood") && f.Size() == 2)
+        {
+            if (!(f[1] == StringView("1") || f[1] == StringView("2")))
+            {
+                return stale("the cache is damaged");
+            }
+            tree.dropped_for_good = f[1] == StringView("1") ? 1 : 2;
+        }
         else if (kind == StringView("tdef") && f.Size() == 2)
         {
             tree.defines.Push(MakeText(f[1]));
@@ -536,8 +548,9 @@ bool ReadConfigureCache(StringView text, const Choices& choices, DiscoveryHost* 
     {
         return stale("the cache is incomplete");
     }
-    // A flavor left out depends on what no recorded answer shows (a sanitizer runtime installed since): asked again.
-    if (tree.dropped_flavors.Size() > 0)
+    // A flavor left out by a probe depends on what no recorded answer shows (a sanitizer runtime installed since):
+    // asked again. One the compiler never has (MSVC and ThreadSanitizer) does not: probing again could change nothing.
+    if (tree.dropped_flavors.Size() > tree.dropped_for_good)
     {
         return stale("a flavor was left out last time");
     }

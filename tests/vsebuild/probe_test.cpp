@@ -459,6 +459,17 @@ TEST_CASE("Windows probes: the SDK's libraries, Git's bash and the filtered Vulk
     CHECK(host.FileExists("C:/b/vulkan_headers/vk_video/vulkan_video_codec_h264std.h"));
     CHECK_FALSE(host.FileExists("C:/b/vulkan_headers/vulkan/vulkan.hpp"));
     CHECK_FALSE(host.DirectoryExists("C:/b/vulkan_headers/slang"));
+    // Probing again with the same SDK writes nothing: a rewritten header would be newer than every object built from
+    // it, and the next build would compile all of them again.
+    const vse::usize writes = host.Writes();
+    REQUIRE(vsebuild::RunProbes(tree, &host, "C:/b", &r, &error));
+    CHECK(host.Writes() == writes);
+    // A changed header is the one written.
+    LoadText(&host, "file C:/V/Include/vulkan/vulkan.h = vk2\n");
+    REQUIRE(vsebuild::RunProbes(tree, &host, "C:/b", &r, &error));
+    CHECK(host.Writes() == writes + 1);
+    CHECK(host.ReadTextFile("C:/b/vulkan_headers/vulkan/vulkan.h", &copied));
+    CHECK(copied == StringView("vk2"));
     // After an SDK update the copy is made again from nothing: a header the SDK dropped goes.
     LoadText(&host, "nofile C:/V/Include/vk_video/vulkan_video_codec_h264std.h\nfile C:/V/Include/vk_video/new.h\n");
     REQUIRE(vsebuild::RunProbes(tree, &host, "C:/b", &r, &error));
@@ -579,6 +590,26 @@ TEST_CASE("Configure cache: a tree with a flavor left out is probed again", "[vs
     ProbeResults read;
     Text why = MakeText("");
     CHECK_FALSE(vsebuild::ReadConfigureCache(cache, tree.choices, &host, &read_tree, &read, &why));
+    CHECK(Mentions(why, "flavor was left out"));
+}
+
+TEST_CASE("Configure cache: a flavor the compiler never has does not make it probe again", "[vsebuild][probe]")
+{
+    FakeHost host;
+    LoadFixture("probes-linux.txt", &host);
+    vsebuild::ConfiguredTree tree = LinuxTree();
+    tree.dropped_flavors.Push(MakeText("tsan: MSVC has no ThreadSanitizer"));
+    tree.dropped_for_good = 1;
+    const Text cache = WriteCache(&host, tree);
+    vsebuild::ConfiguredTree read_tree;
+    ProbeResults read;
+    Text why = MakeText("");
+    CHECK(vsebuild::ReadConfigureCache(cache, tree.choices, &host, &read_tree, &read, &why));
+    CHECK(read_tree.dropped_for_good == 1);
+    // A probe that failed as well still asks again.
+    tree.dropped_flavors.Push(MakeText("asan: no runtime"));
+    const Text with_probe = WriteCache(&host, tree);
+    CHECK_FALSE(vsebuild::ReadConfigureCache(with_probe, tree.choices, &host, &read_tree, &read, &why));
     CHECK(Mentions(why, "flavor was left out"));
 }
 

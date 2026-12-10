@@ -185,7 +185,7 @@ Text JoinNormalized(vse::StringView base, vse::StringView rel)
 }
 
 bool ResolveInclude(const vse::io::Path& root, vse::StringView including_file, vse::StringView include,
-                    const List<Text>& include_dirs, Text* out)
+                    const List<Text>& include_dirs, Text* out, IncludeAnswers* answers)
 {
     const vse::StringView dir = DirectoryOf(including_file);
     for (vse::usize b = 0; b <= include_dirs.Size(); ++b)
@@ -199,7 +199,13 @@ bool ResolveInclude(const vse::io::Path& root, vse::StringView including_file, v
             written.Append('/');
         }
         written.Append(include);
-        if (vse::io::Exists(root.Join(written.View())))
+        const bool* known = answers != nullptr ? answers->Find(written) : nullptr;
+        const bool exists = known != nullptr ? *known : vse::io::Exists(root.Join(written.View()));
+        if (known == nullptr && answers != nullptr)
+        {
+            answers->Insert(MakeText(written.View()), exists);
+        }
+        if (exists)
         {
             *out = JoinNormalized(base, include);
             return true;

@@ -27,7 +27,8 @@ The tool is built with one compiler command and no other build tool:
   `ENGINE_VS_INSTALL_DIR`, `ENGINE_WINDOWS_SDK_DIR` and `ENGINE_WINDOWS_SDK_VERSION` override what it finds. It embeds the
   engine's manifest (UTF-8 code page) with `mt.exe`.
 - Both compile `tools/vsebuild/bootstrap.cpp` with the options of the engine's own code: C++20, no exceptions, no RTTI,
-  warnings as errors.
+  warnings as errors. The tool itself is optimized (`-O1` with GCC and Clang; `/O2` and the release C runtime with MSVC), with
+  its assertions kept.
 
 `bootstrap.cpp` is one translation unit that includes every one of the tool's sources and exactly the engine sources the tool
 needs, file by file; per-platform engine sources are in `tools/vsebuild/<platform>/bootstrap_<platform>.cpp` (on macOS
@@ -135,7 +136,8 @@ found and the needed versions. Where several versions are installed (SDKs, compi
 `plain` always. `asan` and `tsan` where the compiler has them and a one-line program compiles and links with the flavor's
 options (the CMake flavors' options); a flavor left out is printed with the reason (the compiler's first line of output). MSVC
 has no ThreadSanitizer, and `clang-cl` never gets AddressSanitizer (its runtime libraries are not wired up), whatever a probe
-says.
+says. A configure with a flavor a probe left out is probed again at the next build (a sanitizer runtime may have been
+installed since); one the compiler never has does not cause that.
 
 ### System libraries, programs and feature defines
 
@@ -152,8 +154,9 @@ more (a library it only takes headers from, or loads at run time, is not linked)
 - **Windows:** the 18 system libraries of the CMake files (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
   `dbghelp`, `psapi`, `synchronization`, `gdi32`, `d3d12`, `dxgi`, `dxguid`, `avrt`, `ws2_32`, `iphlpapi`, `shlwapi`, `version`), looked for in the
   MSVC and Windows SDK library directories. With the Vulkan backend, the SDK's `Include/vulkan/` and `Include/vk_video/`
-  headers (`*.h` only) are copied into `<tree>/vulkan_headers` (made again from nothing each time), so its other headers stay
-  off the include path.
+  headers (`*.h` only) are copied into `<tree>/vulkan_headers`, so its other headers stay
+  off the include path. A header is written only when it differs from the copy (a rewritten one would recompile all that
+  includes it); the copy is made again from nothing when the SDK has dropped a header.
 - **macOS:** the frameworks (`Foundation`, `CoreGraphics`, `CoreServices`, `CoreFoundation`, `AppKit`, `QuartzCore`, `Metal`,
   `AudioToolbox`, `CoreAudio`, `CoreVideo`, `Carbon`) in the SDK. A build file names the ones a target needs in `macos_system_libs`
   (`macos_system_libs = AppKit QuartzCore`); a link line writes each as `-framework <name>`, a pair that is kept together when a

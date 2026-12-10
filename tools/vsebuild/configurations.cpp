@@ -563,13 +563,16 @@ bool ResolveTree(const Choices& choices, DiscoveryHost* host, StringView probe_d
     for (const Flavor flavor : {Flavor::Asan, Flavor::Tsan})
     {
         Text why = MakeText("");
+        bool for_good = false;  // the compiler never has it: nothing to probe, now or later
         if (t.family == CompilerFamily::ClangCl && flavor == Flavor::Asan)
         {
+            for_good = true;
             why = MakeText("clang-cl: AddressSanitizer's runtime libraries are not wired up (the configuration is "
                            "plain only)");
         }
         else if (IsMsvcLike(t.family) && flavor == Flavor::Tsan)
         {
+            for_good = true;
             why = MakeText("MSVC has no ThreadSanitizer");
         }
         else
@@ -586,6 +589,7 @@ bool ResolveTree(const Choices& choices, DiscoveryHost* host, StringView probe_d
             line.Append(": ");
             line.Append(why);
             tree.dropped_flavors.Push(vse::Move(line));
+            tree.dropped_for_good += for_good ? 1 : 0;
         }
     }
 

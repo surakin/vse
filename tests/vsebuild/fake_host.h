@@ -47,6 +47,8 @@ public:
     const List<Text>& Calls() const { return calls_; }
     /// The timeout of the last call of Run.
     vse::u32 LastTimeoutMs() const { return last_timeout_ms_; }
+    /// How many files were written so far.
+    vse::usize Writes() const { return writes_; }
 
 private:
     struct Entry
@@ -73,6 +75,7 @@ private:
     List<Rule> rules_;
     List<Text> calls_;
     vse::u32 last_timeout_ms_ = 0;
+    vse::usize writes_ = 0;
 };
 
 /// Reads a fixture file of tests/vsebuild/fixtures/toolchain into a host; fails the test when it cannot.

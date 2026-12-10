@@ -131,9 +131,12 @@ struct ConfiguredTree
     bool has_host_toolchain = false;
     List<Flavor> flavors;        ///< The flavors it builds, `Plain` first.
     List<Text> dropped_flavors;  ///< `asan: <why>` for each flavor left out.
-    bool compile_only = false;   ///< The choice, or forced when the host cannot run the target.
-    bool have_vulkan = false;    ///< Whether the Vulkan backend is built.
-    List<Text> defines;          ///< The build-wide defines (`ENGINE_BUILD_CONFIG="debug"`, ...).
+    /// How many of `dropped_flavors` the compiler never has (not probed): these alone do not make a cached configure
+    /// ask again.
+    vse::usize dropped_for_good = 0;
+    bool compile_only = false;  ///< The choice, or forced when the host cannot run the target.
+    bool have_vulkan = false;   ///< Whether the Vulkan backend is built.
+    List<Text> defines;         ///< The build-wide defines (`ENGINE_BUILD_CONFIG="debug"`, ...).
 };
 
 /// Finds the toolchain for the choices, probes the sanitizer flavors by compiling and linking a one-line program in

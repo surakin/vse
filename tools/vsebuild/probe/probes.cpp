@@ -338,6 +338,33 @@ void ProbeMacosFrameworks(const Toolchain& t, DiscoveryHost* host, ProbeResults*
     }
 }
 
+// Whether the copy under `to` holds a header or directory that `from` no longer has (an SDK update dropped it).
+bool HasDroppedHeaders(DiscoveryHost* host, StringView from, StringView to)
+{
+    List<Text> names;
+    if (!host->ListDirectory(to, &names))
+    {
+        return false;  // nothing copied yet
+    }
+    for (const Text& name : names)
+    {
+        const Text source = JoinPath(from, name);
+        const Text target = JoinPath(to, name);
+        if (host->DirectoryExists(target))
+        {
+            if (HasDroppedHeaders(host, source, target))
+            {
+                return true;
+            }
+        }
+        else if (!host->FileExists(source))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Copies the Vulkan SDK's vulkan/ and vk_video/ headers into the tree, so the SDK's other headers (slang, shaderc, dxc)
 // stay out of the include path.
 bool CopyHeaders(DiscoveryHost* host, StringView from, StringView to, Text* error)
@@ -362,8 +389,21 @@ bool CopyHeaders(DiscoveryHost* host, StringView from, StringView to, Text* erro
         }
         else if (name.View().EndsWith(".h"))
         {
+            // Written only when it differs: a rewritten header is newer than the objects that include it, and every
+            // build whose probes ran again would compile all of them again.
             Text text = MakeText("");
-            if (!host->ReadTextFile(source, &text) || !host->WriteTextFile(target, text))
+            Text present = MakeText("");
+            if (!host->ReadTextFile(source, &text))
+            {
+                *error = MakeText("cannot copy ");
+                error->Append(source);
+                return false;
+            }
+            if (host->ReadTextFile(target, &present) && present.View() == text.View())
+            {
+                continue;
+            }
+            if (!host->WriteTextFile(target, text))
             {
                 *error = MakeText("cannot copy ");
                 error->Append(source);
@@ -597,8 +637,15 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
     if (t.platform == Platform::Windows && tree.have_vulkan)
     {
         results.vulkan_headers = JoinPath(build_dir, "vulkan_headers");
-        // A fresh copy: a header the SDK no longer has must not stay on the include path.
-        if (!host->RemoveTree(results.vulkan_headers))
+        // A header the SDK no longer has must not stay on the include path: then the copy is made again from nothing.
+        // Otherwise the files stay as they are, and only changed ones are written.
+        bool dropped = false;
+        for (const StringView part : {StringView("vulkan"), StringView("vk_video")})
+        {
+            dropped = dropped || HasDroppedHeaders(host, View(JoinPath(View(JoinPath(t.vulkan_sdk, "Include")), part)),
+                                                   View(JoinPath(results.vulkan_headers, part)));
+        }
+        if (dropped && !host->RemoveTree(results.vulkan_headers))
         {
             *error = MakeText("cannot remove the old copy of the Vulkan headers in ");
             error->Append(results.vulkan_headers);

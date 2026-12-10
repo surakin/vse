@@ -1296,6 +1296,12 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
     // Each file's quoted includes, resolved to the files of the tree (a test file also looks in its own test directory
     // and in tests/support).
     List<IncludeLine> includes;
+    // What is there: the files just listed, and then whatever else is asked about.
+    IncludeAnswers answers(vse::HeapAllocator::Default());
+    for (const Text& path : paths)
+    {
+        answers.Insert(MakeText(path.View()), true);
+    }
     for (ScannedFile& file : files)
     {
         List<Text> dirs;
@@ -1313,7 +1319,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         for (const IncludeLine& inc : includes)
         {
             Text target(vse::HeapAllocator::Default());
-            if (inc.angled || !ResolveInclude(root, file.path.View(), inc.path.View(), dirs, &target))
+            if (inc.angled || !ResolveInclude(root, file.path.View(), inc.path.View(), dirs, &target, &answers))
             {
                 continue;
             }

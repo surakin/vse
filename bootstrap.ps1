@@ -104,7 +104,7 @@ New-Item -ItemType Directory -Force -Path $objDir | Out-Null
 
 $arguments = @("/nologo", "/std:c++20", "/utf-8", "/permissive-", "/Zc:__cplusplus", "/Zc:preprocessor", "/EHs-c-", "/GR-", "/GS-",
     "/D_HAS_EXCEPTIONS=0", "/DNOMINMAX", "/DWIN32_LEAN_AND_MEAN", "/DUNICODE", "/D_UNICODE", "/D_CRT_SECURE_NO_WARNINGS", "/fp:precise",
-    "/W4", "/WX", "/wd4324", "/Zi", "/O1", "/MDd", "/external:W0")
+    "/W4", "/WX", "/wd4324", "/Zi", "/O2", "/MD", "/external:W0")
 foreach ($d in $includeDirs) { $arguments += "/external:I$d" }
 $arguments += @("/I$root\engine\foundation", "/I$root\engine", "/I$root\tools\vsebuild", "/I$root\third_party\kwsys_regex", "/Fo$objDir\vsebuild.obj", "/Fd$objDir\vsebuild.pdb",
     "$root\tools\vsebuild\bootstrap.cpp", "/Fe$tmp", "/link", "/SUBSYSTEM:CONSOLE")

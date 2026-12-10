@@ -1481,3 +1481,42 @@ TEST_CASE("a test argument asks for the compile flags and the link line of a pro
     CHECK_FALSE(vsebuild::ExpandPlanArguments(tree, vsebuild::ProbeResults(), Request(), &set, &error));
     CHECK(Has(error, "names no program target"));
 }
+
+TEST_CASE("Every output a build plans is a known output, the copied ASan runtimes too", "[rules]")
+{
+    // A build forgets the records of outputs that are not known: one left out runs its command again every time.
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    tree.toolchain = WindowsMsvc();
+    tree.flavors.Push(Flavor::Asan);
+    for (vsebuild::Target& t : set.targets)
+    {
+        t.flavors.Push(MakeText("asan"));
+    }
+    vsebuild::PlanRequest request = Request();
+    request.flavors.Push(Flavor::Asan);
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    vsebuild::List<Text> known;
+    vsebuild::KnownOutputs(set, tree, request, &known);
+    usize runtimes = 0;
+    for (usize i = 0; i < plan.graph.Size(); ++i)
+    {
+        const vsebuild::BuildNode& n = plan.graph.Node(i);
+        if (n.outputs.Size() == 0)
+        {
+            continue;
+        }
+        runtimes += n.outputs[0].View().EndsWith(".dll") && n.outputs[0].View().Contains("clang_rt") ? 1 : 0;
+        bool found = false;
+        for (const Text& o : known)
+        {
+            found = found || o.View() == n.outputs[0].View();
+        }
+        INFO(n.outputs[0].CStr());
+        CHECK(found);
+    }
+    CHECK(runtimes == 2);
+}

@@ -18,6 +18,32 @@ namespace
 using vse::StringView;
 using vse::usize;
 
+bool IsExecutable(TargetKind kind);
+
+// MSVC's ASan runtime is a DLL the program loads from its own directory, so a program built with it gets the runtime
+// copied beside it.
+const char* const kAsanRuntimes[] = {"clang_rt.asan_dynamic-x86_64.dll", "clang_rt.asan_dbg_dynamic-x86_64.dll"};
+
+bool NeedsAsanRuntime(const Toolchain& tc, const Target& t, Flavor flavor)
+{
+    return tc.platform == Platform::Windows && tc.family == CompilerFamily::Msvc && IsExecutable(t.kind) &&
+           (flavor == Flavor::Asan || t.sanitize.View() == StringView("address"));
+}
+
+// `name` in the directory of `path` (either slash).
+Text Beside(StringView path, const char* name)
+{
+    usize slash = path.Length();
+    for (usize i = 0; i < path.Length(); ++i)
+    {
+        slash = path[i] == '/' || path[i] == '\\' ? i : slash;
+    }
+    Text out = MakeText(path.Substring(0, slash));
+    out.Append('/');
+    out.Append(name);
+    return out;
+}
+
 Text Join(StringView a, StringView b)
 {
     Text t = MakeText(a);
@@ -1448,27 +1474,14 @@ private:
             n.post_commands.Push(vse::Move(mt));
             n.inputs.Push(MakeText(manifest));
         }
-        if (tc.platform == Platform::Windows && tc.family == CompilerFamily::Msvc && IsExecutable(t.kind) &&
-            (flavor == Flavor::Asan || t.sanitize.View() == StringView("address")))
+        if (NeedsAsanRuntime(tc, t, flavor))
         {
-            // MSVC's ASan runtime is a DLL the program loads from its own directory: copied beside it, once per
-            // directory (as CMake's engine_asan_runtime), before anything runs the program (test discovery does).
-            const StringView compiler = tc.cxx.View();
-            usize slash = compiler.Length();
-            for (usize i = 0; i < compiler.Length(); ++i)
+            // Once per directory (as CMake's engine_asan_runtime), before anything runs the program (test discovery
+            // does).
+            for (const char* dll : kAsanRuntimes)
             {
-                slash = compiler[i] == '/' || compiler[i] == '\\' ? i : slash;
-            }
-            const StringView output = link.output.View();
-            usize out_slash = output.Length();
-            for (usize i = 0; i < output.Length(); ++i)
-            {
-                out_slash = output[i] == '/' || output[i] == '\\' ? i : out_slash;
-            }
-            for (const char* dll : {"clang_rt.asan_dynamic-x86_64.dll", "clang_rt.asan_dbg_dynamic-x86_64.dll"})
-            {
-                const Text from = Concat({compiler.Substring(0, slash), "/", dll});
-                const Text to = Concat({output.Substring(0, out_slash), "/", dll});
+                const Text from = Beside(tc.cxx.View(), dll);
+                const Text to = Beside(link.output.View(), dll);
                 if (planned_copies_.Find(to) != nullptr)
                 {
                     continue;
@@ -1918,7 +1931,17 @@ void KnownOutputs(const TargetSet& set, const ConfiguredTree& tree, const PlanRe
             {
                 out->Push(vse::Move(u.object));
             }
-            out->Push(OutputPath(request, tree, t, f));
+            const Text output = OutputPath(request, tree, t, f);
+            // The copied runtimes too: an output this list leaves out loses its record after each build, and its
+            // command runs again every time.
+            if (NeedsAsanRuntime(tree.toolchain, t, f))
+            {
+                for (const char* dll : kAsanRuntimes)
+                {
+                    out->Push(Beside(output.View(), dll));
+                }
+            }
+            out->Push(MakeText(output));
         }
     }
 }
