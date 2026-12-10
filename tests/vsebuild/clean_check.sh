@@ -12,6 +12,9 @@ mkdir -p "$work"
 fail() { echo "clean_check: $*" >&2; exit 1; }
 v() { "$tool" "$@" --root "$root" --build-dir "$tree"; }
 ran() { sed -n 's/^vsebuild build: \([0-9]*\) ran.*/\1/p'; }
+# The whole output is read before it is searched: `| grep -q` closes the pipe at its first match, the tool dies writing the
+# next line (SIGPIPE) and `pipefail` fails the check.
+says() { local pattern=$1 out; shift; out=$(v "$@") && grep -q -- "$pattern" <<<"$out"; }
 
 "$tool" configure linux --root "$root" --build-dir "$tree" >/dev/null
 fresh=$(v build --flavor plain --flavor asan process_child | ran)
@@ -21,7 +24,7 @@ asan=$tree/tests/vsebuild/process_child_asan
 [ -x "$plain" ] && [ -x "$asan" ] || fail "the built programs are missing: $plain $asan"
 
 # A dry run lists and removes nothing.
-v clean --dry-run | grep -q "would remove" || fail "--dry-run did not say what it would remove"
+says "would remove" clean --dry-run || fail "--dry-run did not say what it would remove"
 [ -x "$plain" ] && [ -x "$asan" ] || fail "--dry-run removed a file"
 
 # One flavor: the other stays.
@@ -39,7 +42,7 @@ again=$(v build --flavor plain --flavor asan process_child | ran)
 # Everything, twice: the second finds nothing.
 v clean >/dev/null
 [ ! -e "$plain" ] && [ ! -e "$asan" ] || fail "clean left a program"
-v clean | grep -q "nothing to clean" || fail "the second clean did not find nothing"
+says "nothing to clean" clean || fail "the second clean did not find nothing"
 again=$(v build --flavor plain --flavor asan process_child | ran)
 [ "$again" = "$fresh" ] || fail "the build after a second clean ran $again commands, a fresh tree $fresh"
 
@@ -50,7 +53,7 @@ echo keep >"$work/elsewhere/file"
 mv "$tree/tests/vsebuild/process_child.dir" "$work/elsewhere/objects"
 ln -s "$work/elsewhere/objects" "$tree/tests/vsebuild/process_child.dir"
 [ -n "$(ls "$work/elsewhere/objects")" ] || fail "the planted objects are missing"
-v clean --flavor plain | grep -q "were left alone\|removed" || fail "clean said nothing"
+says "were left alone\|removed" clean --flavor plain || fail "clean said nothing"
 [ -n "$(ls "$work/elsewhere/objects")" ] || fail "clean removed through a link out of the tree"
 [ -f "$work/elsewhere/file" ] || fail "clean removed a file outside the tree"
 

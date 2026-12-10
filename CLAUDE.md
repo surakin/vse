@@ -90,7 +90,7 @@ phase in progress. Day to day, run only what the work can have affected:
   `build.conf`, the phase map or the module map had a line edited or removed (a change that only adds lines,
   such as a new module or test, selects just its own phases; a `build.conf` under `tests/`, `tools/` or `game/` never
   widens it). It says why before the build starts, and **a changed path that is in no line of `tests/module_map.txt` is an error that
-  stops before building** (add the line in the day the directory appears: `--affected` stops on it, and `phase_labels_check` (built by `vsebuild build phase_labels_check`; the CMake test `test_phase_labels` runs it) fails on a
+  stops before building** (add the line in the day the directory appears: `--affected` stops on it, and `phase_labels_check` (built by `vsebuild build phase_labels_check`; the test `test_phase_labels` runs it) fails on a
   source directory without one). Before the end-of-day review, also run the sanitizer flavors of the same selection
   (`--affected --flavor asan`, then `--flavor tsan`) when the day touched concurrency, lifetime or memory code.
 - **A reduced run is reported as what it was**: the day file and `STATUS.md` quote the script's final line
@@ -235,7 +235,7 @@ documented.** "Public API" is anything in a header named by
 2. `docgen reference --root .` has been run (the program `vsebuild build docgen` builds, in `build/vse-<configuration>/tools/docgen/`)
    and its output (`docs/reference/`) is committed with the code.
 3. The relevant guide page under `docs/guide/` is updated or created, and
-   any tagged code samples in it compile and run (`docgen samples`: the CMake test `docs_samples` runs it; `vsebuild test` does not yet).
+   any tagged code samples in it compile and run (`docgen samples`: the test `docs_samples` runs it, on Linux and macOS).
 4. The day file's Done condition names the pages touched, and
    `scripts/test-phase.sh --all -L docs` passes.
 

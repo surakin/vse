@@ -8,6 +8,8 @@ with progress.
 
 Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
+**Maintenance, CI (2026-12-10, Linux).** Two tests failed only on the runners and are fixed: `test_phase_labels` built the asan and tsan flavors inside its 300 s on a plain-only tree (it now checks a sanitizer flavor only when it is already built), and `clean_check` could fail on `| grep -q` closing the pipe under `pipefail`. `/code-review high`: 3 findings, all fixed. On a fresh plain-only tree `ran 2 of 5062 tests` (those two), both passed; the next CI run is the check on the runners.
+
 **Phase 29 Day 538 done (2026-12-10); Day 539 (deleting CMake) is on hold: the user answered "Not yet".**
 
 **Phase 29 Day 538, the PC part (2026-12-10): measured on all three machines; the go-ahead to delete CMake is asked.** `windows-msvc`: no-change 0.56 s (was 0.97), clean 98.5 s, state 5.3 MB. Fixed: MSVC did not compile the day's `scan.cpp`, and `cl`'s backslashed header paths kept builds from settling after a clean one. `ran 440 of 8900 tests (phases: 29; flavors: all)`, 440 passed. Day 539 does not start until the user decides.

@@ -99,7 +99,7 @@ Every test carries exactly one phase label: `phase0` (foundation), `phase1` (Lin
 with `vsebuild test --all -L '^phase5$'` (or `vsebuild test 5`); `vsebuild test 4 -L gpu` keeps the tests of phase 4 that also carry `gpu`, `-L 'phase4|phase5'` takes either
 and `--label-exclude gpu` excludes. The anchors keep `phase2` from matching `phase3`.
 
-**Checks that only CMake runs for now:** `test_phase_labels`, the `test_phase_script_*` tests and `docs_samples` are registered by the CMake build (`ctest` in a CMake tree). `vsebuild test` does not run them yet: it stops on its own when a test has no phase or a changed path has no line in `tests/module_map.txt`, and `phase_labels_check` (a program the tool builds) can be run by hand for the label, flavor and map-line checks.
+**The label check under `vsebuild test`.** `test_phase_labels` (Linux and macOS) checks the plain tests, and a sanitizer flavor when all of its test executables are already built: it does not build a whole flavor itself, so run it after `vsebuild build --flavor all` to check all three. `docs_samples` also runs on Linux and macOS. The `test_phase_script_*` tests are registered by the CMake build only.
 
 `tests/phases.txt` is the only place a test's phase is decided: a line per source file or directory (`tests/rhi/cube_test.cpp  3`),
 or `test:<name>` for a test that is not a Catch2 case. Add a line when you add a test file; the build stops,
@@ -444,7 +444,7 @@ build/vse-linux/tools/docgen/docgen reference --root .         # regenerate docs
 build/bootstrap/vsebuild test --all -L docs                    # docs_check, docs_links, docs_lint
 ```
 
-`vsebuild` does not run `docs_samples` yet.
+`docs_samples` runs under `vsebuild test` on Linux and macOS.
 
 | Check | Fails when |
 |---|---|
