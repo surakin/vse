@@ -83,6 +83,18 @@ Text CollapseDots(StringView path)
     return out;
 }
 
+// `/` for every `\`: `cl` reports a header with backslashes, and the graph (which says whether a command of this build
+// wrote it) names files with forward slashes.
+Text ForwardSlashes(StringView path)
+{
+    Text out = MakeText("");
+    for (usize i = 0; i < path.Length(); ++i)
+    {
+        out.Append(path[i] == '\\' ? '/' : path[i]);
+    }
+    return out;
+}
+
 enum class Outcome : vse::u8
 {
     Ran,
@@ -729,6 +741,10 @@ private:
         {
             Text rest = MakeText("");
             ParseShowIncludes(output, n.show_includes_prefix, &headers, &rest);
+            for (Text& h : headers)
+            {
+                h = ForwardSlashes(h.View());
+            }
             output = vse::Move(rest);
         }
         if (!exit.Succeeded() && StopRequested())

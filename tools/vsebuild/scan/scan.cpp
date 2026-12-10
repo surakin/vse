@@ -1628,8 +1628,8 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         {
             // A build file for another platform or processor (`platforms = macos`) in a directory the scan made nothing
             // of here describes nothing of this tree.
-            const BuildSection::Value* listed = file.top.Find("platforms");
-            if ((listed != nullptr && !PlatformListed(listed->items, platform)) || !ArchitectureListed(file.top, arch))
+            const BuildSection::Value* only = file.top.Find("platforms");
+            if ((only != nullptr && !PlatformListed(only->items, platform)) || !ArchitectureListed(file.top, arch))
             {
                 continue;
             }

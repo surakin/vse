@@ -603,3 +603,12 @@ on jobs and answers an absent include candidate from the listing: 164 ms before,
 by part (ms, median of three): configure 0, scan 94, plan 18, state load 50, commands 60, state write 1: 0.31 s in all,
 against 0.33 to 0.48 s before (target under 0.7 s met on Linux). The state load is 50 ms where it was 44 (a path is copied
 into each file of a record when read; the file is a third of the size).
+
+**Day 538 (the PC, 2026-12-10, `windows-msvc`, plain + asan, mains power; `vsebuild` only).** Median of three (all three in
+brackets): configure 0.92 s (0.92, 2.43, 0.89); clean build 98.5 s (104.6, 98.5, 98.3); no-change **0.56 s** (0.55 to 0.59, nine
+runs; was 0.97 s); one module file 14.2 s (14.4, 13.8, 14.2), 135 commands; a foundation header 76.6 s (81.4, 76.6, 75.9). By
+part (ms): configure 18, scan 230, plan 27, state load 46, commands 185, state write 1 (the scan was about 500). The state
+file is 5.3 MB (was 17.8). The target under 0.7 s is met. In one of those three rounds the build after the clean one still ran
+121 commands: `cl` reports headers with backslashes, so a header generated just before its reader was not recognized and
+timing decided. With the paths normalized, eight clean builds in a row were each followed by a build that ran nothing
+(before: three of eight clean builds were not).

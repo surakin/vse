@@ -682,6 +682,31 @@ TEST_CASE("Executor: a header a command of the build wrote just before is not a 
         CHECK(Build(g, Options(s, &captured)).ran == 2);
         CHECK(Build(g, Options(s, &captured)).ran == 0);
     }
+#if ENGINE_PLATFORM_WINDOWS
+    // `cl` reports the header with backslashes, whatever the build's own spelling is.
+    Sandbox s("generated_header_backslashes");
+    Sources(s);
+    Captured captured;
+    BuildGraph g;
+    g.Add(Compile(s, "gen/h.h", {"a.c"}));
+    BuildNode reader = Compile(s, "a.o", {"b.c", "gen/h.h"});
+    Text spelled = MakeText("");
+    const Text header = s.At("gen/h.h");
+    for (vse::usize i = 0; i < header.Length(); ++i)
+    {
+        spelled.Append(header.View()[i] == '/' ? '\\' : header.View()[i]);
+    }
+    reader.command.Push(MakeText("--dep"));
+    reader.command.Push(vse::Move(spelled));
+    reader.command.Push(MakeText("--show-includes=Note: including file:"));
+    reader.deps = DepsKind::ShowIncludes;
+    reader.show_includes_prefix = MakeText("Note: including file:");
+    g.Add(vse::Move(reader));
+    Text error = MakeText("");
+    REQUIRE(g.Finalize(&error));
+    CHECK(Build(g, Options(s, &captured)).ran == 2);
+    CHECK(Build(g, Options(s, &captured)).ran == 0);
+#endif
 }
 
 TEST_CASE("Executor: command lines are quoted for a shell; the progress counter counts every ended node",
