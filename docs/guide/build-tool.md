@@ -283,6 +283,12 @@ system libraries, the allow list and its stale entries, cycles) are described in
 
 ## The scan
 
+The scan reads the files on the job scheduler (each source for its entry point and includes, each build file) and puts the
+results in the order of the listing, so it is the same at any thread count. A quoted include is resolved against the listing
+of `engine/`, `game/`, `tools/` and `tests/`: a candidate path under them that the listing lacks is absent without asking the
+file system; a path with a `.` or `..` part, in a `fixtures/` directory or outside those directories, or below a link to a directory, is asked (on Windows and
+macOS, where case does not matter, so is a path that differs from a listed one only in case).
+
 `vsebuild explain` shows what the scan decided; the rules are in `tools/vsebuild/scan/scan.h`. In short:
 
 - **Sources** are the `.c`, `.cpp`, `.m` and `.mm` files under `engine/`, `game/`, `tools/` and `tests/` (never in a `fixtures/`
@@ -482,7 +488,8 @@ terminal a one-line counter (nodes ended of all nodes, and the command starting)
 - **Headers:** read after the command from its depfile (removed before the command and after it is read) or from its
   `/showIncludes` lines, which are taken out of the output printed. A header modified after the command started (or in
   the 20 ms before, for file systems whose times lag the clock) may have been read before the change, so it is recorded
-  so that the command runs again next time.
+  so that the command runs again next time. A header that a command of the same build wrote, and that command had ended before this one
+  started (a generated header), is not read before a change, whatever its time: it is recorded as it is.
 - **Failure:** a failed command's outputs and temporary files are deleted, so the next build runs it again; the message
   is `FAILED:` with the description, the full command line (quoted for a POSIX shell), the command's output and the exit status. After `keep_going`
   failures (1 by default; 0 never stops) no command is started; what waits for a failed command is skipped. An input that
@@ -496,7 +503,9 @@ terminal a one-line counter (nodes ended of all nodes, and the command starting)
 ### The build state
 
 `<state directory>/state` holds one record per command (by its first output): the hash, the last duration, and each input
-and header with its size and modification time in nanoseconds. Each finished command appends its record to
+and header with its size and modification time in nanoseconds. A file is named by the number of its path, and the path is
+written once, in the first record that lists it (about 380 headers per compile, most of them the same system headers in every
+record); `state` and `state.journal` each number their own paths. Each finished command appends its record to
 `state.journal` (one write, then a flush), so a build that is killed keeps every command that finished; a journal left
 over that reads to its end is appended to when the next build starts (a cut-short or damaged one is written again from the records loaded), and at the end the records are written to `state` (renamed over it, so a
 reader sees the old file or the new one) and the journal removed. A build in which no command ran and no record was dropped
@@ -567,7 +576,8 @@ Outputs are `<build>/<target dir>/<file>` (`libio.a`, `io.lib`, `vsebuild`, `io_
 the build writes `<build>/flavor_targets.txt`: every program and test program in every flavor the tree builds, one
 `<flavor>|<name>|<file>` line each, sorted. `--dry-run` prints the command lines instead of running them; `--plan-digest`
 prints a 16-digit hash of every command, output and generated file of the plan (two tools that print the same digest plan
-the same build). The build ends with `vsebuild build: <n> ran, <n> up to date, <n> failed, <n> not run`.
+the same build). `--times` adds a line with the milliseconds each part took (`configure`, `scan`, `plan`, `state load`,
+`commands`, `state write`: for a build that runs nothing, the whole cost; not printed with `--dry-run`, `--plan-digest` or a stopped build). The build ends with `vsebuild build: <n> ran, <n> up to date, <n> failed, <n> not run`.
 
 ## `compile_commands.json`
 

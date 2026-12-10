@@ -43,6 +43,9 @@ struct BuildResult
     bool interrupted = false;        ///< A stop request ended the build.
     Text state_note = MakeText("");  ///< Why the build state was dropped, when it was.
     List<Text> failures;             ///< The description of each failed command.
+    vse::u64 state_load_ms = 0;      ///< Time spent reading the build state.
+    vse::u64 commands_ms = 0;        ///< Time from the first command's check to the last command's end.
+    vse::u64 state_write_ms = 0;     ///< Time spent writing the build state at the end.
 
     /// Whether everything that had to run ran and succeeded.
     bool Succeeded() const { return failed == 0 && skipped == 0 && !interrupted; }

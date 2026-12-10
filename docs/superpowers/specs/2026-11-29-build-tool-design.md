@@ -595,3 +595,11 @@ first `vsebuild` run never settled: every build ran 299 commands, 27 to 33 s.
 
 What is left of the 0.97 s: the scan about 0.5 s, the up-to-date checks 0.2 s, the state load 0.13 s, the plan 0.03 s.
 
+
+**Day 538 (Linux, 2026-12-10; `vsebuild build --times` gives the parts).** Builds settle: the second and third builds after a clean one
+ran 89 and 63 commands before (LuaJIT's generated headers were recorded as changed during the command that read them),
+none after. The build state names each path once: 14.0 MB before, 5.5 MB after for the same tree. The scan reads files
+on jobs and answers an absent include candidate from the listing: 164 ms before, 93 to 97 ms after. The no-change build,
+by part (ms, median of three): configure 0, scan 94, plan 18, state load 50, commands 60, state write 1: 0.31 s in all,
+against 0.33 to 0.48 s before (target under 0.7 s met on Linux). The state load is 50 ms where it was 44 (a path is copied
+into each file of a record when read; the file is a third of the size).

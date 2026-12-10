@@ -6,12 +6,16 @@
 #include "graph/include_scan.h"
 
 #include "algorithm.h"
+#include "build_defs.h"
 #include "containers/array.h"
 #include "containers/hash_map.h"
 #include "cstr/format.h"
 #include "io/directory.h"
 #include "io/file.h"
 #include "io/file_system.h"
+#include "jobs/parallel_for.h"
+#include "jobs/scheduler.h"
+#include "jobs/topology.h"
 #include "lang/initializer_list.h"
 
 namespace vsebuild
@@ -137,8 +141,9 @@ struct ScannedFile
     bool compiled = false;
     Language language = Language::Cxx;
     bool entry = false;
-    List<FileUse> uses;       // the resolved quoted includes of scanned files
-    List<Text> outside_dirs;  // the include directories of its includes found outside the scanned trees
+    List<IncludeLine> includes;  // its includes, found when it was read
+    List<FileUse> uses;          // the resolved quoted includes of scanned files
+    List<Text> outside_dirs;     // the include directories of its includes found outside the scanned trees
 };
 
 struct CollectContext
@@ -200,6 +205,69 @@ bool ReadWhole(const vse::io::Path& root, StringView rel, Text* out, Text* error
     }
     *out = MakeText(StringView(reinterpret_cast<const char*>(bytes.Data()), bytes.Size()));
     return true;
+}
+
+// What reading one file of the scan gives, made by a job: the text, whether it has an entry point, its includes.
+struct ReadSlot
+{
+    Text text = MakeText("");
+    Text error = MakeText("");
+    bool ok = false;
+    bool entry = false;
+    bool compiled = false;
+    bool parse_build_file = false;  // a build file: parsed here as well
+    List<IncludeLine> includes;
+    BuildFile build_file;
+    List<BuildFileProblem> problems;
+};
+
+struct ReadAllContext
+{
+    const vse::io::Path* root;
+    const List<Text>* rels;
+    List<ReadSlot>* slots;
+};
+
+void ReadRange(void* user, usize begin, usize end)
+{
+    ReadAllContext& ctx = *static_cast<ReadAllContext*>(user);
+    for (usize i = begin; i < end; ++i)
+    {
+        ReadSlot& slot = (*ctx.slots)[i];
+        const StringView rel = (*ctx.rels)[i].View();
+        slot.ok = ReadWhole(*ctx.root, rel, &slot.text, &slot.error);
+        if (!slot.ok)
+        {
+            continue;
+        }
+        if (slot.parse_build_file)
+        {
+            ParseBuildFile(rel, slot.text.View(), &slot.build_file, &slot.problems);
+            continue;
+        }
+        slot.entry = slot.compiled && HasEntryPoint(slot.text.View());
+        ScanIncludes(slot.text.View(), &slot.includes);
+    }
+}
+
+// Reads the files in `rels` (and parses each: the includes of a source, the build file of a build.conf) on the job
+// scheduler; the results are in the order of `rels`, whatever order the jobs finished in. `slots` holds one slot per
+// file, with `compiled` and `parse_build_file` set by the caller.
+void ReadAll(const vse::io::Path& root, const List<Text>& rels, List<ReadSlot>* slots)
+{
+    ReadAllContext ctx{&root, &rels, slots};
+    usize participants = vse::jobs::DefaultParticipantCount();
+    participants = participants < vse::jobs::kMaxParticipants ? participants : vse::jobs::kMaxParticipants;
+    if (participants < 2 || rels.Size() < 64)
+    {
+        ReadRange(&ctx, 0, rels.Size());
+        return;
+    }
+    vse::jobs::Scheduler::Config config;
+    config.participants = participants;
+    config.pin = false;
+    vse::jobs::Scheduler scheduler(config);
+    vse::jobs::ParallelForBlocking(scheduler, rels.Size(), 16, &ReadRange, &ctx);
 }
 
 // The module a file belongs to: tests/<dir> under tests/, else the map's.
@@ -1261,8 +1329,9 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             return false;
         }
     }
-    List<ScannedFile> files;
-    vse::HashMap<Text, usize, vse::HeapAllocator> file_index(vse::HeapAllocator::Default());
+    // The files that are sources or headers of this platform, read and scanned for includes by jobs.
+    List<Text> chosen;
+    List<ReadSlot> slots;
     for (const Text& path : paths)
     {
         Language language = Language::Cxx;
@@ -1271,16 +1340,33 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         {
             continue;
         }
+        chosen.Push(MakeText(path.View()));
+        ReadSlot slot;
+        slot.compiled = compiled;
+        slots.Push(vse::Move(slot));
+    }
+    ReadAll(root, chosen, &slots);
+    List<ScannedFile> files;
+    vse::HashMap<Text, usize, vse::HeapAllocator> file_index(vse::HeapAllocator::Default());
+    for (usize k = 0; k < chosen.Size(); ++k)
+    {
+        const Text& path = chosen[k];
+        Language language = Language::Cxx;
+        const bool compiled = IsCompiled(path.View(), &language);
+        ReadSlot& slot = slots[k];
+        if (!slot.ok)
+        {
+            *error = vse::Move(slot.error);
+            return false;
+        }
         ScannedFile file;
         file.path = MakeText(path.View());
         file.module = ModuleOfFile(map, path.View());
         file.compiled = compiled;
         file.language = language;
-        if (!ReadWhole(root, path.View(), &file.text, error))
-        {
-            return false;
-        }
-        file.entry = compiled && HasEntryPoint(file.text.View());
+        file.text = vse::Move(slot.text);
+        file.includes = vse::Move(slot.includes);
+        file.entry = slot.entry;
         if (file.module.Length() == 0)
         {
             if (compiled && !path.View().StartsWith("tests/"))
@@ -1295,12 +1381,17 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
 
     // Each file's quoted includes, resolved to the files of the tree (a test file also looks in its own test directory
     // and in tests/support).
-    List<IncludeLine> includes;
     // What is there: the files just listed, and then whatever else is asked about.
     IncludeAnswers answers(vse::HeapAllocator::Default());
+    ListedTrees listed(ENGINE_PLATFORM_WINDOWS || ENGINE_PLATFORM_MACOS);
+    for (const char* dir : kScanRoots)
+    {
+        listed.AddRoot(dir);
+    }
     for (const Text& path : paths)
     {
         answers.Insert(MakeText(path.View()), true);
+        listed.AddFile(path.View());
     }
     for (ScannedFile& file : files)
     {
@@ -1314,12 +1405,11 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         {
             dirs.Push(MakeText(d.View()));
         }
-        includes.Clear();
-        ScanIncludes(file.text.View(), &includes);
-        for (const IncludeLine& inc : includes)
+        for (const IncludeLine& inc : file.includes)
         {
             Text target(vse::HeapAllocator::Default());
-            if (inc.angled || !ResolveInclude(root, file.path.View(), inc.path.View(), dirs, &target, &answers))
+            if (inc.angled ||
+                !ResolveInclude(root, file.path.View(), inc.path.View(), dirs, &target, &answers, &listed))
             {
                 continue;
             }
@@ -1484,21 +1574,30 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             return false;
         }
     }
+    List<Text> build_paths;
+    List<ReadSlot> build_slots;
     for (const Text& path : all)
     {
-        if (!(FileNameOf(path.View()) == "build.conf"))
+        if (FileNameOf(path.View()) == "build.conf")
         {
-            continue;
+            build_paths.Push(MakeText(path.View()));
+            ReadSlot slot;
+            slot.parse_build_file = true;
+            build_slots.Push(vse::Move(slot));
         }
-        Text text(vse::HeapAllocator::Default());
-        if (!ReadWhole(root, path.View(), &text, error))
+    }
+    ReadAll(root, build_paths, &build_slots);
+    for (usize b = 0; b < build_paths.Size(); ++b)
+    {
+        const Text& path = build_paths[b];
+        ReadSlot& read = build_slots[b];
+        if (!read.ok)
         {
+            *error = vse::Move(read.error);
             return false;
         }
-        BuildFile file;
-        List<BuildFileProblem> problems;
-        ParseBuildFile(path.View(), text.View(), &file, &problems);
-        for (const BuildFileProblem& p : problems)
+        BuildFile& file = read.build_file;
+        for (const BuildFileProblem& p : read.problems)
         {
             Report(out, !p.warning, FormatProblem(p));
         }

@@ -271,7 +271,7 @@ bool ResolveConfigured(const vsebuild::Choices& choices, const vsebuild::Text& b
 }
 
 // The options of `build` and `compdb` beyond the configure table's `root` and `build-dir`.
-constexpr vse::Array<vse::os::CommandLineOption, 7> kBuildOptions = {{
+constexpr vse::Array<vse::os::CommandLineOption, 8> kBuildOptions = {{
     {"config", true},
     {"flavor", true, true},
     {"jobs", true},
@@ -279,6 +279,7 @@ constexpr vse::Array<vse::os::CommandLineOption, 7> kBuildOptions = {{
     {"verbose", false},
     {"dry-run", false},
     {"plan-digest", false},
+    {"times", false},
 }};
 
 // The options of `clean` besides the tree's (`config`, `flavor` and `dry-run` come from the build table).
@@ -347,10 +348,13 @@ struct OpenedTree
     vsebuild::ConfiguredTree tree;
     vsebuild::ProbeResults probes;
     vsebuild::TargetSet set;
+    vse::u64 configure_ms = 0;  // reading the choices and the probe answers
+    vse::u64 scan_ms = 0;       // the scan of the source tree
 };
 
 int OpenTree(const char* who, const Line& line, OpenedTree* out)
 {
+    const vse::u64 open_start = vse::os::MonotonicTimeNanos();
     StringView root_text;
     line.TryGetOption("root", root_text);
     if (!ParseRoot(root_text, &out->root))
@@ -409,12 +413,15 @@ int OpenTree(const char* who, const Line& line, OpenedTree* out)
         vse::out::PrintError("vsebuild %s: configure: %s\n", who, error.CStr());
         return 2;
     }
+    const vse::u64 scan_start = vse::os::MonotonicTimeNanos();
+    out->configure_ms = (scan_start - open_start) / 1000000;
     if (const int status = ScanFor(who, out->root, out->tree.toolchain.platform, &out->set,
                                    ScanArch(out->tree.toolchain.arch));
         status != 0)
     {
         return status;
     }
+    out->scan_ms = (vse::os::MonotonicTimeNanos() - scan_start) / 1000000;
     // A build file or a marker the scan could not read stops the command: what it built would not be what the files
     // say.
     bool errors = false;
@@ -730,11 +737,13 @@ int BuildTree(const char* who, const Line& line, const OpenedTree& opened, const
 {
     vsebuild::BuildPlan plan;
     vsebuild::Text error = vsebuild::MakeText("");
+    const vse::u64 plan_start = vse::os::MonotonicTimeNanos();
     if (!vsebuild::PlanBuild(opened.set, opened.tree, opened.probes, request, &plan, &error))
     {
         vse::out::PrintError("vsebuild %s: %s\n", who, error.CStr());
         return 2;
     }
+    const vse::u64 plan_ms = (vse::os::MonotonicTimeNanos() - plan_start) / 1000000;
     if (line.HasFlag("plan-digest"))
     {
         vse::out::Print("%s\n", vsebuild::PlanDigest(plan).CStr());
@@ -795,7 +804,16 @@ int BuildTree(const char* who, const Line& line, const OpenedTree& opened, const
     exec.print = &PrintTo;
     exec.known_outputs = &known;
     vsebuild::BuildResult result;
-    if (!vsebuild::RunBuild(plan.graph, exec, &result, &error))
+    const bool built = vsebuild::RunBuild(plan.graph, exec, &result, &error);
+    if (line.HasFlag("times"))
+    {
+        vse::out::Print(
+            "vsebuild %s: times (ms): configure %zu, scan %zu, plan %zu, state load %zu, commands %zu, state write %zu\n",
+            who, static_cast<vse::usize>(opened.configure_ms), static_cast<vse::usize>(opened.scan_ms),
+            static_cast<vse::usize>(plan_ms), static_cast<vse::usize>(result.state_load_ms),
+            static_cast<vse::usize>(result.commands_ms), static_cast<vse::usize>(result.state_write_ms));
+    }
+    if (!built)
     {
         vse::out::PrintError("vsebuild %s: %s\n", who, error.CStr());
         return 2;

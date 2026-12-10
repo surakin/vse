@@ -17,7 +17,7 @@ using vse::StringView;
 using vse::usize;
 
 const StringView kStateHeader = "vsebuild-state";
-const StringView kStateFormat = "1";
+const StringView kStateFormat = "2";
 
 vse::u64 Checksum(StringView text)
 {
@@ -72,8 +72,41 @@ bool FileUrl(StringView dir, StringView name, Text* out)
 
 }  // namespace
 
-void WriteNodeRecord(const NodeRecord& record, Text* out)
+vse::usize PathTable::Find(StringView path) const
 {
+    const usize* at = index_.Find(MakeText(path));
+    return at == nullptr ? names_.Size() : *at;
+}
+
+vse::usize PathTable::Add(StringView path)
+{
+    const usize number = names_.Size();
+    names_.Push(MakeText(path));
+    index_.Insert(MakeText(path), number);
+    return number;
+}
+
+void PathTable::Clear()
+{
+    names_.Clear();
+    index_.Clear();
+}
+
+void WriteNodeRecord(const NodeRecord& record, PathTable* paths, Text* out)
+{
+    // The numbers of the files' paths; a path the table lacks is added, and written after the record's first line.
+    List<usize> numbers;
+    List<usize> fresh;
+    for (const StampedFile& f : record.files)
+    {
+        usize number = paths->Find(f.path);
+        if (number == paths->Size())
+        {
+            number = paths->Add(f.path);
+            fresh.Push(number);
+        }
+        numbers.Push(number);
+    }
     Text body = MakeText("r");
     AppendTabField(&body, record.key);
     Text hash = MakeText("");
@@ -86,18 +119,32 @@ void WriteNodeRecord(const NodeRecord& record, Text* out)
     number.Clear();
     AppendDecimal(&number, record.files.Size());
     AppendTabField(&body, number);
+    number.Clear();
+    AppendDecimal(&number, fresh.Size());
+    AppendTabField(&body, number);
     body.Append('\n');
-    for (const StampedFile& f : record.files)
+    for (const usize n : fresh)
     {
-        body.Append('f');
-        AppendTabField(&body, f.header ? StringView("h") : StringView("i"));
-        AppendTabField(&body, f.path);
+        body.Append('p');
+        AppendTabField(&body, paths->At(n));
+        body.Append('\n');
+    }
+    for (usize i = 0; i < record.files.Size(); ++i)
+    {
+        const StampedFile& f = record.files[i];
+        body.Append(f.header ? "h" : "i");  // the kind is the line's first field: no tab-separated field for it
+        number.Clear();
+        AppendDecimal(&number, numbers[i]);
+        body.Append('\t');
+        body.Append(number);
+        body.Append('\t');
         number.Clear();
         AppendDecimal(&number, f.size);
-        AppendTabField(&body, number);
+        body.Append(number);
+        body.Append('\t');
         number.Clear();
         AppendSigned(&number, f.modified_ns);
-        AppendTabField(&body, number);
+        body.Append(number);
         body.Append('\n');
     }
     out->Append(body);
@@ -108,7 +155,33 @@ void WriteNodeRecord(const NodeRecord& record, Text* out)
     out->Append('\n');
 }
 
-bool ReadNodeRecords(StringView text, List<NodeRecord>* out, Text* error, bool* cut_short)
+namespace
+{
+
+// Splits a line of unescaped fields (kinds, numbers) at its tabs into `out` without copying; false past `capacity`.
+bool TabViews(StringView line, StringView* out, usize capacity, usize* count)
+{
+    *count = 0;
+    usize start = 0;
+    for (usize i = 0; i <= line.Length(); ++i)
+    {
+        if (i != line.Length() && line[i] != '\t')
+        {
+            continue;
+        }
+        if (*count == capacity)
+        {
+            return false;
+        }
+        out[(*count)++] = line.Substring(start, i - start);
+        start = i + 1;
+    }
+    return true;
+}
+
+}  // namespace
+
+bool ReadNodeRecords(StringView text, List<NodeRecord>* out, PathTable* paths, Text* error, bool* cut_short)
 {
     if (cut_short != nullptr)
     {
@@ -124,64 +197,78 @@ bool ReadNodeRecords(StringView text, List<NodeRecord>* out, Text* error, bool* 
         *error = MakeText(b.View());
         return false;
     };
+    auto cut = [&]() -> bool
+    {
+        ++line_number;
+        if (cut_short != nullptr)
+        {
+            *cut_short = true;
+        }
+        return damaged("a record cut short");
+    };
     while (rest.Length() > 0)
     {
         const StringView record_start = rest;
         StringView line;
         if (!FirstLine(rest, &line, &rest))
         {
-            ++line_number;
-            if (cut_short != nullptr)
-            {
-                *cut_short = true;
-            }
-            return damaged("a record cut short");
+            return cut();
         }
         ++line_number;
         SplitTabFields(line, &fields);
         NodeRecord record;
         vse::u64 count = 0;
-        if (fields.Size() != 5 || !(fields[0] == StringView("r")) || fields[2].Length() != 32 ||
+        vse::u64 fresh = 0;
+        if (fields.Size() != 6 || !(fields[0] == StringView("r")) || fields[2].Length() != 32 ||
             !ParseHex64Field(fields[2].View().Substring(0, 16), &record.hash_high) ||
             !ParseHex64Field(fields[2].View().Substring(16), &record.hash_low) ||
-            !ParseDecimalField(fields[3], &record.duration_ms) || !ParseDecimalField(fields[4], &count))
+            !ParseDecimalField(fields[3], &record.duration_ms) || !ParseDecimalField(fields[4], &count) ||
+            !ParseDecimalField(fields[5], &fresh) || fresh > count)
         {
             return damaged("not the start of a record");
         }
         record.key = vse::Move(fields[1]);
+        for (vse::u64 i = 0; i < fresh; ++i)
+        {
+            if (!FirstLine(rest, &line, &rest))
+            {
+                return cut();
+            }
+            ++line_number;
+            SplitTabFields(line, &fields);
+            if (fields.Size() != 2 || !(fields[0] == StringView("p")))
+            {
+                return damaged("not a path of a record");
+            }
+            paths->Add(fields[1].View());
+        }
+        record.files.Reserve(static_cast<usize>(count));
         for (vse::u64 i = 0; i < count; ++i)
         {
             if (!FirstLine(rest, &line, &rest))
             {
-                ++line_number;
-                if (cut_short != nullptr)
-                {
-                    *cut_short = true;
-                }
-                return damaged("a record cut short");
+                return cut();
             }
             ++line_number;
-            SplitTabFields(line, &fields);
+            StringView part[4];
+            usize parts = 0;
             StampedFile f;
-            if (fields.Size() != 5 || !(fields[0] == StringView("f")) ||
-                !(fields[1] == StringView("i") || fields[1] == StringView("h")) ||
-                !ParseDecimalField(fields[3], &f.size) || !ParseSignedField(fields[4], &f.modified_ns))
+            vse::u64 number = 0;
+            if (!TabViews(line, part, 4, &parts) || parts != 4 ||
+                !(part[0] == StringView("i") || part[0] == StringView("h")) || !ParseDecimalField(part[1], &number) ||
+                number >= paths->Size() || !ParseDecimalField(part[2], &f.size) ||
+                !ParseSignedField(part[3], &f.modified_ns))
             {
                 return damaged("not a file of a record");
             }
-            f.header = fields[1] == StringView("h");
-            f.path = vse::Move(fields[2]);
+            f.header = part[0] == StringView("h");
+            f.path = MakeText(paths->At(static_cast<usize>(number)).View());
             record.files.Push(vse::Move(f));
         }
         const usize body_length = record_start.Length() - rest.Length();
         if (!FirstLine(rest, &line, &rest))
         {
-            ++line_number;
-            if (cut_short != nullptr)
-            {
-                *cut_short = true;
-            }
-            return damaged("a record cut short");
+            return cut();
         }
         ++line_number;
         SplitTabFields(line, &fields);
@@ -215,6 +302,7 @@ bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text*
     records_.Clear();
     index_.Clear();
     added_.Clear();
+    journal_paths_.Clear();
     if (!MakeDirectories(dir))
     {
         *error = MakeText("cannot make ");
@@ -270,7 +358,9 @@ bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text*
         Text why = MakeText("");
         bool cut_short = false;
         const usize before = loaded.Size();
-        const bool read = ReadNodeRecords(rest, &loaded, &why, &cut_short);
+        PathTable state_table;  // each file has its own; the journal's is kept to append to it
+        PathTable* table = path == &journal_path ? &journal_paths_ : &state_table;
+        const bool read = ReadNodeRecords(rest, &loaded, table, &why, &cut_short);
         if (path == &journal_path)
         {
             journal_whole = read;
@@ -328,11 +418,12 @@ bool BuildState::Open(StringView dir, StringView tool_version, Text* note, Text*
     {
         Text journal_text = MakeText("");
         HeaderLine(tool_version, &journal_text);
+        journal_paths_.Clear();
         if (!fresh)
         {
             for (const NodeRecord& r : records_)
             {
-                WriteNodeRecord(r, &journal_text);
+                WriteNodeRecord(r, &journal_paths_, &journal_text);
             }
         }
         // Not synced: a journal a crash damages is read as damaged and the commands run again, a sync waits for the
@@ -365,11 +456,22 @@ const NodeRecord* BuildState::Find(StringView key) const
 bool BuildState::Append(NodeRecord record)
 {
     Text text = MakeText("");
-    WriteNodeRecord(record, &text);
     vse::LockGuard<vse::Mutex> lock(mutex_);
+    WriteNodeRecord(record, &journal_paths_, &text);
     added_.Push(vse::Move(record));
     // One write, then a flush: a build killed after it keeps the record whole, one killed during it loses only it.
-    return journal_ && journal_->Write(text.CStr(), text.Length()).Ok() && journal_->Flush().Ok();
+    if (journal_ && journal_->Write(text.CStr(), text.Length()).Ok() && journal_->Flush().Ok())
+    {
+        return true;
+    }
+    // The paths the record added to the table were not written: later records would name numbers the file never
+    // defines. No more records go to the journal (they stay in memory, and Compact writes them all).
+    if (journal_)
+    {
+        journal_->Close();
+        journal_.Reset();
+    }
+    return false;
 }
 
 void BuildState::Retain(const vse::HashMap<Text, bool, vse::HeapAllocator>& keep)
@@ -435,9 +537,10 @@ bool BuildState::Compact(Text* error)
     added_.Clear();
     Text text = MakeText("");
     HeaderLine(tool_version_, &text);
+    PathTable paths;
     for (const NodeRecord& r : records_)
     {
-        WriteNodeRecord(r, &text);
+        WriteNodeRecord(r, &paths, &text);
     }
     if (!WriteFileReplacing(state_path, text))
     {

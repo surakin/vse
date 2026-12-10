@@ -285,12 +285,19 @@ TEST_CASE("Build state: records round-trip; damage, cut records and another vers
     f.header = true;
     r.files.Push(vse::Move(f));
     Text text = MakeText("");
-    vsebuild::WriteNodeRecord(r, &text);
-    vsebuild::WriteNodeRecord(r, &text);
+    vsebuild::PathTable written;
+    vsebuild::WriteNodeRecord(r, &written, &text);
+    const usize one_record = text.Length();
+    vsebuild::WriteNodeRecord(r, &written, &text);
+    CHECK(text.Length() - one_record < one_record);  // the second names the path by its number: it does not repeat it
+    CHECK(written.Size() == 1);
     List<vsebuild::NodeRecord> read;
     Text error = MakeText("");
-    REQUIRE(vsebuild::ReadNodeRecords(text, &read, &error));
+    vsebuild::PathTable table;
+    REQUIRE(vsebuild::ReadNodeRecords(text, &read, &table, &error));
+    CHECK(table.Size() == 1);
     REQUIRE(read.Size() == 2);
+    CHECK(read[1].files[0].path == StringView("dir/with\ttab.h"));
     CHECK(read[0].key == StringView("obj/a b.o"));
     CHECK(read[0].hash_low == r.hash_low);
     CHECK(read[0].hash_high == r.hash_high);
@@ -307,13 +314,29 @@ TEST_CASE("Build state: records round-trip; damage, cut records and another vers
     tampered.Append("43");
     tampered.Append(changed.View().Substring(at + 2));
     read.Clear();
-    CHECK_FALSE(vsebuild::ReadNodeRecords(tampered, &read, &error));
+    vsebuild::PathTable damaged_table;
+    CHECK_FALSE(vsebuild::ReadNodeRecords(tampered, &read, &damaged_table, &error));
     CHECK(error.View().Contains("checksum"));
+    // A file naming a path number the table does not have is damage, not a crash.
+    {
+        Text bad = MakeText(text);
+        const usize file_line = bad.View().Find("\nh\t0\t");
+        REQUIRE(file_line < bad.Length());
+        Text out_of_range = MakeText(bad.View().Substring(0, file_line));
+        out_of_range.Append("\nh\t9\t");
+        out_of_range.Append(bad.View().Substring(file_line + 6));
+        read.Clear();
+        vsebuild::PathTable t;
+        CHECK_FALSE(vsebuild::ReadNodeRecords(out_of_range, &read, &t, &error));
+        CHECK(read.Size() == 0);
+    }
     // Cut short anywhere: never read as whole.
     for (usize cut = 1; cut < text.Length() / 2; cut += 7)
     {
         read.Clear();
-        const bool ok = vsebuild::ReadNodeRecords(text.View().Substring(0, text.Length() / 2 - cut), &read, &error);
+        vsebuild::PathTable cut_table;
+        const bool ok = vsebuild::ReadNodeRecords(text.View().Substring(0, text.Length() / 2 - cut), &read, &cut_table,
+                                                  &error);
         CHECK((!ok || read.Size() == 0));
     }
 
@@ -342,6 +365,79 @@ TEST_CASE("Build state: records round-trip; damage, cut records and another vers
         REQUIRE(state.Open(vsebuild::View(s.At(".vsebuild")), "2.0", &note, &error));
         CHECK(state.Find("k") == nullptr);
         CHECK(note.View().Contains("another version"));
+    }
+}
+
+TEST_CASE("Build state: paths are named once; the journal of a killed build and an older format", "[vsebuild][exec]")
+{
+    Sandbox s("state_paths");
+    Text error = MakeText("");
+    auto record = [](StringView key, StringView extra)
+    {
+        vsebuild::NodeRecord r;
+        r.key = MakeText(key);
+        for (const StringView path : {StringView("/usr/include/stdio.h"), extra})
+        {
+            vsebuild::StampedFile f;
+            f.path = MakeText(path);
+            f.size = 5;
+            f.modified_ns = 99;
+            f.header = true;
+            r.files.Push(vse::Move(f));
+        }
+        return r;
+    };
+    {
+        vsebuild::BuildState state;
+        Text note = MakeText("");
+        REQUIRE(state.Open(vsebuild::View(s.At(".vsebuild")), "1.0", &note, &error));
+        REQUIRE(state.Append(record("a", "/src/a.h")));
+        REQUIRE(state.Append(record("b", "/src/b.h")));
+        // killed: the journal holds both, the second naming the shared path by number
+    }
+    {
+        vsebuild::BuildState state;
+        Text note = MakeText("");
+        REQUIRE(state.Open(vsebuild::View(s.At(".vsebuild")), "1.0", &note, &error));
+        CHECK(note.Length() == 0);
+        REQUIRE(state.Find("b") != nullptr);
+        CHECK(state.Find("b")->files[0].path == StringView("/usr/include/stdio.h"));
+        CHECK(state.Find("b")->files[1].path == StringView("/src/b.h"));
+        // A record appended to the journal read back whole continues its numbers.
+        REQUIRE(state.Append(record("c", "/src/a.h")));
+    }
+    {
+        vsebuild::BuildState state;
+        Text note = MakeText("");
+        REQUIRE(state.Open(vsebuild::View(s.At(".vsebuild")), "1.0", &note, &error));
+        CHECK(note.Length() == 0);
+        REQUIRE(state.Find("c") != nullptr);
+        CHECK(state.Find("c")->files[1].path == StringView("/src/a.h"));
+        CHECK(state.Find("a")->files[1].path == StringView("/src/a.h"));
+        REQUIRE(state.Compact(&error));
+    }
+    {
+        // Compacted: the state names each path once.
+        Text text = MakeText("");
+        REQUIRE(vsebuild::ReadWholeFile(vsebuild::View(s.At(".vsebuild/state")), &text));
+        usize count = 0;
+        StringView rest = text.View();
+        for (usize at = rest.Find("/usr/include/stdio.h"); at < rest.Length(); at = rest.Find("/usr/include/stdio.h"))
+        {
+            ++count;
+            rest = rest.Substring(at + 1);
+        }
+        CHECK(count == 1);
+    }
+    {
+        // A state of the first format (the path on every file line) is dropped, and the tool goes on.
+        Text old = MakeText("vsebuild-state\t1\t1.0\n");
+        REQUIRE(vsebuild::WriteFileReplacing(vsebuild::View(s.At(".vsebuild/state")), old));
+        vsebuild::BuildState state;
+        Text note = MakeText("");
+        REQUIRE(state.Open(vsebuild::View(s.At(".vsebuild")), "1.0", &note, &error));
+        CHECK(note.Length() > 0);
+        CHECK(state.Find("a") == nullptr);
     }
 }
 

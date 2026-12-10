@@ -532,25 +532,21 @@ private:
     // A file no command of this build writes (a source, a system header) is asked of the file system once per build,
     // not once by every command that lists it: a command lists about 380 headers, most of them the SDK's. The answer
     // holds for the whole build, so a source edited while the build runs is seen by the next build, not by commands
-    // checked later in this one (the same as a command that read it before the edit). A file a command writes, and a
-    // path spelled with `.` or `..` (which `Producer` would not match to the command that writes it), is asked each
-    // time.
+    // checked later in this one (the same as a command that read it before the edit). A file a command writes is asked
+    // each time, whatever way its path is spelled (a compiler reports `src/../gen/x.h`).
     bool StampStillMatches(const StampedFile& f)
     {
-        if (graph_.Producer(f.path) != BuildGraph::kNoNode || f.path.View().Contains("/./") ||
-            f.path.View().Contains("/../"))
-        {
-            return StampUnchanged(f);
-        }
-        SeenFile seen;
         {
             vse::LockGuard<vse::Mutex> lock(stat_mutex_);
-            const SeenFile* found = seen_.Find(f.path);
+            const SeenFile* found = seen_.Find(f.path);  // only files nothing of this build writes are ever kept
             if (found != nullptr)
             {
-                seen = *found;
-                return Matches(seen, f);
+                return Matches(*found, f);
             }
+        }
+        if (ProducerOf(f.path) != BuildGraph::kNoNode)
+        {
+            return StampUnchanged(f);
         }
         SeenFile now;
         now.present = StatFile(f.path, &now.size, &now.modified_ns);
@@ -569,15 +565,22 @@ private:
         return Matches(now, f);
     }
 
+    // The node that writes the file, however its path is spelled (`a/b/../c` is `a/c`), or `kNoNode`.
+    usize ProducerOf(StringView path) const
+    {
+        const usize producer = graph_.Producer(path);
+        if (producer != BuildGraph::kNoNode || !(path.Contains("/./") || path.Contains("/../")))
+        {
+            return producer;
+        }
+        return graph_.Producer(CollapseDots(path).View());
+    }
+
     // True when a command of this build wrote the file and had ended before `moment` (monotonic ns): the file was
     // whole when the command that reads it started, however recent its time is, so the margin above does not apply.
     bool WrittenBefore(StringView path, vse::u64 moment)
     {
-        usize producer = graph_.Producer(path);
-        if (producer == BuildGraph::kNoNode && (path.Contains("/./") || path.Contains("/../")))
-        {
-            producer = graph_.Producer(CollapseDots(path).View());
-        }
+        const usize producer = ProducerOf(path);
         if (producer == BuildGraph::kNoNode)
         {
             return false;
@@ -975,10 +978,14 @@ bool RunBuild(const BuildGraph& graph, const ExecOptions& options, BuildResult* 
         }
     }
     Run run(graph, options, result);
-    if (!run.state.Open(options.state_dir, options.tool_version, &result->state_note, error))
+    vse::u64 mark = vse::os::MonotonicTimeNanos();
+    const bool opened = run.state.Open(options.state_dir, options.tool_version, &result->state_note, error);
+    result->state_load_ms = (vse::os::MonotonicTimeNanos() - mark) / 1000000;
+    if (!opened)
     {
         return false;
     }
+    mark = vse::os::MonotonicTimeNanos();
     if (result->state_note.Length() > 0)
     {
         Text line = MakeText("warning: ");
@@ -1020,6 +1027,8 @@ bool RunBuild(const BuildGraph& graph, const ExecOptions& options, BuildResult* 
             vse::out::PrintText("\r\x1b[K");
         }
     }
+    result->commands_ms = (vse::os::MonotonicTimeNanos() - mark) / 1000000;
+    mark = vse::os::MonotonicTimeNanos();
     Text compact_error = MakeText("");
     if (options.known_outputs != nullptr)
     {
@@ -1030,7 +1039,9 @@ bool RunBuild(const BuildGraph& graph, const ExecOptions& options, BuildResult* 
         }
         run.state.Retain(keep);
     }
-    if (!run.state.Compact(&compact_error))
+    const bool compacted = run.state.Compact(&compact_error);
+    result->state_write_ms = (vse::os::MonotonicTimeNanos() - mark) / 1000000;
+    if (!compacted)
     {
         *error = vse::Move(compact_error);
         return false;

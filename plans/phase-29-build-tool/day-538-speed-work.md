@@ -13,27 +13,27 @@ after a clean one took 2.1 to 8.8 s; the PC's was empty.
 
 ## Tasks
 
-- [ ] **Before:** on the day's machine, the no-change build timed by phase (scan, plan, state load, checks, state write) and
+- [x] **Before (Linux):** on the day's machine, the no-change build timed by phase (scan, plan, state load, checks, state write) and
   the commands of each build after a clean one listed with the reason each ran, recorded here.
 - [x] **Builds settle (Linux, 2026-12-10; the Mac's first build after a clean one is not rechecked):** the cause of the commands run after a clean build found on Linux (and on the Mac) and fixed, so the
   first build after a clean one runs no command. A regression test in `tests/vsebuild` for each cause, shown to fail without
   its fix.
-- [ ] **Build state:** each path is written once and records name it by number (every record lists its headers by full path
+- [x] **Build state (Linux):** each path is written once and records name it by number (every record lists its headers by full path
   today). The format's version changes, so an older state is dropped and the tree rebuilds once. Tests: write and read back,
   a damaged and a cut-short table, the journal of a killed build, an old version refused. State size and load time before and
   after recorded here.
-- [ ] **Scan:** an include candidate under a scanned directory that the listing does not hold is answered without asking
+- [x] **Scan (Linux):** an include candidate under a scanned directory that the listing does not hold is answered without asking
   the file system (with a test for the cases the listing cannot answer: `..` in the path, `fixtures/`, a directory outside
   the scanned ones), and the files are read by jobs in a fixed order of results. Time before and after recorded here.
-- [ ] **After:** Day 536's measurements of `vsebuild` repeated on the day's machine (median of three) and added to Appendix B.
+- [~] **After (Linux done; the PC and the Mac are the user's):** Day 536's measurements of `vsebuild` repeated on the day's machine (median of three) and added to Appendix B.
   Aim: no-change under 0.7 s there. A miss is recorded with its profile, not worked on past this day.
 - [ ] **The other machines:** the shared changes of this day and of Day 536's PC part are built, tested (`-L phase29`) and
   the no-change build timed on each machine, or listed in `KNOWN-ISSUES.md` with the machine that owes it.
-- [ ] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `--affected` at the end,
+- [x] **Runs on Linux (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `--affected` at the end,
   plain, asan and tsan (the day touches concurrency); the final `ran X of Y` lines quoted here. Warnings clean in both unity
   modes and with both compilers of the machine.
-- [ ] **Documentation:** `docs/guide/build-tool.md` updated for the state file and the scan.
-- [ ] **Day review:** `/code-review high` on the day's diff; the outcome recorded below and in `STATUS.md`.
+- [x] **Documentation:** `docs/guide/build-tool.md` updated for the state file and the scan.
+- [x] **Day review (Linux part):** `/code-review high` on the day's diff; the outcome recorded below and in `STATUS.md`.
 - [ ] The figures are shown to the user and the go-ahead to delete CMake is asked; the answer is recorded here and in the
   phase file's Decisions. **Day 539 does not start without it.**
 - [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated; commit and push.
@@ -45,6 +45,8 @@ CMake is deleted.
 
 **Builds settle (2026-12-10, Linux):** after a clean build the second build ran 89 commands and the third 63 (LuaJIT: `buildvm_arch.h`, the `lj_*def.h` files, what they feed, `libluajit.a` and every program linking it). One cause: a header a command reports is recorded as "never matches" when its time is within 20 ms before the command's start (a guard against an edit during the command), and a header a command of the same build generated just before is always inside that window. Fix: such a header (found also when the compiler spells its path with `..`) is exempt when the command that wrote it ended before the reader started. Test `a header a command of the build wrote just before ...` (both spellings) fails without the fix. After the fix: clean 20.6 s (plain, warm), then 0 and 0 commands.
 
+**Linux part (2026-12-10).** Before: no-change 0.33 to 0.48 s (scan 164 ms, plan 18, state load 44, checks 60), state 14.0 MB, second and third builds after a clean one 89 and 63 commands. After: no-change 0.29 to 0.31 s (scan 94, plan 18, state load 50, commands 60), state 5.5 MB, 0 and 0 commands. The state's format is version 2 (a path table per file; a state of version 1 is dropped with a note and the tree rebuilds once). `--times` prints the parts. Checks: warnings clean in both unity modes with Clang and GCC (the tool's targets); `--affected` plain `ran 4861 of 5062 tests (phases: all; flavors: plain; display: included; crash tests: excluded; soak: excluded) in 133 s` (4681 passed, 0 failed, 180 skipped); asan `ran 4014 of 4188 ... in 229 s` (3963 passed, 0 failed); tsan `ran 3643 of 3817 ... in 257 s` (3597 passed, 0 failed). Still to do: the PC and the Mac (build, `-L phase29`, no-change timing), the Mac's first build after a clean one, the user's decision on deleting CMake.
+
 ## Notes
 
 - Not in this day: a one-file change runs more commands than under CMake (135 against 117 on the PC) and is still faster;
@@ -52,4 +54,6 @@ CMake is deleted.
 
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+(Linux part, `/code-review high`: 6 findings.) Fixed: a path below a link to a directory is asked of the file system (the listing does not enter links; test added); a journal write that failed stops further appends, so no record names a path number its file never defines; `--times` prints only for a build that ran and was not stopped (documented); the `ListedTrees` comment names `AddFile`. Declined: case folding on Linux volumes that ignore case (vfat, exFAT, casefolded ext4: the choice is by platform, written in the guide); one scheduler for both scan reads (the whole scan is 94 ms with two).
+
+(The rest of the day: to be filled in when the PC and Mac parts are done.)

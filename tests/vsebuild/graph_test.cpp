@@ -160,6 +160,57 @@ TEST_CASE("Include scanning: the line a violation is reported on", "[vsebuild][g
     CHECK(vsebuild::FindIncludeLine(text, "b.h", false) == 0);
 }
 
+TEST_CASE("Include resolution: a path the listing of a tree lacks is absent without asking the file system",
+          "[vsebuild][graph]")
+{
+    // `clean/allowlist.txt` is on disk but not in the (empty) listing of `clean`: absent, the file system is not asked.
+    vsebuild::ListedTrees listed(false);
+    listed.AddRoot("clean");
+    CHECK(listed.CertainlyAbsent("clean/allowlist.txt"));
+    // What the listing cannot answer is asked: a `..` or `.` part, a `fixtures` directory, a directory outside.
+    CHECK_FALSE(listed.CertainlyAbsent("clean/../clean/allowlist.txt"));
+    CHECK_FALSE(listed.CertainlyAbsent("clean/./allowlist.txt"));
+    CHECK_FALSE(listed.CertainlyAbsent("clean/fixtures/allowlist.txt"));
+    CHECK_FALSE(listed.CertainlyAbsent("allowed/allowlist.txt"));
+    CHECK_FALSE(listed.CertainlyAbsent("clean"));  // the directory itself is not a file of the listing
+    CHECK_FALSE(listed.CertainlyAbsent("cleaner/allowlist.txt"));
+    // An entry of the listing that is a prefix of the path is a link to a directory the listing did not enter: asked.
+    listed.AddFile("clean/link");
+    CHECK_FALSE(listed.CertainlyAbsent("clean/link/x.h"));
+    CHECK(listed.CertainlyAbsent("clean/linked/x.h"));
+
+    const vse::io::Path root = FixtureDir();
+    Text out = vsebuild::MakeText("");
+    List<Text> dirs;
+    vsebuild::IncludeAnswers answers(vse::HeapAllocator::Default());
+    CHECK_FALSE(vsebuild::ResolveInclude(root, "clean/x.cpp", "allowlist.txt", dirs, &out, &answers, &listed));
+    CHECK(vsebuild::ResolveInclude(root, "clean/x.cpp", "allowlist.txt", dirs, &out, &answers, nullptr));  // asked
+    CHECK(out.View() == StringView("clean/allowlist.txt"));
+    vsebuild::IncludeAnswers fresh(vse::HeapAllocator::Default());
+    CHECK(vsebuild::ResolveInclude(root, "clean/x.cpp", "../clean/allowlist.txt", dirs, &out, &fresh, &listed));
+    vsebuild::IncludeAnswers outside(vse::HeapAllocator::Default());
+    CHECK(vsebuild::ResolveInclude(root, "allowed/x.cpp", "../clean/allowlist.txt", dirs, &out, &outside, &listed));
+    // A listed file is found through the answers.
+    vsebuild::IncludeAnswers listed_answers(vse::HeapAllocator::Default());
+    listed_answers.Insert(vsebuild::MakeText("clean/allowlist.txt"), true);
+    CHECK(vsebuild::ResolveInclude(root, "clean/x.cpp", "allowlist.txt", dirs, &out, &listed_answers, &listed));
+}
+
+TEST_CASE("Include resolution: where the file system ignores case, another spelling of a listed file is asked",
+          "[vsebuild][graph]")
+{
+    vsebuild::ListedTrees folding(true);
+    folding.AddRoot("engine");
+    folding.AddFile("engine/Foo/Bar.h");
+    CHECK_FALSE(folding.CertainlyAbsent("engine/foo/bar.h"));
+    CHECK_FALSE(folding.CertainlyAbsent("engine/FOO/BAR.H"));
+    CHECK(folding.CertainlyAbsent("engine/foo/baz.h"));
+    vsebuild::ListedTrees exact(false);
+    exact.AddRoot("engine");
+    exact.AddFile("engine/Foo/Bar.h");
+    CHECK(exact.CertainlyAbsent("engine/foo/bar.h"));
+}
+
 TEST_CASE("Dependency check: a clean tree has its edges and no problem", "[vsebuild][graph]")
 {
     const vsebuild::DepsReport report = CheckFixture("clean");

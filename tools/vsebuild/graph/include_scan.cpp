@@ -184,8 +184,75 @@ Text JoinNormalized(vse::StringView base, vse::StringView rel)
     return out;
 }
 
+namespace
+{
+
+Text IncludeLowerCase(vse::StringView text)
+{
+    Text out = MakeText("");
+    for (vse::usize i = 0; i < text.Length(); ++i)
+    {
+        const char c = text[i];
+        out.Append(c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c);
+    }
+    return out;
+}
+
+}  // namespace
+
+void ListedTrees::AddRoot(vse::StringView dir)
+{
+    roots_.Push(MakeText(dir));
+}
+
+void ListedTrees::AddFile(vse::StringView path)
+{
+    files_.Insert(MakeText(path), true);
+    if (fold_case_)
+    {
+        folded_.Insert(IncludeLowerCase(path), true);
+    }
+}
+
+bool ListedTrees::CertainlyAbsent(vse::StringView path) const
+{
+    bool under = false;
+    for (const Text& r : roots_)
+    {
+        if (path.Length() > r.Length() && path.StartsWith(r.View()) && path[r.Length()] == '/')
+        {
+            under = true;
+            break;
+        }
+    }
+    if (!under)
+    {
+        return false;
+    }
+    vse::usize start = 0;
+    for (vse::usize i = 0; i <= path.Length(); ++i)
+    {
+        if (i != path.Length() && path[i] != '/')
+        {
+            continue;
+        }
+        const vse::StringView part = path.Substring(start, i - start);
+        start = i + 1;
+        // A listed entry that is a prefix of the path is not a directory the listing entered (a link to one).
+        if (i != path.Length() && files_.Find(MakeText(path.Substring(0, i))) != nullptr)
+        {
+            return false;
+        }
+        if (part == "." || part == ".." || part == "fixtures" || part.Length() == 0 || part.Contains("\\"))
+        {
+            return false;
+        }
+    }
+    return !fold_case_ || folded_.Find(IncludeLowerCase(path)) == nullptr;
+}
+
 bool ResolveInclude(const vse::io::Path& root, vse::StringView including_file, vse::StringView include,
-                    const List<Text>& include_dirs, Text* out, IncludeAnswers* answers)
+                    const List<Text>& include_dirs, Text* out, IncludeAnswers* answers, const ListedTrees* listed)
 {
     const vse::StringView dir = DirectoryOf(including_file);
     for (vse::usize b = 0; b <= include_dirs.Size(); ++b)
@@ -200,6 +267,10 @@ bool ResolveInclude(const vse::io::Path& root, vse::StringView including_file, v
         }
         written.Append(include);
         const bool* known = answers != nullptr ? answers->Find(written) : nullptr;
+        if (known == nullptr && listed != nullptr && listed->CertainlyAbsent(written.View()))
+        {
+            continue;  // under a directory the scan listed whole, and not in the listing
+        }
         const bool exists = known != nullptr ? *known : vse::io::Exists(root.Join(written.View()));
         if (known == nullptr && answers != nullptr)
         {
