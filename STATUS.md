@@ -8,6 +8,8 @@ with progress.
 
 Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
+**Phase 29 Day 538 done (2026-12-10); Day 539 (deleting CMake) is on hold: the user answered "Not yet".**
+
 **Phase 29 Day 538, the PC part (2026-12-10): measured on all three machines; the go-ahead to delete CMake is asked.** `windows-msvc`: no-change 0.56 s (was 0.97), clean 98.5 s, state 5.3 MB. Fixed: MSVC did not compile the day's `scan.cpp`, and `cl`'s backslashed header paths kept builds from settling after a clean one. `ran 440 of 8900 tests (phases: 29; flavors: all)`, 440 passed. Day 539 does not start until the user decides.
 
 **Phase 29 Day 538, the Mac part (2026-12-10, Apple silicon Mac): the speed work holds on macOS.** `vsebuild`, plain: clean build 39.1 s (arm64) and 40.7 s (x86-64), the builds after it run nothing (0.4 s), no-change 0.41 s and 0.42 s (was 2.3 s on Day 536), one module file 6.1 s and 6.8 s, a foundation header 28.8 s and 29.0 s. `-L phase29` 648 of 648; `vsebuild test --all --flavor plain`: arm64 `ran 4887 of 4887 tests (phases: all; flavors: plain; display: included; crash tests: included; soak: included)`, x86-64 `ran 4886 of 4886 ... in 458 s` (25 failed, the same as Day 534). Found and fixed: the tsan flavor of the scene, RHI and renderer tests left the GPU cases out on every platform (new `linux_`/`windows_`/`macos_test_exclude_tags` keys of a `[flavor.x]` section), and `debug_stack_trace_stripped` is Linux-only again as in CMake. `/code-review high`: 7 findings, 2 fixed, 5 declined with reasons. The PC part and your decision on CMake remain.

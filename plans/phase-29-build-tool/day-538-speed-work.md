@@ -34,9 +34,9 @@ after a clean one took 2.1 to 8.8 s; the PC's was empty.
   modes and with both compilers of the machine.
 - [x] **Documentation:** `docs/guide/build-tool.md` updated for the state file and the scan.
 - [x] **Day review (Linux part):** `/code-review high` on the day's diff; the outcome recorded below and in `STATUS.md`.
-- [ ] The figures are shown to the user and the go-ahead to delete CMake is asked; the answer is recorded here and in the
+- [x] The figures are shown to the user and the go-ahead to delete CMake is asked; the answer is recorded here and in the
   phase file's Decisions. **Day 539 does not start without it.**
-- [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated; commit and push.
+- [x] `STATUS.md` and `KNOWN-ISSUES.md` updated; commit and push.
 
 **Done:** A build after a clean one runs nothing, the no-change figures are in the spec, and the user has answered whether
 CMake is deleted.
@@ -50,6 +50,8 @@ CMake is deleted.
 **The Mac (2026-12-10, Apple M6, 12 CPUs, plain flavor, unity on; `vsebuild` only: CMake was measured on Day 536).** Clean build 39.1 s (arm64) and 40.7 s (x86-64); the second and third builds after it run **no command** (0.42 s, 0.39 s; before: 8.8 s and 2.3 s arm64); no-change **0.41 s** (arm64) and **0.42 s** (x86-64) (was 0.9 s the same morning, 2.3 s before that); one module file 6.1 s and 6.8 s; a foundation header 28.8 s and 29.0 s (the machine was quieter than on Day 536's run; the times of the two days differ by that, the no-change figure by the work of this day). `-L phase29` on the CMake arm64 tree: 648 of 648 passed. `vsebuild test --all --flavor plain`: arm64 `ran 4887 of 4887 tests (phases: all; flavors: plain; display: included; crash tests: included; soak: included)`, the two new failures below fixed (the first full run: 4731 passed, 5 failed, `ran 4888 of 4888 ... in 314 s`); x86-64 `ran 4886 of 4886 tests (...same...) in 458 s`, 4709 passed, 25 failed, 152 skipped: the same 25 as Day 534 (3 CoreAudio, the 8 Rosetta crash cases and `metal_autorelease_pools`, 13 tests that start `xcrun` shims). Found on the Mac and fixed: (1) `tests/scene`, `tests/rhi` and `tests/renderer` left the `[gpu]` cases out of the tsan flavor on every platform, CMake only on Linux (Metal's run under TSan): the new flavor keys `linux_`/`windows_`/`macos_test_exclude_tags`, `test_phase_labels` passes again; (2) `debug_stack_trace_stripped` (ported on Day 532 for Linux and macOS) fails on a Mach-O: the stripped copy keeps its exported names (`entries[0].function` is `_...`); CMake never ran it on macOS (its macOS branch returns before it), so it is `platforms = linux`, as CMake. CMake's `vsebuild_tests` lists `clean_test.cpp` and `tools/vsebuild` lists `exec/clean.cpp`. `compare-cmake` against fresh CMake trees (unity on; `--flavor plain --flavor asan --flavor tsan`; without the flavors named it compares the plain objects only and reports every sanitized one as missing): arm64 `3791 compiles and 288 links compared; 11211 listed differences, 0 not listed, 0 stale entries`, x86-64 `... 11127 ..., 0 not listed, 0 stale entries`, after listing the docs-samples link program in `cmake_differences_macos.txt`. Not done: unity off, asan and tsan runs on the Mac (the standing rule).
 
 **The PC (2026-12-10, `windows-msvc`).** The day's code did not compile with MSVC (a local `listed` hid another in `scan.cpp`: warning C4456 as an error); renamed. Builds did not always settle: `cl /showIncludes` spells headers with backslashes, so the lookup of the command that wrote a header never matched; the paths are now stored with forward slashes (test case in `a header a command of the build wrote just before ...`, shown to fail without the fix). Figures are in Appendix B: no-change 0.56 s. MSVC and clang-cl build the tool clean with unity on and off; `ran 440 of 8900 tests (phases: 29; flavors: all; display: excluded; crash tests: excluded; soak: excluded)`, 440 passed. Not run on the PC: the rest of the suite.
+
+**Decision (the user, 2026-12-10): "Not yet".** CMake is not deleted for now; Day 539 waits for the user's go-ahead.
 
 ## Notes
 
