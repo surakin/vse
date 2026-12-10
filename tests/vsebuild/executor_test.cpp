@@ -567,6 +567,27 @@ TEST_CASE("Executor: a header changed while its command ran makes the command ru
     CHECK(Build(g, Options(s, &captured)).ran == 1);  // the edit was not compiled in: it runs again
 }
 
+TEST_CASE("Executor: a header a command of the build wrote just before is not a header changed while it ran",
+          "[vsebuild][exec]")
+{
+    // A generated header is written a moment before the compile that reads it starts (inside the margin that guards
+    // against an edit during the command): the next build still finds the compile up to date, also when the compiler
+    // spells the header's path with `..`.
+    for (const bool dots : {false, true})
+    {
+        Sandbox s(dots ? "generated_header_dots" : "generated_header");
+        Sources(s);
+        Captured captured;
+        BuildGraph g;
+        g.Add(Compile(s, "gen/h.h", {"a.c"}));
+        g.Add(Compile(s, "a.o", {"b.c", "gen/h.h"}, {dots ? "gen/../gen/h.h" : "gen/h.h"}));
+        Text error = MakeText("");
+        REQUIRE(g.Finalize(&error));
+        CHECK(Build(g, Options(s, &captured)).ran == 2);
+        CHECK(Build(g, Options(s, &captured)).ran == 0);
+    }
+}
+
 TEST_CASE("Executor: command lines are quoted for a shell; the progress counter counts every ended node",
           "[vsebuild][exec]")
 {

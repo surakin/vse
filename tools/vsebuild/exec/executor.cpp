@@ -46,6 +46,43 @@ constexpr vse::u64 kSecondSeed = vse::kFnv1a64Basis ^ 0x9e3779b97f4a7c15ull;
 constexpr vse::i64 kAbsent = -1;  // the modification time a record keeps for a file that was not there
 constexpr vse::u64 kHeaderMarginMs = 20;
 
+// A path with its `.` and `..` parts folded away, by the text alone (no file system): `a/b/../c` is `a/c`. A command
+// reports a header as the compiler found it (`src/host/../../gen/x.h`), the graph names the file by its own path.
+Text CollapseDots(StringView path)
+{
+    List<Text> parts;
+    usize start = 0;
+    for (usize i = 0; i <= path.Length(); ++i)
+    {
+        if (i != path.Length() && path[i] != '/')
+        {
+            continue;
+        }
+        const StringView part = path.Substring(start, i - start);
+        start = i + 1;
+        if (part == StringView(".") && i != path.Length())
+        {
+            continue;
+        }
+        if (part == StringView("..") && parts.Size() > 1 && parts[parts.Size() - 1].View() != StringView(".."))
+        {
+            parts.Pop();
+            continue;
+        }
+        parts.Push(MakeText(part));
+    }
+    Text out = MakeText("");
+    for (usize k = 0; k < parts.Size(); ++k)
+    {
+        if (k > 0)
+        {
+            out.Append('/');
+        }
+        out.Append(parts[k].View());
+    }
+    return out;
+}
+
 enum class Outcome : vse::u8
 {
     Ran,
@@ -133,10 +170,12 @@ public:
         waiting_.Resize(n);
         blocked_.Resize(n);
         weight_.Resize(n);
+        ended_ns_.Resize(n);
         for (usize i = 0; i < n; ++i)
         {
             waiting_[i] = graph_.DependencyCount(i);
             blocked_[i] = 0;
+            ended_ns_[i] = 0;
         }
         // The longest remaining path from each node, by the recorded durations (1 ms when unknown), so the slow
         // chain starts first.
@@ -300,6 +339,7 @@ private:
             break;
         }
         finished_.FetchAdd(1);
+        ended_ns_[node] = vse::os::MonotonicTimeNanos();
         const bool good = outcome == Outcome::Ran || outcome == Outcome::UpToDate || outcome == Outcome::Group;
         // Release the dependents; a node that did not succeed blocks them, and a blocked node is skipped once
         // everything it waits for has ended (so the counts stay whole).
@@ -527,6 +567,23 @@ private:
             }
         }
         return Matches(now, f);
+    }
+
+    // True when a command of this build wrote the file and had ended before `moment` (monotonic ns): the file was
+    // whole when the command that reads it started, however recent its time is, so the margin above does not apply.
+    bool WrittenBefore(StringView path, vse::u64 moment)
+    {
+        usize producer = graph_.Producer(path);
+        if (producer == BuildGraph::kNoNode && (path.Contains("/./") || path.Contains("/../")))
+        {
+            producer = graph_.Producer(CollapseDots(path).View());
+        }
+        if (producer == BuildGraph::kNoNode)
+        {
+            return false;
+        }
+        vse::LockGuard<vse::Mutex> lock(mutex_);
+        return ended_ns_[producer] != 0 && ended_ns_[producer] <= moment;
     }
 
     bool IsGroupOutput(StringView path) const
@@ -760,7 +817,7 @@ private:
             {
                 StampedFile f;
                 Stamp(h, true, &f);
-                if (f.modified_ns >= changed_since_ns)
+                if (f.modified_ns >= changed_since_ns && !WrittenBefore(h, started))
                 {
                     f.modified_ns = kAbsent;  // never matches a file that is there: the next build runs it again
                 }
@@ -794,6 +851,7 @@ private:
     List<usize> waiting_;
     List<vse::u8> blocked_;
     List<vse::u64> weight_;
+    List<vse::u64> ended_ns_;  // when each node ended (monotonic ns, 0 while it has not)
     usize tokens_ = 0;
     vse::Atomic<usize> finished_{0};  // nodes ended, of any outcome (the progress counter reads it)
     bool stopping_ = false;

@@ -15,7 +15,7 @@ after a clean one took 2.1 to 8.8 s; the PC's was empty.
 
 - [ ] **Before:** on the day's machine, the no-change build timed by phase (scan, plan, state load, checks, state write) and
   the commands of each build after a clean one listed with the reason each ran, recorded here.
-- [ ] **Builds settle:** the cause of the commands run after a clean build found on Linux (and on the Mac) and fixed, so the
+- [x] **Builds settle (Linux, 2026-12-10; the Mac's first build after a clean one is not rechecked):** the cause of the commands run after a clean build found on Linux (and on the Mac) and fixed, so the
   first build after a clean one runs no command. A regression test in `tests/vsebuild` for each cause, shown to fail without
   its fix.
 - [ ] **Build state:** each path is written once and records name it by number (every record lists its headers by full path
@@ -40,6 +40,10 @@ after a clean one took 2.1 to 8.8 s; the PC's was empty.
 
 **Done:** A build after a clean one runs nothing, the no-change figures are in the spec, and the user has answered whether
 CMake is deleted.
+
+## Progress
+
+**Builds settle (2026-12-10, Linux):** after a clean build the second build ran 89 commands and the third 63 (LuaJIT: `buildvm_arch.h`, the `lj_*def.h` files, what they feed, `libluajit.a` and every program linking it). One cause: a header a command reports is recorded as "never matches" when its time is within 20 ms before the command's start (a guard against an edit during the command), and a header a command of the same build generated just before is always inside that window. Fix: such a header (found also when the compiler spells its path with `..`) is exempt when the command that wrote it ended before the reader started. Test `a header a command of the build wrote just before ...` (both spellings) fails without the fix. After the fix: clean 20.6 s (plain, warm), then 0 and 0 commands.
 
 ## Notes
 
