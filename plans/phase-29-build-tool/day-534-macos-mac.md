@@ -40,7 +40,7 @@ Build and run everything on the Apple silicon Mac with `vsebuild`, both architec
   only for the test executable, markers that turn the shader validation off for the `[archive]` cases), `tests/debug/build.conf`
   (`debug_no_dsym_tests`, the universal program), the demos' tests (a private `HOME` and Metal's validation as CMake gave them) and the
   hosts' Cocoa window; the TSan canary asks for `abort_on_error=0`; the three "no Vulkan" demo tests are not on macOS.
-- **CMake (until Day 538):** the macOS branches name `no_network_check` and `macos_checks` as needs of the sanitizer flavors' targets
+- **CMake (until Day 539):** the macOS branches name `no_network_check` and `macos_checks` as needs of the sanitizer flavors' targets
   (`test_phase_script_flavor_targets` failed on them).
 - **Tests of the tool:** 9 new cases (the processor keys and `architectures` on a fixture tree, a description of the fixture for macOS x86-64 and
   arm64, the build-file keys, the universal compile and link, a C file's flags, `@rpath` in `compare`); `vsebuild_tests` 202 of 202.

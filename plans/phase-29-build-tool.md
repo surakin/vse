@@ -1,6 +1,6 @@
 # Phase 29 — Our Own Build Tool (`vsebuild`)
 
-**Status: planned (added 2026-11-29, the user; design approved and day files written the same day, Days 506-539). Day 506 done 2026-11-29 (the inventory, the details, the Linux baseline; `CURRENT_PHASE` is 29). Day 507 done 2026-11-29 (the bootstrap scripts, the tool's skeleton, the bootstrap list check). Day 508 done 2026-11-30 (the graph library; `module_deps_check` in C++; wildcards for the map's regex lines; the split modules). Day 509 done 2026-11-30 (the scan, the build file, `vsebuild explain`; resized, its per-directory application moved to Days 515-524). Day 510 done 2026-11-30 (`os::Process`, the dependency readers). Next: Day 511.**
+**Status: planned (added 2026-11-29, the user; design approved and day files written the same day, Days 506-540). Day 506 done 2026-11-29 (the inventory, the details, the Linux baseline; `CURRENT_PHASE` is 29). Day 507 done 2026-11-29 (the bootstrap scripts, the tool's skeleton, the bootstrap list check). Day 508 done 2026-11-30 (the graph library; `module_deps_check` in C++; wildcards for the map's regex lines; the split modules). Day 509 done 2026-11-30 (the scan, the build file, `vsebuild explain`; resized, its per-directory application moved to Days 515-524). Day 510 done 2026-11-30 (`os::Process`, the dependency readers). Next: Day 511.**
 
 **Depends on:** Phase 12 (module layering: the module map and `module_deps_check`, which the build and the gate now share), Phase 6 (test scoping: phase labels, `tests/module_map.txt`, `scripts/test-phase.sh`, which the tool's test runner takes over), Phase 9 (the file layer), Phase 11 (the settings system's config-text format, used for `build.conf`), Phase 2 (the job scheduler the executor runs on), Phases 13 and 21 (the Windows and macOS builds it must reproduce), Phase 28 complete on Linux.
 **Goal:** the project builds without CMake. `PLAN.md` assumption #8 always said CMake was temporary; the user's reason for doing it now: "I don't want to rely on cmake shenanigans for the future of the project." A bootstrap script compiles `tools/vsebuild` in one compiler command, the tool scans the source tree and decides by itself what to build, uses a `build.conf` where one is present, runs the build itself, and runs the tests with the selection rules of `CLAUDE.md`.
@@ -10,7 +10,7 @@ Design: `docs/superpowers/specs/2026-11-29-build-tool-design.md`.
 
 ## Days
 
-Setup and the tool's core (506-514), the comparison and the foundation (515), the vendored libraries (516-518), the test runner (519-521), the engine layers and programs (522-526), the CMake-script checks in C++ (527-530), install and editors (531), parity on Linux, the PC and the Mac (532-534), the switch, the speed report and the deletion (535-538), closing (539).
+Setup and the tool's core (506-514), the comparison and the foundation (515), the vendored libraries (516-518), the test runner (519-521), the engine layers and programs (522-526), the CMake-script checks in C++ (527-530), install and editors (531), parity on Linux, the PC and the Mac (532-534), the switch, the speed report, `vsebuild clean`, the speed work and the deletion (535-539), closing (540).
 
 506. [Design Details, the CMake Inventory, the Baseline and Phase Setup](phase-29-build-tool/day-506-design-details-inventory-and-baseline.md)
 507. [The Bootstrap Scripts and the Tool's Skeleton](phase-29-build-tool/day-507-bootstrap-and-skeleton.md)
@@ -44,8 +44,9 @@ Setup and the tool's core (506-514), the comparison and the foundation (515), th
 535. [CI on `vsebuild` and the Switch](phase-29-build-tool/day-535-ci-and-the-switch.md)
 536. [The Speed Report and the User's Decision](phase-29-build-tool/day-536-speed-report-and-the-users-decision.md)
 537. [`vsebuild clean`](phase-29-build-tool/day-537-vsebuild-clean.md)
-538. [Deleting CMake](phase-29-build-tool/day-538-deleting-cmake.md)
-539. [Docs, the Tutorial, the Closing Runs and the Phase Review](phase-29-build-tool/day-539-docs-tutorial-closing-runs-and-review.md)
+538. [Speed Work Before CMake Goes](phase-29-build-tool/day-538-speed-work.md)
+539. [Deleting CMake](phase-29-build-tool/day-539-deleting-cmake.md)
+540. [Docs, the Tutorial, the Closing Runs and the Phase Review](phase-29-build-tool/day-540-docs-tutorial-closing-runs-and-review.md)
 
 ## Decisions (the user, 2026-11-29)
 
@@ -54,9 +55,10 @@ Setup and the tool's core (506-514), the comparison and the foundation (515), th
 - **The tool scans the tree and decides for itself**; "by default the tool should not require a build file, but if it is there it should be used". The vendored libraries get one each.
 - **Migration layer by layer, compared with CMake** file by file (`vsebuild compare-cmake`), tests run under both, until a switch day.
 - **Editors:** `compile_commands.json` for now (the user mainly uses VS Code); "we will need IDE project generators at the end" (a later item, below).
-- **Speed does not block the switch**, "but I want to see numbers at the end before a final decision": Day 536 measures and Day 538 waits for the user.
+- **Speed does not block the switch**, "but I want to see numbers at the end before a final decision": Day 536 measures and Day 539 waits for the user.
 
 The calls made in the design (the user may overturn any) are listed in the spec under "My calls": the phase's place before the demo, the names `vsebuild` and `build.conf`, no Ninja or Make output, one library per module-map module, `build_paths.h`, test marker lines, the entry-point rule for programs, default flavors, the tool's own unity batching, the bootstrap compiling foundation files by name, `module_deps_check` sharing the build's graph, the comparison on every configuration, the host package's `vse.pc` and text `vseConfig.cmake`, the generated `.vscode` entries.
+- **Speed work before the deletion** (2026-12-10, after the report): Day 538 is that work; the go-ahead to delete CMake is asked at its end.
 
 ## Later items (not in this phase)
 
@@ -69,5 +71,6 @@ The calls made in the design (the user may overturn any) are listed in the spec 
 - None for the user now.
 - 2026-11-30: `os::Process` (was Day 512) moved to Day 510, before the configurations (now 511) and the probes (now 512), which run programs.
 - Day 506 split the test runner in two (the inventory showed about 240 non-Catch2 tests and many properties); Days 520-537 became 521-538.
+- 2026-12-10: Day 538 inserted (the speed work the user asked for); the deletion is Day 539 and the closing Day 540.
 - The Windows (533) and macOS (534) days run on their machines; Linux work before them writes the Windows and macOS code paths and tests them from fixtures.
 - During coexistence CMake stays the build `CLAUDE.md` names; from Day 535 `vsebuild` is.

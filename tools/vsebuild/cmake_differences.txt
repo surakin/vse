@@ -11,7 +11,7 @@
 #                                  <program> system_libs    the same system libraries (or `link_options`) in another order
 #   object-cmake, object-vsebuild  <program> <source>       an object only one side's link takes
 #   link-cmake, link-vsebuild      <program> <item>         a system library or link option of one side only
-# A pattern matches with `*` and `?`. Phase 29 removes this file with CMake (Day 538).
+# A pattern matches with `*` and `?`. Phase 29 removes this file with CMake (Day 539).
 # Libraries follow the module map: CMake's foundation_base holds what the map calls base, os, mem, log, math and string,
 # and a program that links it takes all of them; vsebuild links the module libraries the program's includes reach.
 object-cmake|* engine/foundation/*|a program links the foundation module libraries its includes reach; CMake's four foundation libraries carry every module of theirs into every program that links one

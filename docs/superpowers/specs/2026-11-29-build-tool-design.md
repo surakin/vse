@@ -1,6 +1,6 @@
 # Our own build tool (`vsebuild`): design
 
-Date: 2026-11-29. Status: approved by the user 2026-11-29; plan `plans/phase-29-build-tool.md`, Days 506-539. Phase: 29 (new; the first playable demo and every later phase move
+Date: 2026-11-29. Status: approved by the user 2026-11-29; plan `plans/phase-29-build-tool.md`, Days 506-540. Phase: 29 (new; the first playable demo and every later phase move
 up by one).
 
 ## Intent
@@ -561,7 +561,7 @@ and string copies). **Fixed:** a file that no command of the build writes is ask
 0.9 s. What is left is the comparison of the records across the threads and the state read; the 46 MB state is not made smaller.
 
 CMake's `tools/vsebuild` target did not list `exec/clean.cpp` (added by Day 537): the first CMake runs of the day ended in a failed link; fixed
-in `tools/vsebuild/CMakeLists.txt` (CMake is deleted on Day 538).
+in `tools/vsebuild/CMakeLists.txt` (CMake is deleted on Day 539).
 
 ### The PC, CMake and `vsebuild` (Day 536, 2026-12-10)
 

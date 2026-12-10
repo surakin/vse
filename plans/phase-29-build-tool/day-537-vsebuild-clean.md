@@ -35,7 +35,7 @@ command of Day 507; no day built it; `rm -rf build/vse-<configuration>` was the 
 - [x] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `scripts/test-phase.sh --affected`
   at the end (plain); quote the final `ran X of Y tests (phases ...)` line in this file and never say "all tests pass" for a
   reduced run. Build clean (warnings are errors) with Clang and GCC, unity on and off. `scripts/test-phase.sh --all -L docs` (the
-  guide page changed). The Windows and macOS file kinds are checked on the PC and the Mac no later than Day 539 (listed in
+  guide page changed). The Windows and macOS file kinds are checked on the PC and the Mac no later than Day 540 (listed in
   `KNOWN-ISSUES.md` until then).
 - [x] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a
   regression test shown to fail without the fix) or decline each finding with a reason; record the outcome below and in `STATUS.md`.
