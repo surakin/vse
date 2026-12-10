@@ -1,5 +1,5 @@
-// The selection of `vsebuild test` against the cases of scripts/test-phase.sh (tests/test_phase_script): the same
-// arguments and fixture files must give the same phases and the same window, crash and long-test choices.
+// The selection of `vsebuild test`: the modes, the kinds of test they keep and what `--affected` takes of a change.
+
 #include "exec/files.h"
 #include "test/selection.h"
 
@@ -186,7 +186,7 @@ TEST_CASE("vsebuild test selection: --affected takes the phases of what changed"
         const char* additive;
         const char* phases;
     };
-    // The cases of tests/test_phase_script/CMakeLists.txt, with the build files in place of the CMake files.
+    // Each row: the changed paths, the files whose change only adds lines, and the phases that selects.
     const Row rows[] = {
         {"diff_rhi.txt", nullptr, "3 4 5"},
         {"diff_jobs.txt", nullptr, "2 3 4 5 17 18 19 20 29"},
@@ -195,14 +195,12 @@ TEST_CASE("vsebuild test selection: --affected takes the phases of what changed"
         {"diff_notes.txt", nullptr, "5"},
         {"diff_foundation_source.txt", nullptr, "0 1 2 3 4 5 7 9 10 11 29"},
         {"diff_foundation_header.txt", nullptr, "all"},
-        {"diff_module_cmake.txt", nullptr, "all"},
+        {"diff_module_build.txt", nullptr, "all"},
         {"diff_map.txt", nullptr, "all"},
         {"diff_map.txt", "additive_map.txt", "5 6"},
-        {"diff_cmake.txt", "additive_cmake.txt", "4 5"},
-        {"diff_root_cmake.txt", "diff_root_cmake.txt", "5 6"},
-        {"diff_root_cmake.txt", nullptr, "all"},
-        {"diff_docgen_cmake.txt", nullptr, "3 4 5"},
-        {"diff_tests_dir_cmake.txt", nullptr, "5 20"},
+        {"diff_test_build.txt", "additive_test_build.txt", "4 5"},
+        {"diff_docgen_build.txt", nullptr, "3 4 5"},
+        {"diff_tests_dir_build.txt", nullptr, "5 20"},
     };
     for (const Row& row : rows)
     {
@@ -247,7 +245,7 @@ TEST_CASE("vsebuild test selection: build files and the tool widen a run unless 
     CHECK(vsebuild::WideningOf("tools/vsebuild/bootstrap.cpp") == Widening::UnlessOnlyAdditions);
     CHECK(vsebuild::WideningOf("engine/foundation/log/log.h") == Widening::Always);
     CHECK(vsebuild::WideningOf("tests/phases.txt") == Widening::UnlessOnlyAdditions);
-    CHECK(vsebuild::WideningOf("tests/types/CMakeLists.txt") == Widening::Never);
+    CHECK(vsebuild::WideningOf("tests/types/build.conf") == Widening::Never);
     CHECK(vsebuild::WideningOf("engine/rhi/device.h") == Widening::Never);
 }
 

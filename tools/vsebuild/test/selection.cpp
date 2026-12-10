@@ -191,13 +191,8 @@ Widening WideningOf(vse::StringView path)
     {
         return Widening::Never;  // planted files of a test
     }
-    if (path == "tools/docgen/CMakeLists.txt")
-    {
-        return Widening::Never;
-    }
-    // A test, tool or game directory's own CMakeLists.txt only defines that directory's targets and tests.
-    if (Glob("tests/*/CMakeLists.txt", path) || Glob("tools/*/CMakeLists.txt", path) ||
-        Glob("game/*/CMakeLists.txt", path))
+    // A test, tool or game directory's own build file only defines that directory's targets and tests.
+    if (Glob("tests/*/build.conf", path) || Glob("tools/*/build.conf", path) || Glob("game/*/build.conf", path))
     {
         return Widening::Never;
     }
@@ -207,13 +202,11 @@ Widening WideningOf(vse::StringView path)
         name_start = path[i] == '/' ? i + 1 : name_start;
     }
     const vse::StringView name = path.Substring(name_start);
-    if (path == "CMakeLists.txt" || name == "CMakeLists.txt" || path == "tests/phases.txt" ||
-        path == "tests/module_map.txt" || name == "build.conf")
+    if (path == "tests/phases.txt" || path == "tests/module_map.txt" || name == "build.conf")
     {
         return Widening::UnlessOnlyAdditions;
     }
-    if (path.StartsWith("cmake/") || path == "CMakePresets.json" || path.StartsWith("third_party/") ||
-        Glob("engine/foundation/*.h", path))
+    if (path.StartsWith("third_party/") || Glob("engine/foundation/*.h", path))
     {
         return Widening::Always;
     }

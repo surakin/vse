@@ -14,30 +14,29 @@ namespace
 using vse::StringView;
 using vse::usize;
 
-// `slangc -v` gets as long as CMake gives it: a program of that name that waits for input would hang configure.
+// `slangc -v` gets a limited time: a program of that name that waits for input would hang configure.
 constexpr vse::u32 kSlangcTimeoutMs = 10000;
 
-// A system library the Linux build links, found from its .pc file (CMake's pkg_check_modules), else by a plain search
+// A system library the Linux build links, found from its .pc file (pkg-config), else by a plain search
 // for the library and its header.
 struct PkgSpec
 {
     const char* package;  // the .pc name
-    const char* cmake;    // the CMake imported target
     const char* library;  // the fallback: lib<library>.so
     const char* header;   // the fallback: a header under /usr/include
     const char* targets;  // the modules that link it, blank-separated
 };
 
 constexpr vse::Array<PkgSpec, 6> kLinuxPackages = {{
-    {"wayland-client", "PkgConfig::WaylandClient", "wayland-client", "wayland-client.h", "platform"},
-    {"xkbcommon", "PkgConfig::XkbCommon", "xkbcommon", "xkbcommon/xkbcommon.h", "platform"},
-    {"x11", "PkgConfig::X11Client", "X11", "X11/Xlib.h", "platform"},
-    {"xcursor", "PkgConfig::XcursorClient", "Xcursor", "X11/Xcursor/Xcursor.h", "platform"},
-    {"xi", "PkgConfig::XiClient", "Xi", "X11/extensions/XInput2.h", "platform"},
-    {"xfixes", "PkgConfig::XfixesClient", "Xfixes", "X11/extensions/Xfixes.h", "platform"},
+    {"wayland-client", "wayland-client", "wayland-client.h", "platform"},
+    {"xkbcommon", "xkbcommon", "xkbcommon/xkbcommon.h", "platform"},
+    {"x11", "X11", "X11/Xlib.h", "platform"},
+    {"xcursor", "Xcursor", "X11/Xcursor/Xcursor.h", "platform"},
+    {"xi", "Xi", "X11/extensions/XInput2.h", "platform"},
+    {"xfixes", "Xfixes", "X11/extensions/Xfixes.h", "platform"},
 }};
 
-// A library of the Windows SDK or MSVC and the modules that link it (the CMake files' lists).
+// A library of the Windows SDK or MSVC and the modules that link it (the build files' needs).
 struct NamedSpec
 {
     const char* name;
@@ -180,7 +179,6 @@ void ProbeLinuxLibraries(DiscoveryHost* host, ProbeResults* out)
     {
         LibraryProbe probe;
         probe.name = MakeText(spec.package);
-        probe.cmake_name = MakeText(spec.cmake);
         SplitWords(spec.targets, &probe.targets);
         PcPackage package;
         Text why = MakeText("");
@@ -249,7 +247,6 @@ void ProbeLinuxLibraries(DiscoveryHost* host, ProbeResults* out)
     {
         LibraryProbe probe;
         probe.name = MakeText(spec.name);
-        probe.cmake_name = MakeText(spec.name[0] == 'p' ? "ENGINE_PIPEWIRE_INCLUDE" : "ENGINE_SPA_INCLUDE");
         probe.targets.Push(MakeText("audio"));
         probe.required = false;
         probe.source = MakeText("header search");
@@ -283,7 +280,6 @@ void ProbeWindowsLibraries(const Toolchain& t, DiscoveryHost* host, ProbeResults
     {
         LibraryProbe probe;
         probe.name = MakeText(spec.name);
-        probe.cmake_name = MakeText(spec.name);
         SplitWords(spec.targets, &probe.targets);
         Text file = MakeText(spec.name);
         file.Append(".lib");
@@ -315,8 +311,6 @@ void ProbeMacosFrameworks(const Toolchain& t, DiscoveryHost* host, ProbeResults*
     {
         LibraryProbe probe;
         probe.name = MakeText(spec.name);
-        probe.cmake_name = MakeText("-framework ");
-        probe.cmake_name.Append(spec.name);
         SplitWords(spec.targets, &probe.targets);
         probe.source = MakeText("framework");
         Text dir = JoinPath(t.sysroot, "System/Library/Frameworks");
@@ -458,7 +452,7 @@ void ProbePrograms(const ConfiguredTree& tree, DiscoveryHost* host, ProbeResults
         AddProgram(out, "nawk", false, FindFirst(*host, {"nawk", "original-awk"}),
                    "the test-phase script's check under a second awk");
     }
-    // The tests that read a built binary's imports use what the CMake build uses: readelf on Linux, link.exe /dump with
+    // The tests that read a built binary's imports use readelf on Linux, link.exe /dump with
     // MSVC and the llvm-readobj beside clang-cl on Windows (macOS reads none).
     if (t.platform == Platform::Linux)
     {
@@ -591,11 +585,10 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
     case Platform::Windows: ProbeWindowsLibraries(t, host, &results); break;
     case Platform::Macos: ProbeMacosFrameworks(t, host, &results); break;
     }
-    // libdl: CMake's CMAKE_DL_LIBS (os::LoadLibrary, the audio backends' dlopen): `-ldl` on Linux, nothing on Windows
-    // and macOS (where CMake's variable is empty), so a build file names it on every platform.
+    // libdl (os::LoadLibrary, the audio backends' dlopen): `-ldl` on Linux, nothing on Windows
+    // and macOS (nothing to link), so a build file names it on every platform.
     LibraryProbe dl;
     dl.name = MakeText("dl");
-    dl.cmake_name = MakeText("${CMAKE_DL_LIBS}");
     SplitWords("foundation_base audio", &dl.targets);
     dl.found = true;
     dl.source = MakeText(t.platform == Platform::Linux ? "C library" : "the system (nothing to link)");
@@ -604,10 +597,9 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
         dl.link_items.Push(MakeText("-ldl"));
     }
     results.libraries.Push(vse::Move(dl));
-    // The maths library (`m` in CMake's link lines of UNIX systems, libvorbis's): `-lm` on Linux and macOS.
+    // The maths library (libvorbis's): `-lm` on Linux and macOS.
     LibraryProbe maths;
     maths.name = MakeText("m");
-    maths.cmake_name = MakeText("m");
     SplitWords("vorbis", &maths.targets);
     maths.found = true;
     maths.source = MakeText(t.platform == Platform::Windows ? "the system (nothing to link)" : "C library");
@@ -616,13 +608,12 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
         maths.link_items.Push(MakeText("-lm"));
     }
     results.libraries.Push(vse::Move(maths));
-    // The POSIX real-time and thread libraries that sentry-native (`rt`) and libunwind (`pthread`) name in CMake:
+    // The POSIX real-time and thread libraries that sentry-native (`rt`) and libunwind (`pthread`) need:
     // `-lrt` and `-lpthread` on Linux, nothing elsewhere (macOS has them in the system library).
     for (const char* name : {"rt", "pthread"})
     {
         LibraryProbe posix;
         posix.name = MakeText(name);
-        posix.cmake_name = MakeText(name);
         SplitWords(StringView(name) == StringView("rt") ? "sentry" : "unwind", &posix.targets);
         posix.found = true;
         posix.source = MakeText(t.platform == Platform::Linux ? "C library" : "the system (nothing to link)");
@@ -672,10 +663,9 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
     if (t.platform == Platform::Windows)
     {
         // The copy as a header-only library: `os` names it (engine/foundation/os/build.conf), so every compile that
-        // links the foundation sees it, as CMake's foundation_base exports it. Without Vulkan it is there and empty.
+        // links the foundation sees it . Without Vulkan it is there and empty.
         LibraryProbe headers;
         headers.name = MakeText("vulkan-headers");
-        headers.cmake_name = MakeText("ENGINE_VULKAN_HEADERS_DIR");
         headers.targets.Push(MakeText("os"));
         headers.found = true;
         headers.source = MakeText(tree.have_vulkan ? "the tree's copy of the Vulkan SDK's headers"
@@ -688,7 +678,7 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
     }
     ProbePrograms(tree, host, &results);
 
-    // The feature defines (and the targets the CMake files set them on).
+    // The feature defines (and the targets they are set on).
     AddDefine(&results, tree.have_vulkan ? "ENGINE_RHI_VULKAN_IN_BUILD=1" : "ENGINE_RHI_VULKAN_IN_BUILD=0", "rhi",
               false);
     if (tree.have_vulkan)
@@ -704,7 +694,7 @@ bool RunProbes(const ConfiguredTree& tree, DiscoveryHost* host, StringView build
         AddDefine(&results, "ENGINE_RHI_HAVE_METAL=1", "rhi_backends", false);
     }
     if (t.platform !=
-        Platform::Windows)  // CMake names it on Linux and macOS (macOS has no PipeWire: 0, whatever headers are about)
+        Platform::Windows)  // Named on Linux and macOS (macOS has no PipeWire: 0, whatever headers are about)
     {
         AddDefine(&results,
                   t.platform == Platform::Linux && results.have_pipewire ? "ENGINE_AUDIO_HAVE_PIPEWIRE=1"

@@ -25,7 +25,6 @@ constexpr CommandInfo kCommands[] = {
     {Command::Compdb, "compdb", "write compile_commands.json for editors and clang-tidy", true},
     {Command::Vscode, "vscode", "write the build, test and debug entries of .vscode/tasks.json and launch.json", true},
     {Command::Explain, "explain", "say what the scan decided about a file, a target or a directory, and why", true},
-    {Command::CompareCmake, "compare-cmake", "compare this build's commands with a CMake build tree's", true},
     {Command::Version, "version", "print the tool's version and the compiler it was built with", true},
     {Command::Help, "help", "print this list", true},
 };

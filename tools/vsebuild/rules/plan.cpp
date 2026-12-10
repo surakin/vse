@@ -1464,7 +1464,7 @@ private:
         if (tc.platform == Platform::Windows && IsExecutable(t.kind) && tc.manifest_tool.Length() > 0)
         {
             // Every program carries cmake/engine.manifest (UTF-8 code page, long paths, DPI, supported versions).
-            const Text manifest = Join(request_.root, "cmake/engine.manifest");
+            const Text manifest = Join(request_.root, "engine/foundation/os/windows/engine.manifest");
             List<Text> mt;
             mt.Push(MakeText(tc.manifest_tool));
             mt.Push(MakeText("-nologo"));

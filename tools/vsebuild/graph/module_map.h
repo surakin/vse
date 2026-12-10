@@ -83,6 +83,13 @@ public:
     /// - Returns: false when no line gives the module a layer.
     bool LayerOf(vse::StringView module, Layer* out) const;
 
+    /// Finds the module a build file's link names: the module itself, or the target the scan makes of a module that has
+    /// a layer: its name with `/` as `_` (`rhi_vulkan`), its last component for a program or tool (`rhi_demo`), either
+    /// with `_lib` (`renderer_demo_lib`), or `engine` (the shared library of `engine_c`).
+    ///
+    /// - Returns: false when the name is no module's, such as a vendored library's.
+    bool ModuleOfTarget(vse::StringView name, Text* out) const;
+
     /// Returns whether an unresolved quoted include matches a `system-include` wildcard.
     bool IsSystemInclude(vse::StringView include) const;
 
@@ -110,7 +117,6 @@ public:
     List<ModulePair> forbids;         ///< `forbid` lines.
     List<Layer> same_layer_ok;        ///< `same-layer-ok` layers.
     List<PlatformDir> platform_dirs;  ///< `platform-dir` lines, in order.
-    List<OwnedName> targets;          ///< `target` lines, in order.
     List<OwnedName> syslibs;          ///< `syslib` lines, in order.
     List<Text> platform_headers;      ///< `platform-header` wildcards.
 

@@ -5,8 +5,9 @@
 #
 # `<path>  <phases>`: a file or directory (longest match wins), then a comma-separated list of phases, or `-` for
 # "no test depends on it" (plans, notes). A changed file under no line makes --affected run the full suite, so a new
-# directory cannot be skipped by accident. Separately, --affected always runs everything when a CMakeLists.txt, cmake/,
-# CMakePresets.json, third_party/, a header under engine/foundation or tests/phases.txt changes (the script holds that list).
+# directory cannot be skipped by accident. Separately, --affected always runs everything when third_party/, a header under
+# engine/foundation or the build tool's own rules change, or a build.conf or a phase map had a line edited or removed
+# (tools/vsebuild/test/selection.cpp holds that list).
 
 engine/foundation   0,1,2,3,4,5,7,9,10,11,29   # 29: tools/vsebuild/bootstrap.cpp compiles foundation sources directly
 engine/foundation/debug 3,7
@@ -72,6 +73,7 @@ tools/net_access_check 20
 tools/shared_unit_check 22
 tools/cmdline_access_check 22
 tools/docs_phase_check 3
+tools/no_cmake_check 29
 tools/json_boundary_check 22
 tools/asset_boundary_check 22
 tests/engine_library 23
@@ -84,7 +86,7 @@ engine/asset_import 22
 third_party/libbacktrace 7,29
 third_party/sentry_native 7,29
 third_party/kwsys_regex 29
-third_party/yyjson 22,29   # 29: its build.conf is compared with CMake (compare_cmake_check)
+third_party/yyjson 22,29   # 29
 third_party/zlib 22,29
 third_party/libpng 22,29
 third_party/stb_image 22,29
@@ -134,7 +136,6 @@ game/rhi_demo       4,5
 game/renderer_demo  4,5
 game/renderer_bench 4,5
 game/common         4,5
-game/CMakeLists.txt 22   # the demos registered there; a demo adds its own line (a change here selects the importer demo only)
 docs                3
 tests/foundation    0,1
 tests/jobs          2
@@ -171,7 +172,6 @@ tests/rhi           4,5
 tests/renderer      4,5
 tests/shader_mint   5
 tests/phase_labels  6
-tests/test_phase_script 6
 
 # Nothing runs against these.
 plans               -
@@ -188,7 +188,6 @@ STATUS.md           -
 KNOWN-ISSUES.md     -
 UNICODE_VERSION     -
 scripts             6
-CMakeLists.txt     6    # only an additive change gets here (scripts/test-phase.sh forces a full run for any other)
 tests/phases.txt   6    # likewise
 tests/module_map.txt 6  # likewise
 CURRENT_PHASE       6    # test_phase_labels reads it (Phase 21 Day 286)

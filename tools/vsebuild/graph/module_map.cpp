@@ -198,10 +198,6 @@ void ModuleMap::Parse(vse::StringView text, vse::StringView file_name)
             }
             platform_dirs.Push(vse::Move(dir));
         }
-        else if (directive == "target" && n == 3)
-        {
-            targets.Push(OwnedName{MakeText(words[1]), MakeText(words[2])});
-        }
         else if (directive == "syslib" && n == 3)
         {
             syslibs.Push(OwnedName{MakeText(words[1]), MakeText(words[2])});
@@ -260,6 +256,43 @@ bool ModuleMap::LayerOf(vse::StringView module, Layer* out) const
         }
     }
     return found;
+}
+
+bool ModuleMap::ModuleOfTarget(vse::StringView name, Text* out) const
+{
+    Layer layer = 0;
+    if (name == "engine")
+    {
+        name = "engine_c";
+    }
+    if (LayerOf(name, &layer))
+    {
+        *out = MakeText(name);
+        return true;
+    }
+    const vse::StringView stem = name.EndsWith("_lib") ? name.Substring(0, name.Length() - 4) : name;
+    for (const LayerLine& line : layers_)
+    {
+        const vse::StringView module = line.module.View();
+        Text joined = MakeText("");
+        vse::usize last = 0;
+        for (vse::usize i = 0; i < module.Length(); ++i)
+        {
+            joined.Append(module[i] == '/' ? '_' : module[i]);
+            if (module[i] == '/')
+            {
+                last = i + 1;
+            }
+        }
+        const bool program = module.StartsWith("game/") || module.StartsWith("tools/");
+        const vse::StringView short_name = module.Substring(last);
+        if (joined == name || joined == stem || (program && (short_name == name || short_name == stem)))
+        {
+            *out = MakeText(module);
+            return true;
+        }
+    }
+    return false;
 }
 
 bool ModuleMap::IsSystemInclude(vse::StringView include) const

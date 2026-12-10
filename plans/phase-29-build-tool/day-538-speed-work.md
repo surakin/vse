@@ -53,6 +53,8 @@ CMake is deleted.
 
 **Decision (the user, 2026-12-10): "Not yet".** CMake is not deleted for now; Day 539 waits for the user's go-ahead.
 
+**The go-ahead (the user, 2026-12-10, later):** "time to delete cmake".
+
 ## Notes
 
 - Not in this day: a one-file change runs more commands than under CMake (135 against 117 on the PC) and is still faster;

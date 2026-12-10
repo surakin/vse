@@ -9,9 +9,9 @@
 //
 // Besides: a file outside a `platform-dir`'s owners may not include its files; a file under no `platform-dir` may not
 // include a `platform-header`; a quoted include that resolves nowhere must be a `system-include`; every scanned file
-// and every CMake target needs a module; while CMake exists, `target_link_libraries` lines are judged like includes and
-// a `syslib` may be linked only by its module's targets. Known, scheduled violations are in the allow list, one per
-// line:
+// needs a module. The `links` keys of the build files are judged like includes (a link named like a module), and a
+// `syslib` (a probe's name) may be named in `system_libs` only by its module's build files. Known, scheduled violations
+// are in the allow list, one per line:
 // `<kind> <from> -> <to> | <reason> | <day that removes it>` (kind edge, platform, syslib or header); an entry that
 // matches nothing is stale. What the allow list covers leaves the graph, and what is left must have no cycle.
 #include "common.h"

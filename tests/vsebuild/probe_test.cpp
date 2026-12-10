@@ -5,7 +5,6 @@
 #include "probe/cache.h"
 #include "probe/pc_file.h"
 #include "probe/probes.h"
-#include "probe/syslib_names.h"
 #include "toolchain/toolchain.h"
 
 #include <catch2/catch_test_macros.hpp>
@@ -304,7 +303,7 @@ TEST_CASE("Packages: a missing requirement and a version too old are named", "[v
     CHECK(Mentions(error, "no nothing.pc"));
 }
 
-TEST_CASE("Linux probes: the libraries CMake links, PipeWire, programs and defines", "[vsebuild][probe]")
+TEST_CASE("Linux probes: the system libraries, PipeWire, programs and defines", "[vsebuild][probe]")
 {
     FakeHost host;
     LoadFixture("probes-linux.txt", &host);
@@ -320,7 +319,6 @@ TEST_CASE("Linux probes: the libraries CMake links, PipeWire, programs and defin
         REQUIRE(l != nullptr);
         CHECK(l->found);
     }
-    CHECK(FindLibrary(r, "x11")->cmake_name == StringView("PkgConfig::X11Client"));
     CHECK(FindLibrary(r, "x11")->version == StringView("1.8.14"));
     CHECK(Listed(FindLibrary(r, "dl")->link_items, "-ldl"));
     CHECK(Listed(FindLibrary(r, "dl")->targets, "audio"));
@@ -530,13 +528,6 @@ TEST_CASE("macOS probes: the frameworks in the SDK", "[vsebuild][probe]")
     CHECK_FALSE(HasDefine(r, "ENGINE_RHI_HAVE_VULKAN=1", "rhi_vulkan"));
 }
 
-TEST_CASE("Syslib lines: CMake's imported targets read as probe names", "[vsebuild][probe]")
-{
-    CHECK(StringView(vsebuild::ProbeNameOfSyslib("PkgConfig::WaylandClient")) == StringView("wayland-client"));
-    CHECK(StringView(vsebuild::ProbeNameOfSyslib("PkgConfig::XfixesClient")) == StringView("xfixes"));
-    CHECK(vsebuild::ProbeNameOfSyslib("PkgConfig::Other") == nullptr);
-}
-
 namespace
 {
 
@@ -654,7 +645,7 @@ TEST_CASE("Configure cache: a changed answer, choice, version or a cut text asks
                                              &read, &why));
     CHECK(Mentions(why, "incomplete"));
 
-    Text old_version = MakeText("vsebuild-configure-cache\t1\t0.0.1");
+    Text old_version = MakeText("vsebuild-configure-cache\t2\t0.0.1");
     old_version.Append(whole.Substring(whole.IndexOf('\n')));
     CHECK_FALSE(vsebuild::ReadConfigureCache(old_version, tree.choices, &host, &read_tree, &read, &why));
     CHECK(Mentions(why, "another version"));

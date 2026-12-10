@@ -30,7 +30,6 @@ enum class Command : vse::u8
     Compdb,
     Vscode,
     Explain,
-    CompareCmake,
     Version,
     Help,
     Unknown,
@@ -39,7 +38,7 @@ enum class Command : vse::u8
 /// Returns the command a command name names, or `Command::Unknown`.
 Command ParseCommand(vse::StringView name);
 
-/// Returns the name of a command as it is typed (`compare-cmake`); `"unknown"` for `Command::Unknown`.
+/// Returns the name of a command as it is typed (`configure`); `"unknown"` for `Command::Unknown`.
 const char* CommandName(Command command);
 
 /// Returns a one-line description of a command for `help`.

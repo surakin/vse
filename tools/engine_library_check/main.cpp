@@ -4,7 +4,7 @@
 //
 //   engine_library_check --mode abi_snapshot --generator <program> --snapshot <file>
 //   engine_library_check --mode abi_snapshot_update --generator <program> --snapshot <file>
-//   engine_library_check --mode option --root <tree> (--cache <CMakeCache.txt> | --choices <vsebuild.conf>)
+//   engine_library_check --mode option --choices <vsebuild.conf>
 //   engine_library_check --mode h_coverage --c-header <engine_c.h> --cxx-header <engine.h>
 //   engine_library_check --mode tutorial_doc --program <file.c> --doc <page.md>
 //   engine_library_check --mode ios_header --compiler <clang> --include <dir> --source <file.c>
@@ -200,30 +200,9 @@ void LinesStartingWith(StringView text, StringView prefix, List<StringView>* out
     }
 }
 
-bool EndsWithAny(StringView line, const char* a, const char* b)
-{
-    return line.EndsWith(a) || line.EndsWith(b);
-}
-
-int OptionCheck(StringView root, StringView cache, StringView choices)
+int OptionCheck(StringView choices)
 {
     Text this_configuration = vsebuild::MakeText("");
-    if (cache.Length() > 0)
-    {
-        List<StringView> lines;
-        const Text cache_text = gates::ReadOrDie(cache);  // the views in `lines` point into it
-        LinesStartingWith(cache_text.View(), "ENGINE_BUILD_SHARED:BOOL=", &lines);
-        if (lines.Size() != 1)
-        {
-            Fail(vsebuild::Concat({"ENGINE_BUILD_SHARED is not in ", cache}).View());
-        }
-        if (!EndsWithAny(lines[0], "=ON", "=OFF"))
-        {
-            Fail(vsebuild::Concat({"ENGINE_BUILD_SHARED is not a boolean: ", lines[0]}).View());
-        }
-        this_configuration = vsebuild::MakeText(lines[0]);
-    }
-    else
     {
         // vsebuild's tree keeps the choice in vsebuild.conf: `shared = on` or `off`.
         List<StringView> lines;
@@ -249,40 +228,7 @@ int OptionCheck(StringView root, StringView cache, StringView choices)
             Fail(vsebuild::Concat({"shared is not in ", choices}).View());
         }
     }
-    // The declared default, in every platform branch of the root CMakeLists.txt, is OFF.
-    const Text declared_file = vsebuild::Concat({root, "/CMakeLists.txt"});
-    List<StringView> all;
-    const Text declared_text = gates::ReadOrDie(declared_file.View());  // the views in `all` point into it
-    gates::Lines(declared_text.View(), &all);
-    usize declared = 0;
-    for (const StringView l : all)
-    {
-        usize i = 0;
-        while (i < l.Length() && (l[i] == ' ' || l[i] == '\t'))
-        {
-            ++i;
-        }
-        if (!l.Substring(i).StartsWith("option(ENGINE_BUILD_SHARED "))
-        {
-            continue;
-        }
-        ++declared;
-        usize end = l.Length();
-        while (end > 0 && (l[end - 1] == ' ' || l[end - 1] == '\t'))
-        {
-            --end;
-        }
-        if (!l.Substring(0, end).EndsWith("OFF)"))
-        {
-            Fail(vsebuild::Concat({"ENGINE_BUILD_SHARED must default to OFF: ", l}).View());
-        }
-    }
-    if (declared < 1)
-    {
-        Fail(vsebuild::Concat({"no option(ENGINE_BUILD_SHARED ...) in ", declared_file.View()}).View());
-    }
-    vse::out::Print("engine_shared_option: declared OFF %zu time(s); this configuration: %s\n", declared,
-                    this_configuration.CStr());
+    vse::out::Print("engine_shared_option: %s\n", this_configuration.CStr());
     return 0;
 }
 
@@ -441,12 +387,12 @@ int Usage(StringView detail)
 
 int main(int argc, char** argv)
 {
-    static const vse::os::CommandLineOption options[] = {
-        {"mode", true},     {"generator", true}, {"snapshot", true},   {"root", true},    {"cache", true},
-        {"choices", true},  {"c-header", true},  {"cxx-header", true}, {"program", true}, {"doc", true},
-        {"compiler", true}, {"include", true},   {"source", true}};
+    static const vse::os::CommandLineOption options[] = {{"mode", true},       {"generator", true}, {"snapshot", true},
+                                                         {"root", true},       {"choices", true},   {"c-header", true},
+                                                         {"cxx-header", true}, {"program", true},   {"doc", true},
+                                                         {"compiler", true},   {"include", true},   {"source", true}};
     const vse::os::CommandLine<vse::HeapAllocator> line(vse::HeapAllocator::Default(), argc, argv,
-                                                        vse::Span<const vse::os::CommandLineOption>(options, 13));
+                                                        vse::Span<const vse::os::CommandLineOption>(options, 12));
     StringView mode;
     if (!line.Ok() || line.ArgCount() != 0 || !line.TryGetOption("mode", mode))
     {
@@ -469,11 +415,11 @@ int main(int argc, char** argv)
     }
     if (mode == "option")
     {
-        if (get("root").Length() == 0 || (get("cache").Length() == 0) == (get("choices").Length() == 0))
+        if (get("choices").Length() == 0)
         {
-            return Usage("--root and one of --cache and --choices are required");
+            return Usage("--choices is required");
         }
-        return OptionCheck(get("root"), get("cache"), get("choices"));
+        return OptionCheck(get("choices"));
     }
     if (mode == "h_coverage")
     {

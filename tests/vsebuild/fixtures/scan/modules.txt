@@ -16,4 +16,4 @@ module engine/arch/ arch 1
 module game/demo/ game/demo 3
 module game/multi/ game/multi 3
 module game/onlymac/ game/onlymac 3
-syslib PkgConfig::Display gfx
+syslib display gfx

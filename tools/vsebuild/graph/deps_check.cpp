@@ -1,5 +1,7 @@
 #include "graph/deps_check.h"
 
+#include "buildfile/build_file.h"
+
 #include "graph/include_scan.h"
 
 #include "algorithm.h"
@@ -89,7 +91,7 @@ struct WalkContext
 {
     StringView root_text;  // the scan directory's full path, as the walk spells it
     StringView rel_dir;    // the scan directory, relative to the tree's root
-    bool cmake;            // collect CMakeLists.txt instead of sources
+    bool build_files;      // collect build.conf files instead of sources
     List<Text>* out;
     Text failed;  // the first entry the walk could not read (empty: none)
 };
@@ -109,7 +111,7 @@ vse::io::WalkAction CollectFile(void* user, const vse::io::WalkEntry& entry)
     {
         return vse::io::WalkAction::Continue;
     }
-    const bool wanted = ctx.cmake ? entry.name == "CMakeLists.txt" : HasSourceExtension(entry.name);
+    const bool wanted = ctx.build_files ? entry.name == "build.conf" : HasSourceExtension(entry.name);
     if (!wanted)
     {
         return vse::io::WalkAction::Continue;
@@ -130,7 +132,7 @@ vse::io::WalkAction CollectFile(void* user, const vse::io::WalkEntry& entry)
     return vse::io::WalkAction::Continue;
 }
 
-bool Collect(const vse::io::Path& root, const ModuleMap& map, bool cmake, List<Text>* out, Text* error)
+bool Collect(const vse::io::Path& root, const ModuleMap& map, bool build_files, List<Text>* out, Text* error)
 {
     for (const Text& dir : map.scan_dirs)
     {
@@ -139,7 +141,7 @@ bool Collect(const vse::io::Path& root, const ModuleMap& map, bool cmake, List<T
         {
             continue;  // a scan directory the tree does not have holds nothing (fixture trees lack some)
         }
-        WalkContext ctx{path.View(), dir.View(), cmake, out, Text(vse::HeapAllocator::Default())};
+        WalkContext ctx{path.View(), dir.View(), build_files, out, Text(vse::HeapAllocator::Default())};
         vse::io::WalkOptions options;
         options.max_depth = 128;
         const vse::io::Status status = vse::io::WalkDirectory(path, options, &CollectFile, &ctx);
@@ -187,7 +189,7 @@ struct Edge
     Text to;
     List<Example> examples;  // up to three include sites
     bool from_link = false;
-    Text link_file;  // the first CMakeLists.txt that links it
+    Text link_file;  // the first build.conf that links it
 };
 
 struct AllowEntry
@@ -283,16 +285,6 @@ bool TakeAllowed(List<AllowEntry>* entries, StringView key)
     return found;
 }
 
-bool IsIdentifierChar(char c)
-{
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
-}
-
-bool IsSpace(char c)
-{
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r';
-}
-
 StringView StripFlavor(StringView name)
 {
     for (const char* suffix : {"_asan", "_tsan"})
@@ -303,25 +295,6 @@ StringView StripFlavor(StringView name)
         }
     }
     return name;
-}
-
-Text RemoveSuffixVariable(StringView text)
-{
-    const StringView variable("${suffix}");
-    Text out(vse::HeapAllocator::Default());
-    usize i = 0;
-    while (i < text.Length())
-    {
-        if (text.Substring(i).StartsWith(variable))
-        {
-            i += variable.Length();
-        }
-        else
-        {
-            out.Append(text[i++]);
-        }
-    }
-    return out;
 }
 
 const OwnedName* FindOwned(const List<OwnedName>& names, StringView name)
@@ -336,30 +309,10 @@ const OwnedName* FindOwned(const List<OwnedName>& names, StringView name)
     return nullptr;
 }
 
-// The positions just after each `<word>` followed by blanks and `(`: returns the index after the `(`, or `npos`.
-usize OpenAfter(StringView text, usize at, StringView word)
-{
-    if (!text.Substring(at).StartsWith(word))
-    {
-        return text.Length() + 1;
-    }
-    usize i = at + word.Length();
-    while (i < text.Length() && IsSpace(text[i]) && text[i] != '\r')
-    {
-        ++i;
-    }
-    return i < text.Length() && text[i] == '(' ? i + 1 : text.Length() + 1;
-}
-
-struct LinkScan
-{
-    List<Text> unmapped;     // "<file>|<target>" for targets without a `target` line
-    List<Text> syslib_hits;  // "<module>|<lib>|<file>", unique
-};
-
-// Reads the CMakeLists.txt files: targets without a module, link edges, system libraries.
-bool ScanCmake(const vse::io::Path& root, const ModuleMap& map, const List<Text>& files, List<Edge>* edges,
-               vse::HashMap<Text, usize, vse::HeapAllocator>* edge_index, LinkScan* scan, Text* error)
+// Reads the build files: a link named like a module is an edge from the file's module, and a `syslib` is linked only by
+// its module.
+bool ScanBuildFiles(const vse::io::Path& root, const ModuleMap& map, const List<Text>& files, List<Edge>* edges,
+                    vse::HashMap<Text, usize, vse::HeapAllocator>* edge_index, List<Text>* syslib_hits, Text* error)
 {
     List<vse::u8> bytes;
     for (const Text& file : files)
@@ -368,159 +321,66 @@ bool ScanCmake(const vse::io::Path& root, const ModuleMap& map, const List<Text>
         {
             continue;
         }
+        const ModuleRule* owner = map.MapPath(file.View());
+        if (owner == nullptr)
+        {
+            continue;  // a directory without sources of its own
+        }
         if (!ReadText(root, file.View(), &bytes, error))
         {
             return false;
         }
-        // `#` to the end of the line is a comment, wherever it is (as the CMake script read it).
-        Text text(vse::HeapAllocator::Default());
-        const StringView raw = ViewOf(bytes);
-        for (usize i = 0; i < raw.Length(); ++i)
+        BuildFile build;
+        List<BuildFileProblem> problems;  // the build tool reports them
+        ParseBuildFile(file.View(), ViewOf(bytes), &build, &problems);
+        List<BuildLink> links;
+        BuildLinks(build, &links);
+        for (const BuildLink& link : links)
         {
-            if (raw[i] == '#')
+            if (link.system)
             {
-                while (i < raw.Length() && raw[i] != '\n')
+                const OwnedName* syslib = FindOwned(map.syslibs, link.name.View());
+                if (syslib != nullptr && !(syslib->module == owner->module.View()))
                 {
-                    ++i;
-                }
-                if (i < raw.Length())
-                {
-                    text.Append('\n');
-                }
-                continue;
-            }
-            text.Append(raw[i]);
-        }
-        const StringView t = text.View();
-        for (usize at = 0; at < t.Length(); ++at)
-        {
-            usize open = OpenAfter(t, at, "add_library");
-            if (open > t.Length())
-            {
-                open = OpenAfter(t, at, "add_executable");
-            }
-            if (open <= t.Length())
-            {
-                usize i = open;
-                while (i < t.Length() && IsSpace(t[i]) && t[i] != '\r')
-                {
-                    ++i;
-                }
-                const usize name_start = i;
-                while (i < t.Length() && IsIdentifierChar(t[i]))
-                {
-                    ++i;
-                }
-                if (i > name_start)
-                {
-                    const StringView name = t.Substring(name_start, i - name_start);
-                    if (FindOwned(map.targets, StripFlavor(name)) == nullptr)
+                    // "<module>|<lib>|<file>", unique
+                    Text hit = MakeText(owner->module.View());
+                    hit.Append('|');
+                    hit.Append(link.name.View());
+                    hit.Append('|');
+                    hit.Append(file.View());
+                    bool seen = false;
+                    for (const Text& h : *syslib_hits)
                     {
-                        Text entry = MakeText(file.View());
-                        entry.Append('|');
-                        entry.Append(name);
-                        scan->unmapped.Push(vse::Move(entry));
+                        seen = seen || h == hit.View();
+                    }
+                    if (!seen)
+                    {
+                        syslib_hits->Push(vse::Move(hit));
                     }
                 }
                 continue;
             }
-            open = OpenAfter(t, at, "target_link_libraries");
-            if (open > t.Length())
+            Text used_module = MakeText("");
+            const bool is_module = map.ModuleOfTarget(StripFlavor(link.name.View()), &used_module);
+            const StringView used = used_module.View();
+            if (!is_module || used == owner->module.View())
             {
-                continue;
+                continue;  // the module itself, or not a module (a vendored library)
             }
-            usize close = open;
-            while (close < t.Length() && t[close] != ')')
+            Text key = MakeText(owner->module.View());
+            key.Append("->");
+            key.Append(used);
+            usize* index = edge_index->Find(key);
+            if (index == nullptr)
             {
-                ++close;
+                edge_index->Insert(MakeText(key.View()), edges->Size());
+                edges->Push(
+                    Edge{MakeText(owner->module.View()), MakeText(used), List<Example>(), true, MakeText(file.View())});
             }
-            if (close >= t.Length())
+            else if (!(*edges)[*index].from_link)
             {
-                continue;
-            }
-            List<StringView> items;
-            usize i = open;
-            while (i < close)
-            {
-                while (i < close && IsSpace(t[i]))
-                {
-                    ++i;
-                }
-                const usize start = i;
-                while (i < close && !IsSpace(t[i]))
-                {
-                    ++i;
-                }
-                if (i > start)
-                {
-                    items.Push(t.Substring(start, i - start));
-                }
-            }
-            at = close;
-            if (items.Size() == 0)
-            {
-                continue;
-            }
-            const Text target = RemoveSuffixVariable(items[0]);
-            const OwnedName* owner = FindOwned(map.targets, StripFlavor(target.View()));
-            if (owner == nullptr)
-            {
-                continue;
-            }
-            for (usize k = 1; k < items.Size(); ++k)
-            {
-                const StringView raw_item = items[k];
-                if (raw_item == "PUBLIC" || raw_item == "PRIVATE" || raw_item == "INTERFACE")
-                {
-                    continue;
-                }
-                const Text item = RemoveSuffixVariable(raw_item);
-                if (item.View().Find("$") != item.Length())
-                {
-                    continue;
-                }
-                const OwnedName* syslib = FindOwned(map.syslibs, item.View());
-                if (syslib != nullptr)
-                {
-                    if (!(syslib->module == owner->module.View()))
-                    {
-                        Text hit = MakeText(owner->module.View());
-                        hit.Append('|');
-                        hit.Append(item.View());
-                        hit.Append('|');
-                        hit.Append(file.View());
-                        bool seen = false;
-                        for (const Text& h : scan->syslib_hits)
-                        {
-                            seen = seen || h == hit.View();
-                        }
-                        if (!seen)
-                        {
-                            scan->syslib_hits.Push(vse::Move(hit));
-                        }
-                    }
-                    continue;
-                }
-                const OwnedName* used = FindOwned(map.targets, StripFlavor(item.View()));
-                if (used == nullptr || used->module == owner->module.View())
-                {
-                    continue;
-                }
-                Text key = MakeText(owner->module.View());
-                key.Append("->");
-                key.Append(used->module.View());
-                usize* index = edge_index->Find(key);
-                if (index == nullptr)
-                {
-                    edge_index->Insert(MakeText(key.View()), edges->Size());
-                    edges->Push(Edge{MakeText(owner->module.View()), MakeText(used->module.View()), List<Example>(),
-                                     true, MakeText(file.View())});
-                }
-                else if (!(*edges)[*index].from_link)
-                {
-                    (*edges)[*index].from_link = true;
-                    (*edges)[*index].link_file = MakeText(file.View());
-                }
+                (*edges)[*index].from_link = true;
+                (*edges)[*index].link_file = MakeText(file.View());
             }
         }
     }
@@ -544,17 +404,16 @@ bool RunDepsCheck(const vse::io::Path& root, const ModuleMap& map, StringView al
         problems.Push(MakeText(e.View()));
     }
     // A target or syslib owner whose module has no layer would compare as "not higher" and pass every rule.
-    for (const List<OwnedName>* names : {&map.targets, &map.syslibs})
+    for (const List<OwnedName>* names : {&map.syslibs})
     {
         for (const OwnedName& owned : *names)
         {
             Layer layer = 0;
             if (!map.LayerOf(owned.module.View(), &layer))
             {
-                problems.Push(
-                    Message("modules.txt: the module '{}' (named by a target or syslib line) has no layer; give "
-                            "it a `module` or `layer` line",
-                            {owned.module.View()}));
+                problems.Push(Message("modules.txt: the module '{}' (named by a syslib line) has no layer; give "
+                                      "it a `module` or `layer` line",
+                                      {owned.module.View()}));
             }
         }
     }
@@ -568,7 +427,7 @@ bool RunDepsCheck(const vse::io::Path& root, const ModuleMap& map, StringView al
         return false;
     }
 
-    // Edges are kept in the order they are found; include edges first (the cmake ones follow).
+    // Edges are kept in the order they are found; include edges first (the link ones follow).
     List<Edge> edges;
     vse::HashMap<Text, usize, vse::HeapAllocator> edge_index(vse::HeapAllocator::Default());
     List<Text> unmapped;
@@ -679,14 +538,14 @@ bool RunDepsCheck(const vse::io::Path& root, const ModuleMap& map, StringView al
         }
     }
 
-    // The CMake link lines.
-    List<Text> cmake_files;
-    if (!Collect(root, map, true, &cmake_files, error))
+    // The build files' links.
+    List<Text> build_files;
+    if (!Collect(root, map, true, &build_files, error))
     {
         return false;
     }
-    LinkScan link;
-    if (!ScanCmake(root, map, cmake_files, &edges, &edge_index, &link, error))
+    List<Text> syslib_hits;
+    if (!ScanBuildFiles(root, map, build_files, &edges, &edge_index, &syslib_hits, error))
     {
         return false;
     }
@@ -794,7 +653,7 @@ bool RunDepsCheck(const vse::io::Path& root, const ModuleMap& map, StringView al
     }
 
     // System libraries.
-    for (const Text& hit : link.syslib_hits)
+    for (const Text& hit : syslib_hits)
     {
         const StringView h = hit.View();
         const usize a = h.Find("|");
@@ -835,12 +694,6 @@ bool RunDepsCheck(const vse::io::Path& root, const ModuleMap& map, StringView al
     for (const Text& u : unmapped_unique)
     {
         problems.Push(Message("no module for {} (add a `module` line to modules.txt)", {u.View()}));
-    }
-    for (const Text& u : link.unmapped)
-    {
-        const usize bar = u.View().Find("|");
-        problems.Push(Message("no module for the CMake target {} in {} (add a `target` line to modules.txt)",
-                              {u.View().Substring(bar + 1), u.View().Substring(0, bar)}));
     }
 
     // Stale allow-list entries.

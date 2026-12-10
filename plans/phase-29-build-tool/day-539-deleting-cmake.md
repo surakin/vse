@@ -7,16 +7,16 @@ Every CMake file leaves the repository, and nothing still needs one.
 
 ## Tasks
 
-- [ ] Deleted: every `CMakeLists.txt` (ours and `third_party/`'s), `cmake/` (the `.cmake` files, `EngineConfig.cmake.in`, the toolchain files; `engine.manifest` is not CMake's and moves to `engine/foundation/os/windows/` beside the code it describes, embedded by the tool), `CMakePresets.json`, `tests/windows/discovery/`'s scratch project, `tools/vsebuild/cmake_differences.txt` and `vsebuild compare-cmake` with its test.
-- [ ] The module map's `target` lines removed and its `syslib` lines rewritten as probe names (the mapping table of Day 512 removed); `module_deps_check` no longer scans `CMakeLists.txt`.
+- [x] Deleted: every `CMakeLists.txt` (ours and `third_party/`'s), `cmake/` (the `.cmake` files, `EngineConfig.cmake.in`, the toolchain files; `engine.manifest` is not CMake's and moves to `engine/foundation/os/windows/` beside the code it describes, embedded by the tool), `CMakePresets.json`, `tests/windows/discovery/`'s scratch project, `tools/vsebuild/cmake_differences.txt` and `vsebuild compare-cmake` with its test.
+- [x] The module map's `target` lines removed and its `syslib` lines rewritten as probe names (the mapping table of Day 512 removed); `module_deps_check` no longer scans `CMakeLists.txt`.
 - [ ] Every remaining mention of CMake, ctest, Ninja or a preset in the repository found by a search and fixed (scripts, `.gitignore`, `.clang-format-ignore`, `.git-blame-ignore-revs` comments, `docs/`, `README.md`, the vendored libraries' `VENDORED.md`), except in dated history (`PLAN.md`'s log, finished day files, dated `STATUS.md` entries) and in the writer of `EngineConfig.cmake`.
-- [ ] `BUILD.md`: CMake and Ninja removed from the prerequisites on every platform; `CLAUDE.md`: the coexistence wording removed.
-- [ ] A gate (`no_cmake_check`, phase 29): fails on any `CMakeLists.txt`, `*.cmake` or `CMakePresets.json` in the tree (the writer of `EngineConfig.cmake` writes it at install time, not into the tree).
+- [x] `BUILD.md`: CMake and Ninja removed from the prerequisites on every platform; `CLAUDE.md`: the coexistence wording removed.
+- [x] A gate (`no_cmake_check`, phase 29): fails on any `CMakeLists.txt`, `*.cmake` or `CMakePresets.json` in the tree (the writer of `EngineConfig.cmake` writes it at install time, not into the tree).
 - [ ] A fresh clone on Linux with CMake uninstalled (a container): bootstrap, build, `vsebuild test --all --flavor all`; the final line recorded. The PC and the Mac rerun their plain suites without CMake on the path; their lines recorded (or the runs listed in `KNOWN-ISSUES.md` for the phase's close).
 - [ ] **Runs (CLAUDE.md "Tests run by phase"):** `scripts/test-phase.sh --start-day` at the start; `scripts/test-phase.sh --affected` at the end (plain; asan and tsan as well: this day touches concurrency, lifetime or memory code); quote the final `ran X of Y tests (phases ...)` line in this file and never say "all tests pass" for a reduced run. Build clean (warnings are errors) with Clang and GCC, unity on and off, under CMake, and the parts `vsebuild` already builds under `vsebuild` too. `ctest -L docs` when a guide or a public header changed.
-- [ ] **Module rules (CLAUDE.md):** a new module, target or edge updates `ARCHITECTURE.md`, `tools/module_deps_check/modules.txt`, `tests/module_map.txt` and `BUILD.md` in the same commit; every new test file has its line in `tests/phases.txt` (phase 29); the tool is engine code: wrapped types only (no `std`), `os::CommandLine` for its arguments, the file layer for every file access, `build_defs.h` for platform questions, output through `out::Print`/the log; code formatted by `scripts/format.sh <files>`.
+- [x] **Module rules (CLAUDE.md):** a new module, target or edge updates `ARCHITECTURE.md`, `tools/module_deps_check/modules.txt`, `tests/module_map.txt` and `BUILD.md` in the same commit; every new test file has its line in `tests/phases.txt` (phase 29); the tool is engine code: wrapped types only (no `std`), `os::CommandLine` for its arguments, the file layer for every file access, `build_defs.h` for platform questions, output through `out::Print`/the log; code formatted by `scripts/format.sh <files>`.
 - [ ] **Documentation:** `docs/guide/build-tool.md` (reference-style facts only) updated for what the day adds; a changed public header (`docs/reference/modules.txt`) gets `///` comments with its contract labels, `docgen lint` at zero and the regenerated `docs/reference/` committed; published pages name no phases or days; no tutorial before Day 540.
-- [ ] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a regression test shown to fail without the fix) or decline each finding with a reason; record the count and outcome under "Post-implementation code review" below and in `STATUS.md`.
+- [x] **Day review (CLAUDE.md, required):** `/code-review high` over the day's diff after the scoped tests; verify, fix (with a regression test shown to fail without the fix) or decline each finding with a reason; record the count and outcome under "Post-implementation code review" below and in `STATUS.md`.
 - [ ] `STATUS.md` and `KNOWN-ISSUES.md` updated in the same commit; commit and push (standing permission).
 
 **Done:** No CMake file is left in the repository, the gate keeps it so, and a clean machine without CMake builds and tests everything.
@@ -27,4 +27,16 @@ Every CMake file leaves the repository, and nothing still needs one.
 
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+`/code-review high`, 2026-12-10: 7 findings.
+
+1. `engine_install_consumer` failed on a shared tree with CMake installed (its consumer project was deleted). **Fixed:** `install_consumer` writes the project into its scratch directory; run on a `--shared` tree.
+2. `module_deps_check` skipped links to modules with a `/` in their name, and to programs and `_lib` targets. **Fixed:** `ModuleMap::ModuleOfTarget`, test `module_deps_check_link_target`.
+3. `tests/module_map.txt` listed two deleted files and nothing ran the check of it. **Fixed:** lines removed, test `test_phase_labels_module_map`.
+4. The header checks, toolchain discovery tests and the macOS production-options check were dropped unported. **Declined for now:** they need the PC and the Mac; listed in `KNOWN-ISSUES.md`.
+5, 6. Guides, `BACKEND.md` files and comments still describe deleted files. **Open:** the sweep task above.
+7. `ARCHITECTURE.md` not updated. **Fixed.**
+
+## Runs (2026-12-10, Linux)
+
+- Fresh clone, `cmake`, `ctest` and `ninja` hidden from `PATH` (none was called): `vsebuild build --flavor all` 0 failed; `vsebuild test --all --flavor all`: `ran 13061 of 13061 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 543 s`, 12754 passed, 0 failed, 307 skipped.
+- Not run: a machine with CMake uninstalled (an Ubuntu container got as far as finding that the sanitizer flavors need compiler-rt, now in `BUILD.md`); the PC; the Mac. See `KNOWN-ISSUES.md`.

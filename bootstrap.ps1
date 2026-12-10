@@ -121,7 +121,7 @@ $cl = Join-Path $msvcBin "cl.exe"
 Write-Host "bootstrap.ps1: $cl $($arguments -join ' ')"
 & $cl @arguments
 if ($LASTEXITCODE -ne 0) { Fail "cl failed (exit $LASTEXITCODE)" }
-& $mt -nologo -manifest (Join-Path $root "cmake\engine.manifest") "-outputresource:$tmp;#1"
+& $mt -nologo -manifest (Join-Path $root "engine\foundation\os\windows\engine.manifest") "-outputresource:$tmp;#1"
 if ($LASTEXITCODE -ne 0) { Fail "mt failed (exit $LASTEXITCODE)" }
 Move-Item -Force $tmp $Out
 Write-Host "bootstrap.ps1: built $Out"

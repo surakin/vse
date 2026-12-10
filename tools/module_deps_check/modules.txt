@@ -1,6 +1,6 @@
 # The module map of the dependency gate (Phase 12 Day 141; ARCHITECTURE.md section 1 is the source for the layers).
 #
-#   scan <dir>                        a directory whose sources and CMakeLists.txt files are checked
+#   scan <dir>                        a directory whose sources and build.conf files are checked
 #   exclude <substring>               a path containing it is neither scanned nor mapped (fixtures, vendored code)
 #   include-dir <dir>                 an include directory, tried after the including file's own directory, in this order
 #   system-include <wildcard>         a quoted include that is not ours (a system or generated-code header) and need not resolve
@@ -11,10 +11,8 @@
 #                                     renderer using a backend directly)
 #   platform-dir <dir/> <owner/>,...  files under <dir/> are per-platform code: only files under an owner directory (or the
 #                                     directory itself) may include them
-#   layer <module> <layer>            the layer of a module that has no files of its own (a CMake aggregate)
-#   target <cmake-target> <module>    the module a CMake library or executable belongs to (flavor suffixes _asan/_tsan are
-#                                     stripped before the lookup); every add_library/add_executable under a scan directory needs one
-#   syslib <prefix> <module>          a system library (a CMake imported target) that only this module's targets may link
+#   layer <module> <layer>            the layer of a module that has no files of its own (an aggregate)
+#   syslib <probe name> <module>      a system library that only this module's build files may name in `system_libs` (a Linux package)
 #   platform-header <wildcard>        an angle-bracket system header only per-platform code (a file under a platform-dir) may include
 #
 # A violation that is known and scheduled goes in allowlist.txt, not here.
@@ -236,13 +234,6 @@ module engine/script_media/ script_media 14
 allow script asset   # Phase 27 Day 463: scripts are minted assets, loaded through the resource manager (script_assets.h); the one same-layer edge of the spec
 module engine/engine_c/ engine_c 14
 module include/engine/ engine_c 14
-target engine_c engine_c
-target engine_c_asan engine_c
-target engine_c_tsan engine_c
-target engine_c_noimport engine_c
-target engine engine_c
-target engine_asan engine_c
-target engine_tsan engine_c
 # 14 programs: demos, benchmarks, tools
 module game/hello_window/ game/hello_window 14
 module game/input_probe/ game/input_probe 14
@@ -279,6 +270,7 @@ module tools/resource_server/ tools/resource_server 14
 module tools/metal_mint/ tools/metal_mint 14
 module tools/unicode_data_gen/ tools/unicode_data_gen 14
 module tools/vsebuild/ tools/vsebuild 14   # Phase 29: the build tool
+module tools/vsebuild/buildfile/ tools/vsebuild_graph 14   # the build-file parser: the dependency check reads the links
 module tools/vsebuild/graph/ tools/vsebuild_graph 14   # Phase 29 Day 508: the module map and include graph, shared with module_deps_check
 module tools/vsebuild/common.h tools/vsebuild_common 14   # the types every part of the tool uses (below the graph and the tool)
 module tools/gate_support/ tools/gate_support 14   # Phase 29 Day 527: the support of the gates written in C++ (files, allow lists, code lines, the report)
@@ -303,6 +295,7 @@ module tools/net_access_check/ tools/net_access_check 14
 module tools/shared_unit_check/ tools/shared_unit_check 14
 module tools/cmdline_access_check/ tools/cmdline_access_check 14
 module tools/docs_phase_check/ tools/docs_phase_check 14
+module tools/no_cmake_check/ tools/no_cmake_check 14
 module tools/json_boundary_check/ tools/json_boundary_check 14
 module tools/abi_check/ tools/abi_check 14
 module tools/shared_state_check/ tools/shared_state_check 14
@@ -357,131 +350,12 @@ platform-dir tools/crash_extract/windows/ tools/crash_extract/
 platform-dir tools/docgen/src/windows/ tools/docgen/src/
 platform-dir tools/shader_mint/windows/ tools/shader_mint/
 
-# --- CMake targets -----------------------------------------------------------------------------------------------------
+# --- aggregates ----------------------------------------------------------------------------------------------------------
 layer foundation_base 5
 layer foundation_io 6
 layer foundation_debug 7
 layer foundation_settings 8
 layer foundation 9
-target foundation_base foundation_base
-target foundation_io foundation_io
-target foundation_debug foundation_debug
-target foundation_settings foundation_settings
-target foundation foundation
-target hello_window game/hello_window
-target input_probe game/input_probe
-target jobs jobs
-target text text
-target ecs ecs
-target spatial spatial
-target physics physics
-target audio audio
-target audio_physics audio_physics
-target script script
-target script_asan script
-target script_tsan script
-target script_physics script_physics
-target script_physics_asan script_physics
-target script_physics_tsan script_physics
-target script_media script_media
-target script_media_asan script_media
-target script_media_tsan script_media
-target database database
-target storage storage
-target net net
-target asset asset
-target asset_import asset_import
-target animation animation
-target database_sqlite database_sqlite
-target platform platform
-target platform_input platform_input
-target ui ui
-target ui_window ui_window
-target rhi rhi
-target rhi_vulkan rhi/vulkan
-target rhi_dx12 rhi/dx12
-target rhi_metal rhi/metal
-target rhi_backends rhi/backends
-target renderer renderer
-target renderer_passes renderer_passes
-target renderer_reflection renderer_reflection
-target scene scene
-target rhi_demo game/rhi_demo
-target rhi_bench game/rhi_bench
-target ecs_bench game/ecs_bench
-target physics_bench game/physics_bench
-target audio_bench game/audio_bench
-target physics_demo_lib game/physics_demo
-target physics_demo game/physics_demo
-target render_features_lib game/render_features_demo
-target render_features_demo game/render_features_demo
-target render_features_bench game/render_features_bench
-target script_demo game/script_demo
-target script_bench game/script_bench
-target container_bench game/container_bench
-target spatial_demo game/spatial_demo
-target storage_demo game/storage_demo
-target asset_demo game/asset_demo
-target model_viewer_lib game/model_viewer
-target model_viewer game/model_viewer
-target net_demo game/net_demo
-target renderer_demo_lib game/renderer_demo
-target renderer_demo game/renderer_demo
-target renderer_demo_mint game/renderer_demo
-target renderer_bench game/renderer_bench
-target ui_demo_lib game/ui_demo
-target ui_demo game/ui_demo
-target crash_extract tools/crash_extract
-target vsebuild tools/vsebuild
-target vsebuild_lib tools/vsebuild
-target vsebuild_graph tools/vsebuild_graph
-target module_deps_check tools/module_deps_check
-target gate_support tools/gate_support
-target install_consumer tools/install_consumer
-target phase_labels_check tools/phase_labels_check
-target macos_checks tools/macos_checks
-target demo_checks tools/demo_checks
-target expect_run tools/expect_run
-target fp_flags_check tools/fp_flags_check
-target shaders_check tools/shaders_check
-target engine_library_check tools/engine_library_check
-target cross_syntax_check tools/cross_syntax_check
-target no_network_check tools/no_network_check
-target backend_lists_check tools/backend_lists_check
-target crash_extract_check tools/crash_extract_check
-target asset_mint_check tools/asset_mint_check
-target abi_check tools/abi_check
-target ui_widget_style_check tools/ui_widget_style_check
-target settings_fixtures_check tools/settings_fixtures_check
-target signal_safety_check tools/signal_safety_check
-target docs_phase_check tools/docs_phase_check
-target database_sql_check tools/database_sql_check
-target std_usage_check tools/std_usage_check
-target file_access_check tools/file_access_check
-target cmdline_access_check tools/cmdline_access_check
-target net_access_check tools/net_access_check
-target raw_new_check tools/raw_new_check
-target container_use_check tools/container_use_check
-target sqlite_boundary_check tools/sqlite_boundary_check
-target json_boundary_check tools/json_boundary_check
-target luajit_boundary_check tools/luajit_boundary_check
-target asset_boundary_check tools/asset_boundary_check
-target rhi_boundary_check tools/rhi_boundary_check
-target shared_state_check tools/shared_state_check
-target shared_unit_check tools/shared_unit_check
-target platform_neutral_check tools/platform_neutral_check
-target config_access_check tools/config_access_check
-target shader_mint_lib tools/shader_mint
-target shader_mint tools/shader_mint
-target net_probe tools/net_probe
-target audio_probe tools/audio_probe
-target script_api_doc tools/script_api_doc
-target embed_text tools/embed_text
-target asset_mint tools/asset_mint
-target resource_server tools/resource_server
-target metal_mint tools/metal_mint
-target docgen_lib tools/docgen
-target docgen tools/docgen
 
 # --- system libraries ----------------------------------------------------------------------------------------------------
 # Platform system headers (Phase 13 Day 150): neutral code reaches the OS and the graphics APIs only through the per-platform directories.
@@ -511,9 +385,9 @@ platform-header vulkan/vulkan_xlib.h
 platform-header vulkan/vulkan_xcb.h
 platform-header vulkan/vulkan_metal.h
 platform-header vulkan/vulkan_android.h
-syslib PkgConfig::WaylandClient platform
-syslib PkgConfig::XkbCommon platform
-syslib PkgConfig::X11Client platform
-syslib PkgConfig::XcursorClient platform
-syslib PkgConfig::XiClient platform
-syslib PkgConfig::XfixesClient platform
+syslib wayland-client platform
+syslib xkbcommon platform
+syslib x11 platform
+syslib xcursor platform
+syslib xi platform
+syslib xfixes platform

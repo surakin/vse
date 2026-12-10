@@ -1,7 +1,5 @@
 #include "scan/scan.h"
 
-#include "probe/syslib_names.h"
-
 #include "buildfile/build_file.h"
 #include "graph/include_scan.h"
 
@@ -1995,20 +1993,15 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
             }
         }
-        // A module's syslib lines are its library's system libraries, under their probe names (a name the table does
-        // not know stays as written, and configure reports it).
-        if (t.kind == TargetKind::Library)
+        // A module's syslib lines are its library's system libraries, by probe name. They name the Linux packages
+        // (Wayland, X11), so no other platform links them.
+        if (t.kind == TargetKind::Library && platform == Platform::Linux)
         {
             for (const OwnedName& lib : map.syslibs)
             {
                 if (lib.module == t.module.View())
                 {
-                    const char* probe = ProbeNameOfSyslib(lib.name);
-                    if (probe != nullptr && platform != Platform::Linux)
-                    {
-                        continue;  // the table's libraries are the Linux packages (Wayland, X11): not linked elsewhere
-                    }
-                    AddUnique(&t.system_libs, probe != nullptr ? vse::StringView(probe) : lib.name.View());
+                    AddUnique(&t.system_libs, lib.name.View());
                 }
             }
         }

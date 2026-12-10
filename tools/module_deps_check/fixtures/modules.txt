@@ -9,9 +9,6 @@ module game/prog/ prog 3
 allow mid mid2
 allow mid2 mid
 platform-dir engine/low/linux/ engine/low/
-target low low
-target mid mid
-target prog prog
-syslib PkgConfig::Display low
+syslib display low
 platform-header windows.h
 platform-header X11/*

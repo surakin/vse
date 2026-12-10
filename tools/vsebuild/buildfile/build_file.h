@@ -62,6 +62,21 @@ struct BuildFile
 /// - Param problems: receives the problems, in line order.
 void ParseBuildFile(vse::StringView path, vse::StringView text, BuildFile* out, List<BuildFileProblem>* problems);
 
+/// One name a build file links: an item of a `links` key (also `private_links` and the platform forms) or of a
+/// `system_libs` key.
+struct BuildLink
+{
+    vse::u32 line = 0;         ///< The line of the key.
+    Text name = MakeText("");  ///< The item as written.
+    bool system = false;       ///< From a `system_libs` key.
+};
+
+/// Lists what a build file links, in file order: the top level first, then each section. `drop_links` is not a link.
+///
+/// - Param file: the parsed file.
+/// - Param out: receives the items, appended.
+void BuildLinks(const BuildFile& file, List<BuildLink>* out);
+
 /// Formats a problem as `<file>:<line>:<column>: <message>`.
 Text FormatProblem(const BuildFileProblem& problem);
 

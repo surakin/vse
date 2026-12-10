@@ -25,15 +25,14 @@ bool Contains(const vsebuild::Text& text, const char* needle)
 
 TEST_CASE("vsebuild: every command name parses back to its command", "[vsebuild]")
 {
-    const Command all[] = {Command::Configure,    Command::Build,   Command::Test,   Command::Clean,
-                           Command::Install,      Command::Compdb,  Command::Vscode, Command::Explain,
-                           Command::CompareCmake, Command::Version, Command::Help};
+    const Command all[] = {Command::Configure, Command::Build,  Command::Test,    Command::Clean,   Command::Install,
+                           Command::Compdb,    Command::Vscode, Command::Explain, Command::Version, Command::Help};
     for (Command command : all)
     {
         CHECK(vsebuild::ParseCommand(vse::StringView(vsebuild::CommandName(command))) == command);
         CHECK(vse::StringView(vsebuild::CommandSummary(command)).Length() > 0);
     }
-    CHECK(vse::StringView(vsebuild::CommandName(Command::CompareCmake)) == vse::StringView("compare-cmake"));
+    CHECK(vse::StringView(vsebuild::CommandName(Command::Compdb)) == vse::StringView("compdb"));
 }
 
 TEST_CASE("vsebuild: an unknown or near-miss command name is Unknown", "[vsebuild]")
@@ -42,7 +41,7 @@ TEST_CASE("vsebuild: an unknown or near-miss command name is Unknown", "[vsebuil
     CHECK(vsebuild::ParseCommand(vse::StringView("")) == Command::Unknown);
     CHECK(vsebuild::ParseCommand(vse::StringView("Build")) == Command::Unknown);
     CHECK(vsebuild::ParseCommand(vse::StringView("build ")) == Command::Unknown);
-    CHECK(vsebuild::ParseCommand(vse::StringView("compare_cmake")) == Command::Unknown);
+    CHECK(vsebuild::ParseCommand(vse::StringView("comp_db")) == Command::Unknown);
     CHECK(vse::StringView(vsebuild::CommandName(Command::Unknown)) == vse::StringView("unknown"));
 }
 
@@ -75,7 +74,6 @@ TEST_CASE("vsebuild: help lists every command and marks the unwritten ones", "[v
     vsebuild::Text text(vse::HeapAllocator::Default());
     vsebuild::AppendHelpText(&text);
     CHECK(Contains(text, "usage: vsebuild <command>"));
-    CHECK(Contains(text, "  compare-cmake  compare this build's commands"));
     CHECK(Contains(text, "  build          build targets (all of them by default)\n"));
     CHECK(Contains(text, "  test           build and run tests, selected by label (Catch2 cases so far)\n"));
     CHECK(Contains(text, "  clean          remove what a build tree built, keeping its configuration\n"));

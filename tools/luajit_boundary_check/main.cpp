@@ -6,8 +6,8 @@
 //
 // Only the files under engine/script/luajit/ may include lua.h, lua.hpp, lualib.h, lauxlib.h, luaconf.h or luajit.h or
 // name LuaJIT's API: a `lua_`, `luaL_`, `luaopen_` or `luaJIT_` function, a `LUA_` or `LUAJIT_` macro. Everything else
-// reaches scripts through the script module's interface. A CMake file outside engine/script/ and third_party/ may not
-// link the `luajit` target either. Exempt: comments, string literals and the files in the allow list (`path|reason`).
+// reaches scripts through the script module's interface. A build file outside engine/script/ and third_party/ may not
+// link `luajit` either. Exempt: comments, string literals and the files in the allow list (`path|reason`).
 // A stale allow-list entry fails the gate, so the list only shrinks.
 //
 // Exit status: 0 clean; 1 problems; 2 a file or directory could not be read; 64 wrong arguments.
@@ -23,7 +23,7 @@ bool IsHome(StringView file)
     return file.StartsWith("engine/script/luajit/");
 }
 
-bool IsCMakeHome(StringView file)
+bool IsBuildHome(StringView file)
 {
     return file.StartsWith("engine/script/");
 }
@@ -86,7 +86,7 @@ int main(int argc, char** argv)
     static const gates::NameBoundary gate = {
         "luajit_boundary_check",
         &IsHome,
-        &IsCMakeHome,
+        &IsBuildHome,
         &IsName,
         &IsHeader,
         &IsTarget,

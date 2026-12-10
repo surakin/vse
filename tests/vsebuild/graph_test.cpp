@@ -71,8 +71,7 @@ TEST_CASE("Module map: every directive is read, and a bad line is reported with 
               "forbid c d\n"
               "same-layer-ok 14\n"
               "platform-dir engine/low/linux/ engine/low/,tools/x/\n"
-              "target low_lib low\n"
-              "syslib PkgConfig::X low\n"
+              "syslib x low\n"
               "system-include wayland-*.h\n"
               "platform-header X11/*\n"
               "module engine/x/ x notanumber\n"
@@ -80,9 +79,9 @@ TEST_CASE("Module map: every directive is read, and a bad line is reported with 
               "frobnicate this\n",
               "modules.txt");
     REQUIRE(map.Errors().Size() == 3);
-    CHECK(map.Errors()[0].View() == StringView("modules.txt:15: cannot read line: module engine/x/ x notanumber"));
-    CHECK(map.Errors()[1].View() == StringView("modules.txt:16: cannot read line: scan"));
-    CHECK(map.Errors()[2].View() == StringView("modules.txt:17: cannot read line: frobnicate this"));
+    CHECK(map.Errors()[0].View() == StringView("modules.txt:14: cannot read line: module engine/x/ x notanumber"));
+    CHECK(map.Errors()[1].View() == StringView("modules.txt:15: cannot read line: scan"));
+    CHECK(map.Errors()[2].View() == StringView("modules.txt:16: cannot read line: frobnicate this"));
     CHECK(map.scan_dirs.Size() == 1);
     REQUIRE(map.platform_dirs.Size() == 1);
     CHECK(map.platform_dirs[0].owners.Size() == 2);

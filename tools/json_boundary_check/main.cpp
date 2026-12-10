@@ -5,7 +5,7 @@
 //   json_boundary_check --root <tree> [--allowlist <file>]
 //
 // Only engine/asset_import/json_view.cpp may include yyjson.h or name yyjson: a `yyjson_` function, a `yyjson` type, a
-// `YYJSON_` macro. Everything else reaches the JSON of a glTF through `asset::JsonValue`. A CMake file outside
+// `YYJSON_` macro. Everything else reaches the JSON of a glTF through `asset::JsonValue`. A build file outside
 // engine/asset_import/ and third_party/ may not link the `yyjson` target either. Exempt: comments, string literals and
 // the files in the allow list (`path|reason`). A stale allow-list entry fails the gate, so the list only shrinks.
 //
@@ -22,7 +22,7 @@ bool IsHome(StringView file)
     return file == "engine/asset_import/json_view.cpp";
 }
 
-bool IsCMakeHome(StringView file)
+bool IsBuildHome(StringView file)
 {
     return file.StartsWith("engine/asset_import/");
 }
@@ -78,7 +78,7 @@ int main(int argc, char** argv)
     static const gates::NameBoundary gate = {
         "json_boundary_check",
         &IsHome,
-        &IsCMakeHome,
+        &IsBuildHome,
         &IsName,
         &IsHeader,
         &IsTarget,

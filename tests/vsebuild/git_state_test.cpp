@@ -1,5 +1,5 @@
 // The base `vsebuild test --affected` compares with, in a scratch git repository: the rules of
-// tests/test_phase_script/base.cmake, one case each.
+// the base of `--affected`, one case each.
 #include "exec/files.h"
 #include "io/directory.h"
 #include "os/os.h"
@@ -164,23 +164,21 @@ TEST_CASE("vsebuild test --affected: changed paths and additions", "[vsebuild]")
 {
     Repo repo;
     repo.Commit("zero", "a.txt", "text");
-    const Text first = repo.Commit("first", "CMakeLists.txt", "add_subdirectory(a)");
-    // The working tree: an added line in the root CMake file, a new file, an edited line in a tracked one.
-    const Text cmake = vsebuild::JoinPath(repo.git.root, "CMakeLists.txt");
-    REQUIRE(vsebuild::WriteFileReplacing(cmake.View(), "add_subdirectory(a)\nadd_subdirectory(b)\n"));
+    const Text first = repo.Commit("first", "build.conf", "links = a");
+    // The working tree: an added line in a build file, a new file, an edited line in a tracked one.
+    const Text conf = vsebuild::JoinPath(repo.git.root, "build.conf");
+    REQUIRE(vsebuild::WriteFileReplacing(conf.View(), "links = a\nlinks_2 = b\n"));
     REQUIRE(vsebuild::WriteFileReplacing(vsebuild::JoinPath(repo.git.root, "new.cpp").View(), "x\n"));
     REQUIRE(vsebuild::WriteFileReplacing(vsebuild::JoinPath(repo.git.root, "a.txt").View(), "changed\n"));
     vsebuild::List<Text> changed;
     REQUIRE(vsebuild::ChangedPaths(repo.git, first.View(), &changed));
-    REQUIRE(changed.Size() == 3);  // CMakeLists.txt, a.txt, new.cpp, sorted
-    CHECK(changed[0].View() == "CMakeLists.txt");
-    CHECK(changed[1].View() == "a.txt");
+    REQUIRE(changed.Size() == 3);  // a.txt, build.conf, new.cpp, sorted
+    CHECK(changed[0].View() == "a.txt");
+    CHECK(changed[1].View() == "build.conf");
     CHECK(changed[2].View() == "new.cpp");
-    CHECK(vsebuild::OnlyAddedLines(repo.git, first.View(), "CMakeLists.txt"));
+    CHECK(vsebuild::OnlyAddedLines(repo.git, first.View(), "build.conf"));
     CHECK(vsebuild::OnlyAddedLines(repo.git, first.View(), "new.cpp"));      // untracked: a new file
     CHECK_FALSE(vsebuild::OnlyAddedLines(repo.git, first.View(), "a.txt"));  // its one line was replaced
-    REQUIRE(vsebuild::WriteFileReplacing(cmake.View(), "add_subdirectory(a)\nadd_library(x y.cpp)\n"));
-    CHECK_FALSE(vsebuild::OnlyAddedLines(repo.git, first.View(), "CMakeLists.txt"));  // not an add_subdirectory
 }
 
 TEST_CASE("vsebuild test --affected: a removed blank line is a removal, and git's messages are not answers",

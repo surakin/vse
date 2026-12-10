@@ -15,12 +15,14 @@
 //    its CMake file, or an allow-list entry (FreeType's color bitmaps, the 3D text project).
 // 4. The Ogg Vorbis libraries' headers (ogg/ogg.h, vorbis/codec.h, vorbis/vorbisfile.h, vorbis/vorbisenc.h) are
 //    included only by engine/audio/vorbis.cpp, and the `ogg` and `vorbis` targets are linked only by
-//    engine/audio/CMakeLists.txt: the audio module and, through its facade, asset_mint reach the codec; nothing else
+//    engine/audio/build.conf: the audio module and, through its facade, asset_mint reach the codec; nothing else
 //    does.
 // Comments are not violations. A stale allow-list entry fails the gate, so the list only shrinks.
 //
 // Exit status: 0 clean; 1 problems; 2 a file or directory could not be read; 64 wrong arguments.
 #include "name_boundary.h"
+
+#include "buildfile/build_file.h"
 
 #include "cstr/format.h"
 #include "log/output.h"
@@ -180,31 +182,6 @@ bool IsCodecLink(StringView token)
     return WithSanitizerSuffix(token, "ogg") || WithSanitizerSuffix(token, "vorbis");
 }
 
-// Whether a maximal identifier run of `code` answers `fn`.
-bool AnyToken(StringView code, bool (*fn)(StringView))
-{
-    usize i = 0;
-    while (i < code.Length())
-    {
-        if (!gates::IsIdentifierChar(code[i]))
-        {
-            ++i;
-            continue;
-        }
-        usize end = i;
-        while (end < code.Length() && gates::IsIdentifierChar(code[end]))
-        {
-            ++end;
-        }
-        if (fn(code.Substring(i, end - i)))
-        {
-            return true;
-        }
-        i = end;
-    }
-    return false;
-}
-
 }  // namespace
 
 int main(int argc, char** argv)
@@ -236,9 +213,9 @@ int main(int argc, char** argv)
         const bool in_game_or_tools = f.StartsWith("game/") ||
                                       (f.StartsWith("tools/") && !f.StartsWith("tools/asset_mint/"));
         const bool decoder_home = f == "engine/asset_import/image_decode.cpp" ||
-                                  f == "engine/asset_import/png_guard.c" || f == "engine/asset_import/CMakeLists.txt";
-        const bool codec_home = f == "engine/audio/vorbis.cpp" || f == "engine/audio/CMakeLists.txt";
-        const bool is_cmake = f.EndsWith("CMakeLists.txt");
+                                  f == "engine/asset_import/png_guard.c" || f == "engine/asset_import/build.conf";
+        const bool codec_home = f == "engine/audio/vorbis.cpp" || f == "engine/audio/build.conf";
+        const bool is_build_file = f.EndsWith("build.conf");
         Text whole = vsebuild::MakeText("");
         if (!gates::ReadText(args.root, f, &whole))
         {
@@ -247,41 +224,39 @@ int main(int argc, char** argv)
         }
         List<StringView> lines;
         gates::Lines(whole.View(), &lines);
-        bool in_link = false;
+        List<vsebuild::BuildLink> links;
+        if (is_build_file)
+        {
+            vsebuild::BuildFile build;
+            List<vsebuild::BuildFileProblem> problems;  // the build tool reports them
+            vsebuild::ParseBuildFile(f, whole.View(), &build, &problems);
+            vsebuild::BuildLinks(build, &links);
+        }
         for (usize n = 0; n < lines.Size(); ++n)
         {
             const StringView l = lines[n];
             const char* why = nullptr;
-            if (is_cmake)
+            if (is_build_file)
             {
-                StringView code = l;
-                const usize hash = code.IndexOf('#');
-                if (hash != code.Length())
+                for (const vsebuild::BuildLink& link : links)
                 {
-                    code = code.Substring(0, hash);
-                }
-                if (code.Find("link_libraries") != code.Length())
-                {
-                    in_link = true;
-                }
-                if (in_link)
-                {
-                    if (AnyToken(code, &IsImporterLink) && (in_engine || in_game_or_tools))
+                    if (link.line != n + 1)
+                    {
+                        continue;
+                    }
+                    const StringView name = link.name.View();
+                    if (IsImporterLink(name) && (in_engine || in_game_or_tools))
                     {
                         why = "links the importer or the tool's library";
                     }
-                    if (AnyToken(code, &IsDecoderLink) && !decoder_home && !f.StartsWith("third_party/"))
+                    if (IsDecoderLink(name) && !decoder_home && !f.StartsWith("third_party/"))
                     {
                         why = "links a decoder library";
                     }
-                    if (AnyToken(code, &IsCodecLink) && !codec_home && !f.StartsWith("third_party/"))
+                    if (IsCodecLink(name) && !codec_home && !f.StartsWith("third_party/"))
                     {
                         why = "links the Ogg Vorbis libraries";
                     }
-                }
-                if (code.IndexOf(')') != code.Length())
-                {
-                    in_link = false;
                 }
             }
             else

@@ -89,7 +89,7 @@ library gfx2
   flavors: plain asan tsan
   source: engine/gfx/gfx.cpp
   link: core
-  system libraries: PkgConfig::Display
+  system libraries: display
   defines: GFX_EXTRA=1
   compile include dirs: engine shaders
   asan defines: GFX_ASAN=1

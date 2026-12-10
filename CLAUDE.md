@@ -35,8 +35,7 @@ happen, and be committed, first.
 
 ## The build is `vsebuild` (required, 2026-12-08)
 
-The build and the tests run on our own tool, `vsebuild` (`tools/vsebuild`, `docs/guide/build-tool.md`); CMake stays in the tree, unused by the rules below, until the user decides
-it goes (it is not maintained: a change that breaks it is acceptable and noted in `KNOWN-ISSUES.md`).
+The build and the tests run on our own tool, `vsebuild` (`tools/vsebuild`, `docs/guide/build-tool.md`). The repository holds no CMake file, and the gate `no_cmake_check` keeps it so.
 
 - **Commands** (from the checkout's root): `./bootstrap.sh` (`bootstrap.ps1` on Windows) builds the tool as `build/bootstrap/vsebuild`; `vsebuild configure <configuration>` (`linux`, `linux-nojit`,
   `windows-msvc`, `windows-clang-cl`, `macos-clang-x86_64`, `macos-clang-arm64`; options `--unity=on|off`, `--shared`, `--compiler=clang|gcc`, `--build-type`) makes the tree `build/vse-<configuration>`;
@@ -45,13 +44,11 @@ it goes (it is not maintained: a change that breaks it is acceptable and noted i
   something cannot be known from the files (a define, a system library, a generated step, a test section). **It starts with a comment saying what the scan got wrong and why the layout was not changed**
   (a warning otherwise; none under `third_party/`, where a build file makes the target). Keys are the ones of `docs/guide/build-tool.md`; do not list sources the scan finds, do not repeat a link an include
   gives, and do not add a build file to restate the defaults. A new directory of sources needs no build file; a new test needs its `tests/phases.txt` line.
-- **Where the old names went:** a CMake target is the scan's target (`explain` names it), `ENGINE_UNITY_BUILD` is `--unity`, `SKIP_UNITY_BUILD_INCLUSION` is the `unity_exclude` key, `add_test` of a program is a
-  `[test.<name>]` section, `engine_label_tests` is the labels of the section, the `docs` target is `docgen reference` (below), ctest is `vsebuild test`.
 
 ## Module dependencies follow ARCHITECTURE.md (required)
 
 `ARCHITECTURE.md` lists every module, its layer and what it may depend on, measured from the code. **A module includes and links only modules
-below it, never one above, and no cycles.** The gate `module_deps_check` (`tools/module_deps_check`; test `module_deps_check`) enforces it: `modules.txt` maps files and CMake targets to modules,
+below it, never one above, and no cycles.** The gate `module_deps_check` (`tools/module_deps_check`; test `module_deps_check`) enforces it: `modules.txt` maps files to modules,
 `allowlist.txt` holds the known violations with the day that removes each, and a stale entry fails. A change that adds a module, moves one or adds an allowed edge updates `ARCHITECTURE.md` in the same
 commit; a new upward edge or cycle is not added, even temporarily. The known violations are listed there with their fixes.
 

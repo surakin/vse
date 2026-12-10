@@ -39,13 +39,12 @@ if [ ! -f "$build/compile_commands.json" ]; then
             [ -x "$candidate" ] && tool="$candidate" && break
         done
     fi
-    if [ -n "$tool" ]; then
-        echo "tidy: configuring $build with $tool (non-unity)" >&2
-        "$tool" configure linux --unity off --root "$root" --build-dir "$build" >/dev/null
-    else
-        echo "tidy: configuring $build with CMake (non-unity, with compile_commands.json); build the tool for its own database: vsebuild or VSEBUILD=<path>" >&2
-        cmake -S . -B "$build" -G Ninja -DCMAKE_BUILD_TYPE=Debug -DENGINE_UNITY_BUILD=OFF -DCMAKE_EXPORT_COMPILE_COMMANDS=ON >/dev/null
+    if [ -z "$tool" ]; then
+        "$root/bootstrap.sh" >&2
+        tool="$root/build/bootstrap/vsebuild"
     fi
+    echo "tidy: configuring $build with $tool (non-unity)" >&2
+    "$tool" configure linux --unity off --root "$root" --build-dir "$build" >/dev/null
 fi
 
 if [ ${#files[@]} -eq 0 ]; then

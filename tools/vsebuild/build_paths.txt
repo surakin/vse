@@ -21,7 +21,7 @@ DOCGEN_ENGINE_DIR                  source engine
 VSEBUILD_DEPS_FIXTURE_DIR          source tools/module_deps_check/fixtures
 VSEBUILD_SCAN_FIXTURE_DIR          source tests/vsebuild/fixtures/scan
 VSEBUILD_TOOLCHAIN_FIXTURE_DIR     source tests/vsebuild/fixtures/toolchain
-TEST_PHASE_FIXTURE_DIR             source tests/test_phase_script/fixtures
+TEST_PHASE_FIXTURE_DIR             source tests/vsebuild/fixtures/selection
 
 # The build tree.
 ENGINE_TEST_CRASH_ROOT             build test-tmp/crash-dumps

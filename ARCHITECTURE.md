@@ -4,7 +4,7 @@ The engine's modules, the layer each belongs to, what each may depend on, and ho
 the long-term layer diagram; this file is the **source of truth for dependencies between the modules that exist**. It is measured from the code, not
 written from intent, and each mismatch is listed with what fixes it.
 
-Written 2026-11-07 and brought to the state after Phase 12 (the module layering) the same day and kept in step with the code since (checked against `module_deps_check` on 2026-11-20), from the `#include` graph of `engine/`, `game/` and `tools/` and the CMake link lines. The rule: **a module
+Written 2026-11-07 and brought to the state after Phase 12 (the module layering) the same day and kept in step with the code since (checked against `module_deps_check` on 2026-11-20), from the `#include` graph of `engine/`, `game/` and `tools/` and the link keys of the `build.conf` files. The rule: **a module
 may include and link only modules in lower layers, or other modules its row allows; never one above it, and no cycles.**
 
 ## 1. Layers
@@ -43,7 +43,7 @@ editor); each gets its row here when its phase is broken into days.
 
 ## 2. The measured graph (checked 2026-11-20)
 
-Measured by `module_deps_check` on the whole tree: **738 module edges from includes, plus the CMake link lines, 0 problems** (Phase 29 Day 508; 616 when the gate was written). There is no cycle and no
+Measured by `module_deps_check` on the whole tree: **738 module edges from includes, plus the build files' links, 0 problems** (Phase 29 Day 508; 616 when the gate was written). There is no cycle and no
 upward edge. The last two allow-listed edges (rhi/vulkan → rhi/null and renderer → rhi/vulkan) were removed by the RHI backend registry on Phase 13 Day 162;
 the allow list is empty.
 
@@ -177,11 +177,13 @@ Storage (settled on Day 250; `engine/storage` is built from Day 256 with the reg
 ## 6. Keeping this file true
 
 A change that adds a module, moves one between layers or adds an allowed edge updates this file in the same commit. The gate **`module_deps_check`**
-(`tools/module_deps_check`, ctest `module_deps_check`, phase 12) measures the graph on every run: `modules.txt` maps files to modules and layers (and lists
-the same-layer edges a row permits, the forbidden pairs, the per-platform directories, the CMake targets and the system libraries only one module may link),
-The gate (`tools/module_deps_check/main.cpp` over `tools/vsebuild/graph/deps_check.h`, shared with the build tool; a CMake script until Phase 29 Day 508) resolves every `#include "..."` the way the compiler does and every `target_link_libraries` line, and `allowlist.txt` lists the known
+(`tools/module_deps_check`, test `module_deps_check`, phase 12) measures the graph on every run: `modules.txt` maps files to modules and layers (and lists
+the same-layer edges a row permits, the forbidden pairs, the per-platform directories and the system libraries only one module may link),
+The gate (`tools/module_deps_check/main.cpp` over `tools/vsebuild/graph/deps_check.h`, shared with the build tool; a CMake script until Phase 29 Day 508) resolves every `#include "..."` the way the compiler does and every `links` and `system_libs` key of a `build.conf` (a target name stands for its module), and `allowlist.txt` lists the known
 violations (kind, edge, reason, the day that removes it). It fails on an upward edge, a same-layer edge without an `allow` line, a forbidden pair, a file
-outside a platform directory's owners including a file in it, an include that resolves nowhere, a file or CMake target no module owns, a stale allow-list
+outside a platform directory's owners including a file in it, an include that resolves nowhere, a file no module owns, a stale allow-list
 entry, an entry without a reason and day, and any cycle left after the allow list is applied. A floor on the number of edges found keeps it from passing on
 an empty graph. Its output is `module_deps_check: <what>: <from> (<layer>) -> <to> (<layer>): <file>:<line>`. A new module gets a `module` line there and a row
 in section 1; a new violation is not added to the allow list (CLAUDE.md).
+
+`tools/vsebuild/buildfile` (the build-file parser) belongs to `tools/vsebuild_graph` (layer 14, below the tool), because the dependency check reads the links through it. `tools/no_cmake_check` (layer 14) fails on a CMake file anywhere in the tree.

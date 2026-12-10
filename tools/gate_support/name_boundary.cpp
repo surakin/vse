@@ -1,5 +1,7 @@
 #include "name_boundary.h"
 
+#include "buildfile/build_file.h"
+
 #include "cstr/format.h"
 #include "log/output.h"
 #include "os/command_line.h"
@@ -117,7 +119,7 @@ bool AnyToken(StringView code, bool (*fn)(StringView))
 
 bool ListBoundaryFiles(const vse::io::Path& root, List<Text>* files)
 {
-    static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm", ".c", "CMakeLists.txt"};
+    static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm", ".c", "build.conf"};
     List<Text> listed;
     if (!ListSources(root, "engine;game;tools;tests", kExtensions, 8, &listed))
     {
@@ -132,9 +134,9 @@ bool ListBoundaryFiles(const vse::io::Path& root, List<Text>* files)
         {
             base = f.Substring(slash + 1);
         }
-        if (base != "CMakeLists.txt" && !HasSourceExtension(base))
+        if (base != "build.conf" && !HasSourceExtension(base))
         {
-            continue;  // `xCMakeLists.txt` is not the file the pattern names
+            continue;  // `xbuild.conf` is not the file the pattern names
         }
         if (f.Find("/fixtures/") != f.Length() || f.Find("/generated/") != f.Length())
         {
@@ -168,16 +170,16 @@ int RunNameBoundary(const NameBoundary& gate, int argc, char** argv)
     for (const Text& file : files)
     {
         const StringView f = file.View();
-        const bool is_cmake = f.EndsWith("CMakeLists.txt");
+        const bool is_build_file = f.EndsWith("build.conf");
         if (gate.is_home(f))
         {
             continue;  // the one place the library is named
         }
         ++scanned;
         const int entry = allow.Find(f);
-        if (is_cmake && gate.is_cmake_home(f))
+        if (is_build_file && gate.is_build_home(f))
         {
-            continue;  // the module's own CMake file links the library's target
+            continue;  // the module's own build file links the library
         }
         Text whole = vsebuild::MakeText("");
         if (!ReadText(root, f, &whole))
@@ -188,30 +190,31 @@ int RunNameBoundary(const NameBoundary& gate, int argc, char** argv)
         List<StringView> lines;
         Lines(whole.View(), &lines);
         CodeLines stripper;
-        bool in_link = false;
+        List<vse::u32> link_lines;  // the lines of a build file that link the library
+        if (is_build_file)
+        {
+            vsebuild::BuildFile build;
+            List<vsebuild::BuildFileProblem> problems;  // the build tool reports them
+            vsebuild::ParseBuildFile(f, whole.View(), &build, &problems);
+            List<vsebuild::BuildLink> links;
+            vsebuild::BuildLinks(build, &links);
+            for (const vsebuild::BuildLink& link : links)
+            {
+                if (gate.is_target(link.name.View()))
+                {
+                    link_lines.Push(link.line);
+                }
+            }
+        }
         for (usize n = 0; n < lines.Size(); ++n)
         {
             const StringView l = lines[n];
             bool hit = false;
-            if (is_cmake)
+            if (is_build_file)
             {
-                StringView code = l;
-                const usize hash = code.IndexOf('#');
-                if (hash != code.Length())
+                for (const vse::u32 at : link_lines)
                 {
-                    code = code.Substring(0, hash);
-                }
-                if (code.Find("link_libraries") != code.Length())
-                {
-                    in_link = true;  // a link statement may span lines: look at each until its closing parenthesis
-                }
-                if (in_link && AnyToken(code, gate.is_target))
-                {
-                    hit = true;
-                }
-                if (in_link && code.IndexOf(')') != code.Length())
-                {
-                    in_link = false;
+                    hit = hit || at == n + 1;
                 }
             }
             else

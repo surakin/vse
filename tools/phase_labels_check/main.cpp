@@ -43,11 +43,10 @@ struct TestInfo
 
 int Usage(StringView detail)
 {
-    vse::out::PrintError(
-        "phase_labels_check: %.*s\nusage: phase_labels_check --map <file> (--ctest <ctest> --build-dir <dir> | "
-        "--listing <file>) [--check-flavors --platform <p> [--built-flavors <list>]] [--check-unused] "
-        "[--current-phase-file <file> [--side-phases-file <file>]]\n",
-        static_cast<int>(detail.Length()), detail.Data());
+    vse::out::PrintError("phase_labels_check: %.*s\nusage: phase_labels_check --map <file> "
+                         "--listing <file> [--check-flavors --platform <p> [--built-flavors <list>]] [--check-unused] "
+                         "[--current-phase-file <file> [--side-phases-file <file>]]\n",
+                         static_cast<int>(detail.Length()), detail.Data());
     return 64;
 }
 
@@ -93,88 +92,6 @@ Text WithoutComment(StringView line)
 {
     const usize hash = line.IndexOf('#');
     return vsebuild::MakeText(hash == line.Length() ? line : line.Substring(0, hash));
-}
-
-// `ctest -N -V`: "Test #N: name" lines, each after its "Labels: a b" line (which comes first in the verbose listing).
-bool ReadCtest(StringView ctest, StringView build_dir, List<TestInfo>* tests, List<Text>* unbuilt, Text* error)
-{
-    List<Text> args;
-    args.Push(vsebuild::MakeText("--test-dir"));
-    args.Push(vsebuild::MakeText(build_dir));
-    args.Push(vsebuild::MakeText("-N"));
-    args.Push(vsebuild::MakeText("-V"));
-    const gates::ToolRun run = gates::RunTool(ctest, args);
-    if (run.code != 0)
-    {
-        *error = vsebuild::Concat({"ctest -N -V failed: ", run.output.View()});
-        return false;
-    }
-    List<StringView> lines;
-    gates::Lines(run.output.View(), &lines);
-    List<Text> pending;
-    for (const StringView line : lines)
-    {
-        if (line.StartsWith("Labels: "))
-        {
-            pending = List<Text>();
-            List<StringView> parts;
-            gates::Split(line.Substring(8), ' ', &parts);
-            for (const StringView p : parts)
-            {
-                if (p.Length() > 0)
-                {
-                    pending.Push(vsebuild::MakeText(p));
-                }
-            }
-            continue;
-        }
-        usize i = 0;
-        while (i < line.Length() && line[i] == ' ')
-        {
-            ++i;
-        }
-        const StringView rest = line.Substring(i);
-        if (!rest.StartsWith("Test "))
-        {
-            continue;
-        }
-        usize j = 5;
-        while (j < rest.Length() && rest[j] == ' ')
-        {
-            ++j;
-        }
-        if (j >= rest.Length() || rest[j] != '#')
-        {
-            continue;
-        }
-        usize k = j + 1;
-        while (k < rest.Length() && rest[k] >= '0' && rest[k] <= '9')
-        {
-            ++k;
-        }
-        if (k == j + 1 || rest.Substring(k).StartsWith(": ") == false)
-        {
-            continue;
-        }
-        const StringView number = rest.Substring(j + 1, k - j - 1);
-        const StringView name = rest.Substring(k + 2);
-        // Catch2's stand-in for a sanitizer flavor's executable that was never built: not a test; the flavor is not
-        // built here.
-        const usize at = name.Find("_NOT_BUILT");
-        if (at != name.Length() && (name.Find("_asan") != name.Length() || name.Find("_tsan") != name.Length()))
-        {
-            unbuilt->Push(vsebuild::MakeText(name.Find("_asan") != name.Length() ? "asan" : "tsan"));
-            pending = List<Text>();
-            continue;
-        }
-        TestInfo info;
-        info.number = vsebuild::MakeText(number);
-        info.name = vsebuild::MakeText(name);
-        info.labels = static_cast<List<Text>&&>(pending);
-        pending = List<Text>();
-        tests->Push(static_cast<TestInfo&&>(info));
-    }
-    return true;
 }
 
 bool ReadListing(StringView path, List<TestInfo>* tests, Text* error)
@@ -329,8 +246,7 @@ int CheckModuleMap(StringView map_path, StringView root)
     {
         const usize slash = file.LastIndexOf('/');
         const StringView name = slash == file.Length() ? file : file.Substring(slash + 1);
-        if (file.Length() == 0 || name == ".gitkeep" || name == "CMakeLists.txt" || file.StartsWith("cmake/") ||
-            file.StartsWith("third_party/") || file == "CMakePresets.json")
+        if (file.Length() == 0 || name == ".gitkeep" || file.StartsWith("third_party/"))
         {
             continue;
         }
@@ -368,23 +284,13 @@ int CheckModuleMap(StringView map_path, StringView root)
 
 int main(int argc, char** argv)
 {
-    static const vse::os::CommandLineOption options[] = {{"map", true},
-                                                         {"ctest", true},
-                                                         {"build-dir", true},
-                                                         {"listing", true},
-                                                         {"check-flavors", false},
-                                                         {"platform", true},
-                                                         {"built-flavors", true},
-                                                         {"check-unused", false},
-                                                         {"current-phase-file", true},
-                                                         {"side-phases-file", true},
-                                                         {"module-map", true},
-                                                         {"root", true}};
+    static const vse::os::CommandLineOption options[] = {
+        {"map", true},           {"listing", true},       {"check-flavors", false},     {"platform", true},
+        {"built-flavors", true}, {"check-unused", false}, {"current-phase-file", true}, {"side-phases-file", true},
+        {"module-map", true},    {"root", true}};
     const vse::os::CommandLine<vse::HeapAllocator> line(vse::HeapAllocator::Default(), argc, argv,
-                                                        vse::Span<const vse::os::CommandLineOption>(options, 12));
+                                                        vse::Span<const vse::os::CommandLineOption>(options, 10));
     StringView map_path;
-    StringView ctest;
-    StringView build_dir;
     StringView listing;
     StringView platform;
     StringView built_text;
@@ -404,8 +310,6 @@ int main(int argc, char** argv)
     {
         return Usage(line.Ok() ? StringView("--map is required, and nothing else") : line.Error());
     }
-    line.TryGetOption("ctest", ctest);
-    line.TryGetOption("build-dir", build_dir);
     line.TryGetOption("listing", listing);
     line.TryGetOption("platform", platform);
     line.TryGetOption("built-flavors", built_text);
@@ -413,21 +317,20 @@ int main(int argc, char** argv)
     line.TryGetOption("side-phases-file", side_file);
     const bool check_flavors = line.HasFlag("check-flavors");
     const bool check_unused = line.HasFlag("check-unused");
-    if ((listing.Length() == 0) == (ctest.Length() == 0 || build_dir.Length() == 0))
+    if (listing.Length() == 0)
     {
-        return Usage("name either --listing, or --ctest with --build-dir");
+        return Usage("--listing is required");
     }
 
     List<TestInfo> tests;
     List<Text> unbuilt;
     Text error = vsebuild::MakeText("");
-    if (listing.Length() > 0 ? !ReadListing(listing, &tests, &error)
-                             : !ReadCtest(ctest, build_dir, &tests, &unbuilt, &error))
+    if (!ReadListing(listing, &tests, &error))
     {
         vse::out::PrintError("phase_labels_check: %s\n", error.CStr());
         return 2;
     }
-    const Text source = listing.Length() > 0 ? vsebuild::MakeText(listing) : vsebuild::MakeText(build_dir);
+    const Text source = vsebuild::MakeText(listing);
 
     Text map_text = vsebuild::MakeText("");
     if (!gates::ReadTextAt(map_path, &map_text))

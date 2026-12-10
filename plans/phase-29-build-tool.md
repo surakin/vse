@@ -60,6 +60,7 @@ Setup and the tool's core (506-514), the comparison and the foundation (515), th
 The calls made in the design (the user may overturn any) are listed in the spec under "My calls": the phase's place before the demo, the names `vsebuild` and `build.conf`, no Ninja or Make output, one library per module-map module, `build_paths.h`, test marker lines, the entry-point rule for programs, default flavors, the tool's own unity batching, the bootstrap compiling foundation files by name, `module_deps_check` sharing the build's graph, the comparison on every configuration, the host package's `vse.pc` and text `vseConfig.cmake`, the generated `.vscode` entries.
 - **Speed work before the deletion** (2026-12-10, after the report): Day 538 is that work; the go-ahead to delete CMake is asked at its end.
 - **Deleting CMake** (2026-12-10, after the speed work): "Not yet". Day 539 waits for the user's go-ahead.
+- **Deleting CMake** (2026-12-10, later the same day, after CI passed on all three runners): "time to delete cmake". Day 539 starts.
 
 ## Later items (not in this phase)
 

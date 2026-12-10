@@ -10,7 +10,7 @@ then the files per top directory. Deterministic output.
 import os, re, sys
 
 DIRS = ["engine", "game", "tools", "tests"]
-EXCLUDE = ("tests/docgen/fixtures/", "tests/phase_labels/", "tests/test_phase_script/")
+EXCLUDE = ("tests/docgen/fixtures/", "tests/phase_labels/")
 EXT = (".h", ".hpp", ".cpp", ".inl", ".mm")
 C_NAMES = ("strlen strcmp strncmp strcpy strncpy strcat strchr strrchr strstr memcpy memmove memset memcmp memchr snprintf vsnprintf "
            "sprintf printf fprintf fputs puts fflush getenv abort exit malloc calloc realloc free atoi atol atof strtol strtoul "

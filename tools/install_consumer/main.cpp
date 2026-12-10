@@ -16,6 +16,8 @@
 // Exit status: 0 done or skipped; 1 a check failed (the message says which); 64 wrong arguments.
 #include "tool_test.h"
 
+#include "io/file_system.h"
+
 #include "log/output.h"
 #include "os/command_line.h"
 
@@ -211,13 +213,29 @@ void PkgConfigForm(StringView prefix, StringView consumer_source, StringView wor
     }
 }
 
-// Configures, builds and runs the consumer project with find_package(Engine).
+// Writes, configures, builds and runs a consumer project of tests/engine_library/consumer with find_package(Engine).
 void CMakeForm(StringView prefix, StringView consumer_source, StringView work, StringView cmake)
 {
     const Text build = vsebuild::Concat({work, "/consumer_cmake"});
+    // The tree holds no CMake file (`no_cmake_check`), so the host's project is written beside its build.
+    const Text project = vsebuild::Concat({work, "/consumer_project"});
+    vse::io::Path project_path;
+    if (!vse::io::Path::Parse(project.View(), vse::io::NativePathStyle(), &project_path) ||
+        !vse::io::CreateDirectories(project_path).Ok())
+    {
+        gates::Die(vsebuild::Concat({"cannot make ", project.View()}).View());
+    }
+    gates::WriteOrDie(vsebuild::Concat({project.View(), "/CMakeLists.txt"}).View(),
+                      "cmake_minimum_required(VERSION 3.25)\n"
+                      "project(engine_consumer C)\n"
+                      "find_package(Engine REQUIRED)\n"
+                      "add_executable(consumer main.c)\n"
+                      "target_link_libraries(consumer PRIVATE engine::engine)\n");
+    gates::WriteOrDie(vsebuild::Concat({project.View(), "/main.c"}).View(),
+                      gates::ReadOrDie(vsebuild::Concat({consumer_source, "/main.c"}).View()).View());
     List<Text> configure;
     configure.Push(vsebuild::MakeText("-S"));
-    configure.Push(vsebuild::MakeText(consumer_source));
+    configure.Push(vsebuild::MakeText(project));
     configure.Push(vsebuild::MakeText("-B"));
     configure.Push(vsebuild::MakeText(build));
     configure.Push(vsebuild::Concat({"-DCMAKE_PREFIX_PATH=", prefix}));

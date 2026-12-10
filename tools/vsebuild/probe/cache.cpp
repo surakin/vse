@@ -18,7 +18,7 @@ using vse::StringView;
 using vse::usize;
 
 const StringView kHeader = "vsebuild-configure-cache";
-const StringView kFormat = "1";
+const StringView kFormat = "2";
 
 void AddLine(Text* line, vse::InitializerList<StringView> fields)
 {
@@ -334,7 +334,7 @@ void WriteConfigureCache(const Choices& choices, const RecordingHost& host, cons
     }
     for (const LibraryProbe& l : probes.libraries)
     {
-        AddLine(out, {"lib", l.name, l.cmake_name, Bool(l.required), Bool(l.found), l.version, l.source, l.note});
+        AddLine(out, {"lib", l.name, Bool(l.required), Bool(l.found), l.version, l.source, l.note});
         for (const Text& v : l.targets)
         {
             AddLine(out, {"libt", v});
@@ -488,16 +488,15 @@ bool ReadConfigureCache(StringView text, const Choices& choices, DiscoveryHost* 
         {
             tree.defines.Push(MakeText(f[1]));
         }
-        else if (kind == StringView("lib") && f.Size() == 8)
+        else if (kind == StringView("lib") && f.Size() == 7)
         {
             LibraryProbe l;
             l.name = MakeText(f[1]);
-            l.cmake_name = MakeText(f[2]);
-            l.required = f[3] == StringView("1");
-            l.found = f[4] == StringView("1");
-            l.version = MakeText(f[5]);
-            l.source = MakeText(f[6]);
-            l.note = MakeText(f[7]);
+            l.required = f[2] == StringView("1");
+            l.found = f[3] == StringView("1");
+            l.version = MakeText(f[4]);
+            l.source = MakeText(f[5]);
+            l.note = MakeText(f[6]);
             probes.libraries.Push(vse::Move(l));
         }
         else if ((kind == StringView("libt") || kind == StringView("libi") || kind == StringView("libl")) &&

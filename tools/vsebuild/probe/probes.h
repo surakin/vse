@@ -12,10 +12,8 @@ namespace vsebuild
 struct LibraryProbe
 {
     Text name = MakeText("");  ///< The probe's name: `wayland-client`, `dl`, `pipewire`, `d3d12`, `AppKit`.
-    Text cmake_name = MakeText(
-        "");               ///< What the CMake build calls it: `PkgConfig::WaylandClient`, `d3d12`, `-framework AppKit`.
-    List<Text> targets;    ///< The modules that link it (or take its headers).
-    bool required = true;  ///< Whether configure stops without it (the PipeWire headers are optional).
+    List<Text> targets;        ///< The modules that link it (or take its headers).
+    bool required = true;      ///< Whether configure stops without it (the PipeWire headers are optional).
     bool found = false;
     Text version = MakeText("");  ///< From its `.pc` file, when it has one.
     Text source = MakeText(

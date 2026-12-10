@@ -19,19 +19,15 @@
 //   vsebuild install <prefix> [--config NAME | --build-dir DIR] [--root DIR]
 //                                     copy the shared engine library, the public headers and the package files to a
 //                                     prefix
-//   vsebuild compare-cmake <cmake build dir> [target...] [--config NAME | --build-dir DIR] [--root DIR]
-//                  [--flavor F]... [--cmake-target NAME]... [--differences FILE] [--partial]
-//                                     compare the tree's commands with a CMake build tree's
 //
 // Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, a missing value); 69 the
-// command is not written yet; 1 `explain` found nothing for the query, a build failed, `clean` could not remove a file,
-// or `compare-cmake` found differences that are not listed; 2 the tree or the module map cannot be read, `configure`
-// cannot find what the configuration needs, or a build cannot be planned; 130 a build was stopped (Ctrl-C).
+// command is not written yet; 1 `explain` found nothing for the query, a build failed or `clean` could not remove a
+// file; 2 the tree or the module map cannot be read, `configure` cannot find what the configuration needs, or a build
+// cannot be planned; 130 a build was stopped (Ctrl-C).
 //
 // Built two ways: by bootstrap.sh / bootstrap.ps1 from bootstrap.cpp in one compiler command (no other build tool), and
 // by itself, like any program of the tree.
 #include "cli.h"
-#include "compare/compare.h"
 #include "configurations.h"
 #include "probe/cache.h"
 #include "probe/probes.h"
@@ -286,13 +282,6 @@ constexpr vse::Array<vse::os::CommandLineOption, 8> kBuildOptions = {{
 constexpr vse::Array<vse::os::CommandLineOption, 2> kCleanOptions = {{
     {"tests", false},
     {"all-files", false},
-}};
-
-// The options of `compare-cmake` besides the tree's (`config`, `flavor` from the build table).
-constexpr vse::Array<vse::os::CommandLineOption, 3> kCompareOptions = {{
-    {"cmake-target", true, true},
-    {"differences", true},
-    {"partial", false},
 }};
 
 // The options of `test` besides those of `build`: the label filters (`-L` as ctest's, `--label-exclude` for its `-LE`)
@@ -1793,208 +1782,6 @@ int Test(const Line& line)
     return result_summary.Succeeded() ? vsebuild::kExitOk : 1;
 }
 
-// `compare-cmake <cmake build dir> [target...]`: the tree's plan for the targets and CMake's commands for its own
-// targets (`ninja -t commands`), put into one form and compared; the differences not listed in the differences file
-// and the file's stale entries are printed (none with --partial, for a comparison of part of the targets). Exit 0 when
-// there are none, 1 when there are.
-int CompareCmake(const Line& line)
-{
-    if (line.ArgCount() < 2)
-    {
-        vse::out::PrintError("vsebuild compare-cmake: give the CMake build tree to compare with\n");
-        return vsebuild::kExitUsage;
-    }
-    vse::io::Path cmake_path;
-    if (!ParseAbsolute(line.Arg(1), &cmake_path))
-    {
-        vse::out::PrintError("vsebuild compare-cmake: the CMake build tree is not a path\n");
-        return vsebuild::kExitUsage;
-    }
-    const vsebuild::Text cmake_dir = vsebuild::NormalizePath(cmake_path.View());
-    OpenedTree opened;
-    if (const int status = OpenTree("compare-cmake", line, &opened); status != 0)
-    {
-        return status;
-    }
-    vsebuild::PlanRequest request = RequestFor(opened);
-    for (vse::usize i = 2; i < line.ArgCount(); ++i)
-    {
-        request.targets.Push(vsebuild::MakeText(line.Arg(i)));
-    }
-    if (const int status = ParseFlavors("compare-cmake", line, opened, &request); status != 0)
-    {
-        return status;
-    }
-    vsebuild::Text differences_path = vsebuild::JoinPath(opened.root_text, "tools/vsebuild/cmake_differences.txt");
-    StringView given;
-    if (line.TryGetOption("differences", given))
-    {
-        vse::io::Path absolute;
-        if (!ParseAbsolute(given, &absolute))
-        {
-            vse::out::PrintError("vsebuild compare-cmake: --differences is not a path\n");
-            return vsebuild::kExitUsage;
-        }
-        differences_path = vsebuild::NormalizePath(absolute.View());
-    }
-    vsebuild::SystemHost host;
-    vsebuild::Text differences_text = vsebuild::MakeText("");
-    vsebuild::List<vsebuild::Allowance> allowances;
-    vsebuild::Text error = vsebuild::MakeText("");
-    if (!host.ReadTextFile(differences_path, &differences_text))
-    {
-        vse::out::PrintError("vsebuild compare-cmake: cannot read %s\n", differences_path.CStr());
-        return 2;
-    }
-    if (!line.TryGetOption("differences", given))
-    {
-        // The intended differences of the tree's platform follow the shared ones: Windows reads
-        // cmake_differences_windows.txt (then the compiler's: `..._windows_msvc.txt` or `..._windows_clang_cl.txt`: a
-        // line about cl's spelling, or about the asan flavor the clang-cl tree does not build, would be stale in the
-        // other tree); Linux and macOS read cmake_differences_posix.txt, then their own (`..._linux.txt`,
-        // `..._macos.txt`, `..._macos_arm64.txt` for the processor whose JIT is off by default, `..._macos_x86_64.txt`
-        // for the other, and `..._macos_rosetta.txt` for an x86-64 tree on an Apple silicon Mac). A tree with the
-        // Vulkan backend reads `..._vulkan.txt`, one without LuaJIT's JIT `..._nojit.txt`: every line of every file
-        // read must match something, so a line of another case is never here.
-        const vsebuild::Platform platform = opened.tree.toolchain.platform;
-        const bool windows = platform == vsebuild::Platform::Windows;
-        const bool macos = platform == vsebuild::Platform::Macos;
-        const bool clang_cl = opened.tree.toolchain.family == vsebuild::CompilerFamily::ClangCl;
-        const bool arm64 = opened.tree.toolchain.arch == vsebuild::Arch::Arm64;
-        vsebuild::List<const char*> files;
-        if (windows)
-        {
-            files.Push("tools/vsebuild/cmake_differences_windows.txt");
-            files.Push(clang_cl ? "tools/vsebuild/cmake_differences_windows_clang_cl.txt"
-                                : "tools/vsebuild/cmake_differences_windows_msvc.txt");
-        }
-        else
-        {
-            files.Push("tools/vsebuild/cmake_differences_posix.txt");
-            files.Push(macos ? "tools/vsebuild/cmake_differences_macos.txt"
-                             : "tools/vsebuild/cmake_differences_linux.txt");
-            if (macos && arm64)
-            {
-                files.Push("tools/vsebuild/cmake_differences_macos_arm64.txt");
-            }
-            if (macos && !arm64)
-            {
-                files.Push("tools/vsebuild/cmake_differences_macos_x86_64.txt");
-            }
-            if (macos && !arm64 && host.HostRunsArm64())
-            {
-                files.Push(
-                    "tools/vsebuild/cmake_differences_macos_rosetta.txt");  // an x86-64 tree on an Apple silicon Mac
-            }
-        }
-        if (opened.tree.have_vulkan)
-        {
-            files.Push("tools/vsebuild/cmake_differences_vulkan.txt");
-        }
-        if (!opened.tree.choices.jit)
-        {
-            files.Push("tools/vsebuild/cmake_differences_nojit.txt");
-        }
-        for (const char* file : files)
-        {
-            if (file[0] == '\0')
-            {
-                continue;
-            }
-            const vsebuild::Text path = vsebuild::JoinPath(opened.root_text, file);
-            vsebuild::Text more = vsebuild::MakeText("");
-            if (!host.ReadTextFile(path, &more))
-            {
-                vse::out::PrintError("vsebuild compare-cmake: cannot read %s\n", path.CStr());
-                return 2;
-            }
-            differences_text.Append("\n");
-            differences_text.Append(more);
-        }
-    }
-    if (!vsebuild::ParseDifferences(differences_text, &allowances, &error))
-    {
-        vse::out::PrintError("vsebuild compare-cmake: %s:%s\n", differences_path.CStr(), error.CStr());
-        return 2;
-    }
-    vsebuild::BuildPlan plan;
-    if (!vsebuild::PlanBuild(opened.set, opened.tree, opened.probes, request, &plan, &error))
-    {
-        vse::out::PrintError("vsebuild compare-cmake: %s\n", error.CStr());
-        return 2;
-    }
-    // CMake's side: the commands Ninja would run for its targets (the same names unless --cmake-target gives them).
-    vsebuild::List<StringView> arguments;
-    arguments.Push("-C");
-    arguments.Push(cmake_dir);
-    arguments.Push("-t");
-    arguments.Push("commands");
-    if (line.OptionCount("cmake-target") > 0)
-    {
-        for (vse::usize i = 0; i < line.OptionCount("cmake-target"); ++i)
-        {
-            arguments.Push(line.OptionAt("cmake-target", i));
-        }
-    }
-    else
-    {
-        for (const vsebuild::Text& t : request.targets)
-        {
-            arguments.Push(t);
-        }
-    }
-    // The make program the CMake tree recorded (`ninja` when its cache names none).
-    vsebuild::Text cache = vsebuild::MakeText("");
-    vsebuild::Text make_program = vsebuild::MakeText("ninja");
-    if (host.ReadTextFile(vsebuild::View(vsebuild::JoinPath(cmake_dir, "CMakeCache.txt")), &cache))
-    {
-        make_program = vsebuild::MakeProgramFromCache(cache);
-    }
-    vsebuild::RunResult ran;
-    if (!host.Run(make_program, vse::Span<const StringView>(arguments.Data(), arguments.Size()), 0, &ran))
-    {
-        vse::out::PrintError("vsebuild compare-cmake: cannot run %s (it reads the CMake tree's commands)\n",
-                             make_program.CStr());
-        return 2;
-    }
-    if (ran.exit_code != 0)
-    {
-        vse::out::PrintError("vsebuild compare-cmake: ninja -t commands failed:\n%s", ran.output.CStr());
-        return 2;
-    }
-    const vsebuild::QuoteStyle style = vsebuild::IsMsvcLike(opened.tree.toolchain.family)
-                                           ? vsebuild::QuoteStyle::Windows
-                                           : vsebuild::QuoteStyle::Posix;
-    vsebuild::RawCommands cmake_raw;
-    if (!vsebuild::ReadNinjaCommands(ran.output, cmake_dir, style, host, &cmake_raw, &error))
-    {
-        vse::out::PrintError("vsebuild compare-cmake: %s\n", error.CStr());
-        return 2;
-    }
-    vsebuild::RawCommands our_raw;
-    if (!vsebuild::PlanCommands(plan, opened.build_dir, style, &our_raw, &error))
-    {
-        vse::out::PrintError("vsebuild compare-cmake: %s\n", error.CStr());
-        return 2;
-    }
-    vsebuild::ComparePaths paths;
-    paths.root = vsebuild::MakeText(opened.root_text);
-    paths.cmake_build = vsebuild::MakeText(cmake_dir);
-    paths.our_build = vsebuild::MakeText(opened.build_dir);
-    vsebuild::NormalCommands ours;
-    vsebuild::NormalCommands cmake;
-    vsebuild::NormalizeCommands(our_raw, paths, &ours);
-    vsebuild::NormalizeCommands(cmake_raw, paths, &cmake);
-    vsebuild::List<vsebuild::Difference> found;
-    vsebuild::CompareCommands(ours, cmake, &found);
-    vsebuild::CompareReport report;
-    vsebuild::ApplyDifferences(found, ours, cmake, !line.HasFlag("partial"), &allowances, &report);
-    vsebuild::Text text = vsebuild::MakeText("");
-    vsebuild::AppendReport(report, &text);
-    vse::out::PrintText(text.CStr());
-    return report.Clean() ? vsebuild::kExitOk : 1;
-}
-
 int Configure(const Line& line)
 {
     if (line.ArgCount() != 2)
@@ -2154,8 +1941,8 @@ bool CommandTakes(vsebuild::Command command, StringView option)
                option == StringView("flavor") || option == StringView("dry-run");
     }
     if (command == vsebuild::Command::Build || command == vsebuild::Command::Compdb ||
-        command == vsebuild::Command::CompareCmake || command == vsebuild::Command::Test ||
-        command == vsebuild::Command::Install || command == vsebuild::Command::Vscode)
+        command == vsebuild::Command::Test || command == vsebuild::Command::Install ||
+        command == vsebuild::Command::Vscode)
     {
         if (option == StringView("root") || option == StringView("build-dir") || option == StringView("config"))
         {
@@ -2164,21 +1951,6 @@ bool CommandTakes(vsebuild::Command command, StringView option)
         if (command == vsebuild::Command::Compdb)
         {
             return option == StringView("link-root");
-        }
-        if (command == vsebuild::Command::CompareCmake)
-        {
-            if (option == StringView("flavor"))
-            {
-                return true;
-            }
-            for (const vse::os::CommandLineOption& o : kCompareOptions)
-            {
-                if (option == StringView(o.name))
-                {
-                    return true;
-                }
-            }
-            return false;
         }
         for (const vse::os::CommandLineOption& o : kBuildOptions)
         {
@@ -2215,10 +1987,6 @@ int main(int argc, char** argv)
         options.Push({o.name, o.takes_value});
     }
     for (const vse::os::CommandLineOption& o : kBuildOptions)
-    {
-        options.Push(o);
-    }
-    for (const vse::os::CommandLineOption& o : kCompareOptions)
     {
         options.Push(o);
     }
@@ -2295,10 +2063,6 @@ int main(int argc, char** argv)
     if (command == vsebuild::Command::Vscode)
     {
         return Vscode(line);
-    }
-    if (command == vsebuild::Command::CompareCmake)
-    {
-        return CompareCmake(line);
     }
     const vse::usize wanted = command == vsebuild::Command::Explain ? 2 : 1;
     if (line.ArgCount() != wanted)

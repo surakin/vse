@@ -26,7 +26,6 @@ tests/support/catch_engine_types.h|<string>|Catch2 returns std::string at its bo
 tests/lang/|<cstdint>,<limits>,<type_traits>,<utility>|Oracle test of the lang wrappers (traits, limits, utility, math) against <type_traits>, <limits>, <utility>, <cmath>.
 tests/sync/|<atomic>,<chrono>,<cstdio>,<mutex>,<thread>,<vector>|Oracle test of the sync wrappers against std::atomic, std::mutex, std::thread, std::chrono.
 tests/cstr/|<cmath>,<cstdint>,<cstdio>,<cstdlib>,<cstring>,<cwchar>|Oracle test of the cstr/os wrappers against the C library functions they forward to.
-tests/windows/discovery/|<cstdio>|Built as a project of its own by the Windows toolchain discovery test, without the engine's include paths: it checks that a program using the C++ library builds and links with each compiler.
 tests/engine_library/shared_link_probe.c|<stdio.h>|a C program standing for a foreign host (Phase 23 Day 343; through the function table since Day 346): it uses only the C API's header and the C library
 tests/engine_library/crash_host.c|<stdio.h>,<string.h>|a C program standing for a foreign host (Phase 23 Day 345): it uses only the C API's header (engine_c.h) and the C library, as a host in another language would
 tests/engine_library/dup_singletons_host.c|<stdio.h>|a C program standing for a foreign host (Phase 23 Day 345): it uses only the C API's header (engine_c.h) and the C library, as a host in another language would

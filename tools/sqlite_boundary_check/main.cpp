@@ -5,7 +5,7 @@
 //   sqlite_boundary_check --root <tree> [--allowlist <file>]
 //
 // Only the files under engine/database/sqlite/ may include sqlite3.h or name SQLite: an `sqlite3_` function, an
-// `sqlite3` type, a `SQLITE_` macro. Everything else reaches SQLite through the database interface. A CMake file
+// `sqlite3` type, a `SQLITE_` macro. Everything else reaches SQLite through the database interface. A build file
 // outside engine/database/ and third_party/ may not link the `sqlite3` target either. Exempt: comments, string
 // literals and the files in the allow list (`path|reason`). A stale allow-list entry fails the gate, so the list only
 // shrinks.
@@ -23,7 +23,7 @@ bool IsHome(StringView file)
     return file.StartsWith("engine/database/sqlite/");
 }
 
-bool IsCMakeHome(StringView file)
+bool IsBuildHome(StringView file)
 {
     return file.StartsWith("engine/database/");
 }
@@ -79,7 +79,7 @@ int main(int argc, char** argv)
     static const gates::NameBoundary gate = {
         "sqlite_boundary_check",
         &IsHome,
-        &IsCMakeHome,
+        &IsBuildHome,
         &IsName,
         &IsHeader,
         &IsTarget,

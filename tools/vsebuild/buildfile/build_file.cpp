@@ -373,6 +373,37 @@ const BuildSection::Value* BuildSection::Find(StringView key) const
     return nullptr;
 }
 
+namespace
+{
+
+void SectionLinks(const BuildSection& section, List<BuildLink>* out)
+{
+    for (const BuildSection::Value& value : section.values)
+    {
+        const vse::StringView key = value.key.View();
+        const bool system = key.EndsWith("system_libs");
+        if (key.StartsWith("drop_") || (!system && !key.EndsWith("links")))
+        {
+            continue;
+        }
+        for (const Text& item : value.items)
+        {
+            out->Push(BuildLink{value.line, MakeText(item.View()), system});
+        }
+    }
+}
+
+}  // namespace
+
+void BuildLinks(const BuildFile& file, List<BuildLink>* out)
+{
+    SectionLinks(file.top, out);
+    for (const BuildSection& section : file.sections)
+    {
+        SectionLinks(section, out);
+    }
+}
+
 Text FormatProblem(const BuildFileProblem& problem)
 {
     Text out = MakeText(problem.file.View());

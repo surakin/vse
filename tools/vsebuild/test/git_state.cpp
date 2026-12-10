@@ -250,18 +250,6 @@ bool OnlyAddedLines(const GitCheckout& git, vse::StringView base, vse::StringVie
         {
             return false;
         }
-        if (path == "CMakeLists.txt" && line.Length() > 0 && line[0] == '+' && !line.StartsWith("+++"))
-        {
-            vse::StringView rest = line.Substring(1);
-            while (rest.Length() > 0 && (rest[0] == ' ' || rest[0] == '\t'))
-            {
-                rest = rest.Substring(1);
-            }
-            if (!(rest.Length() == 0 || rest[0] == '#' || rest.StartsWith("add_subdirectory(")))
-            {
-                return false;
-            }
-        }
     }
     return true;
 }
