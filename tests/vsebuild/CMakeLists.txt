@@ -12,7 +12,7 @@ add_executable(fake_compiler fake_compiler.cpp)
 target_link_libraries(fake_compiler PRIVATE foundation_io)
 
 function(engine_add_vsebuild_tests target lib graph_lib suffix label)
-  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp rules_test.cpp compare_test.cpp test_runner_test.cpp selection_test.cpp git_state_test.cpp install_test.cpp vscode_test.cpp fake_host.cpp)
+  add_executable(${target} cli_test.cpp graph_test.cpp scan_test.cpp process_test.cpp deps_test.cpp toolchain_test.cpp probe_test.cpp executor_test.cpp clean_test.cpp rules_test.cpp compare_test.cpp test_runner_test.cpp selection_test.cpp git_state_test.cpp install_test.cpp vscode_test.cpp fake_host.cpp)
   add_dependencies(${target} process_child fake_compiler)
   target_link_libraries(${target} PRIVATE ${lib} ${graph_lib} Catch2::Catch2WithMain Threads::Threads)
   if(label STREQUAL "asan")

@@ -11,6 +11,7 @@ library arch_lib
   source: engine/arch/arch.cpp
   defines: ARCH_ARM64=1
   options: -mcpu=native
+  tsan test exclude tags: macsonly
 program arch_uni
   dir: engine/arch
   module: arch
@@ -19,6 +20,7 @@ program arch_uni
   source: engine/arch/uni.cpp
   defines: ARCH_ARM64=1
   options: -mcpu=native
+  tsan test exclude tags: macsonly
   variant: yes
   universal: yes
   dsym: on
@@ -30,6 +32,7 @@ library arm_only
   source: engine/arch/arm_only.cpp
   defines: ARCH_ARM64=1
   options: -mcpu=native
+  tsan test exclude tags: macsonly
   variant: yes
 test bad_tests
   dir: tests/bad

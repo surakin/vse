@@ -239,7 +239,7 @@ What CMake wrote as variables and per-target definitions is a named choice of th
 | the RHI backends | the probes (above) | `ENGINE_RHI_VULKAN_IN_BUILD`, `ENGINE_RHI_HAVE_VULKAN`, `ENGINE_RHI_HAVE_DX12`, `ENGINE_RHI_HAVE_METAL` |
 | PipeWire, LuaJIT in the asset minter | the probes (above) | `ENGINE_AUDIO_HAVE_PIPEWIRE`, `ASSET_MINT_HAVE_LUAJIT` |
 | a test variant | `[variant.<name>]` | a second executable of the same sources with its own `defines`, `sources`, `links` and `test_suffix` |
-| a flavor's values | `[flavor.<name>]`, `plain_`/`asan_`/`tsan_` keys | `defines`, `options`, `test_exclude_tags`, `uses` of one flavor |
+| a flavor's values | `[flavor.<name>]`, `plain_`/`asan_`/`tsan_` keys | `defines`, `options`, `test_exclude_tags` (and `linux_`/`windows_`/`macos_test_exclude_tags`), `uses` of one flavor |
 
 The defines a target still carries are these (a build file lists them under `defines`): the checks and probe results above,
 `ENGINE_FORCE_PORTABLE_INT128=1` (the portable integer test), `ENGINE_TEST_EXPECT_ASAN`/`TSAN` (the macOS build-definition tests),
@@ -341,7 +341,7 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   target there.
 - `[variant.<name>]` adds a target built from the same sources with its own keys (the section name is lowercase; `name`
   gives the target another, and a variant named like a target the scan made of the directory, such as the program of an entry file,
-  takes its place); `[flavor.<plain|asan|tsan>]` holds `defines`, `options` and `test_exclude_tags` for one
+  takes its place); `[flavor.<plain|asan|tsan>]` holds `defines`, `options` and `test_exclude_tags` (also `linux_test_exclude_tags`, `windows_...` and `macos_...`: left out on that platform only) for one
   flavor; `[step.<name>]` and `[test.<name>]` declare host steps and non-Catch2 tests.
 - **Platform keys.** `linux_`, `windows_` and `macos_` before `defines`, `public_defines`, `include_dirs`,
   `public_include_dirs`, `system_libs`, `options`, `link_options`, `links`, `private_links`, `sources` or `exclude` give the list on that

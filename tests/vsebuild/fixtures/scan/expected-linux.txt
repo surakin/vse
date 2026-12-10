@@ -10,6 +10,7 @@ library arch_lib
   flavors: plain asan tsan
   source: engine/arch/arch.cpp
   defines: ARCH_X64=1
+  tsan test exclude tags: gpu
 test bad_tests
   dir: tests/bad
   module: tests/bad

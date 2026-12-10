@@ -134,6 +134,9 @@ constexpr KeyRule kFlavorKeys[] = {
     {"defines", false},
     {"options", false},
     {"test_exclude_tags", false},
+    {"linux_test_exclude_tags", false},
+    {"windows_test_exclude_tags", false},
+    {"macos_test_exclude_tags", false},
 };
 
 template <usize N> const KeyRule* FindRule(const KeyRule (&rules)[N], StringView key)

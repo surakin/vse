@@ -1716,6 +1716,13 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                 }
                 for (const BuildSection::Value& v : section.values)
                 {
+                    // `linux_test_exclude_tags` and the like: the tags left out on that platform only.
+                    if ((v.key == "linux_test_exclude_tags" && platform != Platform::Linux) ||
+                        (v.key == "windows_test_exclude_tags" && platform != Platform::Windows) ||
+                        (v.key == "macos_test_exclude_tags" && platform != Platform::Macos))
+                    {
+                        continue;
+                    }
                     for (const Text& item : v.items)
                     {
                         AddUnique(v.key == "defines"   ? &values->defines
