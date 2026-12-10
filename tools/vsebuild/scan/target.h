@@ -74,8 +74,8 @@ struct Link
 {
     Text target = MakeText("");   ///< The linked target's name.
     Text because = MakeText("");  ///< `<file>:<line> includes "<path>"`, `rule: ...` or `build.conf: ...`.
-    bool is_private = false;  ///< A `private_links` entry: linked, but its headers and defines go no further (CMake's
-                              ///< PRIVATE).
+    bool is_private = false;      ///< A `private_links` entry: linked, but its headers and defines go no further (
+                                  ///< PRIVATE).
 };
 
 /// One `// vsebuild:` marker line of a test source.
@@ -186,7 +186,7 @@ struct Step
 /// A `[test.<name>]` section: a test that is not a Catch2 case, run as a program with arguments.
 struct TestSpec
 {
-    Text name = MakeText("");     ///< The test's name, as ctest shows it.
+    Text name = MakeText("");     ///< The test's name, .
     Text dir = MakeText("");      ///< The build file's directory, relative to the root.
     Text program = MakeText("");  ///< The name of the program target it runs.
     Text program_path = MakeText(

@@ -1,5 +1,4 @@
-// backend_lists_check: the backend list gates (Phase 29 Day 529; they were tests/debug/check_backend_lists.cmake and
-// tests/audio/check_audio_backend_lists.cmake, run with cmake -P).
+// backend_lists_check: the backend list gates (debug, io, audio and the other backends).
 //
 //   backend_lists_check --kind debug --root <tree>
 //   backend_lists_check --kind audio|io|net|settings --root <tree> [--backend-file <file>]

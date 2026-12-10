@@ -144,7 +144,7 @@ vse::StringView DirectoryOf(vse::StringView path)
 }
 
 // Joins and folds `.` and `..`, `/`-separated; a `..` that climbs above the start stays (the path is then outside the
-// root, as CMake's file(RELATIVE_PATH) would give it).
+// root).
 Text JoinNormalized(vse::StringView base, vse::StringView rel)
 {
     List<vse::StringView> parts;

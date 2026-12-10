@@ -12,7 +12,7 @@
 
 #define ENTITY_COUNT 1000
 /* The frames a scenario runs: the ordinary run stops soon after the script's step 300 (its 'halfway' event) and the
-   soak form (ENGINE_TEST_SOAK=1, a ctest labelled soak) runs the full 600; the sanitizer flavors are slow, so the short
+   soak form (ENGINE_TEST_SOAK=1, a test labelled soak) runs the full 600; the sanitizer flavors are slow, so the short
    form is what they run day to day (tests/support/soak.h's rule). */
 #define FRAME_COUNT_SHORT 320
 #define FRAME_COUNT_SOAK 600

@@ -8,7 +8,7 @@ for the Windows and macOS targets (`io_cross_syntax_windows`, `io_cross_syntax_m
 
 Linux and macOS share the POSIX backend in `engine/foundation/io/posix/` (Phase 21 Day 287), each adding its own half (`io/linux/`, `io/macos/`:
 the file-time and durable-sync hooks of `io/posix/posix_io.h`, the executable path, the temporary and the user directories). A new platform adds
-`engine/foundation/io/<platform>/` and selects it in `engine/foundation/CMakeLists.txt` next to the Linux sources.
+`engine/foundation/io/<platform>/` and adds what the scan cannot know to `engine/foundation/*/build.conf`.
 
 ## Rules every backend follows
 

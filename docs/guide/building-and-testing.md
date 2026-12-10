@@ -99,7 +99,7 @@ Every test carries exactly one phase label: `phase0` (foundation), `phase1` (Lin
 with `vsebuild test --all -L '^phase5$'` (or `vsebuild test 5`); `vsebuild test 4 -L gpu` keeps the tests of phase 4 that also carry `gpu`, `-L 'phase4|phase5'` takes either
 and `--label-exclude gpu` excludes. The anchors keep `phase2` from matching `phase3`.
 
-**The label check under `vsebuild test`.** `test_phase_labels` (Linux and macOS) checks the plain tests, and a sanitizer flavor when all of its test executables are already built: it does not build a whole flavor itself, so run it after `vsebuild build --flavor all` to check all three. `docs_samples` also runs on Linux and macOS. The `test_phase_script_*` tests are registered by the CMake build only.
+**The label check under `vsebuild test`.** `test_phase_labels` (Linux and macOS) checks the plain tests, and a sanitizer flavor when all of its test executables are already built: it does not build a whole flavor itself, so run it after `vsebuild build --flavor all` to check all three. `docs_samples` also runs on Linux and macOS.
 
 `tests/phases.txt` is the only place a test's phase is decided: a line per source file or directory (`tests/rhi/cube_test.cpp  3`),
 or `test:<name>` for a test that is not a Catch2 case. Add a line when you add a test file; the build stops,
@@ -249,7 +249,7 @@ and a phase number never add it; `scripts/test-phase.sh 26` runs it alone. `test
 #### Adding a test
 
 Add a line for the new source file to `tests/phases.txt` (`tests/rhi/vulkan_foo_test.cpp  4`); the build stops, naming the
-file, if a Catch2 test has none. A test that is not a Catch2 case gets a `test:<name>` line and a `[test.<name>]` section in the `build.conf` of its directory. `phase_labels_check` and, in a CMake tree, `ctest -R test_phase` check the rules (labels, flavors, runner).
+file, if a Catch2 test has none. A test that is not a Catch2 case gets a `test:<name>` line and a `[test.<name>]` section in the `build.conf` of its directory. `phase_labels_check` checks these rules.
 Run one flavor with `--flavor asan|tsan|plain`; plain means neither sanitizer label.
 
 Window tests also carry the label `display` (they share the one desktop and run one at a time).

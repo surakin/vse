@@ -4,7 +4,7 @@ pinned Unicode version's GraphemeBreakProperty.txt and emoji-data.txt
 (Extended_Pictographic lines only).
 
 Dev-time only tool — never linked or shipped in the engine/game binary
-(same category as CMake itself, PLAN.md assumption #8). Re-run by hand if
+(same category as a build tool, PLAN.md assumption #8). Re-run by hand if
 the pinned Unicode version ever changes; the generated output is checked
 into the repo, not regenerated at build time.
 

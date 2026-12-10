@@ -2,7 +2,7 @@
 #
 #   .\bootstrap.ps1 [-Out <file>]
 #
-# Run from a plain PowerShell, never a Developer Command Prompt: like cmake/toolchains/windows-common.cmake, it finds MSVC
+# Run from a plain PowerShell, never a Developer Command Prompt: it finds MSVC
 # with vswhere and the Windows SDK in the registry, and passes their include and library directories to cl as flags
 # (/external:I with /external:W0, /LIBPATH:), never through INCLUDE or LIB. ENGINE_VS_INSTALL_DIR, ENGINE_WINDOWS_SDK_DIR
 # and ENGINE_WINDOWS_SDK_VERSION override what it finds. The output is build\bootstrap\vsebuild.exe, compiled from

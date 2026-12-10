@@ -1,6 +1,6 @@
 // Checks that capturing, resolving and formatting a trace inside a signal handler allocates nothing once
 // InitDebugFacilities has run. Built into its own executable (debug_alloc_tests) whose malloc, calloc and realloc are
-// wrapped by counters (see CMakeLists.txt); it also holds the death-test children.
+// wrapped by counters (see tests/debug/build.conf); it also holds the death-test children.
 #include <catch2/catch_test_macros.hpp>
 
 #include "debug/compiler.h"

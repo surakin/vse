@@ -200,7 +200,7 @@ bool DiscoverLinux(const ToolchainRequest& request, DiscoveryHost* host, Toolcha
     const bool from_environment = !request.family_given && host->GetEnvironment("CXX", &cxx_env);
     if (from_environment)
     {
-        // CMake's rule: CXX (and CC) name the compilers when set.
+        // CXX (and CC) name the compilers when set.
         if (!ResolveProgram(host, cxx_env, &t->cxx))
         {
             return Fail(error, "CXX names ", cxx_env, ", which is not there (give an absolute path or a name on PATH)");
@@ -269,7 +269,7 @@ bool DiscoverLinux(const ToolchainRequest& request, DiscoveryHost* host, Toolcha
     {
         return Fail(error, t->cxx, " is ", CompilerFamilyName(t->family), ": Linux builds with Clang or GCC");
     }
-    // The archiver CMake picks: LLVM's beside Clang (else on PATH), the system's ar for GCC and as the fallback.
+    // The archiver: LLVM's beside Clang (else on PATH), the system's ar for GCC and as the fallback.
     Text ar = MakeText("");
     if (t->family == CompilerFamily::Clang)
     {
@@ -352,7 +352,7 @@ bool DiscoverMacos(const ToolchainRequest& request, DiscoveryHost* host, Toolcha
     {
         flags->Push(MakeText("-arch"));
         flags->Push(MakeText(arch));
-        flags->Push(MakeText("-isysroot"));  // CMake's order: the SDK, then the deployment target
+        flags->Push(MakeText("-isysroot"));  // The SDK, then the deployment target
         flags->Push(MakeText(t->sysroot));
         flags->Push(MakeText("-mmacosx-version-min=13.3"));  // the presets' deployment target
     }

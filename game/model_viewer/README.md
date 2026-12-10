@@ -26,6 +26,6 @@ model_viewer FILE.glb|FILE.gltf [--frames N] [--screenshot out.ppm] [--clip N] [
 - A file the importer refuses (not glTF, beyond the import limits, a buffer or image it cannot read) ends with the importer's message and
   exit code 1.
 
-Tests: `tests/model_viewer` (the orbit camera), and the ctests `model_viewer_screenshot_*` (the sample robot, animated; the sample
+Tests: `tests/model_viewer` (the orbit camera), and the tests `model_viewer_screenshot_*` (the sample robot, animated; the sample
 meadow, static; the small `.gltf` of the asset tests), `model_viewer_missing_file`, `model_viewer_not_gltf` and
 `model_viewer_window_*` (300 frames of the robot in a window with validation on).

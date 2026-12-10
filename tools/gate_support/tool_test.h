@@ -1,5 +1,5 @@
 #pragma once
-// The support of the tool tests written in C++ (Phase 29 Day 528; they were ctest scripts run with cmake -P): run a
+// The support of the tool tests written in C++ (Phase 29 Day 528; they were scripts): run a
 // program and keep its exit code and its output, expect a text in it, copy a tree, and stop with a message at the first
 // failed check.
 #include "gate_support.h"
@@ -53,5 +53,11 @@ List<Text> BlobsIn(StringView directory);
 List<Text> ListNames(StringView directory);
 
 bool PathExists(StringView path);
+
+/// The neutral foundation headers under `root`, as `#include "<path under engine/foundation>"` lines, for the header
+/// checks beside a platform's own headers. Left out: the per-platform directories, generated code, the unity macro
+/// pairs, the platform halves of neutral interfaces, and `os/gpu_driver_probe.h` (it includes the Vulkan headers)
+/// unless `with_gpu_probe`. Empty when none is found.
+Text FoundationHeaderIncludes(StringView root, bool with_gpu_probe);
 
 }  // namespace gates

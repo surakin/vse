@@ -1,4 +1,4 @@
-// Compiled by tests/ecs/CMakeLists.txt once per CASE: CASE 0 must compile (the control), every other case must be
+// Compiled by tests/ecs/build.conf once per CASE: CASE 0 must compile (the control), every other case must be
 // refused.
 #include "ecs/component.h"
 

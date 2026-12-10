@@ -185,7 +185,7 @@ bool ListSources(const vse::io::Path& root, StringView dirs, const StringView* e
         {
             return false;
         }
-        // CMake's file(GLOB_RECURSE) lists a directory's files sorted by their whole path ("a-b/x.h", "a.h", "a/b.h"),
+        // A recursive listing gives a directory's files sorted by their whole path ("a-b/x.h", "a.h", "a/b.h"),
         // not directory by directory.
         SortPaths(&in_dir);
         for (Text& t : in_dir)
@@ -212,7 +212,7 @@ bool ListSources(const vse::io::Path& root, StringView dirs, const StringView* e
 void Lines(StringView text, List<StringView>* lines)
 {
     Split(text, '\n', lines);
-    // CMake's file(READ) and file(STRINGS) give no carriage return at the end of a line of a CRLF file.
+    // The scripts gave no carriage return at the end of a line of a CRLF file.
     for (usize i = 0; i < lines->Size(); ++i)
     {
         StringView& l = (*lines)[i];

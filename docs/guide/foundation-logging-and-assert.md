@@ -172,7 +172,7 @@ program: never put one on the stack or destroy it while code can still log to it
 | `ENGINE_UNREACHABLE(msg)` | debug builds; a compiler hint otherwise | report, then abort (a handler cannot continue) | a `default:` that cannot happen |
 | `ENGINE_NOT_IMPLEMENTED()` | always | report, then abort | code not written yet |
 
-Debug builds are those without `NDEBUG` (the CMake Debug configuration). `-DENGINE_FORCE_DEBUG_CHECKS=ON` and
+Debug builds are those without `NDEBUG` (a debug build). The `ENGINE_FORCE_DEBUG_CHECKS` option and
 `-DENGINE_FORCE_SLOW_CHECKS=ON` keep the verify, unreachable and slow checks in every configuration.
 
 A failure goes to **one handler**. The default prints a single line, `ASSERT FAILED: file:line function: condition:

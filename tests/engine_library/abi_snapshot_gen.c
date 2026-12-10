@@ -1,6 +1,6 @@
 /* Phase 23 Day 347: writes the ABI snapshot of engine_c.h to stdout: the version, the value of every status, and for
    every struct its size and the offset and size of every field, in declaration order. Compiled against the header, so
-   the compiler computes the layout. abi_snapshot_check.cmake compares the output with abi/engine_api.snapshot. A new
+   the compiler computes the layout. tools/engine_library_check compares the output with abi/engine_api.snapshot. A new
    field of engine_api or of any struct is added to the lists below in the same change as the header: the struct size
    line catches one that is missed. The layout is that of a 64-bit target (pointers and size_t are 8 bytes). */
 #include <stddef.h>

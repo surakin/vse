@@ -1,11 +1,10 @@
-// expect_run: runs a command and checks its exit code and output. A C++ program since Phase 29 Day 530 (it was
-// game/rhi_demo/expect_run.cmake, run with cmake -P; the demo and GPU tests ran through it).
+// expect_run: runs a command and checks its exit code and output. A C++ program since Phase 29 Day 530.
 //
 //   expect_run --code <n|signal> --out <regex> [--skip-if <regex>] [--skip-no-display <regex>] [--forbid <regex>]
 //              -- <program> [arguments...]
 //
-// Standard output and standard error are one text. The patterns are the ones ctest reads (vsebuild's Regex).
-// Exit status 77 means skipped, as ctest's SKIP_RETURN_CODE expects:
+// Standard output and standard error are one text. The patterns are the ones the test runner reads (vsebuild's Regex).
+// Exit status 77 means skipped, as the test runner's SKIP_RETURN_CODE expects:
 //   - the command asked for `--rhi vulkan` or `--rhi dx12` by name and the output says that backend is not built for
 //   this
 //     platform (skipped even where a GPU is required: there is no device to require);

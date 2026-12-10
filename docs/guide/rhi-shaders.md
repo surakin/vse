@@ -76,17 +76,17 @@ change a `.slang` file, run:
 vsebuild build shaders
 ```
 
-That runs `slangc` (with the arguments from `slang_compile_args()` in `shaders/names.cmake`, plus
+That runs `slangc` (with the arguments from the steps of `shaders/build.conf`, plus
 `-reflection-json`), then `spirv-val` if it is installed, then `shader_mint`, and rewrites both `.inc` files. Commit
 the source and both `.inc` files together. The
 `shaders_check` test recompiles every shader and compares it with the committed file; it notes and skips a shader
 when the installed `slangc` is not the version that generated the file (the compiler and version are recorded in
 each file's `// compiler:` line). Changing a shader needs `slangc`: without it the `shaders` target and the
 `shaders_check` test do not exist, the build keeps using the committed `.spv.inc` and an edit to a `.slang` file is
-silently ignored (CMake prints a status line saying so).
+silently ignored (`vsebuild configure` says so).
 
 To add a shader, put `<name>.<vert|frag|comp>.slang` in `shaders/` and add its name to `ENGINE_SHADERS` in
-`shaders/CMakeLists.txt`. The stage comes from the file name; the entry point is called `main`. The array is named
+`shaders/build.conf`. The stage comes from the file name; the entry point is called `main`. The array is named
 from the file: `triangle.vert` becomes `kTriangleVertSpv`, in namespace `vse::shaders`.
 
 Pitfalls that cost time and how the sources avoid them (each is explained in `shaders/README.md`): write

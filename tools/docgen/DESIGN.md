@@ -17,7 +17,6 @@ loudly* on anything else.
 ```
 tools/docgen/
   DESIGN.md
-  CMakeLists.txt        # targets: docgen_lib, docgen
   src/                  # scanner, extractor, comment parser, emitters, checkers, main
 tests/docgen/
   fixtures/good/*.h     # must scan/extract with zero diagnostics

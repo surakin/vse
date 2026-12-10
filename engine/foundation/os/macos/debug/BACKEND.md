@@ -116,5 +116,5 @@ Breakpad's stack copy into the dump (`__asan_default_suppressions`).
   (`docs/guide/porting-debugging.md` lists the differences); the store is `<store>/<name>/<UUID>/<name>.dSYM`, one per architecture.
   `crash_extract` reads Breakpad's padded module list and, with `--lldb`, completes the contexts' register flags so `lldb` reads the dump.
   Tested by `tests/debug/macos/scripts_macos_test.cpp` (a core saved by `lldb`, since `/cores` is root's).
-- **CMake:** replace the stop in `engine/foundation/CMakeLists.txt`; no `--build-id` (the linker writes `LC_UUID`); build with
+- **Build:** `engine/foundation/debug/build.conf`; no `--build-id` (the linker writes `LC_UUID`); build with
   `-g` and `dsymutil` for readable traces. libbacktrace uses `macho.c`.

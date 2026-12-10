@@ -1,7 +1,7 @@
 // script_bench: the Phase 27 Day 476 benchmark of the script module. One line per measurement. The numbers are recorded
 // in plans/phase-27-scripting/day-476-benchmarks-and-limits.md and docs/guide/scripting.md ("Cost"). `--scene check` is
 // the regression check (generous bounds: a 3x slowdown fails it), `--scene stress` the large run (a million scripted
-// entities, state checked); both are registered with ctest in an optimized build only.
+// entities, state checked); both are registered with the test runner in an optimized build only.
 //
 //   script_bench [--scene S]      calls, tick, partitions, merge, events, waits, tasks, memory, check, stress or all
 //   (default all, which

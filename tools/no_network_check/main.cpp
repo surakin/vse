@@ -1,6 +1,6 @@
-// no_network_check: fails if a built binary links a network or TLS library or imports their functions (Phase 29 Day
-// 529; the crash handler must not be able to upload anything, PLAN.md assumption #20). It was
-// tests/debug/check_no_network.cmake and its macOS and Windows forms, run with cmake -P.
+// no_network_check: fails if a built binary links a network or TLS library or imports their functions (the crash
+// handler must not be able to upload anything, PLAN.md assumption #20). It reads each platform's dumps of the test
+// binaries.
 //
 //   no_network_check --kind elf|macho|coff --binary <file> [--dump-tool <program>]
 //   no_network_check --kind elf|macho|coff --text <file>     (the text of the tools' output: to test the check itself)
@@ -393,7 +393,7 @@ bool IsNotNameChar(char c)
     return !IsLowerOrUnderscore(c);
 }
 
-// The printable strings of a file (ASCII, or UTF-16 little endian when `wide`), as CMake's file(STRINGS) reads them.
+// The printable strings of a file (ASCII, or UTF-16 little endian when `wide`), as a strings tool reads them.
 void StringsOf(StringView bytes, bool wide, List<Text>* out)
 {
     Text current = vsebuild::MakeText("");

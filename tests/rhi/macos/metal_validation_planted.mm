@@ -1,7 +1,7 @@
 // A planted Metal validation error (Phase 21 Day 300): commits a command buffer whose blit encoder was never ended,
 // which Metal's API validation (MTL_DEBUG_LAYER=1 with MTL_DEBUG_LAYER_ERROR_MODE=assert) stops with a failed
-// assertion. The ctest metal_validation_planted expects that assertion: it shows a validation error fails a GPU test
-// run with the same environment. Without validation the program reports so and exits 3, which the ctest does not accept
+// assertion. The test metal_validation_planted expects that assertion: it shows a validation error fails a GPU test
+// run with the same environment. Without validation the program reports so and exits 3, which the test does not accept
 // either.
 #include "os/console.h"
 #include "log/output.h"

@@ -1,4 +1,4 @@
-// Generated from scripts/demo.lua by CMake (Phase 27 Day 475): the demo's script, embedded so a test and the program need no file.
+// Generated from scripts/demo.lua by the build (Phase 27 Day 475): the demo's script, embedded so a test and the program need no file.
 #include "demo_world.h"
 
 namespace script_demo

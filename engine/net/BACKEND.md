@@ -8,7 +8,7 @@ carries a `Backend:` label has a `###` section here, and every section names suc
 Linux and macOS share the POSIX backend in `engine/net/posix/` (`socket_posix.cpp`, `posix_error.cpp`, `resolve_posix.cpp`), each adding its own hooks and
 poller (`net/linux/`: `linux_hooks.cpp`, `poller_epoll.cpp`; `net/macos/`: `macos_hooks.cpp`, `poller_kqueue.cpp`, Phase 21 Day 310). Windows has its own in `engine/net/windows/` (Phase 20 Day 278: `socket_windows.cpp`, `wsa_error.cpp`,
 `poller_select.cpp`, `resolve_windows.cpp`; the Winsock headers only through `windows/winsock.h`). A new platform adds `engine/net/<platform>/` and selects it in
-`engine/net/CMakeLists.txt`. Only these
+`engine/net/build.conf`. Only these
 directories may call the operating system's socket API; the gate `net_access_check` fails on a socket call anywhere else.
 
 ## Rules every backend follows

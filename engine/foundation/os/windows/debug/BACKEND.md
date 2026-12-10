@@ -67,7 +67,7 @@ and Breakpad's filter (which hands the exception over and waits): the stack-over
 guarantee of 4, 8 and 16 KiB (three runs each, plain flavor). 64 KiB is kept, for the larger frames of the AddressSanitizer flavor and a
 debugger's own use. It also records the thread's stack range and its `CrashThreadName` buffer, so an `abort()` (which raises no exception
 the observer sees) is reported for the right thread, with its name. The library's own setting (`SENTRY_THREAD_STACK_GUARANTEE_AUTO_INIT`)
-is turned off in the root `CMakeLists.txt`: it set a second, smaller guarantee and logged a warning into every report's log section.
+is turned off by the build: it set a second, smaller guarantee and logged a warning into every report's log section.
 
 ### `InitDebugFacilities` and `ReloadDebugModules`
 The module list for symbol lookup: `EnumProcessModules` plus `GetModuleInformation`, published through the immutable table in
@@ -101,10 +101,10 @@ mode and job limits a child runs with, and that a hung child's own child is gone
 
 - **Crash handler build:** `SENTRY_BACKEND=breakpad`, `SENTRY_TRANSPORT=none`; no handler executable is needed with that
   backend (Crashpad would need one and uses winhttp). Keep `SENTRY_BUILD_SHARED_LIBS=OFF`. **Built (Day 155):** the library and Breakpad
-  are added before the engine's Windows options, so they compile with CMake's default `/EHsc` (Breakpad uses the C++ library) while the
+  are added before the engine's Windows options, so they compile with the default `/EHsc` (Breakpad uses the C++ library) while the
   engine keeps `/EHs-c- /GR-`; the library's `sentry.rc.in` is only for its shared build, so no resource compiles. Nothing can upload: the
-  ctests `debug_no_network_*` read each test binary's imports (`link /dump /imports`, or `llvm-readobj --coff-imports` for clang-cl) and its
-  ASCII and UTF-16 strings for a network library (`tests/debug/check_no_network_windows.cmake`, tested on three canned dumps).
+  tests `debug_no_network_*` read each test binary's imports (`link /dump /imports`, or `llvm-readobj --coff-imports` for clang-cl) and its
+  ASCII and UTF-16 strings for a network library (`tools/no_network_check`, tested on three canned dumps).
 - **The report (Built, Day 155; `os/windows/debug/crash_hook.cpp`):** the library writes the dump on Breakpad's handler thread and then
   calls its `on_crash` hook there with the fault's `EXCEPTION_POINTERS` (the faulting thread waits); `crash_handler_sentry.cpp` passes them
   to `detail::ReportCrashFromExceptionPointers`, which decodes the reason (the codes above, `0x40000015` for the library's `abort()`; any
@@ -151,5 +151,5 @@ mode and job limits a child runs with, and that a hung child's own child is gone
   gained `--modules`, `--report`, `--image` and `--resolve` (`tools/crash_extract/minidump.cpp`, `resolve.cpp`, `windows/resolve.cpp`);
   names it takes from a dump become store paths only as one plain file name and hex. Tests: `crash_report_script_windows_test.cpp`,
   `minidump_test.cpp`.
-- **CMake (Built, Days 154-156):** the Windows source list replaced the stop; `/DEBUG` (CMake's Debug default) produces the CodeView
+- **Build (Built, Days 154-156):** the Windows source list replaced the stop; `/DEBUG` (the debug default) produces the CodeView
   record the build id comes from. `libbacktrace` is not ported: not applicable, DbgHelp resolves on Windows (Day 154's decision).

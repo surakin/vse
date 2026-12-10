@@ -47,7 +47,7 @@ Output is not buffered by the C library: one call is one write, in order with th
 
 Whether [`ENGINE_VERIFY`](#engine-verify) and [`ENGINE_UNREACHABLE`](#engine-unreachable) check in this translation unit: 1 or 0.
 
-Defaults to 1 in a build without `NDEBUG` (the CMake Debug configuration) and 0 with it. The CMake option `ENGINE_FORCE_DEBUG_CHECKS` defines it as 1 in every configuration. A translation unit may define it before including this header.
+Defaults to 1 in a build without `NDEBUG` (a debug build) and 0 with it. The build option `ENGINE_FORCE_DEBUG_CHECKS` defines it as 1 in every configuration. A translation unit may define it before including this header.
 
 ## `ENGINE_SLOW_CHECKS` {#engine-slow-checks}
 
@@ -59,7 +59,7 @@ Defaults to 1 in a build without `NDEBUG` (the CMake Debug configuration) and 0 
 
 Whether [`ENGINE_CHECK_SLOW`](#engine-check-slow) checks in this translation unit: 1 or 0.
 
-Same default as [`ENGINE_DEBUG_CHECKS`](#engine-debug-checks); the CMake option `ENGINE_FORCE_SLOW_CHECKS` defines it as 1 in every configuration.
+Same default as [`ENGINE_DEBUG_CHECKS`](#engine-debug-checks); the build option `ENGINE_FORCE_SLOW_CHECKS` defines it as 1 in every configuration.
 
 ## `WriteSinkFn` {#writesinkfn}
 

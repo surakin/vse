@@ -1,6 +1,6 @@
 # The paths programs and tests read from the source tree and the build tree: the generated build_paths.h has one name for each
 # (rules/build_paths.h says how the entries are read). A path is named once, whatever the number of tests that use it; both
-# the CMake build and vsebuild write the header from this file.
+# vsebuild writes the header from this file.
 
 # The source tree. (The C programs of tests/engine_library cannot include this header and keep their paths as definitions.)
 ENGINE_SOURCE_DIR                  source .

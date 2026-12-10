@@ -576,7 +576,7 @@ TEST_CASE("The Metal pipeline cache round-trips, and a damaged or foreign file i
 {
     if (ShaderValidationOn())
     {
-        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its ctest runs without it)");
+        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its test runs without it)");
     }
     io_test::TempDir dir;
     const engine_test::Text native = dir.Native();
@@ -654,7 +654,7 @@ TEST_CASE("The Metal pipeline cache creates its directory when it is not there y
 {
     if (ShaderValidationOn())
     {
-        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its ctest runs without it)");
+        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its test runs without it)");
     }
     // The user's cache directory does not exist before the first save (Day 309: Metal serialized into a missing
     // directory, "Invalid URL", and nothing was written).
@@ -683,7 +683,7 @@ TEST_CASE("When Metal will not serialize the archive, a fresh one of the run's p
 {
     if (ShaderValidationOn())
     {
-        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its ctest runs without it)");
+        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its test runs without it)");
     }
     // Day 309: an archive read from its file, with the window's pipelines added, was refused by Metal ("missing
     // 'vertex' stage in pipeline no. 8"), and nothing was written from then on.

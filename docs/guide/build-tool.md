@@ -1,12 +1,11 @@
 # The build tool (`vsebuild`)
 
-`vsebuild` is the engine's own build tool, under `tools/vsebuild/`. It is replacing the CMake build: while both exist, CMake is
-the build that [building-and-testing](building-and-testing.md) describes, and `vsebuild` does only what this page lists. The
+`vsebuild` is the engine's own build tool, under `tools/vsebuild/`. It is the only build of the engine; [building-and-testing](building-and-testing.md) describes the tests. The
 design is in `docs/superpowers/specs/2026-11-29-build-tool-design.md`.
 
-What it will do, in short: scan the source tree and decide what to build from the layout (modules from the module map, programs
+What it does, in short: scan the source tree and decide what to build from the layout (modules from the module map, programs
 from their entry points, tests from the test directories), use a `build.conf` file where one is present, run the compiles itself,
-and run the tests with the same selection rules and the same test names as today.
+and run the tests with the same selection rules and test names.
 
 ## Getting the tool: the bootstrap
 
@@ -20,7 +19,7 @@ The tool is built with one compiler command and no other build tool:
 - `bootstrap.sh` uses `--cxx COMPILER`, else `$CXX`, else `clang++` if installed, else `g++` (on macOS the Command Line Tools'
   `clang++`; a `$CXX` may start with a launcher such as `ccache`), and writes to `--out FILE` (default `build/bootstrap/vsebuild`).
   It prints the command it runs. On Windows (Git Bash, MSYS) it refuses and names `bootstrap.ps1`.
-- `bootstrap.ps1` finds MSVC with vswhere and the Windows SDK in the registry, as the CMake toolchain files do, and passes
+- `bootstrap.ps1` finds MSVC with vswhere and the Windows SDK in the registry, and passes
   their include and library directories to `cl` as flags (`/external:I` with `/external:W0`, `/LIBPATH:`), clearing `INCLUDE` and
   `LIB` for the compile; it refuses to run in a Developer Command Prompt that names another MSVC or SDK (a warning only when an
   override chose the other one).
@@ -40,8 +39,6 @@ foundation and job-system source, then follow strong symbol definitions from the
 the tool needs, names one it does not, or leaves out one of the tool's own sources. The crash-reporting layer (`foundation/debug`) is never part of the bootstrap: it
 needs libbacktrace and sentry, which the bootstrap cannot build.
 
-While CMake and the tool coexist, the CMake build also builds `vsebuild` (`tools/vsebuild/CMakeLists.txt`) and its tests.
-
 ## Commands
 
 ```
@@ -56,7 +53,6 @@ vsebuild <command> [options]
 | `explain` | what the scan decided about a target, a source or a directory, and why (below) |
 | `build` | builds targets in a configured tree (below) |
 | `compdb` | writes the tree's `compile_commands.json` (below) |
-| `compare-cmake` | compares the tree's commands with a CMake build tree's (below) |
 | `test` | builds test executables and runs their Catch2 cases, each in its own process (below) |
 | `install` | installs the shared engine library, the public headers and the package files to a prefix (below) |
 | `vscode` | writes the build, test and debug entries of `.vscode/tasks.json` and `launch.json` (below) |
@@ -65,7 +61,7 @@ vsebuild <command> [options]
 Exit status: 0 done; 64 the command line cannot be read (an unknown command or option, an unexpected argument, an option of
 another command); 69 the command is not available in this version; 2 `configure` cannot find what the configuration needs,
 or `build`, `clean` and `test` cannot plan the build (an unknown target, a link to a target no build file makes, a flavor the tree does not
-build) or find the tests (a build file or marker the scan cannot read, a source `tests/phases.txt` gives no phase); 1 a build failed, a test failed, `clean` could not remove a file, or `compare-cmake` found differences that are not listed; 130 a build was stopped (Ctrl-C);
+build) or find the tests (a build file or marker the scan cannot read, a source `tests/phases.txt` gives no phase); 1 a build failed, a test failed, `clean` could not remove a file; 130 a build was stopped (Ctrl-C);
 `explain`'s own codes are below.
 
 ## Configurations and `vsebuild configure`
@@ -74,7 +70,7 @@ build) or find the tests (a build file or marker the scan cannot read, a source 
 vsebuild configure <configuration> [options] [--root DIR] [--build-dir DIR] [--fresh]
 ```
 
-A configuration is a target platform and processor, a compiler and defaults; the tool ships with six, the CMake presets
+A configuration is a target platform and processor, a compiler and defaults; the tool ships with six
 (`tools/vsebuild/configurations.cpp`):
 
 | Configuration | Target and compiler |
@@ -91,16 +87,16 @@ settings text format: a later `configure` with no options keeps them, one with o
 run on the tree reads it. `configure` refuses a tree made for another configuration. `.vsebuild/configured.txt` holds what it
 printed; `.vsebuild/probes/` the sanitizer probe programs; `.vsebuild/configure-cache` what the last `configure` found (below).
 
-| Option | Meaning (the CMake option of the same meaning) |
+| Option | Meaning  |
 |---|---|
-| `--build-type debug\|release\|relwithdebinfo\|minsizerel` | the build type (`CMAKE_BUILD_TYPE`); `debug` by default |
+| `--build-type debug\|release\|relwithdebinfo\|minsizerel` | the build type; `debug` by default |
 | `--unity=on\|off` | unity builds (`ENGINE_UNITY_BUILD`); on by default |
 | `--shared`, `--no-shared` | the engine as one shared library (`ENGINE_BUILD_SHARED`) |
 | `--compile-only`, `--no-compile-only` | build and run nothing (`ENGINE_COMPILE_ONLY`); forced when the machine cannot run the target |
 | `--split-debug-info`, `--no-split-debug-info` | Linux: split debug files (`ENGINE_SPLIT_DEBUG_INFO`) |
 | `--dsym`, `--no-dsym` | macOS: dSYM bundles (`ENGINE_DSYM`); on by default |
 | `--force-debug-checks`, `--force-slow-checks` (and `--no-...`) | `ENGINE_FORCE_DEBUG_CHECKS`, `ENGINE_FORCE_SLOW_CHECKS` |
-| `--jit=on\|off` | LuaJIT's JIT compiler (`ENGINE_LUAJIT_JIT`) |
+| `--jit=on\|off` | LuaJIT's JIT compiler |
 | `--windows-vulkan=auto\|on\|off` | Windows: the Vulkan backend (`ENGINE_WINDOWS_VULKAN`); `on` without a Vulkan SDK is an error |
 | `--compiler=clang\|gcc\|auto` | Linux only |
 | `--vs-install-dir`, `--windows-sdk-dir`, `--windows-sdk-version`, `--llvm-dir`, `--vulkan-sdk` | Windows: the overrides `ENGINE_VS_INSTALL_DIR`, `ENGINE_WINDOWS_SDK_DIR`, `ENGINE_WINDOWS_SDK_VERSION`, `ENGINE_LLVM_DIR`, `ENGINE_VULKAN_SDK` (also read from the environment variables of those names) |
@@ -110,7 +106,7 @@ The build-wide defines follow the build type: `ENGINE_BUILD_CONFIG="<build type>
 
 ### How the compilers are found
 
-`tools/vsebuild/toolchain/` finds the tools without CMake and without a developer prompt. It asks the machine through
+`tools/vsebuild/toolchain/` finds the tools without a developer prompt. It asks the machine through
 `DiscoveryHost` (environment, files, directories, the registry, programs it runs), so the Windows and macOS rules are tested on
 any machine against recorded ones (`tests/vsebuild/fixtures/toolchain/`).
 
@@ -134,14 +130,14 @@ found and the needed versions. Where several versions are installed (SDKs, compi
 ### Sanitizer flavors
 
 `plain` always. `asan` and `tsan` where the compiler has them and a one-line program compiles and links with the flavor's
-options (the CMake flavors' options); a flavor left out is printed with the reason (the compiler's first line of output). MSVC
+options; a flavor left out is printed with the reason (the compiler's first line of output). MSVC
 has no ThreadSanitizer, and `clang-cl` never gets AddressSanitizer (its runtime libraries are not wired up), whatever a probe
 says. A configure with a flavor a probe left out is probed again at the next build (a sanitizer runtime may have been
 installed since); one the compiler never has does not cause that.
 
 ### System libraries, programs and feature defines
 
-`tools/vsebuild/probe/` finds what a tree needs besides the compilers: exactly the system libraries the CMake build links, no
+`tools/vsebuild/probe/` finds what a tree needs besides the compilers: exactly the system libraries the build links, no
 more (a library it only takes headers from, or loads at run time, is not linked).
 
 - **Linux:** `wayland-client`, `xkbcommon`, `x11`, `xcursor`, `xi` and `xfixes` for `platform`, from their `.pc` files, and
@@ -151,7 +147,7 @@ more (a library it only takes headers from, or loads at run time, is not linked)
   the PipeWire audio device is left out.
 - **Every platform:** `m`, `dl`, `rt` and `pthread` are there to name (in a build file's `system_libs`). `m` links `-lm` on Linux and macOS
   and nothing on Windows; `dl` links `-ldl` on Linux and nothing on Windows and macOS, where the system library holds it. `rt` and `pthread` link `-lrt` and `-lpthread` on Linux and nothing elsewhere. A library named twice on a link line is written once, at its last place (a library comes after everything that uses it).
-- **Windows:** the 18 system libraries of the CMake files (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
+- **Windows:** the 18 system libraries of the engine (`wtsapi32`, `user32`, `bcrypt`, `advapi32`, `shell32`, `ole32`,
   `dbghelp`, `psapi`, `synchronization`, `gdi32`, `d3d12`, `dxgi`, `dxguid`, `avrt`, `ws2_32`, `iphlpapi`, `shlwapi`, `version`), looked for in the
   MSVC and Windows SDK library directories. With the Vulkan backend, the SDK's `Include/vulkan/` and `Include/vk_video/`
   headers (`*.h` only) are copied into `<tree>/vulkan_headers`, so its other headers stay
@@ -160,9 +156,9 @@ more (a library it only takes headers from, or loads at run time, is not linked)
 - **macOS:** the frameworks (`Foundation`, `CoreGraphics`, `CoreServices`, `CoreFoundation`, `AppKit`, `QuartzCore`, `Metal`,
   `AudioToolbox`, `CoreAudio`, `CoreVideo`, `Carbon`) in the SDK. A build file names the ones a target needs in `macos_system_libs`
   (`macos_system_libs = AppKit QuartzCore`); a link line writes each as `-framework <name>`, a pair that is kept together when a
-  framework repeats, and in CMake's order (the SDK, then the deployment target, after `-arch`).
+  framework repeats, and in the order (the SDK, then the deployment target, after `-arch`).
 
-A required library that is missing stops `configure`, every one named at once. The module map's `syslib` lines name the CMake
+A required library that is missing stops `configure`, every one named at once. The module map's `syslib` lines name the
 imported targets (`PkgConfig::WaylandClient`); the scan reads them as the probe names (`wayland-client`) through a table in
 `probe/syslib_names.cpp`, and keeps a name the table does not know as written.
 
@@ -191,7 +187,7 @@ never under the Windows directory, whose `bash.exe` starts WSL), and, optional, 
 minted shaders would differ from the committed ones. Without it, or in a compile-only tree, the committed shader outputs are
 used and shaders are not minted again.
 
-**Feature defines** follow from the probes, each on the target the CMake files set it on:
+**Feature defines** follow from the probes, each on its target:
 
 | Define | Target | When |
 |---|---|---|
@@ -206,7 +202,7 @@ used and shaders are not minted again.
 
 A program or a test that needs a path of the source tree or the build tree (a font, a fixture directory, the file of a program it starts)
 includes `build_paths.h` and reads `vse::build_paths::<NAME>`, an `inline constexpr char[]`; no target passes a path as a compile
-definition. Both build systems write the header from one table, `tools/vsebuild/build_paths.txt`, one header per flavor in
+definition. The tool writes the header from one table, `tools/vsebuild/build_paths.txt`, one header per flavor in
 `<build>/generated/<flavor>/build_paths.h`, and give every target of ours (not `third_party/`) that directory as an include directory.
 
 Each line of the table is `NAME kind value [wide] [prefix=TEXT]`:
@@ -229,7 +225,7 @@ target does not link it.
 
 ### Named features
 
-What CMake wrote as variables and per-target definitions is a named choice of the tool, listed here with what it sets:
+Some variables and per-target definitions are named choices of the tool, listed here with what each sets:
 
 | Feature | Chosen by | What it sets |
 |---|---|---|
@@ -277,7 +273,7 @@ folded (`.` and `..`) and mapped to a module by the longest `module` line that i
 **The gate.** `module_deps_check --root <tree> --modules <modules.txt> --allowlist <allowlist.txt> [--min-edges <n>]` prints
 one `module_deps_check: <problem>` line per problem and a last line with the number of module edges found from includes;
 exit 0 with no problem, 1 with problems, 2 when a file cannot be read, 64 on wrong arguments. The rules (upward, same-layer
-and forbidden edges, platform directories and headers, unresolved includes, unmapped files and CMake targets, link lines,
+and forbidden edges, platform directories and headers, unresolved includes, unmapped files, link lines,
 system libraries, the allow list and its stale entries, cycles) are described in `graph/deps_check.h` and in
 [building-and-testing](building-and-testing.md). On the tree it takes about 0.2 s.
 
@@ -374,8 +370,8 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   test zone and may include third-party headers the production zone may not). A `[step.<name>]` runs a program target of the tree
   (`embed_text` puts a script into a source template, or with `--stage DIR` copies files beside the blobs a minter writes; `asset_mint` mints a blob) and names its `inputs` and `outputs`; a step whose
   outputs lie outside the target's own build directory is refused (the object paths would be shared across flavors). A `[test.<name>]`
-  section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable; the marker `ctest_name=<name>`
-  gives the test the name ctest shows when the section's name is too long for a key (31 characters), and `ctest_soak_name=<name>` makes
+  section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable; the marker `test_name=<name>`
+  gives the test the test's name when the section's name is too long for a key (31 characters), and `test_soak_name=<name>` makes
   it the soak form `<name> [soak]`. `test_labels = <label>` adds a label to a test target's cases in every flavor. `linux_items`, `windows_items` and
   `macos_items` add items on that platform only (the profile directories a program writes to are named per system).
 - **Flavors of a program, build types, dropped links:** a program of `game/` or `tools/` is built in the plain flavor unless its build file
@@ -392,8 +388,8 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   with the machines that have their compilers. The directories `shaders` and `docs` are searched for build files as well.
 - **The source gates are C++ programs** (`std_usage_check`, `file_access_check`, `config_access_check`, `cmdline_access_check`, `shared_unit_check`, `shared_state_check`, `platform_neutral_check`, `rhi_boundary_check`, `net_access_check`, `raw_new_check`, `container_use_check`, `abi_check`, `asset_boundary_check`, `json_boundary_check`, `luajit_boundary_check`, `sqlite_boundary_check`, `database_sql_check`, `docs_phase_check`, `signal_safety_check`, `settings_fixtures_check`, `ui_widget_style_check`; no `.cmake` script is left under `tools/`): each takes `--root <tree>` and the options its script took as `-D` variables, prints
   `error: <file>:<line>: <what>` per problem on the error stream and a count, and exits 0 (clean), 1 (problems) or 2 (a file could not be read); `tools/gate_support` holds what
-  they share. Their tests are `[test.<name>]` sections of the gate's build file, listed by `vsebuild test` as ctest lists them (a section name is at most 31 characters: a longer test name is written `ctest_name=`). The tests of two tools are programs of their own (`crash_extract_check`, `asset_mint_check`): they run the tool through `os::Process` (its path comes from `build_paths.h`), check its exit codes and messages, and stop with a message at the first failed check. `abi_check` runs the C compiler and `nm` it is given, and `git show HEAD:abi/engine.exports` for the version rule; its tests of the built shared library are CMake's only for now. A gate reads a file list sorted by whole path, as `file(GLOB_RECURSE)` returns it, and the tags a script put in a line (`<SEMI>`, `<LB>`, `<RB>`) are read the same way by the gates that matched on them.
-- **The checks of tests are C++ programs too** (no `.cmake` script is left under `tests/` or `shaders/` that a test runs): `backend_lists_check`
+  they share. Their tests are `[test.<name>]` sections of the gate's build file, listed by `vsebuild test` (a section name is at most 31 characters: a longer test name is written `test_name=`). The tests of two tools are programs of their own (`crash_extract_check`, `asset_mint_check`): they run the tool through `os::Process` (its path comes from `build_paths.h`), check its exit codes and messages, and stop with a message at the first failed check. `abi_check` runs the C compiler and `nm` it is given, and `git show HEAD:abi/engine.exports` for the version rule; its tests of the built shared library are CMake's only for now. A gate reads a file list sorted by whole path, as `file(GLOB_RECURSE)` returns it, and the tags a script put in a line (`<SEMI>`, `<LB>`, `<RB>`) are read the same way by the gates that matched on them.
+- **The checks of tests are C++ programs too**: `backend_lists_check`
   (`--kind debug|audio|io|net|settings`: every function whose doc comment carries a `Backend:` label has a `### ` section in each platform's `BACKEND.md`, and no heading
   names a function without the label; `--kind window` checks the directories of `engine/platform` against their `BACKEND.md`, `--kind lifecycle` the RHI's lifecycle functions against `BACKEND-LIFECYCLE.md`), `cross_syntax_check` (`--kind debug|io|rhi|settings|types --triple <triple>`: the neutral headers compile with `clang++ -fsyntax-only` for another system, against the stand-ins of `tests/debug/cross_syntax/shim`; `SKIP:` without `clang++`), `demo_checks` (`--mode readme_current`: a demo's README holds the settings block of its `--help` golden file; `assets_current`: the committed textures are what the minter writes, twice the same; `settings_cli golden|regex|reproduce`: a demo's settings options on the command line, run with an environment of its own), `macos_checks` (`--mode autorelease_pools|validation_planted|cocoa_host`: runs a Metal test program and reads its output; `--mode header_apple_first|header_apple_last|header_planted|production_planted --root --compiler --work --flag...`: compiles every neutral foundation header as Objective-C++ beside AppKit, Metal and QuartzCore in both orders, and checks that a planted AssertMacros clash and a planted `try` are refused, with the compile line of `macos_production_probe`, a program of `tests/macos`; it builds everywhere), `phase_labels_check` (every test has exactly one phase label, each phase has the flavors the map lists, no map line is unused, no phase is above the current one; the tests come from a listing file, the lines `vsebuild test --list` prints, or from `ctest`; `--module-map` checks `tests/module_map.txt` against the tracked files), `expect_run` (the runner behind the demo and GPU tests: `--code <n|signal> --out <regex> [--skip-if] [--skip-no-display] [--forbid] -- <program> [arguments]`; exit 77 skips), `no_network_check` (`--kind elf|macho|coff`: a binary links no network or TLS library and imports no network
   function, read from `readelf`, `otool` and `nm`, or the import table; `--text <file>` takes the tool's output from a file), `engine_library_check`
@@ -402,8 +398,8 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   machine has their compilers; `--mode portability` compiles every shader and permutation key to HLSL and Metal Shading Language; both look for `slangc`
   as configure does and print `SKIP:` without it) and `fp_flags_check` (no `-ffast-math`, `-ffp-contract=fast` or other contraction or reassociation flag
   in a compile command; `--compile-commands <file>` reads a tree's `compile_commands.json`, and the one entry that builds the contraction probe's control
-  is the exception). `engine_library_check --mode option` reads the tree's own record of the choice (`vsebuild.conf` here, `CMakeCache.txt` in CMake) and the
-  default the root build file declares. A test argument may name `${tree}` (the build tree's root) and `${exe:<target>}`, the file of that executable (or shared library) in the flavor its name gives (`debug_tests_asan`
+  is the exception). `engine_library_check --mode option` reads the tree's own record of the choice (`vsebuild.conf`) and the
+  default. A test argument may name `${tree}` (the build tree's root) and `${exe:<target>}`, the file of that executable (or shared library) in the flavor its name gives (`debug_tests_asan`
   is the asan one); a test whose executable is not built is not listed.
 - **`shared_links = <module targets>`** links a program against the shared library of a `module` target by its file, with the run-time search path of its directory (a program that is linked against the library, where a host loads it with `dlopen`); the program's link waits for the library.
 - **The shared engine library** (`vsebuild configure --shared`): `shared_only = on` makes a target exist in a shared tree only (building
@@ -412,8 +408,8 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   beside the objects (a version script on Linux, a symbol list on macOS, a `.def` on Windows) and names it on the link line. In a
   shared tree every library of ours is compiled position independent and with hidden symbols. `include/engine/build.conf` makes
   `engine` this way, in every flavor (`libengine.so`, `libengine_asan.so`, `libengine_tsan.so` under `include/engine/` of the build
-  tree). The library file has no version suffix (`vsebuild install` writes the versioned name) and carries its soname, with a symlink of that name beside it in the tree (Linux and macOS: a program linked against the library asks the loader for the soname); its exported symbols equal CMake's and `tools/abi_check`
-  accepts it (`tests/vsebuild/compare_cmake_check.sh` checks both on a CMake shared tree).
+  tree). The library file has no version suffix (`vsebuild install` writes the versioned name) and carries its soname, with a symlink of that name beside it in the tree (Linux and macOS: a program linked against the library asks the loader for the soname); `tools/abi_check`
+  checks its exported symbols.
 - **`kind = compile_fail`** (a `[variant]`) is a check that its `sources` are refused: `cases` lists numbers, and each source and
   case becomes a test, `<directory>_<source>_case_<n>`, labelled `compile_fail`, that runs the C++ compiler with `-fsyntax-only
   -DCASE=<n>`. Case 0 is the control and must compile; every other case must fail with an error in the output. No library or
@@ -456,14 +452,14 @@ The tree's build files so far, each saying why in its first comment:
 | `tests/io/build.conf`, `tests/settings/build.conf` | leave out `cross_syntax/` (compiled by other tests for other targets); the settings tests' fixture directory and `tests/io` helpers |
 | `tests/support/build.conf` | makes no library (above) |
 | `tests/<layer>/build.conf` (ecs, spatial, storage, database, net, asset, animation, physics, audio, script, scene, model_viewer) | the sources, includes and links a test needs beyond the scan (`more_sources`, `drop_links`, `private_system_libs`), the executables of their own (`net_tests_sockets`, `asset_tests_sockets`, the physics probe variants), the ECS `compile_fail` cases, the sanitizers' option files |
-| `third_party/<library>/build.conf` | the vendored libraries (`catch2`, `zlib`, `libpng`, `libogg`, `libvorbis`, `yyjson`, `sqlite`, `stb_image`, `freetype`; `nlohmann_json` is header-only and makes no target): the targets `Catch2`, `Catch2WithMain`, `zlib`, `png`, `ogg`, `vorbis`, `yyjson`, `sqlite3`, `stb_jpeg`, `freetype`, in the flavors CMake builds them in |
+| `third_party/<library>/build.conf` | the vendored libraries (`catch2`, `zlib`, `libpng`, `libogg`, `libvorbis`, `yyjson`, `sqlite`, `stb_image`, `freetype`; `nlohmann_json` is header-only and makes no target): the targets `Catch2`, `Catch2WithMain`, `zlib`, `png`, `ogg`, `vorbis`, `yyjson`, `sqlite3`, `stb_jpeg`, `freetype`, in the flavors the tree needs |
 
 ## The compilers' dependency output
 
 `tools/vsebuild/deps/` reads which headers a compile used: `ParseDepfile` reads the Make-syntax file Clang and GCC write with
 `-MD -MF` (continuations, escaped blanks and `#`, `$$`, several targets, the empty rules of `-MP`, Windows drive letters), and
 `ParseShowIncludes` takes MSVC's `/showIncludes` lines out of a compile's output, with a prefix that depends on the compiler's
-language and is found once by `DetectShowIncludesPrefix` from a probe compile, as Ninja does.
+language and is found once by `DetectShowIncludesPrefix` from a probe compile, as other build tools do.
 
 ## The executor
 
@@ -484,7 +480,7 @@ terminal a one-line counter (nodes ended of all nodes, and the command starting)
   text: the caller puts there what else shapes the command, such as the environment variables the toolchain reads), every
   input and header it recorded has the size and modification time it recorded (a file recorded as absent is still absent)
   and every output exists. A command that leaves its output untouched leaves the readers of that output up to date, as
-  Ninja's `restat` does, because the readers compare the output's time with their own record.
+  other tools' `restat` does, because the readers compare the output's time with their own record.
 - **Headers:** read after the command from its depfile (removed before the command and after it is read) or from its
   `/showIncludes` lines, which are taken out of the output printed. A header modified after the command started (or in
   the 20 ms before, for file systems whose times lag the clock) may have been read before the change, so it is recorded
@@ -544,7 +540,7 @@ tree for the configuration's platform, and plans:
   includes them by absolute path; a file is written only when its contents change, so an unchanged batch compiles nothing,
   and a source added at the end of the order leaves the earlier batches as they were. A source matched by the build file's
   `unity_exclude` compiles alone. Objects are `<target>.dir/<source path>.o` (`.obj` on Windows).
-- **Options:** the CMake build's, in its order. GCC-like compilers: the defines (the tree's, the target's, its public ones
+- **Options:** GCC-like compilers: the defines (the tree's, the target's, its public ones
   and those of what it links, the feature defines of its probes), the include directories (the build file's, then the
   module map's `include-dir` lines its sources' quoted includes are found through, transitively, in map order (also
   for headers outside the scanned trees: `shaders/`, `include/`, `third_party/`), then those
@@ -562,7 +558,7 @@ tree for the configuration's platform, and plans:
   `--start-group` on Linux only when two need each other), then the system libraries its probes found, then the
   toolchain's own (clang-cl: compiler-rt's builtins). Every Linux link has `-Wl,--build-id`; a module links with `-shared`
   (`-dynamiclib` on macOS, `/DLL` on Windows); a Windows program links as a console program (`ENGINE_WINDOWED_PROGRAM`'s
-  linker pragma picks the GUI subsystem) with `/DEBUG:FULL`, and `mt.exe` embeds `cmake/engine.manifest` after the link. A program of the
+  linker pragma picks the GUI subsystem) with `/DEBUG:FULL`, and `mt.exe` embeds `engine/foundation/os/windows/engine.manifest` after the link. A program of the
   ASan flavor linked with MSVC has the two ASan runtime DLLs of the compiler's directory copied beside it (the build's own copy step, once
   for each directory), where the program loads them from.
   With `--split-debug-info` on Linux, the programs under `game/` are split by `scripts/split-debug.sh` after the link
@@ -648,53 +644,6 @@ outside the lines, are kept (the files are read as JSON with comments). A file w
 refused and left alone. `.vscode/` is ignored by git. For clangd and the C/C++ extension, `vsebuild compdb --link-root` keeps
 `compile_commands.json` at the root.
 
-## Comparing with CMake: `vsebuild compare-cmake`
-
-```
-vsebuild compare-cmake <cmake build dir> [target...] [--config NAME | --build-dir DIR] [--root DIR]
-                       [--flavor plain|asan|tsan|all]... [--cmake-target NAME]... [--differences FILE] [--partial]
-```
-
-While both build systems exist, this checks that the tool runs the commands the CMake build runs. It plans the targets in
-the tree as `build` would (the same targets, flavors and tree options), reads the commands the CMake tree's Ninja would run
-for `--cmake-target` (the same names when none is given; `ninja -t commands`, run with the make program the CMake tree's
-cache names, so the CMake tree must be a Ninja tree), puts both sides into one form and compares them:
-
-- **Paths** under either build tree are `${build}/...`, under the root `${source}/...`, with `.` and `..` folded; the compiler
-  is its name without directory, version suffix or `.exe`. Command lines are split with a POSIX shell's quoting, or with
-  the Windows command line's for an MSVC or clang-cl tree (there, a line run through `cmd /C "..."` is the commands inside
-  the quotes, and CMake's `cmake -E vs_link_exe ... --` is the link after `--`). Response files are read in place; a unity file (the tool's or
-  CMake's) is the sources it includes, each compared with that file's flags, so trees with unity builds on compare too.
-- **A compile** is its source and flavor (from `-fsanitize=`), its defines and warnings as sets, its include directories and
-  its other options in order. The object and dependency file names, `-c`, `-MD`, `-MMD` and `/showIncludes` are left out,
-  and so is CMake's `CMAKE_INTDIR`. A command that only preprocesses (`-E`, `-S`, `/E`, `/P`) or compiles a file that is
-  not a C, C++, Objective-C or assembly source (a precompiled header) is not compared. For `cl`, an option written with a
-  dash is the same option with a slash (`-MDd` is `/MDd`), a repeated `/Zi`, `/FS` or `/external:W0` counts once, and
-  `/external:I<dir>` is an include directory.
-- **A link** is its output's file name (without `.exe`) and flavor (links of one name pair in order), the sources whose objects reach it (directly or through a library of either build),
-  its system libraries in order (each once; a library named without a directory, `kernel32.lib`, is one) and its other options. `-o`, the group options, the linker's dependency file,
-  `/pdb:` and `/implib:` are left out.
-
-What is left is a difference, printed as `<kind>|<subject>`, with the flavors it was seen in:
-
-| Kind | Subject | What differs |
-|---|---|---|
-| `only-cmake`, `only-vsebuild` | `<source>` or `<program>` | one side compiles the source or links the program |
-| `flag-cmake`, `flag-vsebuild` | `<source> <flag>` | a define, warning, include directory or option of one side only |
-| `order` | `<source> include_dirs`, `<source> options`, `<program> system_libs`, `<program> link_options` | the same items in another order |
-| `object-cmake`, `object-vsebuild` | `<program> <source>` | an object only one side's link takes |
-| `link-cmake`, `link-vsebuild` | `<program> <item>` | a system library or link option of one side only |
-
-`tools/vsebuild/cmake_differences.txt` (or `--differences`) lists the intended ones, followed by the platform's own: `cmake_differences_windows.txt` on Windows (then `cmake_differences_windows_msvc.txt` or `cmake_differences_windows_clang_cl.txt` for the tree's compiler), `cmake_differences_posix.txt` on Linux and macOS and then `cmake_differences_linux.txt` or `cmake_differences_macos.txt` (and `cmake_differences_macos_arm64.txt`, `cmake_differences_macos_x86_64.txt`, and for an x86-64 tree on an Apple silicon Mac `cmake_differences_macos_rosetta.txt`); `cmake_differences_vulkan.txt` for a tree with the Vulkan backend, `cmake_differences_nojit.txt` for one without LuaJIT's JIT (`cmake_differences_shared.txt` adds those of the shared-library build, read together with them for that tree only), one `<kind>|<pattern>|<reason>` line
-each, `#` comments; the pattern matches the subject with `*` (any run of characters) and `?`. A kind may name the flavor its difference comes from, `only-vsebuild[asan]|...`: in a comparison that compiles nothing in that flavor (the clang-cl tree builds plain only) the line is not judged stale. A line that matches no
-difference is stale when the part of its pattern before the first blank matches a source or program that was compared (a
-line about something outside the comparison is not judged; with `--partial`, for a comparison of some of the targets, no
-line is judged stale). Every line that matches a difference counts as used, so a narrow line under a broad one is not
-stale. The command prints each difference no line lists, each stale
-line, and `compare-cmake: <n> compiles and <n> links compared; <n> listed differences, <n> not listed, <n> stale entries`;
-it exits 0 when nothing is unlisted or stale, 1 otherwise, 2 when the tree, the differences file or the CMake tree's
-commands cannot be read.
-
 ## Running tests: `vsebuild test`
 
 ```
@@ -718,9 +667,9 @@ the tests so far.
   `*` within one path segment, a trailing `/` for a subtree, `test:` and `testopt:` lines for tests that are not cases; a
   source with no phase, or two, is an error); in the plain flavor the target's `test_label` (default the directory's name under
   `tests/`; `none` for no label), in the others the flavor's name; the target's `test_labels`; and the labels of the case's
-  markers. `-L` (or `--label`) keeps the tests with a label matching the regular expression, `--label-exclude` (ctest's `-LE`)
-  drops those with one, `-R` (or `--name`) keeps the tests whose name matches and `--name-exclude` (ctest's `-E`) drops those whose name matches; the expressions are searched anywhere in the label or
-  name, as ctest's are (`.`, `[a-z]`, `[^x]`, `*`, `+`, `?`,
+  markers. `-L` (or `--label`) keeps the tests with a label matching the regular expression, `--label-exclude` 
+  drops those with one, `-R` (or `--name`) keeps the tests whose name matches and `--name-exclude` drops those whose name matches; the expressions are searched anywhere in the label or
+  name (`.`, `[a-z]`, `[^x]`, `*`, `+`, `?`,
   `|`, `( )`, `^`, `$`, `\`). `--timeout` caps the seconds any test may take (a test with a longer timeout of its own is
   killed at the cap and reported as a timeout).
 - **Markers** apply to the case on the line below a group of `// vsebuild:` lines, or to every case of the file when the group is
@@ -757,10 +706,10 @@ the tests so far.
   if it is an ancestor of HEAD and not older than the last commit that changed `CURRENT_PHASE`; the merge-base with the upstream
   branch under the same rule; that last commit; HEAD. The first lines name the base and the rule. `tests/module_map.txt` gives
   each changed path its phases (the longest matching line; `-` for none); a changed path in no line is an error before anything
-  is built. A change widens the run to every test when it touches `cmake/`, a `CMakeLists.txt` or `build.conf` (unless it
-  only added lines; for the root `CMakeLists.txt` only `add_subdirectory` calls), `tests/phases.txt` or `tests/module_map.txt`
+  is built. A change widens the run to every test when it touches a `build.conf` (unless it
+  only added lines), `tests/phases.txt` or `tests/module_map.txt`
   (the same), `third_party/`, a header under `engine/foundation`, or the tool's rules, executor, scan, toolchains, probes and
-  build-file reader; a `CMakeLists.txt` under `tests/`, `tools/` or `game/` never does. The window tests (`display`) are in a
+  build-file reader; a `build.conf` under `tests/`, `tools/` or `game/` never does. The window tests (`display`) are in a
   scoped run only for phase 1 or when `engine/foundation` or `tests/foundation` changed (`--display` and `--no-display` decide);
   the `crash` and `soak` tests run only with `--all`, `--crashes` and `--soak`. `--flavor plain|asan|tsan|all` chooses the flavors
   (default plain); `--dry-run` prints `would build: ...` and `would run X of Y tests (...)` and stops; `--no-build` skips the build.
@@ -780,14 +729,10 @@ the tests so far.
   the configure cache (on the recorded machines of `tests/vsebuild/fixtures/toolchain/`, read by `fake_host.h`), `os::Process` (with the helper program `process_child`), the
   dependency readers,
   the command layer, the rules (each family's command lines from fixture toolchains, unity batching, response files,
-  `compile_commands.json` and the plan of a small tree), the comparison with CMake (reading Ninja's commands, the compared
-  form, the differences and the differences file), the module map, the include scanner and the dependency check
+  `compile_commands.json` and the plan of a small tree), the module map, the include scanner and the dependency check
   (on the gate's fixture trees), the build file, and the scan on `tests/vsebuild/fixtures/scan` for Linux and Windows (compared
   with `expected-linux.txt` and `expected-windows.txt`; on a difference the test writes `<name>.actual.txt` in its working
   directory).
-- `compare_cmake_check` (Linux): configures a tree like the CMake tree the test runs in (its compiler family and unity mode)
-  and compares the layers the tool builds so far, with their tests, in every flavor; skipped (77) in a tree it does not
-  cover yet (not Ninja, or the shared-library build).
 - `bootstrap_sources_check`: the bootstrap list is exact (Linux and macOS).
 - `bootstrap_smoke`: `bootstrap.sh` builds the tool into a fresh directory and the tool runs (Linux and macOS).
 - `self_host_check` (Linux): the bootstrapped tool configures a `linux` tree, builds the target `vsebuild` from the scan

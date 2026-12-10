@@ -1,5 +1,4 @@
-// net_access_check: the network access gate (Phase 20). A C++ program since Phase 29 Day 527 (it was check.cmake, run
-// with cmake -P; the two gave the same report on the tree and on every fixture before the script was deleted).
+// net_access_check: the network access gate (Phase 20). A C++ program since Phase 29 Day 527.
 //
 //   net_access_check --root <tree> [--allowlist <file>]
 //

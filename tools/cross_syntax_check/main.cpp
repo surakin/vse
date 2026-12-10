@@ -1,8 +1,7 @@
 // cross_syntax_check: syntax-checks the backend-neutral headers for another operating system with clang's
 // -fsyntax-only, using the small standard header stand-ins of tests/debug/cross_syntax/shim, so a POSIX-only or
 // Linux-only name that leaks into a neutral interface shows up long before a port builds. A C++ program since Phase 29
-// Day 530 (it was five CMake scripts, one per kind, run with cmake -P; the two gave the same report before the scripts
-// were deleted).
+// Day 530.
 //
 //   cross_syntax_check --kind debug|io|rhi|settings|types --triple <triple> --root <tree>
 //

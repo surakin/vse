@@ -1,5 +1,4 @@
-// fp_flags_check: the floating-point flag check (Phase 29 Day 529; it was tests/physics/fp_flags_check.cmake over the
-// configure-time function of cmake/EngineFpCheck.cmake). The physics step is deterministic only while the compiler
+// fp_flags_check: the floating-point flag check. The physics step is deterministic only while the compiler
 // neither contracts a * b + c to a fused multiply-add nor reassociates
 // (docs/superpowers/specs/2026-11-16-physics-design.md, section 3): a command that turns either back on is a problem.
 //

@@ -1,4 +1,4 @@
-/* Phase 23 Day 356: the per-call cost of the C API (hidden benchmark: built, never registered with ctest). A C program
+/* Phase 23 Day 356: the per-call cost of the C API (hidden benchmark: built, never registered as a test). A C program
    uses the engine through `engine_get_api` only and times the calls a host makes most: an empty frame, an entity create
    and destroy, a component set and get, and a lookup of a resource that is not there (the call path of a load without
    the work of one). Linked statically (`engine_c_api_bench_static`) or against libengine.so

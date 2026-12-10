@@ -64,7 +64,7 @@ enum class Widening : vse::u8
     UnlessOnlyAdditions,  ///< Every test, unless the change only added lines.
 };
 
-/// Returns the widening rule of a changed path (the CMake files of today and the build files and tool of `vsebuild`).
+/// Returns the widening rule of a changed path (the build files and the tool).
 Widening WideningOf(vse::StringView path);
 
 /// Reads `CURRENT_PHASE` (`#` comments): one whole number.

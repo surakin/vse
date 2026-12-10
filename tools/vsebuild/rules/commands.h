@@ -1,7 +1,7 @@
 #pragma once
 // The command lines of a build, per compiler family: compiling one translation unit, archiving a static library,
-// linking a program or a loadable module. The options are the CMake build's (cmake/EngineCompilerOptions.cmake, the
-// root CMakeLists.txt, the toolchain files), so the two builds compile alike; the comparison checks it.
+// linking a program or a loadable module. The engine's own options
+// are listed in commands.cpp.
 #include "configurations.h"
 #include "exec/build_graph.h"
 
@@ -49,7 +49,7 @@ struct LinkSpec
     List<Text> whole_libraries;  ///< Those of `libraries` linked whole (nothing dropped for being unreferenced).
     List<Text> system_items;     ///< From the probes: library files, `-ldl`, `d3d12.lib`, `-framework AppKit`.
     List<Text> options;      ///< The target's own linker options (dashes for the GNU-style linkers, slashes for link).
-    bool c_only = false;     ///< Everything linked is C: the C compiler links (CMake's C linker language).
+    bool c_only = false;     ///< Everything linked is C: the C compiler links .
     bool group = false;      ///< The libraries need each other (a cycle): GNU `--start-group` on Linux.
     bool universal = false;  ///< macOS: linked for x86-64 and arm64 at once.
     Text alias = MakeText(

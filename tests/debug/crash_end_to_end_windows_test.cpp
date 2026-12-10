@@ -930,8 +930,8 @@ TEST_CASE("Windows: without a directory in the options the dump goes under the a
           "[crash][death][debug][windows]")
 {
     ENGINE_REQUIRE_DEATH_TEST_SUPPORT();
-    // A name of this process's own: ctest runs the plain and the ASan copy of this case at the same time, and a shared
-    // folder made each remove the other's dump (seen on Day 156).
+    // A name of this process's own: the test runner runs the plain and the ASan copy of this case at the same time, and
+    // a shared folder made each remove the other's dump (seen on Day 156).
     const Text name = engine_test::Format("engine-e2e-default-dir-%lu",
                                           static_cast<unsigned long>(GetCurrentProcessId()));
     AppDataFolder app(name.CStr());

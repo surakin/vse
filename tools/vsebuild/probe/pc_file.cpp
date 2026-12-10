@@ -611,7 +611,7 @@ bool ResolvePcPackage(DiscoveryHost* host, const List<Text>& directories, String
     {
         return false;
     }
-    // The link items: each -l name as the file CMake's find_library would take (the package's -L directories first,
+    // The link items: each -l name as the file it names (the package's -L directories first,
     // then the system's; a shared library before a static one); a name found nowhere stays -l<name>. The packages come
     // in pkg-config's order, each before the packages it requires, and a duplicate keeps its last place, so a library
     // is always after the ones that use it (a static link needs that).

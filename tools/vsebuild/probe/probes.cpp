@@ -189,7 +189,7 @@ void ProbeLinuxLibraries(DiscoveryHost* host, ProbeResults* out)
             probe.version = vse::Move(package.version);
             for (Text& dir : package.include_dirs)
             {
-                // The compiler searches these two itself; CMake's imported targets leave them out as well.
+                // The compiler searches these two itself, so they are left out.
                 if (dir != "/usr/include" && dir != "/usr/local/include")
                 {
                     probe.include_dirs.Push(vse::Move(dir));

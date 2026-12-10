@@ -1,6 +1,5 @@
-// macos_checks: runs a macOS test program and reads what it printed. A C++ program since Phase 29 Day 530 (it was three
-// CMake scripts, tests/rhi/macos/run_autorelease_pools.cmake, tests/rhi/macos/run_validation_planted.cmake and
-// tests/engine_library/macos/run_cocoa_host.cmake, run with cmake -P). The environment of the run is the test's own.
+// macos_checks: runs a macOS test program and reads what it printed. A C++ program since Phase 29 Day 530. The
+// environment of the run is the test's own.
 //
 //   macos_checks --mode autorelease_pools|validation_planted|cocoa_host --program <path>
 //   macos_checks --mode header_apple_first|header_apple_last|header_planted|production_planted --root <tree>
@@ -276,50 +275,6 @@ int CocoaHost(StringView program)
     return 0;
 }
 
-// The header lists of the checks: the neutral foundation headers, as `#include "<path under engine/foundation>"` lines.
-// Per-platform headers, generated code, the unity macro pairs and the platform halves of neutral interfaces are not
-// what a macOS file includes next to the frameworks; the GPU driver probe is not part of the macOS build.
-bool SkippedHeader(StringView path)
-{
-    if (path == "os/gpu_driver_probe.h" || path.EndsWith("_platform.h") || path.EndsWith("_linux.h"))
-    {
-        return true;
-    }
-    List<StringView> parts;
-    gates::Split(path, '/', &parts);
-    for (usize i = 0; i + 1 < parts.Size(); ++i)  // a directory, not the file's own name
-    {
-        const StringView d = parts[i];
-        if (d == "linux" || d == "macos" || d == "windows" || d == "posix" || d == "generated" || d == "unity")
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
-Text ForeignHeaders(StringView root)
-{
-    static const StringView kHeader[1] = {StringView(".h")};
-    List<Text> found;
-    vse::io::Path path;
-    vse::io::Path::Parse(root, vse::io::NativePathStyle(), &path);
-    if (!gates::ListSources(path, "engine/foundation", kHeader, 1, &found))
-    {
-        return vsebuild::MakeText("");
-    }
-    Text out = vsebuild::MakeText("");
-    for (const Text& file : found)
-    {
-        const StringView under = file.View().Substring(StringView("engine/foundation/").Length());
-        if (!SkippedHeader(under))
-        {
-            out = vsebuild::Concat({out.View(), "#include \"", under, "\"\n"});
-        }
-    }
-    return out;
-}
-
 // Compiles `file` as Objective-C++ with `flags` (the compile line of a production .mm), syntax only; `include` is added
 // as an include directory when it is not empty.
 gates::ToolRun CompileFile(StringView compiler, StringView file, StringView include, const List<Text>& flags)
@@ -384,7 +339,8 @@ int HeaderCheck(StringView mode, StringView root, StringView compiler, StringVie
                                       ":\n", run.output.View()})
                         .View());
     }
-    const Text headers = ForeignHeaders(root);
+    // The GPU driver probe is not part of the macOS build.
+    const Text headers = gates::FoundationHeaderIncludes(root, false);
     if (headers.Length() == 0)
     {
         return Fail("no foundation header found under <root>/engine/foundation");

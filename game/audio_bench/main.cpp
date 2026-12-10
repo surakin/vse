@@ -1,7 +1,7 @@
 // audio_bench: the Phase 26 Day 442 benchmark of the mixer. One line per measurement: the time per block (256 frames
 // at 48 kHz is a 5.33 ms deadline), the worst block and the share of the deadline used. The numbers are recorded in
 // plans/phase-26-audio/day-442-benchmarks-stress-and-limits.md and docs/guide/audio.md ("Cost and limits"). The `large`
-// scene is the Release-only stress run: it checks the output as it goes and exits 1 when a check fails (ctest
+// scene is the Release-only stress run: it checks the output as it goes and exits 1 when a check fails (the test runner
 // `audio_bench_large`, registered in optimized builds only).
 //
 //   audio_bench [--voices N]  the voice count of the voice scenes (default: 100, 1000 and 4000)

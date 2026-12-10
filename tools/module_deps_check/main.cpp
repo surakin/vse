@@ -1,5 +1,5 @@
 // module_deps_check: the module dependency gate (ARCHITECTURE.md). It reads the module map and the allow list and
-// checks every include (and, while CMake exists, every target_link_libraries line) of the tree against the layers; the
+// checks every include (and every link of a build file) of the tree against the layers; the
 // rules are in tools/vsebuild/graph/deps_check.h, shared with the build tool.
 //
 //   module_deps_check --root <tree> --modules <modules.txt> --allowlist <allowlist.txt> [--min-edges <n>]

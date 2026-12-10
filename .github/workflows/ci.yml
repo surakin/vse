@@ -3,8 +3,7 @@ name: CI
 # Builds the engine and runs every test of the plain flavor on Linux x86-64, Windows x64 (MSVC) and macOS arm64
 # (Apple silicon, native). Sanitizer flavors and the window ("display") tests are not run here: the hosted runners
 # have no GPU and no desktop session. Every job builds the build tool from source (bootstrap), configures one configuration and
-# runs `vsebuild test`: no CMake and no Ninja. It does not run the `test_phase_script_*` tests, which only CMake registers, or the
-# shared-library tests, which need a `--shared` tree: KNOWN-ISSUES.md, "The switch to `vsebuild`". Prerequisites per platform: BUILD.md. Plan: plans/maintenance/github-ci.md.
+# runs `vsebuild test`. The shared-library tests need a `--shared` tree and are not run here. Prerequisites per platform: BUILD.md. Plan: plans/maintenance/github-ci.md.
 
 # Only a change to code, build files, shaders, assets or this workflow starts a run: documentation, plans and status
 # files do not. A manual run (workflow_dispatch) always works.

@@ -1,5 +1,5 @@
 #pragma once
-// The named configurations (the six CMake presets), a person's choices for one build tree, and `vsebuild configure`:
+// The named configurations (six), a person's choices for one build tree, and `vsebuild configure`:
 // choices in, a toolchain, the sanitizer flavors it can build and the build-wide defines out.
 //
 // A build tree is `build/vse-<configuration>/`. Its `vsebuild.conf` keeps the choices (config text: `key = value`), so
@@ -13,7 +13,7 @@
 namespace vsebuild
 {
 
-/// The build types of CMake, under the same meaning.
+/// The build types.
 enum class BuildType : vse::u8
 {
     Debug,           ///< No optimization, debug information (the default).
@@ -47,7 +47,7 @@ enum class Flavor : vse::u8
 /// Returns `plain`, `asan` or `tsan`.
 const char* FlavorName(Flavor flavor);
 
-/// One named configuration: what the tool ships with, one per CMake preset.
+/// One named configuration: what the tool ships with.
 struct Configuration
 {
     const char* name;         ///< `linux`, `windows-msvc`, ...
@@ -65,7 +65,7 @@ vse::Span<const Configuration> Configurations();
 /// Returns the configuration of a name, or null.
 const Configuration* FindConfiguration(vse::StringView name);
 
-/// A person's choices for one build tree: the CMake options of today, under the same meaning.
+/// A person's choices for one build tree: the options of `configure`.
 struct Choices
 {
     Text configuration = MakeText("");  ///< The configuration's name.

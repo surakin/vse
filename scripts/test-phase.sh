@@ -6,9 +6,8 @@
 #   scripts/test-phase.sh --start-day                         records the commit a day starts from
 #
 # The tool is $VSEBUILD, else the bootstrapped build/bootstrap/vsebuild (`./bootstrap.sh`; `bootstrap.ps1` on Windows), else the first
-# build/*/tools/vsebuild/vsebuild a CMake tree made. The tree is the one `vsebuild configure <configuration>` made (build/vse-<configuration>);
+# build/*/tools/vsebuild/vsebuild a tree made. The tree is the one `vsebuild configure <configuration>` made (build/vse-<configuration>);
 # name another with --build-dir. On Windows run it with Git for Windows' bash.
-# The script that drove CMake and ctest is scripts/test-phase-cmake.sh (it goes with CMake).
 set -euo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 tool="${VSEBUILD:-}"

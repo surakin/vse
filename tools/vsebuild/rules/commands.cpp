@@ -46,7 +46,7 @@ bool IsObjC(Language language)
     return language == Language::ObjC || language == Language::ObjCxx;
 }
 
-// What the build type adds to a compile: CMake's defaults per configuration (MSVC's /RTC1 removed, as the root does).
+// What the build type adds to a compile: The defaults per configuration (MSVC's /RTC1 removed, as the root does).
 void BuildTypeCompileFlags(CompilerFamily family, BuildType type, List<Text>* out)
 {
     if (IsMsvcLike(family))
@@ -97,7 +97,7 @@ void Append(List<Text>* out, const List<Text>& more)
     }
 }
 
-// The toolchain's flags; a universal macOS target gets both processors (`-arch x86_64 -arch arm64`, as CMake's
+// The toolchain's flags; a universal macOS target gets both processors (`-arch x86_64 -arch arm64`, as the
 // OSX_ARCHITECTURES "x86_64;arm64") where the toolchain names the tree's one.
 void AppendToolchainFlags(List<Text>* out, const List<Text>& flags, bool universal)
 {
@@ -119,7 +119,7 @@ void AppendToolchainFlags(List<Text>* out, const List<Text>& flags, bool univers
 }
 
 // A target's own options: the ones written with a dash are for every compiler but cl, the ones with a slash for cl only
-// (a vendored library lists `-w /w`). clang-cl takes the dash ones except the two CMake writes nothing for with the
+// (a vendored library lists `-w /w`). clang-cl takes the dash ones except the two the build writes nothing for with the
 // MSVC front end: position-independent code (there is none on Windows) and a C standard (`-std=gnu99`); a C++ standard
 // (`-std=c++17`) becomes the form that front end takes (`/std:c++17`). Assembly takes no `-std=` either. An option may
 // be written `c:<option>` or `cxx:<option>` to reach the sources of that language only (a library with C and C++
@@ -186,8 +186,8 @@ void AppendOptions(List<Text>* out, const List<Text>& options, CompilerFamily fa
     }
 }
 
-// Whether the target's own options name a C++ standard (CMake's CXX_STANDARD on the target replaces the project's): the
-// compile then leaves its default out. `-std=c++N` counts for every compiler but cl, `/std:c++N` for cl.
+// Whether the target's own options name a C++ standard (the usual CXX_STANDARD on the target replaces the project's):
+// the compile then leaves its default out. `-std=c++N` counts for every compiler but cl, `/std:c++N` for cl.
 bool OwnCxxStandard(const List<Text>& options, CompilerFamily family)
 {
     List<Text> mine;
@@ -226,7 +226,7 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
     {
         Add(out, "-std=c++20");
     }
-    // macOS: CMake writes a vendored C library's own standard (`-std=gnu99`) before the toolchain's `-arch` and SDK
+    // macOS: the build writes a vendored C library's own standard (`-std=gnu99`) before the toolchain's `-arch` and SDK
     // flags.
     List<Text> own_options;
     AppendOptions(&own_options, spec.options, tc.family, spec.language);
@@ -278,11 +278,12 @@ void GnuCompile(const Toolchain& tc, const Choices& choices, const CompileSpec& 
     }
     if (spec.zone == Zone::Production)
     {
-        if (IsCxxLike(spec.language))  // CMake gives a C file (the generated Wayland protocol code) none of the three
+        if (IsCxxLike(
+                spec.language))  // the build gives a C file (the generated Wayland protocol code) none of the three
         {
             AddAll(out, {"-fno-exceptions", "-fno-rtti", "-fno-stack-protector"});
         }
-        if (tc.platform == Platform::Macos && IsCxxLike(spec.language))  // CMake gives a C file none of them
+        if (tc.platform == Platform::Macos && IsCxxLike(spec.language))  // the build gives a C file none of them
         {
             Add(out, "-fasynchronous-unwind-tables");
         }
@@ -322,7 +323,7 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     const bool ours = spec.zone != Zone::Vendored;
     const bool clang_cl = tc.family == CompilerFamily::ClangCl;
     Add(out, spec.language == Language::C || spec.language == Language::Asm ? tc.cc.View() : tc.cxx.View());
-    // `/TP` for C++, as CMake writes it; a C file is C by its extension (CMake gives it no /TC).
+    // `/TP` for C++, as the build writes it; a C file is C by its extension (the build gives it no /TC).
     Add(out, "/nologo");
     if (spec.language != Language::C)
     {
@@ -337,13 +338,13 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     {
         AddJoined(out, "/I", i);
     }
-    // In CMake's order: the toolchain's system directories, the build type's flags, the standard, the runtime library,
-    // then /FS (CMake's /Zi /FS come after its runtime flag).
+    // In the usual order: the toolchain's system directories, the build type's flags, the standard, the runtime
+    // library, then /FS (the usual /Zi /FS come after its runtime flag).
     Append(out, tc.compile_flags);
     Add(out, "/Zi");
     List<Text> build_type;
     BuildTypeCompileFlags(tc.family, choices.build_type, &build_type);
-    // A target with an optimization level of its own (LuaJIT's /O2) drops the build type's /Od and /Ob0, as CMake's
+    // A target with an optimization level of its own (LuaJIT's /O2) drops the build type's /Od and /Ob0, as the
     // directory does, so cl does not warn that one overrides the other.
     bool own_optimization = false;
     for (const Text& o : spec.options)
@@ -392,7 +393,7 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     }
     if (spec.zone == Zone::Production && spec.language == Language::Cxx)
     {
-        AddAll(out, {"/EHs-c-", "/GR-", "/GS-", "/D_HAS_EXCEPTIONS=0"});  // C++ only, as CMake gives them
+        AddAll(out, {"/EHs-c-", "/GR-", "/GS-", "/D_HAS_EXCEPTIONS=0"});  // C++ only, as the build gives them
     }
     AppendOptions(out, spec.options, tc.family, spec.language);
     List<Text> sanitizer_compile;
@@ -401,8 +402,8 @@ void MsvcCompile(const Toolchain& tc, const Choices& choices, const CompileSpec&
     Append(out, sanitizer_compile);
     if (spec.zone != Zone::Production && spec.language == Language::Cxx)
     {
-        // C++ only: exception handling means nothing to a C file, and CMake gives it none. After the sanitizer, where
-        // CMake's /EHsc lands (Catch2's interface options follow a target's own).
+        // C++ only: exception handling means nothing to a C file, and the build gives it none. After the sanitizer,
+        // where the usual /EHsc lands (Catch2's interface options follow a target's own).
         Add(out, "/EHsc");
     }
     AppendOptions(out, spec.flavor_options, tc.family, spec.language);
@@ -457,7 +458,7 @@ bool IsWhole(const LinkSpec& spec, const Text& library)
 }
 
 // The static libraries of a GNU-like link: those named whole stand in runs between push-state and pop-state (macOS:
-// force_load for each), as CMake's WHOLE_ARCHIVE link feature writes them.
+// force_load for each), as the WHOLE_ARCHIVE link feature writes them.
 void GnuLibraries(const Toolchain& tc, const LinkSpec& spec, List<Text>* out)
 {
     bool open = false;
@@ -566,8 +567,8 @@ void LinkCommand(const Toolchain& toolchain, const Choices& choices, const LinkS
     {
         Add(out, "-Wl,--build-id");  // a crash report and a minidump name the exact binary
     }
-    AppendOptions(out, spec.options, toolchain.family, Language::Cxx);  // after --build-id, as CMake puts them
-    Append(out, sanitizer_link);  // after the tree's linker flags, as CMake puts a target's link options
+    AppendOptions(out, spec.options, toolchain.family, Language::Cxx);  // after --build-id, as the build puts them
+    Append(out, sanitizer_link);  // after the tree's linker flags, as the build puts a target's link options
     AppendToolchainFlags(out, toolchain.link_flags, spec.universal);
     Append(out, spec.objects);
     Add(out, "-o");

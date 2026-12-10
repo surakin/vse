@@ -1,6 +1,4 @@
-// raw_new_check: the raw new/delete gate (Phase 5 Days 80a-80b). A C++ program since Phase 29 Day 527 (it was
-// check.cmake, run with cmake -P; the two gave the same report on the tree and on every fixture before the script was
-// deleted).
+// raw_new_check: the raw new/delete gate (Phase 5 Days 80a-80b). A C++ program since Phase 29 Day 527.
 //
 //   raw_new_check --root <tree>
 //

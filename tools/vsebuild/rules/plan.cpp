@@ -311,7 +311,7 @@ const LibraryProbe* FindProbe(const ProbeResults& probes, StringView name)
 }
 
 // The libraries whose public defines and include directories reach a target's compiles: the ones it links itself and
-// what those link, except that a `private_links` entry of a dependency (CMake's PRIVATE) stops there: its headers and
+// what those link, except that a `private_links` entry of a dependency  stops there: its headers and
 // defines reach the library that names it, not that library's dependents.
 List<const Target*> CompileClosure(const TargetSet& set, const Target& root, const List<const Target*>& closure)
 {
@@ -616,7 +616,7 @@ void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const T
     for (const Text& header : t.header_check_files)
     {
         const StringView path = header.View();
-        // the file's name without its directory and extension, as CMake names it (two headers of one name in one
+        // the file's name without its directory and extension, the name (two headers of one name in one
         // target would share a file: the globs of a target name one directory)
         usize start = 0;
         usize stop = path.Length();
@@ -714,7 +714,7 @@ void TargetUnits(const ConfiguredTree& tree, const PlanRequest& request, const T
     }
 }
 
-// Whether every source of a target is C or assembly (CMake links such a program with the C compiler).
+// Whether every source of a target is C or assembly (such a program links with the C compiler).
 bool IsCOnly(const Target& t)
 {
     for (const Source& s : t.sources)
@@ -983,7 +983,7 @@ public:
                 link.system_items.Push(MakeText(item));
             }
         }
-        // A system library is named after everything that uses it, as CMake's link lines do: of a repeated item, the
+        // A system library is named after everything that uses it: of a repeated item, the
         // last one stays (a static library listed later may still need `-ldl`). `-framework NAME` is one item of two
         // words: the pair repeats or stays together, never the flag alone.
         List<Text> pieces;  // each item, or a `-framework` and its name joined by a blank
@@ -1117,7 +1117,7 @@ private:
                     }
                     else if (item.Substring(i).StartsWith("${slangc_version}"))
                     {
-                        // As the CMake build records it: "v<version>" on every platform.
+                        // The record: "v<version>" on every platform.
                         StringView version;
                         for (const ProgramProbe& p : probes_.programs)
                         {
@@ -1409,7 +1409,7 @@ private:
         else if (platform == Platform::Macos)
         {
             link->options.Push(Concat({"-Wl,-exported_symbols_list,", path.View()}));
-            // The name a host records for the library: the major version, as CMake's SOVERSION gives it.
+            // The name a host records for the library: the major version.
             link->options.Push(
                 Concat({"-Wl,-install_name,@rpath/lib", FlavoredName(t, flavor).View(), ".", major.View(), ".dylib"}));
             link->alias = Concat({"lib", FlavoredName(t, flavor).View(), ".", major.View(), ".dylib"});
@@ -1463,7 +1463,8 @@ private:
         }
         if (tc.platform == Platform::Windows && IsExecutable(t.kind) && tc.manifest_tool.Length() > 0)
         {
-            // Every program carries cmake/engine.manifest (UTF-8 code page, long paths, DPI, supported versions).
+            // Every program carries engine/foundation/os/windows/engine.manifest (UTF-8 code page, long paths, DPI,
+            // supported versions).
             const Text manifest = Join(request_.root, "engine/foundation/os/windows/engine.manifest");
             List<Text> mt;
             mt.Push(MakeText(tc.manifest_tool));
@@ -1476,7 +1477,7 @@ private:
         }
         if (NeedsAsanRuntime(tc, t, flavor))
         {
-            // Once per directory (as CMake's engine_asan_runtime), before anything runs the program (test discovery
+            // Once per directory , before anything runs the program (test discovery
             // does).
             for (const char* dll : kAsanRuntimes)
             {
@@ -1512,7 +1513,7 @@ private:
         if (tc.platform == Platform::Macos && tc.dsymutil.Length() > 0 && WantsDsym(t))
         {
             // The linker leaves the DWARF in the object files and only a debug map in the binary; libbacktrace reads
-            // file and line from the dSYM beside it (CMake's engine_dsym). An old bundle goes first so a stale one
+            // file and line from the dSYM beside it . An old bundle goes first so a stale one
             // never sits beside a rebuilt binary; with the choice off (or no debug information) nothing but that
             // removal runs.
             List<Text> remove;
@@ -1535,7 +1536,7 @@ private:
         out_->graph.Add(vse::Move(n));
     }
 
-    // The targets CMake gives engine_dsym: the demos and benches (engine_split_debug_info) by default, and what a build
+    // The targets that get a dSYM: the demos and benches (engine_split_debug_info) by default, and what a build
     // file names (`dsym = on`: the crash tests' executables, plugin and universal program).
     static bool WantsDsym(const Target& t)
     {

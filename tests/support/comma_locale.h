@@ -13,8 +13,8 @@ namespace vse::test
 
 /// Switches the whole locale (`LC_ALL`, as a host does) to the first installed one of a list of decimal-comma locales
 /// for its lifetime, and restores the previous locale when it ends. `Active()` is false when none is installed; the
-/// test then skips. The locale is process-wide: only a test that runs alone in its process may use this (ctest runs
-/// each Catch2 case in a process of its own).
+/// test then skips. The locale is process-wide: only a test that runs alone in its process may use this (the test
+/// runner runs each Catch2 case in a process of its own).
 class CommaLocale
 {
 public:

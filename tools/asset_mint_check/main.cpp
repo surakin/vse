@@ -1,5 +1,6 @@
-// asset_mint_check: the tool tests of asset_mint (Phase 22 Day 333; a C++ program since Phase 29 Day 528, it was
-// check_mint.cmake): runs the tool over a copy of tests/asset/mint_sample and checks exit codes and messages.
+// asset_mint_check: the tool tests of asset_mint: runs the tool over a copy of tests/asset/mint_sample and checks exit
+// codes and messages.
+//
 //   asset_mint_check --sample <dir> --work <dir> --mode mint|verify|incremental|bad_source|gltf|edit|target
 #include "build_paths.h"
 #include "tool_test.h"
@@ -10,7 +11,6 @@
 
 namespace
 {
-
 using gates::StringView;
 using gates::Text;
 using vse::InitializerList;

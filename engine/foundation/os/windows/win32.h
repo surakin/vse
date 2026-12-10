@@ -16,7 +16,7 @@
 //   enable/disable pair,
 //     after this header.
 // The build defines WIN32_LEAN_AND_MEAN, NOMINMAX, UNICODE and _UNICODE for every Windows target
-// (cmake/EngineCompilerOptions.cmake).
+// (tools/vsebuild/rules/commands.cpp).
 
 #include "unity/windows_enable.h"
 #include <windows.h>

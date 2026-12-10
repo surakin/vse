@@ -1,5 +1,5 @@
 // The hello-window program (`hello_window`, `hello_window_asan`): opens a window and logs the input state.
-// Verification lives in /tests/foundation (Catch2, discovered via `ctest`) — this file has no test logic of its own.
+// Verification lives in /tests/foundation (Catch2, run by `vsebuild test`) — this file has no test logic of its own.
 #include "log/log.h"
 #include "mem/arena_allocator.h"
 #include "os/command_line.h"

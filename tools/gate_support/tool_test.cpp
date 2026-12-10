@@ -223,4 +223,34 @@ bool PathExists(StringView path)
     return vse::io::Exists(ParsePath(path));
 }
 
+Text FoundationHeaderIncludes(StringView root, bool with_gpu_probe)
+{
+    static const StringView kHeader[1] = {StringView(".h")};
+    List<Text> found;
+    if (!ListSources(ParsePath(root), "engine/foundation", kHeader, 1, &found))
+    {
+        return vsebuild::MakeText("");
+    }
+    Text out = vsebuild::MakeText("");
+    for (const Text& file : found)
+    {
+        const StringView under = file.View().Substring(StringView("engine/foundation/").Length());
+        bool skipped = under.EndsWith("_platform.h") || under.EndsWith("_linux.h") ||
+                       (!with_gpu_probe && under == "os/gpu_driver_probe.h");
+        List<StringView> parts;
+        Split(under, '/', &parts);
+        for (usize i = 0; i + 1 < parts.Size(); ++i)  // a directory, not the file's own name
+        {
+            const StringView d = parts[i];
+            skipped = skipped || d == "linux" || d == "macos" || d == "windows" || d == "posix" || d == "generated" ||
+                      d == "unity";
+        }
+        if (!skipped)
+        {
+            out = vsebuild::Concat({out.View(), "#include \"", under, "\"\n"});
+        }
+    }
+    return out;
+}
+
 }  // namespace gates

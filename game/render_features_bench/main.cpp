@@ -1,6 +1,7 @@
 // render_features_bench: what the render features cost. Run by hand in a Release build; the numbers are recorded in
-// docs/guide/instancing.md and docs/guide/terrain.md ("Cost"). `--scene check` is the regression check ctest runs in an
-// optimized build (generous bounds: a 3x slowdown fails it, the results are checked equal at 1 and 16 threads).
+// docs/guide/instancing.md and docs/guide/terrain.md ("Cost"). `--scene check` is the regression check the test runner
+// runs in an optimized build (generous bounds: a 3x slowdown fails it, the results are checked equal at 1 and 16
+// threads).
 //
 //   render_features_bench [--scene cull|terrain|hierarchy|sky|memory|check|all] [--instances N] [--nodes N]
 //

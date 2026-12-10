@@ -546,8 +546,8 @@ static void TestAsync(engine_handle engine, const Bytes* gltf)
         CHECK_STATUS(polled, ENGINE_OK);
         if (polled != ENGINE_OK || ++rounds > 60000)
         {
-            /* a poll that fails never reports done, and one that never finishes would spin until ctest's timeout: stop
-               with a line instead (60,000 rounds of a 1 ms wait is about a minute) */
+            /* a poll that fails never reports done, and one that never finishes would spin until the test runner's
+               timeout: stop with a line instead (60,000 rounds of a 1 ms wait is about a minute) */
             if (polled == ENGINE_OK)
             {
                 printf("host_import: line %d: the asynchronous import did not finish\n", __LINE__);
@@ -1750,7 +1750,7 @@ static void TestMorphsAndLights(engine_handle engine)
         info.height = 64;
         info.scale = 1.0f;
         memset(&surface, 0, sizeof(surface));
-        /* ThreadSanitizer cannot run the GPU driver's threads (tests/rhi/CMakeLists.txt): no surface in that flavor */
+        /* ThreadSanitizer cannot run the GPU driver's threads (tests/rhi/build.conf): no surface in that flavor */
         if (!HOST_IMPORT_TSAN && g_api->surface_create(engine, &info, &surface) == ENGINE_OK)
         {
             CHECK_STATUS(g_api->surface_set_world(surface, world), ENGINE_OK);

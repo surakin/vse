@@ -1,6 +1,6 @@
 // windows_manifest (Phase 13 Day 148): an executable built with the engine's options runs with what
-// cmake/engine.manifest asks for. Prints the active code page (65001 is UTF-8) and the thread's DPI awareness; the
-// ctest matches the line.
+// engine/foundation/os/windows/engine.manifest asks for. Prints the active code page (65001 is UTF-8) and the thread's
+// DPI awareness; the test runner matches the line.
 #include "os/windows/win32.h"
 #include "log/output.h"
 

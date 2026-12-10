@@ -1,6 +1,4 @@
-// abi_check: the ABI gate for the shared engine library (Phase 23 Day 344). A C++ program since Phase 29 Day 528 (it
-// was check.cmake, run with cmake -P; the two gave the same report on the tree and on every fixture before the script
-// was deleted).
+// abi_check: the ABI gate for the shared engine library.
 //
 //   abi_check --exports <abi/engine.exports> --version-header <engine_abi_version.h>
 //             [--library <libengine.so> --nm <nm> [--nm-style macho] | --nm-output <file of `nm -D --defined-only`>
@@ -63,7 +61,7 @@ bool AllDigits(StringView s)
     return true;
 }
 
-// A version number as CMake's `if(a LESS b)` reads it: a number, or nothing (an empty or non-numeric text makes every
+// A version number for a less-than comparison: a number, or nothing (an empty or non-numeric text makes every
 // comparison false).
 bool ToNumber(const Text& t, vse::u64* out)
 {
@@ -255,7 +253,7 @@ bool IsNmLine(StringView line, char* type, StringView* name)
     return true;
 }
 
-// The lines of a text as a CMake list holds them: split at `\n`, and then at each `;` (the dumpbin and nm text was not
+// The lines of a text as a list: split at `\n`, and then at each `;` (the dumpbin and nm text was not
 // protected from it).
 void ListLines(StringView text, List<Text>* lines)
 {
@@ -441,7 +439,7 @@ bool HasCppToken(StringView code)
     return false;
 }
 
-// The name of a compiler's program without its directory and its extension, in lower case (CMake's `NAME_WE`, which
+// The name of a compiler's program without its directory and its extension, in lower case (which
 // cuts at the first dot).
 Text CompilerName(StringView path)
 {

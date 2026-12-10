@@ -121,7 +121,7 @@ Text PlanDigest(const BuildPlan& plan);
 /// The unity batches of a target's sources in one language: sorted by path, 16 to a batch.
 void UnityBatches(const List<Text>& sorted_sources, List<List<Text>>* out);
 
-/// The size of a unity batch, as the CMake build uses.
+/// The size of a unity batch, .
 inline constexpr vse::usize kUnityBatchSize = 16;
 
 }  // namespace vsebuild

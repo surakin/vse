@@ -112,7 +112,7 @@ module engine/foundation/os/posix/debug/ debug 7
 module engine/foundation/settings/ settings 8
 # 9 platform: windows and input
 module engine/platform/ platform 9
-# Phase 29 Day 508: the parts CMake builds as separate libraries are modules of their own, so the build tool's "one library per
+# Phase 29 Day 508: the parts built as separate libraries are modules of their own, so the build tool's "one library per
 # module" keeps each split. platform_input: the pure-data input headers, without the display libraries (ui needs only the types).
 module engine/platform/input.h platform_input 9
 module engine/platform/input_event.h platform_input 9
@@ -277,6 +277,7 @@ module tools/gate_support/ tools/gate_support 14   # Phase 29 Day 527: the suppo
 module tools/install_consumer/ tools/install_consumer 14
 module tools/phase_labels_check/ tools/phase_labels_check 14
 module tools/macos_checks/ tools/macos_checks 14
+module tools/windows_checks/ tools/windows_checks 14
 module tools/demo_checks/ tools/demo_checks 14
 module tools/expect_run/ tools/expect_run 14
 module tools/fp_flags_check/ tools/fp_flags_check 14

@@ -143,7 +143,7 @@ extension (the frame loop is part of the test extension), destroys it, unloads, 
 `abi/engine_api.snapshot` records the value of every status and the size and every field's offset of every struct of `engine_c.h`, in order; it is written by
 `abi_snapshot_gen` (compiled against the header) and checked by the test `engine_abi_snapshot`. The test passes when the generated text is identical, or when
 the minor version went up and only appends happened (every status and field line of the snapshot still present unchanged; a new field or struct is
-allowed); anything else fails and names the line. After a legitimate append, run `ninja engine_abi_snapshot_update` and commit the new snapshot. A new
+allowed); anything else fails and names the line. After a legitimate append, run the `engine_library_check --mode abi_snapshot_update` program and commit the new snapshot. A new
 struct member or table function is also added to the lists in `abi_snapshot_gen.c`; the struct size line catches one that is missed. The layout is that of a
 64-bit target.
 
@@ -284,7 +284,7 @@ load: `import_gltf` (synchronous) and `import_gltf_async` with its ticket calls 
    (`INVALID_ARGUMENT`, `TOO_LARGE`, `LIMIT_EXCEEDED`, `UNSUPPORTED`, `NOT_FOUND`, ...) and a sentence in `last_error` that names the glTF object
    (`meshes[0].primitives[0].attributes: ...`); `result` is zeroed and nothing is added. Nothing aborts.
 
-The library reaches the importer only through `engine/engine_c/import.cpp`; the gate `asset_boundary_check` lists that file and the CMake file that links it,
+The library reaches the importer only through `engine/engine_c/import.cpp`; the gate `asset_boundary_check` lists that file and the build file that links it,
 and fails when any other file of the runtime includes the importer.
 
 **Tested** by `host_import.c` (in the static `engine_c` and, against the shared library through `dlopen`, in `engine_c_import_shared`; every flavor): the
@@ -450,7 +450,7 @@ are the only headers a host includes (`#include "engine/engine_c.h"`); the engin
 interface. Inside the repository `ENGINE_PUBLIC_INCLUDE_DIR` is that directory, and the `engine_c` targets pass it on to what links them.
 
 `vsebuild install <dir>` installs `include/engine/*.h` and, in a `--shared` build, `lib/libengine.so.1`
-with the package `lib/cmake/Engine` (`EngineConfig.cmake`, `EngineTargets.cmake`, a version file that accepts the same major version). A host's CMake file:
+with the package `lib/cmake/Engine` (`EngineConfig.cmake`, `EngineTargets.cmake`, a version file that accepts the same major version). A host that uses CMake finds it so:
 
 ```cmake
 find_package(Engine REQUIRED)               # with -DCMAKE_PREFIX_PATH=<dir>
@@ -468,10 +468,10 @@ import library in `lib/`; the consumer test does not run there (`KNOWN-ISSUES.md
 ## Windows: engine.dll, loading it, and embedding into an HWND
 
 **Building it.** `-DENGINE_BUILD_SHARED=ON` on the `windows-msvc` and `windows-clang-cl` presets builds `engine.dll` (and `engine_asan.dll` in the MSVC tree;
-MSVC has no ThreadSanitizer), the same aggregate of the module libraries as on Linux, whole-archived through CMake's `WHOLE_ARCHIVE` feature (`/WHOLEARCHIVE`).
+MSVC has no ThreadSanitizer), the same aggregate of the module libraries as on Linux, whole-archived with `/WHOLEARCHIVE`.
 A DLL exports only what `__declspec(dllexport)` or its module-definition file names, so the export list of `abi/engine.exports` becomes a `.def` file
 (`engine_shared.def`, generated beside the version script) and `ENGINE_API` is the `dllexport` on `engine_get_api`; the C header's declaration carries it too in
-the library's own sources (`ENGINE_C_API`, set by `engine/engine_c/CMakeLists.txt`: MSVC wants both to agree). `abi_check` reads the DLL's export table with
+the library's own sources (`ENGINE_C_API`, set by `include/engine/build.conf`: MSVC wants both to agree). `abi_check` reads the DLL's export table with
 `dumpbin /exports` (the toolchain files find it with MSVC) and holds it to the list, as it holds `nm -D` on Linux; it also compiles `engine_c.h` as C11 with
 `cl /std:c11 /W4 /WX`. The linker writes an import library beside the DLL; hosts do not use it.
 

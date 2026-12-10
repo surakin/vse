@@ -284,7 +284,7 @@ constexpr vse::Array<vse::os::CommandLineOption, 2> kCleanOptions = {{
     {"all-files", false},
 }};
 
-// The options of `test` besides those of `build`: the label filters (`-L` as ctest's, `--label-exclude` for its `-LE`)
+// The options of `test` besides those of `build`: the label filters (`-L`, `--label-exclude`)
 // and the name filter (`--name-exclude` for its `-E`).
 constexpr vse::Array<vse::os::CommandLineOption, 23> kTestOptions = {{
     {"-L", true},
@@ -1303,7 +1303,7 @@ void PrintLongTestWarning(const vsebuild::List<vsebuild::TestItem>& tests, const
 
 // `test [phase|target...]`: chooses the tests as scripts/test-phase.sh does (the current phase by default, one phase,
 // `--affected` or `--all`), builds the test executables (those named, with --flavor the flavors asked), lists their
-// cases the way ctest would and runs them, each in its own process. --list stops after the listing: one line per test,
+// cases and runs them, each in its own process. --list stops after the listing: one line per test,
 // its name and its labels, tab-separated; --dry-run says what would be built and run.
 int Test(const Line& line)
 {

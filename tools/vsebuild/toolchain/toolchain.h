@@ -1,9 +1,8 @@
 #pragma once
-// The compilers and tools a build tree uses, found without CMake: Clang or GCC on Linux (Clang when it is installed,
-// as CMake picks it), Apple clang from the Command Line Tools on macOS (through xcrun), and on Windows MSVC (through
+// The compilers and tools a build tree uses, found by the tool: Clang or GCC on Linux (Clang when it is installed,
+// the default), Apple clang from the Command Line Tools on macOS (through xcrun), and on Windows MSVC (through
 // vswhere) or LLVM's clang-cl, with the Windows SDK from the registry and every include and library directory passed
-// as a flag, so no build step reads the environment of a Developer Command Prompt. The rules are the CMake toolchain
-// files' (cmake/toolchains/), the overrides keep their names.
+// as a flag, so no build step reads the environment of a Developer Command Prompt.
 #include "common.h"
 #include "scan/target.h"
 #include "toolchain/host.h"
@@ -64,10 +63,10 @@ struct ToolchainRequest
     Platform platform = Platform::Linux;  ///< The target platform.
     Arch arch = Arch::X64;                ///< The target processor.
     /// The compiler: on Linux `Clang` or `Gcc`, or none (`family_given` false) for Clang when it is installed, else GCC
-    /// (and `CXX`/`CC` from the environment when set, as CMake reads them).
+    /// (and `CXX`/`CC` from the environment when set, ).
     CompilerFamily family = CompilerFamily::Clang;
     bool family_given = false;  ///< Whether `family` was chosen.
-    // The overrides of the CMake toolchain files, from the command line or (empty here) the environment variable of the
+    // The overrides, from the command line or (empty here) the environment variable of the
     // same name: ENGINE_VS_INSTALL_DIR, ENGINE_WINDOWS_SDK_DIR, ENGINE_WINDOWS_SDK_VERSION, ENGINE_LLVM_DIR,
     // ENGINE_VULKAN_SDK.
     Text vs_install_dir = MakeText("");       ///< A Visual Studio installation.

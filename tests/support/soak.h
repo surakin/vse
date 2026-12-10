@@ -5,8 +5,8 @@
 
 // The short and the soak form of a long test (maintenance "shorter test runs", Day 4). A test that is long only because
 // of a count (resets in a loop, a sweep of failure points, a minute of hostile scripts) runs a short count in the
-// ordinary run and the full count when ENGINE_TEST_SOAK=1. The full form is a second ctest, registered with
-// engine_soak_catch_test() in CMake, which sets the variable and carries the `soak` label, so scripts/test-phase.sh
+// ordinary run and the full count when ENGINE_TEST_SOAK=1. The full form is a second test, registered with
+// `soak_tags` in a build.conf, which sets the variable and carries the `soak` label, so scripts/test-phase.sh
 // runs it only with --all or --soak. Both forms run the same checks; only the count differs. See
 // docs/guide/building-and-testing.md, "Long tests".
 namespace test_support

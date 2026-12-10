@@ -1,4 +1,4 @@
-// Built into its own executable with ENGINE_DEBUG_CHECKS=0 and ENGINE_SLOW_CHECKS=0 (see CMakeLists.txt), so it
+// Built into its own executable with ENGINE_DEBUG_CHECKS=0 and ENGINE_SLOW_CHECKS=0 (see tests/debug/build.conf), so it
 // exercises what the assert macros do in a release configuration.
 #include <catch2/catch_test_macros.hpp>
 

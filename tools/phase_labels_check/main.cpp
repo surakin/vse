@@ -1,16 +1,14 @@
 // phase_labels_check: fails, naming the tests, if any test lacks a `phaseN` label or has more than one, and checks the
-// phase map (tests/phases.txt) against the build. A C++ program since Phase 29 Day 530 (it was
-// tests/phase_labels/check.cmake, run with cmake -P; the two gave the same report on the build and on every fixture
-// before the script was deleted).
+// phase map (tests/phases.txt) against the build. A C++ program since Phase 29 Day 530.
 //
 //   phase_labels_check --module-map <tests/module_map.txt> --root <tree>
 //       every path a line of the module map names exists, and every tracked file is covered by a line (the file itself
 //       or a directory above it), so `--affected` can tell which phases a change touches.
-//   phase_labels_check --map <tests/phases.txt> (--ctest <ctest> --build-dir <dir> | --listing <file>)
+//   phase_labels_check --map <tests/phases.txt> --listing <file>
 //       [--check-flavors --platform linux|windows|macos [--built-flavors plain,asan,...]] [--check-unused]
 //       [--current-phase-file <file> [--side-phases-file <file>]]
 //
-// The tests come from `ctest -N -V` of a CMake build, or from a listing file (the lines of `vsebuild test --list`: a
+// The tests come from a listing file (the lines of `vsebuild test --list`: a
 // name, a tab, the labels joined by `;`). --check-flavors checks that each phase has tests in exactly the sanitizer
 // flavors its `flavors` line lists for the platform (a `flavors <phase> <platform>: <list>` line applies on that
 // platform only, an unqualified line everywhere else, a phase whose lines all name other platforms must have no tests

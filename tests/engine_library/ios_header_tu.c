@@ -1,5 +1,5 @@
-/* Phase 23 Day 355: the translation unit of the iOS compile check (ios_header_check.cmake), compiled as C and as C++: a
-   host's file that includes the C API's header and makes one call through the table. */
+/* Phase 23 Day 355: the translation unit of the iOS compile check (tools/engine_library_check), compiled as C and as
+   C++: a host's file that includes the C API's header and makes one call through the table. */
 #include "engine/engine_c.h"
 
 int ios_host_status_is_ok(const engine_api* api, engine_handle engine);

@@ -86,10 +86,10 @@ The source is `game/hello_window/main.cpp`; reading it is the next step ([Window
 Explorer they open no console window; started from a terminal, their output and `--help` go to that terminal.
 
 ```
-build\windows-msvc\game\hello_window\hello_window.exe
-build\windows-msvc\game\rhi_demo\rhi_demo.exe --frames 1000 --validation
-build\windows-msvc\game\renderer_demo\renderer_demo.exe --list-settings
-build\windows-msvc\game\renderer_demo\renderer_demo.exe --set renderer.fullscreen=true
+build\vse-windows-msvc\game\hello_window\hello_window.exe
+build\vse-windows-msvc\game\rhi_demo\rhi_demo.exe --frames 1000 --validation
+build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --list-settings
+build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --set renderer.fullscreen=true
 ```
 
 A demo's settings file is `%APPDATA%\<demo>\settings.cfg` (`--save-settings` writes it) and its crash dumps go to

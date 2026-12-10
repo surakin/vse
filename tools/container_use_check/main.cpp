@@ -1,6 +1,5 @@
 // container_use_check: the container use gate (container audit series, Day 13). A C++ program since Phase 29 Day 527
-// (it was check.cmake, run with cmake -P; the two gave the same report on the tree and on every fixture before the
-// script was deleted).
+//.
 //
 //   container_use_check --root <tree> [--allowlist <file>]
 //

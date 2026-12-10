@@ -1,6 +1,6 @@
 #pragma once
-// What a configured tree needs from the machine beyond the compilers: the system libraries the CMake build links (no
-// more: one CMake only takes headers from, or that is loaded at run time, is not linked), the PipeWire headers, the
+// What a configured tree needs from the machine beyond the compilers: the system libraries the build links (no
+// more: one only headers are taken from, or that is loaded at run time, is not linked), the PipeWire headers, the
 // Windows SDK's libraries, Apple's frameworks, the programs the tests run, `slangc`, and the feature defines that
 // follow.
 #include "configurations.h"
@@ -37,8 +37,8 @@ struct ProgramProbe
 struct FeatureDefine
 {
     Text define = MakeText("");  ///< `ENGINE_RHI_HAVE_VULKAN=1`.
-    Text target = MakeText("");  ///< The CMake target it is set on (each of its flavors too): `rhi_vulkan`.
-    bool exported = false;       ///< Whether the target passes it on to what links it (CMake's PUBLIC).
+    Text target = MakeText("");  ///< The target it is set on (each of its flavors too): `rhi_vulkan`.
+    bool exported = false;       ///< Whether the target passes it on to what links it (public).
 };
 
 /// Everything the probes found.

@@ -9,21 +9,21 @@ Direct3D 12 on Windows and Metal on macOS), chosen when the demo starts: a chang
 ## Build and run
 
 ```
-cmake --build build/linux --target renderer_demo
-./build/linux/game/renderer_demo/renderer_demo                          # a window, until you close it
-./build/linux/game/renderer_demo/renderer_demo --backend x11            # force a display backend (or wayland)
-./build/linux/game/renderer_demo/renderer_demo --frames 1000 --validation   # a bounded run with sync validation
-./build/linux/game/renderer_demo/renderer_demo --screenshot out.ppm     # offscreen, no window: a 640x360 PPM
-./build/linux/game/renderer_demo/renderer_demo --gbuffer normal         # show a G-buffer layer instead of the lit picture
-./build/linux/game/renderer_demo/renderer_demo --objects 2000 --lights 1000
+build/bootstrap/vsebuild build renderer_demo
+./build/vse-linux/game/renderer_demo/renderer_demo                          # a window, until you close it
+./build/vse-linux/game/renderer_demo/renderer_demo --backend x11            # force a display backend (or wayland)
+./build/vse-linux/game/renderer_demo/renderer_demo --frames 1000 --validation   # a bounded run with sync validation
+./build/vse-linux/game/renderer_demo/renderer_demo --screenshot out.ppm     # offscreen, no window: a 640x360 PPM
+./build/vse-linux/game/renderer_demo/renderer_demo --gbuffer normal         # show a G-buffer layer instead of the lit picture
+./build/vse-linux/game/renderer_demo/renderer_demo --objects 2000 --lights 1000
 ```
 
-On Windows (Phase 13), from a terminal in the checkout (`BUILD.md` has the prerequisites; `build/windows-msvc` is configured with the MSVC toolchain file):
+On Windows (Phase 13), from a terminal in the checkout (`BUILD.md` has the prerequisites; `build/vse-windows-msvc` is configured with the MSVC toolchain file):
 
 ```
-cmake --build build/windows-msvc --target renderer_demo
-build\windows-msvc\game\renderer_demo\renderer_demo.exe --frames 1000 --validation
-build\windows-msvc\game\renderer_demo\renderer_demo.exe --help              # printed to the terminal it was started from
+build/bootstrap/vsebuild build renderer_demo
+build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --frames 1000 --validation
+build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --help              # printed to the terminal it was started from
 ```
 
 It is a windowed program (the Windows subsystem, `ENGINE_WINDOWED_PROGRAM`): started from Explorer it opens no console window; started from a
@@ -33,8 +33,8 @@ terminal its output goes to that terminal. Its settings file is `%APPDATA%\rende
 On macOS (Phase 21), with the `macos-clang-x86_64` preset (`BUILD.md`): the device is Metal (`auto` picks it; there is no Vulkan on macOS).
 
 ```
-cmake --build --preset macos-clang-x86_64 --target renderer_demo
-./build/macos-clang-x86_64/game/renderer_demo/renderer_demo --frames 1000
+build/bootstrap/vsebuild build renderer_demo
+./build/vse-macos-clang-x86_64/game/renderer_demo/renderer_demo --frames 1000
 ```
 
 Run Metal's validation with `MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert` (and `MTL_SHADER_VALIDATION=1`) in the environment: `--validation`
@@ -120,11 +120,11 @@ renderer_demo --validation --frames 120 --script "frame:10 set:present_mode=imme
 and a tangent-space normal map of round bumps): no binary file is without a way to regenerate it.
 
 ```
-cmake --build build/linux --target renderer_demo_mint
-./build/linux/game/renderer_demo/renderer_demo_mint game/renderer_demo/assets
+build/bootstrap/vsebuild build renderer_demo_mint
+./build/vse-linux/game/renderer_demo/renderer_demo_mint game/renderer_demo/assets
 ```
 
-Minting is deterministic: the ctest `renderer_demo_assets_current` writes the files twice and compares both with the committed
+Minting is deterministic: the test `renderer_demo_assets_current` writes the files twice and compares both with the committed
 ones, byte for byte. A texture file that is missing or unreadable is replaced by its procedural version at startup (a warning
 is logged), so a checkout without the files still runs.
 
@@ -141,13 +141,13 @@ is logged), so a checkout without the files still runs.
 
 ## Tests
 
-`ctest -L demo` runs the demo's own checks: a screenshot with validation on, every G-buffer layer, device loss at frame 3
+`vsebuild test -L demo` runs the demo's own checks: a screenshot with validation on, every G-buffer layer, device loss at frame 3
 (exit 3), allocation failures (exit 1, no crash), bad options (exit 2), no Vulkan loader, and the asset check; on Windows the screenshot, the
 loss, the allocation failure and the scripted run also run with `--rhi dx12`.
 
 ## Settings options
 
-Every program built on the settings system accepts these options, the settings of `--list-settings`, and the environment variables below. The list is generated from the registry; the ctest `renderer_demo_readme_current` fails when this block differs from `--help`.
+Every program built on the settings system accepts these options, the settings of `--list-settings`, and the environment variables below. The list is generated from the registry; the test `renderer_demo_readme_current` fails when this block differs from `--help`.
 
 ```
 Settings:

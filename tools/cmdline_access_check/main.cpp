@@ -1,6 +1,5 @@
 // cmdline_access_check: the command-line access gate (out of plan, 2026-11-14). A C++ program since Phase 29 Day 527
-// (it was check.cmake, run with cmake -P; the two gave the same report on the tree and on every fixture before the
-// script was deleted).
+//.
 //
 //   cmdline_access_check --root <tree> [--allowlist <file>] [--dirs "engine;game;tools;tests"]
 //

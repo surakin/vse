@@ -75,7 +75,7 @@ CrashTestKind ParseCrashTest(const char* text)
 const char* BuildConfiguration()
 {
 #if defined(ENGINE_BUILD_CONFIG)
-    return ENGINE_BUILD_CONFIG;  // from CMake: debug, release, relwithdebinfo, minsizerel
+    return ENGINE_BUILD_CONFIG;  // from the build: debug, release, relwithdebinfo, minsizerel
 #elif defined(NDEBUG)
     return "release";
 #else

@@ -4,7 +4,8 @@
 //   script_api_doc --check [--file PATH]    fails when the page on disk is not what the registry renders
 //   script_api_doc --print                  prints the page
 //
-// The default path is docs/reference/script-api.md under the current directory (ctest runs it from the source root).
+// The default path is docs/reference/script-api.md under the current directory (the test runner runs it from the source
+// root).
 #include "io/file.h"
 #include "log/output.h"
 #include "io/path.h"

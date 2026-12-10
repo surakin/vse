@@ -1,5 +1,5 @@
-// engine_library_check: the checks of the C API and the shared library that were CMake scripts under
-// tests/engine_library (Phase 29 Day 529): the ABI snapshot, its update, the shared option, the coverage of the C table
+// engine_library_check: the checks of the C API and the shared library of
+// tests/engine_library: the ABI snapshot, its update, the shared option, the coverage of the C table
 // by engine.h, the tutorial page against its program, and the compile of the header for iOS.
 //
 //   engine_library_check --mode abi_snapshot --generator <program> --snapshot <file>
@@ -174,7 +174,8 @@ int AbiSnapshot(StringView generator, StringView snapshot)
     }
     vse::out::Print(
         "abi_snapshot: an append under a higher minor version (%zu.%zu to %zu.%zu): regenerate abi/engine_api.snapshot "
-        "with the target engine_abi_snapshot_update\n",
+        "with engine_library_check --mode abi_snapshot_update "
+        "(--generator <the abi_snapshot_gen program> --snapshot abi/engine_api.snapshot)\n",
         old_major, old_minor, new_major, new_minor);
     return 0;
 }

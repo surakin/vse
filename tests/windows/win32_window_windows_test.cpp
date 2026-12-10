@@ -110,7 +110,7 @@ void ReadAll(HANDLE h, char* buffer, usize capacity)
 }
 
 // Starts the windowed probe with `arguments` (a raw command-line tail), its standard output and error on pipes, as
-// ctest starts a program.
+// the test runner starts a program.
 ProbeResult RunWindowedProbe(const wchar_t* arguments)
 {
     ProbeResult result;

@@ -1,6 +1,4 @@
-// json_boundary_check: the yyjson boundary gate (Phase 22 Day 335). A C++ program since Phase 29 Day 528 (it was
-// check.cmake, run with cmake -P; the two gave the same report on the tree and on every fixture before the script was
-// deleted).
+// json_boundary_check: the yyjson boundary gate (Phase 22 Day 335). A C++ program since Phase 29 Day 528.
 //
 //   json_boundary_check --root <tree> [--allowlist <file>]
 //

@@ -36,7 +36,7 @@ bool Rejects(const char* pattern)
 
 }  // namespace
 
-TEST_CASE("vsebuild test: a regular expression is searched anywhere, as ctest's label filters are", "[vsebuild]")
+TEST_CASE("vsebuild test: a regular expression is searched anywhere", "[vsebuild]")
 {
     CHECK(Matches("phase3", "phase3"));
     CHECK(Matches("phase3", "xphase3y"));
@@ -233,7 +233,7 @@ TEST_CASE("vsebuild test: marker items set a test's labels and properties", "[vs
     CHECK_FALSE(vsebuild::ApplyMarkerItems(bad_env, &test, &error));
 }
 
-TEST_CASE("vsebuild test: label filters select as ctest's -L and -LE do", "[vsebuild]")
+TEST_CASE("vsebuild test: label filters select as -L and --label-exclude do", "[vsebuild]")
 {
     vsebuild::List<Text> labels;
     labels.Push(MakeText("phase7"));
@@ -293,7 +293,7 @@ struct Run
 
 }  // namespace
 
-TEST_CASE("vsebuild test: exit codes are judged as ctest judges them", "[vsebuild]")
+TEST_CASE("vsebuild test: exit codes are judged by the runner's rules", "[vsebuild]")
 {
     Run run;
     run.tests.Push(ChildTest("passes", "exit", "0"));
@@ -328,7 +328,7 @@ TEST_CASE("vsebuild test: exit codes are judged as ctest judges them", "[vsebuil
     CHECK_FALSE(summary.Succeeded());
 }
 
-TEST_CASE("vsebuild test: output rules judge a test as ctest's regular expressions do", "[vsebuild]")
+TEST_CASE("vsebuild test: output rules judge a test by its regular expressions", "[vsebuild]")
 {
     Run run;
     auto echo_with = [&run](const char* name, const char* rule, const char* pattern, bool will_fail)
@@ -533,7 +533,7 @@ TEST_CASE("vsebuild test: the report names the failures, the slowest tests and t
     CHECK(report.View().Contains("vsebuild test: 1 passed, 1 failed, 0 skipped, 0 timed out of 2\n"));
 }
 
-TEST_CASE("vsebuild test: a program test can be limited to build types, drop its directory label and take a ctest name",
+TEST_CASE("vsebuild test: a program test can be limited to build types, drop its directory label and take a test name",
           "[vsebuild]")
 {
     const Text build = vsebuild::Concat({vse::build_paths::PROCESS_TEST_TMP_DIR, "/program_tests_types"});
@@ -547,7 +547,7 @@ TEST_CASE("vsebuild test: a program test can be limited to build types, drop its
     spec.program = MakeText("child");
     spec.items.Push(MakeText("build_types=release,relwithdebinfo"));
     spec.items.Push(MakeText("no_dir_label"));
-    spec.items.Push(MakeText("ctest_name=a_long_name_ctest_gives_it"));
+    spec.items.Push(MakeText("test_name=a_long_name_ctest_gives_it"));
     set.tests.Push(vse::Move(spec));
     vsebuild::PhaseMap phases;
     Text error = MakeText("");

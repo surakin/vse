@@ -1,6 +1,5 @@
 // shared_unit_check: the shared-representation gate (Phase 22, the user's rule of 2026-11-14). A C++ program since
-// Phase 29 Day 527 (it was check.cmake, run with cmake -P; the two gave the same report on the tree and on every
-// fixture before the script was deleted).
+// Phase 29 Day 527.
 //
 //   shared_unit_check --root <tree> [--units <units.txt>] [--allowlist <allowlist.txt>]
 //

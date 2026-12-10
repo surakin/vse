@@ -1,7 +1,7 @@
 // The whole of vsebuild in one translation unit, for bootstrap.sh and bootstrap.ps1: one compiler command builds the
 // tool with no other build tool. It names the tool's sources and exactly the engine sources the tool needs, file by
 // file; tests/vsebuild/bootstrap_sources.sh computes that list (as a static linker would pull objects from the engine's
-// libraries) and the ctest bootstrap_sources_check fails when this file and the list differ. Platform-only sources are
+// libraries) and the test bootstrap_sources_check fails when this file and the list differ. Platform-only sources are
 // in <platform>/bootstrap_<platform>.cpp.
 #include "build_defs.h"
 
@@ -39,7 +39,7 @@
 #include "test/runner.cpp"
 #include "test/selection.cpp"
 
-// The vendored regular expression (the one ctest uses).
+// The vendored regular expression (KWSys's).
 #include "../../third_party/kwsys_regex/RegularExpression.cpp"
 
 // The engine sources the tool needs.

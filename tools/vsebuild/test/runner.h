@@ -1,6 +1,6 @@
 #pragma once
 // Running tests: each in its own process, in parallel, with the timeout, environment and lock of its markers, the way
-// ctest runs them; and the report of how it went.
+// and the report of how it went.
 #include "test/catalog.h"
 
 namespace vsebuild
@@ -74,7 +74,7 @@ void AppendLogEntry(const TestItem& test, const TestResult& result, Text* out);
 /// The word for an outcome (`Passed`, `Failed`, `Skipped`, `Timeout`, `Not Run`).
 const char* TestOutcomeName(TestOutcome outcome);
 
-/// Whether a label matches the regular expression filters of ctest's `-L` and `-LE` (a test is selected when
+/// Whether a label matches the regular expression filters of `-L` and `--label-exclude` (a test is selected when
 /// `include` is null or one of its labels matches it, and `exclude` is null or none does).
 class Regex;
 bool LabelsSelected(const List<Text>& labels, const Regex* include, const Regex* exclude);

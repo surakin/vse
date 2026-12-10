@@ -1,4 +1,4 @@
-# path|reason - files that break rule 1 of check.cmake today. Each is a debt of the shared-ownership refactor (the user's rule of 2026-11-14),
+# path|reason - files that break rule 1 of shared_unit_check today. Each is a debt of the shared-ownership refactor (the user's rule of 2026-11-14),
 # not an exception: the refactor removes the member and its line here. An entry that exempts nothing fails the gate.
 engine/asset/blob.h|BlobReader keeps a ByteSpan of the bytes it was opened over (a view over caller-owned bytes); to hold a SharedBytesPtr and offsets.
 engine/asset/clip.h|ClipView keeps ByteSpans of the track, key and event sections of the bytes it was opened over; to hold a SharedBytesPtr and offsets.

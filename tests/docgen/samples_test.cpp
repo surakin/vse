@@ -68,7 +68,7 @@ struct Result
         opt.compiler = StringView(vse::build_paths::DOCGEN_CXX);
         opt.flags.Push(StringView("-std=c++20"));
         // macOS (Phase 21 Day 293): the Command Line Tools' compiler, called by its path, finds no SDK of its own; the
-        // samples get the SDK xcrun names (empty elsewhere; tests/docgen/CMakeLists.txt).
+        // samples get the SDK xcrun names (empty elsewhere; tests/docgen/build.conf).
         if (StringView(vse::build_paths::DOCGEN_SYSROOT).Length() != 0)
         {
             opt.flags.Push(StringView("-isysroot"));

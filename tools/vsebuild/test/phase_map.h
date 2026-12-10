@@ -1,5 +1,5 @@
 #pragma once
-// `tests/phases.txt`, the one place a test's phase is decided: the rules of cmake/EnginePhaseMap.cmake. A line is
+// `tests/phases.txt`, the one place a test's phase is decided: by these rules. A line is
 // `<pattern>  <phase>`; `#` starts a comment. A pattern is a source path relative to the root (`*` matches within one
 // path segment, a trailing `/` means every file below the directory), or `test:<glob>` (`testopt:<glob>`) for the name
 // of a test that is not a Catch2 case (`*` matches any characters). `flavors <phase> <list>` lines state which flavors

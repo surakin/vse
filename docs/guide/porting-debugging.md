@@ -40,7 +40,7 @@ add a function a platform must implement, and an entry to both `BACKEND.md` file
 
 Order of work that keeps something testable at each step:
 
-1. **Build it.** Replace the stop in `engine/foundation/CMakeLists.txt` (it names this phase and the checklist) with the real
+1. **Build it.** Add the platform to `engine/foundation/debug/build.conf` with the real
    source list under `os/<platform>/debug/`. Configure the crash library as on Linux (`SENTRY_BACKEND=breakpad`,
    `SENTRY_TRANSPORT=none`); build libbacktrace with the object-format files for the platform instead of `elf.c`.
 2. **Thin functions.** `CurrentThreadId`, `IsDebuggerAttached`, `io::CrashDumpDirectory`, the build id in `InitCrashContext`,
@@ -106,11 +106,11 @@ symbol store holds dSYM bundles named by UUID.
 
 **As built (the crash handler itself is described in `os/macos/debug/BACKEND.md`):**
 
-- **dSYMs.** The linker leaves the DWARF in the object files; `engine_dsym(<target>)` (root `CMakeLists.txt`, on by default as `ENGINE_DSYM`)
+- **dSYMs.** The linker leaves the DWARF in the object files; The build tool's dSYM step
   runs `dsymutil` after linking and puts `<binary>.dSYM` next to the binary, where libbacktrace looks. Without it a frame names its function
   (from the symbol table) and has no file or line (`debug_no_dsym_tests` shows it). Keep the dSYM with the binary when copying it; `atos -o
   <binary> -l <load address> <address>` reads the same dSYM by hand.
-- **Plug-ins are dylibs.** libbacktrace does not read `MH_BUNDLE` images (a CMake `MODULE`), whose frames stay unnamed; build a plug-in `SHARED`.
+- **Plug-ins are dylibs.** libbacktrace does not read `MH_BUNDLE` images (a loadable module), whose frames stay unnamed; build a plug-in `SHARED`.
 - **The module list** is each image's `__TEXT` segment plus its slide, from dyld's add-image and remove-image callbacks, not the span of
   all its segments: in the shared cache those span the neighbours. `ReloadDebugModules` after `dlopen`, as on Linux. A system library's frame
   is named by its module only (the shared cache has no file for libbacktrace to read).

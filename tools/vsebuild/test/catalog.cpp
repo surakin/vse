@@ -387,12 +387,12 @@ bool ApplyMarkerItems(const List<Text>& items, TestItem* test, Text* error)
         {
             AddLabel(&test->labels, name);
         }
-        else if (name == vse::StringView("ctest_name"))
+        else if (name == vse::StringView("test_name"))
         {
-            // The name ctest gives it, when the section's own name is too long for a key (31 characters).
+            // The test's name, when the section's own name is too long for a key (31 characters).
             test->name = MakeText(value);
         }
-        else if (name == vse::StringView("ctest_soak_name"))
+        else if (name == vse::StringView("test_soak_name"))
         {
             // The name of a soak form of a program test: `<value> [soak]`.
             test->name = Concat({value, " [soak]"});
@@ -1017,7 +1017,7 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                 if (item.soak_form)
                 {
                     // The same case again, run with the long settings, beside the short form: labelled with its phase
-                    // and `soak` only (not with its directory's name), as ctest labels it.
+                    // and `soak` only (not with its directory's name).
                     TestItem soak = CopyItem(item);
                     soak.soak_form = false;
                     soak.name.Append(" [soak]");

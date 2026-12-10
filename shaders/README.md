@@ -29,7 +29,7 @@ The recorded compiler line of a `.dxil.inc` is `// compiler: slangc v2026.18.2, 
 
 Per shader, the `shaders` target runs `slangc ... -o x.spv -reflection-json x.json`, `spirv-val`, then `shader_mint`, which reads the JSON with nlohmann/json (vendored, `PLAN.md` assumption #19, this tool only), cross-checks the reflection against the SPIR-V (descriptor set/binding pairs, compute local size, vertex input locations) and writes both includes. `-reflection-json` omits `space` for set 0, lists unused parameters (only those the entry point uses are reflected), and reports a vertex input's location as `index`.
 
-Regenerate: `cmake --build build --target shaders`. Changing a shader requires `slangc`: without it neither this target nor `shaders_check` exists and the build silently keeps using the committed outputs. Check: `ctest --test-dir build -R shaders_check`.
+Regenerate: `build/bootstrap/vsebuild build shaders`. Changing a shader requires `slangc`: without it neither this target nor `shaders_check` exists and the build silently keeps using the committed outputs. Check: `vsebuild test -R shaders_check`.
 
 ## How Slang is invoked
 
@@ -40,7 +40,7 @@ slangc <name>.slang -target dxil -profile sm_6_0 -entry main -stage <vertex|frag
        -matrix-layout-column-major -O2 -DENGINE_TARGET_D3D12=1 -dxc-path <dir> -o <name>.dxil
 ```
 
-The arguments live in one place, `slang_compile_args()` and `slang_dxil_args()` in `names.cmake`, shared by the build and
+The arguments are in the steps of `shaders/build.conf` and in `tools/shader_mint`, used by the build and
 `shaders_check`. Each shader is one file with one entry point named `main`; the stage comes from the file name. Shader model 6.0
 is the D3D12 baseline (`docs/superpowers/specs/2026-11-07-windows-port-design.md`, decision 10).
 
@@ -123,7 +123,7 @@ Matrix/Shader/ImageQuery is used; it also runs `rhi::ValidateSpirv`.
 
 ## Other targets (checked by `shaders_portability`, for Phases 13 and 21)
 
-`ctest -R shaders_portability` (skipped without `slangc`; `portability.cmake`) compiles every shader and every permutation
+`vsebuild test -R shaders_portability` (skipped without `slangc`; `tools/shaders_check`) compiles every shader and every permutation
 key with `-target hlsl` (with the D3D12 define) and `-target metal` (with the Metal define), using the same entry, stage and
 `-matrix-layout-column-major` flags as the SPIR-V build, and fails on any error. If `dxc` is installed it also compiles the HLSL to
 DXIL: on Windows with the SDK's `dxc` a rejection fails the test, elsewhere it is a note. On a Mac `tools/metal_mint` compiles every

@@ -479,7 +479,7 @@ TEST_CASE("Eight threads starting the facilities at once all get a working trace
 
 TEST_CASE("In a stripped binary the frames fall back to module and offset", "[stacktrace][stripped][debug]")
 {
-    // Run by the ctest entry that executes the stripped copy of this executable with ENGINE_EXPECT_STRIPPED_BINARY=1.
+    // Run by the test entry that executes the stripped copy of this executable with ENGINE_EXPECT_STRIPPED_BINARY=1.
     const char* expected = os::GetEnvironment("ENGINE_EXPECT_STRIPPED_BINARY");
     if (expected == nullptr || expected[0] != '1')
     {

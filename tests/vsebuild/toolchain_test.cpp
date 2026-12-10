@@ -410,7 +410,7 @@ TEST_CASE("Configurations: the six presets as data", "[vsebuild][configure]")
     CHECK(vsebuild::FindConfiguration("linux")->jit);
     CHECK(vsebuild::FindConfiguration("windows-clang-cl")->compiler == CompilerFamily::ClangCl);
     CHECK(vsebuild::FindConfiguration("macos-clang-arm64")->arch == vsebuild::Arch::Arm64);
-    // As the preset: LuaJIT's JIT is off by default on Apple silicon (third_party/luajit/CMakeLists.txt).
+    // As the preset: LuaJIT's JIT is off by default on Apple silicon (third_party/luajit/build.conf).
     CHECK_FALSE(vsebuild::FindConfiguration("macos-clang-arm64")->jit);
     CHECK(vsebuild::FindConfiguration("macos-clang-x86_64")->jit);
     CHECK(vsebuild::FindConfiguration("linux-arm64") == nullptr);

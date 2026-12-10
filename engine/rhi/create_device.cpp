@@ -48,15 +48,15 @@ const char* RequestedName(Backend backend)
     return "unknown";
 }
 
-// Whether this platform's build has the backend at all (engine/rhi/CMakeLists.txt): a backend it does not build is
-// refused for that reason, not as a registration slip.
+// Whether this platform's build has the backend at all (tools/vsebuild/probe/probes.cpp): a backend it does not build
+// is refused for that reason, not as a registration slip.
 bool BuiltForThisPlatform(Backend backend)
 {
     switch (backend)
     {
     case Backend::Null: return true;
     // Not macOS (Phase 21 decision 8), nor a Windows tree built without the Vulkan SDK (ENGINE_RHI_VULKAN_IN_BUILD, the
-    // RHI's CMake).
+    // RHI's build file).
     case Backend::Vulkan: return ENGINE_RHI_VULKAN_IN_BUILD != 0;
     case Backend::Dx12: return ENGINE_PLATFORM_WINDOWS;
     case Backend::Metal: return ENGINE_PLATFORM_MACOS;  // Phase 21 Day 300

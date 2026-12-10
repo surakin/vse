@@ -3,7 +3,7 @@
 // expansion, the `Cflags`, `Libs`, `Libs.private`, `Requires` and `Requires.private` fields, version requirements, and
 // the search path (`PKG_CONFIG_PATH`, then `PKG_CONFIG_LIBDIR` or the system's directories).
 //
-// A package resolves as CMake's `pkg_check_modules(... IMPORTED_TARGET)` uses it: the include directories of the
+// A package resolves into the include directories of the
 // package and of everything it requires (public and private, as `pkg-config --cflags`), and the link items of the
 // package and its public requirements (`pkg-config --libs`), each `-l` name turned into the library file found in the
 // `-L` directories and then the system's.

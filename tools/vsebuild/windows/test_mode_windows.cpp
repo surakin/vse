@@ -1,6 +1,6 @@
 // The error mode the test runner's children start with on Windows (test/runner.h, `PrepareTestChildren`): no Windows
 // Error Reporting dialog for a fault, no "insert a disk" or file-open error box. Children inherit it from the runner.
-// Written on Linux; the PC proves it, and finds what else ctest does that a direct run does not (a Debug CRT assertion
+// Written on Linux; the PC proves it, and finds what a direct run of a test program lacks (a Debug CRT assertion
 // dialog).
 #include "test/runner.h"
 

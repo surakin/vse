@@ -1,5 +1,4 @@
-// file_access_check: the file access gate (Phase 9 Day 124). A C++ program since Phase 29 Day 527 (it was check.cmake,
-// run with cmake -P; the two gave the same report on the tree and on every fixture before the script was deleted).
+// file_access_check: the file access gate (Phase 9 Day 124). A C++ program since Phase 29 Day 527.
 //
 //   file_access_check --root <tree> [--allowlist <file>]
 //

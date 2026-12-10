@@ -1,6 +1,6 @@
 // build_defs.h on Apple clang (Phase 21 Day 284): the macOS build selects macOS, x86-64 and Clang, and the sanitizer
 // macros say which flavor this executable is. Built in the plain, asan and tsan flavors; ENGINE_TEST_EXPECT_ASAN and
-// ENGINE_TEST_EXPECT_TSAN come from tests/macos/CMakeLists.txt. The neutral checks (exactly one of each family) are
+// ENGINE_TEST_EXPECT_TSAN come from tests/macos/build.conf. The neutral checks (exactly one of each family) are
 // tests/foundation/build_defs_test.cpp.
 #include <catch2/catch_test_macros.hpp>
 

@@ -14,8 +14,8 @@
 static int g_failures = 0;
 static const engine_api* g_api = NULL;
 
-/* Where the program is, for the watchdog: a hang on a hosted runner (run 8: engine_c_runtime sat until ctest's timeout,
-   its buffered output lost) names its step on stderr and ends the program with the output intact. */
+/* Where the program is, for the watchdog: a hang on a hosted runner (run 8: engine_c_runtime sat until the test
+   runner's timeout, its buffered output lost) names its step on stderr and ends the program with the output intact. */
 static const char* volatile g_step = "start";
 static int g_finished = 0; /* set by main when the program is done: the watchdog ends and is joined (a thread left
                               running at exit is a thread leak to ThreadSanitizer) */

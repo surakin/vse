@@ -1,5 +1,4 @@
-// shaders_check: the two shader tests (Phase 29 Day 529; they were shaders/check.cmake and shaders/portability.cmake,
-// with the naming functions of shaders/names.cmake, run with cmake -P).
+// shaders_check: the two shader tests (the committed outputs and their portability).
 //
 //   shaders_check --mode check --shader-dir <dir> --work-dir <dir> --shader-mint <program> [--slangc <program>]
 //                 [--spirv-val <program>] [--dxil-dir <dir> --dxil-compiler <text>] [--metal-mint <program>]
@@ -143,7 +142,7 @@ bool SameBytes(StringView a, StringView b)
     return gates::ReadOrDie(a).View() == gates::ReadOrDie(b).View();
 }
 
-// The `// compiler: ` lines of a file, joined by `;` (a CMake list).
+// The `// compiler: ` lines of a file, joined by `;` (a list).
 Text CompilerLines(StringView path)
 {
     List<StringView> lines;

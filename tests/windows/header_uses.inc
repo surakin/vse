@@ -1,6 +1,6 @@
 // Uses of engine names that <windows.h> also defines as macros, compiled after the engine headers and then <windows.h> (through
 // os/windows/win32.h in windows_header_check, bare in windows_header_planted). Shared by both so they differ only in the wrapper.
-// Never called: the targets are object libraries that only compile.
+// Never called: tools/windows_checks only compiles it.
 namespace windows_header_test {
 
 // ENGINE_NO_UNIQUE_ADDRESS (debug/compiler.h): cl and clang-cl ignore the standard [[no_unique_address]], which made a UniquePtr with

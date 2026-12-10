@@ -1,6 +1,6 @@
 /* Phase 23 Day 350: a C program adds, replaces and removes host-provided content through the function table and loads
    it, synchronously and with tickets. The blobs are minted by asset_mint
-   (tests/engine_library/mint_resources_data.cmake): a texture (0d01), a second version of it with the same id, a
+   (tests/engine_library/build.conf): a texture (0d01), a second version of it with the same id, a
    material (0e01) that depends on the texture and a mesh (0b02). It counts every release of a lent buffer: exactly one
    per successful add or replace that lent it, on an engine worker thread, after the last reader is done, and never for
    a call that failed. */

@@ -16,10 +16,10 @@
 //! The Windows subsystem comes with the entry point, from source: the macro's expansion carries a linker directive for
 //! `/SUBSYSTEM:WINDOWS`, which wins over the `/SUBSYSTEM:CONSOLE` the build gives every program, so tests and
 //! command-line tools, which keep a plain `main`, stay console programs, and no build file chooses a subsystem per
-//! target. A Windows GUI program writes its output to the handles it inherited (a pipe, a redirected file, ctest's
-//! capture) as they are. With none, started from a terminal, it attaches to that terminal's console, so its output
-//! appears there (after the shell's next prompt: a shell does not wait for a GUI program); started from Explorer, there
-//! is no console and the writes fail (the log file still has everything).
+//! target. A Windows GUI program writes its output to the handles it inherited (a pipe, a redirected file, the test
+//! runner's capture) as they are. With none, started from a terminal, it attaches to that terminal's console, so its
+//! output appears there (after the shell's next prompt: a shell does not wait for a GUI program); started from
+//! Explorer, there is no console and the writes fail (the log file still has everything).
 
 namespace vse::os
 {
@@ -50,7 +50,7 @@ int RunWindowedProgram(int argc, char** argv, WindowedProgramEntry entry);
 #if ENGINE_PLATFORM_WINDOWS
 /// Defines the program's entry point as a call of `entry` (see the file comment). Write it once, at global scope.
 // `wWinMain` with the plain types the C runtime expects (`HINSTANCE` is `HINSTANCE__*`), so the file need not include
-// <windows.h>, and the directive that makes the program a GUI program (cmake/EngineCompilerOptions.cmake says why it is
+// <windows.h>, and the directive that makes the program a GUI program (tools/vsebuild/rules says why it is
 // not left to the linker's inference).
 #define ENGINE_WINDOWED_PROGRAM(entry)                                                                                 \
     __pragma(comment(linker, "/SUBSYSTEM:WINDOWS")) extern "C" int __stdcall wWinMain(                                 \

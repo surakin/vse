@@ -3,7 +3,7 @@
 // are, how quoted includes resolve, and the rules the dependency gate judges edges by. The gate and the build tool read
 // the same map. The directives:
 //
-// - `scan <dir>`: a directory whose sources (and, while CMake exists, CMakeLists.txt files) are read.
+// - `scan <dir>`: a directory whose sources and build files are read.
 // - `exclude <substring>`: a path containing it (with a leading `/`) is neither scanned nor mapped.
 // - `include-dir <dir>`: an include directory, tried after the including file's own directory, in this order.
 // - `system-include <wildcard>`: a quoted include that is not ours and need not resolve.
@@ -15,8 +15,7 @@
 // - `forbid <from> <to>`: an edge that is wrong whatever the layers say.
 // - `platform-dir <dir/> <owner/>,...`: only files under an owner directory (or the directory itself) may include its
 //   files.
-// - `target <cmake-target> <module>`: the module a CMake library or executable belongs to (flavor suffixes stripped).
-// - `syslib <name> <module>`: a system library (a CMake imported target) only this module's targets may link.
+// - `syslib <name> <module>`: a system library (its probe name) only this module's targets may link.
 // - `platform-header <wildcard>`: an angle-bracket header only per-platform code (under a platform-dir) may include.
 //
 // `#` starts a comment anywhere on a line. Wildcards are io::MatchesWildcard patterns matched against the whole include
@@ -54,7 +53,7 @@ struct PlatformDir
 /// One `target` or `syslib` line: a name and the module that owns it.
 struct OwnedName
 {
-    Text name;    ///< The CMake target or system library.
+    Text name;    ///< The system library.
     Text module;  ///< The module it belongs to.
 };
 

@@ -1,7 +1,7 @@
 #pragma once
 // The support the source gates share (tools/*_check): the files of a tree in a fixed order, an allow list with a
 // reason per entry, the lines of a source file with its comments and literals taken out, and the problem report in the
-// scripts' format (`error: <file>:<line>: <what>`). The gates were CMake scripts until Phase 29 Day 527; the messages
+// scripts' format (`error: <file>:<line>: <what>`). The messages
 // are the scripts'.
 #include "common.h"
 #include "io/path.h"
@@ -40,10 +40,10 @@ private:
     usize count_ = 0;
 };
 
-/// Returns `text` without the blanks (space, tab, CR, LF, FF, VT) at both ends, as CMake's `string(STRIP)`.
+/// Returns `text` without the blanks (space, tab, CR, LF, FF, VT) at both ends.
 StringView Strip(StringView text);
 
-/// Splits `text` at every `separator` (the empty parts stay, a trailing one too, as in a CMake list).
+/// Splits `text` at every `separator` (the empty parts stay, a trailing one too).
 void Split(StringView text, char separator, List<StringView>* parts);
 
 /// Whether the allow-list path `entry` covers the file `file`: the same path, or a directory (a trailing `/`) that is a
@@ -102,10 +102,10 @@ private:
     bool in_block_ = false;
 };
 
-/// `text` as the scripts held it: `;` as `<SEMI>`, `[` as `<LB>` and `]` as `<RB>` (a CMake list cannot hold them).
+/// `text` as the scripts held it: `;` as `<SEMI>`, `[` as `<LB>` and `]` as `<RB>` .
 Text TagText(StringView text);
 
-/// Sorts `paths` bytewise (the order of CMake's `list(SORT)`, which differs from the walk's order where one name is a
+/// Sorts `paths` bytewise (which differs from the walk's order where one name is a
 /// prefix of another).
 void SortPaths(List<Text>* paths);
 

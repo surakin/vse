@@ -115,8 +115,8 @@ TEST_CASE("A Metal device is created and destroyed on every suitable adapter, wi
         CHECK(StringView(device->BackendName()) == "metal");
         CHECK(StringView(device->Adapter().id) == StringView(adapters.items[i].id));
         CHECK(device->Epoch() != 0);
-        // The GPU ctests run with Metal's API validation on (tests/rhi/CMakeLists.txt), and say so: under ctest the
-        // variable must be there and the device must see it; by hand, the device reports what the process has.
+        // The GPU tests run with Metal's API validation on (tests/rhi/build.conf), and say so: under the test runner
+        // the variable must be there and the device must see it; by hand, the device reports what the process has.
         const char* layer = os::GetEnvironment("MTL_DEBUG_LAYER");
         const bool layer_on = layer != nullptr && layer[0] == '1';
         const char* expect = os::GetEnvironment("ENGINE_RHI_EXPECT_METAL_VALIDATION");

@@ -196,7 +196,7 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
           "[rhi][gpu][reset]")
 {
 #if ENGINE_PLATFORM_MACOS
-    // For the ctest metal_autorelease_pools (tools/macos_checks): the reports it fails on are
+    // For the test metal_autorelease_pools (tools/macos_checks): the reports it fails on are
     // this thread's, the engine's calls; Metal's own threads release what it held and report too (Day 309).
     const char* print_thread = os::GetEnvironment("ENGINE_RHI_PRINT_TEST_THREAD");
     if (print_thread != nullptr && print_thread[0] == '1')
@@ -271,7 +271,7 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
         CHECK(handle_drift <= (backend == rhi::Backend::Dx12 ? 4 : 2));
         // Metal's validation layer in assert mode grows the process by 8 to 13 MiB over the 100 resets (Phase 21 Day
         // 325, four runs), in its own completion handlers on Metal's thread; without it the drift is 1.4 to 3.4 MiB.
-        // The ctest metal_autorelease_pools runs this test without validation, so the check still holds for the engine.
+        // The test metal_autorelease_pools runs this test without validation, so the check still holds for the engine.
         const char* metal_layer = os::GetEnvironment("MTL_DEBUG_LAYER");
         const bool metal_validation = backend == rhi::Backend::Metal && metal_layer != nullptr && metal_layer[0] == '1';
         if (metal_validation)

@@ -220,7 +220,7 @@ Job NodeJob(Graph* g, u32 id)
 }
 
 // Helping wait with a watchdog: a deadlock/lost wakeup must fail the test
-// with a diagnostic, never hang ctest. On timeout the live jobs still
+// with a diagnostic, never hang the test runner. On timeout the live jobs still
 // reference the caller's stack, so the only safe reaction is to report and
 // abort the (per-test-case) process.
 struct WaitCtx

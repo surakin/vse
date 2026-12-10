@@ -12,7 +12,7 @@ namespace
 using vse::StringView;
 using vse::usize;
 
-// The six CMake presets (CMakePresets.json), as data.
+// The six configurations, as data.
 constexpr vse::Array<Configuration, 6> kConfigurations = {{
     {"linux", "Linux x64 with Clang (else GCC; --compiler picks)", Platform::Linux, Arch::X64, false,
      CompilerFamily::Clang, true},

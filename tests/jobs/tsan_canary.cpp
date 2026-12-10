@@ -1,4 +1,4 @@
-// Deliberately racy program — see tests/jobs/CMakeLists.txt. Built with
+// Deliberately racy program — see tests/jobs/build.conf. Built with
 // -fsanitize=thread and registered with WILL_FAIL: ThreadSanitizer must
 // report the race and make the process exit non-zero. Never "fix" this.
 #include "sync/thread.h"

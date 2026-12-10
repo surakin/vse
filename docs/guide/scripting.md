@@ -667,7 +667,7 @@ in every mode, and only the speed differs (`tests/script/script_jit_test.cpp`; t
   loops); memory is limited in both.
 - **`script.jit`** (default true; env `ENGINE_SCRIPT_JIT`, flag `--script-jit`, restart required) turns the compiler off for a trusted world: it then runs the interpreter with no
   instruction budget. `luajit::OptionsFromSettings` reads it with `script.budget`, `script.jit_code_kb` and `script.random_seed`.
-- **`ENGINE_LUAJIT_JIT`** (CMake option, default ON) builds LuaJIT without the compiler (`LUAJIT_DISABLE_JIT`) for platforms that forbid run-time code generation. `luajit::JitCompiledIn()`
+- **`ENGINE_LUAJIT_JIT`** (a build option, on by default; the `linux-nojit` configuration turns it off) builds LuaJIT without the compiler (`LUAJIT_DISABLE_JIT`) for platforms that forbid run-time code generation. `luajit::JitCompiledIn()`
   tells which build this is; `Backend::Caps().jit` and `State::Caps().jit` report what a state really does (budgeted: false; `script.jit` off: false; compiled out: false).
 - **Machine code per state.** Every partition is its own compiler. `script.jit_code_kb` (default 0, LuaJIT's 2048) caps the machine code of one state (LuaJIT's `maxmcode`); a state always
   has one 64 KB area, so values below 64 act as 64, and a state that reaches the cap flushes its traces and goes on correctly. `State::JitReport(&stats)` gives one state's `JitStats` (enabled,
@@ -675,7 +675,7 @@ in every mode, and only the speed differs (`tests/script/script_jit_test.cpp`; t
   keep about 40 MB uncapped.
 - **What it costs** (the spec's loop of 2e8 iterations, Debug build of the engine, Linux x86-64, `script_tests "[.jit_bench]"`): the JIT 467 ms; the interpreter without a budget 865 ms; the interpreter with
   the count hook 1,262 to 1,703 ms between runs. Recommendation: shipped game scripts run trusted with the JIT (`script.budget = trusted`); mods and other untrusted scripts run budgeted;
-  a platform with no JIT runs trusted with `script.jit` off or a build with `ENGINE_LUAJIT_JIT=OFF`.
+  a platform with no JIT runs trusted with `script.jit` off or a build with `--jit=off`.
 
 | Platform | Mode | Notes |
 |---|---|---|
@@ -683,10 +683,10 @@ in every mode, and only the speed differs (`tests/script/script_jit_test.cpp`; t
 | Windows x64 | JIT available, budgeted by default | built and tested with MSVC (plain, asan, and the no-JIT build) and `clang-cl` (plain); Windows has no ThreadSanitizer |
 | macOS x86-64 | JIT available | built and tested with Apple clang (plain); arm64 compiles only |
 | Android | JIT allowed | not decided yet |
-| iOS, consoles | interpreter only | `ENGINE_LUAJIT_JIT=OFF` |
+| iOS, consoles | interpreter only | `--jit=off` |
 
-**The `script_nojit` flavor.** The preset `linux-nojit` (tree `build/linux-nojit`) configures `-DENGINE_LUAJIT_JIT=OFF`; the phase runs on it with
-`scripts/test-phase.sh 27 --no-display --build-dir build/linux-nojit`. Tests that expect the compiler check `luajit::JitCompiledIn()` first.
+**The `script_nojit` flavor.** The configuration `linux-nojit` (tree `build/vse-linux-nojit`) builds without the JIT; run its tests with
+`scripts/test-phase.sh 27 --no-display --config linux-nojit`. Tests that expect the compiler check `luajit::JitCompiledIn()` first.
 
 ## The script demo
 

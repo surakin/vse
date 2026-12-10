@@ -199,5 +199,6 @@ LICENSE             -
 tools/expect_run 1,3,4,5,15,22,25,27,28
 tools/demo_checks 5,11,15
 tools/macos_checks 8,21,23
+tools/windows_checks 13
 tools/phase_labels_check 6
 tools/install_consumer 23,29

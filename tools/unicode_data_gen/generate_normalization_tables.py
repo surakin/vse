@@ -16,7 +16,7 @@ UnicodeData.txt and CompositionExclusions.txt:
     sorted binary-searchable membership table.
 
 Dev-time only tool (never linked or shipped in the engine/game binary —
-same category as CMake itself, PLAN.md assumption #8). The generated
+same category as a build tool, PLAN.md assumption #8). The generated
 output is checked into the repo, not regenerated at build time.
 
 Usage:

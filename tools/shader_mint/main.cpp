@@ -775,8 +775,8 @@ int main(int argc, char** argv)
     bool permute = line.HasFlag("permute");
     if (compile)
     {
-        // The whole of a plain or permuted shader in one run (what the `shaders` target of CMake does in several
-        // commands): the name, the stage and the slangc arguments follow from the file's name, as shaders/names.cmake
+        // The whole of a plain or permuted shader in one run (what the `shaders` target does in several
+        // commands): the name, the stage and the slangc arguments follow from the file's name, as shaders/build.conf
         // derives them.
         if (slangc_version == nullptr || compiler != nullptr || metallib_out != nullptr)
         {

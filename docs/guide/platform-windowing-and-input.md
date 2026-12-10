@@ -22,7 +22,7 @@ program talks to one interface, [[os::Window]], and never names a backend.
 
 ## Where the code lives, and what to link
 
-Windows and input are the **platform layer** (layer 9): `engine/platform/`, the CMake library `platform` (`platform_asan`, `platform_tsan`), headers included as
+Windows and input are the **platform layer** (layer 9): `engine/platform/`, the library `platform` (`platform_asan`, `platform_tsan`), headers included as
 `platform/window.h`, `platform/input.h` and `platform/window_host.h`. The types keep the `os::` namespace. `platform` is the only library that links the display libraries
 (Wayland, xkbcommon, X11 on Linux; user32 and shell32 on Windows; AppKit and QuartzCore on macOS); a program or test that opens a window links `platform` (the RHI libraries do, so anything on the RHI gets it). A program includes only the neutral
 `platform/window_host.h`: `os::PlatformWindowHost` picks and owns the backend, which is defined in `platform/linux/`, `platform/windows/` or `platform/macos/` and never included by a program (the `module_deps_check` gate fails on it).

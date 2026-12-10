@@ -245,8 +245,9 @@ static inline int host_run_crash_child(void (*child)(const char*), const char* a
     SetEnvironmentVariableW(L"HOST_CRASH_CHILD", NULL);
     if (WaitForSingleObject(process.hProcess, 60000) != WAIT_OBJECT_0)
     {
-        /* A child that does not end holds the output pipe, so ctest would wait for the whole test's timeout and lose
-           what the program printed (a hosted runner, run 8): end it, say so on stderr, fail the check at once. */
+        /* A child that does not end holds the output pipe, so the test runner would wait for the whole test's timeout
+           and lose what the program printed (a hosted runner, run 8): end it, say so on stderr, fail the check at once.
+         */
         fprintf(stderr, "host_os: the crash child did not end within 60 s; it is terminated\n");
         TerminateProcess(process.hProcess, 0x7fff);
         WaitForSingleObject(process.hProcess, 10000);

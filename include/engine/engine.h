@@ -6,7 +6,7 @@
 // buffer released exactly once), struct sizing (`Init<T>()` zeroes a struct and sets `struct_size`), and a status that
 // cannot be dropped silently by accident (`[[nodiscard]]`). It adds no ABI: every call is the table's function, called
 // through the pointer you give it, and the C header stays the contract. Every function of the table has a member or a
-// free function here (the ctest `engine_h_covers_table` fails when one does not), named for what it does; the
+// free function here (the test `engine_h_covers_table` fails when one does not), named for what it does; the
 // arguments are the table's, minus the handle the object holds. `handle.Get()` still gives the raw handle.
 //
 //     const engine_api* api = nullptr;

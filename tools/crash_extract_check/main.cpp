@@ -1,5 +1,6 @@
-// crash_extract_check: runs crash_extract on the fixtures and checks exit status and output (Phase 29 Day 528; it was
-// tool_test.cmake). crash_extract_check --fixtures <dir> --work <dir>
+// crash_extract_check: runs crash_extract on the fixtures and checks exit status and output.
+//
+// crash_extract_check --fixtures <dir> --work <dir>
 #include "build_paths.h"
 #include "tool_test.h"
 

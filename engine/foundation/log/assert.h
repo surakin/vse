@@ -20,7 +20,7 @@
 
 /// Whether [[ENGINE_VERIFY]] and [[ENGINE_UNREACHABLE]] check in this translation unit: 1 or 0.
 ///
-/// Defaults to 1 in a build without `NDEBUG` (the CMake Debug configuration) and 0 with it. The CMake option
+/// Defaults to 1 in a build without `NDEBUG` (a debug build) and 0 with it. The build option
 /// `ENGINE_FORCE_DEBUG_CHECKS` defines it as 1 in every configuration. A translation unit may define it before
 /// including this header.
 #ifndef ENGINE_DEBUG_CHECKS
@@ -33,7 +33,7 @@
 
 /// Whether [[ENGINE_CHECK_SLOW]] checks in this translation unit: 1 or 0.
 ///
-/// Same default as [[ENGINE_DEBUG_CHECKS]]; the CMake option `ENGINE_FORCE_SLOW_CHECKS` defines it as 1 in every
+/// Same default as [[ENGINE_DEBUG_CHECKS]]; the build option `ENGINE_FORCE_SLOW_CHECKS` defines it as 1 in every
 /// configuration.
 #ifndef ENGINE_SLOW_CHECKS
 #ifdef NDEBUG

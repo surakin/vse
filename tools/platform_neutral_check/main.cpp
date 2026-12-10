@@ -1,6 +1,4 @@
-// platform_neutral_check: the platform-neutral gate (Phase 7 Day 92). A C++ program since Phase 29 Day 527 (it was
-// check.cmake, run with cmake -P; the two gave the same report on the tree and on every fixture before the script was
-// deleted).
+// platform_neutral_check: the platform-neutral gate (Phase 7 Day 92). A C++ program since Phase 29 Day 527.
 //
 //   platform_neutral_check --root <tree> --boundary <library_boundary.txt>
 //

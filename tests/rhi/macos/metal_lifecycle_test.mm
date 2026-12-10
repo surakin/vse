@@ -92,7 +92,7 @@ TEST_CASE("A hundred Metal device resets keep the counts and memory, change the 
     METAL_SKIP_WITHOUT_DEVICE();
     if (ShaderValidationOn())
     {
-        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its ctest runs without it)");
+        SKIP("the pipeline archive is off while MTL_SHADER_VALIDATION is set (its test runs without it)");
     }
     MetalDevice::ResetLeakedUserObjects();
     const u32 observers_before = MetalDevice::LiveDeviceObservers();

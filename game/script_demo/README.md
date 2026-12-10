@@ -12,7 +12,7 @@ script_demo [--threads N] [--partitions P] [--entities N] [--frames N] [--headle
 - **In a window** (the default): the world drawn by the deferred renderer, with an overlay of the script time per frame, the speedup over one
   thread (press T to run the scripts on one thread, again to go back), the last frame's partition load and physics time, the pickups and the
   reloads; P adds the three hottest Lua functions (the profiler), F1 hides the overlay, Q and E turn the camera.
-- **`--screenshot P`:** the same, offscreen, written as a binary PPM (`ctest -R script_demo_screenshot`).
+- **`--screenshot P`:** the same, offscreen, written as a binary PPM (`vsebuild test -R script_demo_screenshot`).
 - **`--headless`:** no window; prints the script and physics time, the pickups and the state hash every `--report` frames. The hash is the same
   for every `--threads` (`tests/script_demo` runs 1, 2 and 16 and compares) and on every machine (`script_demo --headless --frames 120`:
   `e1f5c33055210a41` on Linux, the Windows PC and the Mac).

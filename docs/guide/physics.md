@@ -21,10 +21,10 @@ replay, a rollback and a networked peer can trust it. This page states the rules
    is hashed separately and a disagreement between machines is recorded in `KNOWN-ISSUES.md`, not worked around.
 3. **No contraction, no fast-math.** `-ffp-contract=off -fno-fast-math` on GCC and Clang, `/fp:precise` on cl, the Clang switches through
    `/clang:` on clang-cl (not `/fp:precise`, which is Clang's contracting `-ffp-model=precise`) (`ENGINE_FP_COMPILE_OPTIONS`,
-   `cmake/EngineCompilerOptions.cmake`), applied to every target of ours. A fused
+   `tools/vsebuild/rules/commands.cpp`), applied to every target of ours. A fused
    multiply-add rounds once where a multiply and an add round twice, so a build for a machine with FMA (`-march=native`, and arm64 by default) would give
    other bits, and GCC and Clang would give others still. The configure step stops when a fast-math flag, or contraction, is set
-   anywhere (`cmake/EngineFpCheck.cmake`; a fast-math flag at link time also sets flush-to-zero for the whole process).
+   anywhere (`tools/fp_flags_check`; a fast-math flag at link time also sets flush-to-zero for the whole process).
 4. **Denormals are kept.** The engine never sets flush-to-zero or denormals-are-zero; `physics::DenormalsPreserved()` says whether the process has them
    off, and the step will check it. A host that sets the mode for its own sake must restore it around the step.
 5. **Fixed order everywhere.** A fixed time step; pairs in the order the pair tracker gives (sorted by key); islands by their lowest body id; a parallel
@@ -455,7 +455,7 @@ a snapshot taken at that step.
 more of them spawning in the air and falling. Every shape is an entity (`scene::MeshRenderer`, `RigidBody`, `Collider`,
 `ecs::LocalTransform`); one `ecs::Schedule` runs the physics step system, the transform propagation, the camera system
 and the render sync, and `SyncBodies` makes the bodies of the shapes spawned since the last frame. Run
-`build/linux/game/physics_demo/physics_demo` (Space pauses, Left/Right turn the camera) or `--frames 600 --screenshot shot.ppm`
+`build/vse-linux/game/physics_demo/physics_demo` (Space pauses, Left/Right turn the camera) or `--frames 600 --screenshot shot.ppm`
 for an offscreen picture; the test `physics_demo_screenshot` runs it headless. It is a program written against the
 engine's modules, not the C API (which is for hosts that embed the engine).
 

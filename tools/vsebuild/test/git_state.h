@@ -34,8 +34,7 @@ void ChooseDiffBase(const GitCheckout& git, vse::StringView since, DiffBase* out
 /// Lists the paths that changed since `base` (the working tree and the untracked files included), sorted.
 bool ChangedPaths(const GitCheckout& git, vse::StringView base, List<Text>* out);
 
-/// Returns whether the change to `path` since `base` only added lines (a new file counts); for the root
-/// `CMakeLists.txt` the added lines must also be `add_subdirectory` calls, comments or blank.
+/// Returns whether the change to `path` since `base` only added lines (a new file counts).
 bool OnlyAddedLines(const GitCheckout& git, vse::StringView base, vse::StringView path);
 
 /// Records `ref` (HEAD when empty) as the day's start, in the checkout's own git directory.

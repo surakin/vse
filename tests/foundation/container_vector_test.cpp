@@ -183,7 +183,7 @@ namespace
 {
 
 // Exceptions are enabled for this test target (unlike the `foundation`
-// production library — see /tests/foundation/CMakeLists.txt), so the
+// production library — see tests/foundation/build.conf), so the
 // assert handler can unwind the stack by throwing when an ENGINE_ASSERT
 // fires, instead of aborting the whole test process.
 struct AssertTriggered

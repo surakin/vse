@@ -1,6 +1,4 @@
-// demo_checks: the checks of the demos that are not a run of a demo. A C++ program since Phase 29 Day 530 (they were
-// game/common/readme_current.cmake, game/renderer_demo/check_assets.cmake and game/common/settings_cli_check.cmake, run
-// with cmake -P; the two gave the same report before the scripts were deleted).
+// demo_checks: the checks of the demos that are not a run of a demo. A C++ program since Phase 29 Day 530.
 //
 //   demo_checks --mode readme_current --help <help.golden> --readme <README.md>
 //       the README holds the "Settings:" part of the --help golden file verbatim.

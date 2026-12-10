@@ -1,6 +1,6 @@
 #pragma once
 // The tests of a tree: every case of every Catch2 test executable the scan knows, in every flavor asked, with its name,
-// labels and properties as ctest shows them today.
+// labels and properties.
 //
 // A case is found by running the built executable with `--list-tests --reporter xml` (the way `catch_discover_tests`
 // does, with the excluded tags as the test spec); the listing is kept in `<build>/.vsebuild/discovery/` and read again
@@ -33,7 +33,7 @@ Text CatchSpecEscape(vse::StringView name);
 /// One test: what is run, with what, and how its result is read.
 struct TestItem
 {
-    Text name = MakeText("");    ///< As ctest shows it: the case's name, the target's suffix, the flavor's.
+    Text name = MakeText("");    ///< the case's name, the target's suffix, the flavor's.
     Text target = MakeText("");  ///< The executable's target, flavor suffix included.
     Flavor flavor = Flavor::Plain;
     Text program = MakeText("");  ///< Absolute.
@@ -41,7 +41,7 @@ struct TestItem
     Text working_directory = MakeText("");  ///< The directory of the executable in the build tree.
     List<Text> labels;                ///< Sorted, without duplicates: `phase<N>`, the flavor or directory, markers.
     List<Text> environment;           ///< `NAME=value`.
-    vse::u32 timeout_seconds = 1500;  ///< Killed after this long (ctest's default); 0: never.
+    vse::u32 timeout_seconds = 1500;  ///< Killed after this long ; 0: never.
     Text lock = MakeText("");         ///< Never two running tests with the same lock.
     bool will_fail = false;           ///< Passes when it fails.
     bool serial = false;              ///< Runs when nothing else runs.

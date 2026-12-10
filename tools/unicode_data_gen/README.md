@@ -1,7 +1,7 @@
 # unicode_data_gen
 
 Dev-time only tool (never linked or shipped in the engine/game binary —
-same category as CMake itself, `PLAN.md` assumption #8). Generates
+same category as a build tool, `PLAN.md` assumption #8). Generates
 `engine/foundation/string/generated/grapheme_break_table.cpp` from Unicode's
 published `GraphemeBreakProperty.txt` and `emoji-data.txt` data files, and
 the three normalization tables beside it (`decomposition_table.cpp`,

@@ -277,7 +277,7 @@ Text ModuleOfFile(const ModuleMap& map, StringView path)
         const usize slash = rest.Find("/");
         if (slash == rest.Length())
         {
-            return Text(vse::HeapAllocator::Default());  // a file directly under tests/ (CMakeLists.txt, phases.txt)
+            return Text(vse::HeapAllocator::Default());  // a file directly under tests/ (build.conf, phases.txt)
         }
         return Concat({"tests/", rest.Substring(0, slash)});
     }
@@ -1482,7 +1482,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             DefaultFlavors(platform, zone, &t.flavors);
             if (!tests && kind == TargetKind::Program)
             {
-                // A program of game/ or tools/ is built plain, as CMake builds it (a build file asks for more).
+                // A program of game/ or tools/ is built plain (a build file asks for more).
                 t.flavors.Clear();
                 t.flavors.Push(MakeText("plain"));
             }
@@ -1766,7 +1766,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                     if (t.kind == TargetKind::Program && t.zone == Zone::Production &&
                         section.Find("flavors") == nullptr)
                     {
-                        t.flavors.Clear();  // a program of game/ or tools/ is plain, as CMake builds it
+                        t.flavors.Clear();  // a program of game/ or tools/ is plain
                         t.flavors.Push(MakeText("plain"));
                     }
                     targets.Push(vse::Move(t));
@@ -1817,7 +1817,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
     }
 
     // A test of a flavor this platform never builds (`host_c_tsan` on Windows, which has no ThreadSanitizer) is not
-    // registered here, as CMake leaves it out where ENGINE_HAVE_TSAN is off.
+    // registered here.
     {
         List<Text> platform_flavors;
         DefaultFlavors(platform, Zone::Production, &platform_flavors);
@@ -2060,7 +2060,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
         }
     }
 
-    // A test executable links Catch2's main where a build file made Catch2's targets. (CMake's `Threads::Threads`,
+    // A test executable links Catch2's main where a build file made Catch2's targets. (`Threads::Threads`,
     // which every Catch2 executable also links, adds nothing where the C library holds the thread functions.)
     bool have_catch_main = false;
     for (const Target& t : targets)

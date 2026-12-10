@@ -421,7 +421,7 @@ clip's `f32` samples once (the way for short effects; a streaming source reads m
 version and the hash of the decoded samples in section 18, so a decoder change shows when the clip is minted again), `compress
 auto` (default) keeps the bytes when the decoded PCM would be over 1 MiB. Both are byte-stable for one decoder version. The
 runtime never reads a loose `.ogg` or `.wav`; the `asset_boundary_check` gate lets only `engine/audio/vorbis.cpp` include the
-codec's headers and only `engine/audio/CMakeLists.txt` link it.
+codec's headers and only `engine/audio/build.conf` link it.
 
 ## Streaming
 

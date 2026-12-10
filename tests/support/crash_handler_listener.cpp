@@ -1,9 +1,9 @@
 // Installs the crash handler before the first test runs, so a test binary that faults or calls abort() leaves a report
 // on standard error and a minidump instead of waiting for a click: on Windows the C runtime's "abort() has been called"
-// dialog and Windows Error Reporting's would otherwise hold the run (and ctest) until someone closes them. A binary
-// opts in by compiling this file in, as it does tests/support/register_backends.cpp. The dumps go to the directory the
-// build names (ENGINE_TEST_CRASH_ROOT of build_paths.h, under the build tree's test-tmp, and one directory per test
-// binary), never the user's crash directory.
+// dialog and Windows Error Reporting's would otherwise hold the run (and the test runner) until someone closes them. A
+// binary opts in by compiling this file in, as it does tests/support/register_backends.cpp. The dumps go to the
+// directory the build names (ENGINE_TEST_CRASH_ROOT of build_paths.h, under the build tree's test-tmp, and one
+// directory per test binary), never the user's crash directory.
 #include <catch2/catch_test_case_info.hpp>
 #include <catch2/reporters/catch_reporter_event_listener.hpp>
 #include <catch2/reporters/catch_reporter_registrars.hpp>

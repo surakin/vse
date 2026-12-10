@@ -82,7 +82,7 @@ inline MetalDevice& AsMetal(Device& device)
 }
 
 // Whether Metal's shader validation is on for this process, which leaves the pipeline archive off (Day 309). The
-// archive tests carry the tag [archive] and run in a ctest of their own without it (tests/rhi/CMakeLists.txt).
+// archive tests carry the tag [archive] and run in a test of their own without it (tests/rhi/build.conf).
 inline bool ShaderValidationOn()
 {
     const char* value = os::GetEnvironment("MTL_SHADER_VALIDATION");

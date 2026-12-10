@@ -455,7 +455,7 @@ void PlatformPrepareChild()
         const struct rlimit none = {0, 0};
         ::setrlimit(RLIMIT_CORE, &none);
     }
-    // Die with the parent: if the test program is killed (Ctrl-C, a ctest timeout) while a child runs, the child is in
+    // Die with the parent: if the test program is killed (Ctrl-C, a test timeout) while a child runs, the child is in
     // its own process group and would otherwise outlive it. The parent might already be gone, so check after arming.
     posix::ArmDieWithParent(os::GetEnvironment(kWatchVariable) != nullptr ? posix::kParentWatchFd : -1);
     const char* parent = os::GetEnvironment(kParentVariable);

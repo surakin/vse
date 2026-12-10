@@ -112,7 +112,7 @@ Text CompileLine(const Toolchain& t, const CompileSpec& spec, DepsKind* deps = n
 
 }  // namespace
 
-TEST_CASE("GCC-like compiles carry the engine's options in CMake's order", "[rules]")
+TEST_CASE("GCC-like compiles carry the engine's options in order", "[rules]")
 {
     DepsKind deps = DepsKind::None;
     CHECK(CompileLine(LinuxClang(), Spec(Language::Cxx, Zone::Production, "/r/x.cpp", "/b/x.o"), &deps) ==
@@ -170,7 +170,7 @@ TEST_CASE("a target's options: dashes for every compiler but cl, slashes for cl,
     const Text clang_cl = CompileLine(WindowsMsvc(CompilerFamily::ClangCl), spec);
     CHECK(clang_cl.View().Contains(" -w "));
     CHECK_FALSE(clang_cl.View().Contains(" /w "));
-    // CMake writes no position-independent code and no C standard for the MSVC front end.
+    // the build writes no position-independent code and no C standard for the MSVC front end.
     CHECK_FALSE(clang_cl.View().Contains("-fPIC"));
     CHECK_FALSE(clang_cl.View().Contains("-std=gnu99"));
     CHECK(CompileLine(LinuxClang(), spec).View().Contains("-std=gnu99"));
@@ -243,8 +243,8 @@ TEST_CASE("macOS compiles add ARC to Objective-C and the unwind tables of produc
                      "-o /b/w.o -c /r/w.mm"));
 }
 
-// The Command Line Tools' flags as the toolchain gives them: the processor, the SDK and the deployment target (CMake's
-// order).
+// The Command Line Tools' flags as the toolchain gives them: the processor, the SDK and the deployment target (the
+// usual order).
 Toolchain MacosClangWithSdk()
 {
     Toolchain t = MacosClang();
@@ -316,7 +316,7 @@ TEST_CASE("MSVC-like compiles report their headers with /showIncludes", "[rules]
             "/FoC:/b/t.obj /FdC:/b/t.obj.pdb /c C:/r/t.cpp"));
 }
 
-TEST_CASE("MSVC compiles a C file as CMake does, and a target's own optimization replaces the build type's", "[rules]")
+TEST_CASE("MSVC compiles a C file as C, and a target's own optimization replaces the build type's", "[rules]")
 {
     // A C file: no /TC (its extension says C), no /EHsc and no production options (C++ only), in production or test
     // code.
@@ -327,7 +327,7 @@ TEST_CASE("MSVC compiles a C file as CMake does, and a target's own optimization
     CHECK_FALSE(c_production.View().Contains("/GS-"));
     const Text c_test = CompileLine(WindowsMsvc(), Spec(Language::C, Zone::Test, "C:/r/t.c", "C:/b/t.obj"));
     CHECK_FALSE(c_test.View().Contains("/EHsc"));
-    // A C++ test file under ASan: the sanitizer before /EHsc, where CMake's Catch2 flag lands.
+    // A C++ test file under ASan: the sanitizer before /EHsc, where the usual Catch2 flag lands.
     CompileSpec asan = Spec(Language::Cxx, Zone::Test, "C:/r/t.cpp", "C:/b/t.obj");
     asan.flavor = Flavor::Asan;
     const Text asan_line = CompileLine(WindowsMsvc(), asan);
@@ -736,7 +736,7 @@ TEST_CASE("a system library repeated along a link is named once, after everythin
         t.flavors.Push(MakeText("plain"));
         return t;
     };
-    // prog -> first -> second; `first` needs dl, `second` needs m and dl again: dl comes last, as CMake writes it.
+    // prog -> first -> second; `first` needs dl, `second` needs m and dl again: dl comes last, as the build writes it.
     vsebuild::Target second = make("second", "engine/second", TargetKind::Library, "engine/second/s.cpp");
     second.system_libs.Push(MakeText("m"));
     second.system_libs.Push(MakeText("dl"));

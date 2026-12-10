@@ -290,7 +290,7 @@ choice (`std::exit`), never for descriptors.
   runtime's descriptors were rejected because a thread stopped inside `_write` holds a lock that a crash report on another thread would
   wait on forever (Spike A). Console output is converted to UTF-16 and written with `WriteConsoleW`; the console's code
   page is left alone, because changing it would outlast the program in the user's shell.
-- **`argv` is UTF-8** because every executable carries `cmake/engine.manifest`, which sets the process code page to UTF-8; the C runtime
+- **`argv` is UTF-8** because every executable carries `engine/foundation/os/windows/engine.manifest`, which sets the process code page to UTF-8; the C runtime
   builds `argv` with it, and `os::StashNativeCommandLine` keeps it as on Linux. A test starts a child with non-ASCII arguments, quotes and
   backslashes and checks the bytes.
 - **Sleeping** uses a high-resolution waitable timer per thread: never early, but on the development PC it wakes in steps of about half a

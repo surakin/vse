@@ -1,6 +1,4 @@
-// signal_safety_check: the signal-safety gate (Phase 7 Day 97). A C++ program since Phase 29 Day 528 (it was
-// check.cmake, run with cmake -P; the two gave the same report on the tree and on every fixture before the script was
-// deleted).
+// signal_safety_check: the signal-safety gate (Phase 7 Day 97). A C++ program since Phase 29 Day 528.
 //
 //   signal_safety_check --root <tree>
 //

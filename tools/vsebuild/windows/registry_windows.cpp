@@ -11,7 +11,7 @@ namespace vsebuild
 
 bool ReadWindowsRegistryString(vse::StringView key, vse::StringView value, Text* out)
 {
-    // Only HKLM is read (the discovery's keys are the machine's, as the CMake toolchain files read them).
+    // Only HKLM is read (the discovery's keys are the machine's).
     const vse::StringView prefix("HKLM\\");
     if (!key.StartsWith(prefix))
     {

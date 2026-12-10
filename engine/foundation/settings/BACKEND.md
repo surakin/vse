@@ -6,7 +6,7 @@ caller. This list is kept in step with the headers by the test `settings_backend
 label has a `###` section here, and every section names such a function. The neutral headers compile for the Windows and macOS targets
 (`settings_cross_syntax_windows`, `settings_cross_syntax_macos`). Design and reasons: `docs/superpowers/specs/2026-11-07-settings-design.md`.
 
-A new platform adds `engine/foundation/settings/<platform>/` and selects it in `engine/foundation/CMakeLists.txt` next to the Linux sources (the file
+A new platform adds `engine/foundation/settings/<platform>/` and adds what the scan cannot know to `engine/foundation/*/build.conf` (the file
 store, the memory stores, the environment and command-line layers and everything else in this directory are portable and need no port).
 
 ## Rules every store follows

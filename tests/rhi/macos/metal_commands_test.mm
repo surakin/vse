@@ -191,7 +191,7 @@ TEST_CASE("A Metal pass clears and draws, and a strip restarts at the all-ones i
 }
 
 // Day 304's open question, answered on Day 309: a 16-bit index draw that starts at an odd index gives Metal an index
-// buffer offset that is not a multiple of 4. Run with API validation (every ctest on macOS), this shows whether Metal
+// buffer offset that is not a multiple of 4. Run with API validation (every test on macOS), this shows whether Metal
 // accepts it, and that the right indices are read.
 TEST_CASE("A Metal 16-bit index draw may start at an odd index", "[rhi][metal][gpu]")
 {

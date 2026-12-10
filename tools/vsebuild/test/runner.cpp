@@ -46,7 +46,7 @@ bool LabelsSelected(const List<Text>& labels, const Regex* include, const Regex*
 namespace
 {
 
-// What the test's exit says, with ctest's rules: the skip code is a skip, 0 a pass, anything else (a signal, a timeout)
+// What the test's exit says, : the skip code is a skip, 0 a pass, anything else (a signal, a timeout)
 // a failure; `will_fail` turns a pass into a failure and a failure into a pass.
 void Judge(const TestItem& test, const ProgramResult& run, TestResult* result)
 {
@@ -84,7 +84,7 @@ void Judge(const TestItem& test, const ProgramResult& run, TestResult* result)
         }
         return;
     }
-    // The output rules, in ctest's order: a skip pattern, then a fail pattern, then a pass pattern (which makes the
+    // The output rules, in order: a skip pattern, then a fail pattern, then a pass pattern (which makes the
     // exit code irrelevant).
     if (test.skip_return_code >= 0 && run.exit.code == test.skip_return_code)
     {
