@@ -28,7 +28,7 @@ The checks written as CMake scripts become C++ programs; first the shared suppor
 
 ## Post-implementation code review
 
-`/code-review high` over `aa1d6f7e..HEAD` (2026-12-03) gave eight findings; each was verified.
+`/code-review high` over `25af34f0..HEAD` (2026-12-03) gave eight findings; each was verified.
 
 - **Fixed, with a regression test:** a one-character include name (`<sys/a.h>`, `<freetype/x.h>`) was missed by `platform_neutral_check` (length guards off by one); test `platform_neutral_check_short_names` and its fixture.
 - **Fixed:** `tests/module_map.txt` mapped `tools/gate_support` to phase 10 only (it now lists the phases of the eleven gates, so `--affected` selects them); the old `module tools/std_usage_check/ tools/gates 14` line was still in `modules.txt` (removed); `docs/guide/building-and-testing.md` still described `rhi_boundary_check` as a script (now the program and its command line); the garbled header comments from clang-format's reflow (`std_usage_check`, `platform_neutral_check`, `gate_support.h`) were rewritten as list items.

@@ -27,7 +27,7 @@ The rest of the `tools/*/check.cmake` gates.
 
 ## Post-implementation code review
 
-`/code-review high` over `238bcf85..HEAD` (2026-12-04) gave six findings, all nits; no behavioral regression in the ports.
+`/code-review high` over `36ceced3..HEAD` (2026-12-04) gave six findings, all nits; no behavioral regression in the ports.
 
 - **Fixed:** the empty C file of the `cl` path of `abi_check` is written under the temporary directory and a failed write is reported (it was the current directory, unchecked); `crash_extract_check` fails on any `.partial` or `.tmp` name left in the work directory (it looked for one name); the tool tests and `abi_check` have `timeout=120`; KNOWN-ISSUES.md has the entry the comments point to; this section, the checked tasks and STATUS.md are written.
 - **Declined:** an unreadable explicit `--allowlist` stays an empty list, because the scripts read it so and the day's rule is identical output (recorded in KNOWN-ISSUES.md).

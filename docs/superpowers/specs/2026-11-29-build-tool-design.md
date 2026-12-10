@@ -452,7 +452,7 @@ were changed on Day 506 to match what the CMake build really does:
 ### CMake with Ninja, Linux (Day 506, 2026-11-29)
 
 The Linux machine: 32 CPUs, clang 23.1.5 (the compiler the `linux` preset picks), GCC 16.2.1, CMake 4.5.1, Ninja 1.13.2; preset
-`linux` (Debug, unity on, static, plain + asan + tsan), commit `8d7802f0`. Each figure is the median of three runs (all three in
+`linux` (Debug, unity on, static, plain + asan + tsan), commit `d52fa8c7`. Each figure is the median of three runs (all three in
 brackets).
 
 | Measurement | Time |
@@ -482,10 +482,10 @@ The PC's and the Mac's CMake figures are recorded here on Days 533 and 534, befo
 
 ### `vsebuild`, Linux (Day 536, 2026-12-09)
 
-The same machine (32 CPUs, clang 23.1.5), commit `a15160db`, `vsebuild configure linux` (Debug, unity on, static) and
+The same machine (32 CPUs, clang 23.1.5), commit `f3e1e276`, `vsebuild configure linux` (Debug, unity on, static) and
 `vsebuild build --flavor all` (plain + asan + tsan, as the `linux` preset), a fresh tree for each clean build; median of three
 (all three in brackets). Edits are a real change (one comment line appended, reverted afterwards). CMake's figures are those of
-Day 506 above (commit `8d7802f0`, not measured again: CMake is no longer kept in step).
+Day 506 above (commit `d52fa8c7`, not measured again: CMake is no longer kept in step).
 
 | Measurement | CMake + Ninja | `vsebuild` | Target | |
 |---|---|---|---|---|
@@ -533,7 +533,7 @@ functions, a sampler of the compiler processes for the load over time. `perf` an
 ### The Mac, CMake and `vsebuild` (Day 536, 2026-12-10)
 
 The Apple silicon Mac (Apple M6, 12 CPUs, macOS 27.2, Apple clang from the Command Line Tools, CMake and Ninja from Homebrew, on mains power),
-commit `2fb06cf9` plus the two edits below. Debug, unity on, static, **plain flavor only** (the Mac's standing rule), a fresh tree for each
+commit `660bb922` plus the two edits below. Debug, unity on, static, **plain flavor only** (the Mac's standing rule), a fresh tree for each
 clean build, both tools in the same session one after the other. `arm64` is native; `x86_64` runs the compiler and the tests under Rosetta 2.
 Edits are a real change (a comment line appended, reverted afterwards, the build run again before the next measurement). The CMake trees were
 configured with the preset's variables in a scratch directory. A run of the same scripts earlier the same day, with less load on the machine,
@@ -567,7 +567,7 @@ in `tools/vsebuild/CMakeLists.txt` (CMake is deleted on Day 539).
 
 AMD Ryzen AI 7 350 (16 logical CPUs), 64 GB, Windows 11, on mains power; MSVC 14.51, SDK 10.0.26100, CMake 4.4.3, Ninja
 1.13.2. `windows-msvc` (Debug, unity on, static, plain + asan), a fresh tree for each clean build, both tools in one session.
-Edits are a real change (a comment line appended, reverted afterwards, the build run until empty again). CMake at `b1bfb19d`;
+Edits are a real change (a comment line appended, reverted afterwards, the build run until empty again). CMake at `686fc5fb`;
 `vsebuild` at the same commit with the four fixes below. Median of three (all three in brackets).
 
 | Measurement | CMake + Ninja | `vsebuild` | Target | |

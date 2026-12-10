@@ -1,6 +1,6 @@
 # Our own build tool: the CMake inventory
 
-Written on Phase 29 Day 506 (2026-11-29, Linux, at commit `8d7802f0`) for `docs/superpowers/specs/2026-11-29-build-tool-design.md`:
+Written on Phase 29 Day 506 (2026-11-29, Linux, at commit `d52fa8c7`) for `docs/superpowers/specs/2026-11-29-build-tool-design.md`:
 everything the CMake build does today, one row per item, each with the Phase 29 day that replaces it. Three passes read every
 `CMakeLists.txt` and `.cmake` file of ours and of `third_party/` in full: (1) the root, `cmake/`, the presets and `engine/`; (2) the
 test layer; (3) `tools/`, `game/`, `shaders/`, `third_party/` and the `.cmake` scripts run as tests or checks.
@@ -215,7 +215,7 @@ Row count: 125.
 
 ## Inventory: the CMake test layer (tests/**/CMakeLists.txt, cmake/EngineTestPhases.cmake, EnginePhaseMap.cmake, EngineDeathTests.cmake, third_party/catch2/extras/Catch.cmake + CatchAddTests.cmake)
 
-Read-only research, 2026-11-29. Line numbers are of the files at commit 8d7802f0. "Day" = the Phase 29 day (plans/phase-29-build-tool.md) that replaces the item;
+Read-only research, 2026-11-29. Line numbers are of the files at commit d52fa8c7. "Day" = the Phase 29 day (plans/phase-29-build-tool.md) that replaces the item;
 **NONE** = no day names it; **WRONG/PARTIAL** = a day names it but its wording misses part of what CMake does.
 
 Platforms: L = Linux, W = Windows (MSVC/clang-cl), M = macOS. Flavors: p = plain, a = asan, t = tsan.
@@ -452,7 +452,7 @@ The spec's "tests/engine_library, 37 executables" and "tests/debug, 9" are the c
 
 ## CMake inventory: tools/, game/, shaders/, third_party/, and the test-side `.cmake` scripts
 
-Read-only survey of the tree at commit 8d7802f0 (2026-11-29). "Day" is the Phase 29 day whose day file replaces the row; "(generic)"
+Read-only survey of the tree at commit d52fa8c7 (2026-11-29). "Day" is the Phase 29 day whose day file replaces the row; "(generic)"
 means only a catch-all line of that day covers it ("any other custom command of the inventory", "the remaining tests/**/*.cmake",
 "any gate the inventory found"); **NONE** means no day file's wording covers it. Line numbers are of the file named.
 

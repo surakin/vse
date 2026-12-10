@@ -25,7 +25,7 @@ Start the phase: settle what the design left to this day, list everything the CM
 - **Details** written in the spec ("Details settled on the first day"): the build file's keys (lists are blank-separated values continued in numbered keys `sources_2`, ..., because the settings format has no multi-line value and a repeated key is a warning), the marker line (with the pattern items, `soak_form` and `build_types` the inventory added), the state file (journal plus atomic compaction; damage means a full rebuild), the comparison's normalization.
 - **Baseline (spec, Appendix B):** configure 20.9 s, clean build 49.3 s, no-change 0.05 s (the first after a clean build 19.5 s, to be explained on Day 515), one module file 14.8 s, a foundation header 57.1 s; 922 compile commands unity on, 3,723 off, 223 executables, 131 static libraries, 12,489 ctest tests (4,851 plain, 4,007 asan, 3,631 tsan).
 - **Changed while doing the day:** the `flavors 29` and module-map lines moved to Day 507 (`test_phase_labels` fails on a phase with a `flavors` line and no tests).
-- Scoped run: a planning day, no implementation; `scripts/test-phase.sh --start-day` recorded the base `8d7802f0`; `test_phase_labels` and `test_phase_script_module_map*` (14 of 14) pass with `CURRENT_PHASE` 29.
+- Scoped run: a planning day, no implementation; `scripts/test-phase.sh --start-day` recorded the base `d52fa8c7`; `test_phase_labels` and `test_phase_script_module_map*` (14 of 14) pass with `CURRENT_PHASE` 29.
 - Written 2026-11-29 with the phase plan; the user's decisions are in `plans/phase-29-build-tool.md` ("Decisions").
 
 ## Post-implementation code review

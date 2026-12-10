@@ -84,7 +84,7 @@ Build and run everything on the Windows PC with `vsebuild`; the Windows code is 
 
 ## Post-implementation code review
 
-`/code-review high` over the day's diff (`ab2a9068` to the working tree): 5 findings (1 important, 4 nits).
+`/code-review high` over the day's diff (`47d9892c` to the working tree): 5 findings (1 important, 4 nits).
 
 - **Fixed:** the watchdog thread added to `host_runtime` was never joined (and slept 120 s): under ThreadSanitizer on Linux a thread left at exit is a thread leak and would have failed `engine_c_runtime_tsan`. It polls a flag now and `main` joins it before every exit; `engine_c_runtime` and its asan form pass on Windows. `vsebuild test --timeout N` wrapped above 4294967295 (a 32-bit field): now refused with the range. No regression test for the first (the Linux tsan run is the check, filed below) or the second (an option of `main.cpp`, which has no unit tests).
 - **Declined, with reasons:** a bare `x.lib` link argument is treated as a system library, so a library in the build tree's root named without a directory would be taken for one (no target builds one there; a nit). Two comment blocks in `main.cpp` overlap (cosmetic). The platform changes of the scan (a section of another platform dropped first, `linux_exclude`, `linux_items`, the tsan tests left out on Windows) ran on Windows only: the scan fixture test runs the Linux and macOS scans from fixtures and passes, and the Linux and macOS runs are filed in `KNOWN-ISSUES.md`.

@@ -35,7 +35,7 @@ About 240 tests are not Catch2 cases (the C hosts of `tests/engine_library`, the
 
 ### Whole day (output rules, stubs, soak forms, `[test.<name>]`)
 
-`/code-review high` over `2bd7f188..HEAD`: 7 findings, 4 fixed, 3 declined or kept.
+`/code-review high` over `fa35091a..HEAD`: 7 findings, 4 fixed, 3 declined or kept.
 
 - **Fixed (important): program tests ran in every flavor's run** (an asan-only run listed the plain program tests): they are listed only when the plain flavor is asked for. Test: an asan request lists none.
 - **Fixed (important): an empty `stub=` reason ran the test** with an empty program: refused with "stub needs a reason". Test: `stub=""` is an error.
