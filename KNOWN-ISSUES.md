@@ -14,6 +14,7 @@ whenever a day leaves something broken, unmeasured or deferred. Entries state fa
 
 ## Flaky tests
 
+- CI run 48677308969 (Windows runner, MSVC, plain, 2026-12-11, phase 26): `engine_c_audio_live` failed in its threaded part (`tests/engine_library/host_audio_live.c:577`: `frames_pushed == 60 * 480 && frames_dropped == 0`; 28800 frames pushed, 30 underruns). It passed in the two Windows runs before it (48668300946, 48673280318).
 - CI run 48673280318 (Windows runner, MSVC, plain, 2026-12-11, phase 20): `A signal fired from another thread ends the wait; ...` failed (`tests/net/reactor_test.cpp:550` and `:553`: the second wait's status was not `Invalid`, the first's not `Ok`). It had hung in run 45610258761. Linux and macOS passed it in the same run.
 - CI run 48668300946 (Windows runner, MSVC, plain, 2026-12-11, phase 23): `engine_c_runtime` failed after 145 s with `ASSERT FAILED: engine/jobs/job.h:103 unhandled_exception: unhandled exception in a Job coroutine`; it passed in the next run (48673280318).
 - 2026-12-11 (Linux, phase 7, plain, full run, all flavors): `The newest core of a crashed program is found by script, checked against the binary, and opens in gdb` failed once (`find-core.sh: no core found`, systemd-coredump); passed on rerun.
