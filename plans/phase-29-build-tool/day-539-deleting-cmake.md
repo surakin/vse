@@ -54,3 +54,4 @@ Comments, guides, build files and `BACKEND.md` files no longer describe CMake, `
 GitHub CI run 48673280318: Linux `ran 4913 of 5044` and macOS arm64 `ran 4755 of 4816`, 0 failed; Windows `ran 4641 of 4736`, 3 failed: `no_cmake_check` (it walked the `VULKAN_SDK/` the workflow unpacks into the checkout; fixed, with a fixture), `engine_c_acceptance_scene` and a reactor signal test (both in `KNOWN-ISSUES.md`). The four ported Windows tests passed.
 
 CI run 48677308969 (commit `df0f6cd7`): Linux `ran 4913 of 5044` and macOS arm64 `ran 4755 of 4816`, 0 failed; Windows `ran 4641 of 4736`, 1 failed: `engine_c_audio_live` (flaky, `KNOWN-ISSUES.md`); `no_cmake_check` and the four ported tests passed.
+The rerun of that Windows job: `engine_c_audio_live` passed and one other test failed (`Independent passes record on several threads`, flaky, `KNOWN-ISSUES.md`).
