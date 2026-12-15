@@ -7,6 +7,29 @@ What it does, in short: scan the source tree and decide what to build from the l
 from their entry points, tests from the test directories), use a `build.conf` file where one is present, run the compiles itself,
 and run the tests with the same selection rules and test names.
 
+## The mental model
+
+Five ideas explain everything the tool does; the sections below give each one's rules.
+
+1. **The tree is the description.** The scan reads `engine/`, `game/`, `tools/` and `tests/` and decides the targets: a module of the
+   module map is a library, a file with an entry point is a program, a directory under `tests/` is a Catch2 test executable. Links
+   come from the includes, so a new directory of sources, or a new `#include`, needs no build file.
+2. **The module map says what a directory is.** `tools/module_deps_check/modules.txt` names each module, its layer and the
+   include directories; the same map is the architecture's dependency gate, so a link the layers forbid is a failing test, not a
+   linker error later.
+3. **A `build.conf` is the exception.** It exists where the scan is wrong or a fact cannot be read from the files (a define, a
+   system library, a generated step, a test that runs a program, a vendored library, which has no module). It begins with the
+   reason it exists.
+4. **A configuration plus options makes a tree.** `vsebuild configure linux` finds the compilers, probes the sanitizers and the
+   system libraries, and writes `build/vse-linux/`; every other command reads that tree's `vsebuild.conf`. A tree holds the
+   flavors the platform has (plain, asan, tsan), each built from the same plan.
+5. **The state file makes the next build short.** Every command's inputs, with their sizes and times, are recorded; a build
+   runs only the commands whose inputs changed, and one after a clean build runs nothing. The tool does not trust a state it
+   cannot read: it discards it and runs everything.
+
+When the tool does something you did not expect, ask it: `vsebuild explain <target | source | directory>` says what the scan
+decided and which include or build file line caused each link.
+
 ## Getting the tool: the bootstrap
 
 The tool is built with one compiler command and no other build tool:
@@ -721,6 +744,31 @@ the tests so far.
   `scripts/test-phase.sh --vsebuild ...` passes its arguments to `vsebuild test`.
 - **`--list`** prints one line per test, its name and its labels (`;`-separated) after a tab, and runs nothing.
 - Exit status: 0 every test passed or was skipped; 1 one failed or timed out; 130 stopped; 2 the tests could not be found.
+
+## Troubleshooting
+
+Start with `vsebuild explain`: it names the target, the module, the build file or scan rule that made it, and the include behind each link.
+
+| What you see | What it means and what to do |
+|---|---|
+| `a changed path ... is in no line of tests/module_map.txt` before a scoped test run | A new directory has no module-map line. Add `<directory> <phase>` to `tests/module_map.txt` (`-` for no tests). |
+| The build stops naming a test file | The file has no line in `tests/phases.txt`. Add `<path>  <phase>`. |
+| `module_deps_check: ...` lists an edge | A module includes one above it, or the new directory has no `module` line in `tools/module_deps_check/modules.txt`. Move the code or add the line with the layer from `ARCHITECTURE.md`. |
+| A link to a target no build file makes | A header of a vendored directory has no module, so the scan cannot link it. Give the directory a `build.conf` that makes the library, and the includer a `links =` line. |
+| `undefined reference` to a function of a C library | The header needs `extern "C"` for C++ includers. |
+| `configure` cannot find a compiler, SDK or library | Read what it printed (`.vsebuild/configured.txt` in the tree). On Linux install the packages `BUILD.md` lists; on Windows run from a plain PowerShell, never a Developer Command Prompt, and give an override (`--vs-install-dir`, `--windows-sdk-dir`, `--llvm-dir`, `--vulkan-sdk`) when the tool finds the wrong one. `configure --fresh` ignores the cache of earlier answers. |
+| `a state ... is damaged` or `from another version` (a warning) | The tool discarded the build state and every command runs again; nothing else to do. A state that is still wrong (a stale object after a crash) is removed with `vsebuild clean`. |
+| A build that should be a no-op runs commands | `vsebuild build --dry-run` prints the commands it would run, and the counts line at the end (`<n> ran, <n> up to date`) says how many did. A file the build rewrites inside the margin of the filesystem's time stamps can make one more build run; the one after is empty. |
+| A test is not listed | `vsebuild test --list` prints every test with its labels. A test with a `display`, `crash` or `soak` marker is left out of a scoped run; `--all` keeps it, and `--soak`, `--crashes` or `--display` choose them. |
+| A test passes alone and fails among others | Give the tests that share something the same `lock=<name>`, or `serial`. |
+
+### Another system or another processor
+
+A tree is made for the machine's own system. `configure` refuses a configuration of another operating system (`cannot configure a
+windows configuration on this linux machine`): building for another system from one machine is not supported; configure on that
+machine. A processor is different on macOS: `macos-clang-arm64` configured on an Intel Mac builds and links but runs nothing
+(`--compile-only` is forced), and `macos-clang-x86_64` on Apple silicon runs under Rosetta 2. A new target is a new configuration in
+`tools/vsebuild/configurations.cpp` (the platform, the processor, the compiler and the defaults), not a toolchain file.
 
 ## Tests
 

@@ -213,23 +213,19 @@ interpretations keep it buildable — flag any that don't match intent:
 7. **First target CPU/ABI: x86-64 Linux, System V ABI.** Since Phase 13 also **Windows x64** (the Microsoft x64 calling convention,
    MSVC and `clang-cl` with the MSVC ABI). ARM64 is handled when a platform phase needs it (no Windows ARM64 build yet). **First target Unreal version: UE 5.3+** (property serialization
    has been relatively stable since unversioned properties landed in 4.25).
-8. **Build tooling is a dev-time dependency, not a runtime one — CMake now,
-   custom later.** "Zero third-party dependencies" governs what ships
-   inside the engine/game binaries, not the tool that invokes the compiler
-   to produce them (same boundary category as the compiler itself). Phase
-   0 starts on CMake so early work isn't blocked reinventing a build
-   system. Once the project's build needs (custom toolchain flags,
-   cross-compiling to the later platform targets, asset minting steps) are
-   well understood, replace it with our own build tool under `/tools` —
-   this is a stated goal, not just an option, tracked as a task once a
-   phase for it is scoped. **Scoped as Phase 29 (the user, 2026-11-29: "I
-   don't want to rely on cmake shenanigans for the future of the
-   project"):** `tools/vsebuild`, bootstrapped by a script in one compiler
-   command, scans the tree and decides by itself (an optional `build.conf`
-   is used where present; every vendored library has one), runs the build
-   itself (no Ninja or Make), replaces ctest and `test-phase.sh`'s
-   selection, and coexists with CMake, compared file by file, until CMake
-   is deleted in full. Design: `docs/superpowers/specs/2026-11-29-build-tool-design.md`.
+8. **Build tooling is a dev-time dependency, not a runtime one — our own tool, `vsebuild` (built in Phase 29, 2026-11-29 to 2026-12-15; CMake deleted on Day 539).**
+   "Zero third-party dependencies" governs what ships inside the engine/game binaries, not the tool that invokes the compiler to produce them (same
+   boundary category as the compiler itself). Phases 0-28 ran on CMake so early work was not blocked reinventing a build system; the user then
+   decided ("I don't want to rely on cmake shenanigans for the future of the project", 2026-11-29) and Phase 29 replaced it. **As built:**
+   `tools/vsebuild`, bootstrapped by `bootstrap.sh` or `bootstrap.ps1` in one compiler command, **scans** `engine/`, `game/`, `tools/` and `tests/`
+   and decides the targets by itself (a module of `tools/module_deps_check/modules.txt` is a library, an entry point a program, a directory under
+   `tests/` a Catch2 executable; links follow the includes); it runs the build itself (no Ninja or Make) with a recorded state, runs the tests
+   (`vsebuild test`, with `scripts/test-phase.sh` as its wrapper) with the phase selection, the labels and the markers the CMake build had, and
+   writes `compile_commands.json`, the installed engine and the editor files. **A `build.conf` is optional**: it exists only where the scan is wrong
+   or a fact cannot be read from the files (a define, a system library, a generated step, a test that runs a program, every vendored library),
+   and it starts with the reason; `no_cmake_check` fails on any CMake file in the tree. **Not built:** building for another operating system from
+   one machine (a configuration refuses it), and IDE project generators (below, "Future projects"). Guide: `docs/guide/build-tool.md`; tutorial:
+   `docs/tutorials/build-the-engine-with-vsebuild.md`; design: `docs/superpowers/specs/2026-11-29-build-tool-design.md`.
 9. **The engine is named Visual Storm Engine (VSE) (decided 2026-11-20).** The C++ namespace is `vse` (lowercase, one sub-namespace per module) and
    the CMake project is `vse`. The `ENGINE_*` macros, the `engine_c` C API (`engine_c.h`, the ABI snapshot) and `libengine` keep their names on purpose,
    so the C ABI did not change. Until then a placeholder name (`engine_placeholder`) was used everywhere a name was needed.
@@ -726,9 +722,9 @@ libc / raw syscalls / OS ABI
                   first backend), engine API bindings
   /editor
 /game            - demo/dogfood content, grows into the first playable slice
-/tools           - offline asset minters, custom build tooling
+/tools           - offline asset minters, the build tool (`vsebuild`), the gates
 /tests           - per-layer test harnesses using Catch2 v3 (vendored,
-                  see assumption #16), discovered via CTest
+                  see assumption #16), run by `vsebuild test`
 /third_party     - vendored third-party source (Catch2 v3 under catch2/)
 /plans           - per-phase index files (this index links to each);
                   phase-NN-name/day-NN-slug.md holds each day's tasks
@@ -781,6 +777,7 @@ PLAN.md
 - [Android and iOS ports](plans/future/android-ios.md): Android reuses the Vulkan backend, iOS the Metal backend from Phase 21; touch input and app-lifecycle platform layers. Moved out of the roadmap 2026-11-23 (the user); phases 33-35 became 31-33.
 - [Console ports](plans/future/consoles.md) (Xbox, PS5): gated on dev kit and NDA access; same RHI, new platform layer. Moved out of the roadmap 2026-11-23 (the user).
 - [A regular-expression module in the foundation](plans/future/foundation-regex.md): a linear-time ERE engine for tools, gates and tests; written down 2026-11-29 (Phase 29 Day 508, the user), decided on Phase 29 Day 527 if the gates' ports need it.
+- **IDE project generators** (Visual Studio solutions, Xcode projects): the user, 2026-11-29: "we will need IDE project generators at the end. But we can live with compile_commands.json for now." Not scheduled; `vsebuild compdb` and `vsebuild vscode` cover editors today.
 - [WebAssembly and WebGPU port](plans/future/webgpu-wasm.md): evaluated 2026-11-22, feasible, needs two spikes and three decisions from the user first.
 
 ## Progress log
