@@ -181,6 +181,15 @@ TEST_CASE("vsebuild test --affected: changed paths and additions", "[vsebuild]")
     CHECK_FALSE(vsebuild::OnlyAddedLines(repo.git, first.View(), "a.txt"));  // its one line was replaced
 }
 
+TEST_CASE("vsebuild test --affected: a removed line that starts with two dashes is a removal", "[vsebuild]")
+{
+    Repo repo;
+    repo.Commit("zero", "tests/phases.txt", "a\n-- note\nb");
+    const Text first = repo.Commit("first", "x.txt", "x");
+    REQUIRE(vsebuild::WriteFileReplacing(vsebuild::JoinPath(repo.git.root, "tests/phases.txt").View(), "a\nb\n"));
+    CHECK_FALSE(vsebuild::OnlyAddedLines(repo.git, first.View(), "tests/phases.txt"));
+}
+
 TEST_CASE("vsebuild test --affected: a removed blank line is a removal, and git's messages are not answers",
           "[vsebuild]")
 {

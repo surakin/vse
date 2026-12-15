@@ -210,14 +210,20 @@ Widening WideningOf(vse::StringView path)
     {
         return Widening::Always;
     }
-    // What the tool does with every build file: the rules, the executor, the scan, the toolchains and the bootstrap.
-    for (const char* dir : {"tools/vsebuild/rules/", "tools/vsebuild/exec/", "tools/vsebuild/scan/",
-                            "tools/vsebuild/toolchain/", "tools/vsebuild/buildfile/", "tools/vsebuild/probe/"})
+    // What the tool does with every build file: the rules, the executor, the scan, the include graph that makes the
+    // links, the dependency readers that decide a rebuild, the toolchains, the configurations and the bootstrap.
+    for (const char* dir :
+         {"tools/vsebuild/rules/", "tools/vsebuild/exec/", "tools/vsebuild/scan/", "tools/vsebuild/toolchain/",
+          "tools/vsebuild/buildfile/", "tools/vsebuild/probe/", "tools/vsebuild/graph/", "tools/vsebuild/deps/"})
     {
         if (path.StartsWith(dir))
         {
             return Widening::Always;
         }
+    }
+    if (path == "tools/vsebuild/configurations.cpp")
+    {
+        return Widening::Always;
     }
     if (path == "bootstrap.sh" || path == "bootstrap.ps1" || path == "tools/vsebuild/bootstrap.cpp")
     {

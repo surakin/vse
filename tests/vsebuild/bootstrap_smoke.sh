@@ -10,6 +10,12 @@ mkdir -p "$work"
 "$bootstrap" --cxx "$cxx" --out "$work/vsebuild"
 [ -x "$work/vsebuild" ] || { echo "bootstrap_smoke: no tool at $work/vsebuild"; exit 1; }
 [ ! -e "$work/vsebuild.tmp" ] || { echo "bootstrap_smoke: the temporary output was left behind"; exit 1; }
+# --help prints the whole usage comment of the script, down to its last sentence (it once stopped after a fixed line).
+help=$("$bootstrap" --help)
+case "$help" in
+  *"which bootstrap.ps1 sets up)."*) ;;
+  *) echo "bootstrap_smoke: 'bootstrap.sh --help' stops before the end of its usage text"; exit 1 ;;
+esac
 out=$("$work/vsebuild" version)
 echo "$out"
 case "$out" in

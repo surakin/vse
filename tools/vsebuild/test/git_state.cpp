@@ -243,10 +243,16 @@ bool OnlyAddedLines(const GitCheckout& git, vse::StringView base, vse::StringVie
         lines.Push(MakeText(patch.View().Substring(at, stop - at)));
         at = end + 1;
     }
+    // The header ends at the first hunk: a removed line whose own text starts with `--` is `---...` in the body.
+    bool in_hunk = false;
     for (const Text& l : lines)
     {
         const vse::StringView line = l.View();
-        if (line.Length() > 0 && line[0] == '-' && !line.StartsWith("---"))
+        if (line.StartsWith("@@"))
+        {
+            in_hunk = true;
+        }
+        else if (in_hunk && line.Length() > 0 && line[0] == '-')
         {
             return false;
         }

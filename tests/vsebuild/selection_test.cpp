@@ -239,6 +239,9 @@ TEST_CASE("vsebuild test selection: build files and the tool widen a run unless 
     CHECK(vsebuild::WideningOf("tests/vsebuild/fixtures/scan/tests/solo/build.conf") == Widening::Never);
     CHECK(vsebuild::WideningOf("third_party/foo/fixtures/a.txt") == Widening::Always);
     CHECK(vsebuild::WideningOf("tools/vsebuild/rules/plan.cpp") == Widening::Always);
+    CHECK(vsebuild::WideningOf("tools/vsebuild/graph/include_scan.cpp") == Widening::Always);
+    CHECK(vsebuild::WideningOf("tools/vsebuild/deps/depfile.cpp") == Widening::Always);
+    CHECK(vsebuild::WideningOf("tools/vsebuild/configurations.cpp") == Widening::Always);
     CHECK(vsebuild::WideningOf("tools/vsebuild/scan/scan.cpp") == Widening::Always);
     CHECK(vsebuild::WideningOf("tools/vsebuild/test/runner.cpp") == Widening::Never);
     CHECK(vsebuild::WideningOf("tools/vsebuild/main.cpp") == Widening::Never);

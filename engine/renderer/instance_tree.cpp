@@ -573,8 +573,8 @@ void InstanceTree::AncestorIds(u32 index, bool include_self, Vector<u32>* out) c
 
 // Repairs the links after MoveRange: the parents and id map of the records that moved, the sizes and flags of the
 // ancestors of both places, the roots, and the bounds of the old ancestors (they must stop covering the moved nodes).
-void InstanceTree::FinishMove(u32 moved_id, const Vector<u32>& old_chain, const Vector<u32>& new_chain, u32 count,
-                              u32 lo, u32 hi, bool had_lod)
+void InstanceTree::FinishMove(const Vector<u32>& old_chain, const Vector<u32>& new_chain, u32 count, u32 lo, u32 hi,
+                              bool had_lod)
 {
     // The parent of each record in [lo, hi): a stack seeded with the chain of the record before the span.
     Vector<u32> stack;
@@ -672,7 +672,6 @@ void InstanceTree::FinishMove(u32 moved_id, const Vector<u32>& old_chain, const 
     }
     roots_.Swap(roots);
     last_edit_cost_ = (hi - lo) + static_cast<u32>(chain.Size());
-    static_cast<void>(moved_id);
 }
 
 TreeStatus InstanceTree::Detach(TreeNodeId node)
@@ -705,7 +704,7 @@ TreeStatus InstanceTree::Detach(TreeNodeId node)
     u32 lo = 0;
     u32 hi = 0;
     MoveRange(index, count, static_cast<u32>(nodes_.Size()) - count, &lo, &hi);
-    FinishMove(node.value, old_chain, Vector<u32>(), count, lo, hi, moved.lod_in_subtree);
+    FinishMove(old_chain, Vector<u32>(), count, lo, hi, moved.lod_in_subtree);
     // The world transforms of the moved nodes are now relative to the new root: recompose them.
     const u32 at = Find(node);
     nodes_[at].dirty |= 1u;
@@ -761,7 +760,7 @@ TreeStatus InstanceTree::Attach(TreeNodeId node, TreeNodeId parent)
     u32 lo = 0;
     u32 hi = 0;
     MoveRange(index, count, end, &lo, &hi);
-    FinishMove(node_id, old_chain, new_chain, count, lo, hi, had_lod);
+    FinishMove(old_chain, new_chain, count, lo, hi, had_lod);
     const u32 at = index_of_id_[node_id];
     nodes_[at].dirty |= 1u;
     dirty_nodes_.Push(at);

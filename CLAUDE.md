@@ -131,7 +131,8 @@ must keep passing too, so every source still compiles on its own.
 
 Every target of ours (`engine/`, `game/`, `tools/`, `tests/`) compiles with warnings as errors: `-Wall -Wextra -Werror` on Clang/GCC, `/W4 /WX` on cl and clang-cl
 (the tool's option table, `tools/vsebuild/rules/commands.cpp`, not applied to `third_party/`, so the vendored libraries keep their
-own flags). **Fix the code; do not silence the warning.** No `-Wno-...`, no `#pragma` that disables a warning, no `(void)` to hide a defect. The rule starts as an absolute;
+own flags). **One exception, on MSVC and clang-cl only: `/wd4324`** ("structure was padded due to alignment specifier"): a type declared `alignas(64)` to keep two hot fields on different cache lines (`jobs/deque.h`)
+is padded on purpose, so the warning reports the intent, not a defect (`docs/superpowers/specs/2026-11-07-windows-port-design.md`); it is in the tool's option table and in `bootstrap.ps1`. **Fix the code; do not silence the warning.** No `-Wno-...`, no `#pragma` that disables a warning, no `(void)` to hide a defect. The rule starts as an absolute;
 if a real exception turns up, it is added here with its reason (and to the tool's option table) in the same commit, not decided locally. A change must build clean in unity and
 `--unity=off` (unused-function and unused-field warnings differ between the two), and with both compilers: on Linux `vsebuild configure linux` picks Clang when `clang++` is installed and GCC otherwise (`--compiler=gcc` asks for it), and GCC reports things Clang does not (`-Wformat-truncation`, `-Wsubobject-linkage`).
 

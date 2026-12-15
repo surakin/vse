@@ -264,7 +264,7 @@ private:
     void Relink();
     void MoveRange(u32 first, u32 count, u32 to, u32* lo, u32* hi);
     void AncestorIds(u32 index, bool include_self, Vector<u32>* out) const;
-    void FinishMove(u32 moved_id, const Vector<u32>& old_chain, const Vector<u32>& new_chain, u32 count, u32 lo, u32 hi,
+    void FinishMove(const Vector<u32>& old_chain, const Vector<u32>& new_chain, u32 count, u32 lo, u32 hi,
                     bool had_lod);
     void RecomputeBoundsOf(u32 index);
     void UpdateGroup(u32 lo, u32 hi);

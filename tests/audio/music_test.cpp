@@ -366,3 +366,46 @@ TEST_CASE("music: a stop before a queued start cancels the start", "[audio][musi
     const Vector<f32> after = MuRun(mixer, player, all, 4);
     CHECK(after[after.Size() - 1] == 0.5f);
 }
+
+TEST_CASE("music: a start the full command queue refuses moves its fade-in with it", "[audio][music]")
+{
+    const u32 blocks = 12;
+    Vector<f32> reference;
+    {
+        Mixer mixer;
+        REQUIRE(mixer.Init(MuConfig()) == MixerStatus::Ok);
+        MusicPlayer player(&mixer, BusId{0});
+        const StreamBufferPtr a = MuBuffer(MuClip(60000, MuDc, 4));
+        Vector<StreamBufferPtr> all;
+        all.Push(a);
+        REQUIRE(player.Play(a, 1024) == MixerStatus::Ok);
+        reference = MuRun(mixer, player, all, blocks);
+    }
+    // The same play with the mixer's two command slots taken: the start is refused, then posted a block late, and the
+    // fade-in's segments, which were due with it, must come after it, a block late as well.
+    MixerConfig config = MuConfig();
+    config.command_capacity = 2;
+    Mixer mixer;
+    REQUIRE(mixer.Init(config) == MixerStatus::Ok);
+    MusicPlayer player(&mixer, BusId{0});
+    const StreamBufferPtr a = MuBuffer(MuClip(60000, MuDc, 4));
+    Vector<StreamBufferPtr> all;
+    all.Push(a);
+    REQUIRE(mixer.SetBusGain(BusId{0}, 1.0f) == MixerStatus::Ok);
+    REQUIRE(mixer.SetBusGain(BusId{0}, 1.0f) == MixerStatus::Ok);
+    REQUIRE(player.Play(a, 1024) == MixerStatus::Ok);
+    const Vector<f32> late = MuRun(mixer, player, all, blocks);
+    bool silent = true;
+    for (u32 i = 0; i < kBlockFrames; ++i)
+    {
+        silent = silent && late[i] == 0.0f;
+    }
+    CHECK(silent);
+    bool same = true;
+    for (u32 i = 0; i + kBlockFrames < late.Size(); ++i)
+    {
+        same = same && late[i + kBlockFrames] == reference[i];
+    }
+    CHECK(same);
+    CHECK(late[late.Size() - 1] == 0.5f);
+}

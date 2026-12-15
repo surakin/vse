@@ -731,7 +731,7 @@ the tests so far.
   each changed path its phases (the longest matching line; `-` for none); a changed path in no line is an error before anything
   is built. A change widens the run to every test when it touches a `build.conf` (unless it
   only added lines), `tests/phases.txt` or `tests/module_map.txt`
-  (the same), `third_party/`, a header under `engine/foundation`, or the tool's rules, executor, scan, toolchains, probes and
+  (the same), `third_party/`, a header under `engine/foundation`, or the tool's rules, executor, scan, include graph, dependency readers, toolchains, configurations, probes and
   build-file reader; a `build.conf` under `tests/`, `tools/` or `game/` never does. The window tests (`display`) are in a
   scoped run only for phase 1 or when `engine/foundation` or `tests/foundation` changed (`--display` and `--no-display` decide);
   the `crash` and `soak` tests run only with `--all`, `--crashes` and `--soak`. `--flavor plain|asan|tsan|all` chooses the flavors

@@ -21,7 +21,7 @@ while [ $# -gt 0 ]; do
     --cxx=*) cxx=${1#--cxx=}; shift ;;
     --out) [ $# -ge 2 ] || usage "--out needs a file"; out=$2; shift 2 ;;
     --out=*) out=${1#--out=}; shift ;;
-    -h|--help) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) usage "unknown argument '$1'" ;;
   esac
 done
