@@ -72,6 +72,19 @@ jobs:
             libwayland-dev libxkbcommon-dev libx11-dev libxcursor-dev libxi-dev libxfixes-dev \
             libvulkan-dev mesa-vulkan-drivers
 
+      # The hosted images ship CMake and Ninja. The build is vsebuild's alone, so remove them and fail if one is still found:
+      # this is the check that a machine without CMake builds and passes (the clean-machine item of the CMake deletion).
+      - name: Remove CMake and Ninja (the build must not need them)
+        run: |
+          sudo apt-get remove -y cmake cmake-data ninja-build || true
+          for t in cmake ctest cpack ccmake ninja; do
+            while p=$(command -v "$t" 2>/dev/null); do sudo rm -f "$p"; done
+          done
+          for t in cmake ctest cpack ccmake ninja; do
+            if command -v "$t" >/dev/null 2>&1; then echo "still on PATH: $t"; exit 1; fi
+          done
+          echo "no cmake, ctest, cpack, ccmake or ninja on PATH"
+
       - name: Build the build tool
         run: ./bootstrap.sh
 
@@ -108,6 +121,21 @@ jobs:
       - name: Keep the SDK out of git's view
         shell: bash
         run: echo "VULKAN_SDK/" >> .git/info/exclude
+
+      # The hosted images ship CMake and Ninja; the build is vsebuild's alone (see the Linux job).
+      - name: Remove CMake and Ninja (the build must not need them)
+        shell: pwsh
+        run: |
+          foreach ($t in 'cmake','ctest','cpack','ccmake','ninja') {
+            while ($c = Get-Command $t -ErrorAction SilentlyContinue | Select-Object -First 1) {
+              Write-Host "removing $($c.Source)"
+              Remove-Item -Force $c.Source
+            }
+          }
+          foreach ($t in 'cmake','ctest','cpack','ccmake','ninja') {
+            if (Get-Command $t -ErrorAction SilentlyContinue) { Write-Host "still on PATH: $t"; exit 1 }
+          }
+          Write-Host "no cmake, ctest, cpack, ccmake or ninja on PATH"
 
       # A plain shell, never a Developer Command Prompt: the tool finds MSVC and the SDK itself.
       - name: Build the build tool
@@ -151,6 +179,19 @@ jobs:
     timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
+
+      # The hosted images ship CMake and Ninja. The build is vsebuild's alone, so remove them and fail if one is still found:
+      # this is the check that a machine without CMake builds and passes (the clean-machine item of the CMake deletion).
+      - name: Remove CMake and Ninja (the build must not need them)
+        run: |
+          brew uninstall --force --ignore-dependencies cmake ninja || true
+          for t in cmake ctest cpack ccmake ninja; do
+            while p=$(command -v "$t" 2>/dev/null); do sudo rm -f "$p"; done
+          done
+          for t in cmake ctest cpack ccmake ninja; do
+            if command -v "$t" >/dev/null 2>&1; then echo "still on PATH: $t"; exit 1; fi
+          done
+          echo "no cmake, ctest, cpack, ccmake or ninja on PATH"
 
       - name: Build the build tool
         run: ./bootstrap.sh
