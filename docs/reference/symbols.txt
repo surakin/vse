@@ -5111,6 +5111,48 @@ spatial::StaticBvh::FirstItem(u32) const	function	spatial	spatial-staticbvh-firs
 spatial::StaticBvh::SahCost() const	function	spatial	spatial-staticbvh-sahcost-const	spatial.md	engine/spatial/static_bvh.h:141
 spatial::StaticBvh::Traverse(NodeTest&&,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverse-nodetest-amp-amp-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:152
 spatial::StaticBvh::TraverseRay(const Rayd&,f64,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverseray-const-rayd-amp-f64-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:164
+nav::kDefaultMaxTriangles	variable	navigation	nav-kdefaultmaxtriangles	navigation.md	engine/navigation/nav_geometry.h:34
+nav::kMaxTriangleLimit	variable	navigation	nav-kmaxtrianglelimit	navigation.md	engine/navigation/nav_geometry.h:37
+nav::kMaxWorldCoordinate	variable	navigation	nav-kmaxworldcoordinate	navigation.md	engine/navigation/nav_geometry.h:41
+nav::SourceTriangle	struct	navigation	nav-sourcetriangle	navigation.md	engine/navigation/nav_geometry.h:46
+nav::SourceTriangle::a	variable	navigation	nav-sourcetriangle-a	navigation.md	engine/navigation/nav_geometry.h:48
+nav::SourceTriangle::b	variable	navigation	nav-sourcetriangle-b	navigation.md	engine/navigation/nav_geometry.h:49
+nav::SourceTriangle::c	variable	navigation	nav-sourcetriangle-c	navigation.md	engine/navigation/nav_geometry.h:50
+nav::SourceTriangle::source	variable	navigation	nav-sourcetriangle-source	navigation.md	engine/navigation/nav_geometry.h:51
+nav::SourceTriangle::index	variable	navigation	nav-sourcetriangle-index	navigation.md	engine/navigation/nav_geometry.h:52
+nav::SourceTriangle::area	variable	navigation	nav-sourcetriangle-area	navigation.md	engine/navigation/nav_geometry.h:53
+nav::CleanStats	struct	navigation	nav-cleanstats	navigation.md	engine/navigation/nav_geometry.h:59
+nav::CleanStats::dropped_non_finite	variable	navigation	nav-cleanstats-dropped-non-finite	navigation.md	engine/navigation/nav_geometry.h:61
+nav::CleanStats::dropped_degenerate	variable	navigation	nav-cleanstats-dropped-degenerate	navigation.md	engine/navigation/nav_geometry.h:62
+nav::TriangleSet	class	navigation	nav-triangleset	navigation.md	engine/navigation/nav_geometry.h:69
+nav::TriangleSet::TriangleSet(u32)	function	navigation	nav-triangleset-triangleset-u32	navigation.md	engine/navigation/nav_geometry.h:76
+nav::TriangleSet::Add(const Vec3&,const Vec3&,const Vec3&,AreaId,u32,u32)	function	navigation	nav-triangleset-add-const-vec3-amp-const-vec3-amp-const-vec3-amp-areaid-u32-u32	navigation.md	engine/navigation/nav_geometry.h:89
+nav::TriangleSet::Count() const	function	navigation	nav-triangleset-count-const	navigation.md	engine/navigation/nav_geometry.h:94
+nav::TriangleSet::At(u32) const	function	navigation	nav-triangleset-at-u32-const	navigation.md	engine/navigation/nav_geometry.h:100
+nav::TriangleSet::Limit() const	function	navigation	nav-triangleset-limit-const	navigation.md	engine/navigation/nav_geometry.h:105
+nav::TriangleSet::Stats() const	function	navigation	nav-triangleset-stats-const	navigation.md	engine/navigation/nav_geometry.h:110
+nav::TriangleSet::Clear()	function	navigation	nav-triangleset-clear	navigation.md	engine/navigation/nav_geometry.h:115
+nav::GeometrySource	class	navigation	nav-geometrysource	navigation.md	engine/navigation/nav_geometry.h:128
+nav::GeometrySource::~GeometrySource()	function	navigation	nav-geometrysource-tilde-geometrysource	navigation.md	engine/navigation/nav_geometry.h:131
+nav::GeometrySource::GetBounds(Aabb*) const	function	navigation	nav-geometrysource-getbounds-aabb-star-const	navigation.md	engine/navigation/nav_geometry.h:140
+nav::GeometrySource::Emit(const Aabb&,u32,TriangleSet*) const	function	navigation	nav-geometrysource-emit-const-aabb-amp-u32-triangleset-star-const	navigation.md	engine/navigation/nav_geometry.h:152
+nav::MeshSource	class	navigation	nav-meshsource	navigation.md	engine/navigation/nav_geometry.h:159
+nav::MeshSource::MeshSource(const renderer::MeshDataConstPtr&,const Transform&,AreaId)	function	navigation	nav-meshsource-meshsource-const-renderer-meshdataconstptr-amp-const-transform-amp-areaid	navigation.md	engine/navigation/nav_geometry.h:168
+nav::MeshSource::GetBounds(Aabb*) const	function	navigation	nav-meshsource-getbounds-aabb-star-const	navigation.md	engine/navigation/nav_geometry.h:174
+nav::MeshSource::Emit(const Aabb&,u32,TriangleSet*) const	function	navigation	nav-meshsource-emit-const-aabb-amp-u32-triangleset-star-const	navigation.md	engine/navigation/nav_geometry.h:180
+nav::HeightMapSource	class	navigation	nav-heightmapsource	navigation.md	engine/navigation/nav_geometry.h:193
+nav::HeightMapSource::HeightMapSource(const asset::HeightMapView*,const Vec3&,AreaId)	function	navigation	nav-heightmapsource-heightmapsource-const-asset-heightmapview-star-const-vec3-amp-areaid	navigation.md	engine/navigation/nav_geometry.h:202
+nav::HeightMapSource::GetBounds(Aabb*) const	function	navigation	nav-heightmapsource-getbounds-aabb-star-const	navigation.md	engine/navigation/nav_geometry.h:208
+nav::HeightMapSource::Emit(const Aabb&,u32,TriangleSet*) const	function	navigation	nav-heightmapsource-emit-const-aabb-amp-u32-triangleset-star-const	navigation.md	engine/navigation/nav_geometry.h:215
+nav::InstanceSetSource	class	navigation	nav-instancesetsource	navigation.md	engine/navigation/nav_geometry.h:228
+nav::InstanceSetSource::InstanceSetSource(const renderer::InstanceSetConstPtr&,const renderer::MeshDataConstPtr&,AreaId)	function	navigation	nav-instancesetsource-instancesetsource-const-renderer-instancesetconstptr-amp-const-renderer-meshdataconstptr-amp-areaid	navigation.md	engine/navigation/nav_geometry.h:237
+nav::InstanceSetSource::GetBounds(Aabb*) const	function	navigation	nav-instancesetsource-getbounds-aabb-star-const	navigation.md	engine/navigation/nav_geometry.h:244
+nav::InstanceSetSource::Emit(const Aabb&,u32,TriangleSet*) const	function	navigation	nav-instancesetsource-emit-const-aabb-amp-u32-triangleset-star-const	navigation.md	engine/navigation/nav_geometry.h:251
+nav::GeometryList	class	navigation	nav-geometrylist	navigation.md	engine/navigation/nav_geometry.h:263
+nav::GeometryList::Add(const GeometrySource*)	function	navigation	nav-geometrylist-add-const-geometrysource-star	navigation.md	engine/navigation/nav_geometry.h:271
+nav::GeometryList::Count() const	function	navigation	nav-geometrylist-count-const	navigation.md	engine/navigation/nav_geometry.h:276
+nav::GeometryList::GetBounds(Aabb*) const	function	navigation	nav-geometrylist-getbounds-aabb-star-const	navigation.md	engine/navigation/nav_geometry.h:284
+nav::GeometryList::Emit(const Aabb&,TriangleSet*) const	function	navigation	nav-geometrylist-emit-const-aabb-amp-triangleset-star-const	navigation.md	engine/navigation/nav_geometry.h:293
 nav::IsFinitePoint(const Vec3&)	function	navigation	nav-isfinitepoint-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:17
 nav::TriangleArea2XZ(const Vec3&,const Vec3&,const Vec3&)	function	navigation	nav-trianglearea2xz-const-vec3-amp-const-vec3-amp-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:24
 nav::DotXZ(const Vec3&,const Vec3&)	function	navigation	nav-dotxz-const-vec3-amp-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:29
@@ -5204,6 +5246,45 @@ nav::Status::NotFound	enumerator	navigation	nav-status-notfound	navigation.md	en
 nav::Status::Budget	enumerator	navigation	nav-status-budget	navigation.md	engine/navigation/status.h:25
 nav::Succeeded(Status)	function	navigation	nav-succeeded-status	navigation.md	engine/navigation/status.h:31
 nav::StatusName(Status)	function	navigation	nav-statusname-status	navigation.md	engine/navigation/status.h:41
+nav::TileCoord	struct	navigation	nav-tilecoord	navigation.md	engine/navigation/tile_grid.h:26
+nav::TileCoord::x	variable	navigation	nav-tilecoord-x	navigation.md	engine/navigation/tile_grid.h:28
+nav::TileCoord::z	variable	navigation	nav-tilecoord-z	navigation.md	engine/navigation/tile_grid.h:29
+nav::TileGridDesc	struct	navigation	nav-tilegriddesc	navigation.md	engine/navigation/tile_grid.h:38
+nav::TileGridDesc::cell_size	variable	navigation	nav-tilegriddesc-cell-size	navigation.md	engine/navigation/tile_grid.h:40
+nav::TileGridDesc::cell_height	variable	navigation	nav-tilegriddesc-cell-height	navigation.md	engine/navigation/tile_grid.h:41
+nav::TileGridDesc::tile_cells	variable	navigation	nav-tilegriddesc-tile-cells	navigation.md	engine/navigation/tile_grid.h:42
+nav::TileGridDesc::border_cells	variable	navigation	nav-tilegriddesc-border-cells	navigation.md	engine/navigation/tile_grid.h:43
+nav::TileGrid	class	navigation	nav-tilegrid	navigation.md	engine/navigation/tile_grid.h:51
+nav::TileGrid::TileGrid()	function	navigation	nav-tilegrid-tilegrid	navigation.md	engine/navigation/tile_grid.h:57
+nav::TileGrid::Create(const Aabb&,const TileGridDesc&,TileGrid*)	function	navigation	nav-tilegrid-create-const-aabb-amp-const-tilegriddesc-amp-tilegrid-star	navigation.md	engine/navigation/tile_grid.h:68
+nav::TileGrid::TilesX() const	function	navigation	nav-tilegrid-tilesx-const	navigation.md	engine/navigation/tile_grid.h:73
+nav::TileGrid::TilesZ() const	function	navigation	nav-tilegrid-tilesz-const	navigation.md	engine/navigation/tile_grid.h:77
+nav::TileGrid::TileCount() const	function	navigation	nav-tilegrid-tilecount-const	navigation.md	engine/navigation/tile_grid.h:81
+nav::TileGrid::Desc() const	function	navigation	nav-tilegrid-desc-const	navigation.md	engine/navigation/tile_grid.h:85
+nav::TileGrid::TileWidth() const	function	navigation	nav-tilegrid-tilewidth-const	navigation.md	engine/navigation/tile_grid.h:89
+nav::TileGrid::BorderWidth() const	function	navigation	nav-tilegrid-borderwidth-const	navigation.md	engine/navigation/tile_grid.h:93
+nav::TileGrid::Contains(TileCoord) const	function	navigation	nav-tilegrid-contains-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:98
+nav::TileGrid::IndexOf(TileCoord) const	function	navigation	nav-tilegrid-indexof-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:108
+nav::TileGrid::CoordOf(u32) const	function	navigation	nav-tilegrid-coordof-u32-const	navigation.md	engine/navigation/tile_grid.h:118
+nav::TileGrid::TileBounds(TileCoord) const	function	navigation	nav-tilegrid-tilebounds-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:125
+nav::TileGrid::BuildBounds(TileCoord) const	function	navigation	nav-tilegrid-buildbounds-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:133
+nav::TileGrid::TilesTouching(const Aabb&,Vector<TileCoord>*) const	function	navigation	nav-tilegrid-tilestouching-const-aabb-amp-vector-lt-tilecoord-gt-star-const	navigation.md	engine/navigation/tile_grid.h:142
+nav::kDefaultMaxBinEntries	variable	navigation	nav-kdefaultmaxbinentries	navigation.md	engine/navigation/tile_grid.h:157
+nav::TileBins	class	navigation	nav-tilebins	navigation.md	engine/navigation/tile_grid.h:166
+nav::TileBins::TileCount() const	function	navigation	nav-tilebins-tilecount-const	navigation.md	engine/navigation/tile_grid.h:172
+nav::TileBins::Triangles(u32) const	function	navigation	nav-tilebins-triangles-u32-const	navigation.md	engine/navigation/tile_grid.h:179
+nav::TileBins::EntryCount() const	function	navigation	nav-tilebins-entrycount-const	navigation.md	engine/navigation/tile_grid.h:184
+nav::BinTriangles(const TileGrid&,const TriangleSet&,jobs::Scheduler*,TileBins*,u32)	function	navigation	nav-bintriangles-const-tilegrid-amp-const-triangleset-amp-jobs-scheduler-star-tilebins-star-u32	navigation.md	engine/navigation/tile_grid.h:210
+nav_physics::PlacedCollider	struct	navigation_physics	nav-physics-placedcollider	navigation_physics.md	engine/navigation_physics/collider_source.h:23
+nav_physics::PlacedCollider::shape	variable	navigation_physics	nav-physics-placedcollider-shape	navigation_physics.md	engine/navigation_physics/collider_source.h:25
+nav_physics::PlacedCollider::placement	variable	navigation_physics	nav-physics-placedcollider-placement	navigation_physics.md	engine/navigation_physics/collider_source.h:26
+nav_physics::PlacedCollider::area	variable	navigation_physics	nav-physics-placedcollider-area	navigation_physics.md	engine/navigation_physics/collider_source.h:27
+nav_physics::ColliderListSource	class	navigation_physics	nav-physics-colliderlistsource	navigation_physics.md	engine/navigation_physics/collider_source.h:38
+nav_physics::ColliderListSource::ColliderListSource(const physics::HullLibrary*,const physics::MeshLibrary*)	function	navigation_physics	nav-physics-colliderlistsource-colliderlistsource-const-physics-hulllibrary-star-const-physics-meshlibrary-star	navigation_physics.md	engine/navigation_physics/collider_source.h:46
+nav_physics::ColliderListSource::Add(const PlacedCollider&)	function	navigation_physics	nav-physics-colliderlistsource-add-const-placedcollider-amp	navigation_physics.md	engine/navigation_physics/collider_source.h:55
+nav_physics::ColliderListSource::Count() const	function	navigation_physics	nav-physics-colliderlistsource-count-const	navigation_physics.md	engine/navigation_physics/collider_source.h:60
+nav_physics::ColliderListSource::GetBounds(Aabb*) const	function	navigation_physics	nav-physics-colliderlistsource-getbounds-aabb-star-const	navigation_physics.md	engine/navigation_physics/collider_source.h:66
+nav_physics::ColliderListSource::Emit(const Aabb&,u32,nav::TriangleSet*) const	function	navigation_physics	nav-physics-colliderlistsource-emit-const-aabb-amp-u32-nav-triangleset-star-const	navigation_physics.md	engine/navigation_physics/collider_source.h:73
 physics::CollisionFilter	struct	physics	physics-collisionfilter	physics.md	engine/physics/broad_phase.h:20
 physics::CollisionFilter::meets	variable	physics	physics-collisionfilter-meets	physics.md	engine/physics/broad_phase.h:23
 physics::CollisionFilter::CollisionFilter()	function	physics	physics-collisionfilter-collisionfilter	physics.md	engine/physics/broad_phase.h:26

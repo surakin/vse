@@ -30,7 +30,8 @@ engine/ecs          3,17,18,19   # spatial, storage and the scene build on it
 engine/spatial      3,5,17,18,19   # the renderer culls through it, the scene syncs it, storage stores its components
 engine/storage      3,19
 engine/physics      3,25   # the C API will drive it (Days 408-409)
-engine/navigation   3,30
+engine/navigation   3,30   # reads the renderer's meshes and instances and the asset height map (Day 543)
+engine/navigation_physics 30
 engine/audio        3,26
 engine/audio_physics 26
 engine/script        27
@@ -146,6 +147,7 @@ tests/spatial       18
 tests/storage       19
 tests/physics       25
 tests/navigation    30
+tests/navigation_physics 30
 tests/audio         26
 tests/audio_physics 26
 tests/script 27

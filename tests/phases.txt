@@ -412,6 +412,7 @@ testopt:ecs_*_case_*                            17   # the compile-fail cases of
 tests/spatial/                                  18   # Phase 18 Day 238
 tests/physics/                                  25   # Phase 25 Day 386
 tests/navigation/                               30   # Phase 30 Day 542
+tests/navigation_physics/                       30   # Phase 30 Day 543
 tests/audio/                                    26   # Phase 26 Day 415
 tests/script/                                   27   # Phase 27 Day 445
 tests/script_physics/                           27   # Phase 27 Day 466

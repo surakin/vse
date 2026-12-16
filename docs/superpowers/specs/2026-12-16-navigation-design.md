@@ -7,9 +7,9 @@ questions of `plans/phase-30-pathfinding.md` with numbers from five spikes (appe
 
 ## 1. Scope and layout
 
-- **One module, `engine/navigation`** (namespace `vse::nav`), layer 13 beside `physics`: it includes the foundation (math, settings), `spatial`, `ecs`, `jobs`, and
-  from Day 549 `asset` (the blob container, same layer, an allowed edge like `audio` and `script`). It never includes `renderer`, `rhi`, `platform`, `physics`,
-  `audio` or `script`: physics reaches navigation through an interface only where the character hand-off needs it (Day 560), and the script bindings live in
+- **One module, `engine/navigation`** (namespace `vse::nav`), layer 13 beside `physics`: it includes the foundation (math, settings), `renderer` (the mesh and instance
+  types the geometry sources read: layer 12, below), `spatial`, `ecs`, `jobs`, and `asset` (the height map view and, from Day 549, the blob container: same layer,
+  an allowed edge like `audio` and `script`). It includes no RHI or other renderer header than the mesh and instance types (the RHI primitive enum comes with them), and no `platform`, `physics`, `audio` or `script`: physics reaches navigation through an interface only where the character hand-off needs it (Day 560), and the script bindings live in
   `engine/script_nav` (layer 14, Day 562) like `script_physics`. The bake input adapters that need physics colliders are in `engine/navigation_physics`
   (layer 14, Day 543), the one place that names both, as `audio_physics` does.
 - **Parts:** *types* (agent types, areas, filters, references, status: Day 542); the *builder* (`nav::bake`: geometry sources, tile grid, voxelization, compact

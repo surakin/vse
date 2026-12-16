@@ -22,7 +22,8 @@ module	foundation/debug	211	211
 module	text	216	216
 module	ecs	400	400
 module	spatial	323	323
-module	navigation	93	93
+module	navigation	162	162
+module	navigation_physics	10	10
 module	physics	835	835
 module	audio	814	814
 module	audio_physics	9	9

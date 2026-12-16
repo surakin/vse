@@ -1,6 +1,6 @@
 # Navigation: walking through a world
 
-Status: in progress (the vocabulary and the geometry helpers are written; the builder, the mesh and the queries follow).
+Status: in progress (the vocabulary, the geometry helpers, the geometry sources and the tile grid are written; the rest of the builder, the mesh and the queries follow).
 
 **Audience:** engine programmers who make something walk from here to there, and tool authors who bake a level for it. Read [Math](foundation-math.md)
 first.
@@ -54,6 +54,36 @@ has a cost per metre (`SetAreaCost`, `AreaCost`; costs are finite and positive, 
 functions ignore the height: twice the signed triangle and polygon area (`TriangleArea2XZ`, `PolygonArea2XZ`), point in polygon (any polygon, and a convex form that counts the boundary), the closest
 point on a segment and on a triangle, and segment intersection. Each takes finite numbers; a function that can fail returns `InvalidParam` and leaves its output
 alone, and a predicate answers false for a number that is not finite.
+
+## Geometry sources
+
+The baker reads triangles in world space (`navigation/nav_geometry.h`). A `nav::GeometrySource` emits the triangles that overlap a bound into a
+`nav::TriangleSet`; a `nav::GeometryList` holds a level's sources in a fixed order, and a triangle is named by its source's place in the list and its index in
+the source, which is the order every later stage uses.
+
+| Source | Reads | Notes |
+|---|---|---|
+| `MeshSource` | a `renderer::MeshData` triangle list at a `Transform` | strips and lines are `Unsupported` |
+| `HeightMapSource` | an opened `asset::HeightMapView` at an origin | the same two triangles per cell, cut from the minimum corner to the maximum corner, as the renderer and the height-field collider cut them, so the drawn terrain, the physics surface and the navigation surface are one set of samples; only the cells the bound touches are read |
+| `InstanceSetSource` | a `renderer::InstanceSet` and the mesh each instance copies | one copy after another in chunk order; never an entity each |
+| `nav_physics::ColliderListSource` | physics colliders (box, sphere, capsule, hull, mesh) at their placements | in `navigation_physics/collider_source.h`; the round shapes are cut at 30-degree steps with fixed constants, so the triangles are the same on every machine; a compound or a height field is `Unsupported` |
+
+A triangle faces the side its corners turn counter-clockwise toward (its normal is `(b - a) x (c - a)`); the baker walks on faces whose normal points up.
+
+A `TriangleSet` cleans what it is given: a triangle with a corner that is not finite, or with no area, is dropped and counted (`Stats`), never an abort. A finite
+corner beyond `kMaxWorldCoordinate` (1,000 km) or an area out of range is refused with `InvalidParam`, and a set that is full answers `Budget` (the limit is
+`kDefaultMaxTriangles` unless the caller chooses another, up to `kMaxTriangleLimit`). A source borrows what it reads; that must outlive it.
+
+## The tile grid
+
+A world is cut into square tiles of `tile_cells` voxels (`nav::TileGrid::Create`, `navigation/tile_grid.h`), starting at the minimum corner of the world box. A tile's
+**build bounds** reach `border_cells` voxels past it on every side, so the two tiles on either side of an edge read the same geometry there and agree on it. The sizes
+are in `TileGridDesc` (defaults: 0.3 m voxels, 64 voxels a tile, a 5-voxel border); a world that needs more than 65,535 tiles on a side or 16 million tiles in all is
+`Budget`. `TilesTouching(box)` lists the tiles whose build bounds a box overlaps, rows first: the tiles to rebuild when something inside the box changes.
+
+`nav::BinTriangles` sorts a `TriangleSet` into the tiles whose build bounds the triangles' boxes overlap; a triangle that reaches several tiles is in each. Inside a
+tile the triangles run by source, then index. The work is cut into fixed blocks of 4,096 triangles that each write their own list and the lists are joined in block
+order, so the bins are the same on one thread, on sixteen and with no scheduler at all.
 
 ## Settings
 
