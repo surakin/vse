@@ -96,6 +96,15 @@ order, so the bins are the same on one thread, on sixteen and with no scheduler 
 - **Filters**, in this order: `FilterLowHangingObstacles` (a solid span right above a walkable one and no more than the climb higher becomes walkable: a curb, a stair edge), `FilterLedges` (a span with a neighbour column that drops by more than the climb, or whose reachable neighbours differ by more than the climb, loses its mark; the field's own edge counts as a drop, so the border of a tile is always cut) and `FilterLowHeadroom` (less than the agent's height of air above).
 - **Limits.** A field holds at most `max_spans` spans (`kDefaultMaxSpans`), refused with `Budget` past it; a world taller than 65,535 voxels is `Budget` when the field is made. `Dump` writes `x z: [min,max)area ...` per column for tests.
 
+## The compact height field
+
+`nav::CompactHeightField` (`navigation/nav_compact.h`) packs the walkable spans of a solid field by column (rows first, spans bottom up; at most `kMaxLayers` a column) and links them.
+
+- **Links.** Two spans in neighbouring columns (directions 0 to 3 are -X, +Z, +X, -Z) are linked when the opening between them is at least the agent's height and their floors differ by no more than its climb; a span links to the first span of the neighbour column that qualifies. A span's `y` is the height of its floor (the top of the solid span below, so a floor drawn at 1 m with 0.25 m voxels is at 5), `height` the free voxels above it.
+- **Erosion.** `BorderDistances` gives every span its distance to the nearest edge of the walkable surface (a span with a missing link or a neighbour that is not walkable is the edge, distance 0) by the two-pass chamfer in integers: 2 for a step along a column, 3 for a diagonal one, saturating at 255. `ErodeWalkableArea(radius_cells)` clears every span closer than twice the radius in cells; `RadiusCells` rounds the agent's radius up. The edge of the field counts as an edge, which is why a tile is built with a border of the radius plus three cells.
+- **Volumes.** `MakeBoxVolume`, `MakeCylinderVolume` and `MakePolygonVolume` (convex, 3 to 16 corners, either winding) describe a region and an area. `PaintVolumes` applies a list in order, so a later volume overwrites an earlier one; a span is inside when the middle of its column and its floor height are. A span that is not walkable (never was, or was eroded) is never painted back to life. Paint no-go volumes before erosion when they should widen by the radius, after when they should not.
+- **Median filter.** `MedianFilterAreas` replaces each walkable span's area with the median of the nine areas around it (a missing or non-walkable neighbour counts as the span's own), which removes a single odd cell and keeps the middle of a block.
+
 ## Settings
 
 | Setting | Default | Meaning |

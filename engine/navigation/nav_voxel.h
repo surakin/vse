@@ -121,6 +121,19 @@ public:
     ///
     /// - Fails: never.
     u32 SpanCount() const { return live_; }
+    /// Returns the world position of the lower corner of column (0, 0): the field starts there, one cell wide per
+    /// column and `CellHeight()` tall per voxel.
+    ///
+    /// - Fails: never.
+    Vec3 Origin() const { return world_min_; }
+    /// Returns the width of a column in metres.
+    ///
+    /// - Fails: never.
+    f32 CellSize() const { return cell_size_; }
+    /// Returns the height of a voxel in metres.
+    ///
+    /// - Fails: never.
+    f32 CellHeight() const { return cell_height_; }
     /// Returns the number of spans that are walkable.
     ///
     /// - Fails: never.
@@ -178,6 +191,9 @@ private:
     f64 substep_xz_ = 1.0;
     f64 substep_y_ = 1.0;
     u32 max_spans_ = 1;
+    Vec3 world_min_;
+    f32 cell_size_ = 0.0f;
+    f32 cell_height_ = 0.0f;
     u32 live_ = 0;
     u32 free_ = kNoSpan;
     Vector<u32> heads_;

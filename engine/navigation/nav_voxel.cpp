@@ -155,6 +155,11 @@ Status SolidHeightField::Create(const TileGrid& grid, TileCoord tile, const Agen
     field.substep_xz_ = static_cast<f64>(desc.cell_size) / static_cast<f64>(kSub);
     field.substep_y_ = static_cast<f64>(desc.cell_height) / static_cast<f64>(kSub);
     field.max_spans_ = max_spans == 0 ? 1 : max_spans;
+    field.cell_size_ = desc.cell_size;
+    field.cell_height_ = desc.cell_height;
+    field.world_min_ = Vec3(static_cast<f32>(field.origin_x_ + static_cast<f64>(field.lattice_x_) * field.substep_xz_),
+                            grid.Origin().y,
+                            static_cast<f32>(field.origin_z_ + static_cast<f64>(field.lattice_z_) * field.substep_xz_));
     field.heads_.Resize(static_cast<usize>(field.width_) * field.depth_);
     for (u32& head : field.heads_)
     {

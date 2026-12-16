@@ -5111,6 +5111,50 @@ spatial::StaticBvh::FirstItem(u32) const	function	spatial	spatial-staticbvh-firs
 spatial::StaticBvh::SahCost() const	function	spatial	spatial-staticbvh-sahcost-const	spatial.md	engine/spatial/static_bvh.h:141
 spatial::StaticBvh::Traverse(NodeTest&&,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverse-nodetest-amp-amp-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:152
 spatial::StaticBvh::TraverseRay(const Rayd&,f64,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverseray-const-rayd-amp-f64-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:164
+nav::kNoLink	variable	navigation	nav-knolink	navigation.md	engine/navigation/nav_compact.h:17
+nav::kMaxLayers	variable	navigation	nav-kmaxlayers	navigation.md	engine/navigation/nav_compact.h:20
+nav::kMaxVolumeVertices	variable	navigation	nav-kmaxvolumevertices	navigation.md	engine/navigation/nav_compact.h:23
+nav::CompactSpan	struct	navigation	nav-compactspan	navigation.md	engine/navigation/nav_compact.h:30
+nav::CompactSpan::y	variable	navigation	nav-compactspan-y	navigation.md	engine/navigation/nav_compact.h:32
+nav::CompactSpan::height	variable	navigation	nav-compactspan-height	navigation.md	engine/navigation/nav_compact.h:33
+nav::CompactSpan::area	variable	navigation	nav-compactspan-area	navigation.md	engine/navigation/nav_compact.h:34
+nav::CompactSpan::link	variable	navigation	nav-compactspan-link	navigation.md	engine/navigation/nav_compact.h:35
+nav::VolumeShape	enum	navigation	nav-volumeshape	navigation.md	engine/navigation/nav_compact.h:39
+nav::VolumeShape::Box	enumerator	navigation	nav-volumeshape-box	navigation.md	engine/navigation/nav_compact.h:41
+nav::VolumeShape::Cylinder	enumerator	navigation	nav-volumeshape-cylinder	navigation.md	engine/navigation/nav_compact.h:42
+nav::VolumeShape::Polygon	enumerator	navigation	nav-volumeshape-polygon	navigation.md	engine/navigation/nav_compact.h:43
+nav::AreaVolume	struct	navigation	nav-areavolume	navigation.md	engine/navigation/nav_compact.h:51
+nav::AreaVolume::shape	variable	navigation	nav-areavolume-shape	navigation.md	engine/navigation/nav_compact.h:53
+nav::AreaVolume::area	variable	navigation	nav-areavolume-area	navigation.md	engine/navigation/nav_compact.h:54
+nav::AreaVolume::min_y	variable	navigation	nav-areavolume-min-y	navigation.md	engine/navigation/nav_compact.h:55
+nav::AreaVolume::max_y	variable	navigation	nav-areavolume-max-y	navigation.md	engine/navigation/nav_compact.h:56
+nav::AreaVolume::min	variable	navigation	nav-areavolume-min	navigation.md	engine/navigation/nav_compact.h:57
+nav::AreaVolume::max	variable	navigation	nav-areavolume-max	navigation.md	engine/navigation/nav_compact.h:58
+nav::AreaVolume::radius	variable	navigation	nav-areavolume-radius	navigation.md	engine/navigation/nav_compact.h:59
+nav::AreaVolume::vertex_count	variable	navigation	nav-areavolume-vertex-count	navigation.md	engine/navigation/nav_compact.h:60
+nav::AreaVolume::vertices	variable	navigation	nav-areavolume-vertices	navigation.md	engine/navigation/nav_compact.h:61
+nav::MakeBoxVolume(const Aabb&,AreaId,AreaVolume*)	function	navigation	nav-makeboxvolume-const-aabb-amp-areaid-areavolume-star	navigation.md	engine/navigation/nav_compact.h:72
+nav::MakeCylinderVolume(const Vec3&,f32,f32,f32,AreaId,AreaVolume*)	function	navigation	nav-makecylindervolume-const-vec3-amp-f32-f32-f32-areaid-areavolume-star	navigation.md	engine/navigation/nav_compact.h:85
+nav::MakePolygonVolume(Span<const Vec3>,f32,f32,AreaId,AreaVolume*)	function	navigation	nav-makepolygonvolume-span-lt-const-vec3-gt-f32-f32-areaid-areavolume-star	navigation.md	engine/navigation/nav_compact.h:99
+nav::RadiusCells(const AgentType&,f32)	function	navigation	nav-radiuscells-const-agenttype-amp-f32	navigation.md	engine/navigation/nav_compact.h:107
+nav::CompactHeightField	class	navigation	nav-compactheightfield	navigation.md	engine/navigation/nav_compact.h:118
+nav::CompactHeightField::CompactHeightField()	function	navigation	nav-compactheightfield-compactheightfield	navigation.md	engine/navigation/nav_compact.h:124
+nav::CompactHeightField::Build(const SolidHeightField&,CompactHeightField*)	function	navigation	nav-compactheightfield-build-const-solidheightfield-amp-compactheightfield-star	navigation.md	engine/navigation/nav_compact.h:134
+nav::CompactHeightField::BorderDistances(Vector<u8>*) const	function	navigation	nav-compactheightfield-borderdistances-vector-lt-u8-gt-star-const	navigation.md	engine/navigation/nav_compact.h:142
+nav::CompactHeightField::ErodeWalkableArea(u32)	function	navigation	nav-compactheightfield-erodewalkablearea-u32	navigation.md	engine/navigation/nav_compact.h:151
+nav::CompactHeightField::PaintVolumes(Span<const AreaVolume>)	function	navigation	nav-compactheightfield-paintvolumes-span-lt-const-areavolume-gt	navigation.md	engine/navigation/nav_compact.h:158
+nav::CompactHeightField::MedianFilterAreas()	function	navigation	nav-compactheightfield-medianfilterareas	navigation.md	engine/navigation/nav_compact.h:164
+nav::CompactHeightField::Width() const	function	navigation	nav-compactheightfield-width-const	navigation.md	engine/navigation/nav_compact.h:169
+nav::CompactHeightField::Depth() const	function	navigation	nav-compactheightfield-depth-const	navigation.md	engine/navigation/nav_compact.h:173
+nav::CompactHeightField::SpanCount() const	function	navigation	nav-compactheightfield-spancount-const	navigation.md	engine/navigation/nav_compact.h:177
+nav::CompactHeightField::WalkableCount() const	function	navigation	nav-compactheightfield-walkablecount-const	navigation.md	engine/navigation/nav_compact.h:181
+nav::CompactHeightField::AgentHeightVoxels() const	function	navigation	nav-compactheightfield-agentheightvoxels-const	navigation.md	engine/navigation/nav_compact.h:185
+nav::CompactHeightField::ClimbVoxels() const	function	navigation	nav-compactheightfield-climbvoxels-const	navigation.md	engine/navigation/nav_compact.h:189
+nav::CompactHeightField::First(u32,u32) const	function	navigation	nav-compactheightfield-first-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:197
+nav::CompactHeightField::Count(u32,u32) const	function	navigation	nav-compactheightfield-count-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:207
+nav::CompactHeightField::At(u32) const	function	navigation	nav-compactheightfield-at-u32-const	navigation.md	engine/navigation/nav_compact.h:213
+nav::CompactHeightField::Neighbor(u32,u32,u32,u32) const	function	navigation	nav-compactheightfield-neighbor-u32-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:222
+nav::CompactHeightField::Position(u32,u32,u32) const	function	navigation	nav-compactheightfield-position-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:231
 nav::kDefaultMaxTriangles	variable	navigation	nav-kdefaultmaxtriangles	navigation.md	engine/navigation/nav_geometry.h:34
 nav::kMaxTriangleLimit	variable	navigation	nav-kmaxtrianglelimit	navigation.md	engine/navigation/nav_geometry.h:37
 nav::kMaxWorldCoordinate	variable	navigation	nav-kmaxworldcoordinate	navigation.md	engine/navigation/nav_geometry.h:41
@@ -5231,12 +5275,15 @@ nav::SolidHeightField::Width() const	function	navigation	nav-solidheightfield-wi
 nav::SolidHeightField::Depth() const	function	navigation	nav-solidheightfield-depth-const	navigation.md	engine/navigation/nav_voxel.h:115
 nav::SolidHeightField::Height() const	function	navigation	nav-solidheightfield-height-const	navigation.md	engine/navigation/nav_voxel.h:119
 nav::SolidHeightField::SpanCount() const	function	navigation	nav-solidheightfield-spancount-const	navigation.md	engine/navigation/nav_voxel.h:123
-nav::SolidHeightField::WalkableCount() const	function	navigation	nav-solidheightfield-walkablecount-const	navigation.md	engine/navigation/nav_voxel.h:127
-nav::SolidHeightField::ClimbVoxels() const	function	navigation	nav-solidheightfield-climbvoxels-const	navigation.md	engine/navigation/nav_voxel.h:131
-nav::SolidHeightField::HeightVoxels() const	function	navigation	nav-solidheightfield-heightvoxels-const	navigation.md	engine/navigation/nav_voxel.h:135
-nav::SolidHeightField::First(u32,u32) const	function	navigation	nav-solidheightfield-first-u32-u32-const	navigation.md	engine/navigation/nav_voxel.h:143
-nav::SolidHeightField::At(u32) const	function	navigation	nav-solidheightfield-at-u32-const	navigation.md	engine/navigation/nav_voxel.h:153
-nav::SolidHeightField::Dump(Vector<char>*) const	function	navigation	nav-solidheightfield-dump-vector-lt-char-gt-star-const	navigation.md	engine/navigation/nav_voxel.h:161
+nav::SolidHeightField::Origin() const	function	navigation	nav-solidheightfield-origin-const	navigation.md	engine/navigation/nav_voxel.h:128
+nav::SolidHeightField::CellSize() const	function	navigation	nav-solidheightfield-cellsize-const	navigation.md	engine/navigation/nav_voxel.h:132
+nav::SolidHeightField::CellHeight() const	function	navigation	nav-solidheightfield-cellheight-const	navigation.md	engine/navigation/nav_voxel.h:136
+nav::SolidHeightField::WalkableCount() const	function	navigation	nav-solidheightfield-walkablecount-const	navigation.md	engine/navigation/nav_voxel.h:140
+nav::SolidHeightField::ClimbVoxels() const	function	navigation	nav-solidheightfield-climbvoxels-const	navigation.md	engine/navigation/nav_voxel.h:144
+nav::SolidHeightField::HeightVoxels() const	function	navigation	nav-solidheightfield-heightvoxels-const	navigation.md	engine/navigation/nav_voxel.h:148
+nav::SolidHeightField::First(u32,u32) const	function	navigation	nav-solidheightfield-first-u32-u32-const	navigation.md	engine/navigation/nav_voxel.h:156
+nav::SolidHeightField::At(u32) const	function	navigation	nav-solidheightfield-at-u32-const	navigation.md	engine/navigation/nav_voxel.h:166
+nav::SolidHeightField::Dump(Vector<char>*) const	function	navigation	nav-solidheightfield-dump-vector-lt-char-gt-star-const	navigation.md	engine/navigation/nav_voxel.h:174
 nav::kMaxTiles	variable	navigation	nav-kmaxtiles	navigation.md	engine/navigation/refs.h:13
 nav::kMaxPolysPerTile	variable	navigation	nav-kmaxpolyspertile	navigation.md	engine/navigation/refs.h:16
 nav::kMaxSalt	variable	navigation	nav-kmaxsalt	navigation.md	engine/navigation/refs.h:20
