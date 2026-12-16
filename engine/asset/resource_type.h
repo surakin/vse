@@ -84,6 +84,8 @@ inline constexpr ResourceType kHeightMap = ResourceType::FromChars('H', 'G', 'H'
 inline constexpr ResourceType kInstances = ResourceType::FromChars('I', 'N', 'S', 'T');
 /// An instance tree: a forest of instanced nodes (parent indices, local transforms, meshes and material slots).
 inline constexpr ResourceType kInstanceTrees = ResourceType::FromChars('I', 'T', 'R', 'E');
+/// A navigation mesh: the baked polygons and detail of the tiles of a level for one or more agent types.
+inline constexpr ResourceType kNavMesh = ResourceType::FromChars('N', 'A', 'V', 'M');
 /// A script: its source text, the entry points the minter found and its dependencies.
 inline constexpr ResourceType kScript = ResourceType::FromChars('S', 'C', 'R', 'P');
 /// The id <-> path table (a blob that is not itself a resource: its header id may be null).

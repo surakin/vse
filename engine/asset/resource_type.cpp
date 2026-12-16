@@ -29,6 +29,7 @@ TypeRegistry::TypeRegistry()
     types_.Push(TypeInfo{types::kHeightMap, 1, "height_map"});
     types_.Push(TypeInfo{types::kInstances, 1, "instances"});
     types_.Push(TypeInfo{types::kInstanceTrees, 1, "instance trees"});
+    types_.Push(TypeInfo{types::kNavMesh, 1, "nav_mesh"});
 }
 
 Status TypeRegistry::Register(ResourceType type, u32 version, const char* name)

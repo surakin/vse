@@ -14554,6 +14554,16 @@ inline constexpr ResourceType kInstanceTrees;
 
 An instance tree: a forest of instanced nodes (parent indices, local transforms, meshes and material slots).
 
+## `kNavMesh` {#asset-types-knavmesh}
+
+`variable asset::types::kNavMesh` — defined in `engine/asset/resource_type.h`
+
+```cpp
+inline constexpr ResourceType kNavMesh;
+```
+
+A navigation mesh: the baked polygons and detail of the tiles of a level for one or more agent types.
+
 ## `kScript` {#asset-types-kscript}
 
 `variable asset::types::kScript` — defined in `engine/asset/resource_type.h`

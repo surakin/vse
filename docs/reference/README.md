@@ -27,13 +27,13 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Text](text.md) | 6 | 221 |
 | [ECS](ecs.md) | 12 | 420 |
 | [Spatial Partitioning](spatial.md) | 12 | 334 |
-| [Navigation](navigation.md) | 16 | 360 |
+| [Navigation](navigation.md) | 17 | 391 |
 | [Navigation: Physics Colliders](navigation_physics.md) | 1 | 10 |
 | [Physics](physics.md) | 32 | 847 |
 | [Audio](audio.md) | 29 | 831 |
 | [Audio occlusion over physics](audio_physics.md) | 1 | 9 |
 | [Networking](net.md) | 31 | 730 |
-| [Assets and resources](asset.md) | 42 | 1496 |
+| [Assets and resources](asset.md) | 42 | 1497 |
 | [glTF importer](asset_import.md) | 19 | 321 |
 | [Animation runtime](animation.md) | 4 | 104 |
 | [Database](database.md) | 9 | 161 |

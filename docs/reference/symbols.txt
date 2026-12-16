@@ -5126,6 +5126,37 @@ nav::TileMesh::tile	variable	navigation	nav-tilemesh-tile	navigation.md	engine/n
 nav::TileMesh::polys	variable	navigation	nav-tilemesh-polys	navigation.md	engine/navigation/nav_bake.h:41
 nav::TileMesh::detail	variable	navigation	nav-tilemesh-detail	navigation.md	engine/navigation/nav_bake.h:42
 nav::BakeTileMesh(const TileGrid&,TileCoord,const TriangleSet&,Span<const u32>,const AgentType&,Span<const AreaVolume>,const BakeOptions&,TileMesh*)	function	navigation	nav-baketilemesh-const-tilegrid-amp-tilecoord-const-triangleset-amp-span-lt-const-u32-gt-const-agenttype-amp-span-lt-const-areavolume-gt-const-bakeoptions-amp-tilemesh-star	navigation.md	engine/navigation/nav_bake.h:60
+nav::kMaxAgentNameLength	variable	navigation	nav-kmaxagentnamelength	navigation.md	engine/navigation/nav_blob.h:36
+nav::kNoTile	variable	navigation	nav-knotile	navigation.md	engine/navigation/nav_blob.h:39
+nav::NavAgentEntry	struct	navigation	nav-navagententry	navigation.md	engine/navigation/nav_blob.h:45
+nav::NavAgentEntry::name	variable	navigation	nav-navagententry-name	navigation.md	engine/navigation/nav_blob.h:47
+nav::NavAgentEntry::agent	variable	navigation	nav-navagententry-agent	navigation.md	engine/navigation/nav_blob.h:48
+nav::BakedTile	struct	navigation	nav-bakedtile	navigation.md	engine/navigation/nav_blob.h:55
+nav::BakedTile::agent	variable	navigation	nav-bakedtile-agent	navigation.md	engine/navigation/nav_blob.h:57
+nav::BakedTile::mesh	variable	navigation	nav-bakedtile-mesh	navigation.md	engine/navigation/nav_blob.h:58
+nav::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,const TileGrid&,Span<const NavAgentEntry>,Span<const BakedTile>,Vector<byte>*,u32)	function	navigation	nav-writeblob-const-asset-typeregistry-amp-asset-resourceid-const-tilegrid-amp-span-lt-const-navagententry-gt-span-lt-const-bakedtile-gt-vector-lt-byte-gt-star-u32	navigation.md	engine/navigation/nav_blob.h:76
+nav::NavTileView	class	navigation	nav-navtileview	navigation.md	engine/navigation/nav_blob.h:83
+nav::NavTileView::NavTileView()	function	navigation	nav-navtileview-navtileview	navigation.md	engine/navigation/nav_blob.h:89
+nav::NavTileView::PolyCount() const	function	navigation	nav-navtileview-polycount-const	navigation.md	engine/navigation/nav_blob.h:94
+nav::NavTileView::VertexCount() const	function	navigation	nav-navtileview-vertexcount-const	navigation.md	engine/navigation/nav_blob.h:98
+nav::NavTileView::DetailPolyCount() const	function	navigation	nav-navtileview-detailpolycount-const	navigation.md	engine/navigation/nav_blob.h:102
+nav::NavTileView::Vertex(u32) const	function	navigation	nav-navtileview-vertex-u32-const	navigation.md	engine/navigation/nav_blob.h:108
+nav::NavTileView::Poly(u32) const	function	navigation	nav-navtileview-poly-u32-const	navigation.md	engine/navigation/nav_blob.h:114
+nav::NavTileView::DetailPolyAt(u32) const	function	navigation	nav-navtileview-detailpolyat-u32-const	navigation.md	engine/navigation/nav_blob.h:120
+nav::NavTileView::DetailVertex(u32) const	function	navigation	nav-navtileview-detailvertex-u32-const	navigation.md	engine/navigation/nav_blob.h:126
+nav::NavTileView::DetailTriangle(u32) const	function	navigation	nav-navtileview-detailtriangle-u32-const	navigation.md	engine/navigation/nav_blob.h:132
+nav::NavBlobView	class	navigation	nav-navblobview	navigation.md	engine/navigation/nav_blob.h:157
+nav::NavBlobView::NavBlobView()	function	navigation	nav-navblobview-navblobview	navigation.md	engine/navigation/nav_blob.h:163
+nav::NavBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	navigation	nav-navblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	navigation.md	engine/navigation/nav_blob.h:174
+nav::NavBlobView::Id() const	function	navigation	nav-navblobview-id-const	navigation.md	engine/navigation/nav_blob.h:179
+nav::NavBlobView::Grid() const	function	navigation	nav-navblobview-grid-const	navigation.md	engine/navigation/nav_blob.h:183
+nav::NavBlobView::AgentCount() const	function	navigation	nav-navblobview-agentcount-const	navigation.md	engine/navigation/nav_blob.h:187
+nav::NavBlobView::Agent(u32) const	function	navigation	nav-navblobview-agent-u32-const	navigation.md	engine/navigation/nav_blob.h:193
+nav::NavBlobView::TileCount() const	function	navigation	nav-navblobview-tilecount-const	navigation.md	engine/navigation/nav_blob.h:197
+nav::NavBlobView::TileAgent(u32) const	function	navigation	nav-navblobview-tileagent-u32-const	navigation.md	engine/navigation/nav_blob.h:203
+nav::NavBlobView::TileAt(u32) const	function	navigation	nav-navblobview-tileat-u32-const	navigation.md	engine/navigation/nav_blob.h:209
+nav::NavBlobView::FindTile(u32,TileCoord) const	function	navigation	nav-navblobview-findtile-u32-tilecoord-const	navigation.md	engine/navigation/nav_blob.h:216
+nav::NavBlobView::Tile(u32) const	function	navigation	nav-navblobview-tile-u32-const	navigation.md	engine/navigation/nav_blob.h:222
 nav::kNoLink	variable	navigation	nav-knolink	navigation.md	engine/navigation/nav_compact.h:17
 nav::kMaxLayers	variable	navigation	nav-kmaxlayers	navigation.md	engine/navigation/nav_compact.h:20
 nav::kMaxVolumeVertices	variable	navigation	nav-kmaxvolumevertices	navigation.md	engine/navigation/nav_compact.h:23
@@ -9193,18 +9224,19 @@ asset::types::kAudioClip	variable	asset	asset-types-kaudioclip	asset.md	engine/a
 asset::types::kHeightMap	variable	asset	asset-types-kheightmap	asset.md	engine/asset/resource_type.h:82
 asset::types::kInstances	variable	asset	asset-types-kinstances	asset.md	engine/asset/resource_type.h:84
 asset::types::kInstanceTrees	variable	asset	asset-types-kinstancetrees	asset.md	engine/asset/resource_type.h:86
-asset::types::kScript	variable	asset	asset-types-kscript	asset.md	engine/asset/resource_type.h:88
-asset::types::kNames	variable	asset	asset-types-knames	asset.md	engine/asset/resource_type.h:90
-asset::TypeInfo	struct	asset	asset-typeinfo	asset.md	engine/asset/resource_type.h:96
-asset::TypeInfo::type	variable	asset	asset-typeinfo-type	asset.md	engine/asset/resource_type.h:98
-asset::TypeInfo::current_version	variable	asset	asset-typeinfo-current-version	asset.md	engine/asset/resource_type.h:99
-asset::TypeInfo::name	variable	asset	asset-typeinfo-name	asset.md	engine/asset/resource_type.h:100
-asset::TypeRegistry	class	asset	asset-typeregistry	asset.md	engine/asset/resource_type.h:109
-asset::TypeRegistry::TypeRegistry()	function	asset	asset-typeregistry-typeregistry	asset.md	engine/asset/resource_type.h:113
-asset::TypeRegistry::Register(ResourceType,u32,const char*)	function	asset	asset-typeregistry-register-resourcetype-u32-const-char-star	asset.md	engine/asset/resource_type.h:119
-asset::TypeRegistry::Find(ResourceType,TypeInfo*) const	function	asset	asset-typeregistry-find-resourcetype-typeinfo-star-const	asset.md	engine/asset/resource_type.h:127
-asset::TypeRegistry::Size() const	function	asset	asset-typeregistry-size-const	asset.md	engine/asset/resource_type.h:131
-asset::TypeRegistry::At(usize) const	function	asset	asset-typeregistry-at-usize-const	asset.md	engine/asset/resource_type.h:136
+asset::types::kNavMesh	variable	asset	asset-types-knavmesh	asset.md	engine/asset/resource_type.h:88
+asset::types::kScript	variable	asset	asset-types-kscript	asset.md	engine/asset/resource_type.h:90
+asset::types::kNames	variable	asset	asset-types-knames	asset.md	engine/asset/resource_type.h:92
+asset::TypeInfo	struct	asset	asset-typeinfo	asset.md	engine/asset/resource_type.h:98
+asset::TypeInfo::type	variable	asset	asset-typeinfo-type	asset.md	engine/asset/resource_type.h:100
+asset::TypeInfo::current_version	variable	asset	asset-typeinfo-current-version	asset.md	engine/asset/resource_type.h:101
+asset::TypeInfo::name	variable	asset	asset-typeinfo-name	asset.md	engine/asset/resource_type.h:102
+asset::TypeRegistry	class	asset	asset-typeregistry	asset.md	engine/asset/resource_type.h:111
+asset::TypeRegistry::TypeRegistry()	function	asset	asset-typeregistry-typeregistry	asset.md	engine/asset/resource_type.h:115
+asset::TypeRegistry::Register(ResourceType,u32,const char*)	function	asset	asset-typeregistry-register-resourcetype-u32-const-char-star	asset.md	engine/asset/resource_type.h:121
+asset::TypeRegistry::Find(ResourceType,TypeInfo*) const	function	asset	asset-typeregistry-find-resourcetype-typeinfo-star-const	asset.md	engine/asset/resource_type.h:129
+asset::TypeRegistry::Size() const	function	asset	asset-typeregistry-size-const	asset.md	engine/asset/resource_type.h:133
+asset::TypeRegistry::At(usize) const	function	asset	asset-typeregistry-at-usize-const	asset.md	engine/asset/resource_type.h:138
 asset::kScriptHeaderBytes	variable	asset	asset-kscriptheaderbytes	asset.md	engine/asset/script_blob.h:36
 asset::kMaxScriptSourceBytes	variable	asset	asset-kmaxscriptsourcebytes	asset.md	engine/asset/script_blob.h:38
 asset::kMaxScriptEntries	variable	asset	asset-kmaxscriptentries	asset.md	engine/asset/script_blob.h:40
