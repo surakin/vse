@@ -141,6 +141,16 @@ A baked level is an asset: `asset::types::kNavMesh` (`NAVM`), written by `nav::W
 
 `asset_mint bake-nav SOURCE.nav.src OUTPUT.blob [--target=N]` bakes a level from a text source: `id`, optional `cell_size`, `cell_height`, `tile_cells`, `border_cells`, one to eight `agent NAME RADIUS HEIGHT CLIMB SLOPE DROP` lines, geometry (`terrain FILE X Y Z` for a height map blob next to the source, `box MINX MINY MINZ MAXX MAXY MAXZ` for a solid box, each with an optional `area N`) and `volume box ...` or `volume cylinder CX CZ RADIUS Y0 Y1 area N` area volumes. The same source gives the same bytes. Geometry from mesh blobs and the project's pack flow are not wired yet.
 
+## The loaded mesh and its queries
+
+`nav::NavMesh` (`navigation/nav_mesh.h`) is the baked tiles of a level linked into one surface. `Init(grid, agents)` makes an empty mesh and `LoadBlob(view)` fills one from an opened blob; `AddTile(agent, tile_mesh)` and `AddTileView(agent, view, coord)` add one tile (a tile of the same agent and place is replaced), `RemoveTile(agent, coord)` removes one. Polygons are in world coordinates (`NavTile`, `NavPoly`).
+
+- **Links.** Each change relinks the tile and its four neighbours. A portal edge links to every polygon across the border whose edge shares a stretch of positive length with it and whose heights at both ends of the stretch are within the agent's climb (plus two voxels); the link keeps the stretch as two fractions along the edge (`NavLink`). The links depend only on the tiles present, so adding tiles in any order gives the same table (`LinkTableHash`).
+- **References.** A `PolyRef` names its tile's salt. Adding over or removing a tile gives the slot a new salt: every reference into the old tile fails with `Stale` (`IsValidPolyRef`, `PolyArea`, `PolyFlags`, `ClosestPointOnPoly`), never reads whatever replaced it.
+- **Point queries.** `FindNearestPoly(center, extents, filter)` looks through the tiles the box reaches, among the polygons the filter passes whose closest point is inside the box. A point over a polygon is at the height above it beyond the agent's climb, else at the distance to the border; ties go to the smaller reference. `ClosestPointOnPoly` and `PolyHeight` read the surface through the detail mesh (a fan of the corners when a tile has none).
+- **Components.** `ComponentOf` and `Connected` answer whether any route joins two polygons without a search; the numbers follow the tile order, so they do not depend on the order of the changes. A polygon with `kFlagDisabled` (set through `SetPolyFlags`) joins nothing.
+- **The query object.** `nav::NavMeshQuery` (`navigation/nav_query.h`) is made once per thread over a mesh that does not change while it runs. It owns a `NodePool` (a fixed set of search nodes with a lookup by polygon; `Reset` starts a run and makes old `NodeRef`s stale) and an `OpenList` (a binary heap by cost, ties by node index), and nothing is allocated after construction.
+
 ## Settings
 
 | Setting | Default | Meaning |
