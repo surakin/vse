@@ -1,6 +1,6 @@
 # Navigation: walking through a world
 
-Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid and the solid height field are written; the rest of the builder, the mesh and the queries follow).
+Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid, the solid and compact height fields and the regions are written; the rest of the builder, the mesh and the queries follow).
 
 **Audience:** engine programmers who make something walk from here to there, and tool authors who bake a level for it. Read [Math](foundation-math.md)
 first.
@@ -104,6 +104,16 @@ order, so the bins are the same on one thread, on sixteen and with no scheduler 
 - **Erosion.** `BorderDistances` gives every span its distance to the nearest edge of the walkable surface (a span with a missing link or a neighbour that is not walkable is the edge, distance 0) by the two-pass chamfer in integers: 2 for a step along a column, 3 for a diagonal one, saturating at 255. `ErodeWalkableArea(radius_cells)` clears every span closer than twice the radius in cells; `RadiusCells` rounds the agent's radius up. The edge of the field counts as an edge, which is why a tile is built with a border of the radius plus three cells.
 - **Volumes.** `MakeBoxVolume`, `MakeCylinderVolume` and `MakePolygonVolume` (convex, 3 to 16 corners, either winding) describe a region and an area. `PaintVolumes` applies a list in order, so a later volume overwrites an earlier one; a span is inside when the middle of its column and its floor height are. A span that is not walkable (never was, or was eroded) is never painted back to life. Paint no-go volumes before erosion when they should widen by the radius, after when they should not.
 - **Median filter.** `MedianFilterAreas` replaces each walkable span's area with the median of the nine areas around it (a missing or non-walkable neighbour counts as the span's own), which removes a single odd cell and keeps the middle of a block.
+
+## Regions
+
+`nav::RegionField::Build` (`navigation/nav_regions.h`) divides the walkable surface of a compact field into numbered regions that the contour stage turns into polygons. Ids run 1 to `RegionCount()` in scan order, so they are the same on every run; 0 is a span in no region (not walkable).
+
+- **Methods.** `RegionMethod::Watershed` (the default) smooths the distance field of the open space and grows regions from its peaks downward, level by level, a ring at a time: round regions, short fat polygons. `RegionMethod::Monotone` sweeps rows and gives long thin regions on open ground, but needs no distance field and bakes faster. Both keep spans of different areas apart.
+- **Border band.** `RegionOptions::border_cells` columns around the field are painted with ids 1 to 4 (-X, +X, -Z, +Z; later bands win the corners) plus `kBorderRegion`; `IsBorderRegion` tells them apart. No region grows into the band, and a region that touches it is never removed for being small, since its size cannot be known from one tile.
+- **Filtering and merging.** A connected group of regions with fewer than `min_region_cells` spans that touches no band is removed. A region with at most `merge_region_cells` spans (or one that touches no wall or drop) joins its smallest neighbour of the same area when the two share one stretch of border and no column; a ring therefore stays in two or more pieces.
+- **Layers.** Regions that share a column (a bridge over a road, a floor over a floor) are in different layers; a region joins the lowest layer of a neighbour that holds nothing over it, or opens a new one. `LayerOf` and `LayerCount` give them; a tile holds at most `kMaxRegionLayers`. `Build` returns `Budget` for more than `kMaxRegions` regions or that many layers.
+- **Threads.** A tile is built by one job; the result does not depend on the number of threads, and separate fields are independent.
 
 ## Settings
 

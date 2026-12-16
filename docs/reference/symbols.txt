@@ -5207,6 +5207,28 @@ nav::PointInConvexPolygonXZ(const Vec3&,const Vec3*,u32)	function	navigation	nav
 nav::ClosestPointOnSegment(const Vec3&,const Vec3&,const Vec3&,Vec3*,f32*)	function	navigation	nav-closestpointonsegment-const-vec3-amp-const-vec3-amp-const-vec3-amp-vec3-star-f32-star	navigation.md	engine/navigation/nav_math.h:75
 nav::ClosestPointOnTriangle(const Vec3&,const Vec3&,const Vec3&,const Vec3&,Vec3*)	function	navigation	nav-closestpointontriangle-const-vec3-amp-const-vec3-amp-const-vec3-amp-const-vec3-amp-vec3-star	navigation.md	engine/navigation/nav_math.h:88
 nav::IntersectSegmentsXZ(const Vec3&,const Vec3&,const Vec3&,const Vec3&,f32*,f32*)	function	navigation	nav-intersectsegmentsxz-const-vec3-amp-const-vec3-amp-const-vec3-amp-const-vec3-amp-f32-star-f32-star	navigation.md	engine/navigation/nav_math.h:102
+nav::kBorderRegion	variable	navigation	nav-kborderregion	navigation.md	engine/navigation/nav_regions.h:16
+nav::kMaxRegions	variable	navigation	nav-kmaxregions	navigation.md	engine/navigation/nav_regions.h:19
+nav::kMaxRegionLayers	variable	navigation	nav-kmaxregionlayers	navigation.md	engine/navigation/nav_regions.h:22
+nav::RegionMethod	enum	navigation	nav-regionmethod	navigation.md	engine/navigation/nav_regions.h:25
+nav::RegionMethod::Watershed	enumerator	navigation	nav-regionmethod-watershed	navigation.md	engine/navigation/nav_regions.h:27
+nav::RegionMethod::Monotone	enumerator	navigation	nav-regionmethod-monotone	navigation.md	engine/navigation/nav_regions.h:28
+nav::RegionOptions	struct	navigation	nav-regionoptions	navigation.md	engine/navigation/nav_regions.h:35
+nav::RegionOptions::method	variable	navigation	nav-regionoptions-method	navigation.md	engine/navigation/nav_regions.h:37
+nav::RegionOptions::border_cells	variable	navigation	nav-regionoptions-border-cells	navigation.md	engine/navigation/nav_regions.h:38
+nav::RegionOptions::min_region_cells	variable	navigation	nav-regionoptions-min-region-cells	navigation.md	engine/navigation/nav_regions.h:39
+nav::RegionOptions::merge_region_cells	variable	navigation	nav-regionoptions-merge-region-cells	navigation.md	engine/navigation/nav_regions.h:41
+nav::IsBorderRegion(u16)	function	navigation	nav-isborderregion-u16	navigation.md	engine/navigation/nav_regions.h:49
+nav::RegionField	class	navigation	nav-regionfield	navigation.md	engine/navigation/nav_regions.h:63
+nav::RegionField::RegionField()	function	navigation	nav-regionfield-regionfield	navigation.md	engine/navigation/nav_regions.h:69
+nav::RegionField::Build(const CompactHeightField&,const RegionOptions&,RegionField*)	function	navigation	nav-regionfield-build-const-compactheightfield-amp-const-regionoptions-amp-regionfield-star	navigation.md	engine/navigation/nav_regions.h:79
+nav::RegionField::SpanCount() const	function	navigation	nav-regionfield-spancount-const	navigation.md	engine/navigation/nav_regions.h:84
+nav::RegionField::RegionCount() const	function	navigation	nav-regionfield-regioncount-const	navigation.md	engine/navigation/nav_regions.h:88
+nav::RegionField::LayerCount() const	function	navigation	nav-regionfield-layercount-const	navigation.md	engine/navigation/nav_regions.h:92
+nav::RegionField::RegionOf(u32) const	function	navigation	nav-regionfield-regionof-u32-const	navigation.md	engine/navigation/nav_regions.h:99
+nav::RegionField::CellCount(u16) const	function	navigation	nav-regionfield-cellcount-u16-const	navigation.md	engine/navigation/nav_regions.h:105
+nav::RegionField::AreaOf(u16) const	function	navigation	nav-regionfield-areaof-u16-const	navigation.md	engine/navigation/nav_regions.h:111
+nav::RegionField::LayerOf(u16) const	function	navigation	nav-regionfield-layerof-u16-const	navigation.md	engine/navigation/nav_regions.h:120
 nav::NavConfig	struct	navigation	nav-navconfig	navigation.md	engine/navigation/nav_settings.h:15
 nav::NavConfig::query_budget_nodes	variable	navigation	nav-navconfig-query-budget-nodes	navigation.md	engine/navigation/nav_settings.h:17
 nav::NavConfig::max_agents	variable	navigation	nav-navconfig-max-agents	navigation.md	engine/navigation/nav_settings.h:18
