@@ -5111,6 +5111,99 @@ spatial::StaticBvh::FirstItem(u32) const	function	spatial	spatial-staticbvh-firs
 spatial::StaticBvh::SahCost() const	function	spatial	spatial-staticbvh-sahcost-const	spatial.md	engine/spatial/static_bvh.h:141
 spatial::StaticBvh::Traverse(NodeTest&&,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverse-nodetest-amp-amp-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:152
 spatial::StaticBvh::TraverseRay(const Rayd&,f64,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverseray-const-rayd-amp-f64-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:164
+nav::IsFinitePoint(const Vec3&)	function	navigation	nav-isfinitepoint-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:17
+nav::TriangleArea2XZ(const Vec3&,const Vec3&,const Vec3&)	function	navigation	nav-trianglearea2xz-const-vec3-amp-const-vec3-amp-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:24
+nav::DotXZ(const Vec3&,const Vec3&)	function	navigation	nav-dotxz-const-vec3-amp-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:29
+nav::DistanceSquaredXZ(const Vec3&,const Vec3&)	function	navigation	nav-distancesquaredxz-const-vec3-amp-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:34
+nav::PolygonArea2XZ(const Vec3*,u32)	function	navigation	nav-polygonarea2xz-const-vec3-star-u32	navigation.md	engine/navigation/nav_math.h:43
+nav::PointInPolygonXZ(const Vec3&,const Vec3*,u32)	function	navigation	nav-pointinpolygonxz-const-vec3-amp-const-vec3-star-u32	navigation.md	engine/navigation/nav_math.h:53
+nav::PointInConvexPolygonXZ(const Vec3&,const Vec3*,u32)	function	navigation	nav-pointinconvexpolygonxz-const-vec3-amp-const-vec3-star-u32	navigation.md	engine/navigation/nav_math.h:63
+nav::ClosestPointOnSegment(const Vec3&,const Vec3&,const Vec3&,Vec3*,f32*)	function	navigation	nav-closestpointonsegment-const-vec3-amp-const-vec3-amp-const-vec3-amp-vec3-star-f32-star	navigation.md	engine/navigation/nav_math.h:75
+nav::ClosestPointOnTriangle(const Vec3&,const Vec3&,const Vec3&,const Vec3&,Vec3*)	function	navigation	nav-closestpointontriangle-const-vec3-amp-const-vec3-amp-const-vec3-amp-const-vec3-amp-vec3-star	navigation.md	engine/navigation/nav_math.h:88
+nav::IntersectSegmentsXZ(const Vec3&,const Vec3&,const Vec3&,const Vec3&,f32*,f32*)	function	navigation	nav-intersectsegmentsxz-const-vec3-amp-const-vec3-amp-const-vec3-amp-const-vec3-amp-f32-star-f32-star	navigation.md	engine/navigation/nav_math.h:102
+nav::NavConfig	struct	navigation	nav-navconfig	navigation.md	engine/navigation/nav_settings.h:15
+nav::NavConfig::query_budget_nodes	variable	navigation	nav-navconfig-query-budget-nodes	navigation.md	engine/navigation/nav_settings.h:17
+nav::NavConfig::max_agents	variable	navigation	nav-navconfig-max-agents	navigation.md	engine/navigation/nav_settings.h:18
+nav::NavConfig::tile_rebuilds_per_frame	variable	navigation	nav-navconfig-tile-rebuilds-per-frame	navigation.md	engine/navigation/nav_settings.h:19
+nav::NavConfig::tile_memory_mb	variable	navigation	nav-navconfig-tile-memory-mb	navigation.md	engine/navigation/nav_settings.h:20
+nav::NavConfig::debug_draw	variable	navigation	nav-navconfig-debug-draw	navigation.md	engine/navigation/nav_settings.h:21
+nav::RegisterNavSettings(settings::Registry*)	function	navigation	nav-registernavsettings-settings-registry-star	navigation.md	engine/navigation/nav_settings.h:32
+nav::NavConfigFromSettings(const settings::Registry&)	function	navigation	nav-navconfigfromsettings-const-settings-registry-amp	navigation.md	engine/navigation/nav_settings.h:40
+nav::kMaxAgentTypes	variable	navigation	nav-kmaxagenttypes	navigation.md	engine/navigation/nav_types.h:14
+nav::kMaxAreas	variable	navigation	nav-kmaxareas	navigation.md	engine/navigation/nav_types.h:17
+nav::AreaId	alias	navigation	nav-areaid	navigation.md	engine/navigation/nav_types.h:21
+nav::kAreaNotWalkable	variable	navigation	nav-kareanotwalkable	navigation.md	engine/navigation/nav_types.h:23
+nav::kAreaGround	variable	navigation	nav-kareaground	navigation.md	engine/navigation/nav_types.h:24
+nav::kAreaWater	variable	navigation	nav-kareawater	navigation.md	engine/navigation/nav_types.h:25
+nav::kAreaRoad	variable	navigation	nav-karearoad	navigation.md	engine/navigation/nav_types.h:26
+nav::kAreaDoor	variable	navigation	nav-kareadoor	navigation.md	engine/navigation/nav_types.h:27
+nav::kAreaJump	variable	navigation	nav-kareajump	navigation.md	engine/navigation/nav_types.h:28
+nav::kFirstUserArea	variable	navigation	nav-kfirstuserarea	navigation.md	engine/navigation/nav_types.h:29
+nav::kFlagWalk	variable	navigation	nav-kflagwalk	navigation.md	engine/navigation/nav_types.h:33
+nav::kFlagSwim	variable	navigation	nav-kflagswim	navigation.md	engine/navigation/nav_types.h:34
+nav::kFlagDoor	variable	navigation	nav-kflagdoor	navigation.md	engine/navigation/nav_types.h:35
+nav::kFlagJump	variable	navigation	nav-kflagjump	navigation.md	engine/navigation/nav_types.h:36
+nav::kFlagDisabled	variable	navigation	nav-kflagdisabled	navigation.md	engine/navigation/nav_types.h:37
+nav::kFlagUser	variable	navigation	nav-kflaguser	navigation.md	engine/navigation/nav_types.h:38
+nav::kAllFlags	variable	navigation	nav-kallflags	navigation.md	engine/navigation/nav_types.h:39
+nav::AgentType	struct	navigation	nav-agenttype	navigation.md	engine/navigation/nav_types.h:47
+nav::AgentType::radius	variable	navigation	nav-agenttype-radius	navigation.md	engine/navigation/nav_types.h:49
+nav::AgentType::height	variable	navigation	nav-agenttype-height	navigation.md	engine/navigation/nav_types.h:50
+nav::AgentType::max_climb	variable	navigation	nav-agenttype-max-climb	navigation.md	engine/navigation/nav_types.h:51
+nav::AgentType::max_slope_degrees	variable	navigation	nav-agenttype-max-slope-degrees	navigation.md	engine/navigation/nav_types.h:52
+nav::AgentType::max_drop	variable	navigation	nav-agenttype-max-drop	navigation.md	engine/navigation/nav_types.h:53
+nav::kMinAgentRadius	variable	navigation	nav-kminagentradius	navigation.md	engine/navigation/nav_types.h:58
+nav::kMaxAgentRadius	variable	navigation	nav-kmaxagentradius	navigation.md	engine/navigation/nav_types.h:61
+nav::kMinAgentHeight	variable	navigation	nav-kminagentheight	navigation.md	engine/navigation/nav_types.h:64
+nav::kMaxAgentHeight	variable	navigation	nav-kmaxagentheight	navigation.md	engine/navigation/nav_types.h:67
+nav::Validate(const AgentType&)	function	navigation	nav-validate-const-agenttype-amp	navigation.md	engine/navigation/nav_types.h:76
+nav::WalkableCosine(const AgentType&)	function	navigation	nav-walkablecosine-const-agenttype-amp	navigation.md	engine/navigation/nav_types.h:84
+nav::Filter	struct	navigation	nav-filter	navigation.md	engine/navigation/nav_types.h:92
+nav::Filter::include_flags	variable	navigation	nav-filter-include-flags	navigation.md	engine/navigation/nav_types.h:94
+nav::Filter::exclude_flags	variable	navigation	nav-filter-exclude-flags	navigation.md	engine/navigation/nav_types.h:95
+nav::Filter::agent_type	variable	navigation	nav-filter-agent-type	navigation.md	engine/navigation/nav_types.h:96
+nav::Filter::area_cost	variable	navigation	nav-filter-area-cost	navigation.md	engine/navigation/nav_types.h:97
+nav::Filter::Filter()	function	navigation	nav-filter-filter	navigation.md	engine/navigation/nav_types.h:101
+nav::Filter::SetAreaCost(AreaId,f32)	function	navigation	nav-filter-setareacost-areaid-f32	navigation.md	engine/navigation/nav_types.h:109
+nav::Filter::AreaCost(AreaId) const	function	navigation	nav-filter-areacost-areaid-const	navigation.md	engine/navigation/nav_types.h:114
+nav::Filter::MinAreaCost() const	function	navigation	nav-filter-minareacost-const	navigation.md	engine/navigation/nav_types.h:120
+nav::Filter::Passes(u16) const	function	navigation	nav-filter-passes-u16-const	navigation.md	engine/navigation/nav_types.h:125
+nav::Filter::Validate() const	function	navigation	nav-filter-validate-const	navigation.md	engine/navigation/nav_types.h:131
+nav::kMaxTiles	variable	navigation	nav-kmaxtiles	navigation.md	engine/navigation/refs.h:13
+nav::kMaxPolysPerTile	variable	navigation	nav-kmaxpolyspertile	navigation.md	engine/navigation/refs.h:16
+nav::kMaxSalt	variable	navigation	nav-kmaxsalt	navigation.md	engine/navigation/refs.h:20
+nav::TileRef	struct	navigation	nav-tileref	navigation.md	engine/navigation/refs.h:25
+nav::TileRef::value	variable	navigation	nav-tileref-value	navigation.md	engine/navigation/refs.h:27
+nav::TileRef::Make(u32,u32,TileRef*)	function	navigation	nav-tileref-make-u32-u32-tileref-star	navigation.md	engine/navigation/refs.h:37
+nav::TileRef::Salt() const	function	navigation	nav-tileref-salt-const	navigation.md	engine/navigation/refs.h:40
+nav::TileRef::Tile() const	function	navigation	nav-tileref-tile-const	navigation.md	engine/navigation/refs.h:42
+nav::TileRef::IsValid() const	function	navigation	nav-tileref-isvalid-const	navigation.md	engine/navigation/refs.h:46
+nav::PolyRef	struct	navigation	nav-polyref	navigation.md	engine/navigation/refs.h:57
+nav::PolyRef::value	variable	navigation	nav-polyref-value	navigation.md	engine/navigation/refs.h:59
+nav::PolyRef::Make(u32,u32,u32,PolyRef*)	function	navigation	nav-polyref-make-u32-u32-u32-polyref-star	navigation.md	engine/navigation/refs.h:70
+nav::PolyRef::Salt() const	function	navigation	nav-polyref-salt-const	navigation.md	engine/navigation/refs.h:73
+nav::PolyRef::Tile() const	function	navigation	nav-polyref-tile-const	navigation.md	engine/navigation/refs.h:75
+nav::PolyRef::Poly() const	function	navigation	nav-polyref-poly-const	navigation.md	engine/navigation/refs.h:77
+nav::PolyRef::IsValid() const	function	navigation	nav-polyref-isvalid-const	navigation.md	engine/navigation/refs.h:81
+nav::PolyRef::ToTileRef() const	function	navigation	nav-polyref-totileref-const	navigation.md	engine/navigation/refs.h:83
+nav::NodeRef	struct	navigation	nav-noderef	navigation.md	engine/navigation/refs.h:95
+nav::NodeRef::value	variable	navigation	nav-noderef-value	navigation.md	engine/navigation/refs.h:97
+nav::NodeRef::Make(u32,u32)	function	navigation	nav-noderef-make-u32-u32	navigation.md	engine/navigation/refs.h:105
+nav::NodeRef::Run() const	function	navigation	nav-noderef-run-const	navigation.md	engine/navigation/refs.h:108
+nav::NodeRef::Node() const	function	navigation	nav-noderef-node-const	navigation.md	engine/navigation/refs.h:110
+nav::NodeRef::IsValid() const	function	navigation	nav-noderef-isvalid-const	navigation.md	engine/navigation/refs.h:114
+nav::Status	enum	navigation	nav-status	navigation.md	engine/navigation/status.h:15
+nav::Status::Ok	enumerator	navigation	nav-status-ok	navigation.md	engine/navigation/status.h:17
+nav::Status::InvalidParam	enumerator	navigation	nav-status-invalidparam	navigation.md	engine/navigation/status.h:18
+nav::Status::OutOfNodes	enumerator	navigation	nav-status-outofnodes	navigation.md	engine/navigation/status.h:19
+nav::Status::PartialPath	enumerator	navigation	nav-status-partialpath	navigation.md	engine/navigation/status.h:20
+nav::Status::Stale	enumerator	navigation	nav-status-stale	navigation.md	engine/navigation/status.h:21
+nav::Status::Corrupt	enumerator	navigation	nav-status-corrupt	navigation.md	engine/navigation/status.h:22
+nav::Status::Unsupported	enumerator	navigation	nav-status-unsupported	navigation.md	engine/navigation/status.h:23
+nav::Status::NotFound	enumerator	navigation	nav-status-notfound	navigation.md	engine/navigation/status.h:24
+nav::Status::Budget	enumerator	navigation	nav-status-budget	navigation.md	engine/navigation/status.h:25
+nav::Succeeded(Status)	function	navigation	nav-succeeded-status	navigation.md	engine/navigation/status.h:31
+nav::StatusName(Status)	function	navigation	nav-statusname-status	navigation.md	engine/navigation/status.h:41
 physics::CollisionFilter	struct	physics	physics-collisionfilter	physics.md	engine/physics/broad_phase.h:20
 physics::CollisionFilter::meets	variable	physics	physics-collisionfilter-meets	physics.md	engine/physics/broad_phase.h:23
 physics::CollisionFilter::CollisionFilter()	function	physics	physics-collisionfilter-collisionfilter	physics.md	engine/physics/broad_phase.h:26

@@ -51,3 +51,4 @@ the pages in the order below; each builds on the ones before it. The generated [
 26. [audio](audio.md): the repeatability rules, the block hash and the tolerance comparison.
 27. [scripting](scripting.md): the multithreaded script runtime: partitions, behaviors, events, latent waits, tasks, hot reload, physics and audio bindings, persistence, the C API, cost and limits.
 28. [scripting and threads](scripting-and-threads.md): why your script runs on many threads and what that means for you.
+29. [navigation](navigation.md): walking through a world: statuses, generational references, agent types, areas, filters and the ground-plane geometry.

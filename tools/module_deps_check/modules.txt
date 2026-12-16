@@ -218,6 +218,8 @@ allow asset_import scene   # glTF coverage Day 12: the level of a glTF scene hol
 # 13 animation (Phase 22 Day 321): poses, the clip sampler, skinning matrices and the ECS components and parallel system that play clips; reads asset's skeleton and clip views (allowed below, same layer), ecs, storage, jobs and the foundation; nothing includes it but programs
 # 13 physics (Phase 25 Day 386): rigid bodies, colliders, the fixed step; the foundation, spatial, ecs and jobs (below) and, from Day 406, storage; no renderer, RHI or platform header
 module engine/physics/ physics 13
+# 13 navigation (Phase 30 Day 541): the navigation mesh, its builder, the queries and the crowd (docs/superpowers/specs/2026-12-16-navigation-design.md); the foundation, spatial, ecs and jobs (below) and, from Day 549, asset (same layer, allowed below); no renderer, RHI, platform, physics, audio or script header
+module engine/navigation/ navigation 13
 # 14 audio_physics (Phase 26 Day 431): the physics implementation of the audio occlusion query; above audio and physics, the one place that names both
 module engine/audio_physics/ audio_physics 14
 # 13 audio (Phase 26 Day 415): the mixer, voices, buses, devices and the render checks; the foundation (below) only for now; no renderer, RHI, physics or platform header (the occlusion bridge is the separate audio_physics target above)

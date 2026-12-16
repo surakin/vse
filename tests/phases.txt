@@ -2,7 +2,7 @@
 #
 # `<pattern>  <phase>`: a source path relative to the repo root (`*` inside one segment; a trailing `/` is a whole
 # directory), or `test:<glob>` for a test that is not a Catch2 test case. Phases: 0 foundation, 1 Linux platform,
-# 2 jobs, 3 docs tooling, 4 RHI, 5 renderer, 6 test scoping, 7 debugging facilities, 8 RHI reset, 9 file handling, 10 standard types and containers, 11 settings system, 12 module layering, 13 Windows port, 14 font and text, 15 UI system, 16 standard-library wrappers, 17 ECS, 18 spatial partitioning, 19 storage, 20 networking, 22 asset pipeline and resource system, 28 extra rendering features, 29 the build tool (`vsebuild`), 21 macOS port (a side phase, run on the Mac beside the main line: `SIDE_PHASES`, Phase 21 Day 283). The rule is the phase that owns the behavior, not the directory.
+# 2 jobs, 3 docs tooling, 4 RHI, 5 renderer, 6 test scoping, 7 debugging facilities, 8 RHI reset, 9 file handling, 10 standard types and containers, 11 settings system, 12 module layering, 13 Windows port, 14 font and text, 15 UI system, 16 standard-library wrappers, 17 ECS, 18 spatial partitioning, 19 storage, 20 networking, 22 asset pipeline and resource system, 28 extra rendering features, 29 the build tool (`vsebuild`), 30 pathfinding and navigation, 21 macOS port (a side phase, run on the Mac beside the main line: `SIDE_PHASES`, Phase 21 Day 283). The rule is the phase that owns the behavior, not the directory.
 #
 # Adding a Catch2 test file: add a line here, or the build stops naming the file. Adding another kind of test: add a
 # `test:` line and call engine_label_tests() after add_test. Labels are `phase0` ... `phase20`, `phase21` (the macOS port) and `phase22`.
@@ -63,6 +63,9 @@ flavors 27  windows: plain,asan # Day 473: LuaJIT with MSVC and clang-cl (no Thr
 flavors 29  linux: plain,asan,tsan # tests/vsebuild (Day 507)
 flavors 29  windows: plain,asan
 flavors 29  macos: plain,asan,tsan
+flavors 30  linux: plain,asan,tsan # tests/navigation (Day 542)
+flavors 30  windows: plain,asan
+flavors 30  macos: plain,asan,tsan
 flavors 15  windows: plain,asan
 # What the Windows build has of each phase (Phase 13 ports one layer per day; each day updates its phases here; `none` = no tests yet).
 # MSVC has no ThreadSanitizer, so no Windows line lists tsan.
@@ -408,6 +411,7 @@ tests/ecs/                                      17   # Phase 17 Day 223
 testopt:ecs_*_case_*                            17   # the compile-fail cases of tests/ecs/build.conf
 tests/spatial/                                  18   # Phase 18 Day 238
 tests/physics/                                  25   # Phase 25 Day 386
+tests/navigation/                               30   # Phase 30 Day 542
 tests/audio/                                    26   # Phase 26 Day 415
 tests/script/                                   27   # Phase 27 Day 445
 tests/script_physics/                           27   # Phase 27 Day 466
