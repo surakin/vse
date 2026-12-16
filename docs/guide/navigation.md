@@ -1,6 +1,6 @@
 # Navigation: walking through a world
 
-Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid, the solid and compact height fields, the regions and the contours are written; the rest of the builder, the mesh and the queries follow).
+Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid, the solid and compact height fields, the regions, the contours, the polygons and the detail are written; the rest of the builder, the mesh and the queries follow).
 
 **Audience:** engine programmers who make something walk from here to there, and tool authors who bake a level for it. Read [Math](foundation-math.md)
 first.
@@ -123,6 +123,15 @@ order, so the bins are the same on one thread, on sixteen and with no scheduler 
 - **Simplification.** Edges against walls and between areas are cut at the raw corner farthest from the chord while it is more than `max_error` cells away (the test is in integers, the error rounded to sixteenths of a cell); edges against another region stay straight. Walls longer than `max_edge_cells` are split at the middle of the raw run, rounded the same way from either end.
 - **Holes.** A region that surrounds a hole gets one loop: the hole is joined to the outline by the shortest diagonal that crosses nothing (ties by vertex index), repeating the two ends of the bridge.
 - **Tile borders.** The band's regions are not traced, so a region meeting the band has portal edges along it, and a footprint end on the tile line is a vertex whichever tile it is seen from.
+
+## Polygons, detail and the whole bake
+
+`nav::PolyMesh::Build` (`navigation/nav_polymesh.h`) cuts the contours into convex polygons of up to `kMaxPolyVerts` corners: each contour is triangulated by ear clipping (the shortest diagonal first, a looser test when the outline touches itself), the triangles are merged across the longest shared edge while the result stays strictly convex, and corners are welded when they lie on the same column corner within two voxels of height. Corners are in cells of the tile (the border band is cut off) and voxels. A tile holds at most `kMaxTilePolys` polygons and `kMaxTileVerts` corners (`Budget` past them).
+
+- **Neighbours.** `MeshPoly::neighbors[i]` is the polygon across the edge from corner i to i+1, `kNoNeighbor`, or `kPortalFlag` plus a side (0 for -X, 1 for +Z, 2 for +X, 3 for -Z) for an edge on the tile's border: the polygon across is in the next tile. Two polygons that list each other share the same two corners reversed. Polygons of different regions are neighbours where their contours share corners.
+- **Flags.** A polygon's flags come from its area: swimming for water, walking and door for doors, walking and jump for jump ground, walking for everything else. The region id it was cut from is kept.
+- **Detail.** `nav::DetailMesh::Build` (`navigation/nav_detail.h`) starts each polygon as a fan and adds the sampled ground height farthest from the surface (cell centres every `sample_distance` cells, inside the polygon, of the polygon's own region) while it is more than `max_error` away, splitting the triangle (or the two on an edge). A polygon's edges stay straight between its corners, so neighbours meet without a gap. `HeightAt` reads the surface at a world place. The search does not use the detail.
+- **The whole bake.** `nav::BakeTileMesh` (`navigation/nav_bake.h`) runs the stages for one tile: voxelize the binned triangles, the three filters, pack, erode by the agent's radius, paint the volumes, optional median filter, regions, contours, polygons, detail. The result is a `TileMesh` of the tile coordinate, the polygons and the detail; the same input gives the same mesh at any thread count, since a tile is one job.
 
 ## Settings
 

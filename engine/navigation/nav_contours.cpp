@@ -1,5 +1,7 @@
 #include "navigation/nav_contours.h"
 
+#include "navigation/nav_grid2d.h"
+
 #include "algorithm.h"
 #include "lang/scalar.h"
 #include "lang/utility.h"
@@ -11,6 +13,8 @@ namespace vse::nav
 namespace
 {
 
+using namespace grid2d;
+
 constexpr u32 kPinch = 0x40000;  // while tracing: three regions meet at this corner
 
 struct Pt
@@ -21,64 +25,6 @@ struct Pt
     u32 r = 0;
     u32 raw = 0;  // while simplifying: the index in the raw contour
 };
-
-// Twice the signed area of the triangle a, b, c in the ground plane.
-i64 Area2(const Pt& a, const Pt& b, const Pt& c)
-{
-    return static_cast<i64>(b.x - a.x) * (c.z - a.z) - static_cast<i64>(c.x - a.x) * (b.z - a.z);
-}
-
-bool Left(const Pt& a, const Pt& b, const Pt& c)
-{
-    return Area2(a, b, c) < 0;
-}
-
-bool LeftOn(const Pt& a, const Pt& b, const Pt& c)
-{
-    return Area2(a, b, c) <= 0;
-}
-
-bool Collinear(const Pt& a, const Pt& b, const Pt& c)
-{
-    return Area2(a, b, c) == 0;
-}
-
-bool Between(const Pt& a, const Pt& b, const Pt& c)
-{
-    if (!Collinear(a, b, c))
-    {
-        return false;
-    }
-    if (a.x != b.x)
-    {
-        return (a.x <= c.x && c.x <= b.x) || (a.x >= c.x && c.x >= b.x);
-    }
-    return (a.z <= c.z && c.z <= b.z) || (a.z >= c.z && c.z >= b.z);
-}
-
-bool Xor(bool a, bool b)
-{
-    return a != b;
-}
-
-bool IntersectProp(const Pt& a, const Pt& b, const Pt& c, const Pt& d)
-{
-    if (Collinear(a, b, c) || Collinear(a, b, d) || Collinear(c, d, a) || Collinear(c, d, b))
-    {
-        return false;
-    }
-    return Xor(Left(a, b, c), Left(a, b, d)) && Xor(Left(c, d, a), Left(c, d, b));
-}
-
-bool Intersect(const Pt& a, const Pt& b, const Pt& c, const Pt& d)
-{
-    return IntersectProp(a, b, c, d) || Between(a, b, c) || Between(a, b, d) || Between(c, d, a) || Between(c, d, b);
-}
-
-bool SamePoint(const Pt& a, const Pt& b)
-{
-    return a.x == b.x && a.z == b.z;
-}
 
 // Whether the diagonal from vertex `i` of a polygon to `pj` leaves the polygon through its inside at `i`.
 bool InCone(u32 i, const Vector<Pt>& v, const Pt& pj)

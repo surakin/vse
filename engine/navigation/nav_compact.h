@@ -183,6 +183,18 @@ public:
     ///
     /// - Fails: never.
     i32 AgentHeightVoxels() const { return agent_height_; }
+    /// Returns the world position of the low corner of column (0, 0) at height 0.
+    ///
+    /// - Fails: never.
+    Vec3 Origin() const { return origin_; }
+    /// Returns the width of a column in metres.
+    ///
+    /// - Fails: never.
+    f32 CellSize() const { return cell_size_; }
+    /// Returns the height of a voxel in metres.
+    ///
+    /// - Fails: never.
+    f32 CellHeight() const { return cell_height_; }
     /// Returns the climb in voxels used for the links.
     ///
     /// - Fails: never.

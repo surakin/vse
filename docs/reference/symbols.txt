@@ -5111,6 +5111,21 @@ spatial::StaticBvh::FirstItem(u32) const	function	spatial	spatial-staticbvh-firs
 spatial::StaticBvh::SahCost() const	function	spatial	spatial-staticbvh-sahcost-const	spatial.md	engine/spatial/static_bvh.h:141
 spatial::StaticBvh::Traverse(NodeTest&&,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverse-nodetest-amp-amp-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:152
 spatial::StaticBvh::TraverseRay(const Rayd&,f64,ItemVisit&&) const	function	spatial	spatial-staticbvh-traverseray-const-rayd-amp-f64-itemvisit-amp-amp-const	spatial.md	engine/spatial/static_bvh.h:164
+nav::BakeOptions	struct	navigation	nav-bakeoptions	navigation.md	engine/navigation/nav_bake.h:21
+nav::BakeOptions::region_method	variable	navigation	nav-bakeoptions-region-method	navigation.md	engine/navigation/nav_bake.h:23
+nav::BakeOptions::min_region_cells	variable	navigation	nav-bakeoptions-min-region-cells	navigation.md	engine/navigation/nav_bake.h:24
+nav::BakeOptions::merge_region_cells	variable	navigation	nav-bakeoptions-merge-region-cells	navigation.md	engine/navigation/nav_bake.h:25
+nav::BakeOptions::contour	variable	navigation	nav-bakeoptions-contour	navigation.md	engine/navigation/nav_bake.h:26
+nav::BakeOptions::max_poly_verts	variable	navigation	nav-bakeoptions-max-poly-verts	navigation.md	engine/navigation/nav_bake.h:27
+nav::BakeOptions::detail	variable	navigation	nav-bakeoptions-detail	navigation.md	engine/navigation/nav_bake.h:28
+nav::BakeOptions::build_detail	variable	navigation	nav-bakeoptions-build-detail	navigation.md	engine/navigation/nav_bake.h:29
+nav::BakeOptions::median_filter	variable	navigation	nav-bakeoptions-median-filter	navigation.md	engine/navigation/nav_bake.h:30
+nav::BakeOptions::max_spans	variable	navigation	nav-bakeoptions-max-spans	navigation.md	engine/navigation/nav_bake.h:31
+nav::TileMesh	struct	navigation	nav-tilemesh	navigation.md	engine/navigation/nav_bake.h:38
+nav::TileMesh::tile	variable	navigation	nav-tilemesh-tile	navigation.md	engine/navigation/nav_bake.h:40
+nav::TileMesh::polys	variable	navigation	nav-tilemesh-polys	navigation.md	engine/navigation/nav_bake.h:41
+nav::TileMesh::detail	variable	navigation	nav-tilemesh-detail	navigation.md	engine/navigation/nav_bake.h:42
+nav::BakeTileMesh(const TileGrid&,TileCoord,const TriangleSet&,Span<const u32>,const AgentType&,Span<const AreaVolume>,const BakeOptions&,TileMesh*)	function	navigation	nav-baketilemesh-const-tilegrid-amp-tilecoord-const-triangleset-amp-span-lt-const-u32-gt-const-agenttype-amp-span-lt-const-areavolume-gt-const-bakeoptions-amp-tilemesh-star	navigation.md	engine/navigation/nav_bake.h:60
 nav::kNoLink	variable	navigation	nav-knolink	navigation.md	engine/navigation/nav_compact.h:17
 nav::kMaxLayers	variable	navigation	nav-kmaxlayers	navigation.md	engine/navigation/nav_compact.h:20
 nav::kMaxVolumeVertices	variable	navigation	nav-kmaxvolumevertices	navigation.md	engine/navigation/nav_compact.h:23
@@ -5149,12 +5164,15 @@ nav::CompactHeightField::Depth() const	function	navigation	nav-compactheightfiel
 nav::CompactHeightField::SpanCount() const	function	navigation	nav-compactheightfield-spancount-const	navigation.md	engine/navigation/nav_compact.h:177
 nav::CompactHeightField::WalkableCount() const	function	navigation	nav-compactheightfield-walkablecount-const	navigation.md	engine/navigation/nav_compact.h:181
 nav::CompactHeightField::AgentHeightVoxels() const	function	navigation	nav-compactheightfield-agentheightvoxels-const	navigation.md	engine/navigation/nav_compact.h:185
-nav::CompactHeightField::ClimbVoxels() const	function	navigation	nav-compactheightfield-climbvoxels-const	navigation.md	engine/navigation/nav_compact.h:189
-nav::CompactHeightField::First(u32,u32) const	function	navigation	nav-compactheightfield-first-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:197
-nav::CompactHeightField::Count(u32,u32) const	function	navigation	nav-compactheightfield-count-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:207
-nav::CompactHeightField::At(u32) const	function	navigation	nav-compactheightfield-at-u32-const	navigation.md	engine/navigation/nav_compact.h:213
-nav::CompactHeightField::Neighbor(u32,u32,u32,u32) const	function	navigation	nav-compactheightfield-neighbor-u32-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:222
-nav::CompactHeightField::Position(u32,u32,u32) const	function	navigation	nav-compactheightfield-position-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:231
+nav::CompactHeightField::Origin() const	function	navigation	nav-compactheightfield-origin-const	navigation.md	engine/navigation/nav_compact.h:189
+nav::CompactHeightField::CellSize() const	function	navigation	nav-compactheightfield-cellsize-const	navigation.md	engine/navigation/nav_compact.h:193
+nav::CompactHeightField::CellHeight() const	function	navigation	nav-compactheightfield-cellheight-const	navigation.md	engine/navigation/nav_compact.h:197
+nav::CompactHeightField::ClimbVoxels() const	function	navigation	nav-compactheightfield-climbvoxels-const	navigation.md	engine/navigation/nav_compact.h:201
+nav::CompactHeightField::First(u32,u32) const	function	navigation	nav-compactheightfield-first-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:209
+nav::CompactHeightField::Count(u32,u32) const	function	navigation	nav-compactheightfield-count-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:219
+nav::CompactHeightField::At(u32) const	function	navigation	nav-compactheightfield-at-u32-const	navigation.md	engine/navigation/nav_compact.h:225
+nav::CompactHeightField::Neighbor(u32,u32,u32,u32) const	function	navigation	nav-compactheightfield-neighbor-u32-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:234
+nav::CompactHeightField::Position(u32,u32,u32) const	function	navigation	nav-compactheightfield-position-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:243
 nav::kContourRegionMask	variable	navigation	nav-kcontourregionmask	navigation.md	engine/navigation/nav_contours.h:17
 nav::kContourBorderVertex	variable	navigation	nav-kcontourbordervertex	navigation.md	engine/navigation/nav_contours.h:20
 nav::kContourAreaBorder	variable	navigation	nav-kcontourareaborder	navigation.md	engine/navigation/nav_contours.h:23
@@ -5181,6 +5199,27 @@ nav::ContourSet::ContourCount() const	function	navigation	nav-contourset-contour
 nav::ContourSet::VertexCount() const	function	navigation	nav-contourset-vertexcount-const	navigation.md	engine/navigation/nav_contours.h:103
 nav::ContourSet::At(u32) const	function	navigation	nav-contourset-at-u32-const	navigation.md	engine/navigation/nav_contours.h:109
 nav::ContourSet::Vertices(u32) const	function	navigation	nav-contourset-vertices-u32-const	navigation.md	engine/navigation/nav_contours.h:115
+nav::kMaxDetailVerts	variable	navigation	nav-kmaxdetailverts	navigation.md	engine/navigation/nav_detail.h:18
+nav::DetailOptions	struct	navigation	nav-detailoptions	navigation.md	engine/navigation/nav_detail.h:24
+nav::DetailOptions::sample_distance	variable	navigation	nav-detailoptions-sample-distance	navigation.md	engine/navigation/nav_detail.h:26
+nav::DetailOptions::max_error	variable	navigation	nav-detailoptions-max-error	navigation.md	engine/navigation/nav_detail.h:27
+nav::DetailTri	struct	navigation	nav-detailtri	navigation.md	engine/navigation/nav_detail.h:34
+nav::DetailTri::a	variable	navigation	nav-detailtri-a	navigation.md	engine/navigation/nav_detail.h:36
+nav::DetailTri::b	variable	navigation	nav-detailtri-b	navigation.md	engine/navigation/nav_detail.h:37
+nav::DetailTri::c	variable	navigation	nav-detailtri-c	navigation.md	engine/navigation/nav_detail.h:38
+nav::DetailPoly	struct	navigation	nav-detailpoly	navigation.md	engine/navigation/nav_detail.h:45
+nav::DetailPoly::vertex_first	variable	navigation	nav-detailpoly-vertex-first	navigation.md	engine/navigation/nav_detail.h:47
+nav::DetailPoly::vertex_count	variable	navigation	nav-detailpoly-vertex-count	navigation.md	engine/navigation/nav_detail.h:48
+nav::DetailPoly::tri_first	variable	navigation	nav-detailpoly-tri-first	navigation.md	engine/navigation/nav_detail.h:49
+nav::DetailPoly::tri_count	variable	navigation	nav-detailpoly-tri-count	navigation.md	engine/navigation/nav_detail.h:50
+nav::DetailMesh	class	navigation	nav-detailmesh	navigation.md	engine/navigation/nav_detail.h:63
+nav::DetailMesh::DetailMesh()	function	navigation	nav-detailmesh-detailmesh	navigation.md	engine/navigation/nav_detail.h:69
+nav::DetailMesh::Build(const PolyMesh&,const CompactHeightField&,const RegionField&,u32,const DetailOptions&,DetailMesh*)	function	navigation	nav-detailmesh-build-const-polymesh-amp-const-compactheightfield-amp-const-regionfield-amp-u32-const-detailoptions-amp-detailmesh-star	navigation.md	engine/navigation/nav_detail.h:82
+nav::DetailMesh::PolyCount() const	function	navigation	nav-detailmesh-polycount-const	navigation.md	engine/navigation/nav_detail.h:88
+nav::DetailMesh::At(u32) const	function	navigation	nav-detailmesh-at-u32-const	navigation.md	engine/navigation/nav_detail.h:94
+nav::DetailMesh::Vertices(u32) const	function	navigation	nav-detailmesh-vertices-u32-const	navigation.md	engine/navigation/nav_detail.h:100
+nav::DetailMesh::Triangles(u32) const	function	navigation	nav-detailmesh-triangles-u32-const	navigation.md	engine/navigation/nav_detail.h:106
+nav::DetailMesh::HeightAt(u32,f32,f32,f32*) const	function	navigation	nav-detailmesh-heightat-u32-f32-f32-f32-star-const	navigation.md	engine/navigation/nav_detail.h:117
 nav::kDefaultMaxTriangles	variable	navigation	nav-kdefaultmaxtriangles	navigation.md	engine/navigation/nav_geometry.h:34
 nav::kMaxTriangleLimit	variable	navigation	nav-kmaxtrianglelimit	navigation.md	engine/navigation/nav_geometry.h:37
 nav::kMaxWorldCoordinate	variable	navigation	nav-kmaxworldcoordinate	navigation.md	engine/navigation/nav_geometry.h:41
@@ -5223,6 +5262,14 @@ nav::GeometryList::Add(const GeometrySource*)	function	navigation	nav-geometryli
 nav::GeometryList::Count() const	function	navigation	nav-geometrylist-count-const	navigation.md	engine/navigation/nav_geometry.h:276
 nav::GeometryList::GetBounds(Aabb*) const	function	navigation	nav-geometrylist-getbounds-aabb-star-const	navigation.md	engine/navigation/nav_geometry.h:284
 nav::GeometryList::Emit(const Aabb&,TriangleSet*) const	function	navigation	nav-geometrylist-emit-const-aabb-amp-triangleset-star-const	navigation.md	engine/navigation/nav_geometry.h:293
+nav::grid2d::Area2(const P&,const P&,const P&)	function	navigation	nav-grid2d-area2-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:19
+nav::grid2d::Left(const P&,const P&,const P&)	function	navigation	nav-grid2d-left-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:31
+nav::grid2d::LeftOn(const P&,const P&,const P&)	function	navigation	nav-grid2d-lefton-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:43
+nav::grid2d::Collinear(const P&,const P&,const P&)	function	navigation	nav-grid2d-collinear-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:55
+nav::grid2d::Between(const P&,const P&,const P&)	function	navigation	nav-grid2d-between-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:67
+nav::grid2d::IntersectProp(const P&,const P&,const P&,const P&)	function	navigation	nav-grid2d-intersectprop-const-p-amp-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:88
+nav::grid2d::Intersect(const P&,const P&,const P&,const P&)	function	navigation	nav-grid2d-intersect-const-p-amp-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:105
+nav::grid2d::SamePoint(const P&,const P&)	function	navigation	nav-grid2d-samepoint-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:116
 nav::IsFinitePoint(const Vec3&)	function	navigation	nav-isfinitepoint-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:17
 nav::TriangleArea2XZ(const Vec3&,const Vec3&,const Vec3&)	function	navigation	nav-trianglearea2xz-const-vec3-amp-const-vec3-amp-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:24
 nav::DotXZ(const Vec3&,const Vec3&)	function	navigation	nav-dotxz-const-vec3-amp-const-vec3-amp	navigation.md	engine/navigation/nav_math.h:29
@@ -5233,6 +5280,32 @@ nav::PointInConvexPolygonXZ(const Vec3&,const Vec3*,u32)	function	navigation	nav
 nav::ClosestPointOnSegment(const Vec3&,const Vec3&,const Vec3&,Vec3*,f32*)	function	navigation	nav-closestpointonsegment-const-vec3-amp-const-vec3-amp-const-vec3-amp-vec3-star-f32-star	navigation.md	engine/navigation/nav_math.h:75
 nav::ClosestPointOnTriangle(const Vec3&,const Vec3&,const Vec3&,const Vec3&,Vec3*)	function	navigation	nav-closestpointontriangle-const-vec3-amp-const-vec3-amp-const-vec3-amp-const-vec3-amp-vec3-star	navigation.md	engine/navigation/nav_math.h:88
 nav::IntersectSegmentsXZ(const Vec3&,const Vec3&,const Vec3&,const Vec3&,f32*,f32*)	function	navigation	nav-intersectsegmentsxz-const-vec3-amp-const-vec3-amp-const-vec3-amp-const-vec3-amp-f32-star-f32-star	navigation.md	engine/navigation/nav_math.h:102
+nav::kMaxPolyVerts	variable	navigation	nav-kmaxpolyverts	navigation.md	engine/navigation/nav_polymesh.h:17
+nav::kMaxTilePolys	variable	navigation	nav-kmaxtilepolys	navigation.md	engine/navigation/nav_polymesh.h:20
+nav::kMaxTileVerts	variable	navigation	nav-kmaxtileverts	navigation.md	engine/navigation/nav_polymesh.h:23
+nav::kNoNeighbor	variable	navigation	nav-knoneighbor	navigation.md	engine/navigation/nav_polymesh.h:26
+nav::kPortalFlag	variable	navigation	nav-kportalflag	navigation.md	engine/navigation/nav_polymesh.h:30
+nav::PolyVertex	struct	navigation	nav-polyvertex	navigation.md	engine/navigation/nav_polymesh.h:36
+nav::PolyVertex::x	variable	navigation	nav-polyvertex-x	navigation.md	engine/navigation/nav_polymesh.h:38
+nav::PolyVertex::y	variable	navigation	nav-polyvertex-y	navigation.md	engine/navigation/nav_polymesh.h:39
+nav::PolyVertex::z	variable	navigation	nav-polyvertex-z	navigation.md	engine/navigation/nav_polymesh.h:40
+nav::MeshPoly	struct	navigation	nav-meshpoly	navigation.md	engine/navigation/nav_polymesh.h:47
+nav::MeshPoly::verts	variable	navigation	nav-meshpoly-verts	navigation.md	engine/navigation/nav_polymesh.h:49
+nav::MeshPoly::neighbors	variable	navigation	nav-meshpoly-neighbors	navigation.md	engine/navigation/nav_polymesh.h:50
+nav::MeshPoly::count	variable	navigation	nav-meshpoly-count	navigation.md	engine/navigation/nav_polymesh.h:52
+nav::MeshPoly::area	variable	navigation	nav-meshpoly-area	navigation.md	engine/navigation/nav_polymesh.h:53
+nav::MeshPoly::flags	variable	navigation	nav-meshpoly-flags	navigation.md	engine/navigation/nav_polymesh.h:54
+nav::MeshPoly::region	variable	navigation	nav-meshpoly-region	navigation.md	engine/navigation/nav_polymesh.h:55
+nav::PolyMesh	class	navigation	nav-polymesh	navigation.md	engine/navigation/nav_polymesh.h:66
+nav::PolyMesh::PolyMesh()	function	navigation	nav-polymesh-polymesh	navigation.md	engine/navigation/nav_polymesh.h:72
+nav::PolyMesh::Build(const ContourSet&,const CompactHeightField&,u32,u32,PolyMesh*)	function	navigation	nav-polymesh-build-const-contourset-amp-const-compactheightfield-amp-u32-u32-polymesh-star	navigation.md	engine/navigation/nav_polymesh.h:85
+nav::PolyMesh::PolyCount() const	function	navigation	nav-polymesh-polycount-const	navigation.md	engine/navigation/nav_polymesh.h:91
+nav::PolyMesh::VertexCount() const	function	navigation	nav-polymesh-vertexcount-const	navigation.md	engine/navigation/nav_polymesh.h:95
+nav::PolyMesh::TileCellsX() const	function	navigation	nav-polymesh-tilecellsx-const	navigation.md	engine/navigation/nav_polymesh.h:99
+nav::PolyMesh::TileCellsZ() const	function	navigation	nav-polymesh-tilecellsz-const	navigation.md	engine/navigation/nav_polymesh.h:103
+nav::PolyMesh::IncompleteContours() const	function	navigation	nav-polymesh-incompletecontours-const	navigation.md	engine/navigation/nav_polymesh.h:108
+nav::PolyMesh::At(u32) const	function	navigation	nav-polymesh-at-u32-const	navigation.md	engine/navigation/nav_polymesh.h:114
+nav::PolyMesh::Vertex(u32) const	function	navigation	nav-polymesh-vertex-u32-const	navigation.md	engine/navigation/nav_polymesh.h:120
 nav::kBorderRegion	variable	navigation	nav-kborderregion	navigation.md	engine/navigation/nav_regions.h:16
 nav::kMaxRegions	variable	navigation	nav-kmaxregions	navigation.md	engine/navigation/nav_regions.h:19
 nav::kMaxRegionLayers	variable	navigation	nav-kmaxregionlayers	navigation.md	engine/navigation/nav_regions.h:22
