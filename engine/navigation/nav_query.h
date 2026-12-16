@@ -5,7 +5,9 @@
 //! `docs/superpowers/specs/2026-12-16-navigation-design.md`.
 
 #include "containers/vector.h"
+#include "containers/span.h"
 #include "navigation/nav_mesh.h"
+#include "navigation/nav_random.h"
 #include "navigation/refs.h"
 #include "navigation/status.h"
 #include "types.h"
@@ -152,6 +154,37 @@ private:
     Vector<u32> heap_;
 };
 
+/// Flags of a point of a straight path.
+inline constexpr u8 kStraightStart = 1;    ///< The first point.
+inline constexpr u8 kStraightEnd = 2;      ///< The last point.
+inline constexpr u8 kStraightOffMesh = 4;  ///< Starts an off-mesh link (never set yet).
+
+/// Options of a straight path: extra points where the path crosses a border.
+inline constexpr u32 kStraightAreaCrossings = 1;  ///< A point where the path passes from one area to another.
+inline constexpr u32 kStraightAllCrossings = 2;   ///< A point at every polygon border the path crosses.
+
+/// A point of a straight path.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: plain data.
+struct StraightPoint
+{
+    Vec3 pos;      ///< The place.
+    PolyRef poly;  ///< The polygon the path is in after this point (the last polygon for the end).
+    u8 flags = 0;  ///< `kStraight...` flags.
+};
+
+/// What a ray over the mesh found.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: plain data.
+struct RaycastHit
+{
+    f32 t = 1.0f;      ///< How far along the segment the ray got, 0 to 1; 1 when it reached the end.
+    bool hit = false;  ///< Whether a wall (or the edge of the mesh) stopped it.
+    Vec3 normal;       ///< The wall's normal on the ground plane, pointing out of the mesh; zero when nothing was hit.
+};
+
 /// A query over a mesh. Make one per thread and reuse it.
 ///
 /// - Thread-safety: thread-compatible; several queries may read one mesh at once while nothing changes it.
@@ -228,14 +261,103 @@ public:
     /// - Param cost: receives the cost of the route to `end_pos` (to the last node's position for a partial route); may
     ///   be null.
     /// - Returns: `Ok` when the goal was reached; `PartialPath` when no route exists (the path leads to the node
-    /// nearest
-    ///   the goal); `OutOfNodes` when the budget or the node pool ran out first (the path leads to the nearest node so
-    ///   far); `Stale` for a reference that is not valid; `NotFound` when the start or the end is not one the filter
-    ///   passes; `InvalidParam` for a number that is not finite, a bad filter or another agent type.
+    ///   nearest the goal); `OutOfNodes` when the budget or the node pool ran out first (the path leads to the nearest
+    ///   node so far); `Stale` for a reference that is not valid; `NotFound` when the start or the end is not one the
+    ///   filter passes; `InvalidParam` for a number that is not finite, a bad filter or another agent type.
     /// - Ownership: `path` is written during the call; nothing is kept.
     /// - Fails: as the return says; `path` is empty on `Stale`, `NotFound` and `InvalidParam`.
     Status FindPath(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos, const Filter& filter,
                     Vector<PolyRef>* path, f32* cost);
+
+    /// Pulls a polygon corridor tight into the straight path an agent walks (the funnel algorithm over the corridor's
+    /// portals): the corners of the shortest path inside the corridor.
+    ///
+    /// - Param start: where the path starts; clamped to the first polygon.
+    /// - Param end: where it ends; clamped to the last polygon.
+    /// - Param corridor: polygons from the start to the end, each next to the one before (a result of `FindPath`).
+    /// - Param options: `kStraightAreaCrossings` and `kStraightAllCrossings` or 0.
+    /// - Param out: receives the points, the first with `kStraightStart` and the last with `kStraightEnd`; replaced.
+    /// - Returns: `Ok`; `InvalidParam` for an empty corridor, a position that is not finite or two polygons that do not
+    ///   touch; `Stale` for a reference that is not valid.
+    /// - Ownership: `out` is written during the call; nothing is kept.
+    /// - Fails: as the return says; `out` is empty then.
+    Status FindStraightPath(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options,
+                            Vector<StraightPoint>* out) const;
+
+    /// Walks the surface along a segment from a polygon until a wall or the end.
+    ///
+    /// - Param start: the polygon the segment starts in.
+    /// - Param from: where it starts, over `start`; a segment that never touches `start` is a hit at `t` 0.
+    /// - Param to: where it ends.
+    /// - Param filter: a valid filter; a neighbour it does not pass (or a disabled one) is a wall.
+    /// - Param hit: receives the result; not null.
+    /// - Param visited: receives the polygons walked through, the start first; may be null; replaced.
+    /// - Returns: `Ok`; `Stale`; `NotFound` when the filter refuses `start`; `InvalidParam` for a position that is not
+    ///   finite, a bad filter or a start of another agent type; `OutOfNodes` when the walk passed 4096 polygons.
+    /// - Ownership: the outputs are written during the call; nothing is kept.
+    /// - Fails: as the return says.
+    Status Raycast(PolyRef start, const Vec3& from, const Vec3& to, const Filter& filter, RaycastHit* hit,
+                   Vector<PolyRef>* visited) const;
+
+    /// Moves a position toward a target along the surface, sliding along walls: the nearest reachable place to the
+    /// target among the polygons near the segment. When the flood meets no wall and does not hold the target, the
+    /// result is the start position clamped onto the start polygon.
+    ///
+    /// - Param start: the polygon the move starts in.
+    /// - Param from: where it starts.
+    /// - Param to: the target.
+    /// - Param filter: a valid filter.
+    /// - Param result: receives the place reached; not null.
+    /// - Param visited: receives the polygons from the start to the one the place is in; may be null; replaced.
+    /// - Returns: `Ok`; `Stale`; `InvalidParam`; `OutOfNodes` when the pool filled (the result is still the best
+    /// found).
+    /// - Ownership: the outputs are written during the call; nothing is kept.
+    /// - Fails: as the return says.
+    Status MoveAlongSurface(PolyRef start, const Vec3& from, const Vec3& to, const Filter& filter, Vec3* result,
+                            Vector<PolyRef>* visited);
+
+    /// Finds the polygons within a radius of a point that are reached from a polygon, in the order the flood found
+    /// them.
+    ///
+    /// - Param start: the polygon to flood from.
+    /// - Param center: the middle of the circle on the ground plane.
+    /// - Param radius: not negative, finite.
+    /// - Param filter: a valid filter.
+    /// - Param out: receives the polygons, the start first; replaced; not null.
+    /// - Returns: `Ok`; `Stale`; `NotFound` when the filter refuses `start`; `InvalidParam`; `OutOfNodes` when the pool
+    ///   filled (the list is partial).
+    /// - Ownership: `out` is written during the call; nothing is kept.
+    /// - Fails: as the return says.
+    Status FindPolysAround(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, Vector<PolyRef>* out);
+
+    /// Picks a random place on the mesh, polygons weighted by their area. The cost is linear in the polygons of the
+    /// agent type (two passes), so it suits spawning, not hundreds of calls a frame.
+    ///
+    /// - Param filter: a valid filter; its agent type picks the tiles.
+    /// - Param random: the stream to draw from; not null.
+    /// - Param ref: receives the polygon; not null.
+    /// - Param point: receives the place; may be null.
+    /// - Returns: `Ok`, `InvalidParam`, or `NotFound` when no polygon passes.
+    /// - Ownership: the outputs are written during the call.
+    /// - Fails: as the return says.
+    Status FindRandomPoint(const Filter& filter, NavRandom* random, PolyRef* ref, Vec3* point) const;
+
+    /// Picks a random place within a radius of a point, drawn evenly from the part of the circle that lies over the
+    /// polygons reached from a polygon.
+    ///
+    /// - Param start: the polygon to flood from.
+    /// - Param center: the middle of the circle on the ground plane.
+    /// - Param radius: above zero, finite.
+    /// - Param filter: a valid filter.
+    /// - Param random: the stream to draw from; not null.
+    /// - Param ref: receives the polygon; not null.
+    /// - Param point: receives the place; may be null.
+    /// - Returns: `Ok`; `Stale`; `InvalidParam`; `NotFound` when the filter refuses `start` or the circle
+    ///   held no place of the mesh in 32 tries.
+    /// - Ownership: the outputs are written during the call.
+    /// - Fails: as the return says.
+    Status FindRandomPointAround(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, NavRandom* random,
+                                 PolyRef* ref, Vec3* point);
 
     /// Answers whether any route joins two polygons, by their components.
     ///
@@ -248,6 +370,8 @@ public:
     Status IsReachable(PolyRef from, PolyRef to, bool* out) const;
 
 private:
+    Status Flood(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, bool* full);
+
     const NavMesh* mesh_;
     NodePool pool_;
     OpenList open_;

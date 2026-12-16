@@ -5393,50 +5393,73 @@ nav::PolyMesh::TileCellsZ() const	function	navigation	nav-polymesh-tilecellsz-co
 nav::PolyMesh::IncompleteContours() const	function	navigation	nav-polymesh-incompletecontours-const	navigation.md	engine/navigation/nav_polymesh.h:108
 nav::PolyMesh::At(u32) const	function	navigation	nav-polymesh-at-u32-const	navigation.md	engine/navigation/nav_polymesh.h:114
 nav::PolyMesh::Vertex(u32) const	function	navigation	nav-polymesh-vertex-u32-const	navigation.md	engine/navigation/nav_polymesh.h:120
-nav::kNoNode	variable	navigation	nav-knonode	navigation.md	engine/navigation/nav_query.h:17
-nav::kMaxPoolNodes	variable	navigation	nav-kmaxpoolnodes	navigation.md	engine/navigation/nav_query.h:20
-nav::SearchNode	struct	navigation	nav-searchnode	navigation.md	engine/navigation/nav_query.h:26
-nav::SearchNode::poly	variable	navigation	nav-searchnode-poly	navigation.md	engine/navigation/nav_query.h:28
-nav::SearchNode::from	variable	navigation	nav-searchnode-from	navigation.md	engine/navigation/nav_query.h:29
-nav::SearchNode::cost	variable	navigation	nav-searchnode-cost	navigation.md	engine/navigation/nav_query.h:30
-nav::SearchNode::total	variable	navigation	nav-searchnode-total	navigation.md	engine/navigation/nav_query.h:31
-nav::SearchNode::x	variable	navigation	nav-searchnode-x	navigation.md	engine/navigation/nav_query.h:32
-nav::SearchNode::y	variable	navigation	nav-searchnode-y	navigation.md	engine/navigation/nav_query.h:33
-nav::SearchNode::z	variable	navigation	nav-searchnode-z	navigation.md	engine/navigation/nav_query.h:34
-nav::SearchNode::parent	variable	navigation	nav-searchnode-parent	navigation.md	engine/navigation/nav_query.h:35
-nav::SearchNode::heap_index	variable	navigation	nav-searchnode-heap-index	navigation.md	engine/navigation/nav_query.h:36
-nav::SearchNode::closed	variable	navigation	nav-searchnode-closed	navigation.md	engine/navigation/nav_query.h:37
-nav::NodePool	class	navigation	nav-nodepool	navigation.md	engine/navigation/nav_query.h:46
-nav::NodePool::NodePool(u32)	function	navigation	nav-nodepool-nodepool-u32	navigation.md	engine/navigation/nav_query.h:53
-nav::NodePool::Reset()	function	navigation	nav-nodepool-reset	navigation.md	engine/navigation/nav_query.h:58
-nav::NodePool::Count() const	function	navigation	nav-nodepool-count-const	navigation.md	engine/navigation/nav_query.h:62
-nav::NodePool::Capacity() const	function	navigation	nav-nodepool-capacity-const	navigation.md	engine/navigation/nav_query.h:66
-nav::NodePool::Find(PolyRef,PolyRef) const	function	navigation	nav-nodepool-find-polyref-polyref-const	navigation.md	engine/navigation/nav_query.h:71
-nav::NodePool::FindOrAdd(PolyRef,PolyRef)	function	navigation	nav-nodepool-findoradd-polyref-polyref	navigation.md	engine/navigation/nav_query.h:76
-nav::NodePool::At(u32)	function	navigation	nav-nodepool-at-u32	navigation.md	engine/navigation/nav_query.h:81
-nav::NodePool::At(u32) const	function	navigation	nav-nodepool-at-u32-const	navigation.md	engine/navigation/nav_query.h:86
-nav::NodePool::Ref(u32) const	function	navigation	nav-nodepool-ref-u32-const	navigation.md	engine/navigation/nav_query.h:91
-nav::NodePool::Resolve(NodeRef,u32*) const	function	navigation	nav-nodepool-resolve-noderef-u32-star-const	navigation.md	engine/navigation/nav_query.h:99
-nav::OpenList	class	navigation	nav-openlist	navigation.md	engine/navigation/nav_query.h:114
-nav::OpenList::OpenList(NodePool*)	function	navigation	nav-openlist-openlist-nodepool-star	navigation.md	engine/navigation/nav_query.h:121
-nav::OpenList::Clear()	function	navigation	nav-openlist-clear	navigation.md	engine/navigation/nav_query.h:126
-nav::OpenList::Empty() const	function	navigation	nav-openlist-empty-const	navigation.md	engine/navigation/nav_query.h:130
-nav::OpenList::Count() const	function	navigation	nav-openlist-count-const	navigation.md	engine/navigation/nav_query.h:134
-nav::OpenList::Push(u32)	function	navigation	nav-openlist-push-u32	navigation.md	engine/navigation/nav_query.h:139
-nav::OpenList::Pop()	function	navigation	nav-openlist-pop	navigation.md	engine/navigation/nav_query.h:144
-nav::NavMeshQuery	class	navigation	nav-navmeshquery	navigation.md	engine/navigation/nav_query.h:159
-nav::NavMeshQuery::NavMeshQuery(const NavMesh*,u32)	function	navigation	nav-navmeshquery-navmeshquery-const-navmesh-star-u32	navigation.md	engine/navigation/nav_query.h:167
-nav::NavMeshQuery::NavMeshQuery(const NavMeshQuery&)	function	navigation	nav-navmeshquery-navmeshquery-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:168
-nav::NavMeshQuery::operator=(const NavMeshQuery&)	function	navigation	nav-navmeshquery-operator-eq-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:169
-nav::NavMeshQuery::Mesh() const	function	navigation	nav-navmeshquery-mesh-const	navigation.md	engine/navigation/nav_query.h:174
-nav::NavMeshQuery::Pool()	function	navigation	nav-navmeshquery-pool	navigation.md	engine/navigation/nav_query.h:178
-nav::NavMeshQuery::Open()	function	navigation	nav-navmeshquery-open	navigation.md	engine/navigation/nav_query.h:182
-nav::NavMeshQuery::FindNearestPoly(const Vec3&,const Vec3&,const Filter&,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findnearestpoly-const-vec3-amp-const-vec3-amp-const-filter-amp-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:188
-nav::NavMeshQuery::ClosestPointOnPoly(PolyRef,const Vec3&,Vec3*,bool*) const	function	navigation	nav-navmeshquery-closestpointonpoly-polyref-const-vec3-amp-vec3-star-bool-star-const	navigation.md	engine/navigation/nav_query.h:197
-nav::NavMeshQuery::PolyHeight(PolyRef,const Vec3&,f32*) const	function	navigation	nav-navmeshquery-polyheight-polyref-const-vec3-amp-f32-star-const	navigation.md	engine/navigation/nav_query.h:205
-nav::NavMeshQuery::SetBudget(u32)	function	navigation	nav-navmeshquery-setbudget-u32	navigation.md	engine/navigation/nav_query.h:213
-nav::NavMeshQuery::FindPath(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&,Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-findpath-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:237
-nav::NavMeshQuery::IsReachable(PolyRef,PolyRef,bool*) const	function	navigation	nav-navmeshquery-isreachable-polyref-polyref-bool-star-const	navigation.md	engine/navigation/nav_query.h:248
+nav::kNoNode	variable	navigation	nav-knonode	navigation.md	engine/navigation/nav_query.h:19
+nav::kMaxPoolNodes	variable	navigation	nav-kmaxpoolnodes	navigation.md	engine/navigation/nav_query.h:22
+nav::SearchNode	struct	navigation	nav-searchnode	navigation.md	engine/navigation/nav_query.h:28
+nav::SearchNode::poly	variable	navigation	nav-searchnode-poly	navigation.md	engine/navigation/nav_query.h:30
+nav::SearchNode::from	variable	navigation	nav-searchnode-from	navigation.md	engine/navigation/nav_query.h:31
+nav::SearchNode::cost	variable	navigation	nav-searchnode-cost	navigation.md	engine/navigation/nav_query.h:32
+nav::SearchNode::total	variable	navigation	nav-searchnode-total	navigation.md	engine/navigation/nav_query.h:33
+nav::SearchNode::x	variable	navigation	nav-searchnode-x	navigation.md	engine/navigation/nav_query.h:34
+nav::SearchNode::y	variable	navigation	nav-searchnode-y	navigation.md	engine/navigation/nav_query.h:35
+nav::SearchNode::z	variable	navigation	nav-searchnode-z	navigation.md	engine/navigation/nav_query.h:36
+nav::SearchNode::parent	variable	navigation	nav-searchnode-parent	navigation.md	engine/navigation/nav_query.h:37
+nav::SearchNode::heap_index	variable	navigation	nav-searchnode-heap-index	navigation.md	engine/navigation/nav_query.h:38
+nav::SearchNode::closed	variable	navigation	nav-searchnode-closed	navigation.md	engine/navigation/nav_query.h:39
+nav::NodePool	class	navigation	nav-nodepool	navigation.md	engine/navigation/nav_query.h:48
+nav::NodePool::NodePool(u32)	function	navigation	nav-nodepool-nodepool-u32	navigation.md	engine/navigation/nav_query.h:55
+nav::NodePool::Reset()	function	navigation	nav-nodepool-reset	navigation.md	engine/navigation/nav_query.h:60
+nav::NodePool::Count() const	function	navigation	nav-nodepool-count-const	navigation.md	engine/navigation/nav_query.h:64
+nav::NodePool::Capacity() const	function	navigation	nav-nodepool-capacity-const	navigation.md	engine/navigation/nav_query.h:68
+nav::NodePool::Find(PolyRef,PolyRef) const	function	navigation	nav-nodepool-find-polyref-polyref-const	navigation.md	engine/navigation/nav_query.h:73
+nav::NodePool::FindOrAdd(PolyRef,PolyRef)	function	navigation	nav-nodepool-findoradd-polyref-polyref	navigation.md	engine/navigation/nav_query.h:78
+nav::NodePool::At(u32)	function	navigation	nav-nodepool-at-u32	navigation.md	engine/navigation/nav_query.h:83
+nav::NodePool::At(u32) const	function	navigation	nav-nodepool-at-u32-const	navigation.md	engine/navigation/nav_query.h:88
+nav::NodePool::Ref(u32) const	function	navigation	nav-nodepool-ref-u32-const	navigation.md	engine/navigation/nav_query.h:93
+nav::NodePool::Resolve(NodeRef,u32*) const	function	navigation	nav-nodepool-resolve-noderef-u32-star-const	navigation.md	engine/navigation/nav_query.h:101
+nav::OpenList	class	navigation	nav-openlist	navigation.md	engine/navigation/nav_query.h:116
+nav::OpenList::OpenList(NodePool*)	function	navigation	nav-openlist-openlist-nodepool-star	navigation.md	engine/navigation/nav_query.h:123
+nav::OpenList::Clear()	function	navigation	nav-openlist-clear	navigation.md	engine/navigation/nav_query.h:128
+nav::OpenList::Empty() const	function	navigation	nav-openlist-empty-const	navigation.md	engine/navigation/nav_query.h:132
+nav::OpenList::Count() const	function	navigation	nav-openlist-count-const	navigation.md	engine/navigation/nav_query.h:136
+nav::OpenList::Push(u32)	function	navigation	nav-openlist-push-u32	navigation.md	engine/navigation/nav_query.h:141
+nav::OpenList::Pop()	function	navigation	nav-openlist-pop	navigation.md	engine/navigation/nav_query.h:146
+nav::kStraightStart	variable	navigation	nav-kstraightstart	navigation.md	engine/navigation/nav_query.h:158
+nav::kStraightEnd	variable	navigation	nav-kstraightend	navigation.md	engine/navigation/nav_query.h:159
+nav::kStraightOffMesh	variable	navigation	nav-kstraightoffmesh	navigation.md	engine/navigation/nav_query.h:160
+nav::kStraightAreaCrossings	variable	navigation	nav-kstraightareacrossings	navigation.md	engine/navigation/nav_query.h:163
+nav::kStraightAllCrossings	variable	navigation	nav-kstraightallcrossings	navigation.md	engine/navigation/nav_query.h:164
+nav::StraightPoint	struct	navigation	nav-straightpoint	navigation.md	engine/navigation/nav_query.h:170
+nav::StraightPoint::pos	variable	navigation	nav-straightpoint-pos	navigation.md	engine/navigation/nav_query.h:172
+nav::StraightPoint::poly	variable	navigation	nav-straightpoint-poly	navigation.md	engine/navigation/nav_query.h:173
+nav::StraightPoint::flags	variable	navigation	nav-straightpoint-flags	navigation.md	engine/navigation/nav_query.h:174
+nav::RaycastHit	struct	navigation	nav-raycasthit	navigation.md	engine/navigation/nav_query.h:181
+nav::RaycastHit::t	variable	navigation	nav-raycasthit-t	navigation.md	engine/navigation/nav_query.h:183
+nav::RaycastHit::hit	variable	navigation	nav-raycasthit-hit	navigation.md	engine/navigation/nav_query.h:184
+nav::RaycastHit::normal	variable	navigation	nav-raycasthit-normal	navigation.md	engine/navigation/nav_query.h:185
+nav::NavMeshQuery	class	navigation	nav-navmeshquery	navigation.md	engine/navigation/nav_query.h:192
+nav::NavMeshQuery::NavMeshQuery(const NavMesh*,u32)	function	navigation	nav-navmeshquery-navmeshquery-const-navmesh-star-u32	navigation.md	engine/navigation/nav_query.h:200
+nav::NavMeshQuery::NavMeshQuery(const NavMeshQuery&)	function	navigation	nav-navmeshquery-navmeshquery-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:201
+nav::NavMeshQuery::operator=(const NavMeshQuery&)	function	navigation	nav-navmeshquery-operator-eq-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:202
+nav::NavMeshQuery::Mesh() const	function	navigation	nav-navmeshquery-mesh-const	navigation.md	engine/navigation/nav_query.h:207
+nav::NavMeshQuery::Pool()	function	navigation	nav-navmeshquery-pool	navigation.md	engine/navigation/nav_query.h:211
+nav::NavMeshQuery::Open()	function	navigation	nav-navmeshquery-open	navigation.md	engine/navigation/nav_query.h:215
+nav::NavMeshQuery::FindNearestPoly(const Vec3&,const Vec3&,const Filter&,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findnearestpoly-const-vec3-amp-const-vec3-amp-const-filter-amp-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:221
+nav::NavMeshQuery::ClosestPointOnPoly(PolyRef,const Vec3&,Vec3*,bool*) const	function	navigation	nav-navmeshquery-closestpointonpoly-polyref-const-vec3-amp-vec3-star-bool-star-const	navigation.md	engine/navigation/nav_query.h:230
+nav::NavMeshQuery::PolyHeight(PolyRef,const Vec3&,f32*) const	function	navigation	nav-navmeshquery-polyheight-polyref-const-vec3-amp-f32-star-const	navigation.md	engine/navigation/nav_query.h:238
+nav::NavMeshQuery::SetBudget(u32)	function	navigation	nav-navmeshquery-setbudget-u32	navigation.md	engine/navigation/nav_query.h:246
+nav::NavMeshQuery::FindPath(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&,Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-findpath-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:269
+nav::NavMeshQuery::FindStraightPath(const Vec3&,const Vec3&,Span<const PolyRef>,u32,Vector<StraightPoint>*) const	function	navigation	nav-navmeshquery-findstraightpath-const-vec3-amp-const-vec3-amp-span-lt-const-polyref-gt-u32-vector-lt-straightpoint-gt-star-const	navigation.md	engine/navigation/nav_query.h:284
+nav::NavMeshQuery::Raycast(PolyRef,const Vec3&,const Vec3&,const Filter&,RaycastHit*,Vector<PolyRef>*) const	function	navigation	nav-navmeshquery-raycast-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-raycasthit-star-vector-lt-polyref-gt-star-const	navigation.md	engine/navigation/nav_query.h:299
+nav::NavMeshQuery::MoveAlongSurface(PolyRef,const Vec3&,const Vec3&,const Filter&,Vec3*,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-movealongsurface-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vec3-star-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:316
+nav::NavMeshQuery::FindPolysAround(PolyRef,const Vec3&,f32,const Filter&,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-findpolysaround-polyref-const-vec3-amp-f32-const-filter-amp-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:331
+nav::NavMeshQuery::FindRandomPoint(const Filter&,NavRandom*,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findrandompoint-const-filter-amp-navrandom-star-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:343
+nav::NavMeshQuery::FindRandomPointAround(PolyRef,const Vec3&,f32,const Filter&,NavRandom*,PolyRef*,Vec3*)	function	navigation	nav-navmeshquery-findrandompointaround-polyref-const-vec3-amp-f32-const-filter-amp-navrandom-star-polyref-star-vec3-star	navigation.md	engine/navigation/nav_query.h:359
+nav::NavMeshQuery::IsReachable(PolyRef,PolyRef,bool*) const	function	navigation	nav-navmeshquery-isreachable-polyref-polyref-bool-star-const	navigation.md	engine/navigation/nav_query.h:370
+nav::NavRandom	class	navigation	nav-navrandom	navigation.md	engine/navigation/nav_random.h:14
+nav::NavRandom::NavRandom(u64)	function	navigation	nav-navrandom-navrandom-u64	navigation.md	engine/navigation/nav_random.h:21
+nav::NavRandom::Next()	function	navigation	nav-navrandom-next	navigation.md	engine/navigation/nav_random.h:26
+nav::NavRandom::NextFloat()	function	navigation	nav-navrandom-nextfloat	navigation.md	engine/navigation/nav_random.h:38
 nav::kBorderRegion	variable	navigation	nav-kborderregion	navigation.md	engine/navigation/nav_regions.h:16
 nav::kMaxRegions	variable	navigation	nav-kmaxregions	navigation.md	engine/navigation/nav_regions.h:19
 nav::kMaxRegionLayers	variable	navigation	nav-kmaxregionlayers	navigation.md	engine/navigation/nav_regions.h:22
