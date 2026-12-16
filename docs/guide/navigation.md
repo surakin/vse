@@ -1,6 +1,6 @@
 # Navigation: walking through a world
 
-Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid, the solid and compact height fields and the regions are written; the rest of the builder, the mesh and the queries follow).
+Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid, the solid and compact height fields, the regions and the contours are written; the rest of the builder, the mesh and the queries follow).
 
 **Audience:** engine programmers who make something walk from here to there, and tool authors who bake a level for it. Read [Math](foundation-math.md)
 first.
@@ -114,6 +114,15 @@ order, so the bins are the same on one thread, on sixteen and with no scheduler 
 - **Filtering and merging.** A connected group of regions with fewer than `min_region_cells` spans that touches no band is removed. A region with at most `merge_region_cells` spans (or one that touches no wall or drop) joins its smallest neighbour of the same area when the two share one stretch of border and no column; a ring therefore stays in two or more pieces.
 - **Layers.** Regions that share a column (a bridge over a road, a floor over a floor) are in different layers; a region joins the lowest layer of a neighbour that holds nothing over it, or opens a new one. `LayerOf` and `LayerCount` give them; a tile holds at most `kMaxRegionLayers`. `Build` returns `Budget` for more than `kMaxRegions` regions or that many layers.
 - **Threads.** A tile is built by one job; the result does not depend on the number of threads, and separate fields are independent.
+
+## Contours
+
+`nav::ContourSet::Build` (`navigation/nav_contours.h`) traces the outline of every region along the cell edges and simplifies it. Vertices are cell corners: X and Z in cells from the field's first column, Y in voxels (the highest floor of the four cells around the corner). Contours are listed by region id; the loop of an outline winds one way (positive `x*z` cross sum) and a hole the other. A region whose outline falls below three corners has no contour, which a one-cell region does at the default error.
+
+- **Neighbours.** Each vertex's `flags` low 16 bits name the region across the edge to the next vertex (0 for a wall or a drop, a border id for the tile band); `kContourAreaBorder` marks an edge between two areas and `kContourBorderVertex` a corner where band regions meet interior ones. A vertex is kept wherever the neighbour changes, so two regions list the same corners along their common edge.
+- **Simplification.** Edges against walls and between areas are cut at the raw corner farthest from the chord while it is more than `max_error` cells away (the test is in integers, the error rounded to sixteenths of a cell); edges against another region stay straight. Walls longer than `max_edge_cells` are split at the middle of the raw run, rounded the same way from either end.
+- **Holes.** A region that surrounds a hole gets one loop: the hole is joined to the outline by the shortest diagonal that crosses nothing (ties by vertex index), repeating the two ends of the bridge.
+- **Tile borders.** The band's regions are not traced, so a region meeting the band has portal edges along it, and a footprint end on the tile line is a vertex whichever tile it is seen from.
 
 ## Settings
 

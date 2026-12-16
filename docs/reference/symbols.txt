@@ -5155,6 +5155,32 @@ nav::CompactHeightField::Count(u32,u32) const	function	navigation	nav-compacthei
 nav::CompactHeightField::At(u32) const	function	navigation	nav-compactheightfield-at-u32-const	navigation.md	engine/navigation/nav_compact.h:213
 nav::CompactHeightField::Neighbor(u32,u32,u32,u32) const	function	navigation	nav-compactheightfield-neighbor-u32-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:222
 nav::CompactHeightField::Position(u32,u32,u32) const	function	navigation	nav-compactheightfield-position-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:231
+nav::kContourRegionMask	variable	navigation	nav-kcontourregionmask	navigation.md	engine/navigation/nav_contours.h:17
+nav::kContourBorderVertex	variable	navigation	nav-kcontourbordervertex	navigation.md	engine/navigation/nav_contours.h:20
+nav::kContourAreaBorder	variable	navigation	nav-kcontourareaborder	navigation.md	engine/navigation/nav_contours.h:23
+nav::kMaxContourExtent	variable	navigation	nav-kmaxcontourextent	navigation.md	engine/navigation/nav_contours.h:26
+nav::ContourVertex	struct	navigation	nav-contourvertex	navigation.md	engine/navigation/nav_contours.h:32
+nav::ContourVertex::x	variable	navigation	nav-contourvertex-x	navigation.md	engine/navigation/nav_contours.h:34
+nav::ContourVertex::y	variable	navigation	nav-contourvertex-y	navigation.md	engine/navigation/nav_contours.h:35
+nav::ContourVertex::z	variable	navigation	nav-contourvertex-z	navigation.md	engine/navigation/nav_contours.h:36
+nav::ContourVertex::flags	variable	navigation	nav-contourvertex-flags	navigation.md	engine/navigation/nav_contours.h:37
+nav::ContourOptions	struct	navigation	nav-contouroptions	navigation.md	engine/navigation/nav_contours.h:45
+nav::ContourOptions::max_error	variable	navigation	nav-contouroptions-max-error	navigation.md	engine/navigation/nav_contours.h:47
+nav::ContourOptions::max_edge_cells	variable	navigation	nav-contouroptions-max-edge-cells	navigation.md	engine/navigation/nav_contours.h:48
+nav::ContourOptions::tessellate_walls	variable	navigation	nav-contouroptions-tessellate-walls	navigation.md	engine/navigation/nav_contours.h:49
+nav::ContourOptions::tessellate_areas	variable	navigation	nav-contouroptions-tessellate-areas	navigation.md	engine/navigation/nav_contours.h:50
+nav::Contour	struct	navigation	nav-contour	navigation.md	engine/navigation/nav_contours.h:57
+nav::Contour::region	variable	navigation	nav-contour-region	navigation.md	engine/navigation/nav_contours.h:59
+nav::Contour::area	variable	navigation	nav-contour-area	navigation.md	engine/navigation/nav_contours.h:60
+nav::Contour::first	variable	navigation	nav-contour-first	navigation.md	engine/navigation/nav_contours.h:61
+nav::Contour::count	variable	navigation	nav-contour-count	navigation.md	engine/navigation/nav_contours.h:62
+nav::ContourSet	class	navigation	nav-contourset	navigation.md	engine/navigation/nav_contours.h:73
+nav::ContourSet::ContourSet()	function	navigation	nav-contourset-contourset	navigation.md	engine/navigation/nav_contours.h:79
+nav::ContourSet::Build(const CompactHeightField&,const RegionField&,const ContourOptions&,ContourSet*)	function	navigation	nav-contourset-build-const-compactheightfield-amp-const-regionfield-amp-const-contouroptions-amp-contourset-star	navigation.md	engine/navigation/nav_contours.h:93
+nav::ContourSet::ContourCount() const	function	navigation	nav-contourset-contourcount-const	navigation.md	engine/navigation/nav_contours.h:99
+nav::ContourSet::VertexCount() const	function	navigation	nav-contourset-vertexcount-const	navigation.md	engine/navigation/nav_contours.h:103
+nav::ContourSet::At(u32) const	function	navigation	nav-contourset-at-u32-const	navigation.md	engine/navigation/nav_contours.h:109
+nav::ContourSet::Vertices(u32) const	function	navigation	nav-contourset-vertices-u32-const	navigation.md	engine/navigation/nav_contours.h:115
 nav::kDefaultMaxTriangles	variable	navigation	nav-kdefaultmaxtriangles	navigation.md	engine/navigation/nav_geometry.h:34
 nav::kMaxTriangleLimit	variable	navigation	nav-kmaxtrianglelimit	navigation.md	engine/navigation/nav_geometry.h:37
 nav::kMaxWorldCoordinate	variable	navigation	nav-kmaxworldcoordinate	navigation.md	engine/navigation/nav_geometry.h:41
