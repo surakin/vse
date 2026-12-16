@@ -5211,6 +5211,32 @@ nav::Filter::AreaCost(AreaId) const	function	navigation	nav-filter-areacost-area
 nav::Filter::MinAreaCost() const	function	navigation	nav-filter-minareacost-const	navigation.md	engine/navigation/nav_types.h:120
 nav::Filter::Passes(u16) const	function	navigation	nav-filter-passes-u16-const	navigation.md	engine/navigation/nav_types.h:125
 nav::Filter::Validate() const	function	navigation	nav-filter-validate-const	navigation.md	engine/navigation/nav_types.h:131
+nav::kVoxelSubsteps	variable	navigation	nav-kvoxelsubsteps	navigation.md	engine/navigation/nav_voxel.h:19
+nav::kMaxVoxelHeight	variable	navigation	nav-kmaxvoxelheight	navigation.md	engine/navigation/nav_voxel.h:22
+nav::kDefaultMaxSpans	variable	navigation	nav-kdefaultmaxspans	navigation.md	engine/navigation/nav_voxel.h:25
+nav::SolidSpan	struct	navigation	nav-solidspan	navigation.md	engine/navigation/nav_voxel.h:32
+nav::SolidSpan::min	variable	navigation	nav-solidspan-min	navigation.md	engine/navigation/nav_voxel.h:34
+nav::SolidSpan::max	variable	navigation	nav-solidspan-max	navigation.md	engine/navigation/nav_voxel.h:35
+nav::SolidSpan::area	variable	navigation	nav-solidspan-area	navigation.md	engine/navigation/nav_voxel.h:36
+nav::SolidSpan::next	variable	navigation	nav-solidspan-next	navigation.md	engine/navigation/nav_voxel.h:37
+nav::kNoSpan	variable	navigation	nav-knospan	navigation.md	engine/navigation/nav_voxel.h:41
+nav::SolidHeightField	class	navigation	nav-solidheightfield	navigation.md	engine/navigation/nav_voxel.h:55
+nav::SolidHeightField::SolidHeightField()	function	navigation	nav-solidheightfield-solidheightfield	navigation.md	engine/navigation/nav_voxel.h:61
+nav::SolidHeightField::Create(const TileGrid&,TileCoord,const AgentType&,u32,SolidHeightField*)	function	navigation	nav-solidheightfield-create-const-tilegrid-amp-tilecoord-const-agenttype-amp-u32-solidheightfield-star	navigation.md	engine/navigation/nav_voxel.h:75
+nav::SolidHeightField::Rasterize(const TriangleSet&,Span<const u32>)	function	navigation	nav-solidheightfield-rasterize-const-triangleset-amp-span-lt-const-u32-gt	navigation.md	engine/navigation/nav_voxel.h:88
+nav::SolidHeightField::FilterLowHangingObstacles()	function	navigation	nav-solidheightfield-filterlowhangingobstacles	navigation.md	engine/navigation/nav_voxel.h:94
+nav::SolidHeightField::FilterLedges()	function	navigation	nav-solidheightfield-filterledges	navigation.md	engine/navigation/nav_voxel.h:101
+nav::SolidHeightField::FilterLowHeadroom()	function	navigation	nav-solidheightfield-filterlowheadroom	navigation.md	engine/navigation/nav_voxel.h:106
+nav::SolidHeightField::Width() const	function	navigation	nav-solidheightfield-width-const	navigation.md	engine/navigation/nav_voxel.h:111
+nav::SolidHeightField::Depth() const	function	navigation	nav-solidheightfield-depth-const	navigation.md	engine/navigation/nav_voxel.h:115
+nav::SolidHeightField::Height() const	function	navigation	nav-solidheightfield-height-const	navigation.md	engine/navigation/nav_voxel.h:119
+nav::SolidHeightField::SpanCount() const	function	navigation	nav-solidheightfield-spancount-const	navigation.md	engine/navigation/nav_voxel.h:123
+nav::SolidHeightField::WalkableCount() const	function	navigation	nav-solidheightfield-walkablecount-const	navigation.md	engine/navigation/nav_voxel.h:127
+nav::SolidHeightField::ClimbVoxels() const	function	navigation	nav-solidheightfield-climbvoxels-const	navigation.md	engine/navigation/nav_voxel.h:131
+nav::SolidHeightField::HeightVoxels() const	function	navigation	nav-solidheightfield-heightvoxels-const	navigation.md	engine/navigation/nav_voxel.h:135
+nav::SolidHeightField::First(u32,u32) const	function	navigation	nav-solidheightfield-first-u32-u32-const	navigation.md	engine/navigation/nav_voxel.h:143
+nav::SolidHeightField::At(u32) const	function	navigation	nav-solidheightfield-at-u32-const	navigation.md	engine/navigation/nav_voxel.h:153
+nav::SolidHeightField::Dump(Vector<char>*) const	function	navigation	nav-solidheightfield-dump-vector-lt-char-gt-star-const	navigation.md	engine/navigation/nav_voxel.h:161
 nav::kMaxTiles	variable	navigation	nav-kmaxtiles	navigation.md	engine/navigation/refs.h:13
 nav::kMaxPolysPerTile	variable	navigation	nav-kmaxpolyspertile	navigation.md	engine/navigation/refs.h:16
 nav::kMaxSalt	variable	navigation	nav-kmaxsalt	navigation.md	engine/navigation/refs.h:20
@@ -5263,18 +5289,20 @@ nav::TileGrid::TileCount() const	function	navigation	nav-tilegrid-tilecount-cons
 nav::TileGrid::Desc() const	function	navigation	nav-tilegrid-desc-const	navigation.md	engine/navigation/tile_grid.h:85
 nav::TileGrid::TileWidth() const	function	navigation	nav-tilegrid-tilewidth-const	navigation.md	engine/navigation/tile_grid.h:89
 nav::TileGrid::BorderWidth() const	function	navigation	nav-tilegrid-borderwidth-const	navigation.md	engine/navigation/tile_grid.h:93
-nav::TileGrid::Contains(TileCoord) const	function	navigation	nav-tilegrid-contains-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:98
-nav::TileGrid::IndexOf(TileCoord) const	function	navigation	nav-tilegrid-indexof-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:108
-nav::TileGrid::CoordOf(u32) const	function	navigation	nav-tilegrid-coordof-u32-const	navigation.md	engine/navigation/tile_grid.h:118
-nav::TileGrid::TileBounds(TileCoord) const	function	navigation	nav-tilegrid-tilebounds-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:125
-nav::TileGrid::BuildBounds(TileCoord) const	function	navigation	nav-tilegrid-buildbounds-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:133
-nav::TileGrid::TilesTouching(const Aabb&,Vector<TileCoord>*) const	function	navigation	nav-tilegrid-tilestouching-const-aabb-amp-vector-lt-tilecoord-gt-star-const	navigation.md	engine/navigation/tile_grid.h:142
-nav::kDefaultMaxBinEntries	variable	navigation	nav-kdefaultmaxbinentries	navigation.md	engine/navigation/tile_grid.h:157
-nav::TileBins	class	navigation	nav-tilebins	navigation.md	engine/navigation/tile_grid.h:166
-nav::TileBins::TileCount() const	function	navigation	nav-tilebins-tilecount-const	navigation.md	engine/navigation/tile_grid.h:172
-nav::TileBins::Triangles(u32) const	function	navigation	nav-tilebins-triangles-u32-const	navigation.md	engine/navigation/tile_grid.h:179
-nav::TileBins::EntryCount() const	function	navigation	nav-tilebins-entrycount-const	navigation.md	engine/navigation/tile_grid.h:184
-nav::BinTriangles(const TileGrid&,const TriangleSet&,jobs::Scheduler*,TileBins*,u32)	function	navigation	nav-bintriangles-const-tilegrid-amp-const-triangleset-amp-jobs-scheduler-star-tilebins-star-u32	navigation.md	engine/navigation/tile_grid.h:210
+nav::TileGrid::Origin() const	function	navigation	nav-tilegrid-origin-const	navigation.md	engine/navigation/tile_grid.h:98
+nav::TileGrid::MaxY() const	function	navigation	nav-tilegrid-maxy-const	navigation.md	engine/navigation/tile_grid.h:102
+nav::TileGrid::Contains(TileCoord) const	function	navigation	nav-tilegrid-contains-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:107
+nav::TileGrid::IndexOf(TileCoord) const	function	navigation	nav-tilegrid-indexof-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:117
+nav::TileGrid::CoordOf(u32) const	function	navigation	nav-tilegrid-coordof-u32-const	navigation.md	engine/navigation/tile_grid.h:127
+nav::TileGrid::TileBounds(TileCoord) const	function	navigation	nav-tilegrid-tilebounds-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:134
+nav::TileGrid::BuildBounds(TileCoord) const	function	navigation	nav-tilegrid-buildbounds-tilecoord-const	navigation.md	engine/navigation/tile_grid.h:142
+nav::TileGrid::TilesTouching(const Aabb&,Vector<TileCoord>*) const	function	navigation	nav-tilegrid-tilestouching-const-aabb-amp-vector-lt-tilecoord-gt-star-const	navigation.md	engine/navigation/tile_grid.h:151
+nav::kDefaultMaxBinEntries	variable	navigation	nav-kdefaultmaxbinentries	navigation.md	engine/navigation/tile_grid.h:166
+nav::TileBins	class	navigation	nav-tilebins	navigation.md	engine/navigation/tile_grid.h:175
+nav::TileBins::TileCount() const	function	navigation	nav-tilebins-tilecount-const	navigation.md	engine/navigation/tile_grid.h:181
+nav::TileBins::Triangles(u32) const	function	navigation	nav-tilebins-triangles-u32-const	navigation.md	engine/navigation/tile_grid.h:188
+nav::TileBins::EntryCount() const	function	navigation	nav-tilebins-entrycount-const	navigation.md	engine/navigation/tile_grid.h:193
+nav::BinTriangles(const TileGrid&,const TriangleSet&,jobs::Scheduler*,TileBins*,u32)	function	navigation	nav-bintriangles-const-tilegrid-amp-const-triangleset-amp-jobs-scheduler-star-tilebins-star-u32	navigation.md	engine/navigation/tile_grid.h:219
 nav_physics::PlacedCollider	struct	navigation_physics	nav-physics-placedcollider	navigation_physics.md	engine/navigation_physics/collider_source.h:23
 nav_physics::PlacedCollider::shape	variable	navigation_physics	nav-physics-placedcollider-shape	navigation_physics.md	engine/navigation_physics/collider_source.h:25
 nav_physics::PlacedCollider::placement	variable	navigation_physics	nav-physics-placedcollider-placement	navigation_physics.md	engine/navigation_physics/collider_source.h:26

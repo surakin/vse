@@ -92,6 +92,15 @@ public:
     /// - Fails: never.
     f32 BorderWidth() const { return border_; }
 
+    /// Returns the minimum corner of the world the grid covers: the origin every tile's voxel lattice is counted from.
+    ///
+    /// - Fails: never.
+    Vec3 Origin() const { return Vec3(origin_x_, min_y_, origin_z_); }
+    /// Returns the top of the world the grid covers, in metres.
+    ///
+    /// - Fails: never.
+    f32 MaxY() const { return max_y_; }
+
     /// Returns whether a coordinate is inside the grid.
     ///
     /// - Fails: never.

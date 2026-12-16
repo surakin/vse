@@ -1,6 +1,6 @@
 # Navigation: walking through a world
 
-Status: in progress (the vocabulary, the geometry helpers, the geometry sources and the tile grid are written; the rest of the builder, the mesh and the queries follow).
+Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid and the solid height field are written; the rest of the builder, the mesh and the queries follow).
 
 **Audience:** engine programmers who make something walk from here to there, and tool authors who bake a level for it. Read [Math](foundation-math.md)
 first.
@@ -84,6 +84,17 @@ are in `TileGridDesc` (defaults: 0.3 m voxels, 64 voxels a tile, a 5-voxel borde
 `nav::BinTriangles` sorts a `TriangleSet` into the tiles whose build bounds the triangles' boxes overlap; a triangle that reaches several tiles is in each. Inside a
 tile the triangles run by source, then index. The work is cut into fixed blocks of 4,096 triangles that each write their own list and the lists are joined in block
 order, so the bins are the same on one thread, on sixteen and with no scheduler at all.
+
+## The solid height field
+
+`nav::SolidHeightField` (`navigation/nav_voxel.h`) is the first stage of a bake: one tile's triangles as runs of solid voxels per column, with the surfaces an agent can stand on marked.
+
+- **Quantisation.** A vertex is rounded once to the nearest 1/16 of a cell (`kVoxelSubsteps`) on the ground plane and 1/16 of a cell height upward, counted from the *grid's* origin in double precision with `-`, `/` and floor only. Because the lattice belongs to the grid and not to the tile, a tile of 24 columns and a tile of 16 columns round a vertex the same way, and the same level gives the same spans in every column they share.
+- **Clipping.** A triangle is cut against the cell columns by integer interpolation that rounds toward minus infinity (`i64`, a coordinate may be at most 2^30 sub-steps from the field: `InvalidParam` past it). A column's span runs from the floor of the lowest cut corner to the ceiling of the highest, at least one voxel. A triangle that ends exactly on a cell line does not reach the next column; a vertical one on a line belongs to the column on its far side.
+- **Spans.** Spans that touch or overlap in a column merge into one from the lowest bottom to the highest top. The merged area is the larger of the two when the tops are within the agent's climb, else that of the higher top; so two areas painted on the same floor give the larger, whichever came first.
+- **Walkable.** A triangle faces up within the agent's slope when `ny > 0` and `ny^2 >= cos^2 * |n|^2` (the cosine is computed once per bake); it keeps the area of its source. Every other triangle fills voxels and has `kAreaNotWalkable`. This test uses `+ - *` and comparisons only.
+- **Filters**, in this order: `FilterLowHangingObstacles` (a solid span right above a walkable one and no more than the climb higher becomes walkable: a curb, a stair edge), `FilterLedges` (a span with a neighbour column that drops by more than the climb, or whose reachable neighbours differ by more than the climb, loses its mark; the field's own edge counts as a drop, so the border of a tile is always cut) and `FilterLowHeadroom` (less than the agent's height of air above).
+- **Limits.** A field holds at most `max_spans` spans (`kDefaultMaxSpans`), refused with `Budget` past it; a world taller than 65,535 voxels is `Budget` when the field is made. `Dump` writes `x z: [min,max)area ...` per column for tests.
 
 ## Settings
 
