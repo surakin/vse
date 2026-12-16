@@ -482,14 +482,14 @@ TEST_CASE("NavQuery: the node pool finds, fills and goes stale on reset", "[nav]
     REQUIRE(PolyRef::Make(1, 0, 1, &b) == Status::Ok);
     REQUIRE(PolyRef::Make(1, 0, 2, &c) == Status::Ok);
     REQUIRE(PolyRef::Make(1, 0, 3, &d) == Status::Ok);
-    const u32 na = pool.FindOrAdd(a);
-    const u32 nb = pool.FindOrAdd(b);
+    const u32 na = pool.FindOrAdd(a, PolyRef());
+    const u32 nb = pool.FindOrAdd(b, PolyRef());
     CHECK(na != nb);
-    CHECK(pool.FindOrAdd(a) == na);
-    CHECK(pool.Find(a) == na);
-    CHECK(pool.Find(c) == kNoNode);
-    CHECK(pool.FindOrAdd(c) != kNoNode);
-    CHECK(pool.FindOrAdd(d) == kNoNode);  // full
+    CHECK(pool.FindOrAdd(a, PolyRef()) == na);
+    CHECK(pool.Find(a, PolyRef()) == na);
+    CHECK(pool.Find(c, PolyRef()) == kNoNode);
+    CHECK(pool.FindOrAdd(c, PolyRef()) != kNoNode);
+    CHECK(pool.FindOrAdd(d, PolyRef()) == kNoNode);  // full
     CHECK(pool.Count() == 3);
     const NodeRef ref = pool.Ref(nb);
     u32 index = 0;
@@ -497,10 +497,10 @@ TEST_CASE("NavQuery: the node pool finds, fills and goes stale on reset", "[nav]
     CHECK(index == nb);
     pool.Reset();
     CHECK(pool.Count() == 0);
-    CHECK(pool.Find(a) == kNoNode);
+    CHECK(pool.Find(a, PolyRef()) == kNoNode);
     CHECK(pool.Resolve(ref, &index) == Status::Stale);
     CHECK(pool.Resolve(NodeRef(), &index) == Status::Stale);
-    CHECK(pool.FindOrAdd(d) != kNoNode);
+    CHECK(pool.FindOrAdd(d, PolyRef()) != kNoNode);
 }
 
 TEST_CASE("NavQuery: the open list pops by key, then by node index, and takes a changed key", "[nav][query]")
@@ -512,7 +512,7 @@ TEST_CASE("NavQuery: the open list pops by key, then by node index, and takes a 
     {
         PolyRef r;
         REQUIRE(PolyRef::Make(1, 0, i, &r) == Status::Ok);
-        const u32 n = pool.FindOrAdd(r);
+        const u32 n = pool.FindOrAdd(r, PolyRef());
         pool.At(n).total = static_cast<f32>((i * 7) % 5);  // many ties
         nodes.Push(n);
     }

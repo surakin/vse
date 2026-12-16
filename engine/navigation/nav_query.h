@@ -26,6 +26,7 @@ inline constexpr u32 kMaxPoolNodes = 1u << 20;
 struct SearchNode
 {
     PolyRef poly;              ///< The polygon.
+    PolyRef from;              ///< The polygon this one was entered from (null for the start): a node is one crossing.
     f32 cost = 0.0f;           ///< The cost from the start to the crossing point into this polygon.
     f32 total = 0.0f;          ///< The cost plus the heuristic: the open list's key.
     f32 x = 0.0f;              ///< The crossing point into this polygon (X).
@@ -36,8 +37,9 @@ struct SearchNode
     bool closed = false;       ///< Whether it has been expanded.
 };
 
-/// A fixed set of search nodes with a lookup by polygon. Nothing is allocated after construction; `Reset` starts a new
-/// search and makes the references of the old one stale.
+/// A fixed set of search nodes with a lookup by crossing (a polygon and the polygon it was entered from; null for the
+/// start). Nothing is allocated after construction; `Reset` starts a new search and makes the references of the old one
+/// stale.
 ///
 /// - Thread-safety: thread-compatible; one query uses one pool.
 /// - Ownership: owns its storage.
@@ -62,16 +64,16 @@ public:
     ///
     /// - Fails: never.
     u32 Capacity() const { return nodes_.Size(); }
-    /// Finds the node of a polygon.
+    /// Finds the node of a polygon entered from another one.
     ///
     /// - Returns: the node index, or `kNoNode`.
     /// - Fails: never.
-    u32 Find(PolyRef poly) const;
-    /// Finds or makes the node of a polygon.
+    u32 Find(PolyRef poly, PolyRef from) const;
+    /// Finds or makes the node of a polygon entered from another one.
     ///
     /// - Returns: the node index, or `kNoNode` when the pool is full and the polygon has none.
     /// - Fails: as the return says.
-    u32 FindOrAdd(PolyRef poly);
+    u32 FindOrAdd(PolyRef poly, PolyRef from);
     /// Returns a node.
     ///
     /// - Param index: below `Count()`.
@@ -202,6 +204,39 @@ public:
     /// - Ownership: the outputs are written during the call; nothing is kept.
     Status PolyHeight(PolyRef ref, const Vec3& pos, f32* y) const { return mesh_->PolyHeight(ref, pos, y); }
 
+    /// Sets how many nodes a search may expand before it stops with `OutOfNodes` and the path to the best node so far
+    /// (2000 at first; the setting `nav.query_budget_nodes` is the frame's shared budget, which the queued queries
+    /// use).
+    ///
+    /// - Param expansions: at least 1.
+    /// - Fails: never; 0 is taken as 1.
+    void SetBudget(u32 expansions) { budget_ = expansions < 1 ? 1u : expansions; }
+
+    /// Finds the cheapest route over polygons from one to another: A* over crossings (a node is a polygon entered from
+    /// a neighbour, at the middle of the shared edge), the cost of a stretch its length times the area cost of the
+    /// polygon it lies in, a heuristic that is the straight distance times the cheapest area cost (so it never
+    /// overestimates), and ties broken by the order nodes were reached in: the same inputs give the same path on every
+    /// run. A polygon with `kFlagDisabled` or that the filter does not pass is never entered.
+    ///
+    /// - Param start: the polygon the route starts in.
+    /// - Param end: the polygon it ends in.
+    /// - Param start_pos: where in `start` it starts; finite.
+    /// - Param end_pos: where in `end` it ends; finite.
+    /// - Param filter: a valid filter whose agent type is the tiles' agent type.
+    /// - Param path: receives the polygons from `start` to `end` (or to the node nearest the goal when it is not
+    ///   reached), each next to the one before; replaced; not null.
+    /// - Param cost: receives the cost of the route to `end_pos` (to the last node's position for a partial route); may
+    ///   be null.
+    /// - Returns: `Ok` when the goal was reached; `PartialPath` when no route exists (the path leads to the node
+    /// nearest
+    ///   the goal); `OutOfNodes` when the budget or the node pool ran out first (the path leads to the nearest node so
+    ///   far); `Stale` for a reference that is not valid; `NotFound` when the start or the end is not one the filter
+    ///   passes; `InvalidParam` for a number that is not finite, a bad filter or another agent type.
+    /// - Ownership: `path` is written during the call; nothing is kept.
+    /// - Fails: as the return says; `path` is empty on `Stale`, `NotFound` and `InvalidParam`.
+    Status FindPath(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos, const Filter& filter,
+                    Vector<PolyRef>* path, f32* cost);
+
     /// Answers whether any route joins two polygons, by their components.
     ///
     /// - Param from: a polygon reference.
@@ -216,6 +251,7 @@ private:
     const NavMesh* mesh_;
     NodePool pool_;
     OpenList open_;
+    u32 budget_ = 2000;
 };
 
 }  // namespace vse::nav

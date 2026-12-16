@@ -3895,6 +3895,16 @@ PolyRef poly;
 
 The polygon.
 
+### `from` {#nav-searchnode-from}
+
+`variable nav::SearchNode::from` — defined in `engine/navigation/nav_query.h`
+
+```cpp
+PolyRef from;
+```
+
+The polygon this one was entered from (null for the start): a node is one crossing.
+
 ### `cost` {#nav-searchnode-cost}
 
 `variable nav::SearchNode::cost` — defined in `engine/navigation/nav_query.h`
@@ -3983,7 +3993,7 @@ Whether it has been expanded.
 class NodePool { ... }
 ```
 
-A fixed set of search nodes with a lookup by polygon. Nothing is allocated after construction; `Reset` starts a new search and makes the references of the old one stale.
+A fixed set of search nodes with a lookup by crossing (a polygon and the polygon it was entered from; null for the start). Nothing is allocated after construction; `Reset` starts a new search and makes the references of the old one stale.
 
 | Field | Value |
 |---|---|
@@ -4047,30 +4057,30 @@ Returns the capacity.
 |---|---|
 | Fails | never. |
 
-### `Find(PolyRef)` {#nav-nodepool-find-polyref-const}
+### `Find(PolyRef,PolyRef)` {#nav-nodepool-find-polyref-polyref-const}
 
 `method nav::NodePool::Find` — defined in `engine/navigation/nav_query.h`
 
 ```cpp
-u32 Find(PolyRef poly) const;
+u32 Find(PolyRef poly, PolyRef from) const;
 ```
 
-Finds the node of a polygon.
+Finds the node of a polygon entered from another one.
 
 | Field | Value |
 |---|---|
 | Returns | the node index, or `kNoNode`. |
 | Fails | never. |
 
-### `FindOrAdd(PolyRef)` {#nav-nodepool-findoradd-polyref}
+### `FindOrAdd(PolyRef,PolyRef)` {#nav-nodepool-findoradd-polyref-polyref}
 
 `method nav::NodePool::FindOrAdd` — defined in `engine/navigation/nav_query.h`
 
 ```cpp
-u32 FindOrAdd(PolyRef poly);
+u32 FindOrAdd(PolyRef poly, PolyRef from);
 ```
 
-Finds or makes the node of a polygon.
+Finds or makes the node of a polygon entered from another one.
 
 | Field | Value |
 |---|---|
@@ -4379,6 +4389,44 @@ As `NavMesh::PolyHeight`.
 |---|---|
 | Fails | as `NavMesh::PolyHeight`. |
 | Ownership | the outputs are written during the call; nothing is kept. |
+
+### `SetBudget(u32)` {#nav-navmeshquery-setbudget-u32}
+
+`method nav::NavMeshQuery::SetBudget` — defined in `engine/navigation/nav_query.h`
+
+```cpp
+void SetBudget(u32 expansions);
+```
+
+Sets how many nodes a search may expand before it stops with `OutOfNodes` and the path to the best node so far (2000 at first; the setting `nav.query_budget_nodes` is the frame's shared budget, which the queued queries use).
+
+| Field | Value |
+|---|---|
+| Parameter `expansions` | at least 1. |
+| Fails | never; 0 is taken as 1. |
+
+### `FindPath(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&,Vector<PolyRef>*,f32*)` {#nav-navmeshquery-findpath-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vector-lt-polyref-gt-star-f32-star}
+
+`method nav::NavMeshQuery::FindPath` — defined in `engine/navigation/nav_query.h`
+
+```cpp
+Status FindPath(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos, const Filter& filter, Vector<PolyRef>* path, f32* cost);
+```
+
+Finds the cheapest route over polygons from one to another: A* over crossings (a node is a polygon entered from a neighbour, at the middle of the shared edge), the cost of a stretch its length times the area cost of the polygon it lies in, a heuristic that is the straight distance times the cheapest area cost (so it never overestimates), and ties broken by the order nodes were reached in: the same inputs give the same path on every run. A polygon with `kFlagDisabled` or that the filter does not pass is never entered.
+
+| Field | Value |
+|---|---|
+| Parameter `start` | the polygon the route starts in. |
+| Parameter `end` | the polygon it ends in. |
+| Parameter `start_pos` | where in `start` it starts; finite. |
+| Parameter `end_pos` | where in `end` it ends; finite. |
+| Parameter `filter` | a valid filter whose agent type is the tiles' agent type. |
+| Parameter `path` | receives the polygons from `start` to `end` (or to the node nearest the goal when it is not reached), each next to the one before; replaced; not null. |
+| Parameter `cost` | receives the cost of the route to `end_pos` (to the last node's position for a partial route); may be null. |
+| Returns | `Ok` when the goal was reached; `PartialPath` when no route exists (the path leads to the node nearest the goal); `OutOfNodes` when the budget or the node pool ran out first (the path leads to the nearest node so far); `Stale` for a reference that is not valid; `NotFound` when the start or the end is not one the filter passes; `InvalidParam` for a number that is not finite, a bad filter or another agent type. |
+| Fails | as the return says; `path` is empty on `Stale`, `NotFound` and `InvalidParam`. |
+| Ownership | `path` is written during the call; nothing is kept. |
 
 ### `IsReachable(PolyRef,PolyRef,bool*)` {#nav-navmeshquery-isreachable-polyref-polyref-bool-star-const}
 
@@ -5182,7 +5230,7 @@ Returns the cost per metre of an area; 1 for an id out of range.
 f32 MinAreaCost() const;
 ```
 
-Returns the smallest cost of any walkable area (1 to 63), which the search divides its heuristic by to keep it admissible.
+Returns the smallest cost of any walkable area (1 to 63), which the search multiplies its heuristic by to keep it admissible.
 
 | Field | Value |
 |---|---|

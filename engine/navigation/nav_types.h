@@ -113,8 +113,8 @@ struct Filter
     /// - Fails: never.
     f32 AreaCost(AreaId area) const;
 
-    /// Returns the smallest cost of any walkable area (1 to 63), which the search divides its heuristic by to keep it
-    /// admissible.
+    /// Returns the smallest cost of any walkable area (1 to 63), which the search multiplies its heuristic by to keep
+    /// it admissible.
     ///
     /// - Fails: never.
     f32 MinAreaCost() const;

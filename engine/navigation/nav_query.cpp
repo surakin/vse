@@ -1,6 +1,8 @@
 #include "navigation/nav_query.h"
 
+#include "lang/scalar.h"
 #include "log/assert.h"
+#include "navigation/nav_math.h"
 
 namespace vse::nav
 {
@@ -8,9 +10,9 @@ namespace vse::nav
 namespace
 {
 
-u32 HashRef(PolyRef ref)
+u32 HashRef(PolyRef ref, PolyRef from)
 {
-    u64 x = ref.value * 0x9E3779B97F4A7C15ull;
+    u64 x = (ref.value ^ (from.value * 0xC2B2AE3D27D4EB4Full)) * 0x9E3779B97F4A7C15ull;
     x ^= x >> 32;
     return static_cast<u32>(x);
 }
@@ -46,27 +48,27 @@ void NodePool::Reset()
     run_ = run_ == 0xFFFFFFFFu ? 1u : run_ + 1u;
 }
 
-u32 NodePool::Find(PolyRef poly) const
+u32 NodePool::Find(PolyRef poly, PolyRef from) const
 {
     const u32 mask = table_.Size() - 1;
-    for (u32 at = HashRef(poly) & mask;; at = (at + 1) & mask)
+    for (u32 at = HashRef(poly, from) & mask;; at = (at + 1) & mask)
     {
         const u32 n = table_[at];
         if (n == kNoNode)
         {
             return kNoNode;
         }
-        if (nodes_[n].poly == poly)
+        if (nodes_[n].poly == poly && nodes_[n].from == from)
         {
             return n;
         }
     }
 }
 
-u32 NodePool::FindOrAdd(PolyRef poly)
+u32 NodePool::FindOrAdd(PolyRef poly, PolyRef from)
 {
     const u32 mask = table_.Size() - 1;
-    u32 at = HashRef(poly) & mask;
+    u32 at = HashRef(poly, from) & mask;
     for (;; at = (at + 1) & mask)
     {
         const u32 n = table_[at];
@@ -74,7 +76,7 @@ u32 NodePool::FindOrAdd(PolyRef poly)
         {
             break;
         }
-        if (nodes_[n].poly == poly)
+        if (nodes_[n].poly == poly && nodes_[n].from == from)
         {
             return n;
         }
@@ -86,6 +88,7 @@ u32 NodePool::FindOrAdd(PolyRef poly)
     const u32 index = count_++;
     nodes_[index] = SearchNode();
     nodes_[index].poly = poly;
+    nodes_[index].from = from;
     table_[at] = index;
     at_[index] = at;
     return index;
@@ -217,6 +220,189 @@ u32 OpenList::Pop()
 }
 
 NavMeshQuery::NavMeshQuery(const NavMesh* mesh, u32 max_nodes) : mesh_(mesh), pool_(max_nodes), open_(&pool_) {}
+
+namespace
+{
+
+f32 Dist(const Vec3& a, const Vec3& b)
+{
+    const f32 dx = b.x - a.x;
+    const f32 dy = b.y - a.y;
+    const f32 dz = b.z - a.z;
+    return Sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+bool Usable(const NavPoly& p, const Filter& filter)
+{
+    return (p.flags & kFlagDisabled) == 0 && filter.Passes(p.flags);
+}
+
+}  // namespace
+
+Status NavMeshQuery::FindPath(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos,
+                              const Filter& filter, Vector<PolyRef>* path, f32* cost)
+{
+    path->Clear();
+    if (cost != nullptr)
+    {
+        *cost = 0.0f;
+    }
+    if (!IsFinitePoint(start_pos) || !IsFinitePoint(end_pos) || filter.Validate() != Status::Ok)
+    {
+        return Status::InvalidParam;
+    }
+    const NavPoly* sp = mesh_->Poly(start);
+    const NavPoly* ep = mesh_->Poly(end);
+    if (sp == nullptr || ep == nullptr)
+    {
+        return Status::Stale;
+    }
+    if (mesh_->TileOf(start)->agent != filter.agent_type || mesh_->TileOf(end)->agent != filter.agent_type)
+    {
+        return Status::InvalidParam;
+    }
+    if (!Usable(*sp, filter) || !Usable(*ep, filter))
+    {
+        return Status::NotFound;
+    }
+    const f32 scale = filter.MinAreaCost();
+    if (start == end)
+    {
+        path->Push(start);
+        if (cost != nullptr)
+        {
+            *cost = Dist(start_pos, end_pos) * filter.AreaCost(sp->area);
+        }
+        return Status::Ok;
+    }
+    open_.Clear();
+    pool_.Reset();
+    const u32 first = pool_.FindOrAdd(start, PolyRef());
+    {
+        SearchNode& n = pool_.At(first);
+        n.x = start_pos.x;
+        n.y = start_pos.y;
+        n.z = start_pos.z;
+        n.total = Dist(start_pos, end_pos) * scale;
+        open_.Push(first);
+    }
+    u32 best = first;
+    f32 best_h = pool_.At(first).total;
+    u32 goal = kNoNode;
+    u32 expansions = 0;
+    bool out_of_nodes = false;
+    bool pool_full = false;
+    while (!open_.Empty())
+    {
+        if (expansions >= budget_)
+        {
+            out_of_nodes = true;
+            break;
+        }
+        const u32 current = open_.Pop();
+        ++expansions;
+        pool_.At(current).closed = true;
+        const SearchNode cur = pool_.At(current);
+        if (cur.poly == end)
+        {
+            goal = current;
+            break;
+        }
+        const Vec3 here(cur.x, cur.y, cur.z);
+        const f32 h_here = Dist(here, end_pos) * scale;
+        if (h_here < best_h)
+        {
+            best_h = h_here;
+            best = current;
+        }
+        const NavTile* tile = mesh_->TileOf(cur.poly);
+        const NavPoly& poly = tile->polys[cur.poly.Poly()];
+        const TileRef tile_ref = cur.poly.ToTileRef();
+        const f32 area_cost = filter.AreaCost(poly.area);
+        // Neighbours: the polygons across edges of this tile in edge order, then the links across tile borders.
+        const u32 total = poly.count + poly.link_count;
+        for (u32 k = 0; k < total; ++k)
+        {
+            PolyRef next;
+            Vec3 cross;
+            if (k < poly.count)
+            {
+                const u32 nb = poly.neighbors[k];
+                if (nb == kNoNeighbor || (nb & kPortalFlag) != 0)
+                {
+                    continue;
+                }
+                next = mesh_->MakePolyRef(tile_ref, nb);
+                const Vec3& a = tile->verts[poly.verts[k]];
+                const Vec3& b = tile->verts[poly.verts[(k + 1) % poly.count]];
+                cross = Vec3((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f);
+            }
+            else
+            {
+                const NavLink& link = tile->links[poly.first_link + (k - poly.count)];
+                next = link.ref;
+                const Vec3& a = tile->verts[poly.verts[link.edge]];
+                const Vec3& b = tile->verts[poly.verts[(link.edge + 1) % poly.count]];
+                const f32 t = (link.t_min + link.t_max) * 0.5f;
+                cross = Vec3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
+            }
+            const NavPoly* np = mesh_->Poly(next);
+            if (np == nullptr || !Usable(*np, filter))
+            {
+                continue;
+            }
+            f32 new_cost = cur.cost + Dist(here, cross) * area_cost;
+            f32 h = Dist(cross, end_pos) * scale;
+            if (next == end)
+            {
+                new_cost += Dist(cross, end_pos) * filter.AreaCost(np->area);  // the last stretch, exactly
+                h = 0.0f;
+            }
+            const u32 before = pool_.Count();
+            const u32 m = pool_.FindOrAdd(next, cur.poly);
+            if (m == kNoNode)
+            {
+                pool_full = true;  // a crossing was left out: a route that is found may not be the cheapest
+                continue;
+            }
+            SearchNode& node = pool_.At(m);
+            const bool fresh = pool_.Count() != before;
+            if (!fresh && new_cost >= node.cost)
+            {
+                continue;
+            }
+            node.parent = current;
+            node.cost = new_cost;
+            node.total = new_cost + h;
+            node.x = cross.x;
+            node.y = cross.y;
+            node.z = cross.z;
+            node.closed = false;
+            open_.Push(m);
+        }
+    }
+    const u32 last = goal != kNoNode ? goal : best;
+    u32 length = 0;
+    for (u32 n = last; n != kNoNode; n = pool_.At(n).parent)
+    {
+        ++length;
+    }
+    path->Resize(length);
+    u32 at = length;
+    for (u32 n = last; n != kNoNode; n = pool_.At(n).parent)
+    {
+        (*path)[--at] = pool_.At(n).poly;
+    }
+    if (cost != nullptr)
+    {
+        *cost = pool_.At(last).cost;
+    }
+    if (goal != kNoNode)
+    {
+        return pool_full ? Status::OutOfNodes : Status::Ok;
+    }
+    return (out_of_nodes || pool_full) ? Status::OutOfNodes : Status::PartialPath;
+}
 
 Status NavMeshQuery::IsReachable(PolyRef from, PolyRef to, bool* out) const
 {
