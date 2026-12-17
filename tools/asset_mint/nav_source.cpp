@@ -8,6 +8,7 @@
 #include "navigation/nav_bake.h"
 #include "navigation/nav_blob.h"
 #include "navigation/nav_geometry.h"
+#include "navigation/nav_mesh.h"
 #include "source_text.h"
 
 namespace vse::asset
@@ -103,6 +104,11 @@ Status MintNavMesh(StringView text, NavFileReader reader, void* user, const Type
     Vector<nav::NavAgentEntry> agents;
     Vector<Geometry> geometry;
     Vector<nav::AreaVolume> volumes;
+    Vector<nav::BlobLink> links;
+    Vector<StringView> link_agent_names;
+    Vector<u32> link_lines;
+    Vector<StringView> drop_agent_names;
+    Vector<u32> drop_lines;
     bool seen_cell = false;
     bool seen_height = false;
     bool seen_tile = false;
@@ -246,6 +252,72 @@ Status MintNavMesh(StringView text, NavFileReader reader, void* user, const Type
             }
             geometry.Push(Move(g));
         }
+        else if (kind == StringView("link"))
+        {
+            // link <agent> sx sy sz ex ey ez radius one|two [area N] [flags N] [user N]
+            nav::BlobLink bl;
+            f32 v[7] = {};
+            bool ok = t.count >= 10 && (t.tokens[9] == StringView("one") || t.tokens[9] == StringView("two"));
+            for (usize k = 0; ok && k < 7; ++k)
+            {
+                ok = Number(t.tokens[2 + k], &v[k]);
+            }
+            if (ok)
+            {
+                bl.link.start = Vec3(v[0], v[1], v[2]);
+                bl.link.end = Vec3(v[3], v[4], v[5]);
+                bl.link.radius = v[6];
+                bl.link.two_way = t.tokens[9] == StringView("two");
+            }
+            bool seen_area = false;
+            bool seen_flags = false;
+            bool seen_user = false;
+            for (usize at = 10; ok && at < t.count; at += 2)
+            {
+                u32 n = 0;
+                ok = at + 1 < t.count && srctext::ParseUnsigned(t.tokens[at + 1], &n);
+                if (ok && t.tokens[at] == StringView("area") && n < nav::kMaxAreas && !seen_area)
+                {
+                    seen_area = true;
+                    bl.link.area = static_cast<nav::AreaId>(n);
+                }
+                else if (ok && t.tokens[at] == StringView("flags") && n <= 0xFFFFu && !seen_flags)
+                {
+                    seen_flags = true;
+                    bl.link.flags = static_cast<u16>(n);
+                }
+                else if (ok && t.tokens[at] == StringView("user") && !seen_user)
+                {
+                    seen_user = true;
+                    bl.link.user_id = n;
+                }
+                else
+                {
+                    ok = false;
+                }
+            }
+            if (!ok || nav::Validate(bl.link) != nav::Status::Ok)
+            {
+                return NsFail(error, line_number, "a link is malformed or has numbers outside its limits");
+            }
+            if (links.Size() >= nav::kMaxOffMeshLinks)
+            {
+                return NsFail(error, line_number, "too many links");
+            }
+            bl.agent = 0;
+            links.Push(bl);
+            link_agent_names.Push(t.tokens[1]);
+            link_lines.Push(line_number);
+        }
+        else if (kind == StringView("auto_drop"))
+        {
+            if (t.count != 2)
+            {
+                return NsFail(error, line_number, "auto_drop needs one agent name");
+            }
+            drop_agent_names.Push(t.tokens[1]);
+            drop_lines.Push(line_number);
+        }
         else if (kind == StringView("volume"))
         {
             nav::AreaVolume vol;
@@ -294,6 +366,35 @@ Status MintNavMesh(StringView text, NavFileReader reader, void* user, const Type
     if (agents.Size() == 0 || geometry.Size() == 0)
     {
         return NsFail(error, 0, "a navigation source needs an agent and some geometry");
+    }
+    const auto agent_index = [&](StringView name, u32* index)
+    {
+        for (u32 a = 0; a < agents.Size(); ++a)
+        {
+            if (StringView(agents[a].name, CStrLength(agents[a].name)) == name)
+            {
+                *index = a;
+                return true;
+            }
+        }
+        return false;
+    };
+    for (usize i = 0; i < links.Size(); ++i)
+    {
+        if (!agent_index(link_agent_names[i], &links[i].agent))
+        {
+            return NsFail(error, link_lines[i], "a link names an agent that is not declared");
+        }
+    }
+    Vector<u32> drop_agents;
+    for (usize i = 0; i < drop_agent_names.Size(); ++i)
+    {
+        u32 a = 0;
+        if (!agent_index(drop_agent_names[i], &a))
+        {
+            return NsFail(error, drop_lines[i], "auto_drop names an agent that is not declared");
+        }
+        drop_agents.Push(a);
     }
     // Geometry.
     Vector<UniquePtr<HeightMapView>> maps;
@@ -366,10 +467,57 @@ Status MintNavMesh(StringView text, NavFileReader reader, void* user, const Type
             tiles.Push(Move(baked));
         }
     }
-    const nav::Status written = nav::WriteBlob(types, id, grid,
-                                               Span<const nav::NavAgentEntry>(agents.Data(), agents.Size()),
-                                               Span<const nav::BakedTile>(tiles.Data(), tiles.Size()), out, target);
-    if (written != nav::Status::Ok)
+    const auto write = [&](Vector<byte>* dest)
+    {
+        return nav::WriteBlob(types, id, grid, Span<const nav::NavAgentEntry>(agents.Data(), agents.Size()),
+                              Span<const nav::BakedTile>(tiles.Data(), tiles.Size()),
+                              Span<const nav::BlobLink>(links.Data(), links.Size()), dest, target);
+    };
+    if (links.Size() > 0 || drop_agents.Size() > 0)
+    {
+        // A link whose ends land on no surface is a mistake in the source: say so rather than ship a dead link.
+        // Drops are found on the baked mesh itself, then written as ordinary links.
+        Vector<byte> first;
+        if (write(&first) != nav::Status::Ok)
+        {
+            return NsFail(error, 0, "the blob could not be written");
+        }
+        nav::NavBlobView view;
+        nav::NavMesh mesh;
+        if (view.Open(CopyShared(first), types) != nav::Status::Ok || mesh.LoadBlob(view) != nav::Status::Ok)
+        {
+            return NsFail(error, 0, "a link of the source lands on no walkable surface");
+        }
+        Vector<u32> before;
+        mesh.OffMeshLinkIds(&before);
+        for (const u32 a : drop_agents)
+        {
+            u32 added = 0;
+            if (mesh.GenerateDropLinks(a, &added) != nav::Status::Ok)
+            {
+                return NsFail(error, 0, "the drop links could not be generated (over the budget)");
+            }
+        }
+        Vector<u32> ids;
+        mesh.OffMeshLinkIds(&ids);
+        for (const u32 link_id : ids)  // the generated ones are the ids that were not there before
+        {
+            bool old = false;
+            for (const u32 b : before)
+            {
+                old = old || b == link_id;
+            }
+            nav::NavMesh::OffMeshInfo info;
+            if (!old && mesh.OffMeshLinkInfo(link_id, &info) == nav::Status::Ok)
+            {
+                nav::BlobLink bl;
+                bl.agent = info.agent;
+                bl.link = info.link;
+                links.Push(bl);
+            }
+        }
+    }
+    if (write(out) != nav::Status::Ok)
     {
         return NsFail(error, 0, "the blob could not be written");
     }

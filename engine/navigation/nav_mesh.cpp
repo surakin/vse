@@ -219,7 +219,24 @@ Status NavMesh::LoadBlob(const NavBlobView& view)
     {
         Relink(i);
     }
-    UpdateComponents();
+    for (u32 i = 0; i < view.LinkCount(); ++i)
+    {
+        const BlobLink& l = view.Link(i);
+        if (l.agent >= agents_.Size() || AddLinkEntry(l.agent, l.link, nullptr) != Status::Ok)
+        {
+            *this = NavMesh();
+            return Status::Corrupt;
+        }
+    }
+    Refresh();
+    for (const LinkEntry& e : links_)
+    {
+        if (!e.resolved)
+        {
+            *this = NavMesh();
+            return Status::Corrupt;  // a link of the blob that lands on nothing
+        }
+    }
     return Status::Ok;
 }
 
@@ -364,7 +381,7 @@ Status NavMesh::AddFrom(u32 agent, const Reader& reader, TileCoord coord, TileRe
     if (update)
     {
         RelinkAround(agent, coord);
-        UpdateComponents();
+        Refresh();
     }
     if (out != nullptr)
     {
@@ -392,7 +409,7 @@ Status NavMesh::RemoveTile(u32 agent, TileCoord coord)
     slot.tile = NavTile();
     --tile_count_;
     RelinkAround(agent, coord);
-    UpdateComponents();
+    Refresh();
     return Status::Ok;
 }
 
@@ -864,6 +881,16 @@ void NavMesh::UpdateComponents()
                     join(first[si] + pi, first[l.ref.Tile()] + l.ref.Poly());
                 }
             }
+            for (u32 k = 0; k < p.off_count; ++k)
+            {
+                const NavOffMeshConn& c = s.tile.off_conns[p.off_first + k];
+                const Slot& o = slots_[c.to.Tile()];
+                if (links_[c.link - 1].enabled && links_[c.link - 1].def.two_way &&
+                    (o.tile.polys[c.to.Poly()].flags & kFlagDisabled) == 0)
+                {
+                    join(first[si] + pi, first[c.to.Tile()] + c.to.Poly());
+                }
+            }
         }
     }
     Vector<u32> label;
@@ -931,6 +958,383 @@ u64 NavMesh::LinkTableHash() const
         }
     }
     return h;
+}
+
+void NavMesh::Refresh()
+{
+    ResolveOffMesh();
+    UpdateComponents();
+}
+
+Status NavMesh::AddLinkEntry(u32 agent, const OffMeshLink& l, u32* id)
+{
+    if (agent >= agents_.Size() || Validate(l) != Status::Ok)
+    {
+        return Status::InvalidParam;
+    }
+    if (links_.Size() >= kMaxOffMeshLinks)
+    {
+        return Status::Budget;
+    }
+    LinkEntry e;
+    e.alive = true;
+    e.agent = agent;
+    e.def = l;
+    links_.Push(e);
+    ++link_live_;
+    if (id != nullptr)
+    {
+        *id = links_.Size();
+    }
+    return Status::Ok;
+}
+
+bool NavMesh::HasLinkBetween(PolyRef from, PolyRef to) const
+{
+    for (const LinkEntry& e : links_)
+    {
+        if (e.alive && e.resolved &&
+            ((e.start_poly == from && e.end_poly == to) || (e.def.two_way && e.start_poly == to && e.end_poly == from)))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool NavMesh::SnapLink(u32 agent_index, const OffMeshLink& def, PolyRef* sp, PolyRef* ep, Vec3* spos, Vec3* epos) const
+{
+    const AgentType& agent = agents_[agent_index];
+    Filter filter;
+    filter.agent_type = agent_index;
+    filter.include_flags = kAllFlags;
+    const f32 climb = agent.max_climb * 2.0f;
+    const Vec3 extents(def.radius, climb > 0.25f ? climb : 0.25f, def.radius);
+    return FindNearestPoly(def.start, extents, filter, sp, spos) == Status::Ok &&
+           FindNearestPoly(def.end, extents, filter, ep, epos) == Status::Ok;
+}
+
+void NavMesh::ResolveOffMesh()
+{
+    for (Slot& s : slots_)
+    {
+        s.tile.off_conns.Clear();
+        for (NavPoly& p : s.tile.polys)
+        {
+            p.off_first = 0;
+            p.off_count = 0;
+        }
+    }
+    for (u32 i = 0; i < links_.Size(); ++i)
+    {
+        LinkEntry& e = links_[i];
+        if (!e.alive)
+        {
+            continue;
+        }
+        e.resolved = false;
+        PolyRef sp;
+        PolyRef ep;
+        Vec3 spos;
+        Vec3 epos;
+        if (!SnapLink(e.agent, e.def, &sp, &ep, &spos, &epos))
+        {
+            continue;
+        }
+        e.resolved = true;
+        e.start_poly = sp;
+        e.end_poly = ep;
+        e.start_pos = spos;
+        e.end_pos = epos;
+        NavOffMeshConn c;
+        c.poly = sp.Poly();
+        c.to = ep;
+        c.from_pos = spos;
+        c.to_pos = epos;
+        c.link = i + 1;
+        slots_[sp.Tile()].tile.off_conns.Push(c);
+        if (e.def.two_way)
+        {
+            NavOffMeshConn r;
+            r.poly = ep.Poly();
+            r.to = sp;
+            r.from_pos = epos;
+            r.to_pos = spos;
+            r.link = i + 1;
+            slots_[ep.Tile()].tile.off_conns.Push(r);
+        }
+    }
+    for (Slot& s : slots_)
+    {
+        Vector<NavOffMeshConn>& v = s.tile.off_conns;
+        for (u32 i = 1; i < v.Size(); ++i)  // a stable insertion sort by polygon: equal polygons keep the link order
+        {
+            const NavOffMeshConn x = v[i];
+            u32 j = i;
+            while (j > 0 && v[j - 1].poly > x.poly)
+            {
+                v[j] = v[j - 1];
+                --j;
+            }
+            v[j] = x;
+        }
+        for (u32 i = 0; i < v.Size(); ++i)
+        {
+            NavPoly& p = s.tile.polys[v[i].poly];
+            if (p.off_count == 0)
+            {
+                p.off_first = i;
+            }
+            ++p.off_count;
+        }
+    }
+}
+
+Status NavMesh::AddOffMeshLink(u32 agent, const OffMeshLink& link, u32* id)
+{
+    u32 made = 0;
+    if (agent < agents_.Size() && Validate(link) == Status::Ok)
+    {
+        PolyRef sp;
+        PolyRef ep;
+        Vec3 spos;
+        Vec3 epos;
+        if (!SnapLink(agent, link, &sp, &ep, &spos, &epos))
+        {
+            return Status::NotFound;  // an end is not near a surface: nothing is added, no id is used
+        }
+    }
+    const Status s = AddLinkEntry(agent, link, &made);
+    if (s != Status::Ok)
+    {
+        return s;
+    }
+    Refresh();
+    if (id != nullptr)
+    {
+        *id = made;
+    }
+    return Status::Ok;
+}
+
+Status NavMesh::RemoveOffMeshLink(u32 id)
+{
+    if (id == 0 || id > links_.Size() || !links_[id - 1].alive)
+    {
+        return Status::NotFound;
+    }
+    links_[id - 1].alive = false;
+    links_[id - 1].resolved = false;
+    --link_live_;
+    Refresh();
+    return Status::Ok;
+}
+
+Status NavMesh::SetOffMeshLinkEnabled(u32 id, bool enabled)
+{
+    if (id == 0 || id > links_.Size() || !links_[id - 1].alive)
+    {
+        return Status::NotFound;
+    }
+    if (links_[id - 1].enabled != enabled)
+    {
+        links_[id - 1].enabled = enabled;
+        UpdateComponents();
+    }
+    return Status::Ok;
+}
+
+Status NavMesh::FindOffMeshLink(u32 user_id, u32* id) const
+{
+    for (u32 i = 0; user_id != 0 && i < links_.Size(); ++i)
+    {
+        if (links_[i].alive && links_[i].def.user_id == user_id)
+        {
+            *id = i + 1;
+            return Status::Ok;
+        }
+    }
+    return Status::NotFound;
+}
+
+Status NavMesh::OffMeshLinkInfo(u32 id, OffMeshInfo* out) const
+{
+    if (id == 0 || id > links_.Size() || !links_[id - 1].alive)
+    {
+        return Status::NotFound;
+    }
+    const LinkEntry& e = links_[id - 1];
+    out->link = e.def;
+    out->agent = e.agent;
+    out->enabled = e.enabled;
+    out->resolved = e.resolved;
+    out->start_poly = e.start_poly;
+    out->end_poly = e.end_poly;
+    out->start_pos = e.start_pos;
+    out->end_pos = e.end_pos;
+    return Status::Ok;
+}
+
+void NavMesh::OffMeshLinkIds(Vector<u32>* out) const
+{
+    out->Clear();
+    for (u32 i = 0; i < links_.Size(); ++i)
+    {
+        if (links_[i].alive)
+        {
+            out->Push(i + 1);
+        }
+    }
+}
+
+bool NavMesh::OffMeshLinkUsable(u32 id, const Filter& filter) const
+{
+    if (id == 0 || id > links_.Size() || !links_[id - 1].alive)
+    {
+        return false;
+    }
+    const LinkEntry& e = links_[id - 1];
+    return e.enabled && e.resolved && e.agent == filter.agent_type && filter.Passes(e.def.flags);
+}
+
+AreaId NavMesh::OffMeshLinkArea(u32 id) const
+{
+    if (id == 0 || id > links_.Size() || !links_[id - 1].alive)
+    {
+        return kAreaNotWalkable;
+    }
+    return links_[id - 1].def.area;
+}
+
+Status NavMesh::GenerateDropLinks(u32 agent, u32* added)
+{
+    if (added != nullptr)
+    {
+        *added = 0;
+    }
+    if (agent >= agents_.Size())
+    {
+        return Status::InvalidParam;
+    }
+    const AgentType& at = agents_[agent];
+    if (!(at.max_drop > at.max_climb))
+    {
+        return Status::Ok;
+    }
+    struct Candidate
+    {
+        u32 id;
+        PolyRef from;
+        PolyRef lower;
+    };
+    Vector<Candidate> found;
+    Filter filter;
+    filter.agent_type = agent;
+    const f32 reach = at.radius * 2.0f + 0.25f;
+    const f32 half_drop = at.max_drop * 0.5f;
+    for (u32 si = 0; si < slots_.Size(); ++si)
+    {
+        const Slot& s = slots_[si];
+        if (!s.present || s.tile.agent != agent)
+        {
+            continue;
+        }
+        for (u32 pi = 0; pi < s.tile.polys.Size(); ++pi)
+        {
+            const NavPoly& p = s.tile.polys[pi];
+            if ((p.flags & kFlagDisabled) != 0)
+            {
+                continue;
+            }
+            Vec3 v[kMaxPolyVerts];
+            for (u32 i = 0; i < p.count; ++i)
+            {
+                v[i] = s.tile.verts[p.verts[i]];
+            }
+            const f32 sign = PolygonArea2XZ(v, p.count) >= 0.0f ? 1.0f : -1.0f;
+            const PolyRef me = RefOf(si, pi);
+            for (u32 e = 0; e < p.count; ++e)
+            {
+                if (p.neighbors[e] != kNoNeighbor)
+                {
+                    continue;
+                }
+                const Vec3& a = v[e];
+                const Vec3& b = v[(e + 1) % p.count];
+                f32 nx = sign * (b.z - a.z);
+                f32 nz = -sign * (b.x - a.x);
+                const f32 len = Sqrt(nx * nx + nz * nz);
+                if (!(len > 0.0f))
+                {
+                    continue;
+                }
+                nx /= len;
+                nz /= len;
+                const Vec3 mid((a.x + b.x) * 0.5f, (a.y + b.y) * 0.5f, (a.z + b.z) * 0.5f);
+                const Vec3 centre(mid.x + nx * reach, mid.y - half_drop, mid.z + nz * reach);
+                PolyRef lower;
+                Vec3 lpos;
+                if (FindNearestPoly(centre, Vec3(0.25f, half_drop, 0.25f), filter, &lower, &lpos) != Status::Ok ||
+                    lower == me || lpos.y > mid.y - at.max_climb - 0.05f || lpos.y < mid.y - at.max_drop - 0.05f ||
+                    Connected(me, lower) || HasLinkBetween(me, lower))
+                {
+                    continue;
+                }
+                bool seen = false;
+                for (const Candidate& c : found)
+                {
+                    seen = seen || (c.from == me && c.lower == lower);
+                }
+                if (seen)
+                {
+                    continue;
+                }
+                OffMeshLink link;
+                link.start = mid;
+                link.end = lpos;
+                link.radius = at.radius;
+                u32 id = 0;
+                if (AddLinkEntry(agent, link, &id) != Status::Ok)
+                {
+                    for (const Candidate& c :
+                         found)  // roll back what this call added: it reports failure, so nothing stays
+                    {
+                        links_[c.id - 1].alive = false;
+                        --link_live_;
+                    }
+                    Refresh();
+                    return Status::Budget;
+                }
+                found.Push(Candidate{id, me, lower});
+            }
+        }
+    }
+    Refresh();
+    u32 kept = 0;
+    bool dropped = false;
+    for (const Candidate& c : found)
+    {
+        LinkEntry& e = links_[c.id - 1];
+        if (e.resolved && e.start_poly == c.from && e.end_poly == c.lower)
+        {
+            ++kept;
+        }
+        else
+        {
+            e.alive = false;  // an end snapped to another polygon than the one it was found over
+            --link_live_;
+            dropped = true;
+        }
+    }
+    if (dropped)
+    {
+        Refresh();
+    }
+    if (added != nullptr)
+    {
+        *added = kept;
+    }
+    return Status::Ok;
 }
 
 }  // namespace vse::nav

@@ -157,7 +157,7 @@ private:
 /// Flags of a point of a straight path.
 inline constexpr u8 kStraightStart = 1;    ///< The first point.
 inline constexpr u8 kStraightEnd = 2;      ///< The last point.
-inline constexpr u8 kStraightOffMesh = 4;  ///< Starts an off-mesh link (never set yet).
+inline constexpr u8 kStraightOffMesh = 4;  ///< The point steps onto an off-mesh link; the next point is where it lands.
 
 /// Options of a straight path: extra points where the path crosses a border.
 inline constexpr u32 kStraightAreaCrossings = 1;  ///< A point where the path passes from one area to another.
@@ -169,9 +169,10 @@ inline constexpr u32 kStraightAllCrossings = 2;   ///< A point at every polygon 
 /// - Ownership: plain data.
 struct StraightPoint
 {
-    Vec3 pos;      ///< The place.
-    PolyRef poly;  ///< The polygon the path is in after this point (the last polygon for the end).
-    u8 flags = 0;  ///< `kStraight...` flags.
+    Vec3 pos;         ///< The place.
+    PolyRef poly;     ///< The polygon the path is in after this point (the last polygon for the end).
+    u8 flags = 0;     ///< `kStraight...` flags.
+    u32 user_id = 0;  ///< The user id of the off-mesh link this point steps onto (with `kStraightOffMesh`), else 0.
 };
 
 /// What a ray over the mesh found.
@@ -312,12 +313,14 @@ public:
     /// - Param corridor: polygons from the start to the end, each next to the one before (a result of `FindPath`).
     /// - Param options: `kStraightAreaCrossings` and `kStraightAllCrossings` or 0.
     /// - Param out: receives the points, the first with `kStraightStart` and the last with `kStraightEnd`; replaced.
+    /// - Param filter: the filter the corridor was found with, or null; where two polygons are joined by several
+    ///   off-mesh links it picks the link by the filter's flags and area costs, as the search did (null: by length).
     /// - Returns: `Ok`; `InvalidParam` for an empty corridor, a position that is not finite or two polygons that do not
     ///   touch; `Stale` for a reference that is not valid.
     /// - Ownership: `out` is written during the call; nothing is kept.
     /// - Fails: as the return says; `out` is empty then.
     Status FindStraightPath(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options,
-                            Vector<StraightPoint>* out) const;
+                            Vector<StraightPoint>* out, const Filter* filter = nullptr) const;
 
     /// Walks the surface along a segment from a polygon until a wall or the end.
     ///
@@ -394,7 +397,23 @@ public:
     Status FindRandomPointAround(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, NavRandom* random,
                                  PolyRef* ref, Vec3* point);
 
-    /// Answers whether any route joins two polygons, by their components.
+    /// Checks that a polygon route can still be walked: every polygon is valid and passes the filter, and each is
+    /// joined to the next by an edge, a tile link or an open off-mesh link the filter passes. A door that was closed
+    /// since the route was found makes it invalid.
+    ///
+    /// - Param path: the polygons of a route.
+    /// - Param filter: a valid filter.
+    /// - Returns: `Ok`; `Stale` for a reference that is not valid; `NotFound` when a polygon is refused by the filter
+    /// or
+    ///   two neighbours are no longer joined; `InvalidParam` for a bad filter, an agent type that is not the polygons',
+    ///   or an empty route.
+    /// - Ownership: nothing is kept.
+    /// - Fails: as the return says.
+    Status IsPathValid(Span<const PolyRef> path, const Filter& filter) const;
+
+    /// Answers whether any route joins two polygons, by their components: walking and two-way links count, a one-way
+    /// link (a drop) does not, so `true` is a promise of a route both ways, and `false` does not rule out a one-way
+    /// one.
     ///
     /// - Param from: a polygon reference.
     /// - Param to: a polygon reference.
@@ -405,6 +424,8 @@ public:
     Status IsReachable(PolyRef from, PolyRef to, bool* out) const;
 
 private:
+    Status StraightSegment(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options, u8 start_flag,
+                           u8 end_flag, Vector<StraightPoint>* out) const;
     Status Flood(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, bool* full);
 
     const NavMesh* mesh_;

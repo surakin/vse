@@ -177,6 +177,18 @@ A baked level is an asset: `asset::types::kNavMesh` (`NAVM`), written by `nav::W
 - **Tiles that change.** The mesh may change between frames, never during `Update`. A search that meets a polygon of a tile replaced or removed since it started (an open node, or a polygon of the finished route) is sent back to the queue once and starts again with its first references: that helps when the changed tile was met on the way, and when it held the start or the end polygon the result is `Stale` with no path (so is a second failure). A ticket belongs to the service that made it. The pools of all searches together are limited to `kMaxServiceNodes`; larger settings lower the pool of each.
 - **Sliced searches without the service.** `NavMeshQuery::InitSliced`, `UpdateSliced(max_expansions, &used)` and `FinalizeSliced(&path, &cost)` are the same search spread over calls: `UpdateSliced` returns `InProgress` until the search ends, and the total of all slices stops at `SetBudget`.
 
+## Off-mesh links
+
+An `OffMeshLink` joins two places the ground does not: a jump over a gap, a ladder, a door, a drop from a ledge. It has a start and an end point, a `radius` (how far from the point a surface may be and still be snapped to), a direction (`two_way`), an area (default `kAreaJump`, which the filter prices like any other area), flags (default `kFlagJump`; a door uses `kFlagDoor`) and a `user_id` the game uses to know what to play when the mover reaches it.
+
+A link belongs to one agent type. `NavMesh::AddOffMeshLink` snaps each end to the nearest polygon of that type, within the radius horizontally and twice the agent's climb vertically, and refuses with `NotFound` when an end is near no surface (the minter reports the same as an error). Ids start at 1 and are not reused. A link is resolved again whenever a tile is added, replaced or removed: it follows the new polygons, and while an end has no surface the link is kept but unresolved (`OffMeshLinkInfo` says so) and has no effect. Resolving walks every link, so a mesh with thousands of links pays for it on each tile change.
+
+`SetOffMeshLinkEnabled` opens and closes a link (a door) without any tile work: queries started afterwards honour it, and `NavMeshQuery::IsPathValid` tells a route found earlier whether it can still be walked. A filter also decides per query: a link is crossed only when the filter passes its flags. Connected components join across enabled links, so `Connected` and `PartialPath` answers follow doors.
+
+`FindPath` crosses a link at the cost of the walk to its start point plus its length priced by its area; the search node is the landing. `FindStraightPath` cuts the route where it crosses a link and pulls each piece tight on its own: the point at the link's start carries `kStraightOffMesh` and the link's `user_id`, and the next point is where it lands.
+
+`GenerateDropLinks` adds a one-way link from the midpoint of every open edge to the lower surface beyond it that the agent can drop to (more than its climb, at most its `max_drop`) and that no walk already joins; calling it again adds none. In a source file, `link <agent> sx sy sz ex ey ez radius one|two [area N] [flags N] [user N]` places a link and `auto_drop <agent>` asks for drops; both end up as ordinary links in the blob (section 20, 48 bytes each), which `LoadBlob` resolves and refuses as corrupt when one lands on nothing.
+
 ## Settings
 
 | Setting | Default | Meaning |

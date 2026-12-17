@@ -6,11 +6,14 @@
 // Layout of the blob's sections (little-endian):
 //
 //   16 header   64 bytes: tile cells, border cells (u32); cell size, cell height (f32); the world's minimum X, Y, Z and
-//               top Y (f32); tiles across, tiles down, agent count, tile count (u32); 16 reserved bytes (zero).
+//               top Y (f32); tiles across, tiles down, agent count, tile count, link count (u32); 12 reserved bytes
+//               (zero).
 //   17 agents   40 bytes each: a name of up to 15 characters, NUL padded to 16; radius, height, climb, slope, drop
 //               (f32); a reserved u32 (zero).
 //   18 tiles    24 bytes each, sorted by agent, then row, then column: agent, column, row, payload offset, payload
 //               size, payload checksum (u32).
+//   20 links    48 bytes each, only when there are any: start, end (3 f32 each), radius (f32), agent (u32), area (u8),
+//               two-way (u8, 0 or 1), flags (u16), user id (u32), 8 reserved bytes (zero).
 //   19 payloads each tile's payload, 8-byte aligned in the order of the directory; the padding is zero.
 //
 // A payload is a 32-byte header (polygon count, vertex count, detail polygon count, detail vertex count, detail
@@ -58,6 +61,16 @@ struct BakedTile
     TileMesh mesh;  ///< The tile.
 };
 
+/// An off-mesh link of a blob and the agent type it belongs to.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: plain data.
+struct BlobLink
+{
+    u32 agent = 0;     ///< The index of the agent type in the blob's agent list.
+    OffMeshLink link;  ///< The link.
+};
+
 /// Writes the blob of baked tiles, with the same bytes for the same tiles.
 ///
 /// Tiles are ordered by agent, row and column whatever the order they are given in.
@@ -75,6 +88,17 @@ struct BakedTile
 /// - Fails: as the return says.
 Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const TileGrid& grid,
                  Span<const NavAgentEntry> agents, Span<const BakedTile> tiles, Vector<byte>* out, u32 target = 0);
+
+/// Writes the blob of baked tiles and off-mesh links, with the same bytes for the same tiles and links (the links keep
+/// the order they are given in).
+///
+/// - Param links: at most `kMaxOffMeshLinks`; each valid (`Validate`) with an agent index below the agent count.
+/// - Returns: as the overload above; `InvalidParam` also for a bad link.
+/// - Ownership: the arguments are read during the call; `out` receives a copy.
+/// - Fails: as the return says.
+Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const TileGrid& grid,
+                 Span<const NavAgentEntry> agents, Span<const BakedTile> tiles, Span<const BlobLink> links,
+                 Vector<byte>* out, u32 target = 0);
 
 /// One tile of a blob, read in place: every accessor decodes from the blob's bytes.
 ///
@@ -214,6 +238,16 @@ public:
     /// - Returns: the directory index, or `kNoTile`.
     /// - Fails: never.
     u32 FindTile(u32 agent, TileCoord tile) const;
+    /// Returns the number of off-mesh links.
+    ///
+    /// - Fails: never.
+    u32 LinkCount() const { return links_.Size(); }
+    /// Returns an off-mesh link.
+    ///
+    /// - Param index: below `LinkCount()`.
+    /// - Returns: the link, checked by `Open`.
+    /// - Aborts: `index` is out of range.
+    const BlobLink& Link(u32 index) const;
     /// Returns a tile's contents.
     ///
     /// - Param index: below `TileCount()`.
@@ -226,6 +260,7 @@ private:
     asset::ResourceId id_;
     TileGrid grid_;
     Vector<NavAgentEntry> agents_;
+    Vector<BlobLink> links_;
     u32 tile_count_ = 0;
     usize directory_ = 0;
     usize payloads_ = 0;

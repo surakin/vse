@@ -13,6 +13,10 @@
 //!     agent big 0.5 1.8 0.4 45 0.4     (name radius height max_climb max_slope_degrees max_drop; 1 to 8 of them)
 //!     terrain ground.hght 0 0 0 [area N]    (an `HGHT` file next to this one, placed at x y z)
 //!     box -5 0 -5 5 1 5 [area N]            (a solid box: min x y z, max x y z)
+//!     link big 0 1 0  5 1 0  0.5 two [area N] [flags N] [user N]   (an off-mesh link: agent, start, end, radius, `one`
+//!     or
+//!                                      `two` ways; area default jump, flags default jump, a user id for the game)
+//!     auto_drop big             (adds a one-way drop link from every ledge the agent can step off)
 //!     volume box x0 y0 z0 x1 y1 z1 area N   (paints the surfaces inside the box with the area)
 //!     volume cylinder cx cz radius y0 y1 area N
 //!

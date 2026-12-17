@@ -294,6 +294,41 @@ TileMesh mesh;
 
 The tile.
 
+## `BlobLink` {#nav-bloblink}
+
+`struct nav::BlobLink` — defined in `engine/navigation/nav_blob.h`
+
+```cpp
+struct BlobLink { ... }
+```
+
+An off-mesh link of a blob and the agent type it belongs to.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | plain data. |
+
+### `agent` {#nav-bloblink-agent}
+
+`variable nav::BlobLink::agent` — defined in `engine/navigation/nav_blob.h`
+
+```cpp
+u32 agent;
+```
+
+The index of the agent type in the blob's agent list.
+
+### `link` {#nav-bloblink-link}
+
+`variable nav::BlobLink::link` — defined in `engine/navigation/nav_blob.h`
+
+```cpp
+OffMeshLink link;
+```
+
+The link.
+
 ## `WriteBlob(const asset::TypeRegistry&,asset::ResourceId,const TileGrid&,Span<const NavAgentEntry>,Span<const BakedTile>,Vector<byte>*,u32)` {#nav-writeblob-const-asset-typeregistry-amp-asset-resourceid-const-tilegrid-amp-span-lt-const-navagententry-gt-span-lt-const-bakedtile-gt-vector-lt-byte-gt-star-u32}
 
 `function nav::WriteBlob` — defined in `engine/navigation/nav_blob.h`
@@ -316,6 +351,23 @@ Tiles are ordered by agent, row and column whatever the order they are given in.
 | Parameter `out` | receives the blob bytes; replaced. |
 | Parameter `target` | the target platform code of the blob header. |
 | Returns | `Ok`; `InvalidParam` naming no field: a rule above is broken; `Budget` when the blob would be too large. |
+| Fails | as the return says. |
+| Ownership | the arguments are read during the call; `out` receives a copy. |
+
+## `WriteBlob(const asset::TypeRegistry&,asset::ResourceId,const TileGrid&,Span<const NavAgentEntry>,Span<const BakedTile>,Span<const BlobLink>,Vector<byte>*,u32)` {#nav-writeblob-const-asset-typeregistry-amp-asset-resourceid-const-tilegrid-amp-span-lt-const-navagententry-gt-span-lt-const-bakedtile-gt-span-lt-const-bloblink-gt-vector-lt-byte-gt-star-u32}
+
+`function nav::WriteBlob` — defined in `engine/navigation/nav_blob.h`
+
+```cpp
+Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const TileGrid& grid, Span<const NavAgentEntry> agents, Span<const BakedTile> tiles, Span<const BlobLink> links, Vector<byte>* out, u32 target = 0);
+```
+
+Writes the blob of baked tiles and off-mesh links, with the same bytes for the same tiles and links (the links keep the order they are given in).
+
+| Field | Value |
+|---|---|
+| Parameter `links` | at most `kMaxOffMeshLinks`; each valid (`Validate`) with an agent index below the agent count. |
+| Returns | as the overload above; `InvalidParam` also for a bad link. |
 | Fails | as the return says. |
 | Ownership | the arguments are read during the call; `out` receives a copy. |
 
@@ -639,6 +691,36 @@ Finds a tile by agent and coordinate.
 | Parameter `tile` | the coordinate. |
 | Returns | the directory index, or `kNoTile`. |
 | Fails | never. |
+
+### `LinkCount()` {#nav-navblobview-linkcount-const}
+
+`method nav::NavBlobView::LinkCount` — defined in `engine/navigation/nav_blob.h`
+
+```cpp
+u32 LinkCount() const;
+```
+
+Returns the number of off-mesh links.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `Link(u32)` {#nav-navblobview-link-u32-const}
+
+`method nav::NavBlobView::Link` — defined in `engine/navigation/nav_blob.h`
+
+```cpp
+const BlobLink& Link(u32 index) const;
+```
+
+Returns an off-mesh link.
+
+| Field | Value |
+|---|---|
+| Parameter `index` | below `LinkCount()`. |
+| Returns | the link, checked by `Open`. |
+| Aborts | `index` is out of range. |
 
 ### `Tile(u32)` {#nav-navblobview-tile-u32-const}
 
@@ -2837,6 +2919,71 @@ f32 t_max;
 
 Where the shared stretch ends along the edge; above `t_min`.
 
+## `NavOffMeshConn` {#nav-navoffmeshconn}
+
+`struct nav::NavOffMeshConn` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+struct NavOffMeshConn { ... }
+```
+
+A way out of a polygon over an off-mesh link: to a polygon anywhere in the mesh.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | plain data. |
+
+### `poly` {#nav-navoffmeshconn-poly}
+
+`variable nav::NavOffMeshConn::poly` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+u32 poly;
+```
+
+The index of the polygon it leaves, in the tile.
+
+### `to` {#nav-navoffmeshconn-to}
+
+`variable nav::NavOffMeshConn::to` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+PolyRef to;
+```
+
+The polygon it lands in.
+
+### `from_pos` {#nav-navoffmeshconn-from-pos}
+
+`variable nav::NavOffMeshConn::from_pos` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Vec3 from_pos;
+```
+
+Where the agent steps onto the link, on this polygon.
+
+### `to_pos` {#nav-navoffmeshconn-to-pos}
+
+`variable nav::NavOffMeshConn::to_pos` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Vec3 to_pos;
+```
+
+Where it lands, on `to`.
+
+### `link` {#nav-navoffmeshconn-link}
+
+`variable nav::NavOffMeshConn::link` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+u32 link;
+```
+
+The link's id (see `NavMesh::AddOffMeshLink`).
+
 ## `NavPoly` {#nav-navpoly}
 
 `struct nav::NavPoly` — defined in `engine/navigation/nav_mesh.h`
@@ -2932,6 +3079,26 @@ u32 link_count;
 
 Its links across tile borders.
 
+### `off_first` {#nav-navpoly-off-first}
+
+`variable nav::NavPoly::off_first` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+u32 off_first;
+```
+
+The first of its off-mesh connections in the tile's table.
+
+### `off_count` {#nav-navpoly-off-count}
+
+`variable nav::NavPoly::off_count` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+u32 off_count;
+```
+
+Its off-mesh connections.
+
 ### `low` {#nav-navpoly-low}
 
 `variable nav::NavPoly::low` — defined in `engine/navigation/nav_mesh.h`
@@ -3026,6 +3193,16 @@ Vector<NavLink> links;
 ```
 
 The links across tile borders, grouped by polygon in edge order.
+
+### `off_conns` {#nav-navtile-off-conns}
+
+`variable nav::NavTile::off_conns` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Vector<NavOffMeshConn> off_conns;
+```
+
+The off-mesh connections that leave this tile's polygons, grouped by polygon.
 
 ### `detail` {#nav-navtile-detail}
 
@@ -3510,11 +3687,273 @@ Returns the connected component of a polygon: polygons joined by edges and links
 bool Connected(PolyRef a, PolyRef b) const;
 ```
 
-Returns whether two polygons share a component: whether any route exists, ignoring filters.
+Returns whether two polygons share a component: whether a route exists both ways, ignoring filters: walking and two-way off-mesh links join components, one-way links (drops) do not.
 
 | Field | Value |
 |---|---|
 | Fails | never. |
+
+### `OffMeshInfo` {#nav-navmesh-offmeshinfo}
+
+`struct nav::NavMesh::OffMeshInfo` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+struct OffMeshInfo { ... }
+```
+
+What `OffMeshLinkInfo` reports about a link.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | plain data. |
+
+#### `link` {#nav-navmesh-offmeshinfo-link}
+
+`variable nav::NavMesh::OffMeshInfo::link` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+OffMeshLink link;
+```
+
+The link as it was added.
+
+#### `agent` {#nav-navmesh-offmeshinfo-agent}
+
+`variable nav::NavMesh::OffMeshInfo::agent` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+u32 agent;
+```
+
+The agent type it belongs to.
+
+#### `enabled` {#nav-navmesh-offmeshinfo-enabled}
+
+`variable nav::NavMesh::OffMeshInfo::enabled` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+bool enabled;
+```
+
+Whether queries may cross it.
+
+#### `resolved` {#nav-navmesh-offmeshinfo-resolved}
+
+`variable nav::NavMesh::OffMeshInfo::resolved` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+bool resolved;
+```
+
+Whether both ends sit on polygons now (a link whose tile was removed is not).
+
+#### `start_poly` {#nav-navmesh-offmeshinfo-start-poly}
+
+`variable nav::NavMesh::OffMeshInfo::start_poly` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+PolyRef start_poly;
+```
+
+The polygon the start snapped to.
+
+#### `end_poly` {#nav-navmesh-offmeshinfo-end-poly}
+
+`variable nav::NavMesh::OffMeshInfo::end_poly` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+PolyRef end_poly;
+```
+
+The polygon the end snapped to.
+
+#### `start_pos` {#nav-navmesh-offmeshinfo-start-pos}
+
+`variable nav::NavMesh::OffMeshInfo::start_pos` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Vec3 start_pos;
+```
+
+The start on that polygon.
+
+#### `end_pos` {#nav-navmesh-offmeshinfo-end-pos}
+
+`variable nav::NavMesh::OffMeshInfo::end_pos` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Vec3 end_pos;
+```
+
+The end on that polygon.
+
+### `AddOffMeshLink(u32,const OffMeshLink&,u32*)` {#nav-navmesh-addoffmeshlink-u32-const-offmeshlink-amp-u32-star}
+
+`method nav::NavMesh::AddOffMeshLink` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Status AddOffMeshLink(u32 agent, const OffMeshLink& link, u32* id);
+```
+
+Adds an off-mesh link for an agent type. Its ends snap to the polygons of that agent type's tiles now, and again whenever a tile is added, replaced or removed.
+
+| Field | Value |
+|---|---|
+| Parameter `agent` | below `AgentCount()`. |
+| Parameter `link` | finite positions, a radius from 0 (exclusive) to 100, an area below `kMaxAreas` that is not `kAreaNotWalkable`, flags without `kFlagDisabled`. |
+| Parameter `id` | receives the link's id (from 1); may be null. |
+| Returns | `Ok`; `InvalidParam` for a bad link or agent; `NotFound` when an end is not near a polygon (nothing is added); `Budget` at `kMaxOffMeshLinks`. |
+| Fails | as the return says. |
+| Ownership | copies the link. |
+
+### `RemoveOffMeshLink(u32)` {#nav-navmesh-removeoffmeshlink-u32}
+
+`method nav::NavMesh::RemoveOffMeshLink` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Status RemoveOffMeshLink(u32 id);
+```
+
+Removes a link.
+
+| Field | Value |
+|---|---|
+| Parameter `id` | a link's id. |
+| Returns | `Ok`, or `NotFound` for an id that is not held. |
+| Fails | as the return says. |
+
+### `SetOffMeshLinkEnabled(u32,bool)` {#nav-navmesh-setoffmeshlinkenabled-u32-bool}
+
+`method nav::NavMesh::SetOffMeshLinkEnabled` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Status SetOffMeshLinkEnabled(u32 id, bool enabled);
+```
+
+Opens or closes a link (a door): queries made afterwards cross it or not, and the components change with it. No tile is rebuilt.
+
+| Field | Value |
+|---|---|
+| Parameter `id` | a link's id. |
+| Parameter `enabled` | whether it can be crossed. |
+| Returns | `Ok`, or `NotFound` for an id that is not held. |
+| Fails | as the return says. |
+
+### `FindOffMeshLink(u32,u32*)` {#nav-navmesh-findoffmeshlink-u32-u32-star-const}
+
+`method nav::NavMesh::FindOffMeshLink` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Status FindOffMeshLink(u32 user_id, u32* id) const;
+```
+
+Finds the first link with a user id.
+
+| Field | Value |
+|---|---|
+| Parameter `user_id` | not 0. |
+| Parameter `id` | receives the link's id; not null. |
+| Returns | `Ok`, or `NotFound`. |
+| Fails | as the return says. |
+| Ownership | nothing is kept. |
+
+### `OffMeshLinkInfo(u32,OffMeshInfo*)` {#nav-navmesh-offmeshlinkinfo-u32-offmeshinfo-star-const}
+
+`method nav::NavMesh::OffMeshLinkInfo` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Status OffMeshLinkInfo(u32 id, OffMeshInfo* out) const;
+```
+
+Reads a link.
+
+| Field | Value |
+|---|---|
+| Parameter `id` | a link's id. |
+| Parameter `out` | receives the state; not null. |
+| Returns | `Ok`, or `NotFound` for an id that is not held. |
+| Fails | as the return says. |
+| Ownership | nothing is kept. |
+
+### `OffMeshLinkCount()` {#nav-navmesh-offmeshlinkcount-const}
+
+`method nav::NavMesh::OffMeshLinkCount` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+u32 OffMeshLinkCount() const;
+```
+
+Returns the number of links held.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `OffMeshLinkIds(Vector<u32>*)` {#nav-navmesh-offmeshlinkids-vector-lt-u32-gt-star-const}
+
+`method nav::NavMesh::OffMeshLinkIds` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+void OffMeshLinkIds(Vector<u32>* out) const;
+```
+
+Returns the ids of the links held, in order of adding.
+
+| Field | Value |
+|---|---|
+| Parameter `out` | receives the ids; replaced; not null. |
+| Fails | never. |
+| Ownership | nothing is kept. |
+
+### `OffMeshLinkUsable(u32,const Filter&)` {#nav-navmesh-offmeshlinkusable-u32-const-filter-amp-const}
+
+`method nav::NavMesh::OffMeshLinkUsable` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+bool OffMeshLinkUsable(u32 id, const Filter& filter) const;
+```
+
+Returns whether a query with a filter may cross a link: it is open, resolved and its flags pass the filter.
+
+| Field | Value |
+|---|---|
+| Parameter `id` | a link's id. |
+| Parameter `filter` | a filter. |
+| Returns | false for an id that is not held. |
+| Fails | never. |
+
+### `OffMeshLinkArea(u32)` {#nav-navmesh-offmeshlinkarea-u32-const}
+
+`method nav::NavMesh::OffMeshLinkArea` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+AreaId OffMeshLinkArea(u32 id) const;
+```
+
+Returns the area a link costs by, or `kAreaNotWalkable` for an id that is not held.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `GenerateDropLinks(u32,u32*)` {#nav-navmesh-generatedroplinks-u32-u32-star}
+
+`method nav::NavMesh::GenerateDropLinks` — defined in `engine/navigation/nav_mesh.h`
+
+```cpp
+Status GenerateDropLinks(u32 agent, u32* added);
+```
+
+Adds one-way drop links down from the ledges of an agent type's polygons: from the middle of a wall edge to the surface found below beyond it within the agent's `max_drop` (and more than its climb down) that is in another component, one link for each pair of polygons. The links have the area `kAreaJump`, the flag `kFlagJump` and the user id 0.
+
+| Field | Value |
+|---|---|
+| Parameter `agent` | below `AgentCount()`. |
+| Parameter `added` | receives the number of links added; may be null. |
+| Returns | `Ok`; `InvalidParam` for an agent out of range; `Budget` when the links reach `kMaxOffMeshLinks`. |
+| Fails | as the return says. |
+| Ownership | nothing is kept. |
 
 ### `LinkTableHash()` {#nav-navmesh-linktablehash-const}
 
@@ -4284,7 +4723,7 @@ The last point.
 inline constexpr u8 kStraightOffMesh;
 ```
 
-Starts an off-mesh link (never set yet).
+The point steps onto an off-mesh link; the next point is where it lands.
 
 ## `kStraightAreaCrossings` {#nav-kstraightareacrossings}
 
@@ -4350,6 +4789,16 @@ u8 flags;
 ```
 
 `kStraight...` flags.
+
+### `user_id` {#nav-straightpoint-user-id}
+
+`variable nav::StraightPoint::user_id` — defined in `engine/navigation/nav_query.h`
+
+```cpp
+u32 user_id;
+```
+
+The user id of the off-mesh link this point steps onto (with `kStraightOffMesh`), else 0.
 
 ## `RaycastHit` {#nav-raycasthit}
 
@@ -4629,12 +5078,12 @@ Reads the result of a finished sliced search and ends it.
 | Fails | as the return says; `path` is empty unless the status is `Ok`, `PartialPath` or `OutOfNodes`. |
 | Ownership | `path` is written during the call; nothing is kept. |
 
-### `FindStraightPath(const Vec3&,const Vec3&,Span<const PolyRef>,u32,Vector<StraightPoint>*)` {#nav-navmeshquery-findstraightpath-const-vec3-amp-const-vec3-amp-span-lt-const-polyref-gt-u32-vector-lt-straightpoint-gt-star-const}
+### `FindStraightPath(const Vec3&,const Vec3&,Span<const PolyRef>,u32,Vector<StraightPoint>*,const Filter*)` {#nav-navmeshquery-findstraightpath-const-vec3-amp-const-vec3-amp-span-lt-const-polyref-gt-u32-vector-lt-straightpoint-gt-star-const-filter-star-const}
 
 `method nav::NavMeshQuery::FindStraightPath` — defined in `engine/navigation/nav_query.h`
 
 ```cpp
-Status FindStraightPath(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options, Vector<StraightPoint>* out) const;
+Status FindStraightPath(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options, Vector<StraightPoint>* out, const Filter* filter = nullptr) const;
 ```
 
 Pulls a polygon corridor tight into the straight path an agent walks (the funnel algorithm over the corridor's portals): the corners of the shortest path inside the corridor.
@@ -4646,6 +5095,7 @@ Pulls a polygon corridor tight into the straight path an agent walks (the funnel
 | Parameter `corridor` | polygons from the start to the end, each next to the one before (a result of `FindPath`). |
 | Parameter `options` | `kStraightAreaCrossings` and `kStraightAllCrossings` or 0. |
 | Parameter `out` | receives the points, the first with `kStraightStart` and the last with `kStraightEnd`; replaced. |
+| Parameter `filter` | the filter the corridor was found with, or null; where two polygons are joined by several off-mesh links it picks the link by the filter's flags and area costs, as the search did (null: by length). |
 | Returns | `Ok`; `InvalidParam` for an empty corridor, a position that is not finite or two polygons that do not touch; `Stale` for a reference that is not valid. |
 | Fails | as the return says; `out` is empty then. |
 | Ownership | `out` is written during the call; nothing is kept. |
@@ -4758,6 +5208,24 @@ Picks a random place within a radius of a point, drawn evenly from the part of t
 | Fails | as the return says. |
 | Ownership | the outputs are written during the call. |
 
+### `IsPathValid(Span<const PolyRef>,const Filter&)` {#nav-navmeshquery-ispathvalid-span-lt-const-polyref-gt-const-filter-amp-const}
+
+`method nav::NavMeshQuery::IsPathValid` — defined in `engine/navigation/nav_query.h`
+
+```cpp
+Status IsPathValid(Span<const PolyRef> path, const Filter& filter) const;
+```
+
+Checks that a polygon route can still be walked: every polygon is valid and passes the filter, and each is joined to the next by an edge, a tile link or an open off-mesh link the filter passes. A door that was closed since the route was found makes it invalid.
+
+| Field | Value |
+|---|---|
+| Parameter `path` | the polygons of a route. |
+| Parameter `filter` | a valid filter. |
+| Returns | `Ok`; `Stale` for a reference that is not valid; `NotFound` when a polygon is refused by the filter or two neighbours are no longer joined; `InvalidParam` for a bad filter, an agent type that is not the polygons', or an empty route. |
+| Fails | as the return says. |
+| Ownership | nothing is kept. |
+
 ### `IsReachable(PolyRef,PolyRef,bool*)` {#nav-navmeshquery-isreachable-polyref-polyref-bool-star-const}
 
 `method nav::NavMeshQuery::IsReachable` — defined in `engine/navigation/nav_query.h`
@@ -4766,7 +5234,7 @@ Picks a random place within a radius of a point, drawn evenly from the part of t
 Status IsReachable(PolyRef from, PolyRef to, bool* out) const;
 ```
 
-Answers whether any route joins two polygons, by their components.
+Answers whether any route joins two polygons, by their components: walking and two-way links count, a one-way link (a drop) does not, so `true` is a promise of a route both ways, and `false` does not rule out a one-way one.
 
 | Field | Value |
 |---|---|
@@ -5441,6 +5909,103 @@ f32 max_drop;
 
 The farthest the agent drops from a ledge by a generated jump link (0: none).
 
+## `kMaxOffMeshLinks` {#nav-kmaxoffmeshlinks}
+
+`variable nav::kMaxOffMeshLinks` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+inline constexpr u32 kMaxOffMeshLinks;
+```
+
+The most off-mesh links added to one mesh over its life (ids are not reused).
+
+## `OffMeshLink` {#nav-offmeshlink}
+
+`struct nav::OffMeshLink` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+struct OffMeshLink { ... }
+```
+
+A connection that is not ground: a jump across a gap, a drop from a ledge, a ladder, a door. The agent walks to the start, crosses (the mover's business: jump, climb, open) and walks on from the end.
+
+The endpoints snap to the nearest polygon of the agent type's mesh within `radius` on the ground plane and twice the agent's climb in height; a link whose endpoint is not near a surface is refused.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | plain data. |
+
+### `start` {#nav-offmeshlink-start}
+
+`variable nav::OffMeshLink::start` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+Vec3 start;
+```
+
+Where the agent steps onto the link.
+
+### `end` {#nav-offmeshlink-end}
+
+`variable nav::OffMeshLink::end` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+Vec3 end;
+```
+
+Where it lands.
+
+### `radius` {#nav-offmeshlink-radius}
+
+`variable nav::OffMeshLink::radius` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+f32 radius;
+```
+
+How far from the endpoints a surface may be (and the agent may start): 0 to 100.
+
+### `two_way` {#nav-offmeshlink-two-way}
+
+`variable nav::OffMeshLink::two_way` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+bool two_way;
+```
+
+Whether it can be crossed from `end` to `start` as well.
+
+### `area` {#nav-offmeshlink-area}
+
+`variable nav::OffMeshLink::area` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+AreaId area;
+```
+
+The area the crossing costs by (not `kAreaNotWalkable`).
+
+### `flags` {#nav-offmeshlink-flags}
+
+`variable nav::OffMeshLink::flags` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+u16 flags;
+```
+
+The flags a filter reads; not `kFlagDisabled` (switch a link off with the mesh).
+
+### `user_id` {#nav-offmeshlink-user-id}
+
+`variable nav::OffMeshLink::user_id` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+u32 user_id;
+```
+
+The game's number for it, handed back in a straight path (0 for none).
+
 ## `kMinAgentRadius` {#nav-kminagentradius}
 
 `variable nav::kMinAgentRadius` — defined in `engine/navigation/nav_types.h`
@@ -5495,6 +6060,22 @@ Checks an agent type.
 |---|---|
 | Parameter `agent` | the type to check. |
 | Returns | `Ok`, or `InvalidParam` when a number is not finite or outside its range: the radius and the height must be within `kMin...` and `kMax...` above, the climb from 0 up to the height, the slope from 0 to under 90 degrees and the drop not negative and at most 1000. |
+| Fails | `InvalidParam` as above. |
+
+## `Validate(const OffMeshLink&)` {#nav-validate-const-offmeshlink-amp}
+
+`function nav::Validate` — defined in `engine/navigation/nav_types.h`
+
+```cpp
+Status Validate(const OffMeshLink& link);
+```
+
+Checks an off-mesh link.
+
+| Field | Value |
+|---|---|
+| Parameter `link` | the link to check. |
+| Returns | `Ok`, or `InvalidParam` when a position is not finite, the radius is not in (0, 100], the area is `kAreaNotWalkable` or `kMaxAreas` and over, or the flags hold `kFlagDisabled`. |
 | Fails | `InvalidParam` as above. |
 
 ## `WalkableCosine(const AgentType&)` {#nav-walkablecosine-const-agenttype-amp}

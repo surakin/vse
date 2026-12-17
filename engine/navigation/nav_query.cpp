@@ -371,6 +371,43 @@ Status NavMeshQuery::UpdateSliced(u32 max_expansions, u32* used)
         const NavPoly& poly = tile->polys[cur.poly.Poly()];
         const TileRef tile_ref = cur.poly.ToTileRef();
         const f32 area_cost = filter.AreaCost(poly.area);
+        // Reaching `next` at `land` after a leg that costs `leg` from here.
+        const auto relax = [&](PolyRef next, const Vec3& land, f32 leg)
+        {
+            const NavPoly* np = mesh_->Poly(next);
+            if (np == nullptr || !Usable(*np, filter))
+            {
+                return;
+            }
+            f32 new_cost = cur.cost + leg;
+            f32 h = Dist(land, end_pos) * scale;
+            if (next == end)
+            {
+                new_cost += Dist(land, end_pos) * filter.AreaCost(np->area);  // the last stretch, exactly
+                h = 0.0f;
+            }
+            const u32 before = pool_.Count();
+            const u32 m = pool_.FindOrAdd(next, cur.poly);
+            if (m == kNoNode)
+            {
+                slice_.pool_full = true;  // a crossing was left out: a route that is found may not be the cheapest
+                return;
+            }
+            SearchNode& node = pool_.At(m);
+            const bool fresh = pool_.Count() != before;
+            if (!fresh && new_cost >= node.cost)
+            {
+                return;
+            }
+            node.parent = current;
+            node.cost = new_cost;
+            node.total = new_cost + h;
+            node.x = land.x;
+            node.y = land.y;
+            node.z = land.z;
+            node.closed = false;
+            open_.Push(m);
+        };
         // Neighbours: the polygons across edges of this tile in edge order, then the links across tile borders.
         const u32 total = poly.count + poly.link_count;
         for (u32 k = 0; k < total; ++k)
@@ -398,39 +435,19 @@ Status NavMeshQuery::UpdateSliced(u32 max_expansions, u32* used)
                 const f32 t = (link.t_min + link.t_max) * 0.5f;
                 cross = Vec3(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
             }
-            const NavPoly* np = mesh_->Poly(next);
-            if (np == nullptr || !Usable(*np, filter))
+            relax(next, cross, Dist(here, cross) * area_cost);
+        }
+        // Off-mesh links: walk to the step-on point, then cross at the link's own cost; the node is the landing.
+        for (u32 k = 0; k < poly.off_count; ++k)
+        {
+            const NavOffMeshConn& c = tile->off_conns[poly.off_first + k];
+            if (!mesh_->OffMeshLinkUsable(c.link, filter))
             {
                 continue;
             }
-            f32 new_cost = cur.cost + Dist(here, cross) * area_cost;
-            f32 h = Dist(cross, end_pos) * scale;
-            if (next == end)
-            {
-                new_cost += Dist(cross, end_pos) * filter.AreaCost(np->area);  // the last stretch, exactly
-                h = 0.0f;
-            }
-            const u32 before = pool_.Count();
-            const u32 m = pool_.FindOrAdd(next, cur.poly);
-            if (m == kNoNode)
-            {
-                slice_.pool_full = true;  // a crossing was left out: a route that is found may not be the cheapest
-                continue;
-            }
-            SearchNode& node = pool_.At(m);
-            const bool fresh = pool_.Count() != before;
-            if (!fresh && new_cost >= node.cost)
-            {
-                continue;
-            }
-            node.parent = current;
-            node.cost = new_cost;
-            node.total = new_cost + h;
-            node.x = cross.x;
-            node.y = cross.y;
-            node.z = cross.z;
-            node.closed = false;
-            open_.Push(m);
+            const f32 leg = Dist(here, c.from_pos) * area_cost +
+                            Dist(c.from_pos, c.to_pos) * filter.AreaCost(mesh_->OffMeshLinkArea(c.link));
+            relax(c.to, c.to_pos, leg);
         }
     }
     slice_.done = true;

@@ -17,6 +17,17 @@ constexpr f32 kPi = 3.14159265358979323846f;
 
 }  // namespace
 
+Status Validate(const OffMeshLink& l)
+{
+    const auto finite = [](const Vec3& v) { return IsFinite(v.x) && IsFinite(v.y) && IsFinite(v.z); };
+    if (!finite(l.start) || !finite(l.end) || !(l.radius > 0.0f) || !(l.radius <= 100.0f) || l.area >= kMaxAreas ||
+        l.area == kAreaNotWalkable || (l.flags & kFlagDisabled) != 0)
+    {
+        return Status::InvalidParam;
+    }
+    return Status::Ok;
+}
+
 Status Validate(const AgentType& agent)
 {
     if (!InRange(agent.radius, kMinAgentRadius, kMaxAgentRadius) ||

@@ -21,6 +21,12 @@ f32 SpSide(const Vec3& a, const Vec3& b, const Vec3& c)
     return (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
 }
 
+bool SpSame3(const Vec3& a, const Vec3& b)
+{
+    const f32 dy = a.y - b.y;
+    return DistanceSquaredXZ(a, b) + dy * dy < 1.0e-8f;
+}
+
 bool SpSame(const Vec3& a, const Vec3& b)
 {
     return DistanceSquaredXZ(a, b) < 1.0e-8f;
@@ -267,23 +273,10 @@ f32 SpPolyArea(const NavMesh& mesh, PolyRef ref)
 
 }  // namespace
 
-Status NavMeshQuery::FindStraightPath(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options,
-                                      Vector<StraightPoint>* out) const
+Status NavMeshQuery::StraightSegment(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options,
+                                     u8 start_flag, u8 end_flag, Vector<StraightPoint>* out) const
 {
-    out->Clear();
     const u32 n = static_cast<u32>(corridor.Size());
-    if (n == 0 || !IsFinitePoint(start) || !IsFinitePoint(end) ||
-        (options & ~(kStraightAreaCrossings | kStraightAllCrossings)) != 0)
-    {
-        return Status::InvalidParam;
-    }
-    for (u32 i = 0; i < n; ++i)
-    {
-        if (mesh_->Poly(corridor[i]) == nullptr)
-        {
-            return Status::Stale;
-        }
-    }
     Vec3 first;
     Vec3 last;
     if (mesh_->ClosestPointOnPoly(corridor[0], start, &first, nullptr) != Status::Ok ||
@@ -317,7 +310,7 @@ Status NavMeshQuery::FindStraightPath(const Vec3& start, const Vec3& end, Span<c
     Vec3 last_pos = first;
     const auto append = [&](const Vec3& pos, u32 poly_index, u8 flags)
     {
-        if (out->Size() > 0 && SpSame((*out)[out->Size() - 1].pos, pos))
+        if (out->Size() > 0 && SpSame3((*out)[out->Size() - 1].pos, pos))
         {
             (*out)[out->Size() - 1].flags = static_cast<u8>((*out)[out->Size() - 1].flags | flags);
             (*out)[out->Size() - 1].poly = corridor[poly_index];
@@ -361,7 +354,7 @@ Status NavMeshQuery::FindStraightPath(const Vec3& start, const Vec3& end, Span<c
         last_index = index;
         last_pos = pos;
     };
-    append(first, 0, kStraightStart);
+    append(first, 0, start_flag);
     Vec3 apex = first;
     Vec3 pl = first;
     Vec3 pr = first;
@@ -374,14 +367,12 @@ Status NavMeshQuery::FindStraightPath(const Vec3& start, const Vec3& end, Span<c
     {
         if (++steps > cap)
         {
-            out->Clear();
             return Status::OutOfNodes;
         }
         Vec3 nl = last;
         Vec3 nr = last;
         if (i < n && !portal(i, &nl, &nr))
         {
-            out->Clear();
             return Status::InvalidParam;
         }
         // The right side moves in.
@@ -427,15 +418,147 @@ Status NavMeshQuery::FindStraightPath(const Vec3& start, const Vec3& end, Span<c
             }
         }
     }
-    corner(last, n, kStraightEnd);
-    if (failed)
+    corner(last, n, end_flag);
+    return failed ? Status::InvalidParam : Status::Ok;
+}
+
+Status NavMeshQuery::FindStraightPath(const Vec3& start, const Vec3& end, Span<const PolyRef> corridor, u32 options,
+                                      Vector<StraightPoint>* out, const Filter* filter) const
+{
+    out->Clear();
+    const u32 n = static_cast<u32>(corridor.Size());
+    if (n == 0 || !IsFinitePoint(start) || !IsFinitePoint(end) ||
+        (options & ~(kStraightAreaCrossings | kStraightAllCrossings)) != 0)
     {
-        out->Clear();
         return Status::InvalidParam;
+    }
+    for (u32 i = 0; i < n; ++i)
+    {
+        if (mesh_->Poly(corridor[i]) == nullptr)
+        {
+            return Status::Stale;
+        }
+    }
+    // The corridor is cut where it crosses an off-mesh link (two neighbours with no edge between them): each piece is
+    // pulled tight on its own, and the link's two ends are points of the path.
+    u32 begin = 0;
+    Vec3 seg_start = start;
+    for (u32 i = 0; i < n; ++i)
+    {
+        if (i + 1 < n)
+        {
+            bool edge = false;
+            SpForEachOpening(*mesh_, corridor[i],
+                             [&](const SpOpening& o) { edge = edge || o.next == corridor[i + 1]; });
+            if (edge)
+            {
+                continue;
+            }
+        }
+        const Span<const PolyRef> piece(corridor.Data() + begin, i + 1 - begin);
+        const u8 start_flag = begin == 0 ? kStraightStart : 0;
+        if (i + 1 == n)
+        {
+            const Status s = StraightSegment(seg_start, end, piece, options, start_flag, kStraightEnd, out);
+            if (s != Status::Ok)
+            {
+                out->Clear();
+                return s;
+            }
+            break;
+        }
+        // The cheapest open link from this polygon to the next, by the walk to it and the crossing.
+        const NavTile* tile = mesh_->TileOf(corridor[i]);
+        const NavPoly& poly = tile->polys[corridor[i].Poly()];
+        const NavOffMeshConn* best = nullptr;
+        f32 best_cost = 0.0f;
+        for (u32 k = 0; k < poly.off_count; ++k)
+        {
+            const NavOffMeshConn& c = tile->off_conns[poly.off_first + k];
+            NavMesh::OffMeshInfo info;
+            if (c.to != corridor[i + 1] || mesh_->OffMeshLinkInfo(c.link, &info) != Status::Ok || !info.enabled ||
+                (filter != nullptr && !mesh_->OffMeshLinkUsable(c.link, *filter)))
+            {
+                continue;
+            }
+            const auto d3 = [](const Vec3& a, const Vec3& b)
+            {
+                const f32 dx = a.x - b.x;
+                const f32 dy = a.y - b.y;
+                const f32 dz = a.z - b.z;
+                return Sqrt(dx * dx + dy * dy + dz * dz);
+            };
+            const f32 walk_scale = filter != nullptr ? filter->AreaCost(poly.area) : 1.0f;
+            const f32 cross_scale = filter != nullptr ? filter->AreaCost(info.link.area) : 1.0f;
+            const f32 cost = d3(seg_start, c.from_pos) * walk_scale + d3(c.from_pos, c.to_pos) * cross_scale;
+            if (best == nullptr || cost < best_cost)
+            {
+                best = &c;
+                best_cost = cost;
+            }
+        }
+        if (best == nullptr)
+        {
+            out->Clear();
+            return Status::InvalidParam;  // two polygons that nothing joins
+        }
+        const Status s = StraightSegment(seg_start, best->from_pos, piece, options, start_flag, 0, out);
+        if (s != Status::Ok)
+        {
+            out->Clear();
+            return s;
+        }
+        NavMesh::OffMeshInfo info;
+        StraightPoint& step = (*out)[out->Size() - 1];
+        step.flags = static_cast<u8>(step.flags | kStraightOffMesh);
+        step.user_id = mesh_->OffMeshLinkInfo(best->link, &info) == Status::Ok ? info.link.user_id : 0u;
+        seg_start = best->to_pos;
+        begin = i + 1;
     }
     if (out->Size() == 1)
     {
         (*out)[0].flags = static_cast<u8>((*out)[0].flags | kStraightEnd);
+    }
+    return Status::Ok;
+}
+
+Status NavMeshQuery::IsPathValid(Span<const PolyRef> path, const Filter& filter) const
+{
+    if (path.Size() == 0 || filter.Validate() != Status::Ok)
+    {
+        return Status::InvalidParam;
+    }
+    for (u32 i = 0; i < path.Size(); ++i)
+    {
+        const NavPoly* poly = mesh_->Poly(path[i]);
+        if (poly == nullptr)
+        {
+            return Status::Stale;
+        }
+        if (mesh_->TileOf(path[i])->agent != filter.agent_type)
+        {
+            return Status::InvalidParam;
+        }
+        if (!SpUsable(*poly, filter))
+        {
+            return Status::NotFound;
+        }
+    }
+    for (u32 i = 0; i + 1 < path.Size(); ++i)
+    {
+        bool joined = false;
+        SpForEachOpening(*mesh_, path[i], [&](const SpOpening& o) { joined = joined || o.next == path[i + 1]; });
+        const NavTile* tile = mesh_->TileOf(path[i]);
+        const NavPoly& poly = tile->polys[path[i].Poly()];
+        for (u32 k = 0; !joined && k < poly.off_count; ++k)
+        {
+            const NavOffMeshConn& c = tile->off_conns[poly.off_first + k];
+            joined = c.to == path[i + 1] && mesh_->OffMeshLinkUsable(c.link, filter);
+        }
+        if (!joined)
+        {
+            return Status::NotFound;
+        }
     }
     return Status::Ok;
 }

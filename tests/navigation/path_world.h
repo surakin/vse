@@ -133,7 +133,7 @@ struct PathWorld
     }
 };
 
-void PBuildMaze(PathWorld* w, u32 seed, u32 rooms = 4)
+inline void PBuildMaze(PathWorld* w, u32 seed, u32 rooms = 4)
 {
     const f32 side = static_cast<f32>(rooms) * 6.0f;
     w->Quad(0, 0, side, side, 1.0f);

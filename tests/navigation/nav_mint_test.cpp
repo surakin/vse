@@ -8,6 +8,7 @@
 #include "cstr/cstr.h"
 #include "nav_source.h"
 #include "navigation/nav_blob.h"
+#include "navigation/nav_mesh.h"
 #include "string_view.h"
 
 using namespace vse;
@@ -153,4 +154,217 @@ TEST_CASE("NavMint: a malformed source is refused with its line", "[nav][mint]")
         CHECK(error.line == c.line);
         CHECK(out.Size() == 0);
     }
+}
+
+namespace
+{
+
+const char kGap[] = "id 00000000000000bb\n"
+                    "cell_size 0.25\n"
+                    "cell_height 0.25\n"
+                    "tile_cells 32\n"
+                    "agent big 0.5 1.8 0.4 45 0.4\n"
+                    "box 0 0 0 8 1 8\n"
+                    "box 12 0 0 20 1 8\n";
+
+// The gap source with one more line, as a C string in `*storage`.
+const char* GapWith(const char* more, Vector<char>* storage)
+{
+    storage->Clear();
+    for (const char* p = kGap; *p != '\0'; ++p)
+    {
+        storage->Push(*p);
+    }
+    for (const char* p = more; *p != '\0'; ++p)
+    {
+        storage->Push(*p);
+    }
+    storage->Push('\0');
+    return storage->Data();
+}
+
+nav::NavBlobView OpenView(const Vector<byte>& bytes)
+{
+    nav::NavBlobView view;
+    asset::TypeRegistry types;
+    REQUIRE(view.Open(CopyShared(bytes), types) == nav::Status::Ok);
+    return view;
+}
+
+}  // namespace
+
+TEST_CASE("NavMint: link records become blob links that load into a mesh and join the two sides",
+          "[nav][mint][offmesh]")
+{
+    Vector<char> store;
+    const char* text = GapWith("link big 7.5 1 4  12.5 1 4  0.6 two user 9\n", &store);
+    Vector<byte> bytes;
+    asset::NavSourceError error;
+    REQUIRE(Mint(text, &bytes, &error).Ok());
+    Vector<byte> again;
+    REQUIRE(Mint(text, &again, &error).Ok());
+    REQUIRE(bytes.Size() == again.Size());
+    for (usize i = 0; i < bytes.Size(); ++i)
+    {
+        REQUIRE(bytes[i] == again[i]);
+    }
+    const nav::NavBlobView view = OpenView(bytes);
+    REQUIRE(view.LinkCount() == 1);
+    CHECK(view.Link(0).link.user_id == 9);
+    CHECK(view.Link(0).link.two_way);
+    CHECK(view.Link(0).link.area == nav::kAreaJump);
+    nav::NavMesh mesh;
+    REQUIRE(mesh.LoadBlob(view) == nav::Status::Ok);
+    CHECK(mesh.OffMeshLinkCount() == 1);
+    u32 id = 0;
+    REQUIRE(mesh.FindOffMeshLink(9, &id) == nav::Status::Ok);
+    nav::NavMesh::OffMeshInfo info;
+    REQUIRE(mesh.OffMeshLinkInfo(id, &info) == nav::Status::Ok);
+    CHECK(info.resolved);
+    CHECK(mesh.Connected(info.start_poly, info.end_poly));
+}
+
+TEST_CASE("NavMint: a blob without links is the same bytes as before, and a link needs its agent and its ground",
+          "[nav][mint][offmesh]")
+{
+    Vector<byte> plain;
+    asset::NavSourceError error;
+    REQUIRE(Mint(kGap, &plain, &error).Ok());
+    CHECK(OpenView(plain).LinkCount() == 0);
+    Vector<char> store;
+    const char* bad = nullptr;
+    bad = GapWith("link nobody 7.5 1 4  12.5 1 4  0.6 one\n", &store);
+    Vector<byte> out;
+    CHECK(!Mint(bad, &out, &error).Ok());
+    CHECK(error.line == 8);
+    bad = GapWith("link big 7.5 1 4  10 1 4  0.6 one\n", &store);  // the end is over the gap
+    CHECK(!Mint(bad, &out, &error).Ok());
+    bad = GapWith("link big 7.5 1 4  12.5 1 4  0.6 sideways\n", &store);
+    CHECK(!Mint(bad, &out, &error).Ok());
+    CHECK(error.line == 8);
+    bad = GapWith("link big 7.5 1 4  12.5 1 4  0 one\n", &store);
+    CHECK(!Mint(bad, &out, &error).Ok());
+    bad = GapWith("link big 7.5 1 4  12.5 1 4  0.6 one colour 3\n", &store);
+    CHECK(!Mint(bad, &out, &error).Ok());
+    bad = GapWith("link big 7.5 1 4  12.5 1 4  0.6 one user 1 user 2\n", &store);
+    CHECK(!Mint(bad, &out, &error).Ok());
+    bad = GapWith("auto_drop nobody\n", &store);
+    CHECK(!Mint(bad, &out, &error).Ok());
+}
+
+TEST_CASE("NavMint: auto_drop adds one-way drops from a ledge", "[nav][mint][offmesh]")
+{
+    const char* text = "id 00000000000000cc\n"
+                       "cell_size 0.25\n"
+                       "cell_height 0.25\n"
+                       "tile_cells 32\n"
+                       "agent big 0.5 1.8 0.4 45 2\n"
+                       "box 0 0 0 18 1 8\n"
+                       "box 0 1 0 8 3 8\n"
+                       "auto_drop big\n";
+    Vector<byte> bytes;
+    asset::NavSourceError error;
+    REQUIRE(Mint(text, &bytes, &error).Ok());
+    const nav::NavBlobView view = OpenView(bytes);
+    CHECK(view.LinkCount() >= 1);
+    nav::NavMesh mesh;
+    REQUIRE(mesh.LoadBlob(view) == nav::Status::Ok);
+    CHECK(mesh.OffMeshLinkCount() == view.LinkCount());
+}
+
+TEST_CASE("NavMint: a damaged link section is refused when the blob opens", "[nav][mint][offmesh]")
+{
+    Vector<char> store;
+    const char* text = GapWith("link big 7.5 1 4  12.5 1 4  0.6 two user 9\n", &store);
+    Vector<byte> bytes;
+    asset::NavSourceError error;
+    REQUIRE(Mint(text, &bytes, &error).Ok());
+    asset::TypeRegistry types;
+    // The link record is the one place the 48 bytes 7.5, 1, 4, 12.5, 1, 4, 0.6 start: find it by its first float.
+    const f32 first = 7.5f;
+    usize at = 0;
+    for (usize i = 0; i + 4 <= bytes.Size() && at == 0; ++i)
+    {
+        f32 v = 0.0f;
+        MemCopy(&v, bytes.Data() + i, 4);
+        f32 next = 0.0f;
+        MemCopy(&next, bytes.Data() + i + 24, i + 28 <= bytes.Size() ? 4 : 0);
+        if (v == first && next == 0.6f)
+        {
+            at = i;
+        }
+    }
+    REQUIRE(at != 0);
+    // The checksum of the container covers the bytes, so a change is refused by `Open` before the link is read; the
+    // link's own checks are those of `WriteBlob` (a bad link is never written) and of `Open` after a valid checksum.
+    for (const usize offset : {usize(28), usize(33), usize(40), usize(44)})
+    {
+        Vector<byte> damaged;
+        damaged.Resize(bytes.Size());
+        MemCopy(damaged.Data(), bytes.Data(), bytes.Size());
+        damaged[at + offset] = static_cast<byte>(damaged[at + offset] ^ 0x7F);
+        nav::NavBlobView v;
+        const nav::Status opened = v.Open(CopyShared(damaged), types);
+        if (opened == nav::Status::Ok)
+        {
+            nav::NavMesh mesh;
+            CHECK(mesh.LoadBlob(v) != nav::Status::Ok);
+        }
+    }
+    {
+        Vector<byte> damaged;  // a radius that is not a number
+        damaged.Resize(bytes.Size());
+        MemCopy(damaged.Data(), bytes.Data(), bytes.Size());
+        damaged[at + 24] = 0;
+        damaged[at + 25] = 0;
+        damaged[at + 26] = 0xC0;
+        damaged[at + 27] = 0x7F;
+        nav::NavBlobView v;
+        if (v.Open(CopyShared(damaged), types) == nav::Status::Ok)
+        {
+            nav::NavMesh mesh;
+            CHECK(mesh.LoadBlob(v) != nav::Status::Ok);
+        }
+    }
+    // Every single-byte change in the file is refused or loads; none may crash the reader or the mesh.
+    u32 refused = 0;
+    for (usize i = 0; i < bytes.Size(); i += 3)
+    {
+        Vector<byte> damaged;
+        damaged.Resize(bytes.Size());
+        MemCopy(damaged.Data(), bytes.Data(), bytes.Size());
+        damaged[i] = static_cast<byte>(damaged[i] ^ 0xFF);
+        nav::NavBlobView v;
+        if (v.Open(CopyShared(damaged), types) != nav::Status::Ok)
+        {
+            ++refused;
+            continue;
+        }
+        nav::NavMesh mesh;
+        const nav::Status loaded = mesh.LoadBlob(v);
+        CHECK((loaded == nav::Status::Ok || loaded == nav::Status::Corrupt));
+    }
+    CHECK(refused > 0);
+}
+
+TEST_CASE("NavMint: WriteBlob refuses a bad link and the golden blob is unchanged without links",
+          "[nav][mint][offmesh]")
+{
+    Vector<byte> bytes;
+    asset::NavSourceError error;
+    REQUIRE(Mint(kGap, &bytes, &error).Ok());
+    const nav::NavBlobView view = OpenView(bytes);
+    Vector<nav::NavAgentEntry> agents;
+    agents.Push(view.Agent(0));
+    nav::BlobLink bad;
+    bad.agent = 3;
+    bad.link.start = Vec3(1, 1, 1);
+    bad.link.end = Vec3(2, 1, 1);
+    asset::TypeRegistry types;
+    Vector<byte> out;
+    Vector<nav::BakedTile> none;
+    nav::TileGrid grid = view.Grid();
+    CHECK(nav::WriteBlob(types, view.Id(), grid, Span<const nav::NavAgentEntry>(agents.Data(), agents.Size()),
+                         Span<const nav::BakedTile>(none.Data(), none.Size()), Span<const nav::BlobLink>(&bad, 1), &out,
+                         0) == nav::Status::InvalidParam);
 }

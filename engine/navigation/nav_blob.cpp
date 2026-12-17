@@ -19,6 +19,8 @@ constexpr u32 kSectionHeader = 16;
 constexpr u32 kSectionAgents = 17;
 constexpr u32 kSectionTiles = 18;
 constexpr u32 kSectionPayloads = 19;
+constexpr u32 kSectionLinks = 20;
+constexpr usize kLinkBytes = 48;
 constexpr usize kHeaderBytes = 64;
 constexpr usize kAgentBytes = 40;
 constexpr usize kDirBytes = 24;
@@ -384,6 +386,13 @@ Status FromAsset(const asset::Status& s)
 Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const TileGrid& grid,
                  Span<const NavAgentEntry> agents, Span<const BakedTile> tiles, Vector<byte>* out, u32 target)
 {
+    return WriteBlob(types, id, grid, agents, tiles, Span<const BlobLink>(), out, target);
+}
+
+Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const TileGrid& grid,
+                 Span<const NavAgentEntry> agents, Span<const BakedTile> tiles, Span<const BlobLink> links,
+                 Vector<byte>* out, u32 target)
+{
     out->Clear();
     if (grid.TileCount() == 0 || agents.Size() == 0 || agents.Size() > kMaxAgentTypes)
     {
@@ -427,6 +436,32 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const T
         {
             return Status::InvalidParam;  // the reader could not rebuild this grid from the header
         }
+    }
+    if (links.Size() > kMaxOffMeshLinks)
+    {
+        return Status::InvalidParam;
+    }
+    Vector<byte> link_bytes;
+    for (const BlobLink& l : links)
+    {
+        if (l.agent >= agents.Size() || Validate(l.link) != Status::Ok)
+        {
+            return Status::InvalidParam;
+        }
+        PutF(&link_bytes, l.link.start.x);
+        PutF(&link_bytes, l.link.start.y);
+        PutF(&link_bytes, l.link.start.z);
+        PutF(&link_bytes, l.link.end.x);
+        PutF(&link_bytes, l.link.end.y);
+        PutF(&link_bytes, l.link.end.z);
+        PutF(&link_bytes, l.link.radius);
+        Put32(&link_bytes, l.agent);
+        link_bytes.Push(static_cast<byte>(l.link.area));
+        link_bytes.Push(l.link.two_way ? 1 : 0);
+        Put16(&link_bytes, l.link.flags);
+        Put32(&link_bytes, l.link.user_id);
+        Put32(&link_bytes, 0);
+        Put32(&link_bytes, 0);
     }
     Vector<BlobOrder> order;
     for (usize i = 0; i < tiles.Size(); ++i)
@@ -511,7 +546,8 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const T
     Put32(&header, grid.TilesZ());
     Put32(&header, static_cast<u32>(agents.Size()));
     Put32(&header, static_cast<u32>(order.Size()));
-    for (u32 k = 0; k < 4; ++k)
+    Put32(&header, static_cast<u32>(links.Size()));
+    for (u32 k = 0; k < 3; ++k)
     {
         Put32(&header, 0);
     }
@@ -543,6 +579,10 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const T
     {
         s = writer.AddSection(kSectionPayloads, ByteSpan(payloads.Data(), payloads.Size()));
     }
+    if (s.Ok() && links.Size() > 0)
+    {
+        s = writer.AddSection(kSectionLinks, ByteSpan(link_bytes.Data(), link_bytes.Size()));
+    }
     if (s.Ok())
     {
         s = writer.Finish(out);
@@ -555,6 +595,12 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, const T
                    : Status::InvalidParam;
     }
     return Status::Ok;
+}
+
+const BlobLink& NavBlobView::Link(u32 index) const
+{
+    ENGINE_ASSERT(index < links_.Size(), "a link index is below LinkCount");
+    return links_[index];
 }
 
 PolyVertex NavTileView::Vertex(u32 index) const
@@ -732,12 +778,17 @@ Status NavBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegistry&
     const u32 tiles_z = Get32(h + 36);
     const u32 agent_count = Get32(h + 40);
     const u32 tile_count = Get32(h + 44);
-    for (u32 k = 48; k < 64; k += 4)
+    const u32 link_count = Get32(h + 48);
+    for (u32 k = 52; k < 64; k += 4)
     {
         if (Get32(h + k) != 0)
         {
             return Status::Corrupt;
         }
+    }
+    if (link_count > kMaxOffMeshLinks)
+    {
+        return Status::Corrupt;
     }
     if (agent_count == 0 || agent_count > kMaxAgentTypes || tiles_x == 0 || tiles_z == 0 || tiles_x > 65535 ||
         tiles_z > 65535 || !IsFinite(min_x) || !IsFinite(min_y) || !IsFinite(min_z) || !IsFinite(max_y) ||
@@ -846,7 +897,35 @@ Status NavBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegistry&
     {
         return Status::Corrupt;
     }
+    Vector<BlobLink> links;
+    ByteSpan link_section;
+    const bool has_links = blob.FindSection(kSectionLinks, &link_section);
+    if (has_links != (link_count > 0) ||
+        (has_links && link_section.Size() != static_cast<usize>(link_count) * kLinkBytes))
+    {
+        return Status::Corrupt;
+    }
+    for (u32 i = 0; i < link_count; ++i)
+    {
+        const byte* d = link_section.Data() + static_cast<usize>(i) * kLinkBytes;
+        BlobLink l;
+        l.link.start = Vec3(GetF(d), GetF(d + 4), GetF(d + 8));
+        l.link.end = Vec3(GetF(d + 12), GetF(d + 16), GetF(d + 20));
+        l.link.radius = GetF(d + 24);
+        l.agent = Get32(d + 28);
+        l.link.area = d[32];
+        l.link.two_way = d[33] == 1;
+        l.link.flags = static_cast<u16>(d[34] | (d[35] << 8));
+        l.link.user_id = Get32(d + 36);
+        if (d[33] > 1 || Get32(d + 40) != 0 || Get32(d + 44) != 0 || l.agent >= agent_count ||
+            Validate(l.link) != Status::Ok)
+        {
+            return Status::Corrupt;
+        }
+        links.Push(l);
+    }
     bytes_ = bytes;
+    links_ = Move(links);
     id_ = blob.Id();
     grid_ = grid;
     agents_ = Move(agents);

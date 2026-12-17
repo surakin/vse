@@ -3,6 +3,7 @@
 //! The vocabulary of navigation: who walks (an agent type), what the ground is (an area) and what a query may cross
 //! (a filter). Design: `docs/superpowers/specs/2026-12-16-navigation-design.md`; guide: `docs/guide/navigation.md`.
 
+#include "math/vector.h"
 #include "navigation/refs.h"
 #include "navigation/status.h"
 #include "types.h"
@@ -53,6 +54,28 @@ struct AgentType
     f32 max_drop = 3.0f;            ///< The farthest the agent drops from a ledge by a generated jump link (0: none).
 };
 
+/// The most off-mesh links added to one mesh over its life (ids are not reused).
+inline constexpr u32 kMaxOffMeshLinks = 65535;
+
+/// A connection that is not ground: a jump across a gap, a drop from a ledge, a ladder, a door. The agent walks to the
+/// start, crosses (the mover's business: jump, climb, open) and walks on from the end.
+///
+/// The endpoints snap to the nearest polygon of the agent type's mesh within `radius` on the ground plane and twice the
+/// agent's climb in height; a link whose endpoint is not near a surface is refused.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: plain data.
+struct OffMeshLink
+{
+    Vec3 start;               ///< Where the agent steps onto the link.
+    Vec3 end;                 ///< Where it lands.
+    f32 radius = 0.5f;        ///< How far from the endpoints a surface may be (and the agent may start): 0 to 100.
+    bool two_way = false;     ///< Whether it can be crossed from `end` to `start` as well.
+    AreaId area = kAreaJump;  ///< The area the crossing costs by (not `kAreaNotWalkable`).
+    u16 flags = kFlagJump;    ///< The flags a filter reads; not `kFlagDisabled` (switch a link off with the mesh).
+    u32 user_id = 0;          ///< The game's number for it, handed back in a straight path (0 for none).
+};
+
 /// The smallest agent radius `Validate` accepts, in metres: a number outside the limits is refused so the bake's
 /// integer arithmetic stays in range.
 inline constexpr f32 kMinAgentRadius = 0.01f;
@@ -74,6 +97,14 @@ inline constexpr f32 kMaxAgentHeight = 1000.0f;
 ///   and the drop not negative and at most 1000.
 /// - Fails: `InvalidParam` as above.
 Status Validate(const AgentType& agent);
+
+/// Checks an off-mesh link.
+///
+/// - Param link: the link to check.
+/// - Returns: `Ok`, or `InvalidParam` when a position is not finite, the radius is not in (0, 100], the area is
+///   `kAreaNotWalkable` or `kMaxAreas` and over, or the flags hold `kFlagDisabled`.
+/// - Fails: `InvalidParam` as above.
+Status Validate(const OffMeshLink& link);
 
 /// Returns the cosine of an agent's steepest walkable slope: a triangle is walkable when the Y component of its unit
 /// normal is at least this. Computed once per bake with `Cos`, never per triangle.

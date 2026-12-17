@@ -30,6 +30,19 @@ struct NavLink
     f32 t_max = 1.0f;  ///< Where the shared stretch ends along the edge; above `t_min`.
 };
 
+/// A way out of a polygon over an off-mesh link: to a polygon anywhere in the mesh.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: plain data.
+struct NavOffMeshConn
+{
+    u32 poly = 0;   ///< The index of the polygon it leaves, in the tile.
+    PolyRef to;     ///< The polygon it lands in.
+    Vec3 from_pos;  ///< Where the agent steps onto the link, on this polygon.
+    Vec3 to_pos;    ///< Where it lands, on `to`.
+    u32 link = 0;   ///< The link's id (see `NavMesh::AddOffMeshLink`).
+};
+
 /// A polygon of a loaded tile: up to six corners, convex, wound as the baker made it.
 ///
 /// - Thread-safety: thread-compatible plain data.
@@ -44,6 +57,8 @@ struct NavPoly
     u16 region = 0;                     ///< The region the baker cut it from.
     u32 first_link = 0;                 ///< The first of its links in the tile's link table.
     u32 link_count = 0;                 ///< Its links across tile borders.
+    u32 off_first = 0;                  ///< The first of its off-mesh connections in the tile's table.
+    u32 off_count = 0;                  ///< Its off-mesh connections.
     Vec3 low;                           ///< The lowest corner of the box around it and its detail.
     Vec3 high;                          ///< The highest corner of that box.
 };
@@ -54,12 +69,14 @@ struct NavPoly
 /// - Ownership: owned by the mesh.
 struct NavTile
 {
-    TileCoord coord;                ///< Where the tile is in the grid.
-    u32 agent = 0;                  ///< The agent type the tile was baked for.
-    Vector<Vec3> verts;             ///< The corners in world space.
-    Vector<PolyVertex> cells;       ///< The same corners in cells of the tile and voxels, as baked (exact for linking).
-    Vector<NavPoly> polys;          ///< The polygons.
-    Vector<NavLink> links;          ///< The links across tile borders, grouped by polygon in edge order.
+    TileCoord coord;           ///< Where the tile is in the grid.
+    u32 agent = 0;             ///< The agent type the tile was baked for.
+    Vector<Vec3> verts;        ///< The corners in world space.
+    Vector<PolyVertex> cells;  ///< The same corners in cells of the tile and voxels, as baked (exact for linking).
+    Vector<NavPoly> polys;     ///< The polygons.
+    Vector<NavLink> links;     ///< The links across tile borders, grouped by polygon in edge order.
+    Vector<NavOffMeshConn>
+        off_conns;                  ///< The off-mesh connections that leave this tile's polygons, grouped by polygon.
     Vector<DetailPoly> detail;      ///< The detail of each polygon (empty when the tile has none).
     Vector<Vec3> detail_verts;      ///< The detail vertices in world space.
     Vector<DetailTri> detail_tris;  ///< The detail triangles.
@@ -262,10 +279,102 @@ public:
     /// - Returns: the component, or 0 for a reference that is not valid.
     /// - Fails: never.
     u32 ComponentOf(PolyRef ref) const;
-    /// Returns whether two polygons share a component: whether any route exists, ignoring filters.
+    /// Returns whether two polygons share a component: whether a route exists both ways, ignoring filters: walking and
+    /// two-way off-mesh links join components, one-way links (drops) do not.
     ///
     /// - Fails: never.
     bool Connected(PolyRef a, PolyRef b) const;
+
+    /// What `OffMeshLinkInfo` reports about a link.
+    ///
+    /// - Thread-safety: thread-compatible plain data.
+    /// - Ownership: plain data.
+    struct OffMeshInfo
+    {
+        OffMeshLink link;       ///< The link as it was added.
+        u32 agent = 0;          ///< The agent type it belongs to.
+        bool enabled = true;    ///< Whether queries may cross it.
+        bool resolved = false;  ///< Whether both ends sit on polygons now (a link whose tile was removed is not).
+        PolyRef start_poly;     ///< The polygon the start snapped to.
+        PolyRef end_poly;       ///< The polygon the end snapped to.
+        Vec3 start_pos;         ///< The start on that polygon.
+        Vec3 end_pos;           ///< The end on that polygon.
+    };
+
+    /// Adds an off-mesh link for an agent type. Its ends snap to the polygons of that agent type's tiles now, and again
+    /// whenever a tile is added, replaced or removed.
+    ///
+    /// - Param agent: below `AgentCount()`.
+    /// - Param link: finite positions, a radius from 0 (exclusive) to 100, an area below `kMaxAreas` that is not
+    ///   `kAreaNotWalkable`, flags without `kFlagDisabled`.
+    /// - Param id: receives the link's id (from 1); may be null.
+    /// - Returns: `Ok`; `InvalidParam` for a bad link or agent; `NotFound` when an end is not near a polygon (nothing
+    ///   is added); `Budget` at `kMaxOffMeshLinks`.
+    /// - Ownership: copies the link.
+    /// - Fails: as the return says.
+    Status AddOffMeshLink(u32 agent, const OffMeshLink& link, u32* id);
+    /// Removes a link.
+    ///
+    /// - Param id: a link's id.
+    /// - Returns: `Ok`, or `NotFound` for an id that is not held.
+    /// - Fails: as the return says.
+    Status RemoveOffMeshLink(u32 id);
+    /// Opens or closes a link (a door): queries made afterwards cross it or not, and the components change with it. No
+    /// tile is rebuilt.
+    ///
+    /// - Param id: a link's id.
+    /// - Param enabled: whether it can be crossed.
+    /// - Returns: `Ok`, or `NotFound` for an id that is not held.
+    /// - Fails: as the return says.
+    Status SetOffMeshLinkEnabled(u32 id, bool enabled);
+    /// Finds the first link with a user id.
+    ///
+    /// - Param user_id: not 0.
+    /// - Param id: receives the link's id; not null.
+    /// - Returns: `Ok`, or `NotFound`.
+    /// - Ownership: nothing is kept.
+    /// - Fails: as the return says.
+    Status FindOffMeshLink(u32 user_id, u32* id) const;
+    /// Reads a link.
+    ///
+    /// - Param id: a link's id.
+    /// - Param out: receives the state; not null.
+    /// - Returns: `Ok`, or `NotFound` for an id that is not held.
+    /// - Ownership: nothing is kept.
+    /// - Fails: as the return says.
+    Status OffMeshLinkInfo(u32 id, OffMeshInfo* out) const;
+    /// Returns the number of links held.
+    ///
+    /// - Fails: never.
+    u32 OffMeshLinkCount() const { return link_live_; }
+    /// Returns the ids of the links held, in order of adding.
+    ///
+    /// - Param out: receives the ids; replaced; not null.
+    /// - Ownership: nothing is kept.
+    /// - Fails: never.
+    void OffMeshLinkIds(Vector<u32>* out) const;
+    /// Returns whether a query with a filter may cross a link: it is open, resolved and its flags pass the filter.
+    ///
+    /// - Param id: a link's id.
+    /// - Param filter: a filter.
+    /// - Returns: false for an id that is not held.
+    /// - Fails: never.
+    bool OffMeshLinkUsable(u32 id, const Filter& filter) const;
+    /// Returns the area a link costs by, or `kAreaNotWalkable` for an id that is not held.
+    ///
+    /// - Fails: never.
+    AreaId OffMeshLinkArea(u32 id) const;
+    /// Adds one-way drop links down from the ledges of an agent type's polygons: from the middle of a wall edge to the
+    /// surface found below beyond it within the agent's `max_drop` (and more than its climb down) that is in another
+    /// component, one link for each pair of polygons. The links have the area `kAreaJump`, the flag `kFlagJump` and the
+    /// user id 0.
+    ///
+    /// - Param agent: below `AgentCount()`.
+    /// - Param added: receives the number of links added; may be null.
+    /// - Returns: `Ok`; `InvalidParam` for an agent out of range; `Budget` when the links reach `kMaxOffMeshLinks`.
+    /// - Ownership: nothing is kept.
+    /// - Fails: as the return says.
+    Status GenerateDropLinks(u32 agent, u32* added);
 
     /// Returns a hash of every tile's links (tile and polygon indices, edges and stretches), in tile order: equal for
     /// equal meshes whatever order the tiles were added in or replaced.
@@ -288,11 +397,31 @@ private:
     void Relink(u32 slot_index);
     void RelinkAround(u32 agent, TileCoord coord);
     void UpdateComponents();
+    bool SnapLink(u32 agent_index, const OffMeshLink& def, PolyRef* sp, PolyRef* ep, Vec3* spos, Vec3* epos) const;
+    bool HasLinkBetween(PolyRef from, PolyRef to) const;
+    void ResolveOffMesh();
+    void Refresh();
+    Status AddLinkEntry(u32 agent, const OffMeshLink& link, u32* id);
     PolyRef RefOf(u32 slot_index, u32 poly) const;
+
+    struct LinkEntry
+    {
+        bool alive = false;
+        bool enabled = true;
+        bool resolved = false;
+        u32 agent = 0;
+        OffMeshLink def;
+        PolyRef start_poly;
+        PolyRef end_poly;
+        Vec3 start_pos;
+        Vec3 end_pos;
+    };
 
     TileGrid grid_;
     Vector<AgentType> agents_;
     Vector<Slot> slots_;
+    Vector<LinkEntry> links_;  // the id of a link is its index plus one
+    u32 link_live_ = 0;
     u32 tile_count_ = 0;
 };
 
