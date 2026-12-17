@@ -23,6 +23,7 @@ enum class Status : u8
     Unsupported = 6,   ///< The version, the feature or the agent type is not known to this build.
     NotFound = 7,      ///< Nothing of what was asked for exists (no polygon near the point, no such agent).
     Budget = 8,        ///< A limit (agents, obstacles, tiles, memory) was reached; nothing was added.
+    InProgress = 9,    ///< A sliced search or a queued request has not finished; ask again later.
 };
 
 /// Returns whether a status is `Ok`.

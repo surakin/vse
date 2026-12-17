@@ -247,6 +247,26 @@ Status NavMeshQuery::FindPath(PolyRef start, PolyRef end, const Vec3& start_pos,
     {
         *cost = 0.0f;
     }
+    const Status init = InitSliced(start, end, start_pos, end_pos, filter);
+    if (init != Status::Ok)
+    {
+        return init;
+    }
+    u32 used = 0;
+    const Status ran = UpdateSliced(0xFFFFFFFFu, &used);
+    ENGINE_ASSERT(ran != Status::InProgress, "an unlimited slice finishes the search");
+    if (ran == Status::Stale)
+    {
+        slice_.active = false;
+        return Status::Stale;
+    }
+    return FinalizeSliced(path, cost);
+}
+
+Status NavMeshQuery::InitSliced(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos,
+                                const Filter& filter)
+{
+    slice_ = SlicedSearch();
     if (!IsFinitePoint(start_pos) || !IsFinitePoint(end_pos) || filter.Validate() != Status::Ok)
     {
         return Status::InvalidParam;
@@ -265,55 +285,87 @@ Status NavMeshQuery::FindPath(PolyRef start, PolyRef end, const Vec3& start_pos,
     {
         return Status::NotFound;
     }
-    const f32 scale = filter.MinAreaCost();
-    if (start == end)
-    {
-        path->Push(start);
-        if (cost != nullptr)
-        {
-            *cost = Dist(start_pos, end_pos) * filter.AreaCost(sp->area);
-        }
-        return Status::Ok;
-    }
+    slice_.active = true;
+    slice_.filter = filter;
+    slice_.end = end;
+    slice_.end_pos = end_pos;
+    slice_.scale = filter.MinAreaCost();
     open_.Clear();
     pool_.Reset();
-    const u32 first = pool_.FindOrAdd(start, PolyRef());
+    if (start == end)
     {
-        SearchNode& n = pool_.At(first);
-        n.x = start_pos.x;
-        n.y = start_pos.y;
-        n.z = start_pos.z;
-        n.total = Dist(start_pos, end_pos) * scale;
-        open_.Push(first);
+        const u32 only = pool_.FindOrAdd(start, PolyRef());
+        pool_.At(only).cost = Dist(start_pos, end_pos) * filter.AreaCost(sp->area);
+        slice_.best = only;
+        slice_.goal = only;
+        slice_.done = true;
+        slice_.status = Status::Ok;
+        return Status::Ok;
     }
-    u32 best = first;
-    f32 best_h = pool_.At(first).total;
-    u32 goal = kNoNode;
-    u32 expansions = 0;
-    bool out_of_nodes = false;
-    bool pool_full = false;
-    while (!open_.Empty())
+    const u32 first = pool_.FindOrAdd(start, PolyRef());
+    SearchNode& n = pool_.At(first);
+    n.x = start_pos.x;
+    n.y = start_pos.y;
+    n.z = start_pos.z;
+    n.total = Dist(start_pos, end_pos) * slice_.scale;
+    open_.Push(first);
+    slice_.best = first;
+    slice_.best_h = n.total;
+    return Status::Ok;
+}
+
+Status NavMeshQuery::UpdateSliced(u32 max_expansions, u32* used)
+{
+    *used = 0;
+    if (!slice_.active)
     {
-        if (expansions >= budget_)
+        return Status::InvalidParam;
+    }
+    if (slice_.done)
+    {
+        return slice_.status;
+    }
+    const Filter& filter = slice_.filter;
+    const PolyRef end = slice_.end;
+    const Vec3 end_pos = slice_.end_pos;
+    const f32 scale = slice_.scale;
+    for (;;)
+    {
+        if (open_.Empty())
         {
-            out_of_nodes = true;
             break;
         }
+        if (slice_.expansions >= budget_)
+        {
+            slice_.out_of_nodes = true;
+            break;
+        }
+        if (*used >= max_expansions)
+        {
+            return Status::InProgress;
+        }
         const u32 current = open_.Pop();
-        ++expansions;
+        ++slice_.expansions;
+        ++*used;
+        if (mesh_->Poly(pool_.At(current).poly) == nullptr)
+        {
+            slice_.done = true;
+            slice_.status = Status::Stale;  // a tile was replaced under the search
+            return Status::Stale;
+        }
         pool_.At(current).closed = true;
         const SearchNode cur = pool_.At(current);
         if (cur.poly == end)
         {
-            goal = current;
+            slice_.goal = current;
             break;
         }
         const Vec3 here(cur.x, cur.y, cur.z);
         const f32 h_here = Dist(here, end_pos) * scale;
-        if (h_here < best_h)
+        if (h_here < slice_.best_h)
         {
-            best_h = h_here;
-            best = current;
+            slice_.best_h = h_here;
+            slice_.best = current;
         }
         const NavTile* tile = mesh_->TileOf(cur.poly);
         const NavPoly& poly = tile->polys[cur.poly.Poly()];
@@ -362,7 +414,7 @@ Status NavMeshQuery::FindPath(PolyRef start, PolyRef end, const Vec3& start_pos,
             const u32 m = pool_.FindOrAdd(next, cur.poly);
             if (m == kNoNode)
             {
-                pool_full = true;  // a crossing was left out: a route that is found may not be the cheapest
+                slice_.pool_full = true;  // a crossing was left out: a route that is found may not be the cheapest
                 continue;
             }
             SearchNode& node = pool_.At(m);
@@ -381,7 +433,44 @@ Status NavMeshQuery::FindPath(PolyRef start, PolyRef end, const Vec3& start_pos,
             open_.Push(m);
         }
     }
-    const u32 last = goal != kNoNode ? goal : best;
+    slice_.done = true;
+    if (slice_.goal != kNoNode)
+    {
+        slice_.status = slice_.pool_full ? Status::OutOfNodes : Status::Ok;
+    }
+    else
+    {
+        slice_.status = (slice_.out_of_nodes || slice_.pool_full) ? Status::OutOfNodes : Status::PartialPath;
+    }
+    // A tile replaced since a polygon of the route was closed leaves a stale reference in it: refuse such a route.
+    for (u32 n = slice_.goal != kNoNode ? slice_.goal : slice_.best; n != kNoNode; n = pool_.At(n).parent)
+    {
+        if (mesh_->Poly(pool_.At(n).poly) == nullptr)
+        {
+            slice_.status = Status::Stale;
+            break;
+        }
+    }
+    return slice_.status;
+}
+
+Status NavMeshQuery::FinalizeSliced(Vector<PolyRef>* path, f32* cost)
+{
+    path->Clear();
+    if (cost != nullptr)
+    {
+        *cost = 0.0f;
+    }
+    if (!slice_.active || !slice_.done)
+    {
+        return Status::InvalidParam;
+    }
+    slice_.active = false;
+    if (slice_.status == Status::Stale)
+    {
+        return Status::Stale;
+    }
+    const u32 last = slice_.goal != kNoNode ? slice_.goal : slice_.best;
     u32 length = 0;
     for (u32 n = last; n != kNoNode; n = pool_.At(n).parent)
     {
@@ -397,11 +486,7 @@ Status NavMeshQuery::FindPath(PolyRef start, PolyRef end, const Vec3& start_pos,
     {
         *cost = pool_.At(last).cost;
     }
-    if (goal != kNoNode)
-    {
-        return pool_full ? Status::OutOfNodes : Status::Ok;
-    }
-    return (out_of_nodes || pool_full) ? Status::OutOfNodes : Status::PartialPath;
+    return slice_.status;
 }
 
 Status NavMeshQuery::IsReachable(PolyRef from, PolyRef to, bool* out) const

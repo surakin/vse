@@ -81,6 +81,15 @@ struct PathWorld
         }
     }
 
+    // Bakes tile `index` again and puts it in place of the one there: every reference into the old one is stale.
+    void ReplaceTile(u32 index)
+    {
+        TileMesh m;
+        REQUIRE(BakeTileMesh(grid, grid.CoordOf(index), set, bins.Triangles(index), agent,
+                             Span<const AreaVolume>(volumes.Data(), volumes.Size()), BakeOptions(), &m) == Status::Ok);
+        REQUIRE(mesh.AddTile(0, m, nullptr) == Status::Ok);
+    }
+
     PolyRef NearestRef(f32 x, f32 z) const
     {
         PolyRef ref;

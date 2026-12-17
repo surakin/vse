@@ -11,8 +11,9 @@ using namespace vse::nav;
 
 TEST_CASE("Status: every value has a name and only Ok succeeds", "[nav][types]")
 {
-    const Status all[] = {Status::Ok,      Status::InvalidParam, Status::OutOfNodes, Status::PartialPath, Status::Stale,
-                          Status::Corrupt, Status::Unsupported,  Status::NotFound,   Status::Budget};
+    const Status all[] = {Status::Ok,     Status::InvalidParam, Status::OutOfNodes,  Status::PartialPath,
+                          Status::Stale,  Status::Corrupt,      Status::Unsupported, Status::NotFound,
+                          Status::Budget, Status::InProgress};
     for (const Status s : all)
     {
         CHECK(StringView(StatusName(s)).Length() > 0);

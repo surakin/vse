@@ -16,6 +16,7 @@ const char* StatusName(Status status)
     case Status::Unsupported: return "Unsupported";
     case Status::NotFound: return "NotFound";
     case Status::Budget: return "Budget";
+    case Status::InProgress: return "InProgress";
     }
     return "Unknown";
 }

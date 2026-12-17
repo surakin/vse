@@ -269,6 +269,41 @@ public:
     Status FindPath(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos, const Filter& filter,
                     Vector<PolyRef>* path, f32* cost);
 
+    /// Starts a search that runs in slices: the same search as `FindPath`, spread over calls to `UpdateSliced`, so a
+    /// long one never stalls a frame. Starting another search (or `FindPath`) drops this one.
+    ///
+    /// - Param start: the polygon the route starts in.
+    /// - Param end: the polygon it ends in.
+    /// - Param start_pos: where in `start` it starts; finite.
+    /// - Param end_pos: where in `end` it ends; finite.
+    /// - Param filter: a valid filter whose agent type is the tiles' agent type; copied.
+    /// - Returns: `Ok` when the search is ready; `Stale`, `NotFound` or `InvalidParam` as `FindPath` says (and no
+    ///   search is running then).
+    /// - Ownership: the filter is copied; nothing else is kept.
+    /// - Fails: as the return says.
+    Status InitSliced(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos, const Filter& filter);
+
+    /// Runs a sliced search for at most a number of node expansions.
+    ///
+    /// - Param max_expansions: the most expansions to make in this call; the expansions of all calls together stop at
+    ///   `SetBudget`.
+    /// - Param used: receives the expansions made; not null.
+    /// - Returns: `InProgress` when the slice ended with the search unfinished; else the final result as `FindPath`
+    ///   reports it (`Ok`, `PartialPath`, `OutOfNodes`), or `Stale` when a tile the search met was replaced or removed
+    ///   since it started (the search is then over); `InvalidParam` when no search is running.
+    /// - Ownership: nothing is kept.
+    /// - Fails: as the return says.
+    Status UpdateSliced(u32 max_expansions, u32* used);
+
+    /// Reads the result of a finished sliced search and ends it.
+    ///
+    /// - Param path: receives the polygons as `FindPath` gives them; replaced; not null.
+    /// - Param cost: receives the cost; may be null.
+    /// - Returns: the final status `UpdateSliced` reported; `InvalidParam` when no search has finished.
+    /// - Ownership: `path` is written during the call; nothing is kept.
+    /// - Fails: as the return says; `path` is empty unless the status is `Ok`, `PartialPath` or `OutOfNodes`.
+    Status FinalizeSliced(Vector<PolyRef>* path, f32* cost);
+
     /// Pulls a polygon corridor tight into the straight path an agent walks (the funnel algorithm over the corridor's
     /// portals): the corners of the shortest path inside the corridor.
     ///
@@ -373,8 +408,27 @@ private:
     Status Flood(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, bool* full);
 
     const NavMesh* mesh_;
+    // The state of a sliced search between calls.
+    struct SlicedSearch
+    {
+        bool active = false;
+        bool done = false;
+        bool out_of_nodes = false;
+        bool pool_full = false;
+        Status status = Status::Ok;
+        Filter filter;
+        PolyRef end;
+        Vec3 end_pos;
+        f32 scale = 1.0f;
+        f32 best_h = 0.0f;
+        u32 best = kNoNode;
+        u32 goal = kNoNode;
+        u32 expansions = 0;
+    };
+
     NodePool pool_;
     OpenList open_;
+    SlicedSearch slice_;
     u32 budget_ = 2000;
 };
 
