@@ -2405,30 +2405,31 @@ script::PartitionContext::sim_time	variable	script	script-partitioncontext-sim-t
 script::PartitionContext::frame	variable	script	script-partitioncontext-frame	script.md	engine/script/partition_context.h:46
 script::PartitionContext::replay_recording	variable	script	script-partitioncontext-replay-recording	script.md	engine/script/partition_context.h:48
 script::PartitionContext::random_state	variable	script	script-partitioncontext-random-state	script.md	engine/script/partition_context.h:50
-script::PartitionContext::log	variable	script	script-partitioncontext-log	script.md	engine/script/partition_context.h:52
-script::PartitionContext::settings	variable	script	script-partitioncontext-settings	script.md	engine/script/partition_context.h:54
-script::PartitionContext::scene	variable	script	script-partitioncontext-scene	script.md	engine/script/partition_context.h:56
-script::PartitionContext::components	variable	script	script-partitioncontext-components	script.md	engine/script/partition_context.h:58
-script::PartitionContext::events	variable	script	script-partitioncontext-events	script.md	engine/script/partition_context.h:60
-script::PartitionContext::tasks	variable	script	script-partitioncontext-tasks	script.md	engine/script/partition_context.h:62
-script::PartitionContext::in_task	variable	script	script-partitioncontext-in-task	script.md	engine/script/partition_context.h:64
-script::PartitionContext::partitions	variable	script	script-partitioncontext-partitions	script.md	engine/script/partition_context.h:66
-script::PartitionContext::extensions	variable	script	script-partitioncontext-extensions	script.md	engine/script/partition_context.h:69
-script::RandomSeedFor(u32,u64,u64)	function	script	script-randomseedfor-u32-u64-u64	script.md	engine/script/partition_context.h:78
-script::AdvanceRandom(u64*)	function	script	script-advancerandom-u64-star	script.md	engine/script/partition_context.h:86
-script::SeedPartitionRandom(PartitionContext*)	function	script	script-seedpartitionrandom-partitioncontext-star	script.md	engine/script/partition_context.h:95
-script::ScopedPartitionContext	class	script	script-scopedpartitioncontext	script.md	engine/script/partition_context.h:101
-script::ScopedPartitionContext::ScopedPartitionContext(PartitionContext*)	function	script	script-scopedpartitioncontext-scopedpartitioncontext-partitioncontext-star	script.md	engine/script/partition_context.h:107
-script::ScopedPartitionContext::~ScopedPartitionContext()	function	script	script-scopedpartitioncontext-tilde-scopedpartitioncontext	script.md	engine/script/partition_context.h:109
-script::ScopedPartitionContext::ScopedPartitionContext(const ScopedPartitionContext&)	function	script	script-scopedpartitioncontext-scopedpartitioncontext-const-scopedpartitioncontext-amp	script.md	engine/script/partition_context.h:110
-script::ScopedPartitionContext::operator=(const ScopedPartitionContext&)	function	script	script-scopedpartitioncontext-operator-eq-const-scopedpartitioncontext-amp	script.md	engine/script/partition_context.h:111
-script::CurrentPartitionContext()	function	script	script-currentpartitioncontext	script.md	engine/script/partition_context.h:123
-script::ContextEntityCheck()	function	script	script-contextentitycheck	script.md	engine/script/partition_context.h:131
-script::ReadOnlyPhase	class	script	script-readonlyphase	script.md	engine/script/partition_context.h:139
-script::ReadOnlyPhase::ReadOnlyPhase(ecs::World*)	function	script	script-readonlyphase-readonlyphase-ecs-world-star	script.md	engine/script/partition_context.h:145
-script::ReadOnlyPhase::~ReadOnlyPhase()	function	script	script-readonlyphase-tilde-readonlyphase	script.md	engine/script/partition_context.h:147
-script::ReadOnlyPhase::ReadOnlyPhase(const ReadOnlyPhase&)	function	script	script-readonlyphase-readonlyphase-const-readonlyphase-amp	script.md	engine/script/partition_context.h:148
-script::ReadOnlyPhase::operator=(const ReadOnlyPhase&)	function	script	script-readonlyphase-operator-eq-const-readonlyphase-amp	script.md	engine/script/partition_context.h:149
+script::PartitionContext::query_count	variable	script	script-partitioncontext-query-count	script.md	engine/script/partition_context.h:53
+script::PartitionContext::log	variable	script	script-partitioncontext-log	script.md	engine/script/partition_context.h:55
+script::PartitionContext::settings	variable	script	script-partitioncontext-settings	script.md	engine/script/partition_context.h:57
+script::PartitionContext::scene	variable	script	script-partitioncontext-scene	script.md	engine/script/partition_context.h:59
+script::PartitionContext::components	variable	script	script-partitioncontext-components	script.md	engine/script/partition_context.h:61
+script::PartitionContext::events	variable	script	script-partitioncontext-events	script.md	engine/script/partition_context.h:63
+script::PartitionContext::tasks	variable	script	script-partitioncontext-tasks	script.md	engine/script/partition_context.h:65
+script::PartitionContext::in_task	variable	script	script-partitioncontext-in-task	script.md	engine/script/partition_context.h:67
+script::PartitionContext::partitions	variable	script	script-partitioncontext-partitions	script.md	engine/script/partition_context.h:69
+script::PartitionContext::extensions	variable	script	script-partitioncontext-extensions	script.md	engine/script/partition_context.h:72
+script::RandomSeedFor(u32,u64,u64)	function	script	script-randomseedfor-u32-u64-u64	script.md	engine/script/partition_context.h:81
+script::AdvanceRandom(u64*)	function	script	script-advancerandom-u64-star	script.md	engine/script/partition_context.h:89
+script::SeedPartitionRandom(PartitionContext*)	function	script	script-seedpartitionrandom-partitioncontext-star	script.md	engine/script/partition_context.h:98
+script::ScopedPartitionContext	class	script	script-scopedpartitioncontext	script.md	engine/script/partition_context.h:104
+script::ScopedPartitionContext::ScopedPartitionContext(PartitionContext*)	function	script	script-scopedpartitioncontext-scopedpartitioncontext-partitioncontext-star	script.md	engine/script/partition_context.h:110
+script::ScopedPartitionContext::~ScopedPartitionContext()	function	script	script-scopedpartitioncontext-tilde-scopedpartitioncontext	script.md	engine/script/partition_context.h:112
+script::ScopedPartitionContext::ScopedPartitionContext(const ScopedPartitionContext&)	function	script	script-scopedpartitioncontext-scopedpartitioncontext-const-scopedpartitioncontext-amp	script.md	engine/script/partition_context.h:113
+script::ScopedPartitionContext::operator=(const ScopedPartitionContext&)	function	script	script-scopedpartitioncontext-operator-eq-const-scopedpartitioncontext-amp	script.md	engine/script/partition_context.h:114
+script::CurrentPartitionContext()	function	script	script-currentpartitioncontext	script.md	engine/script/partition_context.h:126
+script::ContextEntityCheck()	function	script	script-contextentitycheck	script.md	engine/script/partition_context.h:134
+script::ReadOnlyPhase	class	script	script-readonlyphase	script.md	engine/script/partition_context.h:142
+script::ReadOnlyPhase::ReadOnlyPhase(ecs::World*)	function	script	script-readonlyphase-readonlyphase-ecs-world-star	script.md	engine/script/partition_context.h:148
+script::ReadOnlyPhase::~ReadOnlyPhase()	function	script	script-readonlyphase-tilde-readonlyphase	script.md	engine/script/partition_context.h:150
+script::ReadOnlyPhase::ReadOnlyPhase(const ReadOnlyPhase&)	function	script	script-readonlyphase-readonlyphase-const-readonlyphase-amp	script.md	engine/script/partition_context.h:151
+script::ReadOnlyPhase::operator=(const ReadOnlyPhase&)	function	script	script-readonlyphase-operator-eq-const-readonlyphase-amp	script.md	engine/script/partition_context.h:152
 script::ScriptAssets	class	script	script-scriptassets	script.md	engine/script/script_assets.h:28
 script::ScriptAssets::ScriptAssets(ScriptWorld*,asset::ResourceManager*)	function	script	script-scriptassets-scriptassets-scriptworld-star-asset-resourcemanager-star	script.md	engine/script/script_assets.h:34
 script::ScriptAssets::Add(asset::ResourceId,asset::LoadFailure*)	function	script	script-scriptassets-add-asset-resourceid-asset-loadfailure-star	script.md	engine/script/script_assets.h:45
@@ -2711,6 +2712,7 @@ script::kServicePhysics	enumerator	script	script-kservicephysics	script.md	engin
 script::kServiceAudio	enumerator	script	script-kserviceaudio	script.md	engine/script/service_slots.h:21
 script::kServiceInput	enumerator	script	script-kserviceinput	script.md	engine/script/service_slots.h:22
 script::kServiceScene	enumerator	script	script-kservicescene	script.md	engine/script/service_slots.h:23
+script::kServiceNavigation	enumerator	script	script-kservicenavigation	script.md	engine/script/service_slots.h:24
 script::kCommandSettingsSet	variable	script	script-kcommandsettingsset	script.md	engine/script/settings_bindings.h:23
 script::kMaxSettingsSubscriptionsPerEntity	variable	script	script-kmaxsettingssubscriptionsperentity	script.md	engine/script/settings_bindings.h:26
 script::kMaxSettingsSubscriptions	variable	script	script-kmaxsettingssubscriptions	script.md	engine/script/settings_bindings.h:28
@@ -6089,6 +6091,25 @@ nav::TileBins::TileCount() const	function	navigation	nav-tilebins-tilecount-cons
 nav::TileBins::Triangles(u32) const	function	navigation	nav-tilebins-triangles-u32-const	navigation.md	engine/navigation/tile_grid.h:188
 nav::TileBins::EntryCount() const	function	navigation	nav-tilebins-entrycount-const	navigation.md	engine/navigation/tile_grid.h:193
 nav::BinTriangles(const TileGrid&,const TriangleSet&,jobs::Scheduler*,TileBins*,u32)	function	navigation	nav-bintriangles-const-tilegrid-amp-const-triangleset-amp-jobs-scheduler-star-tilebins-star-u32	navigation.md	engine/navigation/tile_grid.h:219
+script_navigation::NavCommandKind	enum	script_navigation	script-navigation-navcommandkind	script_navigation.md	engine/script_navigation/nav_script.h:33
+script_navigation::kCommandNavSetGoal	enumerator	script_navigation	script-navigation-kcommandnavsetgoal	script_navigation.md	engine/script_navigation/nav_script.h:35
+script_navigation::kCommandNavStop	enumerator	script_navigation	script-navigation-kcommandnavstop	script_navigation.md	engine/script_navigation/nav_script.h:36
+script_navigation::kCommandNavSetObstacle	enumerator	script_navigation	script-navigation-kcommandnavsetobstacle	script_navigation.md	engine/script_navigation/nav_script.h:37
+script_navigation::kCommandNavSetLink	enumerator	script_navigation	script-navigation-kcommandnavsetlink	script_navigation.md	engine/script_navigation/nav_script.h:38
+script_navigation::NavScriptServices	struct	script_navigation	script-navigation-navscriptservices	script_navigation.md	engine/script_navigation/nav_script.h:46
+script_navigation::NavScriptServices::mesh	variable	script_navigation	script-navigation-navscriptservices-mesh	script_navigation.md	engine/script_navigation/nav_script.h:49
+script_navigation::NavScriptServices::max_queries_per_entity	variable	script_navigation	script-navigation-navscriptservices-max-queries-per-entity	script_navigation.md	engine/script_navigation/nav_script.h:52
+script_navigation::NavScriptServices::max_path_nodes	variable	script_navigation	script-navigation-navscriptservices-max-path-nodes	script_navigation.md	engine/script_navigation/nav_script.h:54
+script_navigation::RegisterNavValidators(script::ComponentCatalog*)	function	script_navigation	script-navigation-registernavvalidators-script-componentcatalog-star	script_navigation.md	engine/script_navigation/nav_script.h:63
+script_navigation::RegisterNavCommandKinds(script::CommandKindTable*)	function	script_navigation	script-navigation-registernavcommandkinds-script-commandkindtable-star	script_navigation.md	engine/script_navigation/nav_script.h:71
+script_navigation::RegisterNavBindings(script::BindingRegistry*)	function	script_navigation	script-navigation-registernavbindings-script-bindingregistry-star	script_navigation.md	engine/script_navigation/nav_script.h:81
+script_navigation::kEventNavArrived	variable	script_navigation	script-navigation-keventnavarrived	script_navigation.md	engine/script_navigation/nav_script.h:84
+script_navigation::kEventNavBlocked	variable	script_navigation	script-navigation-keventnavblocked	script_navigation.md	engine/script_navigation/nav_script.h:85
+script_navigation::kEventNavPathFailed	variable	script_navigation	script-navigation-keventnavpathfailed	script_navigation.md	engine/script_navigation/nav_script.h:86
+script_navigation::NavEventReport	struct	script_navigation	script-navigation-naveventreport	script_navigation.md	engine/script_navigation/nav_script.h:91
+script_navigation::NavEventReport::emitted	variable	script_navigation	script-navigation-naveventreport-emitted	script_navigation.md	engine/script_navigation/nav_script.h:93
+script_navigation::NavEventReport::unhandled	variable	script_navigation	script-navigation-naveventreport-unhandled	script_navigation.md	engine/script_navigation/nav_script.h:94
+script_navigation::EmitNavEvents(const nav::NavSystem&,script::ScriptRuntime*)	function	script_navigation	script-navigation-emitnavevents-const-nav-navsystem-amp-script-scriptruntime-star	script_navigation.md	engine/script_navigation/nav_script.h:108
 nav_physics::PlacedCollider	struct	navigation_physics	nav-physics-placedcollider	navigation_physics.md	engine/navigation_physics/collider_source.h:23
 nav_physics::PlacedCollider::shape	variable	navigation_physics	nav-physics-placedcollider-shape	navigation_physics.md	engine/navigation_physics/collider_source.h:25
 nav_physics::PlacedCollider::placement	variable	navigation_physics	nav-physics-placedcollider-placement	navigation_physics.md	engine/navigation_physics/collider_source.h:26

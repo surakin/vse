@@ -48,6 +48,9 @@ struct PartitionContext
     bool replay_recording = false;
     /// The state of the running entity's random stream; set by [[script::SeedPartitionRandom]], advanced by `random.*`.
     u64 random_state = 0;
+    /// How many costly queries (searches over a navigation mesh, say) the running entity has made this tick; restarted
+    /// with the random stream, so a target above `script` can limit what one script asks for.
+    u32 query_count = 0;
     /// The partition's log buffer; null sends `log.*` straight to the log.
     LogBuffer* log = nullptr;
     /// The partition's view of the settings (snapshot, policy, subscriptions); null when scripts have no settings.

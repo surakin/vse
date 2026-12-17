@@ -13,7 +13,7 @@ module	foundation/log	130	130
 module	foundation/types	97	97
 module	foundation/settings	528	528
 module	foundation/bytes	43	43
-module	script	820	820
+module	script	822	822
 module	script_physics	53	53
 module	script_media	134	134
 module	platform/os	130	130
@@ -22,13 +22,14 @@ module	foundation/debug	211	211
 module	text	216	216
 module	ecs	400	400
 module	spatial	323	323
-module	navigation	235	235
-module	navigation_physics	10	10
+module	navigation	953	953
+module	script_navigation	19	19
+module	navigation_physics	11	11
 module	physics	835	835
 module	audio	814	814
 module	audio_physics	9	9
 module	net	691	691
-module	asset	1439	1439
+module	asset	1440	1440
 module	asset_import	311	311
 module	animation	103	103
 module	database	153	153

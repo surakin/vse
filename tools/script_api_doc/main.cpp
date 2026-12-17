@@ -14,6 +14,7 @@
 #include "script/bindings.h"
 #include "script_media/audio_bindings.h"
 #include "script_media/input_bindings.h"
+#include "script_navigation/nav_script.h"
 #include "script_physics/physics_bindings.h"
 
 using namespace vse;
@@ -56,6 +57,11 @@ int main(int argc, char** argv)
     if (!script_physics::RegisterPhysicsBindings(&registry))
     {
         out::PrintError("script_api_doc: the physics bindings do not register\n");
+        return 2;
+    }
+    if (!script_navigation::RegisterNavBindings(&registry))
+    {
+        out::PrintError("script_api_doc: the navigation bindings do not register\n");
         return 2;
     }
     if (!script_media::RegisterAudioBindings(&registry) || !script_media::RegisterInputBindings(&registry))

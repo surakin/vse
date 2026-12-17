@@ -10,7 +10,7 @@ namespace vse::script
 {
 
 /// The number of service slots.
-inline constexpr usize kMaxServiceExtensions = 4;
+inline constexpr usize kMaxServiceExtensions = 5;
 
 /// The slots. The numbers are fixed: a target owns its slot for good.
 ///
@@ -21,6 +21,7 @@ enum ServiceSlot : u32
     kServiceAudio = 1,    ///< The audio bindings' services (`script_media`: `AudioScriptServices`).
     kServiceInput = 2,    ///< The input bindings' services (`script_media`: `InputScriptServices`).
     kServiceScene = 3,    ///< The scene bindings' services (`engine_c`: `SceneScriptServices`): environment and lights.
+    kServiceNavigation = 4,  ///< The navigation bindings' services (`script_navigation`: `NavScriptServices`).
 };
 
 }  // namespace vse::script

@@ -724,6 +724,7 @@ void ScriptRuntime::Impl::Resume(PartitionLease* lease, PartitionData* data, Par
     context->current_entity_key = in->key;
     // The stream of a resumed wait: the entity, the tick and the wait's own id, so it does not depend on what ran
     // before.
+    context->query_count = 0;
     context->random_state = RandomSeedFor(config.random_seed, in->key,
                                           tick + ((static_cast<u64>(w.coroutine) + 1) << 40));
     data->overlay.Clear();
@@ -1088,6 +1089,7 @@ void ScriptRuntime::Impl::DeliverEvents(PartitionLease* lease, PartitionData* da
             }
             context->current_entity_key = in.key;
             data->overlay.Clear();
+            context->query_count = 0;
             context->random_state = RandomSeedFor(config.random_seed, in.key, tick + ((static_cast<u64>(e) + 1) << 40));
             data->outbox.chain = event.chain + 1;
             Value args[4] = {

@@ -57,6 +57,7 @@ u64 RandomSeedFor(u32 world_seed, u64 entity_key, u64 tick)
 void SeedPartitionRandom(PartitionContext* context)
 {
     context->random_state = RandomSeedFor(context->world_seed, context->current_entity_key, context->tick);
+    context->query_count = 0;
 }
 
 ScopedPartitionContext::ScopedPartitionContext(PartitionContext* context) : previous_(g_current)

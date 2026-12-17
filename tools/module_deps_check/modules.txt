@@ -234,6 +234,8 @@ allow animation asset
 module engine/script/ script 13
 # 14 script_physics (Phase 27 Day 466): the physics bindings, commands and components of the script module; above script and physics, the one place that names both
 module engine/script_physics/ script_physics 14
+# 14 script_navigation (Phase 30 Day 562): the navigation bindings, commands and events of the script module; above script and navigation, the one place that names both
+module engine/script_navigation/ script_navigation 14
 # 14 script_media (Phase 27 Day 468): the audio and input bindings of the script module; above script, audio and the platform's input types
 module engine/script_media/ script_media 14
 allow script asset   # Phase 27 Day 463: scripts are minted assets, loaded through the resource manager (script_assets.h); the one same-layer edge of the spec

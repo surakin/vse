@@ -18,7 +18,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Foundation: Fundamental Types](foundation-types.md) | 2 | 99 |
 | [Foundation: Settings](foundation-settings.md) | 18 | 547 |
 | [Foundation: Bytes (canonical encoding)](foundation-bytes.md) | 3 | 44 |
-| [Scripting](script.md) | 27 | 851 |
+| [Scripting](script.md) | 27 | 853 |
 | [Script physics bindings](script_physics.md) | 3 | 53 |
 | [Script audio and input bindings](script_media.md) | 5 | 139 |
 | [Platform: OS Services](platform-os.md) | 10 | 137 |
@@ -28,6 +28,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [ECS](ecs.md) | 12 | 420 |
 | [Spatial Partitioning](spatial.md) | 12 | 334 |
 | [Navigation](navigation.md) | 30 | 978 |
+| [Script: Navigation](script_navigation.md) | 1 | 19 |
 | [Navigation: Physics Colliders](navigation_physics.md) | 2 | 11 |
 | [Physics](physics.md) | 32 | 847 |
 | [Audio](audio.md) | 29 | 831 |

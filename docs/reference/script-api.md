@@ -590,6 +590,88 @@ Thread rule: **pure**. Id: `0x7d90ab12`.
 
 Returns the transposed matrix.
 
+## nav
+
+### `nav.agent_state`
+
+`(Entity e) -> Value`
+
+Thread rule: **world-read**. Id: `0x1491f04b`.
+
+Returns {state=, velocity=} of an agent as of the tick start (`state` is 'idle', 'waiting', 'moving', 'arrived', 'blocked' or 'failed'), or nil.
+
+### `nav.find_path`
+
+`(Vec3 from, Vec3 to, Value filter) -> Value`
+
+Thread rule: **world-read**. Id: `0x6a6d76ff`.
+
+Finds a path between two places as of the tick start; returns nil or {points=, partial=, cost=}, `partial` meaning the goal was not reached. The search is bounded by the world's node budget and counts as a query; one entity may make a limited number per tick.
+
+### `nav.nearest_point`
+
+`(Vec3 point, f64 radius, Value filter) -> Value`
+
+Thread rule: **world-read**. Id: `0xfef9789b`.
+
+Returns the nearest place on the navigation mesh within `radius` metres (0 to 100) of the point as of the tick start, or nil. `filter` is nil or {agent_type=, include_flags=, exclude_flags=}. Counts as a query.
+
+### `nav.random_point`
+
+`(Value filter) -> Value`
+
+Thread rule: **world-read**. Id: `0xedfc7762`.
+
+Returns a random place on the mesh drawn from the entity's own stream (the same at any thread count), or nil. Counts as a query.
+
+### `nav.raycast`
+
+`(Vec3 from, Vec3 to, Value filter) -> Value`
+
+Thread rule: **world-read**. Id: `0xc2e0157f`.
+
+Walks the mesh from `from` toward `to`; returns nil (no mesh there) or {hit=, t=, point=, normal=}: `hit` says a wall stopped it, `t` is how far it got (0 to 1). Counts as a query.
+
+### `nav.set_goal`
+
+`(Entity e, Vec3 point, f64 stop_distance) -> void`
+
+Thread rule: **world-write**. Id: `0xb3ddc472`.
+
+Sends the agent `e` to a point: its goal changes at the merge and the crowd walks there from the next update. The agent has arrived when it is within `stop_distance` metres (0: the crowd's own rule).
+
+### `nav.set_link_enabled`
+
+`(Entity e, bool enabled) -> void`
+
+Thread rule: **world-write**. Id: `0xb02a8cc3`.
+
+Opens or shuts the off-mesh link of `e` (its `nav_link` component), a door or a ladder.
+
+### `nav.set_obstacle_enabled`
+
+`(Entity e, bool enabled) -> void`
+
+Thread rule: **world-write**. Id: `0xaa99c6ce`.
+
+Switches the navigation obstacle of `e` (its `nav_obstacle` component) on or off.
+
+### `nav.stop`
+
+`(Entity e) -> void`
+
+Thread rule: **world-write**. Id: `0xb2a82f5c`.
+
+Takes the agent's goal away; it stops.
+
+### `nav.walk_to`
+
+`(Entity e, Vec3 point) -> void`
+
+Thread rule: **world-write**. Id: `0xd9ee6c73`.
+
+Sends the agent `e` to a point. To wait for it, follow it with `wait_event('on_nav_arrived')` (the event reaches the agent's own script one tick after it arrives).
+
 ## num
 
 ### `num.approach`

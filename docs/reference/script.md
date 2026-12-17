@@ -4048,6 +4048,16 @@ u64 random_state;
 
 The state of the running entity's random stream; set by [`script::SeedPartitionRandom`](#script-seedpartitionrandom-partitioncontext-star), advanced by `random.*`.
 
+### `query_count` {#script-partitioncontext-query-count}
+
+`variable script::PartitionContext::query_count` — defined in `engine/script/partition_context.h`
+
+```cpp
+u32 query_count;
+```
+
+How many costly queries (searches over a navigation mesh, say) the running entity has made this tick; restarted with the random stream, so a target above `script` can limit what one script asks for.
+
 ### `log` {#script-partitioncontext-log}
 
 `variable script::PartitionContext::log` — defined in `engine/script/partition_context.h`
@@ -7796,6 +7806,7 @@ The slots. The numbers are fixed: a target owns its slot for good.
 | <a id="script-kserviceaudio"></a>`kServiceAudio` | `1` | The audio bindings' services (`script_media`: `AudioScriptServices`). |
 | <a id="script-kserviceinput"></a>`kServiceInput` | `2` | The input bindings' services (`script_media`: `InputScriptServices`). |
 | <a id="script-kservicescene"></a>`kServiceScene` | `3` | The scene bindings' services (`engine_c`: `SceneScriptServices`): environment and lights. |
+| <a id="script-kservicenavigation"></a>`kServiceNavigation` | `4` | The navigation bindings' services (`script_navigation`: `NavScriptServices`). |
 
 ## `kCommandSettingsSet` {#script-kcommandsettingsset}
 
