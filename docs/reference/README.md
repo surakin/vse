@@ -42,7 +42,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Scene bridge](scene.md) | 5 | 113 |
 | [The UI Toolkit](ui.md) | 46 | 1421 |
 | [The UI Window Adapter](ui_window.md) | 2 | 25 |
-| [The Job System](jobs.md) | 13 | 205 |
+| [The Job System](jobs.md) | 13 | 206 |
 | [The Render Hardware Interface](rhi.md) | 21 | 828 |
 | [The renderer](renderer.md) | 37 | 1794 |
 | [The Vulkan backend (loader, function tables, result helpers)](rhi-vulkan.md) | 17 | 441 |

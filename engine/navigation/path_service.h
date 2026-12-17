@@ -88,7 +88,7 @@ public:
     /// Makes a service.
     ///
     /// - Param mesh: not null.
-    /// - Param scheduler: not null; runs the slices.
+    /// - Param scheduler: runs the slices; null runs them on the calling thread, with the same results.
     /// - Param config: the sizes; values outside their ranges are clamped.
     /// - Ownership: borrows the mesh and the scheduler.
     PathService(const NavMesh* mesh, jobs::Scheduler* scheduler, const PathServiceConfig& config);

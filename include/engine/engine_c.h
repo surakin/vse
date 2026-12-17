@@ -985,6 +985,69 @@ extern "C"
         float distance;  /* along the ray */
     } engine_ray_hit;
 
+    /* ---- Navigation ---- */
+
+    /* The states of engine_nav_agent_state.state. */
+#define ENGINE_NAV_IDLE 0u    /* no goal */
+#define ENGINE_NAV_WAITING 1u /* has a goal and waits for its path */
+#define ENGINE_NAV_MOVING 2u  /* walking its path */
+#define ENGINE_NAV_ARRIVED 3u /* at its goal */
+#define ENGINE_NAV_BLOCKED 4u /* stopped short: no route reaches the goal, or no headway */
+#define ENGINE_NAV_FAILED 5u  /* the path could not be kept */
+
+    /* The kinds of engine_nav_event.kind. */
+#define ENGINE_NAV_EVENT_ARRIVED 0u
+#define ENGINE_NAV_EVENT_BLOCKED 1u
+#define ENGINE_NAV_EVENT_PATH_FAILED 2u
+
+    /* A path or a point query on the loaded navigation mesh. Positions are in the mesh's world space (metres). */
+    typedef struct engine_nav_query
+    {
+        uint32_t struct_size;
+        uint32_t agent_type;    /* the mesh's agent type, from 0 */
+        uint32_t include_flags; /* polygon flags the query may use; 0: every flag but "disabled" */
+        uint32_t exclude_flags; /* polygon flags it never uses */
+        float start[3];
+        float end[3];
+    } engine_nav_query;
+
+    /* The body and the steering of a navigation agent. A field of 0 takes its default (radius 0.3, max_speed 3.5,
+     * max_accel 8, neighbor_dist 5, max_neighbors 10, time_horizon 2, settle_radius 0.6, settle_time 0.5). */
+    typedef struct engine_nav_agent
+    {
+        uint32_t struct_size;
+        uint32_t agent_type;
+        uint32_t include_flags; /* 0: every flag but "disabled" */
+        uint32_t exclude_flags;
+        float radius;
+        float max_speed;
+        float max_accel;
+        float neighbor_dist;
+        uint32_t max_neighbors;
+        float time_horizon;
+        float settle_radius;
+        float settle_time;
+    } engine_nav_agent;
+
+    /* What an agent does now. */
+    typedef struct engine_nav_agent_state
+    {
+        uint32_t struct_size;
+        uint32_t state; /* ENGINE_NAV_* */
+        uint32_t has_goal;
+        double position[3]; /* the entity's position */
+        float velocity[3];
+        float desired_velocity[3];
+    } engine_nav_agent_state;
+
+    /* An event of an agent, from the frame that made it. */
+    typedef struct engine_nav_event
+    {
+        uint32_t struct_size;
+        uint32_t kind; /* ENGINE_NAV_EVENT_* */
+        uint64_t entity;
+    } engine_nav_event;
+
     /* The kinds of engine_joint.kind. */
 #define ENGINE_JOINT_BALL 0u /* the anchors stay together; the bodies turn freely */
 #define ENGINE_JOINT_DISTANCE                                                                                          \
@@ -2815,6 +2878,76 @@ extern "C"
          * finite or whose length is not 1 within 0.1%). */
         engine_status (*animation_set_joint_rotation)(engine_handle world, uint64_t key, uint32_t joint,
                                                       const float* quaternion);
+
+        /* ---- Navigation ---- */
+
+        /* Loads a navigation mesh from a minted navigation blob (`size` bytes, copied) into the world, replacing the
+         * one it had; agents keep their components and join the new mesh at the next frame. A world with a mesh runs
+         * its agents in every frame; the walking is the same at any thread count. Fails with: STALE_HANDLE,
+         * INVALID_ARGUMENT (NULL or empty), TOO_LARGE (above 256 MiB), UNSUPPORTED (another blob type or version),
+         * CORRUPT (the blob fails its checks), LIMIT_EXCEEDED (the mesh is over its tile budget). Main thread. */
+        engine_status (*nav_load)(engine_handle world, const void* blob, size_t size);
+
+        /* Drops the world's navigation mesh and its agents' bookkeeping (their components stay). Fails with:
+         * STALE_HANDLE, NOT_FOUND (no mesh is loaded). */
+        engine_status (*nav_unload)(engine_handle world);
+
+        /* Finds the shortest walkable route between two points as straight-path corners. The ends snap to the
+         * polygons nearest them (within 2 metres sideways, 4 up and down). Writes up to `capacity` points of 3 floats
+         * into `out_points` (may be NULL with capacity 0) and the number of corners the route has into `*out_count`;
+         * `*out_partial` (may be NULL) is 1 when the route stops short of the end or has more than 4096 corners (the
+         * first 4096 are counted). Fails with: STALE_HANDLE, INVALID_ARGUMENT (NULL, a point that is not finite or lies
+         * beyond 1e6 metres, an agent type the mesh lacks), STRUCT_SIZE, NOT_FOUND (no mesh is loaded, no polygon near
+         * an end, or no route), TOO_LARGE (`capacity` is smaller than the count and `out_points` is not NULL: the first
+         * points are written; with a NULL `out_points` and capacity 0 the call only counts). */
+        engine_status (*nav_find_path)(engine_handle world, const engine_nav_query* query, float* out_points,
+                                       uint32_t capacity, uint32_t* out_count, int* out_partial);
+
+        /* Finds the point of the mesh nearest `query->start` (`end` is ignored) within `half_extents` (3 floats, each 0
+         * to 100). `*out_found` is 0 when none is near, else `out_point` (3 floats) is set. Fails with: STALE_HANDLE,
+         * INVALID_ARGUMENT, STRUCT_SIZE, NOT_FOUND (no mesh is loaded). */
+        engine_status (*nav_nearest_point)(engine_handle world, const engine_nav_query* query,
+                                           const float* half_extents, float* out_point, int* out_found);
+
+        /* Walks a straight line over the mesh from `query->start` towards `query->end` and tells where it leaves the
+         * walkable surface: `*out_hit` is 1 when it does (`out_point` is that place, `*out_fraction` how far along the
+         * line, from 0 to 1), 0 when the whole line is walkable. Fails with: STALE_HANDLE, INVALID_ARGUMENT,
+         * STRUCT_SIZE, NOT_FOUND (no mesh is loaded, or no polygon near the start). */
+        engine_status (*nav_raycast)(engine_handle world, const engine_nav_query* query, float* out_point,
+                                     float* out_fraction, int* out_hit);
+
+        /* Makes the entity `key` a navigation agent (or changes its agent). It walks on the mesh from where its
+         * transform is and moves its transform. Fails with: STALE_HANDLE, INVALID_ARGUMENT (NULL, a value out of
+         * range or not finite, an entity with no transform, an agent type the loaded mesh lacks), STRUCT_SIZE,
+         * LIMIT_EXCEEDED. */
+        engine_status (*nav_add_agent)(engine_handle world, uint64_t key, const engine_nav_agent* agent);
+
+        /* Takes the agent away from the entity (its goal too). Fails with: STALE_HANDLE, NOT_FOUND (not an agent). */
+        engine_status (*nav_remove_agent)(engine_handle world, uint64_t key);
+
+        /* Sends the agent to a point (3 floats, world space); it finds its own route and walks it in the following
+         * frames. Fails with: STALE_HANDLE, INVALID_ARGUMENT (NULL, not finite), NOT_FOUND (not an agent). */
+        engine_status (*nav_set_goal)(engine_handle world, uint64_t key, const float* point);
+
+        /* Stops the agent and forgets its goal. Fails with: STALE_HANDLE, NOT_FOUND (not an agent). */
+        engine_status (*nav_clear_goal)(engine_handle world, uint64_t key);
+
+        /* Reads an agent: its state, position and velocity as of the last frame. Fails with: STALE_HANDLE,
+         * INVALID_ARGUMENT, STRUCT_SIZE, NOT_FOUND (not an agent). */
+        engine_status (*nav_get_agent)(engine_handle world, uint64_t key, engine_nav_agent_state* out);
+
+        /* Takes the agents' events (arrived, blocked, path failed) the frames made since the last poll, oldest first:
+         * up to `capacity` are written into `out` (an array of engine_nav_event with struct_size set) and removed;
+         * `*out_count` is how many were written and `*out_remaining` (may be NULL) how many are still waiting. The
+         * world keeps at most 4096; past that the newest are dropped. Fails with: STALE_HANDLE, INVALID_ARGUMENT,
+         * STRUCT_SIZE. */
+        engine_status (*nav_poll_events)(engine_handle world, engine_nav_event* out, uint32_t capacity,
+                                         uint32_t* out_count, uint32_t* out_remaining);
+
+        /* Reads a 64-bit hash of every agent's entity, state, position and velocity, the same for the same walking at
+         * any thread count (for a test or a replay check). Fails with: STALE_HANDLE, INVALID_ARGUMENT, NOT_FOUND (no
+         * mesh is loaded). */
+        engine_status (*nav_state_hash)(engine_handle world, uint64_t* out_hash);
 
     } engine_api;
 

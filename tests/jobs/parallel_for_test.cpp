@@ -345,3 +345,31 @@ TEST_CASE("A huge chunk count is clamped instead of overflowing the queues", "[j
         REQUIRE(out == 200'000ull * 199'999 / 2);
     }
 }
+
+TEST_CASE("parallel_for with no scheduler runs the same chunks on the calling thread", "[jobs][parallel_for]")
+{
+    struct Seen
+    {
+        Vector<usize> begins;
+        Vector<usize> ends;
+    };
+    Seen inline_seen;
+    jobs::ParallelForBlocking(
+        static_cast<jobs::Scheduler*>(nullptr), 1000, 64,
+        [](void* user, usize begin, usize end)
+        {
+            Seen* seen = static_cast<Seen*>(user);
+            seen->begins.Push(begin);
+            seen->ends.Push(end);
+        },
+        &inline_seen);
+    REQUIRE(inline_seen.begins.Size() == 16);  // ceil(1000 / 64)
+    for (usize i = 0; i < inline_seen.begins.Size(); ++i)
+    {
+        CHECK(inline_seen.begins[i] == i * 64);
+        CHECK(inline_seen.ends[i] == (i * 64 + 64 < 1000 ? i * 64 + 64 : 1000));
+    }
+    Seen none;
+    jobs::ParallelForBlocking(static_cast<jobs::Scheduler*>(nullptr), 0, 64, [](void*, usize, usize) {}, &none);
+    CHECK(none.begins.Size() == 0);
+}

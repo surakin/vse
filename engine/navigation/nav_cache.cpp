@@ -282,7 +282,7 @@ u32 TileCache::Update()
     job.batch = &batch;
     job.meshes = &meshes;
     job.statuses = &statuses;
-    jobs::ParallelForBlocking(*scheduler_, take, 1, &RebuildRange, &job);
+    jobs::ParallelForBlocking(scheduler_, take, 1, &RebuildRange, &job);
 
     // The swap, in queue order: the mesh does not depend on which rebuild finished first.
     u32 swapped = 0;

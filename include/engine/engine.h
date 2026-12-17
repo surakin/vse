@@ -514,6 +514,40 @@ public:
     {
         return Api()->terrain_height(Get(), x, z, out_height);
     }
+    /// Navigation (`nav_*`): a mesh loaded from a minted blob, agents on it, queries and events. Positions are 3
+    /// floats in the mesh's world space.
+    Status NavLoad(const void* blob, size_t size) const { return Api()->nav_load(Get(), blob, size); }
+    Status NavUnload() const { return Api()->nav_unload(Get()); }
+    Status NavFindPath(const engine_nav_query& query, float* out_points, uint32_t capacity, uint32_t* out_count,
+                       int* out_partial) const
+    {
+        return Api()->nav_find_path(Get(), &query, out_points, capacity, out_count, out_partial);
+    }
+    Status NavNearestPoint(const engine_nav_query& query, const float half_extents[3], float out_point[3],
+                           int* out_found) const
+    {
+        return Api()->nav_nearest_point(Get(), &query, half_extents, out_point, out_found);
+    }
+    Status NavRaycast(const engine_nav_query& query, float out_point[3], float* out_fraction, int* out_hit) const
+    {
+        return Api()->nav_raycast(Get(), &query, out_point, out_fraction, out_hit);
+    }
+    Status NavAddAgent(uint64_t key, const engine_nav_agent& agent) const
+    {
+        return Api()->nav_add_agent(Get(), key, &agent);
+    }
+    Status NavRemoveAgent(uint64_t key) const { return Api()->nav_remove_agent(Get(), key); }
+    Status NavSetGoal(uint64_t key, const float point[3]) const { return Api()->nav_set_goal(Get(), key, point); }
+    Status NavClearGoal(uint64_t key) const { return Api()->nav_clear_goal(Get(), key); }
+    Status NavGetAgent(uint64_t key, engine_nav_agent_state* out) const
+    {
+        return Api()->nav_get_agent(Get(), key, out);
+    }
+    Status NavPollEvents(engine_nav_event* out, uint32_t capacity, uint32_t* out_count, uint32_t* out_remaining) const
+    {
+        return Api()->nav_poll_events(Get(), out, capacity, out_count, out_remaining);
+    }
+    Status NavStateHash(uint64_t* out_hash) const { return Api()->nav_state_hash(Get(), out_hash); }
     /// Makes a set of instances of a mesh (engine_api.instance_set_create).
     Status InstanceSetCreate(const engine_instance_placement& placement, uint64_t mesh, uint32_t max_instances,
                              uint64_t* out_set) const

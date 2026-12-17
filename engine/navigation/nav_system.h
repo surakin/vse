@@ -66,7 +66,7 @@ public:
     /// Makes the system.
     ///
     /// - Param mesh: the mesh the agents walk; not null; links are added to it.
-    /// - Param scheduler: the job scheduler; not null.
+    /// - Param scheduler: the job scheduler, or null to run on the calling thread (the results are the same).
     /// - Param config: the settings.
     /// - Ownership: borrows the mesh and the scheduler.
     NavSystem(NavMesh* mesh, jobs::Scheduler* scheduler, const NavSystemConfig& config);

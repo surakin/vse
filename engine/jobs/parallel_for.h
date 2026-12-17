@@ -154,6 +154,33 @@ inline void ParallelForBlocking(Scheduler& scheduler, usize count, usize chunk_s
     scheduler.HelpUntil(counter);
 }
 
+/// Runs a parallel loop to completion on a scheduler, or on the calling thread when there is none.
+///
+/// With a scheduler it is `ParallelForBlocking(Scheduler&, ...)`; without one the chunks (the same ranges) run one
+/// after another on the calling thread, so a caller that is not the scheduler's main thread gets the same result.
+///
+/// - Param scheduler: the scheduler that runs the chunks, or null.
+/// - Param count: total number of iterations.
+/// - Param chunk_size: iterations per chunk, or 0 for [[jobs::kDefaultChunkSize]].
+/// - Param fn: the work function; called once per chunk.
+/// - Param user: context passed to `fn`; it and everything it points to must outlive the call.
+/// - Aborts: as `ParallelForBlocking(Scheduler&, ...)` when a scheduler is given.
+/// - Thread-safety: owner-thread-only with a scheduler; any thread without one.
+/// - Ownership: `user` is borrowed, not owned; the call joins before returning.
+inline void ParallelForBlocking(Scheduler* scheduler, usize count, usize chunk_size, ParallelForFn fn, void* user)
+{
+    if (scheduler != nullptr)
+    {
+        ParallelForBlocking(*scheduler, count, chunk_size, fn, user);
+        return;
+    }
+    const usize chunk = EffectiveChunkSize(count, chunk_size);
+    for (usize begin = 0; begin < count; begin += chunk)
+    {
+        fn(user, begin, begin + chunk < count ? begin + chunk : count);
+    }
+}
+
 /// Runs a parallel loop to completion, invoking a typed callable as `callable(begin, end)`.
 ///
 /// Blocking form only: a lazily-started job holding a pointer to a

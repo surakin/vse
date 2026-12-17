@@ -116,7 +116,8 @@ public:
     /// Makes an empty crowd.
     ///
     /// - Param mesh: the navigation mesh the agents walk.
-    /// - Param scheduler: runs the parallel stages and the path service; not null.
+    /// - Param scheduler: runs the parallel stages and the path service; null runs them on the calling thread, with the
+    /// same results.
     /// - Param config: the sizes; values outside their ranges are clamped.
     /// - Ownership: borrows the mesh and the scheduler.
     /// - Fails: never.

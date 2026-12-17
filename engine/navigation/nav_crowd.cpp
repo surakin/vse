@@ -544,7 +544,7 @@ void Crowd::RunStage(Vector<u32>& active, jobs::ParallelForFn fn)
     {
         queries_.Push(MakeUnique<NavMeshQuery>(mesh_, config_.query_nodes));
     }
-    jobs::ParallelForBlocking(*scheduler_, active.Size(), config_.chunk, fn, &job);
+    jobs::ParallelForBlocking(scheduler_, active.Size(), config_.chunk, fn, &job);
 }
 
 Status Crowd::Update(f32 dt)

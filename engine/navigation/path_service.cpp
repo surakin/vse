@@ -286,7 +286,7 @@ void PathService::Update(u32 frame_budget)
         {
             break;
         }
-        jobs::ParallelForBlocking(*scheduler_, work.Size(), 1, &PsRunSlices, work.Data());
+        jobs::ParallelForBlocking(scheduler_, work.Size(), 1, &PsRunSlices, work.Data());
         u32 progress = 0;
         for (u32 k = 0; k < work.Size(); ++k)
         {

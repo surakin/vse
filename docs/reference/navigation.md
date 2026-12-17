@@ -1374,7 +1374,7 @@ Makes a cache over a mesh that was baked from the given geometry. Nothing is reb
 | Parameter `agent` | the agent type the mesh was baked for (`config.agent` indexes the mesh's types). |
 | Parameter `volumes` | the area volumes of the bake, copied. |
 | Parameter `config` | the sizes; values outside their ranges are clamped. |
-| Parameter `scheduler` | runs the rebuilds; not null. |
+| Parameter `scheduler` | runs the rebuilds; null runs them on the calling thread, with the same results. |
 | Fails | never. |
 | Ownership | borrows everything but the volumes. |
 
@@ -3646,7 +3646,7 @@ Makes an empty crowd.
 | Field | Value |
 |---|---|
 | Parameter `mesh` | the navigation mesh the agents walk. |
-| Parameter `scheduler` | runs the parallel stages and the path service; not null. |
+| Parameter `scheduler` | runs the parallel stages and the path service; null runs them on the calling thread, with the same results. |
 | Parameter `config` | the sizes; values outside their ranges are clamped. |
 | Fails | never. |
 | Ownership | borrows the mesh and the scheduler. |
@@ -9395,7 +9395,7 @@ Makes the system.
 | Field | Value |
 |---|---|
 | Parameter `mesh` | the mesh the agents walk; not null; links are added to it. |
-| Parameter `scheduler` | the job scheduler; not null. |
+| Parameter `scheduler` | the job scheduler, or null to run on the calling thread (the results are the same). |
 | Parameter `config` | the settings. |
 | Ownership | borrows the mesh and the scheduler. |
 
@@ -11686,7 +11686,7 @@ Makes a service.
 | Field | Value |
 |---|---|
 | Parameter `mesh` | not null. |
-| Parameter `scheduler` | not null; runs the slices. |
+| Parameter `scheduler` | runs the slices; null runs them on the calling thread, with the same results. |
 | Parameter `config` | the sizes; values outside their ranges are clamped. |
 | Ownership | borrows the mesh and the scheduler. |
 

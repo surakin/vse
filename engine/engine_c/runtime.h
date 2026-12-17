@@ -276,6 +276,8 @@ struct ColliderFieldEntry
     Vec3 centre;              ///< Where the map's centre is in the asset's space (half the map's size, y 0).
 };
 
+struct NavWorld;
+
 /// A world and the systems that run on it.
 ///
 /// - Thread-safety: thread-compatible; the runtime's world mutex guards every use.
@@ -304,6 +306,7 @@ struct WorldObject
     Vector<ColliderFieldEntry> collider_fields;  ///< The height fields made from `HGHT`s.
     bool collider_sources = false;  ///< Whether a collider source was added: the frame resolves them only then.
     WorldInstances instances;       ///< The instanced sets and trees of the world (the C API's instance_* functions).
+    UniquePtr<NavWorld> nav;        ///< The world's navigation mesh and agents (the C API's nav_* functions).
 };
 
 /// A count of jobs not yet finished.

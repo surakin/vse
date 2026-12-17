@@ -2,6 +2,7 @@
 // Every function checks its handle and its arguments, copies in and out (no pointer into a world escapes) and returns
 // an `engine_status`; nothing of the engine's C++ types, allocations or exceptions crosses the boundary.
 #include "engine_c/runtime.h"
+#include "engine_c/nav_api.h"
 
 #include "engine_c/audio_api.h"
 #include "engine_c/collider_meshes.h"
@@ -266,6 +267,7 @@ void UpdateWorldAudio(Runtime& runtime, WorldObject& object, f32 dt)
 
 WorldObject::~WorldObject()
 {
+    nav = nullptr;
     ReleaseWorldAudio(*this);
     scripts = nullptr;     // the scripts' services name the character set
     characters = nullptr;  // before the physics world it hooks into
@@ -607,6 +609,7 @@ engine_status FrameFn(engine_handle engine, const engine_frame_info* info, engin
         }
         ResourceHost* resources = runtime->ResourcesIfCreated();
         AnimateWorld(*object, resources, static_cast<f32>(info->delta_seconds));
+        NavTickWorld(*object, info->delta_seconds);     // agents walk before the transforms are propagated
         ScriptTickWorld(*object, info->delta_seconds);  // before the bodies follow the entities (Phase 27 Day 471)
         // The physics bodies follow the entities, then the schedule steps them (before the transform system, which
         // reads what the step wrote back); a world that never had a body component pays nothing (Day 408).

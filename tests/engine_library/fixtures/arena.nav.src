@@ -1,0 +1,10 @@
+# A 40 by 40 metre floor with a wall across the middle and a gap at its far end: the navigation fixture of the
+# C API's navigation sample (host_navigation.c) and its test. The blob next to it, arena.nav, is made from this text
+# by `asset_mint bake-nav`; the test nav_api_fixture_fresh says when they differ.
+id 00000000000000b7
+cell_size 0.25
+cell_height 0.1
+tile_cells 32
+agent walker 0.25 1 0.4 45 0.4
+box 0 0 0 40 1 40
+box 18 1 0 22 3 30

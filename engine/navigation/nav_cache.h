@@ -61,7 +61,7 @@ public:
     /// - Param agent: the agent type the mesh was baked for (`config.agent` indexes the mesh's types).
     /// - Param volumes: the area volumes of the bake, copied.
     /// - Param config: the sizes; values outside their ranges are clamped.
-    /// - Param scheduler: runs the rebuilds; not null.
+    /// - Param scheduler: runs the rebuilds; null runs them on the calling thread, with the same results.
     /// - Ownership: borrows everything but the volumes.
     /// - Fails: never.
     TileCache(NavMesh* mesh, const TileGrid* grid, const TriangleSet* triangles, const TileBins* bins,

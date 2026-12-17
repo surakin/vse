@@ -5410,23 +5410,23 @@ nav::CrowdAgentView::velocity	variable	navigation	nav-crowdagentview-velocity	na
 nav::CrowdAgentView::goal	variable	navigation	nav-crowdagentview-goal	navigation.md	engine/navigation/nav_crowd.h:97
 nav::CrowdAgentView::desired_velocity	variable	navigation	nav-crowdagentview-desired-velocity	navigation.md	engine/navigation/nav_crowd.h:98
 nav::Crowd	class	navigation	nav-crowd	navigation.md	engine/navigation/nav_crowd.h:113
-nav::Crowd::Crowd(const NavMesh*,jobs::Scheduler*,const CrowdConfig&)	function	navigation	nav-crowd-crowd-const-navmesh-star-jobs-scheduler-star-const-crowdconfig-amp	navigation.md	engine/navigation/nav_crowd.h:123
-nav::Crowd::Crowd(const Crowd&)	function	navigation	nav-crowd-crowd-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:124
-nav::Crowd::operator=(const Crowd&)	function	navigation	nav-crowd-operator-eq-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:125
-nav::Crowd::AddAgent(const CrowdAgentParams&,const Vec3&,u32*)	function	navigation	nav-crowd-addagent-const-crowdagentparams-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_crowd.h:136
-nav::Crowd::RemoveAgent(u32)	function	navigation	nav-crowd-removeagent-u32	navigation.md	engine/navigation/nav_crowd.h:143
-nav::Crowd::SetGoal(u32,const Vec3&)	function	navigation	nav-crowd-setgoal-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:152
-nav::Crowd::SetGroupGoal(Span<const u32>,const Vec3&,f32)	function	navigation	nav-crowd-setgroupgoal-span-lt-const-u32-gt-const-vec3-amp-f32	navigation.md	engine/navigation/nav_crowd.h:165
-nav::Crowd::ClearGoal(u32)	function	navigation	nav-crowd-cleargoal-u32	navigation.md	engine/navigation/nav_crowd.h:172
-nav::Crowd::SetVelocityTarget(u32,const Vec3&)	function	navigation	nav-crowd-setvelocitytarget-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:182
-nav::Crowd::SetFocus(const Vec3&)	function	navigation	nav-crowd-setfocus-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:188
-nav::Crowd::Update(f32)	function	navigation	nav-crowd-update-f32	navigation.md	engine/navigation/nav_crowd.h:198
-nav::Crowd::Get(u32,CrowdAgentView*) const	function	navigation	nav-crowd-get-u32-crowdagentview-star-const	navigation.md	engine/navigation/nav_crowd.h:207
-nav::Crowd::Count() const	function	navigation	nav-crowd-count-const	navigation.md	engine/navigation/nav_crowd.h:212
-nav::Crowd::Tick() const	function	navigation	nav-crowd-tick-const	navigation.md	engine/navigation/nav_crowd.h:217
-nav::Crowd::StateHash() const	function	navigation	nav-crowd-statehash-const	navigation.md	engine/navigation/nav_crowd.h:223
-nav::Crowd::HeldBack() const	function	navigation	nav-crowd-heldback-const	navigation.md	engine/navigation/nav_crowd.h:229
-nav::Crowd::LastPathExpansions() const	function	navigation	nav-crowd-lastpathexpansions-const	navigation.md	engine/navigation/nav_crowd.h:234
+nav::Crowd::Crowd(const NavMesh*,jobs::Scheduler*,const CrowdConfig&)	function	navigation	nav-crowd-crowd-const-navmesh-star-jobs-scheduler-star-const-crowdconfig-amp	navigation.md	engine/navigation/nav_crowd.h:124
+nav::Crowd::Crowd(const Crowd&)	function	navigation	nav-crowd-crowd-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:125
+nav::Crowd::operator=(const Crowd&)	function	navigation	nav-crowd-operator-eq-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:126
+nav::Crowd::AddAgent(const CrowdAgentParams&,const Vec3&,u32*)	function	navigation	nav-crowd-addagent-const-crowdagentparams-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_crowd.h:137
+nav::Crowd::RemoveAgent(u32)	function	navigation	nav-crowd-removeagent-u32	navigation.md	engine/navigation/nav_crowd.h:144
+nav::Crowd::SetGoal(u32,const Vec3&)	function	navigation	nav-crowd-setgoal-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:153
+nav::Crowd::SetGroupGoal(Span<const u32>,const Vec3&,f32)	function	navigation	nav-crowd-setgroupgoal-span-lt-const-u32-gt-const-vec3-amp-f32	navigation.md	engine/navigation/nav_crowd.h:166
+nav::Crowd::ClearGoal(u32)	function	navigation	nav-crowd-cleargoal-u32	navigation.md	engine/navigation/nav_crowd.h:173
+nav::Crowd::SetVelocityTarget(u32,const Vec3&)	function	navigation	nav-crowd-setvelocitytarget-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:183
+nav::Crowd::SetFocus(const Vec3&)	function	navigation	nav-crowd-setfocus-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:189
+nav::Crowd::Update(f32)	function	navigation	nav-crowd-update-f32	navigation.md	engine/navigation/nav_crowd.h:199
+nav::Crowd::Get(u32,CrowdAgentView*) const	function	navigation	nav-crowd-get-u32-crowdagentview-star-const	navigation.md	engine/navigation/nav_crowd.h:208
+nav::Crowd::Count() const	function	navigation	nav-crowd-count-const	navigation.md	engine/navigation/nav_crowd.h:213
+nav::Crowd::Tick() const	function	navigation	nav-crowd-tick-const	navigation.md	engine/navigation/nav_crowd.h:218
+nav::Crowd::StateHash() const	function	navigation	nav-crowd-statehash-const	navigation.md	engine/navigation/nav_crowd.h:224
+nav::Crowd::HeldBack() const	function	navigation	nav-crowd-heldback-const	navigation.md	engine/navigation/nav_crowd.h:230
+nav::Crowd::LastPathExpansions() const	function	navigation	nav-crowd-lastpathexpansions-const	navigation.md	engine/navigation/nav_crowd.h:235
 nav::kMaxDetailVerts	variable	navigation	nav-kmaxdetailverts	navigation.md	engine/navigation/nav_detail.h:18
 nav::DetailOptions	struct	navigation	nav-detailoptions	navigation.md	engine/navigation/nav_detail.h:24
 nav::DetailOptions::sample_distance	variable	navigation	nav-detailoptions-sample-distance	navigation.md	engine/navigation/nav_detail.h:26
@@ -12749,7 +12749,8 @@ jobs::kMaxChunks	variable	jobs	jobs-kmaxchunks	jobs.md	engine/jobs/parallel_for.
 jobs::EffectiveChunkSize(usize,usize)	function	jobs	jobs-effectivechunksize-usize-usize	jobs.md	engine/jobs/parallel_for.h:58
 jobs::ParallelFor(usize,usize,ParallelForFn,void*)	function	jobs	jobs-parallelfor-usize-usize-parallelforfn-void-star	jobs.md	engine/jobs/parallel_for.h:118
 jobs::ParallelForBlocking(Scheduler&,usize,usize,ParallelForFn,void*)	function	jobs	jobs-parallelforblocking-scheduler-amp-usize-usize-parallelforfn-void-star	jobs.md	engine/jobs/parallel_for.h:145
-jobs::ParallelForBlocking(Scheduler&,usize,usize,F&)	function	jobs	jobs-parallelforblocking-scheduler-amp-usize-usize-f-amp	jobs.md	engine/jobs/parallel_for.h:172
+jobs::ParallelForBlocking(Scheduler*,usize,usize,ParallelForFn,void*)	function	jobs	jobs-parallelforblocking-scheduler-star-usize-usize-parallelforfn-void-star	jobs.md	engine/jobs/parallel_for.h:170
+jobs::ParallelForBlocking(Scheduler&,usize,usize,F&)	function	jobs	jobs-parallelforblocking-scheduler-amp-usize-usize-f-amp	jobs.md	engine/jobs/parallel_for.h:199
 jobs::Scheduler	class	jobs	jobs-scheduler	jobs.md	engine/jobs/scheduler.h:73
 jobs::Scheduler::Config	struct	jobs	jobs-scheduler-config	jobs.md	engine/jobs/scheduler.h:79
 jobs::Scheduler::Config::participants	variable	jobs	jobs-scheduler-config-participants	jobs.md	engine/jobs/scheduler.h:85

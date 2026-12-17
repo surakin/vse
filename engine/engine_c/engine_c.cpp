@@ -23,6 +23,7 @@
 #include "engine_c/instances.h"
 #include "engine_c/resources.h"
 #include "engine_c/audio_api.h"
+#include "engine_c/nav_api.h"
 #include "engine_c/runtime.h"
 #include "engine_c/status_map.h"
 #include "engine_c/surface.h"
@@ -921,6 +922,18 @@ extern "C"
             &engine_c::WorldSetSkyCubeFn,
             &engine_c::TextureFormatSupportFn,
             &engine_c::AnimationSetJointRotationFn,
+            &engine_c::NavLoadFn,
+            &engine_c::NavUnloadFn,
+            &engine_c::NavFindPathFn,
+            &engine_c::NavNearestPointFn,
+            &engine_c::NavRaycastFn,
+            &engine_c::NavAddAgentFn,
+            &engine_c::NavRemoveAgentFn,
+            &engine_c::NavSetGoalFn,
+            &engine_c::NavClearGoalFn,
+            &engine_c::NavGetAgentFn,
+            &engine_c::NavPollEventsFn,
+            &engine_c::NavStateHashFn,
         };
         *out = &table;
         return ENGINE_OK;

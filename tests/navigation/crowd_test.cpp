@@ -1,6 +1,7 @@
 // The crowd: hundreds of agents with goals, paths, following and avoidance, the same state at any thread count.
 #include <catch2/catch_test_macros.hpp>
 
+#include "containers/unique_ptr.h"
 #include "containers/vector.h"
 #include "jobs/scheduler.h"
 #include "lang/scalar.h"
@@ -29,10 +30,10 @@ jobs::Scheduler::Config CrSchedulerConfig(usize participants)
 // A 60 m square plaza, baked once.
 PathWorld& CrPlaza()
 {
-    static PathWorld* world = nullptr;
-    if (world == nullptr)
+    static UniquePtr<PathWorld> world;
+    if (world.Get() == nullptr)
     {
-        world = new PathWorld();
+        world = MakeUnique<PathWorld>();
         world->Quad(0, 0, 60, 60, 1.0f);
         world->Bake(60.0f);
     }

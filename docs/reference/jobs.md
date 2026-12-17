@@ -1943,6 +1943,29 @@ For callers that are not jobs: it submits the chunk jobs, then helps run work un
 | Thread-safety | owner-thread-only. Only participant 0, outside a job. |
 | Ownership | `user` is borrowed, not owned; the call joins before returning. |
 
+## `ParallelForBlocking(Scheduler*,usize,usize,ParallelForFn,void*)` {#jobs-parallelforblocking-scheduler-star-usize-usize-parallelforfn-void-star}
+
+`function jobs::ParallelForBlocking` — defined in `engine/jobs/parallel_for.h`
+
+```cpp
+inline void ParallelForBlocking(Scheduler* scheduler, usize count, usize chunk_size, ParallelForFn fn, void* user);
+```
+
+Runs a parallel loop to completion on a scheduler, or on the calling thread when there is none.
+
+With a scheduler it is `ParallelForBlocking(Scheduler&, ...)`; without one the chunks (the same ranges) run one after another on the calling thread, so a caller that is not the scheduler's main thread gets the same result.
+
+| Field | Value |
+|---|---|
+| Parameter `scheduler` | the scheduler that runs the chunks, or null. |
+| Parameter `count` | total number of iterations. |
+| Parameter `chunk_size` | iterations per chunk, or 0 for [`jobs::kDefaultChunkSize`](#jobs-kdefaultchunksize). |
+| Parameter `fn` | the work function; called once per chunk. |
+| Parameter `user` | context passed to `fn`; it and everything it points to must outlive the call. |
+| Aborts | as `ParallelForBlocking(Scheduler&, ...)` when a scheduler is given. |
+| Thread-safety | owner-thread-only with a scheduler; any thread without one. |
+| Ownership | `user` is borrowed, not owned; the call joins before returning. |
+
 ## `ParallelForBlocking(Scheduler&,usize,usize,F&)` {#jobs-parallelforblocking-scheduler-amp-usize-usize-f-amp}
 
 `function jobs::ParallelForBlocking` — defined in `engine/jobs/parallel_for.h`

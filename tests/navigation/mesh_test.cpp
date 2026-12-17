@@ -506,7 +506,7 @@ TEST_CASE("NavQuery: the node pool finds, fills and goes stale on reset", "[nav]
 TEST_CASE("NavQuery: the open list pops by key, then by node index, and takes a changed key", "[nav][query]")
 {
     NodePool pool(64);
-    OpenList open(&pool);
+    OpenList list(&pool);
     Vector<u32> nodes;
     for (u32 i = 0; i < 20; ++i)
     {
@@ -519,37 +519,37 @@ TEST_CASE("NavQuery: the open list pops by key, then by node index, and takes a 
     // Push in a scrambled order.
     for (u32 i = 0; i < 20; ++i)
     {
-        open.Push(nodes[(i * 7) % 20]);
+        list.Push(nodes[(i * 7) % 20]);
     }
-    CHECK(open.Count() == 20);
+    CHECK(list.Count() == 20);
     f32 last_key = -1.0f;
     u32 last_index = 0;
     for (u32 i = 0; i < 20; ++i)
     {
-        const u32 n = open.Pop();
+        const u32 n = list.Pop();
         REQUIRE(n != kNoNode);
         const f32 key = pool.At(n).total;
         CHECK((key > last_key || (key == last_key && n > last_index)));
         last_key = key;
         last_index = n;
     }
-    CHECK(open.Empty());
-    CHECK(open.Pop() == kNoNode);
+    CHECK(list.Empty());
+    CHECK(list.Pop() == kNoNode);
     // A node whose key drops moves to the front.
     for (u32 i = 0; i < 5; ++i)
     {
         pool.At(nodes[i]).total = 10.0f + static_cast<f32>(i);
-        open.Push(nodes[i]);
+        list.Push(nodes[i]);
     }
     pool.At(nodes[4]).total = 1.0f;
-    open.Push(nodes[4]);
-    CHECK(open.Count() == 5);
-    CHECK(open.Pop() == nodes[4]);
-    CHECK(open.Pop() == nodes[0]);
+    list.Push(nodes[4]);
+    CHECK(list.Count() == 5);
+    CHECK(list.Pop() == nodes[4]);
+    CHECK(list.Pop() == nodes[0]);
     // Clearing the list leaves its nodes free to be pushed again.
-    open.Clear();
-    CHECK(open.Empty());
-    open.Push(nodes[1]);
-    open.Push(nodes[2]);
-    CHECK(open.Pop() == nodes[1]);
+    list.Clear();
+    CHECK(list.Empty());
+    list.Push(nodes[1]);
+    list.Push(nodes[2]);
+    CHECK(list.Pop() == nodes[1]);
 }

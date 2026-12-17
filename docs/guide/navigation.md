@@ -245,6 +245,10 @@ An entity walks, blocks or joins places by carrying components (`RegisterNavComp
 
 With `NavDrive::Controller` the system does not move the entity: `desired_velocity` says where the agent wants to go, `nav_physics::DriveCharacters` gives it to the entity's physics character (`CharacterSet::SetMove`) and copies the character's feet position back to the entity, and the system follows the entity, placing the agent again when it is farther than `resync_distance` from it. Saving a world keeps the components, not the crowd's own state: after a load the agents are made again from their components and walk on, reaching the same outcome but not the hash of an uninterrupted run.
 
+## From the C API
+
+A host that is not C++ loads a navigation blob into a world with `nav_load`, asks `nav_find_path`, `nav_nearest_point` and `nav_raycast`, and makes entities into agents with `nav_add_agent` and `nav_set_goal` (`docs/guide/engine-library.md`, "Navigation"). The world's `NavSystem` runs with no scheduler there: the crowd's stages, the path slices and the tile rebuilds run on the calling thread, in the same chunks, and give the same results as with any number of threads (a null scheduler is accepted by `NavSystem`, `Crowd`, `PathService` and `TileCache` for this).
+
 ## Grids
 
 For tile maps and 2D games the same vocabulary runs over a grid (`nav_grid.h`). A `GridMap` is a rectangle of cells (up to 8192 by 8192) on the ground plane, each with an `AreaId` and flags (a new cell is `kAreaGround` with `kFlagWalk`; `CreateFromBytes` takes one byte per cell, 0 being blocked, any other value the area). `GridConfig` chooses four or eight neighbors and the corner rule for diagonal steps: `Never` (both cells beside the step must be passable), `OneSide` or `Always`. A step costs the cell size, times the square root of 2 on a diagonal, times the filter's cost of the area it enters; the filter is the mesh queries' `Filter`, and the statuses are the same.
