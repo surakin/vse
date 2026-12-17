@@ -63,6 +63,8 @@ audio             ->  foundation (incl. math, settings), asset (same layer, from
 audio_physics     ->  audio, physics (layer 14: the physics occlusion query)  (Phase 26 Day 431)
 script_physics    ->  script, physics (layer 14: the physics bindings, commands, components and physics events of the script module; the character set moved to physics, 2026-11-20)  (Phase 27 Days 466-467)
 game/script_bench  ->  script, storage, ecs, jobs, foundation (layer 14: the script benchmark, the regression check and the large stress run)  (Phase 27 Day 476)
+game/navigation_demo  ->  navigation, ecs, jobs, foundation (layer 14: the demonstration level, run headless, one hash at any thread count)  (Phase 30 Day 565)
+game/navigation_bench  ->  navigation, ecs, jobs, foundation (layer 14: bake, rebuild, query and crowd costs and the regression check)  (Phase 30 Day 565)
 game/container_bench  ->  renderer, ui, script, storage, asset, ecs, rhi, foundation (layer 14: the container audit benchmark: the containers alone and the engine paths the audit found slow)  (container audit series Day 1)
 game/script_demo   ->  script_media, script_physics, script, physics, storage, audio, asset, renderer_passes, renderer, rhi, platform, ecs, jobs, foundation (layer 14: the scripted game over the whole frame, in a window or headless; its world is built by the program and by tests/script_demo)  (Phase 27 Day 475; the window, sound and input from its finish, 2026-11-19)
 game/model_viewer  ->  asset_import, scene, animation, asset, storage, ecs, renderer_passes, renderer, rhi, platform, jobs, foundation (layer 14: a glTF/GLB file in a window with an orbit camera; the importer by the asset boundary's allow list)  (maintenance, 2026-11-19)

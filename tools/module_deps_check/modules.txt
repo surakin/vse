@@ -32,6 +32,7 @@ include-dir game/common
 include-dir game/renderer_demo
 include-dir game/physics_demo
 include-dir game/script_demo
+include-dir game/navigation_demo
 include-dir game/model_viewer
 include-dir game/render_features_demo
 include-dir game/ui_demo
@@ -257,6 +258,8 @@ module game/render_features_bench/ game/render_features_bench 14
 module game/script_demo/ game/script_demo 14
 module game/script_bench/ game/script_bench 14
 module game/container_bench/ game/container_bench 14
+module game/navigation_demo/ game/navigation_demo 14
+module game/navigation_bench/ game/navigation_bench 14
 module game/spatial_demo/ game/spatial_demo 14
 module game/storage_demo/ game/storage_demo 14
 module game/asset_demo/ game/asset_demo 14

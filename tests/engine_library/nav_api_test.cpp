@@ -51,7 +51,7 @@ u64 NaDirect(const Vector<byte>& blob)
     REQUIRE(view.Open(CopyShared(blob), types) == nav::Status::Ok);
     nav::NavMesh mesh;
     REQUIRE(mesh.LoadBlob(view) == nav::Status::Ok);
-    nav::NavSystem system(&mesh, nullptr, nav::NavSystemConfig());
+    nav::NavSystem nav_system(&mesh, nullptr, nav::NavSystemConfig());
     ecs::World world;
     const ecs::Entity spare = world.Create();  // the sample makes and destroys one entity before the walk
     REQUIRE(world.Destroy(spare) == ecs::Status::Ok);
@@ -68,10 +68,10 @@ u64 NaDirect(const Vector<byte>& blob)
     }
     for (u32 f = 0; f < kNaFrames; ++f)
     {
-        system.Update(world, static_cast<f32>(1.0 / 60.0));
-        system.ClearEvents();
+        nav_system.Update(world, static_cast<f32>(1.0 / 60.0));
+        nav_system.ClearEvents();
     }
-    return system.StateHash();
+    return nav_system.StateHash();
 }
 
 // The same walk through the C API's table.
@@ -87,12 +87,12 @@ u64 NaThroughApi(const Vector<byte>& blob)
     engine_handle world = {};
     REQUIRE(api->world_create(engine, &world) == ENGINE_OK);
     REQUIRE(api->nav_load(world, blob.Data(), blob.Size()) == ENGINE_OK);
-    uint64_t spare = 0;
+    u64 spare = 0;
     REQUIRE(api->entity_create(world, &spare) == ENGINE_OK);
     REQUIRE(api->entity_destroy(world, spare) == ENGINE_OK);
     for (u32 i = 0; i < kNaAgents; ++i)
     {
-        uint64_t key = 0;
+        u64 key = 0;
         REQUIRE(api->entity_create(world, &key) == ENGINE_OK);
         engine_transform t = {};
         t.struct_size = sizeof(t);
@@ -117,7 +117,7 @@ u64 NaThroughApi(const Vector<byte>& blob)
     {
         REQUIRE(api->frame(engine, &frame, nullptr) == ENGINE_OK);
     }
-    uint64_t hash = 0;
+    u64 hash = 0;
     REQUIRE(api->nav_state_hash(world, &hash) == ENGINE_OK);
     REQUIRE(api->world_destroy(world) == ENGINE_OK);
     REQUIRE(api->destroy(engine) == ENGINE_OK);

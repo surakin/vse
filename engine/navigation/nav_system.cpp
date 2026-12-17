@@ -1,3 +1,4 @@
+#include "containers/hash.h"
 #include "navigation/nav_system.h"
 
 #include "algorithm.h"
@@ -57,8 +58,7 @@ bool NsSameShape(const NavLinkPoints& a, const NavLinkPoints& b)
 
 u64 NsMix(u64 h, u64 v)
 {
-    h ^= v;
-    return h * 1099511628211ull;
+    return Fnv1a64Builder(h).AddWord(v).Value();
 }
 
 u64 NsBits(f32 v)

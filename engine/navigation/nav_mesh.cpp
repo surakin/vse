@@ -1,6 +1,7 @@
 #include "navigation/nav_mesh.h"
 
 #include "algorithm.h"
+#include "containers/hash.h"
 #include "cstr/mem_ops.h"
 #include "lang/scalar.h"
 #include "lang/utility.h"
@@ -991,12 +992,12 @@ bool NavMesh::Connected(PolyRef a, PolyRef b) const
 
 u64 NavMesh::LinkTableHash() const
 {
-    u64 h = 1469598103934665603ull;
-    const auto mix = [&h](u64 v)
+    Fnv1a64Builder fnv(kFnv1a64LegacyBasis);  // the basis this hash was first pinned with
+    const auto mix = [&fnv](u64 v)
     {
         for (u32 i = 0; i < 8; ++i)
         {
-            h = (h ^ ((v >> (8 * i)) & 0xFF)) * 1099511628211ull;
+            fnv.AddByte(static_cast<u8>((v >> (8 * i)) & 0xFF));
         }
     };
     for (u32 si = 0; si < slots_.Size(); ++si)
@@ -1018,7 +1019,7 @@ u64 NavMesh::LinkTableHash() const
             mix(static_cast<u64>(a) | (static_cast<u64>(b) << 32));
         }
     }
-    return h;
+    return fnv.Value();
 }
 
 void NavMesh::Refresh()

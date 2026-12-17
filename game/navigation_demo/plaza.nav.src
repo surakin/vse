@@ -1,0 +1,10 @@
+# A small version of the demonstration level for the minter: ground, a platform and stairs.
+id 0000000000565001
+cell_size 0.25
+cell_height 0.1
+tile_cells 32
+agent walker 0.25 1 0.4 45 0.4
+box 0 0 0 40 1 40
+box 20 1 4 22 1.25 10
+box 22 1 4 24 1.5 10
+box 24 1 4 28 3 10

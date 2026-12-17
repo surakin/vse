@@ -272,7 +272,7 @@ TEST_CASE("NavSystem: a link entity joins two islands and a closed one does not"
     jobs::Scheduler scheduler(NsSchedulerConfig(2));
     NavSystemConfig sc;
     sc.fixed_step = kNsStep;
-    NavSystem system(&w.mesh, &scheduler, sc);
+    NavSystem nav_system(&w.mesh, &scheduler, sc);
     ecs::World world;
     NavLinkPoints link;
     link.start = Vec3(11, 1, 6);
@@ -289,29 +289,29 @@ TEST_CASE("NavSystem: a link entity joins two islands and a closed one does not"
     agent.radius = 0.25f;
     agent.settle_radius = 1.0f;
     const ecs::Entity a = world.Create(t, agent, g);
-    system.Update(world, kNsStep);
+    nav_system.Update(world, kNsStep);
     CHECK(w.mesh.OffMeshLinkCount() == 1);
     for (u32 f = 0; f < 300; ++f)
     {
-        system.Update(world, kNsStep);
+        nav_system.Update(world, kNsStep);
     }
     // The door is shut: the agent waits at the near side.
     CHECK(world.Get<ecs::LocalTransform>(a)->position.x < 14.0);
     NavLinkPoints open = link;
     open.enabled = true;
     world.Set(door, open);
-    system.Update(world, kNsStep);
+    nav_system.Update(world, kNsStep);
     NavGoal again = g;
     again.point = Vec3(28, 1, 6.5f);
     world.Set(a, again);
     for (u32 f = 0; f < 900; ++f)
     {
-        system.Update(world, kNsStep);
+        nav_system.Update(world, kNsStep);
     }
     CHECK(world.Get<ecs::LocalTransform>(a)->position.x > 24.0);
     // Without its entity the link is gone from the mesh.
     REQUIRE(world.Destroy(door) == ecs::Status::Ok);
-    system.Update(world, kNsStep);
+    nav_system.Update(world, kNsStep);
     CHECK(w.mesh.OffMeshLinkCount() == 0);
 }
 

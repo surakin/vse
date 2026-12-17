@@ -263,6 +263,25 @@ For tile maps and 2D games the same vocabulary runs over a grid (`nav_grid.h`). 
 
 Setting a cell (`SetCell`, `SetBlocked`) is O(1) and raises the generation of the 16 by 16 block it lies in; a `GridPath` remembers the generations of the blocks it passes through, and `IsCurrent(map)` is false once a cell of one of them has changed, with nothing rebuilt. A `FlowField` is a Dijkstra search from a goal cell over the whole map: `Distance` is the cost to the goal (negative where it cannot be reached), `Next` the step the search chose, `SampleFlow` its unit direction on the plane, and `IsCurrent(map)` whether the map is as it was when the field was built. Grid queries are not yet accepted by `PathService` or the crowd, which work on meshes.
 
+## The demonstration level and the costs
+
+`navigation_demo` (`game/navigation_demo`) runs one level headless: a ground of 80 m by 80 m with a ramp of 43 degrees, eight stairs of 0.25 m, a bridge (a deck 2 m over open ground, so two layers), water painted as an area, a wall with a gap that a door obstacle shuts from frame 300 to 700, a crate obstacle that moves at frame 450, a 3.5 m gap across the ground that one off-mesh link crosses, two rings of 200 agents that walk 110 degrees round a plaza in opposite ways, and eight walkers that cross the door, climb the stairs and use the link. `navigation_demo [--frames N] [--threads N] [--agents N] [--hash]` prints the state hash; after 400 frames it is `8bf2429c967770e7` at 1, 2, 4 and 16 threads, in the debug and the release builds (the ring is placed with a sine and cosine written with `+ - * /` only, so the hash does not depend on the C library; other machines have not run it yet). The build bakes `plaza.nav.src` with `asset_mint bake-nav`, and the test `navigation_demo_blob` verifies the blob. There is no window, keyboard or mouse control, and the scene holds no GPU object.
+
+`navigation_bench` prints the costs; `--scene check` is the regression check (an optimized build only; its bounds are ten times the numbers below, `FindPath` alone timed). Measured on the Linux machine (32 hardware threads), release build, the city of 100 tiles of 8 m (blocks of 6 m, streets of 2 m, 1,642 polygons):
+
+| Measure | Value |
+|---|---|
+| bake, one thread | 0.41 ms per tile, 6 s per square kilometre |
+| memory | 3,189 bytes per loaded tile |
+| path query, about 16 m | 207,000 per second |
+| path query, about 64 m | 14,300 per second |
+| tile rebuild (the door shuts), worst frame | 0.43 ms at 4 threads |
+| crowd step, 100 agents | 0.15 ms at 4 threads |
+| crowd step, 500 agents | 0.69 ms at 4 threads (1.8 ms at 1, 0.58 ms at 16) |
+| crowd step, 1,000 agents | 2.67 ms at 4 threads (8.3 ms at 1, 1.4 ms at 16) |
+
+The crowd steps are averaged over the first 60 steps, while routes are planned and agents walk. A flat open level bakes and searches far faster than the city, because large polygons make short routes.
+
 ## Settings
 
 | Setting | Default | Meaning |

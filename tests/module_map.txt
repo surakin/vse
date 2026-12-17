@@ -157,6 +157,9 @@ tests/script_navigation 30
 tests/script_demo 27
 game/script_demo 27
 game/script_bench 27
+game/navigation_demo 30
+game/navigation_bench 30
+tests/navigation_demo 30
 game/container_bench 10
 tests/script_media 27
 tests/text          14

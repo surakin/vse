@@ -1,3 +1,4 @@
+#include "containers/hash.h"
 #include "navigation/nav_crowd.h"
 
 #include "containers/array.h"
@@ -22,9 +23,7 @@ f32 CrLen(const Vec3& v)
 
 u64 CrMix(u64 h, u64 v)
 {
-    h ^= v;
-    h *= 0x100000001B3ull;
-    return h;
+    return Fnv1a64Builder(h).AddWord(v).Value();
 }
 
 u64 CrBits(f32 v)

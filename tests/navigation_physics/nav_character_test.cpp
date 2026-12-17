@@ -26,7 +26,7 @@ TEST_CASE("NavCharacter: a controller-driven agent walks to its goal on physics 
     jobs::Scheduler scheduler(sc);
     NavSystemConfig config;
     config.fixed_step = 1.0f / 30.0f;
-    NavSystem system(&w.mesh, &scheduler, config);
+    NavSystem nav_system(&w.mesh, &scheduler, config);
 
     physics::PhysicsWorld physics;
     physics::BodyDesc floor;
@@ -56,7 +56,7 @@ TEST_CASE("NavCharacter: a controller-driven agent walks to its goal on physics 
     u32 handled = 0;
     for (u32 f = 0; f < 900; ++f)
     {
-        system.Update(world, dt);
+        nav_system.Update(world, dt);
         handled = nav_physics::DriveCharacters(world, &characters, physics);
         physics.Update(dt);
     }
