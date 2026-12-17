@@ -20,6 +20,7 @@
 // triangle count, three zero words), then the vertices (8 bytes each), polygons (32), detail polygons (16), detail
 // vertices (12) and detail triangles (4).
 
+#include "asset/backend.h"
 #include "asset/blob.h"
 #include "asset/resource_id.h"
 #include "asset/resource_type.h"
@@ -197,6 +198,47 @@ public:
     /// - Fails: as the return says; never aborts on any bytes.
     Status Open(const SharedBytesPtr& bytes, const asset::TypeRegistry& types);
 
+    /// Opens a blob by range: reads the container header, the section table, the grid, the agents, the directory and
+    /// the links, and checks them as `Open` does, but not one tile's payload (`ReadTile` reads and checks a tile when
+    /// it is asked for). A large world so opens in a read of its directory, not of every tile.
+    ///
+    /// The container's content hash is not verified (that would read everything); a tile's own checksum is.
+    ///
+    /// - Param reader: an open resource; kept by the caller and passed again to `ReadTile`.
+    /// - Param types: the registry that names the current version of the type.
+    /// - Returns: `Ok`; `InvalidParam` for no reader; `Unsupported` for a blob of another type or version; `Corrupt`
+    ///   for anything else that fails a check, or a read that failed.
+    /// - Ownership: the reader is borrowed for the call; the view keeps the directory.
+    /// - Fails: as the return says; never aborts on any bytes.
+    Status OpenRanged(asset::ResourceReader* reader, const asset::TypeRegistry& types);
+    /// Reads one tile of a blob opened with `OpenRanged` (or `Open`), checks its checksum and its contents, and gives a
+    /// view of it.
+    ///
+    /// - Param reader: the resource the blob was opened on.
+    /// - Param index: below `TileCount()`.
+    /// - Param storage: receives the tile's bytes; replaced; the returned view reads from it.
+    /// - Param out: receives the view, valid while `storage` is unchanged; not null.
+    /// - Returns: `Ok`; `InvalidParam` for an index out of range, or no reader for a ranged view; `Corrupt` for a
+    /// failed read, checksum or
+    ///   content check.
+    /// - Ownership: the outputs are written during the call.
+    /// - Fails: as the return says.
+    Status ReadTile(asset::ResourceReader* reader, u32 index, Vector<byte>* storage, NavTileView* out) const;
+    /// Returns the size of a tile's payload in the blob, in bytes.
+    ///
+    /// - Param index: below `TileCount()`.
+    /// - Aborts: `index` is out of range.
+    u32 TilePayloadBytes(u32 index) const;
+    /// Returns where a tile's payload starts in the blob, in bytes from its start.
+    ///
+    /// - Param index: below `TileCount()`.
+    /// - Aborts: `index` is out of range.
+    u64 TileByteOffset(u32 index) const;
+    /// Returns whether the view was opened by range (its tiles are not in memory).
+    ///
+    /// - Fails: never.
+    bool IsRanged() const { return ranged_; }
+
     /// Returns the resource id recorded in the blob.
     ///
     /// - Fails: never.
@@ -252,11 +294,19 @@ public:
     ///
     /// - Param index: below `TileCount()`.
     /// - Returns: the view, valid while this view lives.
-    /// - Aborts: `index` is out of range.
+    /// - Aborts: `index` is out of range, or the view was opened by range (use `ReadTile`).
     NavTileView Tile(u32 index) const;
 
 private:
+    Status Build(ByteSpan head, ByteSpan agent_bytes, ByteSpan dir, const byte* payloads, u64 payload_size,
+                 asset::ResourceId id, const asset::BlobReader* blob, ByteSpan link_section = ByteSpan());
+    const byte* DirectoryBase() const;
+    static NavTileView TileViewAt(const byte* payload);
+
     SharedBytesPtr bytes_;
+    Vector<byte> meta_dir_;  // the directory, when opened by range
+    bool ranged_ = false;
+    u64 payload_base_ = 0;  // where the payload section starts in the resource, when opened by range
     asset::ResourceId id_;
     TileGrid grid_;
     Vector<NavAgentEntry> agents_;

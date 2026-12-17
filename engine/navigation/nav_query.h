@@ -6,6 +6,7 @@
 
 #include "containers/vector.h"
 #include "containers/span.h"
+#include "navigation/nav_coarse.h"
 #include "navigation/nav_mesh.h"
 #include "navigation/nav_random.h"
 #include "navigation/refs.h"
@@ -285,6 +286,44 @@ public:
     Status FindPath(PolyRef start, PolyRef end, const Vec3& start_pos, const Vec3& end_pos, const Filter& filter,
                     Vector<PolyRef>* path, f32* cost);
 
+    /// Tells the query to plan long routes over a coarse graph: a path search whose start and goal are more than
+    /// `far_tiles` tiles apart (the larger of the two differences in tile column and row) first finds a route over the
+    /// graph, then runs the polygon search among the parts of tiles that route passes through. A goal nearer than that
+    /// is searched as before. The graph only guides the search: when the guided search finds no route, the search runs
+    /// again without it, so whether a route is found never depends on the graph. A graph that is not current (the mesh
+    /// changed since `CoarseGraph::Sync`) is ignored.
+    ///
+    /// - Param graph: a graph synced with the mesh, or null for no coarse search; borrowed.
+    /// - Param far_tiles: the distance in tiles beyond which the graph is used; at least 1 (0 is taken as 1).
+    /// - Ownership: borrows the graph, which must outlive the query or be replaced.
+    /// - Fails: never.
+    void SetCoarse(const CoarseGraph* graph, u32 far_tiles)
+    {
+        coarse_graph_ = graph;
+        far_tiles_ = far_tiles < 1 ? 1u : far_tiles;
+    }
+    /// Returns whether the last path search ran over the coarse graph (and did not fall back).
+    ///
+    /// - Fails: never.
+    bool UsedCoarse() const { return slice_.restricted; }
+    /// Reports the tile the last path search needed: the tile the world has (`NavMesh::SetTileKnown`) that is not
+    /// loaded, whose border the search reached, the one nearest the goal. A caller that gets `PartialPath` or
+    /// `OutOfNodes` loads it and searches again.
+    ///
+    /// - Param tile: receives the tile coordinate; not null.
+    /// - Returns: whether a missing tile was reached.
+    /// - Ownership: the outputs are written during the call.
+    /// - Fails: as the return says.
+    bool RequiredTile(TileCoord* tile) const
+    {
+        if (!slice_.need)
+        {
+            return false;
+        }
+        *tile = slice_.need_tile;
+        return true;
+    }
+
     /// Starts a search that runs in slices: the same search as `FindPath`, spread over calls to `UpdateSliced`, so a
     /// long one never stalls a frame. Starting another search, `FindPath`, `MoveAlongSurface` or `FindPolysAround` on
     /// the same query drops this one (`UpdateSliced` then says `InvalidParam`).
@@ -476,12 +515,24 @@ private:
         u32 best = kNoNode;
         u32 goal = kNoNode;
         u32 expansions = 0;
+        PolyRef start;
+        Vec3 start_pos;
+        bool restricted = false;  // the search stays among the parts of the coarse route
+        bool need = false;        // a tile that is not loaded was reached
+        TileCoord need_tile;
+        f32 need_h = 0.0f;
     };
+
+    void SeedSearch(PolyRef start, const Vec3& start_pos, const Vec3& end_pos);
 
     NodePool pool_;
     OpenList open_;
     SlicedSearch slice_;
     u32 budget_ = 2000;
+    const CoarseGraph* coarse_graph_ = nullptr;
+    u32 far_tiles_ = 4;
+    CoarseScratch coarse_;
+    Vector<u8> allowed_;  // per coarse node: on the route the restricted search follows
 };
 
 }  // namespace vse::nav

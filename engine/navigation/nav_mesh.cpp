@@ -196,6 +196,10 @@ Status NavMesh::InitFrom(const TileGrid& grid, Span<const AgentType> agents)
 
 Status NavMesh::LoadBlob(const NavBlobView& view)
 {
+    if (view.IsRanged())
+    {
+        return Status::InvalidParam;  // its tiles are not in memory: `TileStreamer` loads them
+    }
     Vector<AgentType> agents;
     for (u32 i = 0; i < view.AgentCount(); ++i)
     {
@@ -376,12 +380,14 @@ Status NavMesh::AddFrom(u32 agent, const Reader& reader, TileCoord coord, TileRe
         ++tile_count_;
     }
     slot.salt = NextSalt(slot.salt);
+    ++slot.stamp;
     slot.present = true;
     slot.tile = Move(tile);
+    ++revision_;
     if (update)
     {
         RelinkAround(agent, coord);
-        Refresh();
+        RefreshOrDefer();
     }
     if (out != nullptr)
     {
@@ -405,12 +411,67 @@ Status NavMesh::RemoveTile(u32 agent, TileCoord coord)
         return Status::NotFound;
     }
     slot.present = false;
+    ++slot.stamp;
     slot.salt = NextSalt(slot.salt);
     slot.tile = NavTile();
     --tile_count_;
+    ++revision_;
     RelinkAround(agent, coord);
-    Refresh();
+    RefreshOrDefer();
     return Status::Ok;
+}
+
+void NavMesh::RefreshOrDefer()
+{
+    if (batch_ > 0)
+    {
+        dirty_ = true;
+        return;
+    }
+    Refresh();
+}
+
+void NavMesh::EndBatch()
+{
+    ENGINE_ASSERT(batch_ > 0, "EndBatch ends a batch that BeginBatch started");
+    --batch_;
+    if (batch_ == 0 && dirty_)
+    {
+        dirty_ = false;
+        Refresh();
+    }
+}
+
+Status NavMesh::SetTileKnown(u32 agent, TileCoord coord, bool known)
+{
+    const u32 index = SlotIndex(agent, coord);
+    if (index == 0xFFFFFFFFu)
+    {
+        return Status::InvalidParam;
+    }
+    slots_[index].known = known;
+    return Status::Ok;
+}
+
+bool NavMesh::IsTileMissing(u32 agent, TileCoord coord) const
+{
+    const u32 index = SlotIndex(agent, coord);
+    return index != 0xFFFFFFFFu && slots_[index].known && !slots_[index].present;
+}
+
+usize NavMesh::TileBytes(u32 agent, TileCoord coord) const
+{
+    const u32 index = SlotIndex(agent, coord);
+    return (index != 0xFFFFFFFFu && slots_[index].present) ? slots_[index].tile.Bytes() : 0;
+}
+
+usize NavTile::Bytes() const
+{
+    return sizeof(NavTile) + verts.Size() * sizeof(Vec3) + cells.Size() * sizeof(PolyVertex) +
+           polys.Size() * sizeof(NavPoly) + links.Size() * sizeof(NavLink) + off_conns.Size() * sizeof(NavOffMeshConn) +
+           detail.Size() * sizeof(DetailPoly) + detail_verts.Size() * sizeof(Vec3) +
+           detail_tris.Size() * sizeof(DetailTri) +
+           polys.Size() * sizeof(u32);  // the component of each polygon, which a batch fills in at its end
 }
 
 const AgentType& NavMesh::Agent(u32 index) const

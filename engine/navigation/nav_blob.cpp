@@ -670,13 +670,35 @@ const NavAgentEntry& NavBlobView::Agent(u32 index) const
 u32 NavBlobView::TileAgent(u32 index) const
 {
     ENGINE_ASSERT(index < tile_count_, "a tile index is below TileCount");
-    return Get32(bytes_->Bytes().Data() + directory_ + static_cast<usize>(index) * kDirBytes);
+    return Get32(DirectoryBase() + static_cast<usize>(index) * kDirBytes);
+}
+
+const byte* NavBlobView::DirectoryBase() const
+{
+    if (ranged_)
+    {
+        return meta_dir_.Data();
+    }
+    return bytes_ ? bytes_->Bytes().Data() + directory_ : nullptr;
+}
+
+u64 NavBlobView::TileByteOffset(u32 index) const
+{
+    ENGINE_ASSERT(index < tile_count_, "a tile index is below TileCount");
+    const u64 base = ranged_ ? payload_base_ : static_cast<u64>(payloads_);
+    return base + Get32(DirectoryBase() + static_cast<usize>(index) * kDirBytes + 12);
+}
+
+u32 NavBlobView::TilePayloadBytes(u32 index) const
+{
+    ENGINE_ASSERT(index < tile_count_, "a tile index is below TileCount");
+    return Get32(DirectoryBase() + static_cast<usize>(index) * kDirBytes + 16);
 }
 
 TileCoord NavBlobView::TileAt(u32 index) const
 {
     ENGINE_ASSERT(index < tile_count_, "a tile index is below TileCount");
-    const byte* d = bytes_->Bytes().Data() + directory_ + static_cast<usize>(index) * kDirBytes;
+    const byte* d = DirectoryBase() + static_cast<usize>(index) * kDirBytes;
     return TileCoord{static_cast<i32>(Get32(d + 4)), static_cast<i32>(Get32(d + 8))};
 }
 
@@ -684,7 +706,7 @@ u32 NavBlobView::FindTile(u32 agent, TileCoord tile) const
 {
     u32 lo = 0;
     u32 hi = tile_count_;
-    const byte* base = bytes_ ? bytes_->Bytes().Data() + directory_ : nullptr;
+    const byte* base = DirectoryBase();
     while (lo < hi)
     {
         const u32 mid = lo + (hi - lo) / 2;
@@ -718,9 +740,14 @@ u32 NavBlobView::FindTile(u32 agent, TileCoord tile) const
 NavTileView NavBlobView::Tile(u32 index) const
 {
     ENGINE_ASSERT(index < tile_count_, "a tile index is below TileCount");
+    ENGINE_ASSERT(!ranged_, "a ranged view has no tiles in memory: use ReadTile");
     const byte* all = bytes_->Bytes().Data();
     const byte* d = all + directory_ + static_cast<usize>(index) * kDirBytes;
-    const byte* p = all + payloads_ + Get32(d + 12);
+    return TileViewAt(all + payloads_ + Get32(d + 12));
+}
+
+NavTileView NavBlobView::TileViewAt(const byte* p)
+{
     NavTileView v;
     v.base_ = p;
     v.polys_ = Get32(p);
@@ -734,6 +761,42 @@ NavTileView NavBlobView::Tile(u32 index) const
     v.dverts_at_ = v.dpolys_at_ + v.dpolys_ * static_cast<u32>(kDetailPolyBytes);
     v.dtris_at_ = v.dverts_at_ + v.dverts_ * static_cast<u32>(kDetailVertBytes);
     return v;
+}
+
+Status NavBlobView::ReadTile(asset::ResourceReader* reader, u32 index, Vector<byte>* storage, NavTileView* out) const
+{
+    storage->Clear();
+    *out = NavTileView();
+    if ((ranged_ && reader == nullptr) || index >= tile_count_)
+    {
+        return Status::InvalidParam;
+    }
+    const byte* d = DirectoryBase() + static_cast<usize>(index) * kDirBytes;
+    const u32 offset = Get32(d + 12);
+    const u32 size = Get32(d + 16);
+    if (ranged_)
+    {
+        storage->Resize(size);
+        if (!reader->ReadAt(payload_base_ + offset, storage->Data(), size).Ok())
+        {
+            storage->Clear();
+            return Status::Corrupt;
+        }
+    }
+    else
+    {
+        const byte* all = bytes_->Bytes().Data();
+        storage->Resize(size);
+        MemCopy(storage->Data(), all + payloads_ + offset, size);
+    }
+    if (Checksum(storage->Data(), size) != Get32(d + 20) ||
+        CheckTile(storage->Data(), size, grid_.Desc().tile_cells) != nullptr)
+    {
+        storage->Clear();
+        return Status::Corrupt;
+    }
+    *out = TileViewAt(storage->Data());
+    return Status::Ok;
 }
 
 Status NavBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegistry& types)
@@ -764,6 +827,20 @@ Status NavBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegistry&
     {
         return Status::Corrupt;
     }
+    st = Build(head, agent_bytes, dir, payloads.Data(), payloads.Size(), blob.Id(), &blob);
+    if (st != Status::Ok)
+    {
+        return st;
+    }
+    bytes_ = bytes;
+    directory_ = static_cast<usize>(dir.Data() - data.Data());
+    payloads_ = static_cast<usize>(payloads.Data() - data.Data());
+    return Status::Ok;
+}
+
+Status NavBlobView::Build(ByteSpan head, ByteSpan agent_bytes, ByteSpan dir, const byte* payloads, u64 payload_size,
+                          asset::ResourceId id, const asset::BlobReader* blob, ByteSpan link_section_in)
+{
     const byte* h = head.Data();
     TileGridDesc desc;
     desc.tile_cells = Get32(h);
@@ -875,31 +952,38 @@ Status NavBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegistry&
         pa = a;
         pz = z;
         px = x;
-        if (offset != Align8(next) || static_cast<u64>(offset) + size > payloads.Size())
+        if (offset != Align8(next) || static_cast<u64>(offset) + size > payload_size)
         {
             return Status::Corrupt;
         }
-        for (usize k = next; k < offset; ++k)
+        if (payloads != nullptr)
         {
-            if (payloads.Data()[k] != 0)
+            for (usize k = next; k < offset; ++k)
+            {
+                if (payloads[k] != 0)
+                {
+                    return Status::Corrupt;
+                }
+            }
+            const byte* body = payloads + offset;
+            if (Checksum(body, size) != Get32(d + 20) || CheckTile(body, size, desc.tile_cells) != nullptr)
             {
                 return Status::Corrupt;
             }
         }
-        const byte* body = payloads.Data() + offset;
-        if (Checksum(body, size) != Get32(d + 20) || CheckTile(body, size, desc.tile_cells) != nullptr)
-        {
-            return Status::Corrupt;
-        }
         next = static_cast<usize>(offset) + size;
     }
-    if (next != payloads.Size())
+    if (next != payload_size)
     {
         return Status::Corrupt;
     }
     Vector<BlobLink> links;
-    ByteSpan link_section;
-    const bool has_links = blob.FindSection(kSectionLinks, &link_section);
+    ByteSpan link_section = link_section_in;
+    bool has_links = link_section_in.Size() != 0;
+    if (blob != nullptr)
+    {
+        has_links = blob->FindSection(kSectionLinks, &link_section);
+    }
     if (has_links != (link_count > 0) ||
         (has_links && link_section.Size() != static_cast<usize>(link_count) * kLinkBytes))
     {
@@ -924,14 +1008,121 @@ Status NavBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegistry&
         }
         links.Push(l);
     }
-    bytes_ = bytes;
     links_ = Move(links);
-    id_ = blob.Id();
+    id_ = id;
     grid_ = grid;
     agents_ = Move(agents);
     tile_count_ = tile_count;
-    directory_ = static_cast<usize>(dir.Data() - data.Data());
-    payloads_ = static_cast<usize>(payloads.Data() - data.Data());
+    return Status::Ok;
+}
+
+Status NavBlobView::OpenRanged(asset::ResourceReader* reader, const asset::TypeRegistry& types)
+{
+    *this = NavBlobView();
+    if (reader == nullptr)
+    {
+        return Status::InvalidParam;
+    }
+    const u64 total = reader->Size();
+    if (total < asset::kBlobHeaderBytes)
+    {
+        return Status::Corrupt;
+    }
+    byte first[asset::kBlobHeaderBytes];
+    if (!reader->ReadAt(0, first, asset::kBlobHeaderBytes).Ok())
+    {
+        return Status::Corrupt;
+    }
+    asset::BlobHeaderInfo info;
+    Status st = FromAsset(asset::PeekBlobHeader(ByteSpan(first, asset::kBlobHeaderBytes), &info));
+    if (st != Status::Ok)
+    {
+        return st;
+    }
+    asset::TypeInfo type_info;
+    if (info.type != asset::types::kNavMesh)
+    {
+        return Status::Unsupported;
+    }
+    if (!types.Find(info.type, &type_info) || type_info.current_version != info.type_version)
+    {
+        return Status::Unsupported;
+    }
+    const u32 section_count = Get32(first + 32);
+    if (info.total_size != total || Get32(first + 36) != 0 || Get32(first + 28) != 0 || section_count < 1 ||
+        section_count > asset::kMaxUserSections + 1)
+    {
+        return Status::Corrupt;
+    }
+    Vector<byte> table;
+    table.Resize(static_cast<usize>(section_count) * asset::kSectionEntryBytes);
+    if (asset::kBlobHeaderBytes + table.Size() > total ||
+        !reader->ReadAt(asset::kBlobHeaderBytes, table.Data(), table.Size()).Ok())
+    {
+        return Status::Corrupt;
+    }
+    struct Part
+    {
+        u32 id;
+        u64 offset = 0;
+        u64 size = 0;
+        bool found = false;
+    };
+    Part parts[5] = {{kSectionHeader}, {kSectionAgents}, {kSectionTiles}, {kSectionPayloads}, {kSectionLinks}};
+    u32 previous = 0;
+    for (u32 i = 0; i < section_count; ++i)
+    {
+        const byte* e = table.Data() + static_cast<usize>(i) * asset::kSectionEntryBytes;
+        const u32 id = Get32(e);
+        const u64 offset = static_cast<u64>(Get32(e + 8)) | (static_cast<u64>(Get32(e + 12)) << 32);
+        const u64 size = static_cast<u64>(Get32(e + 16)) | (static_cast<u64>(Get32(e + 20)) << 32);
+        if (Get32(e + 4) != 0 || (i != 0 && id <= previous) || offset > total || size > total - offset ||
+            offset % asset::kSectionAlignment != 0)
+        {
+            return Status::Corrupt;
+        }
+        previous = id;
+        for (Part& part : parts)
+        {
+            if (part.id == id)
+            {
+                part.offset = offset;
+                part.size = size;
+                part.found = true;
+            }
+        }
+    }
+    if (!parts[0].found || !parts[1].found || !parts[2].found || !parts[3].found || parts[0].size != kHeaderBytes ||
+        parts[1].size > total || parts[2].size > total || parts[4].size > total)
+    {
+        return Status::Corrupt;
+    }
+    Vector<byte> head;
+    Vector<byte> agents;
+    Vector<byte> dir;
+    Vector<byte> links;
+    head.Resize(static_cast<usize>(parts[0].size));
+    agents.Resize(static_cast<usize>(parts[1].size));
+    dir.Resize(static_cast<usize>(parts[2].size));
+    links.Resize(parts[4].found ? static_cast<usize>(parts[4].size) : 0);
+    if (!reader->ReadAt(parts[0].offset, head.Data(), head.Size()).Ok() ||
+        (agents.Size() != 0 && !reader->ReadAt(parts[1].offset, agents.Data(), agents.Size()).Ok()) ||
+        (dir.Size() != 0 && !reader->ReadAt(parts[2].offset, dir.Data(), dir.Size()).Ok()) ||
+        (links.Size() != 0 && !reader->ReadAt(parts[4].offset, links.Data(), links.Size()).Ok()))
+    {
+        return Status::Corrupt;
+    }
+    st = Build(ByteSpan(head.Data(), head.Size()), ByteSpan(agents.Data(), agents.Size()),
+               ByteSpan(dir.Data(), dir.Size()), nullptr, parts[3].size, info.id, nullptr,
+               ByteSpan(links.Data(), links.Size()));
+    if (st != Status::Ok)
+    {
+        *this = NavBlobView();
+        return st;
+    }
+    meta_dir_ = Move(dir);
+    ranged_ = true;
+    payload_base_ = parts[3].offset;
     return Status::Ok;
 }
 

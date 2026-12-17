@@ -5157,63 +5157,86 @@ nav::TileMesh::detail	variable	navigation	nav-tilemesh-detail	navigation.md	engi
 nav::BakeTileCompact(const TileGrid&,TileCoord,const TriangleSet&,Span<const u32>,const AgentType&,const BakeOptions&,CompactHeightField*)	function	navigation	nav-baketilecompact-const-tilegrid-amp-tilecoord-const-triangleset-amp-span-lt-const-u32-gt-const-agenttype-amp-const-bakeoptions-amp-compactheightfield-star	navigation.md	engine/navigation/nav_bake.h:58
 nav::BakeTileFromCompact(const TileGrid&,TileCoord,const CompactHeightField&,Span<const AreaVolume>,const BakeOptions&,TileMesh*)	function	navigation	nav-baketilefromcompact-const-tilegrid-amp-tilecoord-const-compactheightfield-amp-span-lt-const-areavolume-gt-const-bakeoptions-amp-tilemesh-star	navigation.md	engine/navigation/nav_bake.h:73
 nav::BakeTileMesh(const TileGrid&,TileCoord,const TriangleSet&,Span<const u32>,const AgentType&,Span<const AreaVolume>,const BakeOptions&,TileMesh*)	function	navigation	nav-baketilemesh-const-tilegrid-amp-tilecoord-const-triangleset-amp-span-lt-const-u32-gt-const-agenttype-amp-span-lt-const-areavolume-gt-const-bakeoptions-amp-tilemesh-star	navigation.md	engine/navigation/nav_bake.h:91
-nav::kMaxAgentNameLength	variable	navigation	nav-kmaxagentnamelength	navigation.md	engine/navigation/nav_blob.h:39
-nav::kNoTile	variable	navigation	nav-knotile	navigation.md	engine/navigation/nav_blob.h:42
-nav::NavAgentEntry	struct	navigation	nav-navagententry	navigation.md	engine/navigation/nav_blob.h:48
-nav::NavAgentEntry::name	variable	navigation	nav-navagententry-name	navigation.md	engine/navigation/nav_blob.h:50
-nav::NavAgentEntry::agent	variable	navigation	nav-navagententry-agent	navigation.md	engine/navigation/nav_blob.h:51
-nav::BakedTile	struct	navigation	nav-bakedtile	navigation.md	engine/navigation/nav_blob.h:58
-nav::BakedTile::agent	variable	navigation	nav-bakedtile-agent	navigation.md	engine/navigation/nav_blob.h:60
-nav::BakedTile::mesh	variable	navigation	nav-bakedtile-mesh	navigation.md	engine/navigation/nav_blob.h:61
-nav::BlobLink	struct	navigation	nav-bloblink	navigation.md	engine/navigation/nav_blob.h:68
-nav::BlobLink::agent	variable	navigation	nav-bloblink-agent	navigation.md	engine/navigation/nav_blob.h:70
-nav::BlobLink::link	variable	navigation	nav-bloblink-link	navigation.md	engine/navigation/nav_blob.h:71
-nav::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,const TileGrid&,Span<const NavAgentEntry>,Span<const BakedTile>,Vector<byte>*,u32)	function	navigation	nav-writeblob-const-asset-typeregistry-amp-asset-resourceid-const-tilegrid-amp-span-lt-const-navagententry-gt-span-lt-const-bakedtile-gt-vector-lt-byte-gt-star-u32	navigation.md	engine/navigation/nav_blob.h:89
-nav::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,const TileGrid&,Span<const NavAgentEntry>,Span<const BakedTile>,Span<const BlobLink>,Vector<byte>*,u32)	function	navigation	nav-writeblob-const-asset-typeregistry-amp-asset-resourceid-const-tilegrid-amp-span-lt-const-navagententry-gt-span-lt-const-bakedtile-gt-span-lt-const-bloblink-gt-vector-lt-byte-gt-star-u32	navigation.md	engine/navigation/nav_blob.h:99
-nav::NavTileView	class	navigation	nav-navtileview	navigation.md	engine/navigation/nav_blob.h:107
-nav::NavTileView::NavTileView()	function	navigation	nav-navtileview-navtileview	navigation.md	engine/navigation/nav_blob.h:113
-nav::NavTileView::PolyCount() const	function	navigation	nav-navtileview-polycount-const	navigation.md	engine/navigation/nav_blob.h:118
-nav::NavTileView::VertexCount() const	function	navigation	nav-navtileview-vertexcount-const	navigation.md	engine/navigation/nav_blob.h:122
-nav::NavTileView::DetailPolyCount() const	function	navigation	nav-navtileview-detailpolycount-const	navigation.md	engine/navigation/nav_blob.h:126
-nav::NavTileView::Vertex(u32) const	function	navigation	nav-navtileview-vertex-u32-const	navigation.md	engine/navigation/nav_blob.h:132
-nav::NavTileView::Poly(u32) const	function	navigation	nav-navtileview-poly-u32-const	navigation.md	engine/navigation/nav_blob.h:138
-nav::NavTileView::DetailPolyAt(u32) const	function	navigation	nav-navtileview-detailpolyat-u32-const	navigation.md	engine/navigation/nav_blob.h:144
-nav::NavTileView::DetailVertex(u32) const	function	navigation	nav-navtileview-detailvertex-u32-const	navigation.md	engine/navigation/nav_blob.h:150
-nav::NavTileView::DetailTriangle(u32) const	function	navigation	nav-navtileview-detailtriangle-u32-const	navigation.md	engine/navigation/nav_blob.h:156
-nav::NavBlobView	class	navigation	nav-navblobview	navigation.md	engine/navigation/nav_blob.h:181
-nav::NavBlobView::NavBlobView()	function	navigation	nav-navblobview-navblobview	navigation.md	engine/navigation/nav_blob.h:187
-nav::NavBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	navigation	nav-navblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	navigation.md	engine/navigation/nav_blob.h:198
-nav::NavBlobView::Id() const	function	navigation	nav-navblobview-id-const	navigation.md	engine/navigation/nav_blob.h:203
-nav::NavBlobView::Grid() const	function	navigation	nav-navblobview-grid-const	navigation.md	engine/navigation/nav_blob.h:207
-nav::NavBlobView::AgentCount() const	function	navigation	nav-navblobview-agentcount-const	navigation.md	engine/navigation/nav_blob.h:211
-nav::NavBlobView::Agent(u32) const	function	navigation	nav-navblobview-agent-u32-const	navigation.md	engine/navigation/nav_blob.h:217
-nav::NavBlobView::TileCount() const	function	navigation	nav-navblobview-tilecount-const	navigation.md	engine/navigation/nav_blob.h:221
-nav::NavBlobView::TileAgent(u32) const	function	navigation	nav-navblobview-tileagent-u32-const	navigation.md	engine/navigation/nav_blob.h:227
-nav::NavBlobView::TileAt(u32) const	function	navigation	nav-navblobview-tileat-u32-const	navigation.md	engine/navigation/nav_blob.h:233
-nav::NavBlobView::FindTile(u32,TileCoord) const	function	navigation	nav-navblobview-findtile-u32-tilecoord-const	navigation.md	engine/navigation/nav_blob.h:240
-nav::NavBlobView::LinkCount() const	function	navigation	nav-navblobview-linkcount-const	navigation.md	engine/navigation/nav_blob.h:244
-nav::NavBlobView::Link(u32) const	function	navigation	nav-navblobview-link-u32-const	navigation.md	engine/navigation/nav_blob.h:250
-nav::NavBlobView::Tile(u32) const	function	navigation	nav-navblobview-tile-u32-const	navigation.md	engine/navigation/nav_blob.h:256
+nav::kMaxAgentNameLength	variable	navigation	nav-kmaxagentnamelength	navigation.md	engine/navigation/nav_blob.h:40
+nav::kNoTile	variable	navigation	nav-knotile	navigation.md	engine/navigation/nav_blob.h:43
+nav::NavAgentEntry	struct	navigation	nav-navagententry	navigation.md	engine/navigation/nav_blob.h:49
+nav::NavAgentEntry::name	variable	navigation	nav-navagententry-name	navigation.md	engine/navigation/nav_blob.h:51
+nav::NavAgentEntry::agent	variable	navigation	nav-navagententry-agent	navigation.md	engine/navigation/nav_blob.h:52
+nav::BakedTile	struct	navigation	nav-bakedtile	navigation.md	engine/navigation/nav_blob.h:59
+nav::BakedTile::agent	variable	navigation	nav-bakedtile-agent	navigation.md	engine/navigation/nav_blob.h:61
+nav::BakedTile::mesh	variable	navigation	nav-bakedtile-mesh	navigation.md	engine/navigation/nav_blob.h:62
+nav::BlobLink	struct	navigation	nav-bloblink	navigation.md	engine/navigation/nav_blob.h:69
+nav::BlobLink::agent	variable	navigation	nav-bloblink-agent	navigation.md	engine/navigation/nav_blob.h:71
+nav::BlobLink::link	variable	navigation	nav-bloblink-link	navigation.md	engine/navigation/nav_blob.h:72
+nav::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,const TileGrid&,Span<const NavAgentEntry>,Span<const BakedTile>,Vector<byte>*,u32)	function	navigation	nav-writeblob-const-asset-typeregistry-amp-asset-resourceid-const-tilegrid-amp-span-lt-const-navagententry-gt-span-lt-const-bakedtile-gt-vector-lt-byte-gt-star-u32	navigation.md	engine/navigation/nav_blob.h:90
+nav::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,const TileGrid&,Span<const NavAgentEntry>,Span<const BakedTile>,Span<const BlobLink>,Vector<byte>*,u32)	function	navigation	nav-writeblob-const-asset-typeregistry-amp-asset-resourceid-const-tilegrid-amp-span-lt-const-navagententry-gt-span-lt-const-bakedtile-gt-span-lt-const-bloblink-gt-vector-lt-byte-gt-star-u32	navigation.md	engine/navigation/nav_blob.h:100
+nav::NavTileView	class	navigation	nav-navtileview	navigation.md	engine/navigation/nav_blob.h:108
+nav::NavTileView::NavTileView()	function	navigation	nav-navtileview-navtileview	navigation.md	engine/navigation/nav_blob.h:114
+nav::NavTileView::PolyCount() const	function	navigation	nav-navtileview-polycount-const	navigation.md	engine/navigation/nav_blob.h:119
+nav::NavTileView::VertexCount() const	function	navigation	nav-navtileview-vertexcount-const	navigation.md	engine/navigation/nav_blob.h:123
+nav::NavTileView::DetailPolyCount() const	function	navigation	nav-navtileview-detailpolycount-const	navigation.md	engine/navigation/nav_blob.h:127
+nav::NavTileView::Vertex(u32) const	function	navigation	nav-navtileview-vertex-u32-const	navigation.md	engine/navigation/nav_blob.h:133
+nav::NavTileView::Poly(u32) const	function	navigation	nav-navtileview-poly-u32-const	navigation.md	engine/navigation/nav_blob.h:139
+nav::NavTileView::DetailPolyAt(u32) const	function	navigation	nav-navtileview-detailpolyat-u32-const	navigation.md	engine/navigation/nav_blob.h:145
+nav::NavTileView::DetailVertex(u32) const	function	navigation	nav-navtileview-detailvertex-u32-const	navigation.md	engine/navigation/nav_blob.h:151
+nav::NavTileView::DetailTriangle(u32) const	function	navigation	nav-navtileview-detailtriangle-u32-const	navigation.md	engine/navigation/nav_blob.h:157
+nav::NavBlobView	class	navigation	nav-navblobview	navigation.md	engine/navigation/nav_blob.h:182
+nav::NavBlobView::NavBlobView()	function	navigation	nav-navblobview-navblobview	navigation.md	engine/navigation/nav_blob.h:188
+nav::NavBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	navigation	nav-navblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	navigation.md	engine/navigation/nav_blob.h:199
+nav::NavBlobView::OpenRanged(asset::ResourceReader*,const asset::TypeRegistry&)	function	navigation	nav-navblobview-openranged-asset-resourcereader-star-const-asset-typeregistry-amp	navigation.md	engine/navigation/nav_blob.h:213
+nav::NavBlobView::ReadTile(asset::ResourceReader*,u32,Vector<byte>*,NavTileView*) const	function	navigation	nav-navblobview-readtile-asset-resourcereader-star-u32-vector-lt-byte-gt-star-navtileview-star-const	navigation.md	engine/navigation/nav_blob.h:226
+nav::NavBlobView::TilePayloadBytes(u32) const	function	navigation	nav-navblobview-tilepayloadbytes-u32-const	navigation.md	engine/navigation/nav_blob.h:231
+nav::NavBlobView::TileByteOffset(u32) const	function	navigation	nav-navblobview-tilebyteoffset-u32-const	navigation.md	engine/navigation/nav_blob.h:236
+nav::NavBlobView::IsRanged() const	function	navigation	nav-navblobview-isranged-const	navigation.md	engine/navigation/nav_blob.h:240
+nav::NavBlobView::Id() const	function	navigation	nav-navblobview-id-const	navigation.md	engine/navigation/nav_blob.h:245
+nav::NavBlobView::Grid() const	function	navigation	nav-navblobview-grid-const	navigation.md	engine/navigation/nav_blob.h:249
+nav::NavBlobView::AgentCount() const	function	navigation	nav-navblobview-agentcount-const	navigation.md	engine/navigation/nav_blob.h:253
+nav::NavBlobView::Agent(u32) const	function	navigation	nav-navblobview-agent-u32-const	navigation.md	engine/navigation/nav_blob.h:259
+nav::NavBlobView::TileCount() const	function	navigation	nav-navblobview-tilecount-const	navigation.md	engine/navigation/nav_blob.h:263
+nav::NavBlobView::TileAgent(u32) const	function	navigation	nav-navblobview-tileagent-u32-const	navigation.md	engine/navigation/nav_blob.h:269
+nav::NavBlobView::TileAt(u32) const	function	navigation	nav-navblobview-tileat-u32-const	navigation.md	engine/navigation/nav_blob.h:275
+nav::NavBlobView::FindTile(u32,TileCoord) const	function	navigation	nav-navblobview-findtile-u32-tilecoord-const	navigation.md	engine/navigation/nav_blob.h:282
+nav::NavBlobView::LinkCount() const	function	navigation	nav-navblobview-linkcount-const	navigation.md	engine/navigation/nav_blob.h:286
+nav::NavBlobView::Link(u32) const	function	navigation	nav-navblobview-link-u32-const	navigation.md	engine/navigation/nav_blob.h:292
+nav::NavBlobView::Tile(u32) const	function	navigation	nav-navblobview-tile-u32-const	navigation.md	engine/navigation/nav_blob.h:298
 nav::kMaxObstacles	variable	navigation	nav-kmaxobstacles	navigation.md	engine/navigation/nav_cache.h:25
 nav::TileCacheConfig	struct	navigation	nav-tilecacheconfig	navigation.md	engine/navigation/nav_cache.h:31
 nav::TileCacheConfig::rebuilds_per_frame	variable	navigation	nav-tilecacheconfig-rebuilds-per-frame	navigation.md	engine/navigation/nav_cache.h:33
-nav::TileCacheConfig::max_obstacles	variable	navigation	nav-tilecacheconfig-max-obstacles	navigation.md	engine/navigation/nav_cache.h:34
-nav::TileCacheConfig::agent	variable	navigation	nav-tilecacheconfig-agent	navigation.md	engine/navigation/nav_cache.h:35
-nav::TileCacheConfig::options	variable	navigation	nav-tilecacheconfig-options	navigation.md	engine/navigation/nav_cache.h:36
-nav::TileCache	class	navigation	nav-tilecache	navigation.md	engine/navigation/nav_cache.h:51
-nav::TileCache::TileCache(NavMesh*,const TileGrid*,const TriangleSet*,const TileBins*,const AgentType&,Span<const AreaVolume>,const TileCacheConfig&,jobs::Scheduler*)	function	navigation	nav-tilecache-tilecache-navmesh-star-const-tilegrid-star-const-triangleset-star-const-tilebins-star-const-agenttype-amp-span-lt-const-areavolume-gt-const-tilecacheconfig-amp-jobs-scheduler-star	navigation.md	engine/navigation/nav_cache.h:66
-nav::TileCache::TileCache(const TileCache&)	function	navigation	nav-tilecache-tilecache-const-tilecache-amp	navigation.md	engine/navigation/nav_cache.h:69
-nav::TileCache::operator=(const TileCache&)	function	navigation	nav-tilecache-operator-eq-const-tilecache-amp	navigation.md	engine/navigation/nav_cache.h:70
-nav::TileCache::AddCylinder(const Vec3&,f32,f32,f32,u32*)	function	navigation	nav-tilecache-addcylinder-const-vec3-amp-f32-f32-f32-u32-star	navigation.md	engine/navigation/nav_cache.h:82
-nav::TileCache::AddBox(const Aabb&,u32*)	function	navigation	nav-tilecache-addbox-const-aabb-amp-u32-star	navigation.md	engine/navigation/nav_cache.h:91
-nav::TileCache::AddOrientedBox(const Vec3&,const Vec3&,const Vec3&,u32*)	function	navigation	nav-tilecache-addorientedbox-const-vec3-amp-const-vec3-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_cache.h:103
-nav::TileCache::RemoveObstacle(u32)	function	navigation	nav-tilecache-removeobstacle-u32	navigation.md	engine/navigation/nav_cache.h:110
-nav::TileCache::RebuildRegion(const Aabb&)	function	navigation	nav-tilecache-rebuildregion-const-aabb-amp	navigation.md	engine/navigation/nav_cache.h:119
-nav::TileCache::Update()	function	navigation	nav-tilecache-update	navigation.md	engine/navigation/nav_cache.h:127
-nav::TileCache::Pending() const	function	navigation	nav-tilecache-pending-const	navigation.md	engine/navigation/nav_cache.h:132
-nav::TileCache::ObstacleCount() const	function	navigation	nav-tilecache-obstaclecount-const	navigation.md	engine/navigation/nav_cache.h:137
-nav::TileCache::FailedRebuilds() const	function	navigation	nav-tilecache-failedrebuilds-const	navigation.md	engine/navigation/nav_cache.h:142
-nav::TileCache::KeptLayers() const	function	navigation	nav-tilecache-keptlayers-const	navigation.md	engine/navigation/nav_cache.h:147
+nav::TileCacheConfig::max_obstacles	variable	navigation	nav-tilecacheconfig-max-obstacles	navigation.md	engine/navigation/nav_cache.h:35
+nav::TileCacheConfig::agent	variable	navigation	nav-tilecacheconfig-agent	navigation.md	engine/navigation/nav_cache.h:36
+nav::TileCacheConfig::options	variable	navigation	nav-tilecacheconfig-options	navigation.md	engine/navigation/nav_cache.h:37
+nav::TileCache	class	navigation	nav-tilecache	navigation.md	engine/navigation/nav_cache.h:52
+nav::TileCache::TileCache(NavMesh*,const TileGrid*,const TriangleSet*,const TileBins*,const AgentType&,Span<const AreaVolume>,const TileCacheConfig&,jobs::Scheduler*)	function	navigation	nav-tilecache-tilecache-navmesh-star-const-tilegrid-star-const-triangleset-star-const-tilebins-star-const-agenttype-amp-span-lt-const-areavolume-gt-const-tilecacheconfig-amp-jobs-scheduler-star	navigation.md	engine/navigation/nav_cache.h:67
+nav::TileCache::TileCache(const TileCache&)	function	navigation	nav-tilecache-tilecache-const-tilecache-amp	navigation.md	engine/navigation/nav_cache.h:70
+nav::TileCache::operator=(const TileCache&)	function	navigation	nav-tilecache-operator-eq-const-tilecache-amp	navigation.md	engine/navigation/nav_cache.h:71
+nav::TileCache::AddCylinder(const Vec3&,f32,f32,f32,u32*)	function	navigation	nav-tilecache-addcylinder-const-vec3-amp-f32-f32-f32-u32-star	navigation.md	engine/navigation/nav_cache.h:83
+nav::TileCache::AddBox(const Aabb&,u32*)	function	navigation	nav-tilecache-addbox-const-aabb-amp-u32-star	navigation.md	engine/navigation/nav_cache.h:92
+nav::TileCache::AddOrientedBox(const Vec3&,const Vec3&,const Vec3&,u32*)	function	navigation	nav-tilecache-addorientedbox-const-vec3-amp-const-vec3-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_cache.h:104
+nav::TileCache::RemoveObstacle(u32)	function	navigation	nav-tilecache-removeobstacle-u32	navigation.md	engine/navigation/nav_cache.h:111
+nav::TileCache::RebuildRegion(const Aabb&)	function	navigation	nav-tilecache-rebuildregion-const-aabb-amp	navigation.md	engine/navigation/nav_cache.h:120
+nav::TileCache::Update()	function	navigation	nav-tilecache-update	navigation.md	engine/navigation/nav_cache.h:128
+nav::TileCache::Pending() const	function	navigation	nav-tilecache-pending-const	navigation.md	engine/navigation/nav_cache.h:133
+nav::TileCache::ObstacleCount() const	function	navigation	nav-tilecache-obstaclecount-const	navigation.md	engine/navigation/nav_cache.h:138
+nav::TileCache::FailedRebuilds() const	function	navigation	nav-tilecache-failedrebuilds-const	navigation.md	engine/navigation/nav_cache.h:143
+nav::TileCache::KeptLayers() const	function	navigation	nav-tilecache-keptlayers-const	navigation.md	engine/navigation/nav_cache.h:148
+nav::kNoCoarseNode	variable	navigation	nav-knocoarsenode	navigation.md	engine/navigation/nav_coarse.h:17
+nav::CoarseScratch	struct	navigation	nav-coarsescratch	navigation.md	engine/navigation/nav_coarse.h:23
+nav::CoarseScratch::cost	variable	navigation	nav-coarsescratch-cost	navigation.md	engine/navigation/nav_coarse.h:25
+nav::CoarseScratch::parent	variable	navigation	nav-coarsescratch-parent	navigation.md	engine/navigation/nav_coarse.h:26
+nav::CoarseScratch::state	variable	navigation	nav-coarsescratch-state	navigation.md	engine/navigation/nav_coarse.h:27
+nav::CoarseScratch::Item	struct	navigation	nav-coarsescratch-item	navigation.md	engine/navigation/nav_coarse.h:32
+nav::CoarseScratch::Item::key	variable	navigation	nav-coarsescratch-item-key	navigation.md	engine/navigation/nav_coarse.h:34
+nav::CoarseScratch::Item::node	variable	navigation	nav-coarsescratch-item-node	navigation.md	engine/navigation/nav_coarse.h:35
+nav::CoarseScratch::heap	variable	navigation	nav-coarsescratch-heap	navigation.md	engine/navigation/nav_coarse.h:37
+nav::CoarseScratch::route	variable	navigation	nav-coarsescratch-route	navigation.md	engine/navigation/nav_coarse.h:38
+nav::CoarseGraph	class	navigation	nav-coarsegraph	navigation.md	engine/navigation/nav_coarse.h:47
+nav::CoarseGraph::CoarseGraph()	function	navigation	nav-coarsegraph-coarsegraph	navigation.md	engine/navigation/nav_coarse.h:53
+nav::CoarseGraph::Sync(const NavMesh&)	function	navigation	nav-coarsegraph-sync-const-navmesh-amp	navigation.md	engine/navigation/nav_coarse.h:61
+nav::CoarseGraph::IsCurrent(const NavMesh&) const	function	navigation	nav-coarsegraph-iscurrent-const-navmesh-amp-const	navigation.md	engine/navigation/nav_coarse.h:65
+nav::CoarseGraph::NodeCount() const	function	navigation	nav-coarsegraph-nodecount-const	navigation.md	engine/navigation/nav_coarse.h:69
+nav::CoarseGraph::NodeOf(PolyRef) const	function	navigation	nav-coarsegraph-nodeof-polyref-const	navigation.md	engine/navigation/nav_coarse.h:75
+nav::CoarseGraph::TileOfNode(u32,const TileGrid&) const	function	navigation	nav-coarsegraph-tileofnode-u32-const-tilegrid-amp-const	navigation.md	engine/navigation/nav_coarse.h:82
+nav::CoarseGraph::FindRoute(u32,u32,const Vec3&,CoarseScratch*) const	function	navigation	nav-coarsegraph-findroute-u32-u32-const-vec3-amp-coarsescratch-star-const	navigation.md	engine/navigation/nav_coarse.h:93
 nav::kNoLink	variable	navigation	nav-knolink	navigation.md	engine/navigation/nav_compact.h:17
 nav::kMaxLayers	variable	navigation	nav-kmaxlayers	navigation.md	engine/navigation/nav_compact.h:20
 nav::kMaxVolumeVertices	variable	navigation	nav-kmaxvolumevertices	navigation.md	engine/navigation/nav_compact.h:23
@@ -5456,53 +5479,60 @@ nav::NavTile::detail	variable	navigation	nav-navtile-detail	navigation.md	engine
 nav::NavTile::detail_verts	variable	navigation	nav-navtile-detail-verts	navigation.md	engine/navigation/nav_mesh.h:81
 nav::NavTile::detail_tris	variable	navigation	nav-navtile-detail-tris	navigation.md	engine/navigation/nav_mesh.h:82
 nav::NavTile::component	variable	navigation	nav-navtile-component	navigation.md	engine/navigation/nav_mesh.h:83
-nav::NavMesh	class	navigation	nav-navmesh	navigation.md	engine/navigation/nav_mesh.h:94
-nav::NavMesh::NavMesh()	function	navigation	nav-navmesh-navmesh	navigation.md	engine/navigation/nav_mesh.h:100
-nav::NavMesh::Init(const TileGrid&,Span<const AgentType>)	function	navigation	nav-navmesh-init-const-tilegrid-amp-span-lt-const-agenttype-gt	navigation.md	engine/navigation/nav_mesh.h:110
-nav::NavMesh::LoadBlob(const NavBlobView&)	function	navigation	nav-navmesh-loadblob-const-navblobview-amp	navigation.md	engine/navigation/nav_mesh.h:118
-nav::NavMesh::AddTile(u32,const TileMesh&,TileRef*)	function	navigation	nav-navmesh-addtile-u32-const-tilemesh-amp-tileref-star	navigation.md	engine/navigation/nav_mesh.h:128
-nav::NavMesh::AddTileView(u32,const NavTileView&,TileCoord,TileRef*)	function	navigation	nav-navmesh-addtileview-u32-const-navtileview-amp-tilecoord-tileref-star	navigation.md	engine/navigation/nav_mesh.h:139
-nav::NavMesh::RemoveTile(u32,TileCoord)	function	navigation	nav-navmesh-removetile-u32-tilecoord	navigation.md	engine/navigation/nav_mesh.h:147
-nav::NavMesh::Grid() const	function	navigation	nav-navmesh-grid-const	navigation.md	engine/navigation/nav_mesh.h:152
-nav::NavMesh::AgentCount() const	function	navigation	nav-navmesh-agentcount-const	navigation.md	engine/navigation/nav_mesh.h:156
-nav::NavMesh::Agent(u32) const	function	navigation	nav-navmesh-agent-u32-const	navigation.md	engine/navigation/nav_mesh.h:161
-nav::NavMesh::TileCount() const	function	navigation	nav-navmesh-tilecount-const	navigation.md	engine/navigation/nav_mesh.h:165
-nav::NavMesh::PolyCount() const	function	navigation	nav-navmesh-polycount-const	navigation.md	engine/navigation/nav_mesh.h:169
-nav::NavMesh::TileRefAt(u32,TileCoord,TileRef*) const	function	navigation	nav-navmesh-tilerefat-u32-tilecoord-tileref-star-const	navigation.md	engine/navigation/nav_mesh.h:179
-nav::NavMesh::IsValidTileRef(TileRef) const	function	navigation	nav-navmesh-isvalidtileref-tileref-const	navigation.md	engine/navigation/nav_mesh.h:183
-nav::NavMesh::Tile(TileRef) const	function	navigation	nav-navmesh-tile-tileref-const	navigation.md	engine/navigation/nav_mesh.h:189
-nav::NavMesh::TileOf(PolyRef) const	function	navigation	nav-navmesh-tileof-polyref-const	navigation.md	engine/navigation/nav_mesh.h:195
-nav::NavMesh::Poly(PolyRef) const	function	navigation	nav-navmesh-poly-polyref-const	navigation.md	engine/navigation/nav_mesh.h:201
-nav::NavMesh::MakePolyRef(TileRef,u32) const	function	navigation	nav-navmesh-makepolyref-tileref-u32-const	navigation.md	engine/navigation/nav_mesh.h:208
-nav::NavMesh::IsValidPolyRef(PolyRef) const	function	navigation	nav-navmesh-isvalidpolyref-polyref-const	navigation.md	engine/navigation/nav_mesh.h:213
-nav::NavMesh::PolyArea(PolyRef,AreaId*) const	function	navigation	nav-navmesh-polyarea-polyref-areaid-star-const	navigation.md	engine/navigation/nav_mesh.h:221
-nav::NavMesh::PolyFlags(PolyRef,u16*) const	function	navigation	nav-navmesh-polyflags-polyref-u16-star-const	navigation.md	engine/navigation/nav_mesh.h:229
-nav::NavMesh::SetPolyFlags(PolyRef,u16)	function	navigation	nav-navmesh-setpolyflags-polyref-u16	navigation.md	engine/navigation/nav_mesh.h:237
-nav::NavMesh::FindNearestPoly(const Vec3&,const Vec3&,const Filter&,PolyRef*,Vec3*) const	function	navigation	nav-navmesh-findnearestpoly-const-vec3-amp-const-vec3-amp-const-filter-amp-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_mesh.h:253
-nav::NavMesh::ClosestPointOnPoly(PolyRef,const Vec3&,Vec3*,bool*) const	function	navigation	nav-navmesh-closestpointonpoly-polyref-const-vec3-amp-vec3-star-bool-star-const	navigation.md	engine/navigation/nav_mesh.h:264
-nav::NavMesh::PolyHeight(PolyRef,const Vec3&,f32*) const	function	navigation	nav-navmesh-polyheight-polyref-const-vec3-amp-f32-star-const	navigation.md	engine/navigation/nav_mesh.h:273
-nav::NavMesh::ComponentOf(PolyRef) const	function	navigation	nav-navmesh-componentof-polyref-const	navigation.md	engine/navigation/nav_mesh.h:281
-nav::NavMesh::Connected(PolyRef,PolyRef) const	function	navigation	nav-navmesh-connected-polyref-polyref-const	navigation.md	engine/navigation/nav_mesh.h:286
-nav::NavMesh::OffMeshInfo	struct	navigation	nav-navmesh-offmeshinfo	navigation.md	engine/navigation/nav_mesh.h:292
-nav::NavMesh::OffMeshInfo::link	variable	navigation	nav-navmesh-offmeshinfo-link	navigation.md	engine/navigation/nav_mesh.h:294
-nav::NavMesh::OffMeshInfo::agent	variable	navigation	nav-navmesh-offmeshinfo-agent	navigation.md	engine/navigation/nav_mesh.h:295
-nav::NavMesh::OffMeshInfo::enabled	variable	navigation	nav-navmesh-offmeshinfo-enabled	navigation.md	engine/navigation/nav_mesh.h:296
-nav::NavMesh::OffMeshInfo::resolved	variable	navigation	nav-navmesh-offmeshinfo-resolved	navigation.md	engine/navigation/nav_mesh.h:297
-nav::NavMesh::OffMeshInfo::start_poly	variable	navigation	nav-navmesh-offmeshinfo-start-poly	navigation.md	engine/navigation/nav_mesh.h:298
-nav::NavMesh::OffMeshInfo::end_poly	variable	navigation	nav-navmesh-offmeshinfo-end-poly	navigation.md	engine/navigation/nav_mesh.h:299
-nav::NavMesh::OffMeshInfo::start_pos	variable	navigation	nav-navmesh-offmeshinfo-start-pos	navigation.md	engine/navigation/nav_mesh.h:300
-nav::NavMesh::OffMeshInfo::end_pos	variable	navigation	nav-navmesh-offmeshinfo-end-pos	navigation.md	engine/navigation/nav_mesh.h:301
-nav::NavMesh::AddOffMeshLink(u32,const OffMeshLink&,u32*)	function	navigation	nav-navmesh-addoffmeshlink-u32-const-offmeshlink-amp-u32-star	navigation.md	engine/navigation/nav_mesh.h:315
-nav::NavMesh::RemoveOffMeshLink(u32)	function	navigation	nav-navmesh-removeoffmeshlink-u32	navigation.md	engine/navigation/nav_mesh.h:321
-nav::NavMesh::SetOffMeshLinkEnabled(u32,bool)	function	navigation	nav-navmesh-setoffmeshlinkenabled-u32-bool	navigation.md	engine/navigation/nav_mesh.h:329
-nav::NavMesh::FindOffMeshLink(u32,u32*) const	function	navigation	nav-navmesh-findoffmeshlink-u32-u32-star-const	navigation.md	engine/navigation/nav_mesh.h:337
-nav::NavMesh::OffMeshLinkInfo(u32,OffMeshInfo*) const	function	navigation	nav-navmesh-offmeshlinkinfo-u32-offmeshinfo-star-const	navigation.md	engine/navigation/nav_mesh.h:345
-nav::NavMesh::OffMeshLinkCount() const	function	navigation	nav-navmesh-offmeshlinkcount-const	navigation.md	engine/navigation/nav_mesh.h:349
-nav::NavMesh::OffMeshLinkIds(Vector<u32>*) const	function	navigation	nav-navmesh-offmeshlinkids-vector-lt-u32-gt-star-const	navigation.md	engine/navigation/nav_mesh.h:355
-nav::NavMesh::OffMeshLinkUsable(u32,const Filter&) const	function	navigation	nav-navmesh-offmeshlinkusable-u32-const-filter-amp-const	navigation.md	engine/navigation/nav_mesh.h:362
-nav::NavMesh::OffMeshLinkArea(u32) const	function	navigation	nav-navmesh-offmeshlinkarea-u32-const	navigation.md	engine/navigation/nav_mesh.h:366
-nav::NavMesh::GenerateDropLinks(u32,u32*)	function	navigation	nav-navmesh-generatedroplinks-u32-u32-star	navigation.md	engine/navigation/nav_mesh.h:377
-nav::NavMesh::LinkTableHash() const	function	navigation	nav-navmesh-linktablehash-const	navigation.md	engine/navigation/nav_mesh.h:383
+nav::NavTile::Bytes() const	function	navigation	nav-navtile-bytes-const	navigation.md	engine/navigation/nav_mesh.h:88
+nav::NavMesh	class	navigation	nav-navmesh	navigation.md	engine/navigation/nav_mesh.h:99
+nav::NavMesh::NavMesh()	function	navigation	nav-navmesh-navmesh	navigation.md	engine/navigation/nav_mesh.h:105
+nav::NavMesh::Init(const TileGrid&,Span<const AgentType>)	function	navigation	nav-navmesh-init-const-tilegrid-amp-span-lt-const-agenttype-gt	navigation.md	engine/navigation/nav_mesh.h:115
+nav::NavMesh::LoadBlob(const NavBlobView&)	function	navigation	nav-navmesh-loadblob-const-navblobview-amp	navigation.md	engine/navigation/nav_mesh.h:124
+nav::NavMesh::AddTile(u32,const TileMesh&,TileRef*)	function	navigation	nav-navmesh-addtile-u32-const-tilemesh-amp-tileref-star	navigation.md	engine/navigation/nav_mesh.h:134
+nav::NavMesh::AddTileView(u32,const NavTileView&,TileCoord,TileRef*)	function	navigation	nav-navmesh-addtileview-u32-const-navtileview-amp-tilecoord-tileref-star	navigation.md	engine/navigation/nav_mesh.h:145
+nav::NavMesh::RemoveTile(u32,TileCoord)	function	navigation	nav-navmesh-removetile-u32-tilecoord	navigation.md	engine/navigation/nav_mesh.h:153
+nav::NavMesh::BeginBatch()	function	navigation	nav-navmesh-beginbatch	navigation.md	engine/navigation/nav_mesh.h:160
+nav::NavMesh::EndBatch()	function	navigation	nav-navmesh-endbatch	navigation.md	engine/navigation/nav_mesh.h:164
+nav::NavMesh::Revision() const	function	navigation	nav-navmesh-revision-const	navigation.md	engine/navigation/nav_mesh.h:168
+nav::NavMesh::SetTileKnown(u32,TileCoord,bool)	function	navigation	nav-navmesh-settileknown-u32-tilecoord-bool	navigation.md	engine/navigation/nav_mesh.h:178
+nav::NavMesh::IsTileMissing(u32,TileCoord) const	function	navigation	nav-navmesh-istilemissing-u32-tilecoord-const	navigation.md	engine/navigation/nav_mesh.h:182
+nav::NavMesh::TileBytes(u32,TileCoord) const	function	navigation	nav-navmesh-tilebytes-u32-tilecoord-const	navigation.md	engine/navigation/nav_mesh.h:189
+nav::NavMesh::Grid() const	function	navigation	nav-navmesh-grid-const	navigation.md	engine/navigation/nav_mesh.h:194
+nav::NavMesh::AgentCount() const	function	navigation	nav-navmesh-agentcount-const	navigation.md	engine/navigation/nav_mesh.h:198
+nav::NavMesh::Agent(u32) const	function	navigation	nav-navmesh-agent-u32-const	navigation.md	engine/navigation/nav_mesh.h:203
+nav::NavMesh::TileCount() const	function	navigation	nav-navmesh-tilecount-const	navigation.md	engine/navigation/nav_mesh.h:207
+nav::NavMesh::PolyCount() const	function	navigation	nav-navmesh-polycount-const	navigation.md	engine/navigation/nav_mesh.h:211
+nav::NavMesh::TileRefAt(u32,TileCoord,TileRef*) const	function	navigation	nav-navmesh-tilerefat-u32-tilecoord-tileref-star-const	navigation.md	engine/navigation/nav_mesh.h:221
+nav::NavMesh::IsValidTileRef(TileRef) const	function	navigation	nav-navmesh-isvalidtileref-tileref-const	navigation.md	engine/navigation/nav_mesh.h:225
+nav::NavMesh::Tile(TileRef) const	function	navigation	nav-navmesh-tile-tileref-const	navigation.md	engine/navigation/nav_mesh.h:231
+nav::NavMesh::TileOf(PolyRef) const	function	navigation	nav-navmesh-tileof-polyref-const	navigation.md	engine/navigation/nav_mesh.h:237
+nav::NavMesh::Poly(PolyRef) const	function	navigation	nav-navmesh-poly-polyref-const	navigation.md	engine/navigation/nav_mesh.h:243
+nav::NavMesh::MakePolyRef(TileRef,u32) const	function	navigation	nav-navmesh-makepolyref-tileref-u32-const	navigation.md	engine/navigation/nav_mesh.h:250
+nav::NavMesh::IsValidPolyRef(PolyRef) const	function	navigation	nav-navmesh-isvalidpolyref-polyref-const	navigation.md	engine/navigation/nav_mesh.h:255
+nav::NavMesh::PolyArea(PolyRef,AreaId*) const	function	navigation	nav-navmesh-polyarea-polyref-areaid-star-const	navigation.md	engine/navigation/nav_mesh.h:263
+nav::NavMesh::PolyFlags(PolyRef,u16*) const	function	navigation	nav-navmesh-polyflags-polyref-u16-star-const	navigation.md	engine/navigation/nav_mesh.h:271
+nav::NavMesh::SetPolyFlags(PolyRef,u16)	function	navigation	nav-navmesh-setpolyflags-polyref-u16	navigation.md	engine/navigation/nav_mesh.h:279
+nav::NavMesh::FindNearestPoly(const Vec3&,const Vec3&,const Filter&,PolyRef*,Vec3*) const	function	navigation	nav-navmesh-findnearestpoly-const-vec3-amp-const-vec3-amp-const-filter-amp-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_mesh.h:295
+nav::NavMesh::ClosestPointOnPoly(PolyRef,const Vec3&,Vec3*,bool*) const	function	navigation	nav-navmesh-closestpointonpoly-polyref-const-vec3-amp-vec3-star-bool-star-const	navigation.md	engine/navigation/nav_mesh.h:306
+nav::NavMesh::PolyHeight(PolyRef,const Vec3&,f32*) const	function	navigation	nav-navmesh-polyheight-polyref-const-vec3-amp-f32-star-const	navigation.md	engine/navigation/nav_mesh.h:315
+nav::NavMesh::ComponentOf(PolyRef) const	function	navigation	nav-navmesh-componentof-polyref-const	navigation.md	engine/navigation/nav_mesh.h:323
+nav::NavMesh::Connected(PolyRef,PolyRef) const	function	navigation	nav-navmesh-connected-polyref-polyref-const	navigation.md	engine/navigation/nav_mesh.h:328
+nav::NavMesh::OffMeshInfo	struct	navigation	nav-navmesh-offmeshinfo	navigation.md	engine/navigation/nav_mesh.h:334
+nav::NavMesh::OffMeshInfo::link	variable	navigation	nav-navmesh-offmeshinfo-link	navigation.md	engine/navigation/nav_mesh.h:336
+nav::NavMesh::OffMeshInfo::agent	variable	navigation	nav-navmesh-offmeshinfo-agent	navigation.md	engine/navigation/nav_mesh.h:337
+nav::NavMesh::OffMeshInfo::enabled	variable	navigation	nav-navmesh-offmeshinfo-enabled	navigation.md	engine/navigation/nav_mesh.h:338
+nav::NavMesh::OffMeshInfo::resolved	variable	navigation	nav-navmesh-offmeshinfo-resolved	navigation.md	engine/navigation/nav_mesh.h:339
+nav::NavMesh::OffMeshInfo::start_poly	variable	navigation	nav-navmesh-offmeshinfo-start-poly	navigation.md	engine/navigation/nav_mesh.h:340
+nav::NavMesh::OffMeshInfo::end_poly	variable	navigation	nav-navmesh-offmeshinfo-end-poly	navigation.md	engine/navigation/nav_mesh.h:341
+nav::NavMesh::OffMeshInfo::start_pos	variable	navigation	nav-navmesh-offmeshinfo-start-pos	navigation.md	engine/navigation/nav_mesh.h:342
+nav::NavMesh::OffMeshInfo::end_pos	variable	navigation	nav-navmesh-offmeshinfo-end-pos	navigation.md	engine/navigation/nav_mesh.h:343
+nav::NavMesh::AddOffMeshLink(u32,const OffMeshLink&,u32*)	function	navigation	nav-navmesh-addoffmeshlink-u32-const-offmeshlink-amp-u32-star	navigation.md	engine/navigation/nav_mesh.h:357
+nav::NavMesh::RemoveOffMeshLink(u32)	function	navigation	nav-navmesh-removeoffmeshlink-u32	navigation.md	engine/navigation/nav_mesh.h:363
+nav::NavMesh::SetOffMeshLinkEnabled(u32,bool)	function	navigation	nav-navmesh-setoffmeshlinkenabled-u32-bool	navigation.md	engine/navigation/nav_mesh.h:371
+nav::NavMesh::FindOffMeshLink(u32,u32*) const	function	navigation	nav-navmesh-findoffmeshlink-u32-u32-star-const	navigation.md	engine/navigation/nav_mesh.h:379
+nav::NavMesh::OffMeshLinkInfo(u32,OffMeshInfo*) const	function	navigation	nav-navmesh-offmeshlinkinfo-u32-offmeshinfo-star-const	navigation.md	engine/navigation/nav_mesh.h:387
+nav::NavMesh::OffMeshLinkCount() const	function	navigation	nav-navmesh-offmeshlinkcount-const	navigation.md	engine/navigation/nav_mesh.h:391
+nav::NavMesh::OffMeshLinkIds(Vector<u32>*) const	function	navigation	nav-navmesh-offmeshlinkids-vector-lt-u32-gt-star-const	navigation.md	engine/navigation/nav_mesh.h:397
+nav::NavMesh::OffMeshLinkUsable(u32,const Filter&) const	function	navigation	nav-navmesh-offmeshlinkusable-u32-const-filter-amp-const	navigation.md	engine/navigation/nav_mesh.h:404
+nav::NavMesh::OffMeshLinkArea(u32) const	function	navigation	nav-navmesh-offmeshlinkarea-u32-const	navigation.md	engine/navigation/nav_mesh.h:408
+nav::NavMesh::GenerateDropLinks(u32,u32*)	function	navigation	nav-navmesh-generatedroplinks-u32-u32-star	navigation.md	engine/navigation/nav_mesh.h:419
+nav::NavMesh::LinkTableHash() const	function	navigation	nav-navmesh-linktablehash-const	navigation.md	engine/navigation/nav_mesh.h:425
 nav::kMaxPolyVerts	variable	navigation	nav-kmaxpolyverts	navigation.md	engine/navigation/nav_polymesh.h:17
 nav::kMaxTilePolys	variable	navigation	nav-kmaxtilepolys	navigation.md	engine/navigation/nav_polymesh.h:20
 nav::kMaxTileVerts	variable	navigation	nav-kmaxtileverts	navigation.md	engine/navigation/nav_polymesh.h:23
@@ -5529,79 +5559,82 @@ nav::PolyMesh::TileCellsZ() const	function	navigation	nav-polymesh-tilecellsz-co
 nav::PolyMesh::IncompleteContours() const	function	navigation	nav-polymesh-incompletecontours-const	navigation.md	engine/navigation/nav_polymesh.h:108
 nav::PolyMesh::At(u32) const	function	navigation	nav-polymesh-at-u32-const	navigation.md	engine/navigation/nav_polymesh.h:114
 nav::PolyMesh::Vertex(u32) const	function	navigation	nav-polymesh-vertex-u32-const	navigation.md	engine/navigation/nav_polymesh.h:120
-nav::kNoNode	variable	navigation	nav-knonode	navigation.md	engine/navigation/nav_query.h:19
-nav::kMaxPoolNodes	variable	navigation	nav-kmaxpoolnodes	navigation.md	engine/navigation/nav_query.h:22
-nav::SearchNode	struct	navigation	nav-searchnode	navigation.md	engine/navigation/nav_query.h:28
-nav::SearchNode::poly	variable	navigation	nav-searchnode-poly	navigation.md	engine/navigation/nav_query.h:30
-nav::SearchNode::from	variable	navigation	nav-searchnode-from	navigation.md	engine/navigation/nav_query.h:31
-nav::SearchNode::cost	variable	navigation	nav-searchnode-cost	navigation.md	engine/navigation/nav_query.h:32
-nav::SearchNode::total	variable	navigation	nav-searchnode-total	navigation.md	engine/navigation/nav_query.h:33
-nav::SearchNode::x	variable	navigation	nav-searchnode-x	navigation.md	engine/navigation/nav_query.h:34
-nav::SearchNode::y	variable	navigation	nav-searchnode-y	navigation.md	engine/navigation/nav_query.h:35
-nav::SearchNode::z	variable	navigation	nav-searchnode-z	navigation.md	engine/navigation/nav_query.h:36
-nav::SearchNode::parent	variable	navigation	nav-searchnode-parent	navigation.md	engine/navigation/nav_query.h:37
-nav::SearchNode::heap_index	variable	navigation	nav-searchnode-heap-index	navigation.md	engine/navigation/nav_query.h:38
-nav::SearchNode::closed	variable	navigation	nav-searchnode-closed	navigation.md	engine/navigation/nav_query.h:39
-nav::NodePool	class	navigation	nav-nodepool	navigation.md	engine/navigation/nav_query.h:48
-nav::NodePool::NodePool(u32)	function	navigation	nav-nodepool-nodepool-u32	navigation.md	engine/navigation/nav_query.h:55
-nav::NodePool::Reset()	function	navigation	nav-nodepool-reset	navigation.md	engine/navigation/nav_query.h:60
-nav::NodePool::Count() const	function	navigation	nav-nodepool-count-const	navigation.md	engine/navigation/nav_query.h:64
-nav::NodePool::Capacity() const	function	navigation	nav-nodepool-capacity-const	navigation.md	engine/navigation/nav_query.h:68
-nav::NodePool::Find(PolyRef,PolyRef) const	function	navigation	nav-nodepool-find-polyref-polyref-const	navigation.md	engine/navigation/nav_query.h:73
-nav::NodePool::FindOrAdd(PolyRef,PolyRef)	function	navigation	nav-nodepool-findoradd-polyref-polyref	navigation.md	engine/navigation/nav_query.h:78
-nav::NodePool::At(u32)	function	navigation	nav-nodepool-at-u32	navigation.md	engine/navigation/nav_query.h:83
-nav::NodePool::At(u32) const	function	navigation	nav-nodepool-at-u32-const	navigation.md	engine/navigation/nav_query.h:88
-nav::NodePool::Ref(u32) const	function	navigation	nav-nodepool-ref-u32-const	navigation.md	engine/navigation/nav_query.h:93
-nav::NodePool::Resolve(NodeRef,u32*) const	function	navigation	nav-nodepool-resolve-noderef-u32-star-const	navigation.md	engine/navigation/nav_query.h:101
-nav::OpenList	class	navigation	nav-openlist	navigation.md	engine/navigation/nav_query.h:116
-nav::OpenList::OpenList(NodePool*)	function	navigation	nav-openlist-openlist-nodepool-star	navigation.md	engine/navigation/nav_query.h:123
-nav::OpenList::Clear()	function	navigation	nav-openlist-clear	navigation.md	engine/navigation/nav_query.h:128
-nav::OpenList::Empty() const	function	navigation	nav-openlist-empty-const	navigation.md	engine/navigation/nav_query.h:132
-nav::OpenList::Count() const	function	navigation	nav-openlist-count-const	navigation.md	engine/navigation/nav_query.h:136
-nav::OpenList::Push(u32)	function	navigation	nav-openlist-push-u32	navigation.md	engine/navigation/nav_query.h:141
-nav::OpenList::Pop()	function	navigation	nav-openlist-pop	navigation.md	engine/navigation/nav_query.h:146
-nav::kStraightStart	variable	navigation	nav-kstraightstart	navigation.md	engine/navigation/nav_query.h:158
-nav::kStraightEnd	variable	navigation	nav-kstraightend	navigation.md	engine/navigation/nav_query.h:159
-nav::kStraightOffMesh	variable	navigation	nav-kstraightoffmesh	navigation.md	engine/navigation/nav_query.h:160
-nav::kStraightAreaCrossings	variable	navigation	nav-kstraightareacrossings	navigation.md	engine/navigation/nav_query.h:163
-nav::kStraightAllCrossings	variable	navigation	nav-kstraightallcrossings	navigation.md	engine/navigation/nav_query.h:164
-nav::StraightPoint	struct	navigation	nav-straightpoint	navigation.md	engine/navigation/nav_query.h:170
-nav::StraightPoint::pos	variable	navigation	nav-straightpoint-pos	navigation.md	engine/navigation/nav_query.h:172
-nav::StraightPoint::poly	variable	navigation	nav-straightpoint-poly	navigation.md	engine/navigation/nav_query.h:173
-nav::StraightPoint::flags	variable	navigation	nav-straightpoint-flags	navigation.md	engine/navigation/nav_query.h:174
-nav::StraightPoint::user_id	variable	navigation	nav-straightpoint-user-id	navigation.md	engine/navigation/nav_query.h:175
-nav::WallSegment	struct	navigation	nav-wallsegment	navigation.md	engine/navigation/nav_query.h:183
-nav::WallSegment::a	variable	navigation	nav-wallsegment-a	navigation.md	engine/navigation/nav_query.h:185
-nav::WallSegment::b	variable	navigation	nav-wallsegment-b	navigation.md	engine/navigation/nav_query.h:186
-nav::RaycastHit	struct	navigation	nav-raycasthit	navigation.md	engine/navigation/nav_query.h:193
-nav::RaycastHit::t	variable	navigation	nav-raycasthit-t	navigation.md	engine/navigation/nav_query.h:195
-nav::RaycastHit::hit	variable	navigation	nav-raycasthit-hit	navigation.md	engine/navigation/nav_query.h:196
-nav::RaycastHit::normal	variable	navigation	nav-raycasthit-normal	navigation.md	engine/navigation/nav_query.h:197
-nav::NavMeshQuery	class	navigation	nav-navmeshquery	navigation.md	engine/navigation/nav_query.h:204
-nav::NavMeshQuery::NavMeshQuery(const NavMesh*,u32)	function	navigation	nav-navmeshquery-navmeshquery-const-navmesh-star-u32	navigation.md	engine/navigation/nav_query.h:212
-nav::NavMeshQuery::NavMeshQuery(const NavMeshQuery&)	function	navigation	nav-navmeshquery-navmeshquery-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:213
-nav::NavMeshQuery::operator=(const NavMeshQuery&)	function	navigation	nav-navmeshquery-operator-eq-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:214
-nav::NavMeshQuery::Mesh() const	function	navigation	nav-navmeshquery-mesh-const	navigation.md	engine/navigation/nav_query.h:219
-nav::NavMeshQuery::Pool()	function	navigation	nav-navmeshquery-pool	navigation.md	engine/navigation/nav_query.h:223
-nav::NavMeshQuery::Open()	function	navigation	nav-navmeshquery-open	navigation.md	engine/navigation/nav_query.h:227
-nav::NavMeshQuery::FindNearestPoly(const Vec3&,const Vec3&,const Filter&,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findnearestpoly-const-vec3-amp-const-vec3-amp-const-filter-amp-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:233
-nav::NavMeshQuery::ClosestPointOnPoly(PolyRef,const Vec3&,Vec3*,bool*) const	function	navigation	nav-navmeshquery-closestpointonpoly-polyref-const-vec3-amp-vec3-star-bool-star-const	navigation.md	engine/navigation/nav_query.h:242
-nav::NavMeshQuery::PolyHeight(PolyRef,const Vec3&,f32*) const	function	navigation	nav-navmeshquery-polyheight-polyref-const-vec3-amp-f32-star-const	navigation.md	engine/navigation/nav_query.h:250
-nav::NavMeshQuery::SetBudget(u32)	function	navigation	nav-navmeshquery-setbudget-u32	navigation.md	engine/navigation/nav_query.h:258
-nav::NavMeshQuery::Budget() const	function	navigation	nav-navmeshquery-budget-const	navigation.md	engine/navigation/nav_query.h:262
-nav::NavMeshQuery::FindPath(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&,Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-findpath-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:285
-nav::NavMeshQuery::InitSliced(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&)	function	navigation	nav-navmeshquery-initsliced-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp	navigation.md	engine/navigation/nav_query.h:301
-nav::NavMeshQuery::UpdateSliced(u32,u32*)	function	navigation	nav-navmeshquery-updatesliced-u32-u32-star	navigation.md	engine/navigation/nav_query.h:313
-nav::NavMeshQuery::FinalizeSliced(Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-finalizesliced-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:322
-nav::NavMeshQuery::FindStraightPath(const Vec3&,const Vec3&,Span<const PolyRef>,u32,Vector<StraightPoint>*,const Filter*) const	function	navigation	nav-navmeshquery-findstraightpath-const-vec3-amp-const-vec3-amp-span-lt-const-polyref-gt-u32-vector-lt-straightpoint-gt-star-const-filter-star-const	navigation.md	engine/navigation/nav_query.h:338
-nav::NavMeshQuery::Raycast(PolyRef,const Vec3&,const Vec3&,const Filter&,RaycastHit*,Vector<PolyRef>*) const	function	navigation	nav-navmeshquery-raycast-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-raycasthit-star-vector-lt-polyref-gt-star-const	navigation.md	engine/navigation/nav_query.h:353
-nav::NavMeshQuery::MoveAlongSurface(PolyRef,const Vec3&,const Vec3&,const Filter&,Vec3*,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-movealongsurface-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vec3-star-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:370
-nav::NavMeshQuery::FindPolysAround(PolyRef,const Vec3&,f32,const Filter&,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-findpolysaround-polyref-const-vec3-amp-f32-const-filter-amp-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:385
-nav::NavMeshQuery::FindWallSegments(PolyRef,const Vec3&,f32,const Filter&,Vector<WallSegment>*)	function	navigation	nav-navmeshquery-findwallsegments-polyref-const-vec3-amp-f32-const-filter-amp-vector-lt-wallsegment-gt-star	navigation.md	engine/navigation/nav_query.h:399
-nav::NavMeshQuery::FindRandomPoint(const Filter&,NavRandom*,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findrandompoint-const-filter-amp-navrandom-star-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:412
-nav::NavMeshQuery::FindRandomPointAround(PolyRef,const Vec3&,f32,const Filter&,NavRandom*,PolyRef*,Vec3*)	function	navigation	nav-navmeshquery-findrandompointaround-polyref-const-vec3-amp-f32-const-filter-amp-navrandom-star-polyref-star-vec3-star	navigation.md	engine/navigation/nav_query.h:428
-nav::NavMeshQuery::IsPathValid(Span<const PolyRef>,const Filter&) const	function	navigation	nav-navmeshquery-ispathvalid-span-lt-const-polyref-gt-const-filter-amp-const	navigation.md	engine/navigation/nav_query.h:443
-nav::NavMeshQuery::IsReachable(PolyRef,PolyRef,bool*) const	function	navigation	nav-navmeshquery-isreachable-polyref-polyref-bool-star-const	navigation.md	engine/navigation/nav_query.h:455
+nav::kNoNode	variable	navigation	nav-knonode	navigation.md	engine/navigation/nav_query.h:20
+nav::kMaxPoolNodes	variable	navigation	nav-kmaxpoolnodes	navigation.md	engine/navigation/nav_query.h:23
+nav::SearchNode	struct	navigation	nav-searchnode	navigation.md	engine/navigation/nav_query.h:29
+nav::SearchNode::poly	variable	navigation	nav-searchnode-poly	navigation.md	engine/navigation/nav_query.h:31
+nav::SearchNode::from	variable	navigation	nav-searchnode-from	navigation.md	engine/navigation/nav_query.h:32
+nav::SearchNode::cost	variable	navigation	nav-searchnode-cost	navigation.md	engine/navigation/nav_query.h:33
+nav::SearchNode::total	variable	navigation	nav-searchnode-total	navigation.md	engine/navigation/nav_query.h:34
+nav::SearchNode::x	variable	navigation	nav-searchnode-x	navigation.md	engine/navigation/nav_query.h:35
+nav::SearchNode::y	variable	navigation	nav-searchnode-y	navigation.md	engine/navigation/nav_query.h:36
+nav::SearchNode::z	variable	navigation	nav-searchnode-z	navigation.md	engine/navigation/nav_query.h:37
+nav::SearchNode::parent	variable	navigation	nav-searchnode-parent	navigation.md	engine/navigation/nav_query.h:38
+nav::SearchNode::heap_index	variable	navigation	nav-searchnode-heap-index	navigation.md	engine/navigation/nav_query.h:39
+nav::SearchNode::closed	variable	navigation	nav-searchnode-closed	navigation.md	engine/navigation/nav_query.h:40
+nav::NodePool	class	navigation	nav-nodepool	navigation.md	engine/navigation/nav_query.h:49
+nav::NodePool::NodePool(u32)	function	navigation	nav-nodepool-nodepool-u32	navigation.md	engine/navigation/nav_query.h:56
+nav::NodePool::Reset()	function	navigation	nav-nodepool-reset	navigation.md	engine/navigation/nav_query.h:61
+nav::NodePool::Count() const	function	navigation	nav-nodepool-count-const	navigation.md	engine/navigation/nav_query.h:65
+nav::NodePool::Capacity() const	function	navigation	nav-nodepool-capacity-const	navigation.md	engine/navigation/nav_query.h:69
+nav::NodePool::Find(PolyRef,PolyRef) const	function	navigation	nav-nodepool-find-polyref-polyref-const	navigation.md	engine/navigation/nav_query.h:74
+nav::NodePool::FindOrAdd(PolyRef,PolyRef)	function	navigation	nav-nodepool-findoradd-polyref-polyref	navigation.md	engine/navigation/nav_query.h:79
+nav::NodePool::At(u32)	function	navigation	nav-nodepool-at-u32	navigation.md	engine/navigation/nav_query.h:84
+nav::NodePool::At(u32) const	function	navigation	nav-nodepool-at-u32-const	navigation.md	engine/navigation/nav_query.h:89
+nav::NodePool::Ref(u32) const	function	navigation	nav-nodepool-ref-u32-const	navigation.md	engine/navigation/nav_query.h:94
+nav::NodePool::Resolve(NodeRef,u32*) const	function	navigation	nav-nodepool-resolve-noderef-u32-star-const	navigation.md	engine/navigation/nav_query.h:102
+nav::OpenList	class	navigation	nav-openlist	navigation.md	engine/navigation/nav_query.h:117
+nav::OpenList::OpenList(NodePool*)	function	navigation	nav-openlist-openlist-nodepool-star	navigation.md	engine/navigation/nav_query.h:124
+nav::OpenList::Clear()	function	navigation	nav-openlist-clear	navigation.md	engine/navigation/nav_query.h:129
+nav::OpenList::Empty() const	function	navigation	nav-openlist-empty-const	navigation.md	engine/navigation/nav_query.h:133
+nav::OpenList::Count() const	function	navigation	nav-openlist-count-const	navigation.md	engine/navigation/nav_query.h:137
+nav::OpenList::Push(u32)	function	navigation	nav-openlist-push-u32	navigation.md	engine/navigation/nav_query.h:142
+nav::OpenList::Pop()	function	navigation	nav-openlist-pop	navigation.md	engine/navigation/nav_query.h:147
+nav::kStraightStart	variable	navigation	nav-kstraightstart	navigation.md	engine/navigation/nav_query.h:159
+nav::kStraightEnd	variable	navigation	nav-kstraightend	navigation.md	engine/navigation/nav_query.h:160
+nav::kStraightOffMesh	variable	navigation	nav-kstraightoffmesh	navigation.md	engine/navigation/nav_query.h:161
+nav::kStraightAreaCrossings	variable	navigation	nav-kstraightareacrossings	navigation.md	engine/navigation/nav_query.h:164
+nav::kStraightAllCrossings	variable	navigation	nav-kstraightallcrossings	navigation.md	engine/navigation/nav_query.h:165
+nav::StraightPoint	struct	navigation	nav-straightpoint	navigation.md	engine/navigation/nav_query.h:171
+nav::StraightPoint::pos	variable	navigation	nav-straightpoint-pos	navigation.md	engine/navigation/nav_query.h:173
+nav::StraightPoint::poly	variable	navigation	nav-straightpoint-poly	navigation.md	engine/navigation/nav_query.h:174
+nav::StraightPoint::flags	variable	navigation	nav-straightpoint-flags	navigation.md	engine/navigation/nav_query.h:175
+nav::StraightPoint::user_id	variable	navigation	nav-straightpoint-user-id	navigation.md	engine/navigation/nav_query.h:176
+nav::WallSegment	struct	navigation	nav-wallsegment	navigation.md	engine/navigation/nav_query.h:184
+nav::WallSegment::a	variable	navigation	nav-wallsegment-a	navigation.md	engine/navigation/nav_query.h:186
+nav::WallSegment::b	variable	navigation	nav-wallsegment-b	navigation.md	engine/navigation/nav_query.h:187
+nav::RaycastHit	struct	navigation	nav-raycasthit	navigation.md	engine/navigation/nav_query.h:194
+nav::RaycastHit::t	variable	navigation	nav-raycasthit-t	navigation.md	engine/navigation/nav_query.h:196
+nav::RaycastHit::hit	variable	navigation	nav-raycasthit-hit	navigation.md	engine/navigation/nav_query.h:197
+nav::RaycastHit::normal	variable	navigation	nav-raycasthit-normal	navigation.md	engine/navigation/nav_query.h:198
+nav::NavMeshQuery	class	navigation	nav-navmeshquery	navigation.md	engine/navigation/nav_query.h:205
+nav::NavMeshQuery::NavMeshQuery(const NavMesh*,u32)	function	navigation	nav-navmeshquery-navmeshquery-const-navmesh-star-u32	navigation.md	engine/navigation/nav_query.h:213
+nav::NavMeshQuery::NavMeshQuery(const NavMeshQuery&)	function	navigation	nav-navmeshquery-navmeshquery-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:214
+nav::NavMeshQuery::operator=(const NavMeshQuery&)	function	navigation	nav-navmeshquery-operator-eq-const-navmeshquery-amp	navigation.md	engine/navigation/nav_query.h:215
+nav::NavMeshQuery::Mesh() const	function	navigation	nav-navmeshquery-mesh-const	navigation.md	engine/navigation/nav_query.h:220
+nav::NavMeshQuery::Pool()	function	navigation	nav-navmeshquery-pool	navigation.md	engine/navigation/nav_query.h:224
+nav::NavMeshQuery::Open()	function	navigation	nav-navmeshquery-open	navigation.md	engine/navigation/nav_query.h:228
+nav::NavMeshQuery::FindNearestPoly(const Vec3&,const Vec3&,const Filter&,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findnearestpoly-const-vec3-amp-const-vec3-amp-const-filter-amp-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:234
+nav::NavMeshQuery::ClosestPointOnPoly(PolyRef,const Vec3&,Vec3*,bool*) const	function	navigation	nav-navmeshquery-closestpointonpoly-polyref-const-vec3-amp-vec3-star-bool-star-const	navigation.md	engine/navigation/nav_query.h:243
+nav::NavMeshQuery::PolyHeight(PolyRef,const Vec3&,f32*) const	function	navigation	nav-navmeshquery-polyheight-polyref-const-vec3-amp-f32-star-const	navigation.md	engine/navigation/nav_query.h:251
+nav::NavMeshQuery::SetBudget(u32)	function	navigation	nav-navmeshquery-setbudget-u32	navigation.md	engine/navigation/nav_query.h:259
+nav::NavMeshQuery::Budget() const	function	navigation	nav-navmeshquery-budget-const	navigation.md	engine/navigation/nav_query.h:263
+nav::NavMeshQuery::FindPath(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&,Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-findpath-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:286
+nav::NavMeshQuery::SetCoarse(const CoarseGraph*,u32)	function	navigation	nav-navmeshquery-setcoarse-const-coarsegraph-star-u32	navigation.md	engine/navigation/nav_query.h:300
+nav::NavMeshQuery::UsedCoarse() const	function	navigation	nav-navmeshquery-usedcoarse-const	navigation.md	engine/navigation/nav_query.h:308
+nav::NavMeshQuery::RequiredTile(TileCoord*) const	function	navigation	nav-navmeshquery-requiredtile-tilecoord-star-const	navigation.md	engine/navigation/nav_query.h:317
+nav::NavMeshQuery::InitSliced(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&)	function	navigation	nav-navmeshquery-initsliced-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp	navigation.md	engine/navigation/nav_query.h:340
+nav::NavMeshQuery::UpdateSliced(u32,u32*)	function	navigation	nav-navmeshquery-updatesliced-u32-u32-star	navigation.md	engine/navigation/nav_query.h:352
+nav::NavMeshQuery::FinalizeSliced(Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-finalizesliced-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:361
+nav::NavMeshQuery::FindStraightPath(const Vec3&,const Vec3&,Span<const PolyRef>,u32,Vector<StraightPoint>*,const Filter*) const	function	navigation	nav-navmeshquery-findstraightpath-const-vec3-amp-const-vec3-amp-span-lt-const-polyref-gt-u32-vector-lt-straightpoint-gt-star-const-filter-star-const	navigation.md	engine/navigation/nav_query.h:377
+nav::NavMeshQuery::Raycast(PolyRef,const Vec3&,const Vec3&,const Filter&,RaycastHit*,Vector<PolyRef>*) const	function	navigation	nav-navmeshquery-raycast-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-raycasthit-star-vector-lt-polyref-gt-star-const	navigation.md	engine/navigation/nav_query.h:392
+nav::NavMeshQuery::MoveAlongSurface(PolyRef,const Vec3&,const Vec3&,const Filter&,Vec3*,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-movealongsurface-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vec3-star-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:409
+nav::NavMeshQuery::FindPolysAround(PolyRef,const Vec3&,f32,const Filter&,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-findpolysaround-polyref-const-vec3-amp-f32-const-filter-amp-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:424
+nav::NavMeshQuery::FindWallSegments(PolyRef,const Vec3&,f32,const Filter&,Vector<WallSegment>*)	function	navigation	nav-navmeshquery-findwallsegments-polyref-const-vec3-amp-f32-const-filter-amp-vector-lt-wallsegment-gt-star	navigation.md	engine/navigation/nav_query.h:438
+nav::NavMeshQuery::FindRandomPoint(const Filter&,NavRandom*,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findrandompoint-const-filter-amp-navrandom-star-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:451
+nav::NavMeshQuery::FindRandomPointAround(PolyRef,const Vec3&,f32,const Filter&,NavRandom*,PolyRef*,Vec3*)	function	navigation	nav-navmeshquery-findrandompointaround-polyref-const-vec3-amp-f32-const-filter-amp-navrandom-star-polyref-star-vec3-star	navigation.md	engine/navigation/nav_query.h:467
+nav::NavMeshQuery::IsPathValid(Span<const PolyRef>,const Filter&) const	function	navigation	nav-navmeshquery-ispathvalid-span-lt-const-polyref-gt-const-filter-amp-const	navigation.md	engine/navigation/nav_query.h:482
+nav::NavMeshQuery::IsReachable(PolyRef,PolyRef,bool*) const	function	navigation	nav-navmeshquery-isreachable-polyref-polyref-bool-star-const	navigation.md	engine/navigation/nav_query.h:494
 nav::NavRandom	class	navigation	nav-navrandom	navigation.md	engine/navigation/nav_random.h:14
 nav::NavRandom::NavRandom(u64)	function	navigation	nav-navrandom-navrandom-u64	navigation.md	engine/navigation/nav_random.h:21
 nav::NavRandom::Next()	function	navigation	nav-navrandom-next	navigation.md	engine/navigation/nav_random.h:26
@@ -5636,6 +5669,27 @@ nav::NavConfig::tile_memory_mb	variable	navigation	nav-navconfig-tile-memory-mb	
 nav::NavConfig::debug_draw	variable	navigation	nav-navconfig-debug-draw	navigation.md	engine/navigation/nav_settings.h:21
 nav::RegisterNavSettings(settings::Registry*)	function	navigation	nav-registernavsettings-settings-registry-star	navigation.md	engine/navigation/nav_settings.h:32
 nav::NavConfigFromSettings(const settings::Registry&)	function	navigation	nav-navconfigfromsettings-const-settings-registry-amp	navigation.md	engine/navigation/nav_settings.h:40
+nav::TileStreamConfig	struct	navigation	nav-tilestreamconfig	navigation.md	engine/navigation/nav_stream.h:22
+nav::TileStreamConfig::memory_bytes	variable	navigation	nav-tilestreamconfig-memory-bytes	navigation.md	engine/navigation/nav_stream.h:24
+nav::TileStreamConfig::loads_per_update	variable	navigation	nav-tilestreamconfig-loads-per-update	navigation.md	engine/navigation/nav_stream.h:25
+nav::TileStreamer	class	navigation	nav-tilestreamer	navigation.md	engine/navigation/nav_stream.h:32
+nav::TileStreamer::TileStreamer()	function	navigation	nav-tilestreamer-tilestreamer	navigation.md	engine/navigation/nav_stream.h:38
+nav::TileStreamer::TileStreamer(const TileStreamer&)	function	navigation	nav-tilestreamer-tilestreamer-const-tilestreamer-amp	navigation.md	engine/navigation/nav_stream.h:39
+nav::TileStreamer::operator=(const TileStreamer&)	function	navigation	nav-tilestreamer-operator-eq-const-tilestreamer-amp	navigation.md	engine/navigation/nav_stream.h:40
+nav::TileStreamer::Open(UniquePtr<asset::ResourceReader>,const asset::TypeRegistry&,NavMesh*,const TileStreamConfig&)	function	navigation	nav-tilestreamer-open-uniqueptr-lt-asset-resourcereader-gt-const-asset-typeregistry-amp-navmesh-star-const-tilestreamconfig-amp	navigation.md	engine/navigation/nav_stream.h:55
+nav::TileStreamer::Need(u32,TileCoord)	function	navigation	nav-tilestreamer-need-u32-tilecoord	navigation.md	engine/navigation/nav_stream.h:66
+nav::TileStreamer::NeedAround(u32,const Vec3&,f32)	function	navigation	nav-tilestreamer-needaround-u32-const-vec3-amp-f32	navigation.md	engine/navigation/nav_stream.h:75
+nav::TileStreamer::Update()	function	navigation	nav-tilestreamer-update	navigation.md	engine/navigation/nav_stream.h:88
+nav::TileStreamer::Load(u32,TileCoord)	function	navigation	nav-tilestreamer-load-u32-tilecoord	navigation.md	engine/navigation/nav_stream.h:97
+nav::TileStreamer::Evict(u32,TileCoord)	function	navigation	nav-tilestreamer-evict-u32-tilecoord	navigation.md	engine/navigation/nav_stream.h:104
+nav::TileStreamer::IsLoaded(u32,TileCoord) const	function	navigation	nav-tilestreamer-isloaded-u32-tilecoord-const	navigation.md	engine/navigation/nav_stream.h:109
+nav::TileStreamer::LoadedCount() const	function	navigation	nav-tilestreamer-loadedcount-const	navigation.md	engine/navigation/nav_stream.h:113
+nav::TileStreamer::LoadedBytes() const	function	navigation	nav-tilestreamer-loadedbytes-const	navigation.md	engine/navigation/nav_stream.h:117
+nav::TileStreamer::PendingCount() const	function	navigation	nav-tilestreamer-pendingcount-const	navigation.md	engine/navigation/nav_stream.h:121
+nav::TileStreamer::FailedLoads() const	function	navigation	nav-tilestreamer-failedloads-const	navigation.md	engine/navigation/nav_stream.h:125
+nav::TileStreamer::OverBudget() const	function	navigation	nav-tilestreamer-overbudget-const	navigation.md	engine/navigation/nav_stream.h:129
+nav::TileStreamer::Frame() const	function	navigation	nav-tilestreamer-frame-const	navigation.md	engine/navigation/nav_stream.h:133
+nav::TileStreamer::Blob() const	function	navigation	nav-tilestreamer-blob-const	navigation.md	engine/navigation/nav_stream.h:137
 nav::kMaxAgentTypes	variable	navigation	nav-kmaxagenttypes	navigation.md	engine/navigation/nav_types.h:15
 nav::kMaxAreas	variable	navigation	nav-kmaxareas	navigation.md	engine/navigation/nav_types.h:18
 nav::AreaId	alias	navigation	nav-areaid	navigation.md	engine/navigation/nav_types.h:22

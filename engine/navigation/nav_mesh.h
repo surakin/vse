@@ -81,6 +81,11 @@ struct NavTile
     Vector<Vec3> detail_verts;      ///< The detail vertices in world space.
     Vector<DetailTri> detail_tris;  ///< The detail triangles.
     Vector<u32> component;          ///< The connected component of each polygon, from 1.
+
+    /// Returns the memory the tile holds, in bytes: the sizes of its tables.
+    ///
+    /// - Fails: never.
+    usize Bytes() const;
 };
 
 /// The tiles of a level for one or more agent types, linked on all sides.
@@ -111,8 +116,9 @@ public:
 
     /// Sets the mesh from a blob: its grid, its agents and every tile.
     ///
-    /// - Param view: an opened blob.
-    /// - Returns: `Ok`, or the failure of `Init`; a tile that cannot be added leaves the mesh empty.
+    /// - Param view: a blob opened with `NavBlobView::Open`.
+    /// - Returns: `Ok`, `InvalidParam` for a view opened by range, or the failure of `Init`; a tile that cannot be
+    /// added leaves the mesh empty.
     /// - Ownership: copies what it needs; the view may be released.
     /// - Fails: as the return says.
     Status LoadBlob(const NavBlobView& view);
@@ -145,6 +151,42 @@ public:
     /// - Returns: `Ok`, `InvalidParam` for an agent or coordinate out of range, `NotFound` when there is no such tile.
     /// - Fails: as the return says.
     Status RemoveTile(u32 agent, TileCoord coord);
+
+    /// Starts a batch: tiles added or removed until `EndBatch` are linked at once, but the connected components and the
+    /// off-mesh links are brought up to date only at the end, so loading many tiles costs one pass over the mesh, not
+    /// one for each. Batches nest. Queries made inside a batch see components that are out of date.
+    ///
+    /// - Fails: never.
+    void BeginBatch() { ++batch_; }
+    /// Ends a batch; the outermost one brings the components and the off-mesh links up to date.
+    ///
+    /// - Aborts: no batch was started.
+    void EndBatch();
+    /// Returns a number that changes whenever a tile is added, replaced or removed (not for a flag or a door).
+    ///
+    /// - Fails: never.
+    u32 Revision() const { return revision_; }
+
+    /// Tells the mesh that the world has a tile that is not necessarily loaded, so a query that meets its border can
+    /// say it needs it (`NavMeshQuery::RequiredTile`) instead of treating the border as a wall.
+    ///
+    /// - Param agent: below `AgentCount()`.
+    /// - Param coord: inside the grid.
+    /// - Param known: whether the world has the tile.
+    /// - Returns: `Ok`, or `InvalidParam` for an agent or coordinate out of range.
+    /// - Fails: as the return says.
+    Status SetTileKnown(u32 agent, TileCoord coord, bool known);
+    /// Returns whether the world has a tile (`SetTileKnown`) that is not loaded now.
+    ///
+    /// - Fails: never; false for an agent or coordinate out of range.
+    bool IsTileMissing(u32 agent, TileCoord coord) const;
+    /// Returns the memory a loaded tile holds, in bytes.
+    ///
+    /// - Param agent: an agent type.
+    /// - Param coord: a tile coordinate.
+    /// - Returns: the bytes, or 0 when the tile is not loaded or the arguments are out of range.
+    /// - Fails: never.
+    usize TileBytes(u32 agent, TileCoord coord) const;
 
     /// Returns the grid.
     ///
@@ -383,10 +425,14 @@ public:
     u64 LinkTableHash() const;
 
 private:
+    friend class CoarseGraph;
+
     struct Slot
     {
         u32 salt = 0;
         bool present = false;
+        bool known = false;
+        u32 stamp = 0;  // counts the changes of the slot
         NavTile tile;
     };
 
@@ -401,6 +447,7 @@ private:
     bool HasLinkBetween(PolyRef from, PolyRef to) const;
     void ResolveOffMesh();
     void Refresh();
+    void RefreshOrDefer();
     Status AddLinkEntry(u32 agent, const OffMeshLink& link, u32* id);
     PolyRef RefOf(u32 slot_index, u32 poly) const;
 
@@ -423,6 +470,9 @@ private:
     Vector<LinkEntry> links_;  // the id of a link is its index plus one
     u32 link_live_ = 0;
     u32 tile_count_ = 0;
+    u32 batch_ = 0;
+    bool dirty_ = false;
+    u32 revision_ = 0;
 };
 
 }  // namespace vse::nav
