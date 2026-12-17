@@ -197,6 +197,7 @@ DemoWorld::DemoWorld(usize threads, u32 ring_agents)
         crate_ = world_.Create(t, o);
     }
     AddRing(ring_agents);
+    ring_count_ = agents_.Size();
     AddWalkers();
 }
 
@@ -258,7 +259,7 @@ void DemoWorld::Step()
     if (frame_ == kDoorShutFrame && !door_shut_)
     {
         ecs::LocalTransform t;
-        t.position = Vec3d(34.5, 1.0, 30.0);
+        t.position = Vec3d(static_cast<f64>(DoorPlace().x), 1.0, static_cast<f64>(DoorPlace().z));
         NavObstacle o;
         o.radius = 2.5f;
         door_ = world_.Create(t, o);
@@ -288,6 +289,29 @@ void DemoWorld::Step()
     }
     system_->Update(world_, kStep);
     ++frame_;
+}
+
+void DemoWorld::Agents(Vector<DemoAgent>* out) const
+{
+    out->Clear();
+    for (u32 i = 0; i < agents_.Size(); ++i)
+    {
+        const u32 id = system_->AgentOf(agents_[i]);
+        DemoAgent agent;
+        if (id != 0 && system_->GetCrowd().Get(id, &agent.view) == Status::Ok)
+        {
+            agent.walker = i >= ring_count_;
+            out->Push(agent);
+        }
+    }
+}
+
+Vec3 DemoWorld::CratePlace() const
+{
+    const ecs::LocalTransform* t = world_.Peek<ecs::LocalTransform>(crate_);
+    return t != nullptr
+               ? Vec3(static_cast<f32>(t->position.x), static_cast<f32>(t->position.y), static_cast<f32>(t->position.z))
+               : Vec3(0.0f, 0.0f, 0.0f);
 }
 
 u64 DemoWorld::Hash() const

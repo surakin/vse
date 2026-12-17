@@ -485,6 +485,7 @@ testopt:script_bench_check                     27   # only in a Release or RelWi
 testopt:script_stress_large                    27   # only in a Release or RelWithDebInfo build: a million scripted entities with churn, events and tasks, state checked (Phase 27 Day 476)
 testopt:physics_bench_large                     25   # only in a Release or RelWithDebInfo build: the stress run, 50000 bodies and a million steps, state checked (Phase 25 Day 413)
 testopt:audio_bench_large                       26   # only in a Release or RelWithDebInfo build: two million blocks of a looping scene with random parameter changes, output checked (ten million by hand) (Phase 26 Day 442)
+test:navigation_demo_screenshot                  30   # the demonstration level drawn offscreen: the level, the mesh outline, the door and 208 agents
 test:physics_demo_screenshot                    25   # random shapes falling onto a floor through the ECS, drawn offscreen
 test:render_features_demo_hash_1                    28   # the terrain scene's physics hash and visible-instance hash after 300 steps at 1 threads
 test:render_features_demo_hash_2                    28   # the terrain scene's physics hash and visible-instance hash after 300 steps at 2 threads

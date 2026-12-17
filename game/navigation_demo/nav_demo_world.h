@@ -20,6 +20,15 @@ namespace vse::nav_demo
 /// The level's side in metres.
 inline constexpr f32 kLevelSide = 80.0f;
 
+/// An agent as the picture draws it.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct DemoAgent
+{
+    nav::CrowdAgentView view;  ///< Where it is and what it does.
+    bool walker = false;       ///< One of the walkers that cross the door and the stairs (not of the plaza crowd).
+};
+
 /// The demonstration world.
 ///
 /// - Thread-safety: thread-compatible; one thread steps it.
@@ -61,6 +70,27 @@ public:
     ///
     /// - Fails: never.
     const nav::NavMesh& Mesh() const { return mesh_; }
+    /// Returns the level's triangles, the geometry the mesh was baked from.
+    ///
+    /// - Fails: never.
+    const nav::TriangleSet& Level() const { return set_; }
+    /// Returns the agents as they are now, in the order they were made (the plaza crowd, then the walkers).
+    ///
+    /// - Param out: receives one entry per agent (cleared first).
+    /// - Fails: an agent the crowd does not hold is left out.
+    void Agents(Vector<DemoAgent>* out) const;
+    /// Returns whether the door is shut now.
+    ///
+    /// - Fails: never.
+    bool DoorShut() const { return door_shut_; }
+    /// Returns where the door's obstacle stands (meaningful while it is shut); its radius is 2.5 m.
+    ///
+    /// - Fails: never.
+    static Vec3 DoorPlace() { return Vec3(34.5f, 1.0f, 30.0f); }
+    /// Returns the crate's place now.
+    ///
+    /// - Fails: never.
+    Vec3 CratePlace() const;
     /// Returns how many tiles the bake made.
     ///
     /// - Fails: never.
@@ -89,6 +119,7 @@ private:
     Vector<Vec3> walker_goal_;
     bool walkers_home_ = false;
     Vector<ecs::Entity> agents_;
+    u32 ring_count_ = 0;
     ecs::Entity door_;
     ecs::Entity crate_;
     bool door_shut_ = false;
