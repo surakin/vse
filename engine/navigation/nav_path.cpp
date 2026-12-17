@@ -653,6 +653,8 @@ Status NavMeshQuery::Raycast(PolyRef start, const Vec3& from, const Vec3& to, co
 
 Status NavMeshQuery::Flood(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, bool* full)
 {
+    open_.Clear();          // a search left in the heap would name nodes of the old pool
+    slice_.active = false;  // a sliced search in progress is abandoned: its nodes are gone
     pool_.Reset();
     *full = false;
     pool_.FindOrAdd(start, PolyRef());
@@ -727,6 +729,8 @@ Status NavMeshQuery::MoveAlongSurface(PolyRef start, const Vec3& from, const Vec
     {
         return check;
     }
+    open_.Clear();
+    slice_.active = false;
     pool_.Reset();
     pool_.FindOrAdd(start, PolyRef());
     const Vec3 mid = SpLerp(from, to, 0.5f);

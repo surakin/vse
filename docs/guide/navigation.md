@@ -189,6 +189,16 @@ A link belongs to one agent type. `NavMesh::AddOffMeshLink` snaps each end to th
 
 `GenerateDropLinks` adds a one-way link from the midpoint of every open edge to the lower surface beyond it that the agent can drop to (more than its climb, at most its `max_drop`) and that no walk already joins; calling it again adds none. In a source file, `link <agent> sx sy sz ex ey ez radius one|two [area N] [flags N] [user N]` places a link and `auto_drop <agent>` asks for drops; both end up as ordinary links in the blob (section 20, 48 bytes each), which `LoadBlob` resolves and refuses as corrupt when one lands on nothing.
 
+## Following a path
+
+`PathCorridor` is the list of polygons an agent will walk through, the first being the one it stands in. `MovePosition` slides the agent along the surface toward a point (one `MoveAlongSurface` walk) and trims the corridor so its first polygon is where the agent now is; the way back to a polygon the walk left the corridor for stays in front, so a push sideways costs no re-search. `OptimizePathVisibility` casts one ray toward the next corner and takes the direct way when the ray passes through polygons the corridor goes around; `OptimizePathTopology` runs one bounded search (the given number of expansions, the query's budget is restored) and replaces the corridor only when that search reaches the end. `IsValid` checks the first few polygons (a closed door, a removed tile), `FindCorners` pulls the corridor tight, and `MoveTarget` bends the end onto the last polygon.
+
+`PathFollower` walks one agent along a corridor. `Place` puts it on the mesh, `SetTarget` searches the route (`PartialPath` means the target cannot be reached: the agent walks to the nearest place and ends `Blocked`), and `Update(query, filter, dt)` moves it one step: it aims at the next corner, bending toward the corner after it within `look_ahead`; its speed rises by `max_accel` per second up to `max_speed` and falls so that it can stop at the end (the speed never exceeds the square root of twice the acceleration times the distance left); its heading turns toward the aim by a limited chord per step (about `turn_rate` radians per second, with no trigonometry); and `MovePosition` keeps it on the surface and at the mesh height. Use the same fixed step every time (the physics step): the code uses `+ - * /` and `Sqrt` only, so the same inputs give the same positions on every machine.
+
+At the start of an off-mesh link the state becomes `Traversing` with the link's `user_id` in `CurrentTraversal()`; the follower moves the agent along the link at `traverse_speed`, or, with `manual_traverse`, waits until the host has played the crossing and calls `CompleteTraversal`.
+
+The replan rules are bits of `replan_flags`: `kReplanTargetMoved` (a `MoveTarget` farther than `replan_distance` from the old target searches again; a nearer one only bends the end), `kReplanInvalid` (a corridor that is no longer walkable searches again; without the bit the follower ends `Failed`) and `kReplanBlocked` (an agent that makes less than `stuck_ratio` of its wanted headway for `stuck_time` seconds searches once, and then ends `Blocked`).
+
 ## Settings
 
 | Setting | Default | Meaning |

@@ -5483,18 +5483,19 @@ nav::NavMeshQuery::FindNearestPoly(const Vec3&,const Vec3&,const Filter&,PolyRef
 nav::NavMeshQuery::ClosestPointOnPoly(PolyRef,const Vec3&,Vec3*,bool*) const	function	navigation	nav-navmeshquery-closestpointonpoly-polyref-const-vec3-amp-vec3-star-bool-star-const	navigation.md	engine/navigation/nav_query.h:231
 nav::NavMeshQuery::PolyHeight(PolyRef,const Vec3&,f32*) const	function	navigation	nav-navmeshquery-polyheight-polyref-const-vec3-amp-f32-star-const	navigation.md	engine/navigation/nav_query.h:239
 nav::NavMeshQuery::SetBudget(u32)	function	navigation	nav-navmeshquery-setbudget-u32	navigation.md	engine/navigation/nav_query.h:247
-nav::NavMeshQuery::FindPath(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&,Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-findpath-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:270
-nav::NavMeshQuery::InitSliced(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&)	function	navigation	nav-navmeshquery-initsliced-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp	navigation.md	engine/navigation/nav_query.h:285
-nav::NavMeshQuery::UpdateSliced(u32,u32*)	function	navigation	nav-navmeshquery-updatesliced-u32-u32-star	navigation.md	engine/navigation/nav_query.h:297
-nav::NavMeshQuery::FinalizeSliced(Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-finalizesliced-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:306
-nav::NavMeshQuery::FindStraightPath(const Vec3&,const Vec3&,Span<const PolyRef>,u32,Vector<StraightPoint>*,const Filter*) const	function	navigation	nav-navmeshquery-findstraightpath-const-vec3-amp-const-vec3-amp-span-lt-const-polyref-gt-u32-vector-lt-straightpoint-gt-star-const-filter-star-const	navigation.md	engine/navigation/nav_query.h:322
-nav::NavMeshQuery::Raycast(PolyRef,const Vec3&,const Vec3&,const Filter&,RaycastHit*,Vector<PolyRef>*) const	function	navigation	nav-navmeshquery-raycast-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-raycasthit-star-vector-lt-polyref-gt-star-const	navigation.md	engine/navigation/nav_query.h:337
-nav::NavMeshQuery::MoveAlongSurface(PolyRef,const Vec3&,const Vec3&,const Filter&,Vec3*,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-movealongsurface-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vec3-star-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:354
-nav::NavMeshQuery::FindPolysAround(PolyRef,const Vec3&,f32,const Filter&,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-findpolysaround-polyref-const-vec3-amp-f32-const-filter-amp-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:369
-nav::NavMeshQuery::FindRandomPoint(const Filter&,NavRandom*,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findrandompoint-const-filter-amp-navrandom-star-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:381
-nav::NavMeshQuery::FindRandomPointAround(PolyRef,const Vec3&,f32,const Filter&,NavRandom*,PolyRef*,Vec3*)	function	navigation	nav-navmeshquery-findrandompointaround-polyref-const-vec3-amp-f32-const-filter-amp-navrandom-star-polyref-star-vec3-star	navigation.md	engine/navigation/nav_query.h:397
-nav::NavMeshQuery::IsPathValid(Span<const PolyRef>,const Filter&) const	function	navigation	nav-navmeshquery-ispathvalid-span-lt-const-polyref-gt-const-filter-amp-const	navigation.md	engine/navigation/nav_query.h:412
-nav::NavMeshQuery::IsReachable(PolyRef,PolyRef,bool*) const	function	navigation	nav-navmeshquery-isreachable-polyref-polyref-bool-star-const	navigation.md	engine/navigation/nav_query.h:424
+nav::NavMeshQuery::Budget() const	function	navigation	nav-navmeshquery-budget-const	navigation.md	engine/navigation/nav_query.h:251
+nav::NavMeshQuery::FindPath(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&,Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-findpath-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:274
+nav::NavMeshQuery::InitSliced(PolyRef,PolyRef,const Vec3&,const Vec3&,const Filter&)	function	navigation	nav-navmeshquery-initsliced-polyref-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp	navigation.md	engine/navigation/nav_query.h:290
+nav::NavMeshQuery::UpdateSliced(u32,u32*)	function	navigation	nav-navmeshquery-updatesliced-u32-u32-star	navigation.md	engine/navigation/nav_query.h:302
+nav::NavMeshQuery::FinalizeSliced(Vector<PolyRef>*,f32*)	function	navigation	nav-navmeshquery-finalizesliced-vector-lt-polyref-gt-star-f32-star	navigation.md	engine/navigation/nav_query.h:311
+nav::NavMeshQuery::FindStraightPath(const Vec3&,const Vec3&,Span<const PolyRef>,u32,Vector<StraightPoint>*,const Filter*) const	function	navigation	nav-navmeshquery-findstraightpath-const-vec3-amp-const-vec3-amp-span-lt-const-polyref-gt-u32-vector-lt-straightpoint-gt-star-const-filter-star-const	navigation.md	engine/navigation/nav_query.h:327
+nav::NavMeshQuery::Raycast(PolyRef,const Vec3&,const Vec3&,const Filter&,RaycastHit*,Vector<PolyRef>*) const	function	navigation	nav-navmeshquery-raycast-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-raycasthit-star-vector-lt-polyref-gt-star-const	navigation.md	engine/navigation/nav_query.h:342
+nav::NavMeshQuery::MoveAlongSurface(PolyRef,const Vec3&,const Vec3&,const Filter&,Vec3*,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-movealongsurface-polyref-const-vec3-amp-const-vec3-amp-const-filter-amp-vec3-star-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:359
+nav::NavMeshQuery::FindPolysAround(PolyRef,const Vec3&,f32,const Filter&,Vector<PolyRef>*)	function	navigation	nav-navmeshquery-findpolysaround-polyref-const-vec3-amp-f32-const-filter-amp-vector-lt-polyref-gt-star	navigation.md	engine/navigation/nav_query.h:374
+nav::NavMeshQuery::FindRandomPoint(const Filter&,NavRandom*,PolyRef*,Vec3*) const	function	navigation	nav-navmeshquery-findrandompoint-const-filter-amp-navrandom-star-polyref-star-vec3-star-const	navigation.md	engine/navigation/nav_query.h:386
+nav::NavMeshQuery::FindRandomPointAround(PolyRef,const Vec3&,f32,const Filter&,NavRandom*,PolyRef*,Vec3*)	function	navigation	nav-navmeshquery-findrandompointaround-polyref-const-vec3-amp-f32-const-filter-amp-navrandom-star-polyref-star-vec3-star	navigation.md	engine/navigation/nav_query.h:402
+nav::NavMeshQuery::IsPathValid(Span<const PolyRef>,const Filter&) const	function	navigation	nav-navmeshquery-ispathvalid-span-lt-const-polyref-gt-const-filter-amp-const	navigation.md	engine/navigation/nav_query.h:417
+nav::NavMeshQuery::IsReachable(PolyRef,PolyRef,bool*) const	function	navigation	nav-navmeshquery-isreachable-polyref-polyref-bool-star-const	navigation.md	engine/navigation/nav_query.h:429
 nav::NavRandom	class	navigation	nav-navrandom	navigation.md	engine/navigation/nav_random.h:14
 nav::NavRandom::NavRandom(u64)	function	navigation	nav-navrandom-navrandom-u64	navigation.md	engine/navigation/nav_random.h:21
 nav::NavRandom::Next()	function	navigation	nav-navrandom-next	navigation.md	engine/navigation/nav_random.h:26
@@ -5608,6 +5609,72 @@ nav::SolidHeightField::HeightVoxels() const	function	navigation	nav-solidheightf
 nav::SolidHeightField::First(u32,u32) const	function	navigation	nav-solidheightfield-first-u32-u32-const	navigation.md	engine/navigation/nav_voxel.h:156
 nav::SolidHeightField::At(u32) const	function	navigation	nav-solidheightfield-at-u32-const	navigation.md	engine/navigation/nav_voxel.h:166
 nav::SolidHeightField::Dump(Vector<char>*) const	function	navigation	nav-solidheightfield-dump-vector-lt-char-gt-star-const	navigation.md	engine/navigation/nav_voxel.h:174
+nav::kDefaultCorridorPolys	variable	navigation	nav-kdefaultcorridorpolys	navigation.md	engine/navigation/path_follow.h:20
+nav::PathCorridor	class	navigation	nav-pathcorridor	navigation.md	engine/navigation/path_follow.h:27
+nav::PathCorridor::PathCorridor(u32)	function	navigation	nav-pathcorridor-pathcorridor-u32	navigation.md	engine/navigation/path_follow.h:34
+nav::PathCorridor::Reset(PolyRef,const Vec3&)	function	navigation	nav-pathcorridor-reset-polyref-const-vec3-amp	navigation.md	engine/navigation/path_follow.h:43
+nav::PathCorridor::SetPath(const Vec3&,Span<const PolyRef>)	function	navigation	nav-pathcorridor-setpath-const-vec3-amp-span-lt-const-polyref-gt	navigation.md	engine/navigation/path_follow.h:54
+nav::PathCorridor::MovePosition(NavMeshQuery&,const Vec3&,const Filter&)	function	navigation	nav-pathcorridor-moveposition-navmeshquery-amp-const-vec3-amp-const-filter-amp	navigation.md	engine/navigation/path_follow.h:66
+nav::PathCorridor::MoveTarget(NavMeshQuery&,const Vec3&)	function	navigation	nav-pathcorridor-movetarget-navmeshquery-amp-const-vec3-amp	navigation.md	engine/navigation/path_follow.h:75
+nav::PathCorridor::Relocate(PolyRef,const Vec3&)	function	navigation	nav-pathcorridor-relocate-polyref-const-vec3-amp	navigation.md	engine/navigation/path_follow.h:85
+nav::PathCorridor::OptimizePathVisibility(NavMeshQuery&,const Vec3&,f32,const Filter&)	function	navigation	nav-pathcorridor-optimizepathvisibility-navmeshquery-amp-const-vec3-amp-f32-const-filter-amp	navigation.md	engine/navigation/path_follow.h:97
+nav::PathCorridor::OptimizePathTopology(NavMeshQuery&,const Filter&,u32)	function	navigation	nav-pathcorridor-optimizepathtopology-navmeshquery-amp-const-filter-amp-u32	navigation.md	engine/navigation/path_follow.h:108
+nav::PathCorridor::IsValid(const NavMeshQuery&,const Filter&,u32) const	function	navigation	nav-pathcorridor-isvalid-const-navmeshquery-amp-const-filter-amp-u32-const	navigation.md	engine/navigation/path_follow.h:118
+nav::PathCorridor::FindCorners(const NavMeshQuery&,const Filter&,u32,Vector<StraightPoint>*) const	function	navigation	nav-pathcorridor-findcorners-const-navmeshquery-amp-const-filter-amp-u32-vector-lt-straightpoint-gt-star-const	navigation.md	engine/navigation/path_follow.h:129
+nav::PathCorridor::Position() const	function	navigation	nav-pathcorridor-position-const	navigation.md	engine/navigation/path_follow.h:135
+nav::PathCorridor::Target() const	function	navigation	nav-pathcorridor-target-const	navigation.md	engine/navigation/path_follow.h:139
+nav::PathCorridor::Path() const	function	navigation	nav-pathcorridor-path-const	navigation.md	engine/navigation/path_follow.h:143
+nav::PathCorridor::FirstPoly() const	function	navigation	nav-pathcorridor-firstpoly-const	navigation.md	engine/navigation/path_follow.h:147
+nav::PathCorridor::LastPoly() const	function	navigation	nav-pathcorridor-lastpoly-const	navigation.md	engine/navigation/path_follow.h:151
+nav::PathCorridor::Truncated() const	function	navigation	nav-pathcorridor-truncated-const	navigation.md	engine/navigation/path_follow.h:156
+nav::kReplanTargetMoved	variable	navigation	nav-kreplantargetmoved	navigation.md	engine/navigation/path_follow.h:172
+nav::kReplanInvalid	variable	navigation	nav-kreplaninvalid	navigation.md	engine/navigation/path_follow.h:174
+nav::kReplanBlocked	variable	navigation	nav-kreplanblocked	navigation.md	engine/navigation/path_follow.h:176
+nav::FollowerConfig	struct	navigation	nav-followerconfig	navigation.md	engine/navigation/path_follow.h:183
+nav::FollowerConfig::max_speed	variable	navigation	nav-followerconfig-max-speed	navigation.md	engine/navigation/path_follow.h:185
+nav::FollowerConfig::max_accel	variable	navigation	nav-followerconfig-max-accel	navigation.md	engine/navigation/path_follow.h:186
+nav::FollowerConfig::turn_rate	variable	navigation	nav-followerconfig-turn-rate	navigation.md	engine/navigation/path_follow.h:187
+nav::FollowerConfig::look_ahead	variable	navigation	nav-followerconfig-look-ahead	navigation.md	engine/navigation/path_follow.h:188
+nav::FollowerConfig::arrive_radius	variable	navigation	nav-followerconfig-arrive-radius	navigation.md	engine/navigation/path_follow.h:189
+nav::FollowerConfig::replan_distance	variable	navigation	nav-followerconfig-replan-distance	navigation.md	engine/navigation/path_follow.h:190
+nav::FollowerConfig::stuck_time	variable	navigation	nav-followerconfig-stuck-time	navigation.md	engine/navigation/path_follow.h:191
+nav::FollowerConfig::stuck_ratio	variable	navigation	nav-followerconfig-stuck-ratio	navigation.md	engine/navigation/path_follow.h:192
+nav::FollowerConfig::traverse_speed	variable	navigation	nav-followerconfig-traverse-speed	navigation.md	engine/navigation/path_follow.h:193
+nav::FollowerConfig::optimize_range	variable	navigation	nav-followerconfig-optimize-range	navigation.md	engine/navigation/path_follow.h:194
+nav::FollowerConfig::topology_interval	variable	navigation	nav-followerconfig-topology-interval	navigation.md	engine/navigation/path_follow.h:195
+nav::FollowerConfig::topology_budget	variable	navigation	nav-followerconfig-topology-budget	navigation.md	engine/navigation/path_follow.h:196
+nav::FollowerConfig::replan_flags	variable	navigation	nav-followerconfig-replan-flags	navigation.md	engine/navigation/path_follow.h:197
+nav::FollowerConfig::corridor_polys	variable	navigation	nav-followerconfig-corridor-polys	navigation.md	engine/navigation/path_follow.h:198
+nav::FollowerConfig::check_ahead	variable	navigation	nav-followerconfig-check-ahead	navigation.md	engine/navigation/path_follow.h:199
+nav::FollowerConfig::manual_traverse	variable	navigation	nav-followerconfig-manual-traverse	navigation.md	engine/navigation/path_follow.h:200
+nav::FollowerConfig::snap_extents	variable	navigation	nav-followerconfig-snap-extents	navigation.md	engine/navigation/path_follow.h:202
+nav::Validate(const FollowerConfig&)	function	navigation	nav-validate-const-followerconfig-amp	navigation.md	engine/navigation/path_follow.h:212
+nav::FollowState	enum	navigation	nav-followstate	navigation.md	engine/navigation/path_follow.h:215
+nav::FollowState::Idle	enumerator	navigation	nav-followstate-idle	navigation.md	engine/navigation/path_follow.h:217
+nav::FollowState::Following	enumerator	navigation	nav-followstate-following	navigation.md	engine/navigation/path_follow.h:218
+nav::FollowState::Traversing	enumerator	navigation	nav-followstate-traversing	navigation.md	engine/navigation/path_follow.h:219
+nav::FollowState::Arrived	enumerator	navigation	nav-followstate-arrived	navigation.md	engine/navigation/path_follow.h:220
+nav::FollowState::Blocked	enumerator	navigation	nav-followstate-blocked	navigation.md	engine/navigation/path_follow.h:221
+nav::FollowState::Failed	enumerator	navigation	nav-followstate-failed	navigation.md	engine/navigation/path_follow.h:222
+nav::Traversal	struct	navigation	nav-traversal	navigation.md	engine/navigation/path_follow.h:229
+nav::Traversal::user_id	variable	navigation	nav-traversal-user-id	navigation.md	engine/navigation/path_follow.h:231
+nav::Traversal::start	variable	navigation	nav-traversal-start	navigation.md	engine/navigation/path_follow.h:232
+nav::Traversal::end	variable	navigation	nav-traversal-end	navigation.md	engine/navigation/path_follow.h:233
+nav::Traversal::progress	variable	navigation	nav-traversal-progress	navigation.md	engine/navigation/path_follow.h:234
+nav::PathFollower	class	navigation	nav-pathfollower	navigation.md	engine/navigation/path_follow.h:242
+nav::PathFollower::PathFollower(const FollowerConfig&)	function	navigation	nav-pathfollower-pathfollower-const-followerconfig-amp	navigation.md	engine/navigation/path_follow.h:249
+nav::PathFollower::SetConfig(const FollowerConfig&)	function	navigation	nav-pathfollower-setconfig-const-followerconfig-amp	navigation.md	engine/navigation/path_follow.h:256
+nav::PathFollower::Place(NavMeshQuery&,const Filter&,const Vec3&)	function	navigation	nav-pathfollower-place-navmeshquery-amp-const-filter-amp-const-vec3-amp	navigation.md	engine/navigation/path_follow.h:266
+nav::PathFollower::SetTarget(NavMeshQuery&,const Filter&,const Vec3&)	function	navigation	nav-pathfollower-settarget-navmeshquery-amp-const-filter-amp-const-vec3-amp	navigation.md	engine/navigation/path_follow.h:279
+nav::PathFollower::MoveTarget(NavMeshQuery&,const Filter&,const Vec3&)	function	navigation	nav-pathfollower-movetarget-navmeshquery-amp-const-filter-amp-const-vec3-amp	navigation.md	engine/navigation/path_follow.h:290
+nav::PathFollower::Update(NavMeshQuery&,const Filter&,f32)	function	navigation	nav-pathfollower-update-navmeshquery-amp-const-filter-amp-f32	navigation.md	engine/navigation/path_follow.h:300
+nav::PathFollower::CompleteTraversal(const NavMeshQuery&)	function	navigation	nav-pathfollower-completetraversal-const-navmeshquery-amp	navigation.md	engine/navigation/path_follow.h:307
+nav::PathFollower::State() const	function	navigation	nav-pathfollower-state-const	navigation.md	engine/navigation/path_follow.h:312
+nav::PathFollower::Position() const	function	navigation	nav-pathfollower-position-const	navigation.md	engine/navigation/path_follow.h:316
+nav::PathFollower::Velocity() const	function	navigation	nav-pathfollower-velocity-const	navigation.md	engine/navigation/path_follow.h:323
+nav::PathFollower::CurrentTraversal() const	function	navigation	nav-pathfollower-currenttraversal-const	navigation.md	engine/navigation/path_follow.h:327
+nav::PathFollower::Corridor() const	function	navigation	nav-pathfollower-corridor-const	navigation.md	engine/navigation/path_follow.h:331
+nav::PathFollower::Config() const	function	navigation	nav-pathfollower-config-const	navigation.md	engine/navigation/path_follow.h:335
 nav::kMaxServiceNodes	variable	navigation	nav-kmaxservicenodes	navigation.md	engine/navigation/path_service.h:20
 nav::kMaxPathRequests	variable	navigation	nav-kmaxpathrequests	navigation.md	engine/navigation/path_service.h:23
 nav::QueryTicket	struct	navigation	nav-queryticket	navigation.md	engine/navigation/path_service.h:29

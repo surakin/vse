@@ -245,6 +245,10 @@ public:
     /// - Param expansions: at least 1.
     /// - Fails: never; 0 is taken as 1.
     void SetBudget(u32 expansions) { budget_ = expansions < 1 ? 1u : expansions; }
+    /// Returns the expansion budget of a search.
+    ///
+    /// - Fails: never.
+    u32 Budget() const { return budget_; }
 
     /// Finds the cheapest route over polygons from one to another: A* over crossings (a node is a polygon entered from
     /// a neighbour, at the middle of the shared edge), the cost of a stretch its length times the area cost of the
@@ -271,7 +275,8 @@ public:
                     Vector<PolyRef>* path, f32* cost);
 
     /// Starts a search that runs in slices: the same search as `FindPath`, spread over calls to `UpdateSliced`, so a
-    /// long one never stalls a frame. Starting another search (or `FindPath`) drops this one.
+    /// long one never stalls a frame. Starting another search, `FindPath`, `MoveAlongSurface` or `FindPolysAround` on
+    /// the same query drops this one (`UpdateSliced` then says `InvalidParam`).
     ///
     /// - Param start: the polygon the route starts in.
     /// - Param end: the polygon it ends in.
