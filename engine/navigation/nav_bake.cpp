@@ -5,10 +5,9 @@
 namespace vse::nav
 {
 
-Status BakeTileMesh(const TileGrid& grid, TileCoord tile, const TriangleSet& triangles, Span<const u32> binned,
-                    const AgentType& agent, Span<const AreaVolume> volumes, const BakeOptions& options, TileMesh* out)
+Status BakeTileCompact(const TileGrid& grid, TileCoord tile, const TriangleSet& triangles, Span<const u32> binned,
+                       const AgentType& agent, const BakeOptions& options, CompactHeightField* out)
 {
-    *out = TileMesh();
     SolidHeightField solid;
     Status s = SolidHeightField::Create(grid, tile, agent, options.max_spans, &solid);
     if (s != Status::Ok)
@@ -23,18 +22,27 @@ Status BakeTileMesh(const TileGrid& grid, TileCoord tile, const TriangleSet& tri
     solid.FilterLowHangingObstacles();
     solid.FilterLedges();
     solid.FilterLowHeadroom();
-    CompactHeightField compact;
-    s = CompactHeightField::Build(solid, &compact);
+    s = CompactHeightField::Build(solid, out);
     if (s != Status::Ok)
     {
         return s;
     }
-    compact.ErodeWalkableArea(RadiusCells(agent, grid.Desc().cell_size));
+    out->ErodeWalkableArea(RadiusCells(agent, grid.Desc().cell_size));
+    return Status::Ok;
+}
+
+Status BakeTileFromCompact(const TileGrid& grid, TileCoord tile, const CompactHeightField& eroded,
+                           Span<const AreaVolume> volumes, const BakeOptions& options, TileMesh* out)
+{
+    *out = TileMesh();
+    CompactHeightField compact;
+    eroded.Clone(&compact);
     compact.PaintVolumes(volumes);
     if (options.median_filter)
     {
         compact.MedianFilterAreas();
     }
+    Status s = Status::Ok;
     RegionOptions ro;
     ro.method = options.region_method;
     ro.border_cells = grid.Desc().border_cells;
@@ -69,6 +77,19 @@ Status BakeTileMesh(const TileGrid& grid, TileCoord tile, const TriangleSet& tri
     }
     *out = Move(mesh);
     return Status::Ok;
+}
+
+Status BakeTileMesh(const TileGrid& grid, TileCoord tile, const TriangleSet& triangles, Span<const u32> binned,
+                    const AgentType& agent, Span<const AreaVolume> volumes, const BakeOptions& options, TileMesh* out)
+{
+    *out = TileMesh();
+    CompactHeightField compact;
+    const Status s = BakeTileCompact(grid, tile, triangles, binned, agent, options, &compact);
+    if (s != Status::Ok)
+    {
+        return s;
+    }
+    return BakeTileFromCompact(grid, tile, compact, volumes, options, out);
 }
 
 }  // namespace vse::nav

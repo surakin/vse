@@ -35,7 +35,9 @@ struct AvoidanceParams
     f32 neighbor_dist = 5.0f;  ///< It sees agents whose centres are this near (plus their radius), over 0 up to 100.
     u32 max_neighbors = 10;    ///< It considers this many nearest agents, 1 to `kMaxAvoidNeighbors`.
     f32 time_horizon = 2.0f;   ///< Seconds ahead it avoids other agents, 0.1 to 30.
-    f32 wall_horizon = 1.0f;   ///< Seconds ahead it avoids walls, 0.1 to 30.
+    f32 wall_horizon = 0.25f;  ///< Seconds ahead it avoids walls, 0.1 to 30: an agent slows toward a border as its
+                               ///< distance over this, so a long horizon makes it creep up to a path corner that lies
+                               ///< on the border.
     f32 separation_weight = 0.0f;  ///< 0 to 1: how much of the maximum speed pushes it away from agents closer than
                                    ///< touching plus a margin.
 };

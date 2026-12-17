@@ -42,6 +42,37 @@ struct TileMesh
     DetailMesh detail;  ///< The detail of each polygon (empty when `build_detail` is off).
 };
 
+/// Does the first stages of a bake: the voxels, the filters, the compact field and the erosion by the agent's radius.
+/// What it gives is what a later change of area volumes starts from (`BakeTileFromCompact`).
+///
+/// - Param grid: the tile grid.
+/// - Param tile: a coordinate inside the grid.
+/// - Param triangles: the geometry.
+/// - Param binned: the triangles of this tile, from the grid's bins.
+/// - Param agent: a valid agent type.
+/// - Param options: valid options.
+/// - Param out: receives the field; not null.
+/// - Returns: `Ok`, or what `BakeTileMesh` returns for the same stages.
+/// - Ownership: nothing is kept.
+/// - Fails: as the return says.
+Status BakeTileCompact(const TileGrid& grid, TileCoord tile, const TriangleSet& triangles, Span<const u32> binned,
+                       const AgentType& agent, const BakeOptions& options, CompactHeightField* out);
+
+/// Does the rest of a bake from an eroded field: it paints the volumes, divides the surface and makes the polygons and
+/// the detail. `BakeTileMesh` is `BakeTileCompact` and this, and gives the same bytes.
+///
+/// - Param grid: the tile grid.
+/// - Param tile: the tile the field is of.
+/// - Param eroded: a field from `BakeTileCompact`; not changed.
+/// - Param volumes: the area volumes to paint, in order.
+/// - Param options: the options given to `BakeTileCompact`.
+/// - Param out: receives the tile; not null.
+/// - Returns: `Ok`, or what `BakeTileMesh` returns for the same stages.
+/// - Ownership: nothing is kept.
+/// - Fails: as the return says.
+Status BakeTileFromCompact(const TileGrid& grid, TileCoord tile, const CompactHeightField& eroded,
+                           Span<const AreaVolume> volumes, const BakeOptions& options, TileMesh* out);
+
 /// Bakes one tile: voxelizes the triangles binned to it, filters, packs, erodes by the agent's radius, paints the
 /// volumes, divides into regions, traces contours and cuts polygons with their detail. A tile with no walkable surface
 /// gives an empty mesh and `Ok`.

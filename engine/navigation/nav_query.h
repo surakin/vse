@@ -175,7 +175,8 @@ struct StraightPoint
     u32 user_id = 0;  ///< The user id of the off-mesh link this point steps onto (with `kStraightOffMesh`), else 0.
 };
 
-/// A stretch of the mesh's border on the ground plane: where an agent cannot walk on.
+/// A stretch of the mesh's border on the ground plane: where an agent cannot walk on. Every segment runs so that the
+/// walkable side is on the right of `a` to `b` (toward `(b.z - a.z, a.x - b.x)` in X and Z).
 ///
 /// - Thread-safety: thread-compatible plain data.
 /// - Ownership: plain data.

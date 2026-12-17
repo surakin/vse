@@ -456,7 +456,7 @@ void Crowd::PrepareOne(Agent* a, NavMeshQuery& query)
         a->wanted = a->direct_vel;
         return;
     }
-    if (a->state != CrowdState::Moving)
+    if (a->state != CrowdState::Moving || a->hold)
     {
         return;
     }
@@ -482,7 +482,13 @@ void Crowd::AdvanceOne(Agent* a, NavMeshQuery& query)
     if (CrLen(a->solved) > 0.01f || a->direct)
     {
         const Vec3 at = a->follower.Position();
-        if (a->follower.Slide(query, a->params.filter, Vec3(at.x + moved_by.x, at.y, at.z + moved_by.z)) != Status::Ok)
+        Status st = a->follower.Slide(query, a->params.filter, Vec3(at.x + moved_by.x, at.y, at.z + moved_by.z));
+        if (st == Status::Stale)
+        {
+            // The tile under it was rebuilt: stand again where it is on the new mesh.
+            st = a->follower.Place(query, a->params.filter, at);
+        }
+        if (st != Status::Ok)
         {
             a->state = CrowdState::Failed;
         }
@@ -551,6 +557,50 @@ Status Crowd::Update(f32 dt)
             a->step_dt = a->elapsed < kCrowdMaxStep ? a->elapsed : kCrowdMaxStep;
             a->elapsed = 0.0f;
             active.Push(static_cast<u32>(i));
+        }
+    }
+
+    // Agents whose route went stale (a tile under it was rebuilt) search again, a limited number per update, the ones
+    // that have waited longest first; the others stand until their turn.
+    Vector<u32> stale;
+    held_ = 0;
+    for (const u32 i : active)
+    {
+        Agent* a = agents_[i].Get();
+        a->hold = false;
+        if (a->direct || a->state != CrowdState::Moving)
+        {
+            a->stale_since = 0;
+            continue;
+        }
+        if (a->follower.Corridor().IsValid(main_query_, a->params.filter, a->params.follower.check_ahead) != Status::Ok)
+        {
+            a->stale_since = a->stale_since == 0 ? tick_ : a->stale_since;
+            stale.Push(i);
+        }
+        else
+        {
+            a->stale_since = 0;
+        }
+    }
+    if (config_.replans_per_update > 0 && stale.Size() > config_.replans_per_update)
+    {
+        for (usize k = 1; k < stale.Size(); ++k)
+        {
+            const u32 key = stale[k];
+            const u64 ks = agents_[key]->stale_since;
+            usize at = k;
+            while (at > 0 && agents_[stale[at - 1]]->stale_since > ks)
+            {
+                stale[at] = stale[at - 1];
+                --at;
+            }
+            stale[at] = key;
+        }
+        for (usize k = config_.replans_per_update; k < stale.Size(); ++k)
+        {
+            agents_[stale[k]]->hold = true;
+            ++held_;
         }
     }
 

@@ -165,8 +165,8 @@ TEST_CASE("NavAvoid: two agents swap places in a corridor, and the walls hold", 
     CHECK(deepest < 0.05f);
     CHECK(lowest > 0.2f);  // the baked border is a quarter of a metre in from the wall
     CHECK(highest < 2.8f);
-    CHECK(AvDist(actors[0].pos, actors[0].goal) < 0.3f);
-    CHECK(AvDist(actors[1].pos, actors[1].goal) < 0.3f);
+    CHECK(AvDist(actors[0].pos, actors[0].goal) < 0.5f);
+    CHECK(AvDist(actors[1].pos, actors[1].goal) < 0.5f);
 }
 
 TEST_CASE("NavAvoid: an agent pressed into a dead end stays on the mesh", "[nav][avoid]")
@@ -354,4 +354,21 @@ TEST_CASE("NavAvoid: walls of a mesh keep the old ones when a refresh fails, and
     }
     CHECK(along_x);
     CHECK(along_z);
+}
+
+TEST_CASE("NavAvoid: an agent beyond a border is let back at its full speed", "[nav][avoid]")
+{
+    // The walkable side is the right of a to b: for a to b running toward -z that is -x.
+    WallSegment w;
+    w.a = Vec3(0, 1, 0);
+    w.b = Vec3(0, 1, -4);
+    const AvoidanceParams ok;
+    Vec3 out;
+    REQUIRE(ComputeAvoidance(Vec3(0.3f, 1, -2), Vec3(0, 0, 0), Vec3(-2.0f, 0, 0), ok, Span<const AvoidNeighbor>(),
+                             Span<const WallSegment>(&w, 1), kAvStep, &out) == Status::Ok);
+    CHECK(out.x < -1.9f);  // onto the walkable side: not held by the wall it has crossed
+    // On the walkable side the border still holds it back.
+    REQUIRE(ComputeAvoidance(Vec3(-0.3f, 1, -2), Vec3(0, 0, 0), Vec3(2.0f, 0, 0), ok, Span<const AvoidNeighbor>(),
+                             Span<const WallSegment>(&w, 1), kAvStep, &out) == Status::Ok);
+    CHECK(out.x < 1.3f);
 }

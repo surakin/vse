@@ -175,6 +175,14 @@ public:
     ///
     /// - Fails: never.
     u32 SpanCount() const { return spans_.Size(); }
+
+    /// Copies the field (a field is never copied by accident: its containers are not copyable).
+    ///
+    /// - Param out: receives the copy, replacing what it held; not null.
+    /// - Ownership: the copy owns its own storage.
+    /// - Fails: never.
+    void Clone(CompactHeightField* out) const;
+
     /// Returns the number of spans whose area is not `kAreaNotWalkable`.
     ///
     /// - Fails: never.

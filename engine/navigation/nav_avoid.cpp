@@ -12,6 +12,7 @@ namespace
 {
 
 // The most height two agents may differ by and still see each other (they share a floor).
+constexpr f32 kAvWallTouch = 0.05f;  // metres from a border at which an agent counts as standing on it
 constexpr f32 kAvHeightRange = 2.0f;
 
 struct AvVec
@@ -294,19 +295,39 @@ Status ComputeAvoidance(const Vec3& pos, const Vec3& vel, const Vec3& preferred,
         const AvVec ab = AvSub(AvMake(w.b.x, w.b.z), a);
         const f32 len2 = AvLen2(ab);
         f32 t = len2 > 1.0e-12f ? AvDot(AvSub(p, a), ab) / len2 : 0.0f;
+        const bool across = t >= 0.0f && t <= 1.0f;  // the agent is level with the segment, not past its end
         t = t < 0.0f ? 0.0f : (t > 1.0f ? 1.0f : t);
         const AvVec q = AvAdd(a, AvScale(ab, t));
         const AvVec away = AvSub(p, q);
         const f32 d2 = AvLen2(away);
-        if (d2 > wall_range * wall_range || d2 < 1.0e-12f)
+        if (d2 > wall_range * wall_range)
         {
             continue;
         }
-        const f32 d = Sqrt(d2);
-        const AvVec n = AvScale(away, 1.0f / d);
         AvLine line;
-        line.point = AvScale(n, -(d - params.radius) / params.wall_horizon);
-        line.dir = AvMake(n.z, -n.x);
+        // The walkable side is the right of a to b, toward (b.z - a.z, a.x - b.x).
+        const f32 seg_len = len2 > 1.0e-12f ? Sqrt(len2) : 0.0f;
+        const AvVec side = seg_len > 0.0f ? AvMake(ab.z / seg_len, -ab.x / seg_len) : AvMake(0.0f, 0.0f);
+        const f32 s = AvDot(AvSub(p, a), side);  // negative when the agent is beyond the border
+        if (seg_len > 0.0f && across && (s < 0.0f || d2 < kAvWallTouch * kAvWallTouch))
+        {
+            // On the border (a path's corner lies on it) the direction away from the closest point is noise, and an
+            // agent beyond it (an obstacle appeared on it) must be let back: the segment's own side decides.
+            line.point = AvScale(side, -s / params.wall_horizon);
+            line.dir = AvMake(side.z, -side.x);
+        }
+        else if (d2 >= kAvWallTouch * kAvWallTouch)
+        {
+            const f32 d = Sqrt(d2);
+            const AvVec n = AvScale(away, 1.0f / d);
+            // The mesh border is already the walkable space moved in by the agent's radius: the centre may stand on it.
+            line.point = AvScale(n, -d / params.wall_horizon);
+            line.dir = AvMake(n.z, -n.x);
+        }
+        else
+        {
+            continue;
+        }
         lines.Push(line);
     }
     const usize wall_lines = lines.Size();

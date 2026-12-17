@@ -201,6 +201,32 @@ const CompactSpan& CompactHeightField::At(u32 index) const
     return spans_[index];
 }
 
+void CompactHeightField::Clone(CompactHeightField* out) const
+{
+    out->width_ = width_;
+    out->depth_ = depth_;
+    out->agent_height_ = agent_height_;
+    out->climb_ = climb_;
+    out->origin_ = origin_;
+    out->cell_size_ = cell_size_;
+    out->cell_height_ = cell_height_;
+    out->first_.Resize(first_.Size());
+    out->count_.Resize(count_.Size());
+    out->spans_.Resize(spans_.Size());
+    for (usize i = 0; i < first_.Size(); ++i)
+    {
+        out->first_[i] = first_[i];
+    }
+    for (usize i = 0; i < count_.Size(); ++i)
+    {
+        out->count_[i] = count_[i];
+    }
+    for (usize i = 0; i < spans_.Size(); ++i)
+    {
+        out->spans_[i] = spans_[i];
+    }
+}
+
 u32 CompactHeightField::WalkableCount() const
 {
     u32 n = 0;

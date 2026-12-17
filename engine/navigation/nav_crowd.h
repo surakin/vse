@@ -36,8 +36,10 @@ struct CrowdConfig
     u32 query_nodes = 1024;  ///< The node pool of the queries the stages use, 64 to `kMaxPoolNodes`.
     u32 chunk = 16;          ///< Agents per job in the parallel stages, at least 1.
     u32 wall_interval = 8;   ///< An agent fetches the walls near it every this many updates (staggered by id); 0 never.
-    bool distance_lod = false;  ///< Agents farther than `lod_range` from the focus move every `lod_period` updates.
-    f32 lod_range = 40.0f;      ///< Metres from the focus within which an agent moves on every update.
+    u32 replans_per_update = 16;  ///< The most agents whose route went stale that search again in one update, oldest
+                                  ///< first; 0 is no limit.
+    bool distance_lod = false;    ///< Agents farther than `lod_range` from the focus move every `lod_period` updates.
+    f32 lod_range = 40.0f;        ///< Metres from the focus within which an agent moves on every update.
     u32 lod_period = 4;  ///< The updates between the steps of a far agent, 1 to 16; its step is that many times longer.
 };
 
@@ -218,6 +220,12 @@ public:
     /// - Fails: never.
     u64 StateHash() const;
 
+    /// Returns how many agents stood still in the last update because their route had gone stale (a tile was rebuilt
+    /// under it) and `replans_per_update` agents were served before them.
+    ///
+    /// - Fails: never.
+    u32 HeldBack() const { return held_; }
+
     /// Returns the path service's node expansions in the last update.
     ///
     /// - Fails: never.
@@ -235,6 +243,8 @@ private:
         bool direct = false;
         bool has_goal = false;
         u32 adopt_failures = 0;
+        u64 stale_since = 0;   // the update its route was first seen stale in; 0 when it is not
+        bool hold = false;     // stands this update, waiting its turn to search again
         bool partial = false;  // the route found does not reach the goal
         Vec3 direct_vel = Vec3(0.0f, 0.0f, 0.0f);
         bool walls_known = false;
@@ -272,6 +282,7 @@ private:
     Vector<UniquePtr<Agent>> agents_;
     u32 live_ = 0;
     u64 tick_ = 0;
+    u32 held_ = 0;
     Vec3 focus_ = Vec3(0.0f, 0.0f, 0.0f);
 };
 
