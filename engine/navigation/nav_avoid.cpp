@@ -404,7 +404,17 @@ Status AvoidanceWorld::Add(const AvoidanceParams& params, const Vec3& pos, u32* 
     {
         return Status::InvalidParam;
     }
-    if (agents_.Size() >= kMaxAvoidAgents)
+    // The lowest freed slot is used again, so a crowd that adds and removes agents does not run out of ids.
+    usize slot = agents_.Size();
+    for (usize i = 0; i < agents_.Size(); ++i)
+    {
+        if (!agents_[i].alive)
+        {
+            slot = i;
+            break;
+        }
+    }
+    if (slot >= kMaxAvoidAgents)
     {
         return Status::Budget;
     }
@@ -413,15 +423,22 @@ Status AvoidanceWorld::Add(const AvoidanceParams& params, const Vec3& pos, u32* 
     a.params = params;
     a.pos = pos;
     const f32 r = params.radius;
-    a.proxy = tree_.Insert(AvBox(pos, r), static_cast<spatial::SpatialKey>(agents_.Size()), 0);
+    a.proxy = tree_.Insert(AvBox(pos, r), static_cast<spatial::SpatialKey>(slot), 0);
     if (a.proxy == spatial::kInvalidProxy)
     {
         return Status::Budget;
     }
-    agents_.Push(Move(a));
+    if (slot == agents_.Size())
+    {
+        agents_.Push(Move(a));
+    }
+    else
+    {
+        agents_[slot] = Move(a);
+    }
     ++live_;
     widest_ = r > widest_ ? r : widest_;
-    *id = static_cast<u32>(agents_.Size());
+    *id = static_cast<u32>(slot + 1);
     return Status::Ok;
 }
 

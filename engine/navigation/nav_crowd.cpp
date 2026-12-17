@@ -126,7 +126,17 @@ Status Crowd::AddAgent(const CrowdAgentParams& params, const Vec3& pos, u32* id)
     {
         return Status::InvalidParam;
     }
-    if (live_ >= config_.max_agents || agents_.Size() >= kMaxAvoidAgents)
+    // The lowest freed slot is used again, so adding and removing agents never runs out of ids.
+    usize slot = agents_.Size();
+    for (usize i = 0; i < agents_.Size(); ++i)
+    {
+        if (agents_[i].Get() == nullptr)
+        {
+            slot = i;
+            break;
+        }
+    }
+    if (live_ >= config_.max_agents || slot >= kMaxAvoidAgents)
     {
         return Status::Budget;
     }
@@ -144,9 +154,16 @@ Status Crowd::AddAgent(const CrowdAgentParams& params, const Vec3& pos, u32* id)
         return added == Status::Budget ? Status::Budget : Status::InvalidParam;
     }
     a->alive = true;
-    agents_.Push(Move(a));
+    if (slot == agents_.Size())
+    {
+        agents_.Push(Move(a));
+    }
+    else
+    {
+        agents_[slot] = Move(a);
+    }
     ++live_;
-    *id = static_cast<u32>(agents_.Size());
+    *id = static_cast<u32>(slot + 1);
     return Status::Ok;
 }
 
@@ -343,6 +360,7 @@ Status Crowd::Get(u32 id, CrowdAgentView* out) const
     out->state = a->state;
     out->position = a->pos;
     out->velocity = a->vel;
+    out->desired_velocity = a->solved;
     out->goal = a->has_goal ? a->goal : Vec3(0.0f, 0.0f, 0.0f);
     return Status::Ok;
 }

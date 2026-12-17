@@ -5285,6 +5285,68 @@ nav::CompactHeightField::Count(u32,u32) const	function	navigation	nav-compacthei
 nav::CompactHeightField::At(u32) const	function	navigation	nav-compactheightfield-at-u32-const	navigation.md	engine/navigation/nav_compact.h:233
 nav::CompactHeightField::Neighbor(u32,u32,u32,u32) const	function	navigation	nav-compactheightfield-neighbor-u32-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:242
 nav::CompactHeightField::Position(u32,u32,u32) const	function	navigation	nav-compactheightfield-position-u32-u32-u32-const	navigation.md	engine/navigation/nav_compact.h:251
+nav::NavComponentId	enum	navigation	nav-navcomponentid	navigation.md	engine/navigation/nav_components.h:20
+nav::kNavMeshRefId	enumerator	navigation	nav-knavmeshrefid	navigation.md	engine/navigation/nav_components.h:22
+nav::kNavAgentId	enumerator	navigation	nav-knavagentid	navigation.md	engine/navigation/nav_components.h:23
+nav::kNavGoalId	enumerator	navigation	nav-knavgoalid	navigation.md	engine/navigation/nav_components.h:24
+nav::kNavObstacleId	enumerator	navigation	nav-knavobstacleid	navigation.md	engine/navigation/nav_components.h:25
+nav::kNavLinkId	enumerator	navigation	nav-knavlinkid	navigation.md	engine/navigation/nav_components.h:26
+nav::kNavAgentStateId	enumerator	navigation	nav-knavagentstateid	navigation.md	engine/navigation/nav_components.h:27
+nav::NavMeshRef	struct	navigation	nav-navmeshref	navigation.md	engine/navigation/nav_components.h:34
+nav::NavMeshRef::asset	variable	navigation	nav-navmeshref-asset	navigation.md	engine/navigation/nav_components.h:36
+nav::NavDrive	enum	navigation	nav-navdrive	navigation.md	engine/navigation/nav_components.h:40
+nav::NavDrive::Kinematic	enumerator	navigation	nav-navdrive-kinematic	navigation.md	engine/navigation/nav_components.h:42
+nav::NavDrive::Controller	enumerator	navigation	nav-navdrive-controller	navigation.md	engine/navigation/nav_components.h:43
+nav::NavAgent	struct	navigation	nav-navagent	navigation.md	engine/navigation/nav_components.h:50
+nav::NavAgent::agent_type	variable	navigation	nav-navagent-agent-type	navigation.md	engine/navigation/nav_components.h:52
+nav::NavAgent::include_flags	variable	navigation	nav-navagent-include-flags	navigation.md	engine/navigation/nav_components.h:53
+nav::NavAgent::exclude_flags	variable	navigation	nav-navagent-exclude-flags	navigation.md	engine/navigation/nav_components.h:54
+nav::NavAgent::radius	variable	navigation	nav-navagent-radius	navigation.md	engine/navigation/nav_components.h:55
+nav::NavAgent::max_speed	variable	navigation	nav-navagent-max-speed	navigation.md	engine/navigation/nav_components.h:56
+nav::NavAgent::max_accel	variable	navigation	nav-navagent-max-accel	navigation.md	engine/navigation/nav_components.h:57
+nav::NavAgent::neighbor_dist	variable	navigation	nav-navagent-neighbor-dist	navigation.md	engine/navigation/nav_components.h:58
+nav::NavAgent::max_neighbors	variable	navigation	nav-navagent-max-neighbors	navigation.md	engine/navigation/nav_components.h:59
+nav::NavAgent::time_horizon	variable	navigation	nav-navagent-time-horizon	navigation.md	engine/navigation/nav_components.h:60
+nav::NavAgent::settle_radius	variable	navigation	nav-navagent-settle-radius	navigation.md	engine/navigation/nav_components.h:61
+nav::NavAgent::settle_time	variable	navigation	nav-navagent-settle-time	navigation.md	engine/navigation/nav_components.h:62
+nav::NavAgent::drive	variable	navigation	nav-navagent-drive	navigation.md	engine/navigation/nav_components.h:63
+nav::Validate(const NavAgent&)	function	navigation	nav-validate-const-navagent-amp	navigation.md	engine/navigation/nav_components.h:71
+nav::ToCrowdParams(const NavAgent&)	function	navigation	nav-tocrowdparams-const-navagent-amp	navigation.md	engine/navigation/nav_components.h:78
+nav::NavGoalKind	enum	navigation	nav-navgoalkind	navigation.md	engine/navigation/nav_components.h:81
+nav::NavGoalKind::None	enumerator	navigation	nav-navgoalkind-none	navigation.md	engine/navigation/nav_components.h:83
+nav::NavGoalKind::Point	enumerator	navigation	nav-navgoalkind-point	navigation.md	engine/navigation/nav_components.h:84
+nav::NavGoalKind::Entity	enumerator	navigation	nav-navgoalkind-entity	navigation.md	engine/navigation/nav_components.h:85
+nav::NavGoal	struct	navigation	nav-navgoal	navigation.md	engine/navigation/nav_components.h:91
+nav::NavGoal::kind	variable	navigation	nav-navgoal-kind	navigation.md	engine/navigation/nav_components.h:93
+nav::NavGoal::point	variable	navigation	nav-navgoal-point	navigation.md	engine/navigation/nav_components.h:94
+nav::NavGoal::target	variable	navigation	nav-navgoal-target	navigation.md	engine/navigation/nav_components.h:95
+nav::NavGoal::stop_distance	variable	navigation	nav-navgoal-stop-distance	navigation.md	engine/navigation/nav_components.h:96
+nav::Validate(const NavGoal&)	function	navigation	nav-validate-const-navgoal-amp	navigation.md	engine/navigation/nav_components.h:106
+nav::NavObstacleShape	enum	navigation	nav-navobstacleshape	navigation.md	engine/navigation/nav_components.h:109
+nav::NavObstacleShape::Cylinder	enumerator	navigation	nav-navobstacleshape-cylinder	navigation.md	engine/navigation/nav_components.h:111
+nav::NavObstacleShape::Box	enumerator	navigation	nav-navobstacleshape-box	navigation.md	engine/navigation/nav_components.h:112
+nav::NavObstacle	struct	navigation	nav-navobstacle	navigation.md	engine/navigation/nav_components.h:118
+nav::NavObstacle::shape	variable	navigation	nav-navobstacle-shape	navigation.md	engine/navigation/nav_components.h:120
+nav::NavObstacle::radius	variable	navigation	nav-navobstacle-radius	navigation.md	engine/navigation/nav_components.h:121
+nav::NavObstacle::height	variable	navigation	nav-navobstacle-height	navigation.md	engine/navigation/nav_components.h:122
+nav::NavObstacle::half_extents	variable	navigation	nav-navobstacle-half-extents	navigation.md	engine/navigation/nav_components.h:123
+nav::NavObstacle::enabled	variable	navigation	nav-navobstacle-enabled	navigation.md	engine/navigation/nav_components.h:124
+nav::Validate(const NavObstacle&)	function	navigation	nav-validate-const-navobstacle-amp	navigation.md	engine/navigation/nav_components.h:131
+nav::NavLinkPoints	struct	navigation	nav-navlinkpoints	navigation.md	engine/navigation/nav_components.h:136
+nav::NavLinkPoints::start	variable	navigation	nav-navlinkpoints-start	navigation.md	engine/navigation/nav_components.h:138
+nav::NavLinkPoints::end	variable	navigation	nav-navlinkpoints-end	navigation.md	engine/navigation/nav_components.h:139
+nav::NavLinkPoints::radius	variable	navigation	nav-navlinkpoints-radius	navigation.md	engine/navigation/nav_components.h:140
+nav::NavLinkPoints::agent_type	variable	navigation	nav-navlinkpoints-agent-type	navigation.md	engine/navigation/nav_components.h:141
+nav::NavLinkPoints::area	variable	navigation	nav-navlinkpoints-area	navigation.md	engine/navigation/nav_components.h:142
+nav::NavLinkPoints::two_way	variable	navigation	nav-navlinkpoints-two-way	navigation.md	engine/navigation/nav_components.h:143
+nav::NavLinkPoints::enabled	variable	navigation	nav-navlinkpoints-enabled	navigation.md	engine/navigation/nav_components.h:144
+nav::NavLinkPoints::user_id	variable	navigation	nav-navlinkpoints-user-id	navigation.md	engine/navigation/nav_components.h:145
+nav::Validate(const NavLinkPoints&)	function	navigation	nav-validate-const-navlinkpoints-amp	navigation.md	engine/navigation/nav_components.h:152
+nav::NavAgentState	struct	navigation	nav-navagentstate	navigation.md	engine/navigation/nav_components.h:157
+nav::NavAgentState::state	variable	navigation	nav-navagentstate-state	navigation.md	engine/navigation/nav_components.h:159
+nav::NavAgentState::velocity	variable	navigation	nav-navagentstate-velocity	navigation.md	engine/navigation/nav_components.h:160
+nav::NavAgentState::desired_velocity	variable	navigation	nav-navagentstate-desired-velocity	navigation.md	engine/navigation/nav_components.h:161
+nav::RegisterNavComponents(storage::ComponentRegistry*)	function	navigation	nav-registernavcomponents-storage-componentregistry-star	navigation.md	engine/navigation/nav_components.h:171
 nav::kContourRegionMask	variable	navigation	nav-kcontourregionmask	navigation.md	engine/navigation/nav_contours.h:17
 nav::kContourBorderVertex	variable	navigation	nav-kcontourbordervertex	navigation.md	engine/navigation/nav_contours.h:20
 nav::kContourAreaBorder	variable	navigation	nav-kcontourareaborder	navigation.md	engine/navigation/nav_contours.h:23
@@ -5343,24 +5405,25 @@ nav::CrowdAgentView::state	variable	navigation	nav-crowdagentview-state	navigati
 nav::CrowdAgentView::position	variable	navigation	nav-crowdagentview-position	navigation.md	engine/navigation/nav_crowd.h:95
 nav::CrowdAgentView::velocity	variable	navigation	nav-crowdagentview-velocity	navigation.md	engine/navigation/nav_crowd.h:96
 nav::CrowdAgentView::goal	variable	navigation	nav-crowdagentview-goal	navigation.md	engine/navigation/nav_crowd.h:97
-nav::Crowd	class	navigation	nav-crowd	navigation.md	engine/navigation/nav_crowd.h:111
-nav::Crowd::Crowd(const NavMesh*,jobs::Scheduler*,const CrowdConfig&)	function	navigation	nav-crowd-crowd-const-navmesh-star-jobs-scheduler-star-const-crowdconfig-amp	navigation.md	engine/navigation/nav_crowd.h:121
-nav::Crowd::Crowd(const Crowd&)	function	navigation	nav-crowd-crowd-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:122
-nav::Crowd::operator=(const Crowd&)	function	navigation	nav-crowd-operator-eq-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:123
-nav::Crowd::AddAgent(const CrowdAgentParams&,const Vec3&,u32*)	function	navigation	nav-crowd-addagent-const-crowdagentparams-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_crowd.h:134
-nav::Crowd::RemoveAgent(u32)	function	navigation	nav-crowd-removeagent-u32	navigation.md	engine/navigation/nav_crowd.h:141
-nav::Crowd::SetGoal(u32,const Vec3&)	function	navigation	nav-crowd-setgoal-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:150
-nav::Crowd::SetGroupGoal(Span<const u32>,const Vec3&,f32)	function	navigation	nav-crowd-setgroupgoal-span-lt-const-u32-gt-const-vec3-amp-f32	navigation.md	engine/navigation/nav_crowd.h:163
-nav::Crowd::ClearGoal(u32)	function	navigation	nav-crowd-cleargoal-u32	navigation.md	engine/navigation/nav_crowd.h:170
-nav::Crowd::SetVelocityTarget(u32,const Vec3&)	function	navigation	nav-crowd-setvelocitytarget-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:180
-nav::Crowd::SetFocus(const Vec3&)	function	navigation	nav-crowd-setfocus-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:186
-nav::Crowd::Update(f32)	function	navigation	nav-crowd-update-f32	navigation.md	engine/navigation/nav_crowd.h:196
-nav::Crowd::Get(u32,CrowdAgentView*) const	function	navigation	nav-crowd-get-u32-crowdagentview-star-const	navigation.md	engine/navigation/nav_crowd.h:205
-nav::Crowd::Count() const	function	navigation	nav-crowd-count-const	navigation.md	engine/navigation/nav_crowd.h:210
-nav::Crowd::Tick() const	function	navigation	nav-crowd-tick-const	navigation.md	engine/navigation/nav_crowd.h:215
-nav::Crowd::StateHash() const	function	navigation	nav-crowd-statehash-const	navigation.md	engine/navigation/nav_crowd.h:221
-nav::Crowd::HeldBack() const	function	navigation	nav-crowd-heldback-const	navigation.md	engine/navigation/nav_crowd.h:227
-nav::Crowd::LastPathExpansions() const	function	navigation	nav-crowd-lastpathexpansions-const	navigation.md	engine/navigation/nav_crowd.h:232
+nav::CrowdAgentView::desired_velocity	variable	navigation	nav-crowdagentview-desired-velocity	navigation.md	engine/navigation/nav_crowd.h:98
+nav::Crowd	class	navigation	nav-crowd	navigation.md	engine/navigation/nav_crowd.h:113
+nav::Crowd::Crowd(const NavMesh*,jobs::Scheduler*,const CrowdConfig&)	function	navigation	nav-crowd-crowd-const-navmesh-star-jobs-scheduler-star-const-crowdconfig-amp	navigation.md	engine/navigation/nav_crowd.h:123
+nav::Crowd::Crowd(const Crowd&)	function	navigation	nav-crowd-crowd-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:124
+nav::Crowd::operator=(const Crowd&)	function	navigation	nav-crowd-operator-eq-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:125
+nav::Crowd::AddAgent(const CrowdAgentParams&,const Vec3&,u32*)	function	navigation	nav-crowd-addagent-const-crowdagentparams-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_crowd.h:136
+nav::Crowd::RemoveAgent(u32)	function	navigation	nav-crowd-removeagent-u32	navigation.md	engine/navigation/nav_crowd.h:143
+nav::Crowd::SetGoal(u32,const Vec3&)	function	navigation	nav-crowd-setgoal-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:152
+nav::Crowd::SetGroupGoal(Span<const u32>,const Vec3&,f32)	function	navigation	nav-crowd-setgroupgoal-span-lt-const-u32-gt-const-vec3-amp-f32	navigation.md	engine/navigation/nav_crowd.h:165
+nav::Crowd::ClearGoal(u32)	function	navigation	nav-crowd-cleargoal-u32	navigation.md	engine/navigation/nav_crowd.h:172
+nav::Crowd::SetVelocityTarget(u32,const Vec3&)	function	navigation	nav-crowd-setvelocitytarget-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:182
+nav::Crowd::SetFocus(const Vec3&)	function	navigation	nav-crowd-setfocus-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:188
+nav::Crowd::Update(f32)	function	navigation	nav-crowd-update-f32	navigation.md	engine/navigation/nav_crowd.h:198
+nav::Crowd::Get(u32,CrowdAgentView*) const	function	navigation	nav-crowd-get-u32-crowdagentview-star-const	navigation.md	engine/navigation/nav_crowd.h:207
+nav::Crowd::Count() const	function	navigation	nav-crowd-count-const	navigation.md	engine/navigation/nav_crowd.h:212
+nav::Crowd::Tick() const	function	navigation	nav-crowd-tick-const	navigation.md	engine/navigation/nav_crowd.h:217
+nav::Crowd::StateHash() const	function	navigation	nav-crowd-statehash-const	navigation.md	engine/navigation/nav_crowd.h:223
+nav::Crowd::HeldBack() const	function	navigation	nav-crowd-heldback-const	navigation.md	engine/navigation/nav_crowd.h:229
+nav::Crowd::LastPathExpansions() const	function	navigation	nav-crowd-lastpathexpansions-const	navigation.md	engine/navigation/nav_crowd.h:234
 nav::kMaxDetailVerts	variable	navigation	nav-kmaxdetailverts	navigation.md	engine/navigation/nav_detail.h:18
 nav::DetailOptions	struct	navigation	nav-detailoptions	navigation.md	engine/navigation/nav_detail.h:24
 nav::DetailOptions::sample_distance	variable	navigation	nav-detailoptions-sample-distance	navigation.md	engine/navigation/nav_detail.h:26
@@ -5690,6 +5753,35 @@ nav::TileStreamer::FailedLoads() const	function	navigation	nav-tilestreamer-fail
 nav::TileStreamer::OverBudget() const	function	navigation	nav-tilestreamer-overbudget-const	navigation.md	engine/navigation/nav_stream.h:129
 nav::TileStreamer::Frame() const	function	navigation	nav-tilestreamer-frame-const	navigation.md	engine/navigation/nav_stream.h:133
 nav::TileStreamer::Blob() const	function	navigation	nav-tilestreamer-blob-const	navigation.md	engine/navigation/nav_stream.h:137
+nav::NavEventKind	enum	navigation	nav-naveventkind	navigation.md	engine/navigation/nav_system.h:22
+nav::NavEventKind::Arrived	enumerator	navigation	nav-naveventkind-arrived	navigation.md	engine/navigation/nav_system.h:24
+nav::NavEventKind::Blocked	enumerator	navigation	nav-naveventkind-blocked	navigation.md	engine/navigation/nav_system.h:25
+nav::NavEventKind::PathFailed	enumerator	navigation	nav-naveventkind-pathfailed	navigation.md	engine/navigation/nav_system.h:26
+nav::NavEvent	struct	navigation	nav-navevent	navigation.md	engine/navigation/nav_system.h:32
+nav::NavEvent::kind	variable	navigation	nav-navevent-kind	navigation.md	engine/navigation/nav_system.h:34
+nav::NavEvent::entity	variable	navigation	nav-navevent-entity	navigation.md	engine/navigation/nav_system.h:35
+nav::NavSystemConfig	struct	navigation	nav-navsystemconfig	navigation.md	engine/navigation/nav_system.h:41
+nav::NavSystemConfig::crowd	variable	navigation	nav-navsystemconfig-crowd	navigation.md	engine/navigation/nav_system.h:43
+nav::NavSystemConfig::fixed_step	variable	navigation	nav-navsystemconfig-fixed-step	navigation.md	engine/navigation/nav_system.h:44
+nav::NavSystemConfig::max_steps	variable	navigation	nav-navsystemconfig-max-steps	navigation.md	engine/navigation/nav_system.h:45
+nav::NavSystemConfig::goal_move_distance	variable	navigation	nav-navsystemconfig-goal-move-distance	navigation.md	engine/navigation/nav_system.h:46
+nav::NavSystemConfig::resync_distance	variable	navigation	nav-navsystemconfig-resync-distance	navigation.md	engine/navigation/nav_system.h:47
+nav::NavSystemConfig::spatial	variable	navigation	nav-navsystemconfig-spatial	navigation.md	engine/navigation/nav_system.h:48
+nav::NavSystem	class	navigation	nav-navsystem	navigation.md	engine/navigation/nav_system.h:63
+nav::NavSystem::NavSystem(NavMesh*,jobs::Scheduler*,const NavSystemConfig&)	function	navigation	nav-navsystem-navsystem-navmesh-star-jobs-scheduler-star-const-navsystemconfig-amp	navigation.md	engine/navigation/nav_system.h:72
+nav::NavSystem::NavSystem(const NavSystem&)	function	navigation	nav-navsystem-navsystem-const-navsystem-amp	navigation.md	engine/navigation/nav_system.h:73
+nav::NavSystem::operator=(const NavSystem&)	function	navigation	nav-navsystem-operator-eq-const-navsystem-amp	navigation.md	engine/navigation/nav_system.h:74
+nav::NavSystem::SetTileCache(TileCache*)	function	navigation	nav-navsystem-settilecache-tilecache-star	navigation.md	engine/navigation/nav_system.h:82
+nav::NavSystem::SetKeyIndex(const storage::KeyIndex*)	function	navigation	nav-navsystem-setkeyindex-const-storage-keyindex-star	navigation.md	engine/navigation/nav_system.h:89
+nav::NavSystem::Update(ecs::World&,f32)	function	navigation	nav-navsystem-update-ecs-world-amp-f32	navigation.md	engine/navigation/nav_system.h:98
+nav::NavSystem::Events() const	function	navigation	nav-navsystem-events-const	navigation.md	engine/navigation/nav_system.h:104
+nav::NavSystem::ClearEvents()	function	navigation	nav-navsystem-clearevents	navigation.md	engine/navigation/nav_system.h:108
+nav::NavSystem::GetCrowd()	function	navigation	nav-navsystem-getcrowd	navigation.md	engine/navigation/nav_system.h:113
+nav::NavSystem::GetCrowd() const	function	navigation	nav-navsystem-getcrowd-const	navigation.md	engine/navigation/nav_system.h:117
+nav::NavSystem::AgentCount() const	function	navigation	nav-navsystem-agentcount-const	navigation.md	engine/navigation/nav_system.h:121
+nav::NavSystem::Rejected() const	function	navigation	nav-navsystem-rejected-const	navigation.md	engine/navigation/nav_system.h:126
+nav::NavSystem::AgentOf(ecs::Entity) const	function	navigation	nav-navsystem-agentof-ecs-entity-const	navigation.md	engine/navigation/nav_system.h:132
+nav::NavSystem::StateHash() const	function	navigation	nav-navsystem-statehash-const	navigation.md	engine/navigation/nav_system.h:136
 nav::kMaxAgentTypes	variable	navigation	nav-kmaxagenttypes	navigation.md	engine/navigation/nav_types.h:15
 nav::kMaxAreas	variable	navigation	nav-kmaxareas	navigation.md	engine/navigation/nav_types.h:18
 nav::AreaId	alias	navigation	nav-areaid	navigation.md	engine/navigation/nav_types.h:22
@@ -5945,6 +6037,7 @@ nav_physics::ColliderListSource::Add(const PlacedCollider&)	function	navigation_
 nav_physics::ColliderListSource::Count() const	function	navigation_physics	nav-physics-colliderlistsource-count-const	navigation_physics.md	engine/navigation_physics/collider_source.h:60
 nav_physics::ColliderListSource::GetBounds(Aabb*) const	function	navigation_physics	nav-physics-colliderlistsource-getbounds-aabb-star-const	navigation_physics.md	engine/navigation_physics/collider_source.h:66
 nav_physics::ColliderListSource::Emit(const Aabb&,u32,nav::TriangleSet*) const	function	navigation_physics	nav-physics-colliderlistsource-emit-const-aabb-amp-u32-nav-triangleset-star-const	navigation_physics.md	engine/navigation_physics/collider_source.h:73
+nav_physics::DriveCharacters(ecs::World&,physics::CharacterSet*,const physics::PhysicsWorld&)	function	navigation_physics	nav-physics-drivecharacters-ecs-world-amp-physics-characterset-star-const-physics-physicsworld-amp	navigation_physics.md	engine/navigation_physics/nav_character.h:31
 physics::CollisionFilter	struct	physics	physics-collisionfilter	physics.md	engine/physics/broad_phase.h:20
 physics::CollisionFilter::meets	variable	physics	physics-collisionfilter-meets	physics.md	engine/physics/broad_phase.h:23
 physics::CollisionFilter::CollisionFilter()	function	physics	physics-collisionfilter-collisionfilter	physics.md	engine/physics/broad_phase.h:26

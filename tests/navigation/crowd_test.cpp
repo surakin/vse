@@ -183,10 +183,10 @@ TEST_CASE("NavCrowd: agents are removed between steps, with a path request in fl
         REQUIRE(crowd.Update(kCrStep) == Status::Ok);
     }
     CHECK(CrCount(crowd, ids, CrowdState::Waiting) == 0);
-    // A new agent after the removals gets a new id and walks.
+    // A new agent after the removals takes the lowest freed id and walks.
     u32 fresh = 0;
     REQUIRE(crowd.AddAgent(CrParams(), Vec3(30, 1, 30), &fresh) == Status::Ok);
-    CHECK(fresh == 41);
+    CHECK(fresh == ids[0]);
     REQUIRE(crowd.SetGoal(fresh, Vec3(30, 1, 40)) == Status::Ok);
     for (u32 s = 0; s < 150; ++s)
     {

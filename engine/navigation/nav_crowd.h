@@ -91,10 +91,12 @@ enum class CrowdState : u8
 /// - Ownership: plain data.
 struct CrowdAgentView
 {
-    CrowdState state = CrowdState::Idle;     ///< What it is doing.
-    Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  ///< Where it is.
-    Vec3 velocity = Vec3(0.0f, 0.0f, 0.0f);  ///< How it moved in the last update.
-    Vec3 goal = Vec3(0.0f, 0.0f, 0.0f);      ///< The goal it was given, snapped onto the mesh (zero with none).
+    CrowdState state = CrowdState::Idle;             ///< What it is doing.
+    Vec3 position = Vec3(0.0f, 0.0f, 0.0f);          ///< Where it is.
+    Vec3 velocity = Vec3(0.0f, 0.0f, 0.0f);          ///< How it moved in the last update.
+    Vec3 goal = Vec3(0.0f, 0.0f, 0.0f);              ///< The goal it was given, snapped onto the mesh (zero with none).
+    Vec3 desired_velocity = Vec3(0.0f, 0.0f, 0.0f);  ///< The velocity avoidance chose in the last update, before the
+                                                     ///< agent's own acceleration limit.
 };
 
 /// A crowd of agents on one mesh.

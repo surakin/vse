@@ -27,8 +27,8 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Text](text.md) | 6 | 221 |
 | [ECS](ecs.md) | 12 | 420 |
 | [Spatial Partitioning](spatial.md) | 12 | 334 |
-| [Navigation](navigation.md) | 27 | 824 |
-| [Navigation: Physics Colliders](navigation_physics.md) | 1 | 10 |
+| [Navigation](navigation.md) | 29 | 916 |
+| [Navigation: Physics Colliders](navigation_physics.md) | 2 | 11 |
 | [Physics](physics.md) | 32 | 847 |
 | [Audio](audio.md) | 29 | 831 |
 | [Audio occlusion over physics](audio_physics.md) | 1 | 9 |
