@@ -5487,6 +5487,68 @@ nav::GeometryList::Add(const GeometrySource*)	function	navigation	nav-geometryli
 nav::GeometryList::Count() const	function	navigation	nav-geometrylist-count-const	navigation.md	engine/navigation/nav_geometry.h:276
 nav::GeometryList::GetBounds(Aabb*) const	function	navigation	nav-geometrylist-getbounds-aabb-star-const	navigation.md	engine/navigation/nav_geometry.h:284
 nav::GeometryList::Emit(const Aabb&,TriangleSet*) const	function	navigation	nav-geometrylist-emit-const-aabb-amp-triangleset-star-const	navigation.md	engine/navigation/nav_geometry.h:293
+nav::GridCell	struct	navigation	nav-gridcell	navigation.md	engine/navigation/nav_grid.h:22
+nav::GridCell::x	variable	navigation	nav-gridcell-x	navigation.md	engine/navigation/nav_grid.h:24
+nav::GridCell::y	variable	navigation	nav-gridcell-y	navigation.md	engine/navigation/nav_grid.h:25
+nav::GridCell::operator==(const GridCell&) const	function	navigation	nav-gridcell-operator-eq-eq-const-gridcell-amp-const	navigation.md	engine/navigation/nav_grid.h:30
+nav::GridNeighbors	enum	navigation	nav-gridneighbors	navigation.md	engine/navigation/nav_grid.h:34
+nav::GridNeighbors::Four	enumerator	navigation	nav-gridneighbors-four	navigation.md	engine/navigation/nav_grid.h:36
+nav::GridNeighbors::Eight	enumerator	navigation	nav-gridneighbors-eight	navigation.md	engine/navigation/nav_grid.h:37
+nav::GridCorners	enum	navigation	nav-gridcorners	navigation.md	engine/navigation/nav_grid.h:41
+nav::GridCorners::Never	enumerator	navigation	nav-gridcorners-never	navigation.md	engine/navigation/nav_grid.h:43
+nav::GridCorners::OneSide	enumerator	navigation	nav-gridcorners-oneside	navigation.md	engine/navigation/nav_grid.h:44
+nav::GridCorners::Always	enumerator	navigation	nav-gridcorners-always	navigation.md	engine/navigation/nav_grid.h:45
+nav::GridConfig	struct	navigation	nav-gridconfig	navigation.md	engine/navigation/nav_grid.h:51
+nav::GridConfig::width	variable	navigation	nav-gridconfig-width	navigation.md	engine/navigation/nav_grid.h:53
+nav::GridConfig::height	variable	navigation	nav-gridconfig-height	navigation.md	engine/navigation/nav_grid.h:54
+nav::GridConfig::cell_size	variable	navigation	nav-gridconfig-cell-size	navigation.md	engine/navigation/nav_grid.h:55
+nav::GridConfig::origin	variable	navigation	nav-gridconfig-origin	navigation.md	engine/navigation/nav_grid.h:56
+nav::GridConfig::neighbors	variable	navigation	nav-gridconfig-neighbors	navigation.md	engine/navigation/nav_grid.h:57
+nav::GridConfig::corners	variable	navigation	nav-gridconfig-corners	navigation.md	engine/navigation/nav_grid.h:58
+nav::kGridRegionSize	variable	navigation	nav-kgridregionsize	navigation.md	engine/navigation/nav_grid.h:62
+nav::GridMap	class	navigation	nav-gridmap	navigation.md	engine/navigation/nav_grid.h:71
+nav::GridMap::Create(const GridConfig&)	function	navigation	nav-gridmap-create-const-gridconfig-amp	navigation.md	engine/navigation/nav_grid.h:79
+nav::GridMap::CreateFromBytes(const GridConfig&,Span<const u8>)	function	navigation	nav-gridmap-createfrombytes-const-gridconfig-amp-span-lt-const-u8-gt	navigation.md	engine/navigation/nav_grid.h:89
+nav::GridMap::Validate(const GridConfig&)	function	navigation	nav-gridmap-validate-const-gridconfig-amp	navigation.md	engine/navigation/nav_grid.h:96
+nav::GridMap::Config() const	function	navigation	nav-gridmap-config-const	navigation.md	engine/navigation/nav_grid.h:101
+nav::GridMap::InBounds(i32,i32) const	function	navigation	nav-gridmap-inbounds-i32-i32-const	navigation.md	engine/navigation/nav_grid.h:105
+nav::GridMap::Area(i32,i32) const	function	navigation	nav-gridmap-area-i32-i32-const	navigation.md	engine/navigation/nav_grid.h:115
+nav::GridMap::Flags(i32,i32) const	function	navigation	nav-gridmap-flags-i32-i32-const	navigation.md	engine/navigation/nav_grid.h:119
+nav::GridMap::Passable(i32,i32,const Filter&) const	function	navigation	nav-gridmap-passable-i32-i32-const-filter-amp-const	navigation.md	engine/navigation/nav_grid.h:123
+nav::GridMap::SetCell(i32,i32,AreaId,u16)	function	navigation	nav-gridmap-setcell-i32-i32-areaid-u16	navigation.md	engine/navigation/nav_grid.h:136
+nav::GridMap::SetBlocked(i32,i32,bool)	function	navigation	nav-gridmap-setblocked-i32-i32-bool	navigation.md	engine/navigation/nav_grid.h:141
+nav::GridMap::Generation(i32,i32) const	function	navigation	nav-gridmap-generation-i32-i32-const	navigation.md	engine/navigation/nav_grid.h:149
+nav::GridMap::Epoch() const	function	navigation	nav-gridmap-epoch-const	navigation.md	engine/navigation/nav_grid.h:154
+nav::GridMap::AreaCount(AreaId) const	function	navigation	nav-gridmap-areacount-areaid-const	navigation.md	engine/navigation/nav_grid.h:160
+nav::GridMap::UniformCost(const Filter&) const	function	navigation	nav-gridmap-uniformcost-const-filter-amp-const	navigation.md	engine/navigation/nav_grid.h:164
+nav::GridMap::Index(i32,i32) const	function	navigation	nav-gridmap-index-i32-i32-const	navigation.md	engine/navigation/nav_grid.h:169
+nav::GridMap::CellAt(const Vec3&,GridCell*) const	function	navigation	nav-gridmap-cellat-const-vec3-amp-gridcell-star-const	navigation.md	engine/navigation/nav_grid.h:177
+nav::GridMap::CenterOf(i32,i32) const	function	navigation	nav-gridmap-centerof-i32-i32-const	navigation.md	engine/navigation/nav_grid.h:181
+nav::GridMap::RegionCount() const	function	navigation	nav-gridmap-regioncount-const	navigation.md	engine/navigation/nav_grid.h:186
+nav::GridMap::RegionIndex(i32,i32) const	function	navigation	nav-gridmap-regionindex-i32-i32-const	navigation.md	engine/navigation/nav_grid.h:190
+nav::GridMap::RegionGeneration(u32) const	function	navigation	nav-gridmap-regiongeneration-u32-const	navigation.md	engine/navigation/nav_grid.h:197
+nav::GridPath	struct	navigation	nav-gridpath	navigation.md	engine/navigation/nav_grid.h:213
+nav::GridPath::cells	variable	navigation	nav-gridpath-cells	navigation.md	engine/navigation/nav_grid.h:215
+nav::GridPath::epoch	variable	navigation	nav-gridpath-epoch	navigation.md	engine/navigation/nav_grid.h:216
+nav::GridPath::region_index	variable	navigation	nav-gridpath-region-index	navigation.md	engine/navigation/nav_grid.h:217
+nav::GridPath::region_generation	variable	navigation	nav-gridpath-region-generation	navigation.md	engine/navigation/nav_grid.h:218
+nav::GridPath::IsCurrent(const GridMap&) const	function	navigation	nav-gridpath-iscurrent-const-gridmap-amp-const	navigation.md	engine/navigation/nav_grid.h:226
+nav::GridQueryConfig	struct	navigation	nav-gridqueryconfig	navigation.md	engine/navigation/nav_grid.h:250
+nav::GridQueryConfig::max_expansions	variable	navigation	nav-gridqueryconfig-max-expansions	navigation.md	engine/navigation/nav_grid.h:252
+nav::GridQueryConfig::jump_points	variable	navigation	nav-gridqueryconfig-jump-points	navigation.md	engine/navigation/nav_grid.h:254
+nav::GridQuery	class	navigation	nav-gridquery	navigation.md	engine/navigation/nav_grid.h:267
+nav::GridQuery::GridQuery(const GridQueryConfig&)	function	navigation	nav-gridquery-gridquery-const-gridqueryconfig-amp	navigation.md	engine/navigation/nav_grid.h:273
+nav::GridQuery::FindPath(const GridMap&,GridCell,GridCell,const Filter&,GridPath*,f32*)	function	navigation	nav-gridquery-findpath-const-gridmap-amp-gridcell-gridcell-const-filter-amp-gridpath-star-f32-star	navigation.md	engine/navigation/nav_grid.h:287
+nav::GridQuery::UsedJumpPoints() const	function	navigation	nav-gridquery-usedjumppoints-const	navigation.md	engine/navigation/nav_grid.h:292
+nav::GridQuery::Expansions() const	function	navigation	nav-gridquery-expansions-const	navigation.md	engine/navigation/nav_grid.h:296
+nav::GridQuery::LineOfSight(const GridMap&,GridCell,GridCell,const Filter&)	function	navigation	nav-gridquery-lineofsight-const-gridmap-amp-gridcell-gridcell-const-filter-amp	navigation.md	engine/navigation/nav_grid.h:307
+nav::GridQuery::Smooth(const GridMap&,const GridPath&,const Filter&,const Vec3&,const Vec3&,Vector<Vec3>*)	function	navigation	nav-gridquery-smooth-const-gridmap-amp-const-gridpath-amp-const-filter-amp-const-vec3-amp-const-vec3-amp-vector-lt-vec3-gt-star	navigation.md	engine/navigation/nav_grid.h:320
+nav::FlowField	class	navigation	nav-flowfield	navigation.md	engine/navigation/nav_grid.h:350
+nav::FlowField::Build(const GridMap&,GridCell,const Filter&)	function	navigation	nav-flowfield-build-const-gridmap-amp-gridcell-const-filter-amp	navigation.md	engine/navigation/nav_grid.h:363
+nav::FlowField::Distance(GridCell) const	function	navigation	nav-flowfield-distance-gridcell-const	navigation.md	engine/navigation/nav_grid.h:370
+nav::FlowField::Next(GridCell,GridCell*) const	function	navigation	nav-flowfield-next-gridcell-gridcell-star-const	navigation.md	engine/navigation/nav_grid.h:378
+nav::FlowField::SampleFlow(GridCell) const	function	navigation	nav-flowfield-sampleflow-gridcell-const	navigation.md	engine/navigation/nav_grid.h:382
+nav::FlowField::IsCurrent(const GridMap&) const	function	navigation	nav-flowfield-iscurrent-const-gridmap-amp-const	navigation.md	engine/navigation/nav_grid.h:387
 nav::grid2d::Area2(const P&,const P&,const P&)	function	navigation	nav-grid2d-area2-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:19
 nav::grid2d::Left(const P&,const P&,const P&)	function	navigation	nav-grid2d-left-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:31
 nav::grid2d::LeftOn(const P&,const P&,const P&)	function	navigation	nav-grid2d-lefton-const-p-amp-const-p-amp-const-p-amp	navigation.md	engine/navigation/nav_grid2d.h:43

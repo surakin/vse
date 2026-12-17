@@ -245,6 +245,14 @@ An entity walks, blocks or joins places by carrying components (`RegisterNavComp
 
 With `NavDrive::Controller` the system does not move the entity: `desired_velocity` says where the agent wants to go, `nav_physics::DriveCharacters` gives it to the entity's physics character (`CharacterSet::SetMove`) and copies the character's feet position back to the entity, and the system follows the entity, placing the agent again when it is farther than `resync_distance` from it. Saving a world keeps the components, not the crowd's own state: after a load the agents are made again from their components and walk on, reaching the same outcome but not the hash of an uninterrupted run.
 
+## Grids
+
+For tile maps and 2D games the same vocabulary runs over a grid (`nav_grid.h`). A `GridMap` is a rectangle of cells (up to 8192 by 8192) on the ground plane, each with an `AreaId` and flags (a new cell is `kAreaGround` with `kFlagWalk`; `CreateFromBytes` takes one byte per cell, 0 being blocked, any other value the area). `GridConfig` chooses four or eight neighbors and the corner rule for diagonal steps: `Never` (both cells beside the step must be passable), `OneSide` or `Always`. A step costs the cell size, times the square root of 2 on a diagonal, times the filter's cost of the area it enters; the filter is the mesh queries' `Filter`, and the statuses are the same.
+
+`GridQuery::FindPath` is A* with a binary heap: among equal estimates the node with the greater cost so far goes first, then the lower cell index, so a path is the same on every run. With `jump_points` set, and eight neighbors, `GridCorners::Never` and every area in use costing the same under the filter, it runs a jump point search that finds a path of the same cost and expands far fewer cells on open maps; otherwise the plain search runs (`UsedJumpPoints` says which). `GridQuery::Smooth` turns a cell path into corner points by line of sight (a line may only cross cells of the area it starts in), and `LineOfSight` is the test on its own.
+
+Setting a cell (`SetCell`, `SetBlocked`) is O(1) and raises the generation of the 16 by 16 block it lies in; a `GridPath` remembers the generations of the blocks it passes through, and `IsCurrent(map)` is false once a cell of one of them has changed, with nothing rebuilt. A `FlowField` is a Dijkstra search from a goal cell over the whole map: `Distance` is the cost to the goal (negative where it cannot be reached), `Next` the step the search chose, `SampleFlow` its unit direction on the plane, and `IsCurrent(map)` whether the map is as it was when the field was built. Grid queries are not yet accepted by `PathService` or the crowd, which work on meshes.
+
 ## Settings
 
 | Setting | Default | Meaning |
