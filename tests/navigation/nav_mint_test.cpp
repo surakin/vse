@@ -6,6 +6,7 @@
 #include "containers/vector.h"
 #include "cstr/mem_ops.h"
 #include "cstr/cstr.h"
+#include "nav_info.h"
 #include "nav_source.h"
 #include "navigation/nav_blob.h"
 #include "navigation/nav_mesh.h"
@@ -367,4 +368,33 @@ TEST_CASE("NavMint: WriteBlob refuses a bad link and the golden blob is unchange
     CHECK(nav::WriteBlob(types, view.Id(), grid, Span<const nav::NavAgentEntry>(agents.Data(), agents.Size()),
                          Span<const nav::BakedTile>(none.Data(), none.Size()), Span<const nav::BlobLink>(&bad, 1), &out,
                          0) == nav::Status::InvalidParam);
+}
+
+TEST_CASE("NavMint: nav-info reads a blob and nav-verify names a damaged tile", "[nav][mint]")
+{
+    Vector<byte> blob;
+    asset::NavSourceError error;
+    REQUIRE(Mint(kGood, &blob, &error).Ok());
+    CHECK(asset_mint::NavInfo(blob) == 0);
+    CHECK(asset_mint::NavVerify(blob) == 0);
+
+    // A byte inside the last tile's payload: the whole blob fails, and the ranged read finds the tile.
+    Vector<byte> damaged;
+    damaged.Resize(blob.Size());
+    MemCopy(damaged.Data(), blob.Data(), blob.Size());
+    asset::TypeRegistry types;
+    nav::NavBlobView good;
+    REQUIRE(good.Open(CopyShared(blob), types) == nav::Status::Ok);
+    const u32 last = good.TileCount() - 1;
+    damaged[static_cast<usize>(good.TileByteOffset(last)) + good.TilePayloadBytes(last) / 2] ^= 0xFF;
+    nav::NavBlobView view;
+    REQUIRE(view.Open(CopyShared(damaged), types) != nav::Status::Ok);
+    CHECK(asset_mint::NavVerify(damaged) == 1);
+    CHECK(asset_mint::NavInfo(damaged) == 1);
+
+    Vector<byte> garbage;
+    garbage.Resize(64);
+    CHECK(asset_mint::NavVerify(garbage) == 1);
+    CHECK(asset_mint::NavInfo(garbage) == 1);
+    CHECK(asset_mint::NavVerify(Vector<byte>()) == 1);
 }

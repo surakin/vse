@@ -42,6 +42,7 @@
 #include "mcol_source.h"
 #include "skeleton_source.h"
 #include "height_source.h"
+#include "nav_info.h"
 #include "nav_source.h"
 #include "instance_source.h"
 #include "instance_tree_source.h"
@@ -77,6 +78,8 @@ int Usage()
         "       asset_mint mint-texture SOURCE.tex.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-heightmap SOURCE.hgt.src OUTPUT.blob [--target=N]\n"
         "       asset_mint bake-nav SOURCE.nav.src OUTPUT.blob [--target=N]\n"
+        "       asset_mint nav-info NAV.blob\n"
+        "       asset_mint nav-verify NAV.blob\n"
         "       asset_mint mint-instances SOURCE.inst.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-instance-tree SOURCE.itree.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-material SOURCE.mat.src OUTPUT.blob [--target=N]\n"
@@ -909,6 +912,27 @@ int BakeNavCommand(const Line& line)
     }
     out::Print("baked a navigation mesh of %u bytes\n", static_cast<unsigned>(blob.Size()));
     return 0;
+}
+
+int NavBlobCommand(const Line& line, bool verify)
+{
+    if (line.ArgCount() != 2 || !OnlyOptions(line, nullptr, 0))
+    {
+        return Usage();
+    }
+    Vector<u8> file;
+    if (!ReadWholeFile(line.Arg(1).Data(), u64{1} << 30, &file))
+    {
+        out::PrintError("asset_mint: the blob could not be read\n");
+        return 1;
+    }
+    Vector<byte> bytes;
+    bytes.Resize(file.Size());
+    if (file.Size() != 0)
+    {
+        MemCopy(bytes.Data(), file.Data(), file.Size());
+    }
+    return verify ? asset_mint::NavVerify(bytes) : asset_mint::NavInfo(bytes);
 }
 
 int MintHeightMapCommand(const Line& line)
@@ -1957,6 +1981,14 @@ int main(int argc, char** argv)
     if (command == StringView("bake-nav"))
     {
         return BakeNavCommand(line);
+    }
+    if (command == StringView("nav-info"))
+    {
+        return NavBlobCommand(line, false);
+    }
+    if (command == StringView("nav-verify"))
+    {
+        return NavBlobCommand(line, true);
     }
     if (command == StringView("mint-material"))
     {

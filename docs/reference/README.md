@@ -27,7 +27,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Text](text.md) | 6 | 221 |
 | [ECS](ecs.md) | 12 | 420 |
 | [Spatial Partitioning](spatial.md) | 12 | 334 |
-| [Navigation](navigation.md) | 30 | 978 |
+| [Navigation](navigation.md) | 31 | 1002 |
 | [Script: Navigation](script_navigation.md) | 1 | 19 |
 | [Navigation: Physics Colliders](navigation_physics.md) | 2 | 11 |
 | [Physics](physics.md) | 32 | 847 |

@@ -5427,6 +5427,30 @@ nav::Crowd::Tick() const	function	navigation	nav-crowd-tick-const	navigation.md	
 nav::Crowd::StateHash() const	function	navigation	nav-crowd-statehash-const	navigation.md	engine/navigation/nav_crowd.h:224
 nav::Crowd::HeldBack() const	function	navigation	nav-crowd-heldback-const	navigation.md	engine/navigation/nav_crowd.h:230
 nav::Crowd::LastPathExpansions() const	function	navigation	nav-crowd-lastpathexpansions-const	navigation.md	engine/navigation/nav_crowd.h:235
+nav::kDebugTileColor	variable	navigation	nav-kdebugtilecolor	navigation.md	engine/navigation/nav_debug.h:18
+nav::kDebugPortalColor	variable	navigation	nav-kdebugportalcolor	navigation.md	engine/navigation/nav_debug.h:19
+nav::kDebugDetailColor	variable	navigation	nav-kdebugdetailcolor	navigation.md	engine/navigation/nav_debug.h:20
+nav::kDebugLinkColor	variable	navigation	nav-kdebuglinkcolor	navigation.md	engine/navigation/nav_debug.h:21
+nav::kDebugLinkOffColor	variable	navigation	nav-kdebuglinkoffcolor	navigation.md	engine/navigation/nav_debug.h:22
+nav::kDebugAgentColor	variable	navigation	nav-kdebugagentcolor	navigation.md	engine/navigation/nav_debug.h:23
+nav::kDebugVelocityColor	variable	navigation	nav-kdebugvelocitycolor	navigation.md	engine/navigation/nav_debug.h:24
+nav::kDebugWantedColor	variable	navigation	nav-kdebugwantedcolor	navigation.md	engine/navigation/nav_debug.h:25
+nav::kDebugGoalColor	variable	navigation	nav-kdebuggoalcolor	navigation.md	engine/navigation/nav_debug.h:26
+nav::DebugAreaColor(AreaId)	function	navigation	nav-debugareacolor-areaid	navigation.md	engine/navigation/nav_debug.h:33
+nav::NavDebugOptions	struct	navigation	nav-navdebugoptions	navigation.md	engine/navigation/nav_debug.h:38
+nav::NavDebugOptions::polygons	variable	navigation	nav-navdebugoptions-polygons	navigation.md	engine/navigation/nav_debug.h:40
+nav::NavDebugOptions::portals	variable	navigation	nav-navdebugoptions-portals	navigation.md	engine/navigation/nav_debug.h:41
+nav::NavDebugOptions::detail	variable	navigation	nav-navdebugoptions-detail	navigation.md	engine/navigation/nav_debug.h:42
+nav::NavDebugOptions::tiles	variable	navigation	nav-navdebugoptions-tiles	navigation.md	engine/navigation/nav_debug.h:43
+nav::NavDebugOptions::links	variable	navigation	nav-navdebugoptions-links	navigation.md	engine/navigation/nav_debug.h:44
+nav::NavDebugOptions::agents	variable	navigation	nav-navdebugoptions-agents	navigation.md	engine/navigation/nav_debug.h:45
+nav::NavDebugOptions::velocities	variable	navigation	nav-navdebugoptions-velocities	navigation.md	engine/navigation/nav_debug.h:46
+nav::NavDebugOptions::goals	variable	navigation	nav-navdebugoptions-goals	navigation.md	engine/navigation/nav_debug.h:47
+nav::NavDebugOptions::agent_radius	variable	navigation	nav-navdebugoptions-agent-radius	navigation.md	engine/navigation/nav_debug.h:48
+nav::NavDebugOptions::lift	variable	navigation	nav-navdebugoptions-lift	navigation.md	engine/navigation/nav_debug.h:49
+nav::NavDebugOptions::agent_type	variable	navigation	nav-navdebugoptions-agent-type	navigation.md	engine/navigation/nav_debug.h:50
+nav::NavDebugOptions::max_lines	variable	navigation	nav-navdebugoptions-max-lines	navigation.md	engine/navigation/nav_debug.h:51
+nav::DebugDraw(const NavMesh&,const NavDebugOptions&,Span<const CrowdAgentView>,Vector<spatial::DebugLine>*)	function	navigation	nav-debugdraw-const-navmesh-amp-const-navdebugoptions-amp-span-lt-const-crowdagentview-gt-vector-lt-spatial-debugline-gt-star	navigation.md	engine/navigation/nav_debug.h:64
 nav::kMaxDetailVerts	variable	navigation	nav-kmaxdetailverts	navigation.md	engine/navigation/nav_detail.h:18
 nav::DetailOptions	struct	navigation	nav-detailoptions	navigation.md	engine/navigation/nav_detail.h:24
 nav::DetailOptions::sample_distance	variable	navigation	nav-detailoptions-sample-distance	navigation.md	engine/navigation/nav_detail.h:26
