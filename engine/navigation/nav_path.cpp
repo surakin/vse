@@ -690,6 +690,99 @@ Status NavMeshQuery::Flood(PolyRef start, const Vec3& center, f32 radius, const 
     return Status::Ok;
 }
 
+Status NavMeshQuery::FindWallSegments(PolyRef start, const Vec3& center, f32 radius, const Filter& filter,
+                                      Vector<WallSegment>* out)
+{
+    out->Clear();
+    Vector<PolyRef> polys;
+    const Status flood = FindPolysAround(start, center, radius, filter, &polys);
+    if (flood != Status::Ok && flood != Status::OutOfNodes)
+    {
+        return flood;
+    }
+    const auto emit = [&](const Vec3& a, const Vec3& b)
+    {
+        WallSegment w;
+        w.a = a;
+        w.b = b;
+        out->Push(w);
+    };
+    for (const PolyRef ref : polys)
+    {
+        const NavTile* tile = mesh_->TileOf(ref);
+        const NavPoly& poly = tile->polys[ref.Poly()];
+        const TileRef tile_ref = ref.ToTileRef();
+        for (u32 e = 0; e < poly.count; ++e)
+        {
+            const Vec3& a = tile->verts[poly.verts[e]];
+            const Vec3& b = tile->verts[poly.verts[(e + 1) % poly.count]];
+            const u32 nb = poly.neighbors[e];
+            if (nb == kNoNeighbor)
+            {
+                emit(a, b);
+                continue;
+            }
+            if ((nb & kPortalFlag) == 0)
+            {
+                const NavPoly* next = mesh_->Poly(mesh_->MakePolyRef(tile_ref, nb));
+                if (next == nullptr || !SpUsable(*next, filter))
+                {
+                    emit(a, b);
+                }
+                continue;
+            }
+            // A tile border: the stretches covered by a link to a polygon the filter passes are open, every other
+            // stretch (no link, or a refused polygon) is a wall.
+            struct Range
+            {
+                f32 lo;
+                f32 hi;
+                bool open;
+            };
+            Vector<Range> ranges;
+            for (u32 k = 0; k < poly.link_count; ++k)
+            {
+                const NavLink& link = tile->links[poly.first_link + k];
+                if (link.edge != e)
+                {
+                    continue;
+                }
+                const NavPoly* next = mesh_->Poly(link.ref);
+                Range r;
+                r.lo = link.t_min;
+                r.hi = link.t_max;
+                r.open = next != nullptr && SpUsable(*next, filter);
+                usize at = ranges.Size();
+                ranges.Push(r);
+                while (at > 0 && ranges[at - 1].lo > r.lo)
+                {
+                    ranges[at] = ranges[at - 1];
+                    --at;
+                }
+                ranges[at] = r;
+            }
+            f32 cursor = 0.0f;
+            for (const Range& r : ranges)
+            {
+                if (r.lo > cursor + 1.0e-4f)
+                {
+                    emit(SpLerp(a, b, cursor), SpLerp(a, b, r.lo));
+                }
+                if (!r.open)
+                {
+                    emit(SpLerp(a, b, r.lo), SpLerp(a, b, r.hi));
+                }
+                cursor = r.hi > cursor ? r.hi : cursor;
+            }
+            if (cursor < 1.0f - 1.0e-4f)
+            {
+                emit(SpLerp(a, b, cursor), b);
+            }
+        }
+    }
+    return flood;
+}
+
 Status NavMeshQuery::FindPolysAround(PolyRef start, const Vec3& center, f32 radius, const Filter& filter,
                                      Vector<PolyRef>* out)
 {

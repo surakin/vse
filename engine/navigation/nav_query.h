@@ -175,6 +175,16 @@ struct StraightPoint
     u32 user_id = 0;  ///< The user id of the off-mesh link this point steps onto (with `kStraightOffMesh`), else 0.
 };
 
+/// A stretch of the mesh's border on the ground plane: where an agent cannot walk on.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: plain data.
+struct WallSegment
+{
+    Vec3 a;  ///< One end.
+    Vec3 b;  ///< The other end.
+};
+
 /// What a ray over the mesh found.
 ///
 /// - Thread-safety: thread-compatible plain data.
@@ -372,6 +382,21 @@ public:
     /// - Ownership: `out` is written during the call; nothing is kept.
     /// - Fails: as the return says.
     Status FindPolysAround(PolyRef start, const Vec3& center, f32 radius, const Filter& filter, Vector<PolyRef>* out);
+
+    /// Finds the stretches of the mesh's border near a place: the edges of the polygons within a radius that lead
+    /// nowhere (no neighbour, no link) or only to a polygon the filter refuses.
+    ///
+    /// - Param start: the polygon to flood from.
+    /// - Param center: the middle of the circle on the ground plane.
+    /// - Param radius: not negative, finite.
+    /// - Param filter: a valid filter.
+    /// - Param out: receives the segments, polygon by polygon in the order of `FindPolysAround`, edge by edge;
+    /// replaced.
+    /// - Returns: as `FindPolysAround`; on `OutOfNodes` the segments of the polygons found are given.
+    /// - Ownership: `out` is written during the call; nothing is kept.
+    /// - Fails: as the return says; `out` is empty unless the status is `Ok` or `OutOfNodes`.
+    Status FindWallSegments(PolyRef start, const Vec3& center, f32 radius, const Filter& filter,
+                            Vector<WallSegment>* out);
 
     /// Picks a random place on the mesh, polygons weighted by their area. The cost is linear in the polygons of the
     /// agent type (two passes), so it suits spawning, not hundreds of calls a frame.

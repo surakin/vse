@@ -199,6 +199,14 @@ At the start of an off-mesh link the state becomes `Traversing` with the link's 
 
 The replan rules are bits of `replan_flags`: `kReplanTargetMoved` (a `MoveTarget` farther than `replan_distance` from the old target searches again; a nearer one only bends the end), `kReplanInvalid` (a corridor that is no longer walkable searches again; without the bit the follower ends `Failed`) and `kReplanBlocked` (an agent that makes less than `stuck_ratio` of its wanted headway for `stuck_time` seconds searches once, and then ends `Blocked`).
 
+## Avoiding other agents and walls
+
+`ComputeAvoidance` picks a velocity for one agent on the ground plane: among the velocities no faster than `max_speed` it takes the one nearest the agent's preferred velocity that every constraint allows. Each of the nearest `max_neighbors` agents (sorted by distance, then id, whatever order they are given in) is a half-plane of allowed velocities (optimal reciprocal collision avoidance: each of two agents takes half of the change, so both move out of the way; `time_horizon` seconds ahead, and an overlap that already exists is undone within one step). Each border segment within reach is a half-plane too, and the walls come first: when not every constraint can hold, the walls are kept and the agents' constraints are met as far as they can be. `separation_weight` adds a push away from agents that are nearly touching. The code uses `+ - * /` and `Sqrt` only, so the same inputs give the same velocity on every machine.
+
+`NavMeshQuery::FindWallSegments` gives the stretches of the mesh border near a place: polygon edges with no neighbour and no link, or only a polygon the filter refuses. Because the mesh border is already the walkable space shrunk by the agent radius, an agent's centre may stand on it.
+
+`AvoidanceWorld` holds many agents. `Add` and `SetState` (position, velocity, preferred velocity) go through the spatial module's dynamic tree, so neighbours are found by an overlap query and never by a private grid; agents more than two metres above or below each other do not see each other. `RefreshWalls` fetches an agent's border segments from a query (do it when the agent has moved a metre or so, not every tick). `Solve(dt)` computes every agent's new velocity from the states as they were when it started, on the scheduler when one is given: each agent's result depends on nothing but those states, so the velocities are the same at any thread count. An agent that has a neighbour in range gets a small deterministic sideways nudge from its id (at most 3% of the top speed) so that agents meeting exactly head on pick different sides instead of stopping; a lone agent gets exactly its preferred velocity.
+
 ## Settings
 
 | Setting | Default | Meaning |
