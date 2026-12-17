@@ -463,6 +463,54 @@ Status PathFollower::MoveTarget(NavMeshQuery& query, const Filter& filter, const
     return Status::Ok;
 }
 
+Status PathFollower::AdoptPath(const NavMeshQuery& query, const Vec3& target, PolyRef target_poly,
+                               Span<const PolyRef> path, Status status)
+{
+    if (!placed_ || !IsFinitePoint(target) || path.Size() == 0 ||
+        (status != Status::Ok && status != Status::PartialPath && status != Status::OutOfNodes))
+    {
+        return Status::InvalidParam;
+    }
+    const PolyRef here = corridor_.FirstPoly();
+    usize from = path.Size();
+    for (usize i = 0; i < path.Size(); ++i)
+    {
+        if (path[i] == here)
+        {
+            from = i;
+            break;
+        }
+    }
+    if (from == path.Size() || !query.Mesh().IsValidPolyRef(here))
+    {
+        return Status::InvalidParam;
+    }
+    if (corridor_.SetPath(target, Span<const PolyRef>(path.Data() + from, path.Size() - from)) != Status::Ok)
+    {
+        state_ = FollowState::Idle;
+        return Status::InvalidParam;
+    }
+    target_ = target;
+    target_poly_ = target_poly;
+    planned_target_ = target;
+    partial_ = status != Status::Ok;
+    blocked_replans_ = 0;
+    stuck_ = 0.0f;
+    cut_replanned_ = false;
+    state_ = FollowState::Following;
+    return Status::Ok;
+}
+
+Status PathFollower::Slide(NavMeshQuery& query, const Filter& filter, const Vec3& to)
+{
+    if (!placed_ || !IsFinitePoint(to))
+    {
+        return Status::InvalidParam;
+    }
+    const Status st = corridor_.MovePosition(query, to, filter);
+    return st == Status::OutOfNodes ? Status::Ok : st;
+}
+
 Status PathFollower::CompleteTraversal(const NavMeshQuery& query)
 {
     if (state_ != FollowState::Traversing || !config_.manual_traverse)
@@ -486,6 +534,13 @@ Status PathFollower::CompleteTraversal(const NavMeshQuery& query)
 
 FollowState PathFollower::Update(NavMeshQuery& query, const Filter& filter, f32 dt)
 {
+    Prepare(query, filter, dt);
+    return Advance(query, filter, dt, nullptr);
+}
+
+FollowState PathFollower::Prepare(NavMeshQuery& query, const Filter& filter, f32 dt)
+{
+    ready_ = false;
     if (!(dt > 0.0f) || !(dt <= 0.25f))
     {
         return state_;
@@ -666,6 +721,24 @@ FollowState PathFollower::Update(NavMeshQuery& query, const Filter& filter, f32 
         const f32 hl = Sqrt(h.x * h.x + h.z * h.z);
         heading_ = hl > 1.0e-6f ? Vec3(h.x / hl, 0.0f, h.z / hl) : dir;
     }
+    at_end_ = at_end;
+    remaining_ = remaining;
+    ready_ = true;
+    return state_;
+}
+
+FollowState PathFollower::Advance(NavMeshQuery& query, const Filter& filter, f32 dt, const Vec3* velocity)
+{
+    if (!ready_ || state_ != FollowState::Following)
+    {
+        ready_ = false;
+        return state_;
+    }
+    ready_ = false;
+    const Vec3 pos = corridor_.Position();
+    const bool at_end = at_end_;
+    const f32 remaining = remaining_;
+    const StraightPoint& t0 = corners_[1];
     f32 step = speed_ * dt;
     Vec3 to;
     bool last_step = false;
@@ -684,6 +757,30 @@ FollowState PathFollower::Update(NavMeshQuery& query, const Filter& filter, f32 
     else
     {
         to = Vec3(pos.x + heading_.x * step, pos.y, pos.z + heading_.z * step);
+    }
+    if (velocity != nullptr)
+    {
+        // The host chose the velocity (avoidance): move by it, but still never over the start of a link or the end of
+        // the path. `step` stays the intended one, so a crowd that holds the agent back counts as little headway.
+        const f32 vx = velocity->x * dt;
+        const f32 vz = velocity->z * dt;
+        const f32 vlen = Sqrt(vx * vx + vz * vz);
+        last_step = false;
+        to = Vec3(pos.x + vx, pos.y, pos.z + vz);
+        if (to_link >= 0.0f && vlen >= to_link && vlen > 0.0f &&
+            (vx * (t0.pos.x - pos.x) + vz * (t0.pos.z - pos.z)) > 0.0f)
+        {
+            to = t0.pos;
+        }
+        else if (at_end && vlen >= remaining && vlen > 0.0f)
+        {
+            const Vec3& end = corners_[corners_.Size() - 1].pos;
+            if ((vx * (end.x - pos.x) + vz * (end.z - pos.z)) > 0.0f)
+            {
+                to = end;
+                last_step = true;
+            }
+        }
     }
     const Status moved_st = corridor_.MovePosition(query, to, filter);
     if (moved_st != Status::Ok && moved_st != Status::OutOfNodes)

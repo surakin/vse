@@ -300,6 +300,62 @@ public:
     /// - Fails: a bad `dt` changes nothing and returns the state.
     FollowState Update(NavMeshQuery& query, const Filter& filter, f32 dt);
 
+    /// Does the first half of `Update`: replans and checks the corridor, starts off-mesh crossings and works out how
+    /// the agent wants to move, but does not move it. `PreferredVelocity` then gives that velocity, and `Advance`
+    /// moves the agent by the velocity the host chose (after avoiding others, say). `Update` is the two calls with the
+    /// preferred velocity.
+    ///
+    /// - Param query: a query over the mesh.
+    /// - Param filter: the filter of the agent.
+    /// - Param dt: seconds, over 0 and at most 0.25; use the same step every time.
+    /// - Returns: the state after the call; the agent is ready to be advanced only while it is `Following`.
+    /// - Ownership: nothing is kept.
+    /// - Fails: a bad `dt` changes nothing and returns the state.
+    FollowState Prepare(NavMeshQuery& query, const Filter& filter, f32 dt);
+
+    /// Does the second half of `Update`: moves the agent for one step and settles arrival and being stuck.
+    ///
+    /// - Param query: a query over the mesh.
+    /// - Param filter: the filter of the agent.
+    /// - Param dt: the step given to `Prepare`.
+    /// - Param velocity: the wanted velocity on the ground plane, or null for the preferred one. A velocity is never
+    ///   carried past the start of an off-mesh link or past the end of the path.
+    /// - Returns: the state after the step; the state unchanged when `Prepare` did not leave the agent ready.
+    /// - Ownership: nothing is kept.
+    /// - Fails: as the return says.
+    FollowState Advance(NavMeshQuery& query, const Filter& filter, f32 dt, const Vec3* velocity);
+
+    /// Returns how the agent wants to move after `Prepare` (zero when it is not ready to move).
+    ///
+    /// - Fails: never.
+    Vec3 PreferredVelocity() const { return ready_ ? heading_ * speed_ : Vec3(0.0f, 0.0f, 0.0f); }
+
+    /// Takes a route that was searched elsewhere (a path service) and starts following it.
+    ///
+    /// - Param query: a query over the mesh.
+    /// - Param target: the place the route was searched to.
+    /// - Param target_poly: the polygon that holds it.
+    /// - Param path: the polygons of the route; the agent's polygon may be anywhere in it (the part before is dropped).
+    /// - Param status: how the search ended: `Ok`, `PartialPath` or `OutOfNodes`.
+    /// - Returns: `Ok`; `InvalidParam` before `Place`, for an empty path or one that does not hold the agent's polygon
+    ///   (the agent has left it: ask for another).
+    /// - Ownership: the path is copied.
+    /// - Fails: as the return says; nothing changes when the arguments are refused.
+    Status AdoptPath(const NavMeshQuery& query, const Vec3& target, PolyRef target_poly, Span<const PolyRef> path,
+                     Status status);
+
+    /// Moves the agent along the surface toward a place without following a path, sliding along walls (a push by
+    /// avoidance, or direct control). The state does not change.
+    ///
+    /// - Param query: a query over the mesh.
+    /// - Param filter: the filter of the agent.
+    /// - Param to: the wanted position; finite.
+    /// - Returns: `Ok` (also when the search was cut short and the agent moved as far as found); `Stale` when the
+    ///   agent's polygon is no longer valid; `InvalidParam` before `Place` or for a bad position.
+    /// - Ownership: nothing is kept.
+    /// - Fails: as the return says.
+    Status Slide(NavMeshQuery& query, const Filter& filter, const Vec3& to);
+
     /// Ends an off-mesh crossing the host played (`manual_traverse`).
     ///
     /// - Returns: `Ok`; `InvalidParam` when no crossing is in progress; `Stale` when the landing is not valid.
@@ -353,6 +409,9 @@ private:
     bool cut_replanned_ = false;  // a replan for a cut corridor was made at cut_pos_
     Vec3 cut_pos_;
     bool placed_ = false;
+    bool ready_ = false;  // `Prepare` left the agent ready to move
+    bool at_end_ = false;
+    f32 remaining_ = 0.0f;
     PolyRef trav_end_poly_;
     Vec3 trav_pos_;
     f32 trav_elapsed_ = 0.0f;

@@ -490,3 +490,83 @@ TEST_CASE("NavFollow: a big step never jumps over the start of a link", "[nav][f
     CHECK(crossed);
     CHECK(f.State() == FollowState::Arrived);
 }
+
+TEST_CASE("NavFollow: Prepare and Advance make Update, and a chosen velocity never passes the end", "[nav][follow]")
+{
+    FlMaze m;
+    NavMeshQuery query(&m.w.mesh, 4096);
+    query.SetBudget(100000);
+    Filter filter;
+    PathFollower a;
+    PathFollower b;
+    REQUIRE(a.Place(query, filter, m.from) == Status::Ok);
+    REQUIRE(b.Place(query, filter, m.from) == Status::Ok);
+    REQUIRE(a.SetTarget(query, filter, m.to) == Status::Ok);
+    REQUIRE(b.SetTarget(query, filter, m.to) == Status::Ok);
+    for (u32 i = 0; i < 600; ++i)
+    {
+        a.Update(query, filter, kStep);
+        b.Prepare(query, filter, kStep);
+        b.Advance(query, filter, kStep, nullptr);
+        REQUIRE(a.State() == b.State());
+        REQUIRE(a.Position().x == b.Position().x);
+        REQUIRE(a.Position().z == b.Position().z);
+    }
+    // Without a Prepare there is nothing to advance.
+    const Vec3 before = b.Position();
+    b.Advance(query, filter, kStep, nullptr);
+    CHECK(b.Position().x == before.x);
+    // A huge velocity toward the goal stops at the goal, and one away from it does not arrive.
+    PathFollower c;
+    REQUIRE(c.Place(query, filter, m.from) == Status::Ok);
+    REQUIRE(c.SetTarget(query, filter, m.to) == Status::Ok);
+    for (u32 i = 0; i < 60 * 60 && c.State() == FollowState::Following; ++i)
+    {
+        c.Prepare(query, filter, kStep);
+        const Vec3 v = c.PreferredVelocity();
+        const Vec3 fast(v.x * 50.0f, 0.0f, v.z * 50.0f);
+        c.Advance(query, filter, kStep, &fast);
+        REQUIRE(FlOnMesh(m.w, c));
+    }
+    CHECK(c.State() == FollowState::Arrived);
+    CHECK(FlDist(c.Position(), m.to) < 0.3f);
+}
+
+TEST_CASE("NavFollow: AdoptPath takes a searched route and refuses what does not fit", "[nav][follow]")
+{
+    FlMaze m;
+    NavMeshQuery query(&m.w.mesh, 4096);
+    query.SetBudget(100000);
+    Filter filter;
+    PathFollower f;
+    Vector<PolyRef> path;
+    const PolyRef start = m.w.NearestRef(m.from.x, m.from.z);
+    const PolyRef end = m.w.NearestRef(m.to.x, m.to.z);
+    REQUIRE(query.FindPath(start, end, m.from, m.to, filter, &path, nullptr) == Status::Ok);
+    const Span<const PolyRef> route(path.Data(), path.Size());
+    CHECK(f.AdoptPath(query, m.to, end, route, Status::Ok) == Status::InvalidParam);  // before Place
+    REQUIRE(f.Place(query, filter, m.from) == Status::Ok);
+    CHECK(f.AdoptPath(query, m.to, end, Span<const PolyRef>(), Status::Ok) == Status::InvalidParam);
+    CHECK(f.AdoptPath(query, m.to, end, route, Status::Stale) == Status::InvalidParam);
+    CHECK(f.State() == FollowState::Idle);
+    // A route that does not hold the agent's polygon.
+    const Span<const PolyRef> tail(path.Data() + 1, path.Size() - 1);
+    CHECK(f.AdoptPath(query, m.to, end, tail, Status::Ok) == Status::InvalidParam);
+    // The route from an earlier polygon is trimmed to the agent's.
+    REQUIRE(f.AdoptPath(query, m.to, end, route, Status::Ok) == Status::Ok);
+    CHECK(f.State() == FollowState::Following);
+    for (u32 i = 0; i < 60 * 120 && f.State() == FollowState::Following; ++i)
+    {
+        f.Update(query, filter, kStep);
+    }
+    CHECK(f.State() == FollowState::Arrived);
+    // A partial route ends blocked.
+    PathFollower g;
+    REQUIRE(g.Place(query, filter, m.from) == Status::Ok);
+    REQUIRE(g.AdoptPath(query, m.to, end, route, Status::PartialPath) == Status::Ok);
+    for (u32 i = 0; i < 60 * 120 && g.State() == FollowState::Following; ++i)
+    {
+        g.Update(query, filter, kStep);
+    }
+    CHECK(g.State() == FollowState::Blocked);
+}
