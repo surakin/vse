@@ -122,13 +122,15 @@ struct PartitionData
     Overlay overlay;
     Vector<u32> members;
     EventOutbox outbox;
-    Vector<Waiter> waiters;        // timers: Seconds and Frames
-    Vector<Waiter> event_waiters;  // coroutines in wait_event, scanned only when an event is delivered
-    Vector<Waiter> task_waiters;   // coroutines in wait_task
-    TaskOutbox task_outbox;        // the tasks asked for in this tick
-    Vector<u64> task_taken;        // the handles taken in this tick, erased at the sync point
-    TaskPartition task_view;       // what the task bindings of this partition's job reach
-    u32 task_held = 0;             // the finished tasks the table holds for this partition's instances
+    HashMap<u64, u32, HeapAllocator> query_counts{
+        HeapAllocator::Default()};  // costly queries per entity this tick (see PartitionContext::query_counts)
+    Vector<Waiter> waiters;         // timers: Seconds and Frames
+    Vector<Waiter> event_waiters;   // coroutines in wait_event, scanned only when an event is delivered
+    Vector<Waiter> task_waiters;    // coroutines in wait_task
+    TaskOutbox task_outbox;         // the tasks asked for in this tick
+    Vector<u64> task_taken;         // the handles taken in this tick, erased at the sync point
+    TaskPartition task_view;        // what the task bindings of this partition's job reach
+    u32 task_held = 0;              // the finished tasks the table holds for this partition's instances
     u32 next_sequence = 0;
     bool subscription_limit_logged = false;
     Vector<Group> groups;         // event name -> subscribed instance keys, sorted by name and key
@@ -724,7 +726,6 @@ void ScriptRuntime::Impl::Resume(PartitionLease* lease, PartitionData* data, Par
     context->current_entity_key = in->key;
     // The stream of a resumed wait: the entity, the tick and the wait's own id, so it does not depend on what ran
     // before.
-    context->query_count = 0;
     context->random_state = RandomSeedFor(config.random_seed, in->key,
                                           tick + ((static_cast<u64>(w.coroutine) + 1) << 40));
     data->overlay.Clear();
@@ -1089,7 +1090,6 @@ void ScriptRuntime::Impl::DeliverEvents(PartitionLease* lease, PartitionData* da
             }
             context->current_entity_key = in.key;
             data->overlay.Clear();
-            context->query_count = 0;
             context->random_state = RandomSeedFor(config.random_seed, in.key, tick + ((static_cast<u64>(e) + 1) << 40));
             data->outbox.chain = event.chain + 1;
             Value args[4] = {
@@ -1182,6 +1182,8 @@ void ScriptRuntime::Impl::RunPartition(ecs::World* world, u32 p, f64 dt, bool de
     {
         context.extensions[i] = services.extensions[i];
     }
+    data.query_counts.Clear();
+    context.query_counts = &data.query_counts;
     context.log = &data.log;
     context.events = &data.outbox;
     data.task_view.outbox = &data.task_outbox;

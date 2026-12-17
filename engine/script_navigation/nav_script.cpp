@@ -111,12 +111,11 @@ bool NsFilter(const Value& table, nav::Filter* filter)
 // Counts a query against the running entity's limit.
 bool NsCountQuery(PartitionContext* context, const NavScriptServices* services)
 {
-    if (context->query_count >= services->max_queries_per_entity)
+    if (script::CountQuery(context) > services->max_queries_per_entity)
     {
         script::RaiseScriptError("too many navigation queries this tick");
         return false;
     }
-    ++context->query_count;
     return true;
 }
 

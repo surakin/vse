@@ -54,10 +54,24 @@ u64 RandomSeedFor(u32 world_seed, u64 entity_key, u64 tick)
     return SplitMix(SplitMix(SplitMix(u64{world_seed}) ^ entity_key) ^ tick);
 }
 
+u32 CountQuery(PartitionContext* context)
+{
+    if (context->query_counts == nullptr)
+    {
+        return 1;
+    }
+    u32* count = context->query_counts->Find(context->current_entity_key);
+    if (count == nullptr)
+    {
+        context->query_counts->Insert(context->current_entity_key, u32{0});
+        count = context->query_counts->Find(context->current_entity_key);
+    }
+    return ++*count;
+}
+
 void SeedPartitionRandom(PartitionContext* context)
 {
     context->random_state = RandomSeedFor(context->world_seed, context->current_entity_key, context->tick);
-    context->query_count = 0;
 }
 
 ScopedPartitionContext::ScopedPartitionContext(PartitionContext* context) : previous_(g_current)

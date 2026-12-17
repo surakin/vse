@@ -3,6 +3,7 @@
 // it. It is per thread, so two jobs on two threads never see each other's.
 #pragma once
 
+#include "containers/hash_map.h"
 #include "ecs/entity.h"
 #include "ecs/world.h"
 #include "script/bindings.h"
@@ -48,9 +49,11 @@ struct PartitionContext
     bool replay_recording = false;
     /// The state of the running entity's random stream; set by [[script::SeedPartitionRandom]], advanced by `random.*`.
     u64 random_state = 0;
-    /// How many costly queries (searches over a navigation mesh, say) the running entity has made this tick; restarted
-    /// with the random stream, so a target above `script` can limit what one script asks for.
-    u32 query_count = 0;
+    /// How many costly queries (searches over a navigation mesh, say) each entity has made this tick, by stable id; the
+    /// runtime empties it at the start of the partition's tick and it is not restarted when an event or a wake-up
+    /// switches the running entity, so a target above `script` can limit what an entity asks for in a tick however many
+    /// times it runs. Null outside a partition job.
+    HashMap<u64, u32, HeapAllocator>* query_counts = nullptr;
     /// The partition's log buffer; null sends `log.*` straight to the log.
     LogBuffer* log = nullptr;
     /// The partition's view of the settings (snapshot, policy, subscriptions); null when scripts have no settings.
@@ -71,6 +74,15 @@ struct PartitionContext
     /// phase; copied from [[script::MergeServices::extensions]].
     const void* extensions[kMaxServiceExtensions] = {};
 };
+
+/// Counts one costly query of the running entity this tick.
+///
+/// - Param context: the context; not null.
+/// - Returns: how many queries the entity has made this tick, this one included (1 when the context keeps no counts).
+/// - Ownership: borrowed for the call.
+/// - Thread-safety: thread-compatible.
+/// - Fails: never.
+u32 CountQuery(PartitionContext* context);
 
 /// The first state of an entity's random stream this tick: a fixed 64-bit mix of the world seed, the entity's stable id
 /// and the tick. It depends on nothing else (not the thread, the partition count or the order entities run in), so

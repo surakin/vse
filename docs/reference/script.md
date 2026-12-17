@@ -4048,15 +4048,15 @@ u64 random_state;
 
 The state of the running entity's random stream; set by [`script::SeedPartitionRandom`](#script-seedpartitionrandom-partitioncontext-star), advanced by `random.*`.
 
-### `query_count` {#script-partitioncontext-query-count}
+### `query_counts` {#script-partitioncontext-query-counts}
 
-`variable script::PartitionContext::query_count` — defined in `engine/script/partition_context.h`
+`variable script::PartitionContext::query_counts` — defined in `engine/script/partition_context.h`
 
 ```cpp
-u32 query_count;
+HashMap<u64, u32, HeapAllocator>* query_counts;
 ```
 
-How many costly queries (searches over a navigation mesh, say) the running entity has made this tick; restarted with the random stream, so a target above `script` can limit what one script asks for.
+How many costly queries (searches over a navigation mesh, say) each entity has made this tick, by stable id; the runtime empties it at the start of the partition's tick and it is not restarted when an event or a wake-up switches the running entity, so a target above `script` can limit what an entity asks for in a tick however many times it runs. Null outside a partition job.
 
 ### `log` {#script-partitioncontext-log}
 
@@ -4147,6 +4147,24 @@ const void* extensions[kMaxServiceExtensions];
 ```
 
 The objects a target above `script` hangs here (see [`script::ServiceSlot`](#script-serviceslot)), read-only during the script phase; copied from [`script::MergeServices::extensions`](#script-mergeservices-extensions).
+
+## `CountQuery(PartitionContext*)` {#script-countquery-partitioncontext-star}
+
+`function script::CountQuery` — defined in `engine/script/partition_context.h`
+
+```cpp
+u32 CountQuery(PartitionContext* context);
+```
+
+Counts one costly query of the running entity this tick.
+
+| Field | Value |
+|---|---|
+| Parameter `context` | the context; not null. |
+| Returns | how many queries the entity has made this tick, this one included (1 when the context keeps no counts). |
+| Fails | never. |
+| Thread-safety | thread-compatible. |
+| Ownership | borrowed for the call. |
 
 ## `RandomSeedFor(u32,u64,u64)` {#script-randomseedfor-u32-u64-u64}
 

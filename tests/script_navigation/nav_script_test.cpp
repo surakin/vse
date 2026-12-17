@@ -94,6 +94,25 @@ behavior('once', {
     component.set(self.entity, 'probe', { good = p and 1 or 0 })
   end,
 })
+behavior('pinger', {
+  on_update = function(self, dt)
+    if not self.sent then
+      self.sent = true
+      for i = 1, 20 do event.emit_to(self.params.target, 'ping', nil) end
+    end
+  end,
+})
+behavior('pinged', {
+  on_create = function(self)
+    self.answered = 0
+    event.on('ping', function(me, payload)
+      if pcall(nav.find_path, vec3.new(2, 1, 2), vec3.new(30, 1, 30), nil) then
+        me.answered = (me.answered or 0) + 1
+        component.set(me.entity, 'probe', { good = me.answered })
+      end
+    end)
+  end,
+})
 behavior('switch', {
   on_update = function(self, dt)
     nav.set_obstacle_enabled(self.entity, false)
@@ -310,4 +329,21 @@ TEST_CASE("Script navigation: the query limit is per entity, also for scripts wo
         answered += rig.ProbeOf(askers[i]).good;
     }
     CHECK(answered == 12);
+}
+
+TEST_CASE("Script navigation: events woken one after another share one entity's query limit", "[script_navigation]")
+{
+    Rig rig(1);
+    const ecs::Entity target = rig.Agent(5, 5);
+    rig.Script(target, StringView("pinged"));
+    const ecs::Entity sender = rig.Agent(8, 8);
+    Value params = Value::MakeMap();
+    params.Set("target", Value::FromEntity(target));
+    rig.Script(sender, StringView("pinger"), Move(params));
+    for (u32 f = 0; f < 6; ++f)
+    {
+        rig.Frame();
+    }
+    // Twenty events reach the entity in one tick; only eight queries are answered.
+    CHECK(rig.ProbeOf(target).good == 8);
 }
