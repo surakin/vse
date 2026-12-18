@@ -1905,6 +1905,67 @@ bool ExpandPlanArguments(const ConfiguredTree& tree, const ProbeResults& probes,
     return true;
 }
 
+void CleanCandidates(const BuildPlan& plan, List<Text>* out)
+{
+    auto add = [out](StringView path) { out->Push(MakeText(path)); };
+    for (const GeneratedFile& g : plan.generated)
+    {
+        add(g.path.View());
+    }
+    for (usize i = 0; i < plan.graph.Size(); ++i)
+    {
+        const BuildNode& n = plan.graph.Node(i);
+        if (plan.graph.IsGroup(i))
+        {
+            continue;
+        }
+        for (const Text& o : n.outputs)
+        {
+            add(o.View());
+            // A program or library leaves its debug files beside it: a dSYM (macOS); a .pdb and .ilk (Windows), and
+            // the import library (.lib) and .exp of one that exports.
+            const StringView path = o.View();
+            Text sibling = MakeText(path);
+            if (!path.EndsWith(".o") && !path.EndsWith(".obj") && !path.EndsWith(".d"))
+            {
+                sibling.Append(".dSYM");  // a program's or a library's (libengine.dylib.dSYM)
+                add(sibling.View());
+            }
+            if (path.EndsWith(".obj"))
+            {
+                sibling = MakeText(path);
+                sibling.Append(".pdb");  // MSVC and clang-cl write one per object (/Fd)
+                add(sibling.View());
+            }
+            if (path.EndsWith(".exe") || path.EndsWith(".dll"))
+            {
+                for (const char* extension : {".pdb", ".ilk", ".exp", ".lib"})
+                {
+                    Text debug = MakeText(path.Substring(0, path.Length() - 4));
+                    debug.Append(extension);
+                    add(debug.View());
+                }
+            }
+        }
+        if (n.depfile.Length() > 0)
+        {
+            add(n.depfile.View());
+        }
+        for (const Text& r : n.renames)
+        {
+            add(r.View());
+        }
+        for (const List<Text>& post : n.post_commands)
+        {
+            // `ln -sfn <leaf> <link>`: the link is the soname alias beside a shared library.
+            if (post.Size() >= 2 && (post[0].View().EndsWith("/ln") || post[0].View() == StringView("ln")))
+            {
+                add(post[post.Size() - 1].View());
+            }
+        }
+    }
+}
+
 void KnownOutputs(const TargetSet& set, const ConfiguredTree& tree, const PlanRequest& request, List<Text>* out)
 {
     for (const Step& s : set.steps)

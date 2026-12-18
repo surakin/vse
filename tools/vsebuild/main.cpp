@@ -857,62 +857,6 @@ int Build(const Line& line)
     return BuildTree("build", line, opened, request, exec);
 }
 
-// The files `clean` removes for a plan: what its commands write, their depfiles and temporary names, the links their
-// post-commands make, the generated unity files, and the debug files that sit beside a program.
-void CleanCandidates(const vsebuild::BuildPlan& plan, vsebuild::List<vsebuild::Text>* out)
-{
-    auto add = [out](StringView path) { out->Push(vsebuild::MakeText(path)); };
-    for (const vsebuild::GeneratedFile& g : plan.generated)
-    {
-        add(g.path.View());
-    }
-    for (vse::usize i = 0; i < plan.graph.Size(); ++i)
-    {
-        const vsebuild::BuildNode& n = plan.graph.Node(i);
-        if (plan.graph.IsGroup(i))
-        {
-            continue;
-        }
-        for (const vsebuild::Text& o : n.outputs)
-        {
-            add(o.View());
-            // A program or library leaves its debug files beside it: a dSYM (macOS), a .pdb and .ilk (Windows).
-            const StringView path = o.View();
-            vsebuild::Text sibling = vsebuild::MakeText(path);
-            if (!path.EndsWith(".o") && !path.EndsWith(".obj") && !path.EndsWith(".d"))
-            {
-                sibling.Append(".dSYM");  // a program's or a library's (libengine.dylib.dSYM)
-                add(sibling.View());
-            }
-            if (path.EndsWith(".exe") || path.EndsWith(".dll"))
-            {
-                for (const char* extension : {".pdb", ".ilk", ".exp"})
-                {
-                    vsebuild::Text debug = vsebuild::MakeText(path.Substring(0, path.Length() - 4));
-                    debug.Append(extension);
-                    add(debug.View());
-                }
-            }
-        }
-        if (n.depfile.Length() > 0)
-        {
-            add(n.depfile.View());
-        }
-        for (const vsebuild::Text& r : n.renames)
-        {
-            add(r.View());
-        }
-        for (const vsebuild::List<vsebuild::Text>& post : n.post_commands)
-        {
-            // `ln -sfn <leaf> <link>`: the link is the soname alias beside a shared library.
-            if (post.Size() >= 2 && (post[0].View().EndsWith("/ln") || post[0].View() == StringView("ln")))
-            {
-                add(post[post.Size() - 1].View());
-            }
-        }
-    }
-}
-
 // `vsebuild clean`: removes what a build of the tree made, for the flavors and targets asked, and keeps the tree's
 // configuration. `--tests` also removes the test logs and scratch files, `--all-files` everything but the
 // configuration.
@@ -973,7 +917,7 @@ int Clean(const Line& line)
             return 2;
         }
         vsebuild::List<vsebuild::Text> candidates;
-        CleanCandidates(plan, &candidates);
+        vsebuild::CleanCandidates(plan, &candidates);
         if (!vsebuild::CleanFiles(opened.build_dir.View(), candidates, dry_run, &result))
         {
             vse::out::PrintError("vsebuild clean: cannot read %s\n", opened.build_dir.CStr());

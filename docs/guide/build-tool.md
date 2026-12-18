@@ -637,8 +637,8 @@ install to a scratch prefix and build and run `tests/engine_library/consumer` ag
 `vsebuild clean [--config C | --build-dir D] [--flavor plain|asan|tsan|all] [--dry-run] [--tests] [--all-files] [target...]`
 removes what a build of the tree made, so that the next `build` runs the commands a fresh tree runs. It makes the plan a
 `build` would make and deletes the files the plan's commands write: objects and unity files, archives, programs and libraries,
-generated files, dependency files, the soname link beside a shared library, a macOS program's `.dSYM` and a Windows program's
-`.pdb` and `.ilk`; the build state forgets those commands too. With no `--flavor` it cleans every flavor the tree builds;
+generated files, dependency files, the soname link beside a shared library, a macOS program's `.dSYM` and on Windows the
+`.pdb` beside each object and program, a program's `.ilk`, `.exp` and import `.lib`; the build state forgets those commands too. With no `--flavor` it cleans every flavor the tree builds;
 with target names, those targets and what they link (as `build` would build them).
 
 - **What stays:** the tree's choices (`vsebuild.conf`), what configure found (`.vsebuild/` but for the build state),

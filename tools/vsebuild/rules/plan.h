@@ -93,6 +93,10 @@ void CompdbEntries(const TargetSet& set, const ConfiguredTree& tree, const Probe
 /// paths): the build state keeps the records of these and drops the rest.
 void KnownOutputs(const TargetSet& set, const ConfiguredTree& tree, const PlanRequest& request, List<Text>* out);
 
+/// The files `vsebuild clean` removes for a plan: what its commands write, their depfiles, temporary names and links,
+/// the generated files, and the debug files and import library the Windows and macOS tools leave beside them.
+void CleanCandidates(const BuildPlan& plan, List<Text>* out);
+
 /// The list of every program and test program of the tree in every flavor it builds, one `<flavor>|<name>|<file>` line
 /// each (the test runner finds a flavor's programs in it), sorted.
 void FlavorTargets(const TargetSet& set, const ConfiguredTree& tree, const PlanRequest& request, Text* out);

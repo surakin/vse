@@ -1520,3 +1520,54 @@ TEST_CASE("Every output a build plans is a known output, the copied ASan runtime
     }
     CHECK(runtimes == 2);
 }
+
+TEST_CASE("clean takes the files MSVC leaves beside an object and a program", "[rules]")
+{
+    vsebuild::TargetSet set;
+    vsebuild::ConfiguredTree tree;
+    SmallTree(2, &set, &tree);
+    tree.toolchain = WindowsMsvc();
+    vsebuild::PlanRequest request = Request();
+    vsebuild::BuildPlan plan;
+    Text error = MakeText("");
+    REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &plan, &error));
+    vsebuild::List<Text> candidates;
+    vsebuild::CleanCandidates(plan, &candidates);
+    auto listed = [&candidates](StringView path, StringView extension)
+    {
+        Text wanted = MakeText(path);
+        wanted.Append(extension);
+        for (const Text& c : candidates)
+        {
+            if (c.View() == wanted.View())
+            {
+                return true;
+            }
+        }
+        return false;
+    };
+    usize objects = 0;
+    usize programs = 0;
+    for (usize i = 0; i < plan.graph.Size(); ++i)
+    {
+        for (const Text& o : plan.graph.Node(i).outputs)
+        {
+            const StringView path = o.View();
+            if (path.EndsWith(".obj"))
+            {
+                ++objects;
+                CHECK(listed(path, ".pdb"));  // the compile's /Fd file
+            }
+            if (path.EndsWith(".exe"))
+            {
+                ++programs;
+                for (const char* extension : {".pdb", ".ilk", ".exp", ".lib"})
+                {
+                    CHECK(listed(path.Substring(0, path.Length() - 4), extension));
+                }
+            }
+        }
+    }
+    CHECK(objects > 0);
+    CHECK(programs > 0);
+}
