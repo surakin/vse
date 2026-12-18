@@ -5413,20 +5413,20 @@ nav::Crowd	class	navigation	nav-crowd	navigation.md	engine/navigation/nav_crowd.
 nav::Crowd::Crowd(const NavMesh*,jobs::Scheduler*,const CrowdConfig&)	function	navigation	nav-crowd-crowd-const-navmesh-star-jobs-scheduler-star-const-crowdconfig-amp	navigation.md	engine/navigation/nav_crowd.h:124
 nav::Crowd::Crowd(const Crowd&)	function	navigation	nav-crowd-crowd-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:125
 nav::Crowd::operator=(const Crowd&)	function	navigation	nav-crowd-operator-eq-const-crowd-amp	navigation.md	engine/navigation/nav_crowd.h:126
-nav::Crowd::AddAgent(const CrowdAgentParams&,const Vec3&,u32*)	function	navigation	nav-crowd-addagent-const-crowdagentparams-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_crowd.h:137
-nav::Crowd::RemoveAgent(u32)	function	navigation	nav-crowd-removeagent-u32	navigation.md	engine/navigation/nav_crowd.h:144
-nav::Crowd::SetGoal(u32,const Vec3&)	function	navigation	nav-crowd-setgoal-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:153
-nav::Crowd::SetGroupGoal(Span<const u32>,const Vec3&,f32)	function	navigation	nav-crowd-setgroupgoal-span-lt-const-u32-gt-const-vec3-amp-f32	navigation.md	engine/navigation/nav_crowd.h:166
-nav::Crowd::ClearGoal(u32)	function	navigation	nav-crowd-cleargoal-u32	navigation.md	engine/navigation/nav_crowd.h:173
-nav::Crowd::SetVelocityTarget(u32,const Vec3&)	function	navigation	nav-crowd-setvelocitytarget-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:183
-nav::Crowd::SetFocus(const Vec3&)	function	navigation	nav-crowd-setfocus-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:189
-nav::Crowd::Update(f32)	function	navigation	nav-crowd-update-f32	navigation.md	engine/navigation/nav_crowd.h:199
-nav::Crowd::Get(u32,CrowdAgentView*) const	function	navigation	nav-crowd-get-u32-crowdagentview-star-const	navigation.md	engine/navigation/nav_crowd.h:208
-nav::Crowd::Count() const	function	navigation	nav-crowd-count-const	navigation.md	engine/navigation/nav_crowd.h:213
-nav::Crowd::Tick() const	function	navigation	nav-crowd-tick-const	navigation.md	engine/navigation/nav_crowd.h:218
-nav::Crowd::StateHash() const	function	navigation	nav-crowd-statehash-const	navigation.md	engine/navigation/nav_crowd.h:224
-nav::Crowd::HeldBack() const	function	navigation	nav-crowd-heldback-const	navigation.md	engine/navigation/nav_crowd.h:230
-nav::Crowd::LastPathExpansions() const	function	navigation	nav-crowd-lastpathexpansions-const	navigation.md	engine/navigation/nav_crowd.h:235
+nav::Crowd::AddAgent(const CrowdAgentParams&,const Vec3&,u32*)	function	navigation	nav-crowd-addagent-const-crowdagentparams-amp-const-vec3-amp-u32-star	navigation.md	engine/navigation/nav_crowd.h:138
+nav::Crowd::RemoveAgent(u32)	function	navigation	nav-crowd-removeagent-u32	navigation.md	engine/navigation/nav_crowd.h:145
+nav::Crowd::SetGoal(u32,const Vec3&)	function	navigation	nav-crowd-setgoal-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:154
+nav::Crowd::SetGroupGoal(Span<const u32>,const Vec3&,f32)	function	navigation	nav-crowd-setgroupgoal-span-lt-const-u32-gt-const-vec3-amp-f32	navigation.md	engine/navigation/nav_crowd.h:167
+nav::Crowd::ClearGoal(u32)	function	navigation	nav-crowd-cleargoal-u32	navigation.md	engine/navigation/nav_crowd.h:174
+nav::Crowd::SetVelocityTarget(u32,const Vec3&)	function	navigation	nav-crowd-setvelocitytarget-u32-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:184
+nav::Crowd::SetFocus(const Vec3&)	function	navigation	nav-crowd-setfocus-const-vec3-amp	navigation.md	engine/navigation/nav_crowd.h:190
+nav::Crowd::Update(f32)	function	navigation	nav-crowd-update-f32	navigation.md	engine/navigation/nav_crowd.h:200
+nav::Crowd::Get(u32,CrowdAgentView*) const	function	navigation	nav-crowd-get-u32-crowdagentview-star-const	navigation.md	engine/navigation/nav_crowd.h:209
+nav::Crowd::Count() const	function	navigation	nav-crowd-count-const	navigation.md	engine/navigation/nav_crowd.h:214
+nav::Crowd::Tick() const	function	navigation	nav-crowd-tick-const	navigation.md	engine/navigation/nav_crowd.h:219
+nav::Crowd::StateHash() const	function	navigation	nav-crowd-statehash-const	navigation.md	engine/navigation/nav_crowd.h:225
+nav::Crowd::HeldBack() const	function	navigation	nav-crowd-heldback-const	navigation.md	engine/navigation/nav_crowd.h:231
+nav::Crowd::LastPathExpansions() const	function	navigation	nav-crowd-lastpathexpansions-const	navigation.md	engine/navigation/nav_crowd.h:236
 nav::kDebugTileColor	variable	navigation	nav-kdebugtilecolor	navigation.md	engine/navigation/nav_debug.h:18
 nav::kDebugPortalColor	variable	navigation	nav-kdebugportalcolor	navigation.md	engine/navigation/nav_debug.h:19
 nav::kDebugDetailColor	variable	navigation	nav-kdebugdetailcolor	navigation.md	engine/navigation/nav_debug.h:20
@@ -5674,17 +5674,17 @@ nav::NavMesh::OffMeshInfo::start_poly	variable	navigation	nav-navmesh-offmeshinf
 nav::NavMesh::OffMeshInfo::end_poly	variable	navigation	nav-navmesh-offmeshinfo-end-poly	navigation.md	engine/navigation/nav_mesh.h:341
 nav::NavMesh::OffMeshInfo::start_pos	variable	navigation	nav-navmesh-offmeshinfo-start-pos	navigation.md	engine/navigation/nav_mesh.h:342
 nav::NavMesh::OffMeshInfo::end_pos	variable	navigation	nav-navmesh-offmeshinfo-end-pos	navigation.md	engine/navigation/nav_mesh.h:343
-nav::NavMesh::AddOffMeshLink(u32,const OffMeshLink&,u32*)	function	navigation	nav-navmesh-addoffmeshlink-u32-const-offmeshlink-amp-u32-star	navigation.md	engine/navigation/nav_mesh.h:357
-nav::NavMesh::RemoveOffMeshLink(u32)	function	navigation	nav-navmesh-removeoffmeshlink-u32	navigation.md	engine/navigation/nav_mesh.h:363
-nav::NavMesh::SetOffMeshLinkEnabled(u32,bool)	function	navigation	nav-navmesh-setoffmeshlinkenabled-u32-bool	navigation.md	engine/navigation/nav_mesh.h:371
-nav::NavMesh::FindOffMeshLink(u32,u32*) const	function	navigation	nav-navmesh-findoffmeshlink-u32-u32-star-const	navigation.md	engine/navigation/nav_mesh.h:379
-nav::NavMesh::OffMeshLinkInfo(u32,OffMeshInfo*) const	function	navigation	nav-navmesh-offmeshlinkinfo-u32-offmeshinfo-star-const	navigation.md	engine/navigation/nav_mesh.h:387
-nav::NavMesh::OffMeshLinkCount() const	function	navigation	nav-navmesh-offmeshlinkcount-const	navigation.md	engine/navigation/nav_mesh.h:391
-nav::NavMesh::OffMeshLinkIds(Vector<u32>*) const	function	navigation	nav-navmesh-offmeshlinkids-vector-lt-u32-gt-star-const	navigation.md	engine/navigation/nav_mesh.h:397
-nav::NavMesh::OffMeshLinkUsable(u32,const Filter&) const	function	navigation	nav-navmesh-offmeshlinkusable-u32-const-filter-amp-const	navigation.md	engine/navigation/nav_mesh.h:404
-nav::NavMesh::OffMeshLinkArea(u32) const	function	navigation	nav-navmesh-offmeshlinkarea-u32-const	navigation.md	engine/navigation/nav_mesh.h:408
-nav::NavMesh::GenerateDropLinks(u32,u32*)	function	navigation	nav-navmesh-generatedroplinks-u32-u32-star	navigation.md	engine/navigation/nav_mesh.h:419
-nav::NavMesh::LinkTableHash() const	function	navigation	nav-navmesh-linktablehash-const	navigation.md	engine/navigation/nav_mesh.h:425
+nav::NavMesh::AddOffMeshLink(u32,const OffMeshLink&,u32*)	function	navigation	nav-navmesh-addoffmeshlink-u32-const-offmeshlink-amp-u32-star	navigation.md	engine/navigation/nav_mesh.h:358
+nav::NavMesh::RemoveOffMeshLink(u32)	function	navigation	nav-navmesh-removeoffmeshlink-u32	navigation.md	engine/navigation/nav_mesh.h:364
+nav::NavMesh::SetOffMeshLinkEnabled(u32,bool)	function	navigation	nav-navmesh-setoffmeshlinkenabled-u32-bool	navigation.md	engine/navigation/nav_mesh.h:372
+nav::NavMesh::FindOffMeshLink(u32,u32*) const	function	navigation	nav-navmesh-findoffmeshlink-u32-u32-star-const	navigation.md	engine/navigation/nav_mesh.h:380
+nav::NavMesh::OffMeshLinkInfo(u32,OffMeshInfo*) const	function	navigation	nav-navmesh-offmeshlinkinfo-u32-offmeshinfo-star-const	navigation.md	engine/navigation/nav_mesh.h:388
+nav::NavMesh::OffMeshLinkCount() const	function	navigation	nav-navmesh-offmeshlinkcount-const	navigation.md	engine/navigation/nav_mesh.h:392
+nav::NavMesh::OffMeshLinkIds(Vector<u32>*) const	function	navigation	nav-navmesh-offmeshlinkids-vector-lt-u32-gt-star-const	navigation.md	engine/navigation/nav_mesh.h:398
+nav::NavMesh::OffMeshLinkUsable(u32,const Filter&) const	function	navigation	nav-navmesh-offmeshlinkusable-u32-const-filter-amp-const	navigation.md	engine/navigation/nav_mesh.h:405
+nav::NavMesh::OffMeshLinkArea(u32) const	function	navigation	nav-navmesh-offmeshlinkarea-u32-const	navigation.md	engine/navigation/nav_mesh.h:409
+nav::NavMesh::GenerateDropLinks(u32,u32*)	function	navigation	nav-navmesh-generatedroplinks-u32-u32-star	navigation.md	engine/navigation/nav_mesh.h:420
+nav::NavMesh::LinkTableHash() const	function	navigation	nav-navmesh-linktablehash-const	navigation.md	engine/navigation/nav_mesh.h:426
 nav::kMaxPolyVerts	variable	navigation	nav-kmaxpolyverts	navigation.md	engine/navigation/nav_polymesh.h:17
 nav::kMaxTilePolys	variable	navigation	nav-kmaxtilepolys	navigation.md	engine/navigation/nav_polymesh.h:20
 nav::kMaxTileVerts	variable	navigation	nav-kmaxtileverts	navigation.md	engine/navigation/nav_polymesh.h:23
@@ -6051,27 +6051,27 @@ nav::PathService::PendingCount() const	function	navigation	nav-pathservice-pendi
 nav::PathService::HeldCount() const	function	navigation	nav-pathservice-heldcount-const	navigation.md	engine/navigation/path_service.h:153
 nav::kMaxTiles	variable	navigation	nav-kmaxtiles	navigation.md	engine/navigation/refs.h:13
 nav::kMaxPolysPerTile	variable	navigation	nav-kmaxpolyspertile	navigation.md	engine/navigation/refs.h:16
-nav::kMaxSalt	variable	navigation	nav-kmaxsalt	navigation.md	engine/navigation/refs.h:20
-nav::TileRef	struct	navigation	nav-tileref	navigation.md	engine/navigation/refs.h:25
-nav::TileRef::value	variable	navigation	nav-tileref-value	navigation.md	engine/navigation/refs.h:27
-nav::TileRef::Make(u32,u32,TileRef*)	function	navigation	nav-tileref-make-u32-u32-tileref-star	navigation.md	engine/navigation/refs.h:37
-nav::TileRef::Salt() const	function	navigation	nav-tileref-salt-const	navigation.md	engine/navigation/refs.h:40
-nav::TileRef::Tile() const	function	navigation	nav-tileref-tile-const	navigation.md	engine/navigation/refs.h:42
-nav::TileRef::IsValid() const	function	navigation	nav-tileref-isvalid-const	navigation.md	engine/navigation/refs.h:46
-nav::PolyRef	struct	navigation	nav-polyref	navigation.md	engine/navigation/refs.h:57
-nav::PolyRef::value	variable	navigation	nav-polyref-value	navigation.md	engine/navigation/refs.h:59
-nav::PolyRef::Make(u32,u32,u32,PolyRef*)	function	navigation	nav-polyref-make-u32-u32-u32-polyref-star	navigation.md	engine/navigation/refs.h:70
-nav::PolyRef::Salt() const	function	navigation	nav-polyref-salt-const	navigation.md	engine/navigation/refs.h:73
-nav::PolyRef::Tile() const	function	navigation	nav-polyref-tile-const	navigation.md	engine/navigation/refs.h:75
-nav::PolyRef::Poly() const	function	navigation	nav-polyref-poly-const	navigation.md	engine/navigation/refs.h:77
-nav::PolyRef::IsValid() const	function	navigation	nav-polyref-isvalid-const	navigation.md	engine/navigation/refs.h:81
-nav::PolyRef::ToTileRef() const	function	navigation	nav-polyref-totileref-const	navigation.md	engine/navigation/refs.h:83
-nav::NodeRef	struct	navigation	nav-noderef	navigation.md	engine/navigation/refs.h:95
-nav::NodeRef::value	variable	navigation	nav-noderef-value	navigation.md	engine/navigation/refs.h:97
-nav::NodeRef::Make(u32,u32)	function	navigation	nav-noderef-make-u32-u32	navigation.md	engine/navigation/refs.h:105
-nav::NodeRef::Run() const	function	navigation	nav-noderef-run-const	navigation.md	engine/navigation/refs.h:108
-nav::NodeRef::Node() const	function	navigation	nav-noderef-node-const	navigation.md	engine/navigation/refs.h:110
-nav::NodeRef::IsValid() const	function	navigation	nav-noderef-isvalid-const	navigation.md	engine/navigation/refs.h:114
+nav::kMaxSalt	variable	navigation	nav-kmaxsalt	navigation.md	engine/navigation/refs.h:22
+nav::TileRef	struct	navigation	nav-tileref	navigation.md	engine/navigation/refs.h:27
+nav::TileRef::value	variable	navigation	nav-tileref-value	navigation.md	engine/navigation/refs.h:29
+nav::TileRef::Make(u32,u32,TileRef*)	function	navigation	nav-tileref-make-u32-u32-tileref-star	navigation.md	engine/navigation/refs.h:39
+nav::TileRef::Salt() const	function	navigation	nav-tileref-salt-const	navigation.md	engine/navigation/refs.h:42
+nav::TileRef::Tile() const	function	navigation	nav-tileref-tile-const	navigation.md	engine/navigation/refs.h:44
+nav::TileRef::IsValid() const	function	navigation	nav-tileref-isvalid-const	navigation.md	engine/navigation/refs.h:48
+nav::PolyRef	struct	navigation	nav-polyref	navigation.md	engine/navigation/refs.h:59
+nav::PolyRef::value	variable	navigation	nav-polyref-value	navigation.md	engine/navigation/refs.h:61
+nav::PolyRef::Make(u32,u32,u32,PolyRef*)	function	navigation	nav-polyref-make-u32-u32-u32-polyref-star	navigation.md	engine/navigation/refs.h:72
+nav::PolyRef::Salt() const	function	navigation	nav-polyref-salt-const	navigation.md	engine/navigation/refs.h:75
+nav::PolyRef::Tile() const	function	navigation	nav-polyref-tile-const	navigation.md	engine/navigation/refs.h:77
+nav::PolyRef::Poly() const	function	navigation	nav-polyref-poly-const	navigation.md	engine/navigation/refs.h:79
+nav::PolyRef::IsValid() const	function	navigation	nav-polyref-isvalid-const	navigation.md	engine/navigation/refs.h:83
+nav::PolyRef::ToTileRef() const	function	navigation	nav-polyref-totileref-const	navigation.md	engine/navigation/refs.h:85
+nav::NodeRef	struct	navigation	nav-noderef	navigation.md	engine/navigation/refs.h:97
+nav::NodeRef::value	variable	navigation	nav-noderef-value	navigation.md	engine/navigation/refs.h:99
+nav::NodeRef::Make(u32,u32)	function	navigation	nav-noderef-make-u32-u32	navigation.md	engine/navigation/refs.h:107
+nav::NodeRef::Run() const	function	navigation	nav-noderef-run-const	navigation.md	engine/navigation/refs.h:110
+nav::NodeRef::Node() const	function	navigation	nav-noderef-node-const	navigation.md	engine/navigation/refs.h:112
+nav::NodeRef::IsValid() const	function	navigation	nav-noderef-isvalid-const	navigation.md	engine/navigation/refs.h:116
 nav::Status	enum	navigation	nav-status	navigation.md	engine/navigation/status.h:15
 nav::Status::Ok	enumerator	navigation	nav-status-ok	navigation.md	engine/navigation/status.h:17
 nav::Status::InvalidParam	enumerator	navigation	nav-status-invalidparam	navigation.md	engine/navigation/status.h:18

@@ -59,10 +59,10 @@ public:
     /// - Ownership: nothing is kept.
     /// - Fails: never.
     void Sync(const NavMesh& mesh);
-    /// Returns whether the graph describes the mesh as it is now.
+    /// Returns whether the graph describes the mesh as it is now (false for another mesh object than the one synced).
     ///
     /// - Fails: never.
-    bool IsCurrent(const NavMesh& mesh) const { return built_ && revision_ == mesh.Revision(); }
+    bool IsCurrent(const NavMesh& mesh) const { return built_ && built_for_ == &mesh && revision_ == mesh.Revision(); }
     /// Returns the number of nodes.
     ///
     /// - Fails: never.
@@ -118,6 +118,7 @@ private:
     Vector<u32> first_;  // the first node of each slot; one more entry than slots
     u32 node_count_ = 0;
     u32 revision_ = 0;
+    const NavMesh* built_for_ = nullptr;  // the mesh the graph was synced with (identity only, never read)
     bool built_ = false;
     u32 tiles_x_ = 0;
     u32 tile_count_ = 0;

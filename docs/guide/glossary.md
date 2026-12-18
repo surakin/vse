@@ -6,6 +6,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Archetype.** The set of component types an entity has. Entities with the same archetype are stored together in chunks. See [ECS](ecs.md).
 
+**Area.** A small number (`AreaId`) on a piece of walkable ground: ground, water, road, a jump. A *filter* gives each area a cost, so the same mesh serves agents that avoid water and agents that swim. See [Navigation](navigation.md).
+
 **Asan, tsan.** The AddressSanitizer and ThreadSanitizer *flavors* of the build: the same code compiled to catch memory errors and data races. See [Building and testing](building-and-testing.md).
 
 **Asset.** Game data (a mesh, a texture, a material, a clip) with a stable identity, stored as a *blob* and loaded by the *resource manager*. See [Assets](assets.md).
@@ -28,6 +30,10 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Component.** A plain data struct attached to an entity. A component with no fields is a *tag*. See [ECS](ecs.md).
 
+**Corridor.** The list of connected *polygons* a path passes through, from the start to the goal. It is what a query finds first; the *straight path* is its corner points. See [Navigation](navigation.md).
+
+**Crowd.** The agents of one navigation mesh, stepped together: paths, following and avoidance in a fixed order, so the result is the same at any thread count. See [Navigation](navigation.md).
+
 **Cube map.** A texture of six square faces seen from the middle of a box, looked up by a direction; the sky and its reflections use one. See [Renderer](renderer.md), "The sky".
 
 **Day, phase.** The unit of the plan. A *phase* is a body of work with a goal (physics, audio, ...); a *day* is one file of specific tasks inside it. Phases are whole numbers. See `PLAN.md`.
@@ -42,9 +48,15 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Entity.** An id (an index and a generation) that names one game object. A stale id is detected, not reused silently. See [ECS](ecs.md).
 
+**Filter (navigation).** What a path query may enter and what it costs: a cost for each *area* and flags a polygon must or must not have. See [Navigation](navigation.md).
+
 **Fixed step.** Simulating in equal time slices (60 per second by default) however long the frame took, so results do not depend on the frame rate. See [Physics](physics.md).
 
 **Flavor.** One of the three builds of every library and test (plain, asan, tsan). See [Building and testing](building-and-testing.md).
+
+**Flow field.** A search from a goal over a whole grid map that leaves, for every cell, the step towards the goal; any number of agents follow it without a search of their own. See [Navigation](navigation.md).
+
+**Funnel.** The algorithm that pulls a *corridor* tight into the corner points of the shortest path through it. See [Navigation](navigation.md).
 
 **Gate.** A check that fails the build or a test when a rule of the house is broken (`std_usage_check`, `module_deps_check`, ...). Its allow list names the documented exceptions, and a stale entry fails. See [Building and testing](building-and-testing.md).
 
@@ -70,11 +82,19 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Module.** One directory under `engine/` with its own target and namespace. See `ARCHITECTURE.md`.
 
+**Navigation mesh.** The ground an agent of a given size can stand on, as convex *polygons* joined edge to edge, baked from a level's triangles. See [Navigation](navigation.md).
+
+**Off-mesh link.** A connection between two points of a navigation mesh that is not a polygon edge: a jump across a gap, a ladder, a door. It can be switched on and off. See [Navigation](navigation.md).
+
 **Pair tracker.** The spatial module's feed of which pairs of items began or stopped overlapping each frame; physics builds on it. See [Spatial](spatial.md).
 
 **Partition.** One of `P` groups of entities that share one script state (`script.partitions`, default 64); partitions run at the same time, the entities of one in id order. See [Scripting](scripting.md).
 
 **Phase labels.** The tag on every test (`tests/phases.txt`) that says which phase it belongs to, so a run can select tests by phase. See [Building and testing](building-and-testing.md).
+
+**Polygon (navigation).** One convex piece of a *navigation mesh*, with few corners (six at most by default). A path is a chain of them, and a `PolyRef` names one. See [Navigation](navigation.md).
+
+**Portal.** The shared edge by which a path passes from one *polygon* to the next (across a tile border too). The *funnel* works over portals. See [Navigation](navigation.md).
 
 **Render graph.** The list of passes of one frame, each declaring the images it reads and writes; the renderer orders them and drops the unused. See [Renderer](renderer.md).
 
@@ -110,7 +130,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Tile.** One square piece of the terrain's quadtree, drawn with a fixed 32 by 32 grid whatever its level. See [Terrain](terrain.md).
 
+**Tile cache.** The object that keeps a navigation mesh in step with obstacles and changed geometry by rebaking the tiles they touch, a few per frame. See [Navigation](navigation.md).
+
 **Unity build.** Merging several source files into one translation unit to compile faster. Both unity and non-unity builds must pass. See [Building and testing](building-and-testing.md).
 
 **Wrapped types.** The engine's own replacements for the standard library and the C library (`Vector`, `String`, `Move`, `MemCopy`, `out::Print`, ...). Code does not include a standard header or write `std::`. See [Standard types](foundation-types.md).
-

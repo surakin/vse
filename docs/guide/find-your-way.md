@@ -33,6 +33,7 @@ Status: written. A way into the documentation by what you want to do. Each line 
 |---|---|
 | store game objects | [ECS](ecs.md) |
 | ask what is near something, or cast a ray | [Ask what is near something](../tutorials/spatial-queries.md), [Spatial](spatial.md) |
+| make a level walkable, move a crowd across it, or open and close a door | [Making a level walkable](../tutorials/making-a-level-walkable.md), [A crowd that does not collide](../tutorials/a-crowd-that-does-not-collide.md), [Doors and moving crates](../tutorials/doors-and-moving-crates.md), [Navigation](navigation.md) |
 | have bodies fall, collide and stack | [Physics in your window](../tutorials/physics-in-your-window.md), [Physics](physics.md) |
 | play sound, including positional sound | [Sound in your window](../tutorials/audio-in-your-window.md), [Audio](audio.md) |
 | script gameplay in Lua on every core | [Your first script](../tutorials/your-first-script.md), [Using every core](../tutorials/using-every-core.md), [Why scripts run on many threads](scripting-and-threads.md), [Scripting](scripting.md) |

@@ -1,6 +1,6 @@
 # Navigation: walking through a world
 
-Status: in progress (the vocabulary, the geometry helpers, the geometry sources, the tile grid, the solid and compact height fields, the regions, the contours, the polygons and the detail are written; the rest of the builder, the mesh and the queries follow).
+Status: written. Tutorials: [Making a Level Walkable](../tutorials/making-a-level-walkable.md), [A Crowd That Does Not Collide](../tutorials/a-crowd-that-does-not-collide.md), [Doors and Moving Crates](../tutorials/doors-and-moving-crates.md).
 
 **Audience:** engine programmers who make something walk from here to there, and tool authors who bake a level for it. Read [Math](foundation-math.md)
 first.
@@ -12,6 +12,26 @@ numbers that chose it: `docs/superpowers/specs/2026-12-16-navigation-design.md`.
 The module runs on the CPU only and is deterministic: the baked bytes and the paths are the same at any thread count and on every platform the design names
 (Linux, Windows, macOS x86-64). It uses `+ - * / Sqrt`, integer arithmetic and fixed orders in the baker and the queries, so a replay or a lockstep game can
 rely on a path.
+
+## The mental model
+
+Think of four layers, each built on the one before:
+
+1. **The bake** turns a level's triangles into a *navigation mesh* for one size of agent: the ground it can stand on, as convex polygons, with the cells near walls and ledges cut away by the agent's radius. It runs offline (the minter writes a blob) or in memory, a tile at a time, and the same input gives the same bytes anywhere.
+2. **The mesh and its queries** answer "where can I stand near here?" and "how do I get from there to there?". A route is a *corridor* of polygons; the *funnel* pulls it tight into corner points. A polygon is named by a generational reference, so a tile that was rebaked makes old references fail with `Stale` instead of reading freed memory.
+3. **The crowd** gives each agent a goal and steps all of them: routes through the path service (sliced over frames, within a budget), following, then avoidance, in a fixed order, so the world is the same at any thread count.
+4. **A changing world** is handled by the *tile cache* (obstacles rebake the tiles they touch), *off-mesh links* (jumps, ladders and doors, switched on and off) and *streaming* (tiles loaded and dropped as the player moves).
+
+A game rarely meets all four. A level with no moving parts needs the bake and a query; a crowd needs a mesh and `Crowd`; a script-driven world uses the ECS components and `NavSystem` and never names the rest.
+
+## Troubleshooting
+
+- **`FindNearestPoly` says `NotFound`.** The point is farther from the mesh than the extents you gave, or on ground the agent's size cannot reach. Widen the extents, or draw the mesh (`DebugDraw`) and look.
+- **`FindPath` says `PartialPath`.** The goal is on another island: a gap, a locked link or an obstacle separates it. `NavMesh::Connected` asks the question without a search.
+- **`OutOfNodes`.** The search ran out of budget or pool before it finished. Raise `SetBudget` or the pool, or give the query a `CoarseGraph` for long routes.
+- **An agent ends `Blocked`.** No route reaches its goal, or it made no headway after a new search; a crush at a doorway does it too. The state is reported, not hidden: choose a new goal.
+- **`Stale` after a rebake.** A reference into a replaced tile. Find the polygon again from a position.
+- **An agent stops at a doorway the mesh shows as open.** The door is narrower than the agent's diameter, so the bake closed it; a wider door or a smaller agent type fixes it.
 
 ## Statuses
 
@@ -187,7 +207,7 @@ A baked level is an asset: `asset::types::kNavMesh` (`NAVM`), written by `nav::W
 
 An `OffMeshLink` joins two places the ground does not: a jump over a gap, a ladder, a door, a drop from a ledge. It has a start and an end point, a `radius` (how far from the point a surface may be and still be snapped to), a direction (`two_way`), an area (default `kAreaJump`, which the filter prices like any other area), flags (default `kFlagJump`; a door uses `kFlagDoor`) and a `user_id` the game uses to know what to play when the mover reaches it.
 
-A link belongs to one agent type. `NavMesh::AddOffMeshLink` snaps each end to the nearest polygon of that type, within the radius horizontally and twice the agent's climb vertically, and refuses with `NotFound` when an end is near no surface (the minter reports the same as an error). Ids start at 1 and are not reused. A link is resolved again whenever a tile is added, replaced or removed: it follows the new polygons, and while an end has no surface the link is kept but unresolved (`OffMeshLinkInfo` says so) and has no effect. Resolving walks every link, so a mesh with thousands of links pays for it on each tile change.
+A link belongs to one agent type. `NavMesh::AddOffMeshLink` snaps each end to the nearest polygon of that type, within the radius horizontally and twice the agent's climb vertically, and refuses with `NotFound` when an end is near no surface (the minter reports the same as an error). Ids start at 1 and are handed out in order; once all 65,535 have been used the lowest removed one is used again. A link is resolved again whenever a tile is added, replaced or removed: it follows the new polygons, and while an end has no surface the link is kept but unresolved (`OffMeshLinkInfo` says so) and has no effect. Resolving walks every link, so a mesh with thousands of links pays for it on each tile change.
 
 `SetOffMeshLinkEnabled` opens and closes a link (a door) without any tile work: queries started afterwards honour it, and `NavMeshQuery::IsPathValid` tells a route found earlier whether it can still be walked. A filter also decides per query: a link is crossed only when the filter passes its flags. Connected components join across enabled links, so `Connected` and `PartialPath` answers follow doors.
 
@@ -215,7 +235,7 @@ The replan rules are bits of `replan_flags`: `kReplanTargetMoved` (a `MoveTarget
 
 ## Crowds
 
-`Crowd` runs many agents over one mesh. `AddAgent` puts an agent on the mesh near a place (its `CrowdAgentParams` hold a `FollowerConfig`, `AvoidanceParams`, the `Filter` that also names its agent type, and a settling radius and time), `SetGoal` gives it a goal, `SetVelocityTarget` controls it directly (it still avoids others and slides along walls), `ClearGoal` stops it, `RemoveAgent` drops it and its path request. `SetGroupGoal` gives several agents goals around one place on a hexagonal pattern (the agent nearest the place takes the place itself, the others the rings around it, nearest first, ties by id), so that a group does not queue for one point. Ids start at 1 and are not reused; at most `max_agents` agents (the setting `nav.max_agents`) are alive at once.
+`Crowd` runs many agents over one mesh. `AddAgent` puts an agent on the mesh near a place (its `CrowdAgentParams` hold a `FollowerConfig`, `AvoidanceParams`, the `Filter` that also names its agent type, and a settling radius and time), `SetGoal` gives it a goal, `SetVelocityTarget` controls it directly (it still avoids others and slides along walls), `ClearGoal` stops it, `RemoveAgent` drops it and its path request. `SetGroupGoal` gives several agents goals around one place on a hexagonal pattern (the agent nearest the place takes the place itself, the others the rings around it, nearest first, ties by id), so that a group does not queue for one point. Ids start at 1; the lowest id of a removed agent is used again, so an id is valid until its agent is removed; at most `max_agents` agents (the setting `nav.max_agents`) are alive at once.
 
 `Update(dt)` is one fixed pipeline, with agents always taken in id order: agents that wait for a path queue a request with the path service, which runs within `path_budget` node expansions a frame; finished paths go to their agents (`PathFollower::AdoptPath`; an agent that was pushed off the route asks again); every agent works out how it wants to move (`PathFollower::Prepare`) in jobs over fixed chunks, each reading only its own state; the avoidance world solves every velocity from the states as they were; every agent moves by its solved velocity (`PathFollower::Advance`) in jobs over the same chunks. Each chunk uses its own query. The agents' states after any number of updates are the same at any thread count and from run to run (`StateHash` shows it). `Update` is owner-thread-only: it aborts when it runs inside a job.
 

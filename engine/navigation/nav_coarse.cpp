@@ -179,7 +179,7 @@ void CoarseGraph::BuildEdges(const NavMesh& mesh, u32 slot)
 void CoarseGraph::Sync(const NavMesh& mesh)
 {
     const u32 n = mesh.slots_.Size();
-    if (!built_ || entries_.Size() != n || tiles_x_ != mesh.grid_.TilesX())
+    if (!built_ || built_for_ != &mesh || entries_.Size() != n || tiles_x_ != mesh.grid_.TilesX())
     {
         entries_.Clear();
         entries_.Resize(n);
@@ -224,6 +224,7 @@ void CoarseGraph::Sync(const NavMesh& mesh)
     first_.Push(total);
     node_count_ = total;
     revision_ = mesh.Revision();
+    built_for_ = &mesh;
     built_ = true;
 }
 

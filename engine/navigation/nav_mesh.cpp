@@ -247,6 +247,11 @@ Status NavMesh::LoadBlob(const NavBlobView& view)
 
 Status NavMesh::AddTile(u32 agent, const TileMesh& mesh, TileRef* out)
 {
+    if (mesh.polys.PolyCount() != 0 &&
+        (mesh.polys.TileCellsX() != grid_.Desc().tile_cells || mesh.polys.TileCellsZ() != grid_.Desc().tile_cells))
+    {
+        return Status::InvalidParam;  // baked on a grid of another tile size
+    }
     return AddFrom(agent, MeshReader(mesh), mesh.tile, out, true);
 }
 
@@ -593,7 +598,15 @@ Status NavMesh::SetPolyFlags(PolyRef ref, u16 flags)
     p.flags = flags;
     if (changes_links)
     {
-        UpdateComponents();
+        // Inside a batch the connections may point into tiles that are gone: the end of the batch settles them.
+        if (batch_ > 0)
+        {
+            dirty_ = true;
+        }
+        else
+        {
+            UpdateComponents();
+        }
     }
     return Status::Ok;
 }
@@ -1034,19 +1047,33 @@ Status NavMesh::AddLinkEntry(u32 agent, const OffMeshLink& l, u32* id)
     {
         return Status::InvalidParam;
     }
-    if (links_.Size() >= kMaxOffMeshLinks)
-    {
-        return Status::Budget;
-    }
     LinkEntry e;
     e.alive = true;
     e.agent = agent;
     e.def = l;
-    links_.Push(e);
+    u32 slot = links_.Size();
+    if (slot >= kMaxOffMeshLinks)
+    {
+        // Every id was handed out once: the lowest removed one is used again (the same one on every run).
+        slot = 0;
+        while (slot < links_.Size() && links_[slot].alive)
+        {
+            ++slot;
+        }
+        if (slot == links_.Size())
+        {
+            return Status::Budget;  // the limit of links alive at once
+        }
+        links_[slot] = e;
+    }
+    else
+    {
+        links_.Push(e);
+    }
     ++link_live_;
     if (id != nullptr)
     {
-        *id = links_.Size();
+        *id = slot + 1;
     }
     return Status::Ok;
 }
@@ -1201,7 +1228,14 @@ Status NavMesh::SetOffMeshLinkEnabled(u32 id, bool enabled)
     if (links_[id - 1].enabled != enabled)
     {
         links_[id - 1].enabled = enabled;
-        UpdateComponents();
+        if (batch_ > 0)
+        {
+            dirty_ = true;  // see SetPolyFlags
+        }
+        else
+        {
+            UpdateComponents();
+        }
     }
     return Status::Ok;
 }

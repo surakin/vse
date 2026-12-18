@@ -129,7 +129,8 @@ public:
     ///
     /// - Param params: valid parameters; copied.
     /// - Param pos: where it stands; snapped onto a polygon within the follower's `snap_extents`.
-    /// - Param id: receives its id (from 1; ids are not reused); not null.
+    /// - Param id: receives its id (from 1; the lowest id of a removed agent is used again, so an id is valid until its
+    /// agent is removed); not null.
     /// - Returns: `Ok`; `InvalidParam`; `NotFound` when no polygon the filter passes is near; `Budget` when
     ///   `max_agents` agents are alive or the ids ran out (`kMaxAvoidAgents` agents were added over the crowd's life).
     /// - Ownership: nothing is kept but the values.

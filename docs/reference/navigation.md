@@ -1728,7 +1728,7 @@ Brings the graph up to date with a mesh: builds the parts of the tiles that were
 bool IsCurrent(const NavMesh& mesh) const;
 ```
 
-Returns whether the graph describes the mesh as it is now.
+Returns whether the graph describes the mesh as it is now (false for another mesh object than the one synced).
 
 | Field | Value |
 |---|---|
@@ -3687,7 +3687,7 @@ Adds an agent standing on the mesh near a place.
 |---|---|
 | Parameter `params` | valid parameters; copied. |
 | Parameter `pos` | where it stands; snapped onto a polygon within the follower's `snap_extents`. |
-| Parameter `id` | receives its id (from 1; ids are not reused); not null. |
+| Parameter `id` | receives its id (from 1; the lowest id of a removed agent is used again, so an id is valid until its agent is removed); not null. |
 | Returns | `Ok`; `InvalidParam`; `NotFound` when no polygon the filter passes is near; `Budget` when `max_agents` agents are alive or the ids ran out (`kMaxAvoidAgents` agents were added over the crowd's life). |
 | Fails | as the return says; `id` is 0 then. |
 | Ownership | nothing is kept but the values. |
@@ -7216,7 +7216,7 @@ Adds an off-mesh link for an agent type. Its ends snap to the polygons of that a
 | Parameter `agent` | below `AgentCount()`. |
 | Parameter `link` | finite positions, a radius from 0 (exclusive) to 100, an area below `kMaxAreas` that is not `kAreaNotWalkable`, flags without `kFlagDisabled`. |
 | Parameter `id` | receives the link's id (from 1); may be null. |
-| Returns | `Ok`; `InvalidParam` for a bad link or agent; `NotFound` when an end is not near a polygon (nothing is added); `Budget` at `kMaxOffMeshLinks`. |
+| Returns | `Ok`; `InvalidParam` for a bad link or agent; `NotFound` when an end is not near a polygon (nothing is added); `Budget` when `kMaxOffMeshLinks` links are alive (ids are handed out in order, and once all have been used the lowest removed one is used again). |
 | Fails | as the return says. |
 | Ownership | copies the link. |
 
@@ -12110,7 +12110,7 @@ The most polygons one tile has: the width of the polygon field of a `PolyRef`.
 inline constexpr u32 kMaxSalt;
 ```
 
-The salt of a tile: it starts at 1 and changes each time the tile is replaced or removed; 0 is never a salt, so a reference of all zeros is the null reference.
+The salt of a tile: it starts at 1 and changes each time the tile is replaced or removed; 0 is never a salt, so a reference of all zeros is the null reference. The salt has 16 bits and wraps from `kMaxSalt` to 1, so a reference held across 65,535 replacements of the same tile is no longer detected as stale: refresh references from positions after a tile changes rather than keeping them.
 
 ## `TileRef` {#nav-tileref}
 

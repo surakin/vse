@@ -403,6 +403,20 @@ void Crowd::CollectPaths()
             a->state = CrowdState::Failed;  // the mesh under it is gone
             continue;
         }
+        if (!mesh_->IsValidPolyRef(a->goal_poly))
+        {
+            // The goal's tile was replaced while the agent waited: snap the goal again, or nowhere to go.
+            PolyRef poly;
+            Vec3 on;
+            if (main_query_.FindNearestPoly(a->goal, a->params.follower.snap_extents, a->params.filter, &poly, &on) !=
+                Status::Ok)
+            {
+                a->state = CrowdState::Blocked;
+                continue;
+            }
+            a->goal = on;
+            a->goal_poly = poly;
+        }
         const Status st = service_.Request(a->follower.Corridor().FirstPoly(), a->goal_poly, a->follower.Position(),
                                            a->goal, a->params.filter, 0, &a->ticket);
         if (st == Status::InvalidParam)

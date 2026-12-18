@@ -286,6 +286,7 @@ u32 TileCache::Update()
 
     // The swap, in queue order: the mesh does not depend on which rebuild finished first.
     u32 swapped = 0;
+    mesh_->BeginBatch();  // one refresh of the components and links for the whole frame's swaps
     for (u32 i = 0; i < take; ++i)
     {
         if (statuses[i] == Status::Ok && mesh_->AddTile(config_.agent, meshes[i], nullptr) == Status::Ok)
@@ -297,6 +298,7 @@ u32 TileCache::Update()
             ++failed_;
         }
     }
+    mesh_->EndBatch();
     return swapped;
 }
 

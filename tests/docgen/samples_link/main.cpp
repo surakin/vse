@@ -7,6 +7,7 @@
 #include "database/database.h"
 #include "ecs/archetype.h"
 #include "jobs/coroutine.h"
+#include "navigation/nav_mesh.h"
 #include "net/address.h"
 #include "physics/broad_phase.h"
 #include "platform/clipboard.h"

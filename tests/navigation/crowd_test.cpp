@@ -397,3 +397,32 @@ TEST_CASE("NavCrowd: an agent that arrived by the follower's radius stays arrive
     CHECK(arrived);
     CHECK(waits_after_arrival == 0);
 }
+
+TEST_CASE("NavCrowd: an agent whose goal's tile was replaced while it waited snaps the goal again and arrives",
+          "[nav][crowd]")
+{
+    PathWorld w;
+    w.Quad(0, 0, 30, 30, 1.0f);
+    w.Bake(30.0f);
+    jobs::Scheduler scheduler(CrSchedulerConfig(2));
+    Crowd crowd(&w.mesh, &scheduler, CrowdConfig());
+    u32 id = 0;
+    REQUIRE(crowd.AddAgent(CrParams(), Vec3(3, 1, 3), &id) == Status::Ok);
+    REQUIRE(crowd.SetGoal(id, Vec3(27, 1, 27)) == Status::Ok);
+    // Every tile is replaced before the first update: the goal's reference, taken in SetGoal, is stale.
+    for (u32 i = 0; i < w.grid.TileCount(); ++i)
+    {
+        w.ReplaceTile(i);
+    }
+    CrowdAgentView v;
+    for (u32 s = 0; s < 900; ++s)
+    {
+        REQUIRE(crowd.Update(kCrStep) == Status::Ok);
+        REQUIRE(crowd.Get(id, &v) == Status::Ok);
+        if (v.state == CrowdState::Arrived)
+        {
+            break;
+        }
+    }
+    CHECK(v.state == CrowdState::Arrived);
+}

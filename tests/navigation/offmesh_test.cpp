@@ -335,3 +335,25 @@ TEST_CASE("NavOffMesh: a refused link uses no id, and the straight path follows 
     }
     CHECK(found);
 }
+
+TEST_CASE("NavOffMesh: a link switched off inside a batch that removed its end tile does not read the missing tile",
+          "[nav][offmesh]")
+{
+    PathWorld w;
+    w.Quad(0, 0, 8, 8, 1.0f);
+    w.Quad(12, 0, 20, 8, 1.0f);
+    w.Bake(20.0f);
+    u32 id = 0;
+    REQUIRE(w.mesh.AddOffMeshLink(0, OmLink(Vec3(7.5f, 1, 4), Vec3(12.5f, 1, 4), true, 7), &id) == Status::Ok);
+    const PolyRef right = OmNearest(w, Vec3(16, 1, 4));
+    const TileCoord gone = w.mesh.TileOf(right)->coord;
+    w.mesh.BeginBatch();
+    REQUIRE(w.mesh.RemoveTile(0, gone) == Status::Ok);
+    CHECK(w.mesh.SetOffMeshLinkEnabled(id, false) == Status::Ok);
+    CHECK(w.mesh.SetOffMeshLinkEnabled(id, true) == Status::Ok);
+    w.mesh.EndBatch();
+    // The tile is gone: the link has no end and no effect, and the left room is whole.
+    CHECK(w.mesh.OffMeshLinkCount() == 1);
+    const PolyRef left = OmNearest(w, Vec3(4, 1, 4));
+    CHECK(w.mesh.IsValidPolyRef(left));
+}

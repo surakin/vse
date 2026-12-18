@@ -460,6 +460,23 @@ TEST_CASE("NavBlob: a tile that lies is refused even with a good checksum", "[na
         INFO("patched at " << c.at << " to " << c.value);
         CHECK(BOpen(bad, &view) == Status::Corrupt);
     }
+    // An edge named a portal of a side it does not lie on: an edge lies on at most one border here, so at least three
+    // of the four sides are lies.
+    {
+        u32 refused = 0;
+        for (u32 side = 0; side < 4; ++side)
+        {
+            Vector<byte> bad;
+            for (usize i = 0; i < good.Size(); ++i)
+            {
+                bad.Push(good[i]);
+            }
+            BPatchTile(&bad, 0, polys + 12, 0x8000u | side, 2);
+            NavBlobView view;
+            refused += BOpen(bad, &view) == Status::Corrupt ? 1u : 0u;
+        }
+        CHECK(refused >= 3);
+    }
     // A polygon turned inside out (its corners reversed) winds the wrong way.
     {
         Vector<byte> bad;

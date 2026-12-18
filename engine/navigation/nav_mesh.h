@@ -351,7 +351,8 @@ public:
     ///   `kAreaNotWalkable`, flags without `kFlagDisabled`.
     /// - Param id: receives the link's id (from 1); may be null.
     /// - Returns: `Ok`; `InvalidParam` for a bad link or agent; `NotFound` when an end is not near a polygon (nothing
-    ///   is added); `Budget` at `kMaxOffMeshLinks`.
+    ///   is added); `Budget` when `kMaxOffMeshLinks` links are alive (ids are handed out in order, and once all have
+    ///   been used the lowest removed one is used again).
     /// - Ownership: copies the link.
     /// - Fails: as the return says.
     Status AddOffMeshLink(u32 agent, const OffMeshLink& link, u32* id);

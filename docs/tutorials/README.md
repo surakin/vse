@@ -21,4 +21,7 @@ Goal-oriented walkthroughs. Every tutorial is written; each one has a program yo
 - [Lighting a World with a Sky](lighting-a-world-with-a-sky.md)
 - [Making a Landscape](making-a-landscape.md)
 - [A Forest in One Draw](a-forest-in-one-draw.md)
+- [Make a Level Walkable](making-a-level-walkable.md)
+- [A Crowd That Does Not Collide](a-crowd-that-does-not-collide.md)
+- [Doors and Moving Crates](doors-and-moving-crates.md)
 - [Build and Extend the Engine with `vsebuild`](build-the-engine-with-vsebuild.md)

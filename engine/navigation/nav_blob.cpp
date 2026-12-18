@@ -267,6 +267,27 @@ const char* CheckTile(const byte* p, usize size, u32 cells)
                 return "a polygon's neighbour is outside the tile or the polygon itself";
             }
         }
+        // A portal is an edge on the border of the tile it names: side 0 is x = 0, 1 is z = cells, 2 is x = cells,
+        // 3 is z = 0 (what the baker writes).
+        for (u32 k = 0; k < n; ++k)
+        {
+            const u32 nb = Get16(q + 12 + 2 * k);
+            if (nb == kNoNeighbor || (nb & kPortalFlag) == 0)
+            {
+                continue;
+            }
+            const V2& a = c[k];
+            const V2& b = c[(k + 1) % n];
+            const u32 side = nb & 3u;
+            const bool on_border = side == 0   ? a.x == 0 && b.x == 0
+                                   : side == 1 ? a.z == static_cast<i32>(cells) && b.z == static_cast<i32>(cells)
+                                   : side == 2 ? a.x == static_cast<i32>(cells) && b.x == static_cast<i32>(cells)
+                                               : a.z == 0 && b.z == 0;
+            if (!on_border)
+            {
+                return "a portal is not on the border of the tile it names";
+            }
+        }
         i64 area2 = 0;
         for (u32 k = 0, j = n - 1; k < n; j = k++)
         {

@@ -829,3 +829,20 @@ TEST_CASE("NavCoarse: the full search after a failed guided one has the whole bu
     CHECK(guided.FindPath(a, b, Vec3(4, 1, 48), Vec3(92, 1, 48), Filter(), &route, nullptr) == Status::Ok);
     CHECK(!guided.UsedCoarse());
 }
+
+TEST_CASE("NavStream: a graph synced with one mesh is not current for another", "[nav][stream]")
+{
+    PathWorld a;
+    a.Quad(0, 0, 16, 16, 1.0f);
+    a.Bake(16.0f);
+    PathWorld b;
+    b.Quad(0, 0, 16, 16, 1.0f);
+    b.Bake(16.0f);
+    CoarseGraph graph;
+    graph.Sync(a.mesh);
+    CHECK(graph.IsCurrent(a.mesh));
+    CHECK(!graph.IsCurrent(b.mesh));
+    graph.Sync(b.mesh);
+    CHECK(graph.IsCurrent(b.mesh));
+    CHECK(!graph.IsCurrent(a.mesh));
+}

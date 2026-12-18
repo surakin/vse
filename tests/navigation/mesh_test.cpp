@@ -5,6 +5,7 @@
 #include "containers/vector.h"
 #include "navigation/nav_mesh.h"
 #include "navigation/nav_query.h"
+#include "path_world.h"
 
 using namespace vse;
 using namespace vse::nav;
@@ -552,4 +553,28 @@ TEST_CASE("NavQuery: the open list pops by key, then by node index, and takes a 
     list.Push(nodes[1]);
     list.Push(nodes[2]);
     CHECK(list.Pop() == nodes[1]);
+}
+
+TEST_CASE("NavMesh: a tile baked on a grid of another tile size is refused", "[nav][mesh]")
+{
+    PathWorld w;
+    w.Quad(0, 0, 16, 16, 1.0f);
+    w.Bake(16.0f);
+    // A small floor (every corner within 32 cells) on a grid of 64-cell tiles.
+    PathWorld small;
+    small.Quad(0, 0, 4, 4, 1.0f);
+    TileGridDesc d;
+    d.cell_size = 0.25f;
+    d.cell_height = 0.1f;
+    d.tile_cells = 64;
+    d.border_cells = 4;
+    TileGrid big;
+    REQUIRE(TileGrid::Create(Aabb::FromMinMax(Vec3(0, 0, 0), Vec3(16, 6, 16)), d, &big) == Status::Ok);
+    TileBins bins;
+    REQUIRE(BinTriangles(big, small.set, nullptr, &bins) == Status::Ok);
+    TileMesh m;
+    REQUIRE(BakeTileMesh(big, big.CoordOf(0), small.set, bins.Triangles(0), w.agent, Span<const AreaVolume>(),
+                         BakeOptions(), &m) == Status::Ok);
+    REQUIRE(m.polys.PolyCount() > 0);
+    CHECK(w.mesh.AddTile(0, m, nullptr) == Status::InvalidParam);
 }

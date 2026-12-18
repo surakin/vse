@@ -16,7 +16,9 @@ inline constexpr u32 kMaxTiles = 1u << 24;
 inline constexpr u32 kMaxPolysPerTile = 1u << 24;
 
 /// The salt of a tile: it starts at 1 and changes each time the tile is replaced or removed; 0 is never a salt, so a
-/// reference of all zeros is the null reference.
+/// reference of all zeros is the null reference. The salt has 16 bits and wraps from `kMaxSalt` to 1, so a reference
+/// held across 65,535 replacements of the same tile is no longer detected as stale: refresh references from positions
+/// after a tile changes rather than keeping them.
 inline constexpr u32 kMaxSalt = 0xFFFFu;
 
 /// A tile of the mesh: its index in the mesh's tile table and the salt that index had when the reference was made.
