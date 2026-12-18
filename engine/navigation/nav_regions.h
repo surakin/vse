@@ -81,7 +81,7 @@ public:
     /// Returns the number of spans the field was made for.
     ///
     /// - Fails: never.
-    u32 SpanCount() const { return regions_.Size(); }
+    u32 SpanCount() const { return static_cast<u32>(regions_.Size()); }
     /// Returns the number of regions, not counting the border band.
     ///
     /// - Fails: never.

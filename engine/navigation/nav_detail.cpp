@@ -251,7 +251,7 @@ Status DetailMesh::Build(const PolyMesh& mesh, const CompactHeightField& compact
             }
             const DV point = samples[static_cast<u32>(pick)];
             samples.Remove(static_cast<u32>(pick));
-            const u32 index = v.Size();
+            const u32 index = static_cast<u32>(v.Size());
             v.Push(point);
             Vector<Tri> next;
             for (const Tri& t : tris)
@@ -281,10 +281,10 @@ Status DetailMesh::Build(const PolyMesh& mesh, const CompactHeightField& compact
             tris = Move(next);
         }
         DetailPoly dp;
-        dp.vertex_first = result.verts_.Size();
-        dp.vertex_count = v.Size();
-        dp.tri_first = result.tris_.Size();
-        dp.tri_count = tris.Size();
+        dp.vertex_first = static_cast<u32>(result.verts_.Size());
+        dp.vertex_count = static_cast<u32>(v.Size());
+        dp.tri_first = static_cast<u32>(result.tris_.Size());
+        dp.tri_count = static_cast<u32>(tris.Size());
         for (const DV& c : v)
         {
             result.verts_.Push(Vec3(origin.x + c.x * cell, origin.y + c.y * vox, origin.z + c.z * cell));

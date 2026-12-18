@@ -29,7 +29,7 @@ struct Pt
 // Whether the diagonal from vertex `i` of a polygon to `pj` leaves the polygon through its inside at `i`.
 bool InCone(u32 i, const Vector<Pt>& v, const Pt& pj)
 {
-    const u32 n = v.Size();
+    const u32 n = static_cast<u32>(v.Size());
     const Pt& pi = v[i];
     const Pt& pi1 = v[(i + 1) % n];
     const Pt& pin1 = v[(i + n - 1) % n];
@@ -42,7 +42,7 @@ bool InCone(u32 i, const Vector<Pt>& v, const Pt& pj)
 
 bool IntersectsContour(const Pt& d0, const Pt& d1, i32 skip, const Vector<Pt>& v)
 {
-    const u32 n = v.Size();
+    const u32 n = static_cast<u32>(v.Size());
     for (u32 k = 0; k < n; ++k)
     {
         const u32 k1 = (k + 1) % n;
@@ -68,7 +68,7 @@ bool IntersectsContour(const Pt& d0, const Pt& d1, i32 skip, const Vector<Pt>& v
 i64 PolygonArea2(const Vector<Pt>& v)
 {
     i64 a = 0;
-    const u32 n = v.Size();
+    const u32 n = static_cast<u32>(v.Size());
     for (u32 i = 0, j = n - 1; i < n; j = i++)
     {
         a += static_cast<i64>(v[i].x) * v[j].z - static_cast<i64>(v[j].x) * v[i].z;
@@ -79,7 +79,7 @@ i64 PolygonArea2(const Vector<Pt>& v)
 bool PointInPolygon(const Vector<Pt>& poly, i32 x, i32 z)
 {
     bool inside = false;
-    const u32 n = poly.Size();
+    const u32 n = static_cast<u32>(poly.Size());
     // The crossing test in integers: a ray towards +X, an edge counts when it spans the row and passes right of x.
     for (u32 i = 0, j = n - 1; i < n; j = i++)
     {
@@ -304,7 +304,7 @@ struct ContourBuilder
 
     void Simplify(const Vector<Pt>& raw, Vector<Pt>* out)
     {
-        const u32 pn = raw.Size();
+        const u32 pn = static_cast<u32>(raw.Size());
         out->Clear();
         bool has_connections = false;
         for (const Pt& p : raw)
@@ -457,7 +457,7 @@ struct ContourBuilder
         // Drop repeated corners.
         for (u32 i = 0; i < out->Size();)
         {
-            const u32 n = out->Size();
+            const u32 n = static_cast<u32>(out->Size());
             if (n > 1 && SamePoint((*out)[i], (*out)[(i + 1) % n]))
             {
                 out->Remove(i);
@@ -556,8 +556,8 @@ struct ContourBuilder
             }
             // outline up to and including `index`, the whole hole from `best` round to `best`, back to `index`.
             Vector<Pt> merged;
-            const u32 na = outline->Size();
-            const u32 nb = hole.verts.Size();
+            const u32 na = static_cast<u32>(outline->Size());
+            const u32 nb = static_cast<u32>(hole.verts.Size());
             for (u32 k = 0; k <= na; ++k)
             {
                 merged.Push((*outline)[(static_cast<u32>(index) + k) % na]);
@@ -685,7 +685,7 @@ Status ContourSet::Build(const CompactHeightField& compact, const RegionField& r
     ContourSet set;
     for (u32 r = 1; r <= count; ++r)
     {
-        const u32 no = outlines[r].Size();
+        const u32 no = static_cast<u32>(outlines[r].Size());
         if (no == 0)
         {
             continue;
@@ -730,8 +730,8 @@ Status ContourSet::Build(const CompactHeightField& compact, const RegionField& r
             Contour c;
             c.region = static_cast<u16>(r);
             c.area = regions.AreaOf(static_cast<u16>(r));
-            c.first = set.vertices_.Size();
-            c.count = outline.Size();
+            c.first = static_cast<u32>(set.vertices_.Size());
+            c.count = static_cast<u32>(outline.Size());
             for (const Pt& p : outline)
             {
                 ContourVertex v;

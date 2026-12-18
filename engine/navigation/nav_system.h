@@ -118,7 +118,7 @@ public:
     /// Returns the number of agents the crowd holds for entities.
     ///
     /// - Fails: never.
-    u32 AgentCount() const { return agents_.Size(); }
+    u32 AgentCount() const { return static_cast<u32>(agents_.Size()); }
     /// Returns the number of entities refused in the last update (a bad component, a full crowd, or no polygon near an
     /// agent).
     ///

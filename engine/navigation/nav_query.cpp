@@ -50,7 +50,7 @@ void NodePool::Reset()
 
 u32 NodePool::Find(PolyRef poly, PolyRef from) const
 {
-    const u32 mask = table_.Size() - 1;
+    const u32 mask = static_cast<u32>(table_.Size() - 1);
     for (u32 at = HashRef(poly, from) & mask;; at = (at + 1) & mask)
     {
         const u32 n = table_[at];
@@ -67,7 +67,7 @@ u32 NodePool::Find(PolyRef poly, PolyRef from) const
 
 u32 NodePool::FindOrAdd(PolyRef poly, PolyRef from)
 {
-    const u32 mask = table_.Size() - 1;
+    const u32 mask = static_cast<u32>(table_.Size() - 1);
     u32 at = HashRef(poly, from) & mask;
     for (;; at = (at + 1) & mask)
     {
@@ -164,7 +164,7 @@ void OpenList::Up(u32 at)
 void OpenList::Down(u32 at)
 {
     const u32 node = heap_[at];
-    const u32 n = heap_.Size();
+    const u32 n = static_cast<u32>(heap_.Size());
     for (;;)
     {
         u32 child = at * 2 + 1;
@@ -198,7 +198,7 @@ void OpenList::Push(u32 index)
         return;
     }
     heap_.Push(index);
-    Up(heap_.Size() - 1);
+    Up(static_cast<u32>(heap_.Size() - 1));
 }
 
 u32 OpenList::Pop()

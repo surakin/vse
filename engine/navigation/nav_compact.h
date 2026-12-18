@@ -174,7 +174,7 @@ public:
     /// Returns the number of spans.
     ///
     /// - Fails: never.
-    u32 SpanCount() const { return spans_.Size(); }
+    u32 SpanCount() const { return static_cast<u32>(spans_.Size()); }
 
     /// Copies the field (a field is never copied by accident: its containers are not copyable).
     ///

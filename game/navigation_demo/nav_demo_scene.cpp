@@ -157,9 +157,9 @@ bool NavScene::BuildOutline(nav_demo::DemoWorld* world)
         ColorBytes(lines[i].color, color);
         const Vec3 a(static_cast<f32>(lines[i].a.x), static_cast<f32>(lines[i].a.y), static_cast<f32>(lines[i].a.z));
         const Vec3 b(static_cast<f32>(lines[i].b.x), static_cast<f32>(lines[i].b.y), static_cast<f32>(lines[i].b.z));
-        indices.Push(vertices.Size());
+        indices.Push(static_cast<u32>(vertices.Size()));
         vertices.Push(MakeVertex(a, Vec3(0.0f, 1.0f, 0.0f), color));
-        indices.Push(vertices.Size());
+        indices.Push(static_cast<u32>(vertices.Size()));
         vertices.Push(MakeVertex(b, Vec3(0.0f, 1.0f, 0.0f), color));
     }
     if (vertices.Size() == 0)
@@ -170,8 +170,9 @@ bool NavScene::BuildOutline(nav_demo::DemoWorld* world)
         return true;
     }
     MeshData data;
-    const char* error = data.Set(ColorVertexLayout(), 0, vertices.Data(), vertices.Size(), rhi::IndexType::UInt32,
-                                 indices.Data(), indices.Size(), rhi::PrimitiveTopology::LineList);
+    const char* error = data.Set(ColorVertexLayout(), 0, vertices.Data(), static_cast<u32>(vertices.Size()),
+                                 rhi::IndexType::UInt32, indices.Data(), static_cast<u32>(indices.Size()),
+                                 rhi::PrimitiveTopology::LineList);
     if (error != nullptr)
     {
         rhi::RhiLogV(LogVerbosity::Error, "navigation_demo: the outline mesh failed: %s", error);
@@ -181,7 +182,7 @@ bool NavScene::BuildOutline(nav_demo::DemoWorld* world)
     {
         return false;
     }
-    outline_lines_ = lines.Size();
+    outline_lines_ = static_cast<u32>(lines.Size());
     revision_ = world->Mesh().Revision();
     return true;
 }
@@ -214,7 +215,7 @@ bool NavScene::Create(rhi::Device* device, MaterialSystem* materials, const GBuf
             const Vec3 corners[3] = {t.a, t.b, t.c};
             for (u32 c = 0; c < 3; ++c)
             {
-                indices.Push(vertices.Size());
+                indices.Push(static_cast<u32>(vertices.Size()));
                 vertices.Push(MakeVertex(corners[c], n, color));
             }
         }
@@ -224,12 +225,12 @@ bool NavScene::Create(rhi::Device* device, MaterialSystem* materials, const GBuf
         const u32 quad[6] = {0, 1, 2, 0, 2, 3};
         for (u32 k = 0; k < 6; ++k)
         {
-            indices.Push(vertices.Size());
+            indices.Push(static_cast<u32>(vertices.Size()));
             vertices.Push(MakeVertex(w[quad[k]], up, water));
         }
         MeshData data;
-        const char* error = data.Set(ColorVertexLayout(), 0, vertices.Data(), vertices.Size(), rhi::IndexType::UInt32,
-                                     indices.Data(), indices.Size());
+        const char* error = data.Set(ColorVertexLayout(), 0, vertices.Data(), static_cast<u32>(vertices.Size()),
+                                     rhi::IndexType::UInt32, indices.Data(), static_cast<u32>(indices.Size()));
         if (error != nullptr)
         {
             rhi::RhiLogV(LogVerbosity::Error, "navigation_demo: the level mesh failed: %s", error);

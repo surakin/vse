@@ -241,7 +241,7 @@ engine_status NavFindPathFn(engine_handle world, const engine_nav_query* query, 
                 return Fail(ENGINE_ERROR_NOT_FOUND, "no route");
             }
             const bool cut = points.Size() > kMaxPathPoints;
-            *out_count = cut ? kMaxPathPoints : points.Size();
+            *out_count = cut ? kMaxPathPoints : static_cast<u32>(points.Size());
             if (out_partial != nullptr)
             {
                 *out_partial = (st != nav::Status::Ok || cut) ? 1 : 0;
@@ -556,7 +556,7 @@ engine_status NavPollEventsFn(engine_handle world, engine_nav_event* out, u32 ca
                        {
                            return ENGINE_OK;  // no mesh: no events
                        }
-                       const u32 held = nav->events.Size();
+                       const u32 held = static_cast<u32>(nav->events.Size());
                        const u32 take = held < capacity ? held : capacity;
                        for (u32 i = 0; i < take; ++i)
                        {

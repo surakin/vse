@@ -96,11 +96,11 @@ public:
     /// Returns the number of contours.
     ///
     /// - Fails: never.
-    u32 ContourCount() const { return contours_.Size(); }
+    u32 ContourCount() const { return static_cast<u32>(contours_.Size()); }
     /// Returns the number of vertices of all contours.
     ///
     /// - Fails: never.
-    u32 VertexCount() const { return vertices_.Size(); }
+    u32 VertexCount() const { return static_cast<u32>(vertices_.Size()); }
     /// Returns a contour.
     ///
     /// - Param index: below `ContourCount()`.

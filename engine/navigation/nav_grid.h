@@ -183,7 +183,7 @@ public:
     /// Returns the number of blocks of cells that have a generation counter.
     ///
     /// - Fails: never.
-    u32 RegionCount() const { return generation_.Size(); }
+    u32 RegionCount() const { return static_cast<u32>(generation_.Size()); }
     /// Returns the index of the block a cell lies in; the cell must be in the grid.
     ///
     /// - Fails: never.

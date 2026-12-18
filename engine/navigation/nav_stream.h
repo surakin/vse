@@ -118,7 +118,7 @@ public:
     /// Returns the number of tiles waiting for an `Update`.
     ///
     /// - Fails: never.
-    u32 PendingCount() const { return queue_.Size(); }
+    u32 PendingCount() const { return static_cast<u32>(queue_.Size()); }
     /// Returns the number of tiles that failed to load.
     ///
     /// - Fails: never.

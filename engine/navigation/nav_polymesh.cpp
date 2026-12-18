@@ -80,7 +80,7 @@ bool Diagonal(u32 i, u32 j, u32 n, const Vector<TV>& v, const Vector<u32>& idx, 
 // found so far are kept.
 bool Triangulate(const Vector<TV>& v, Vector<u32>* tris)
 {
-    u32 n = v.Size();
+    u32 n = static_cast<u32>(v.Size());
     Vector<u32> idx;
     for (u32 i = 0; i < n; ++i)
     {
@@ -341,7 +341,7 @@ Status PolyMesh::Build(const ContourSet& contours, const CompactHeightField& com
                 {
                     return Status::Budget;
                 }
-                found = mesh.verts_.Size();
+                found = static_cast<u32>(mesh.verts_.Size());
                 PolyVertex pv;
                 pv.x = static_cast<u16>(x);
                 pv.y = static_cast<u16>(v.y);

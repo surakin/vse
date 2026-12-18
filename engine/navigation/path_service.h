@@ -150,7 +150,7 @@ public:
     /// Returns the requests held in all, finished ones included.
     ///
     /// - Fails: never.
-    u32 HeldCount() const { return tickets_.Size() - dropped_; }
+    u32 HeldCount() const { return static_cast<u32>(tickets_.Size() - dropped_); }
 
 private:
     enum class State : u8

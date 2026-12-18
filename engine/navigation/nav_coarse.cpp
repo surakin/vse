@@ -48,7 +48,7 @@ void CoarseGraph::BuildParts(const NavMesh& mesh, u32 slot)
         return;
     }
     const NavTile& tile = s.tile;
-    const u32 polys = tile.polys.Size();
+    const u32 polys = static_cast<u32>(tile.polys.Size());
     Vector<u32> parent;
     parent.Resize(polys);
     for (u32 i = 0; i < polys; ++i)
@@ -156,7 +156,7 @@ void CoarseGraph::BuildEdges(const NavMesh& mesh, u32 slot)
     u32 at = 0;
     for (u32 c = 0; c < e.comp_count; ++c)
     {
-        e.edge_first[c] = e.edges.Size();
+        e.edge_first[c] = static_cast<u32>(e.edges.Size());
         while (at < pending.Size() && pending[at].comp == c)
         {
             const CoPending& q = pending[at];
@@ -173,12 +173,12 @@ void CoarseGraph::BuildEdges(const NavMesh& mesh, u32 slot)
             ++at;
         }
     }
-    e.edge_first[e.comp_count] = e.edges.Size();
+    e.edge_first[e.comp_count] = static_cast<u32>(e.edges.Size());
 }
 
 void CoarseGraph::Sync(const NavMesh& mesh)
 {
-    const u32 n = mesh.slots_.Size();
+    const u32 n = static_cast<u32>(mesh.slots_.Size());
     if (!built_ || built_for_ != &mesh || entries_.Size() != n || tiles_x_ != mesh.grid_.TilesX())
     {
         entries_.Clear();
@@ -242,7 +242,7 @@ u32 CoarseGraph::SlotOfNode(u32 node, u32* comp) const
 {
     // The last slot whose first node is at most `node` and that holds one.
     u32 lo = 0;
-    u32 hi = first_.Size() - 1;  // slots
+    u32 hi = static_cast<u32>(first_.Size() - 1);  // slots
     while (lo + 1 < hi)
     {
         const u32 mid = lo + (hi - lo) / 2;
@@ -301,7 +301,7 @@ Status CoarseGraph::FindRoute(u32 from, u32 to, const Vec3& goal_pos, CoarseScra
     {
         Vector<CoarseScratch::Item>& h = scratch->heap;
         h.Push(CoarseScratch::Item{key, node});
-        u32 at = h.Size() - 1;
+        u32 at = static_cast<u32>(h.Size() - 1);
         while (at > 0)
         {
             const u32 up = (at - 1) / 2;
@@ -392,7 +392,7 @@ Status CoarseGraph::FindRoute(u32 from, u32 to, const Vec3& goal_pos, CoarseScra
         scratch->route.Push(n);
     }
     // Reverse: start first.
-    for (u32 i = 0, j = scratch->route.Size() - 1; i < j; ++i, --j)
+    for (u32 i = 0, j = static_cast<u32>(scratch->route.Size() - 1); i < j; ++i, --j)
     {
         const u32 t = scratch->route[i];
         scratch->route[i] = scratch->route[j];

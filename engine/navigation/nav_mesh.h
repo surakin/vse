@@ -195,7 +195,7 @@ public:
     /// Returns the number of agent types.
     ///
     /// - Fails: never.
-    u32 AgentCount() const { return agents_.Size(); }
+    u32 AgentCount() const { return static_cast<u32>(agents_.Size()); }
     /// Returns an agent type.
     ///
     /// - Param index: below `AgentCount()`.

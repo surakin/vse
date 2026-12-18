@@ -197,7 +197,7 @@ DemoWorld::DemoWorld(usize threads, u32 ring_agents)
         crate_ = world_.Create(t, o);
     }
     AddRing(ring_agents);
-    ring_count_ = agents_.Size();
+    ring_count_ = static_cast<u32>(agents_.Size());
     AddWalkers();
 }
 

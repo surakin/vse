@@ -65,7 +65,7 @@ PathService::Held* PathService::Find(QueryTicket ticket)
         return nullptr;
     }
     u32 low = 0;
-    u32 high = tickets_.Size();
+    u32 high = static_cast<u32>(tickets_.Size());
     while (low < high)
     {
         const u32 mid = low + (high - low) / 2;

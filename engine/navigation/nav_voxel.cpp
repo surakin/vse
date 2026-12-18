@@ -255,7 +255,7 @@ u32 SolidHeightField::AddSpan(u32 column, u32 min, u32 max, u8 area, Status* sta
             *status = Status::Budget;
             return kNoSpan;
         }
-        slot = spans_.Size();
+        slot = static_cast<u32>(spans_.Size());
         spans_.Push(SolidSpan());
     }
     ++live_;

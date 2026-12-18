@@ -102,7 +102,7 @@ struct PReference
         }
         for (u32 i = 0; i < total; ++i)
         {
-            first[i] = crossings.Size();
+            first[i] = static_cast<u32>(crossings.Size());
             const Vector<PNeighbor> nb = PNeighbors(m, polys[i]);
             for (const PNeighbor& n : nb)
             {
@@ -110,12 +110,12 @@ struct PReference
                 from_poly.Push(i);
             }
         }
-        first[total] = crossings.Size();
+        first[total] = static_cast<u32>(crossings.Size());
     }
 
     f32 Cost(PolyRef start, PolyRef end, const Vec3& sp, const Vec3& ep) const
     {
-        const u32 n = crossings.Size();
+        const u32 n = static_cast<u32>(crossings.Size());
         Vector<f32> dist;
         Vector<u8> done;
         dist.Resize(n);

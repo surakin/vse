@@ -128,7 +128,7 @@ Status CompactHeightField::Build(const SolidHeightField& solid, CompactHeightFie
         for (u32 x = 0; x < field.width_; ++x)
         {
             const usize c = field.Column(x, z);
-            field.first_[c] = field.spans_.Size();
+            field.first_[c] = static_cast<u32>(field.spans_.Size());
             u32 n = 0;
             for (u32 s = solid.First(x, z); s != kNoSpan; s = solid.At(s).next)
             {
@@ -261,7 +261,7 @@ Vec3 CompactHeightField::Position(u32 x, u32 z, u32 span) const
 
 void CompactHeightField::BorderDistances(Vector<u8>* out) const
 {
-    const u32 count = spans_.Size();
+    const u32 count = static_cast<u32>(spans_.Size());
     out->Resize(count);
     for (u32 i = 0; i < count; ++i)
     {

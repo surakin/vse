@@ -88,11 +88,11 @@ public:
     /// Returns the number of polygons.
     ///
     /// - Fails: never.
-    u32 PolyCount() const { return polys_.Size(); }
+    u32 PolyCount() const { return static_cast<u32>(polys_.Size()); }
     /// Returns the number of vertices.
     ///
     /// - Fails: never.
-    u32 VertexCount() const { return verts_.Size(); }
+    u32 VertexCount() const { return static_cast<u32>(verts_.Size()); }
     /// Returns the width of the tile in cells.
     ///
     /// - Fails: never.

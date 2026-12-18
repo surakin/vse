@@ -71,7 +71,7 @@ u64 NsBits(f32 v)
 template <class T> const T* NsFind(const Vector<T>& sorted, ecs::Entity e)
 {
     u32 lo = 0;
-    u32 hi = sorted.Size();
+    u32 hi = static_cast<u32>(sorted.Size());
     while (lo < hi)
     {
         const u32 mid = lo + (hi - lo) / 2;

@@ -256,7 +256,8 @@ void TileCache::RebuildRange(void* user, usize begin, usize end)
 
 u32 TileCache::Update()
 {
-    const u32 take = queue_.Size() < config_.rebuilds_per_frame ? queue_.Size() : config_.rebuilds_per_frame;
+    const u32 take = static_cast<u32>(queue_.Size()) < config_.rebuilds_per_frame ? static_cast<u32>(queue_.Size())
+                                                                                  : config_.rebuilds_per_frame;
     if (take == 0)
     {
         return 0;

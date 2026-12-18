@@ -646,7 +646,7 @@ void GridQuery::Smooth(const GridMap& map, const GridPath& path, const Filter& f
                        const Vec3& end_pos, Vector<Vec3>* out)
 {
     out->Clear();
-    const u32 count = path.cells.Size();
+    const u32 count = static_cast<u32>(path.cells.Size());
     if (count == 0)
     {
         return;

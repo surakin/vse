@@ -42,7 +42,7 @@ public:
     }
     u32 PolyCount() const { return mesh_.polys.PolyCount(); }
     u32 VertexCount() const { return mesh_.polys.VertexCount(); }
-    u32 DetailPolyCount() const { return polys_.Size(); }
+    u32 DetailPolyCount() const { return static_cast<u32>(polys_.Size()); }
     PolyVertex Vertex(u32 i) const { return mesh_.polys.Vertex(i); }
     MeshPoly Poly(u32 i) const { return mesh_.polys.At(i); }
     DetailPoly DetailPolyAt(u32 i) const { return polys_[i]; }
@@ -491,7 +491,7 @@ u32 NavMesh::PolyCount() const
     u32 n = 0;
     for (const Slot& s : slots_)
     {
-        n += s.present ? s.tile.polys.Size() : 0;
+        n += s.present ? static_cast<u32>(s.tile.polys.Size()) : 0;
     }
     return n;
 }
@@ -788,7 +788,7 @@ void NavMesh::Relink(u32 slot_index)
     for (u32 pi = 0; pi < tile.polys.Size(); ++pi)
     {
         NavPoly& p = tile.polys[pi];
-        p.first_link = tile.links.Size();
+        p.first_link = static_cast<u32>(tile.links.Size());
         for (u32 e = 0; e < p.count; ++e)
         {
             const u32 nb = p.neighbors[e];
@@ -873,17 +873,17 @@ void NavMesh::Relink(u32 slot_index)
                 }
             }
         }
-        p.link_count = tile.links.Size() - p.first_link;
+        p.link_count = static_cast<u32>(tile.links.Size() - p.first_link);
     }
 }
 
 void NavMesh::RelinkAround(u32 agent, TileCoord coord)
 {
-    static const i32 kDx[5] = {0, -1, 0, 1, 0};
-    static const i32 kDz[5] = {0, 0, 1, 0, -1};
+    static const i32 kSlotDx[5] = {0, -1, 0, 1, 0};
+    static const i32 kSlotDz[5] = {0, 0, 1, 0, -1};
     for (u32 k = 0; k < 5; ++k)
     {
-        const u32 index = SlotIndex(agent, TileCoord{coord.x + kDx[k], coord.z + kDz[k]});
+        const u32 index = SlotIndex(agent, TileCoord{coord.x + kSlotDx[k], coord.z + kSlotDz[k]});
         if (index != 0xFFFFFFFFu)
         {
             Relink(index);
@@ -898,7 +898,7 @@ void NavMesh::UpdateComponents()
     for (const Slot& s : slots_)
     {
         first.Push(total);
-        total += s.present ? s.tile.polys.Size() : 0;
+        total += s.present ? static_cast<u32>(s.tile.polys.Size()) : 0;
     }
     Vector<u32> parent;
     parent.Resize(total);
@@ -1051,7 +1051,7 @@ Status NavMesh::AddLinkEntry(u32 agent, const OffMeshLink& l, u32* id)
     e.alive = true;
     e.agent = agent;
     e.def = l;
-    u32 slot = links_.Size();
+    u32 slot = static_cast<u32>(links_.Size());
     if (slot >= kMaxOffMeshLinks)
     {
         // Every id was handed out once: the lowest removed one is used again (the same one on every run).
@@ -1095,7 +1095,7 @@ bool NavMesh::SnapLink(u32 agent_index, const OffMeshLink& def, PolyRef* sp, Pol
 {
     const AgentType& agent = agents_[agent_index];
     Filter filter;
-    filter.agent_type = agent_index;
+    filter.agent_type = static_cast<u8>(agent_index);
     filter.include_flags = kAllFlags;
     const f32 climb = agent.max_climb * 2.0f;
     const Vec3 extents(def.radius, climb > 0.25f ? climb : 0.25f, def.radius);
@@ -1325,7 +1325,7 @@ Status NavMesh::GenerateDropLinks(u32 agent, u32* added)
     };
     Vector<Candidate> found;
     Filter filter;
-    filter.agent_type = agent;
+    filter.agent_type = static_cast<u8>(agent);
     const f32 reach = at.radius * 2.0f + 0.25f;
     const f32 half_drop = at.max_drop * 0.5f;
     for (u32 si = 0; si < slots_.Size(); ++si)

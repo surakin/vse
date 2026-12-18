@@ -85,7 +85,7 @@ public:
     /// Returns the number of polygons.
     ///
     /// - Fails: never.
-    u32 PolyCount() const { return polys_.Size(); }
+    u32 PolyCount() const { return static_cast<u32>(polys_.Size()); }
     /// Returns the table entry of a polygon.
     ///
     /// - Param poly: below `PolyCount()`.

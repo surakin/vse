@@ -259,7 +259,7 @@ TEST_CASE("NavBlob: the same tiles give the same bytes in any order and from any
     // Reversed.
     Fixture r;
     Vector<BakedTile> reversed;
-    for (u32 i = r.tiles.Size(); i-- > 0;)
+    for (u32 i = static_cast<u32>(r.tiles.Size()); i-- > 0;)
     {
         reversed.Push(Move(r.tiles[i]));
     }

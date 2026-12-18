@@ -130,12 +130,12 @@ public:
     /// Returns the tiles waiting for a rebuild.
     ///
     /// - Fails: never.
-    u32 Pending() const { return queue_.Size(); }
+    u32 Pending() const { return static_cast<u32>(queue_.Size()); }
 
     /// Returns the obstacles held.
     ///
     /// - Fails: never.
-    u32 ObstacleCount() const { return obstacles_.Size(); }
+    u32 ObstacleCount() const { return static_cast<u32>(obstacles_.Size()); }
 
     /// Returns how many rebuilds failed over the cache's life.
     ///

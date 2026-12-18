@@ -66,7 +66,7 @@ public:
     /// Returns the capacity.
     ///
     /// - Fails: never.
-    u32 Capacity() const { return nodes_.Size(); }
+    u32 Capacity() const { return static_cast<u32>(nodes_.Size()); }
     /// Finds the node of a polygon entered from another one.
     ///
     /// - Returns: the node index, or `kNoNode`.
@@ -134,7 +134,7 @@ public:
     /// Returns the number of nodes in it.
     ///
     /// - Fails: never.
-    u32 Count() const { return heap_.Size(); }
+    u32 Count() const { return static_cast<u32>(heap_.Size()); }
     /// Adds a node, or moves it to its new place when it is already in (its `total` changed).
     ///
     /// - Param index: a node of the pool.

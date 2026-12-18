@@ -85,7 +85,7 @@ struct MeshFixture
     void FillAll(NavMesh* mesh) const
     {
         u32 order[64];
-        const u32 n = tiles.Size();
+        const u32 n = static_cast<u32>(tiles.Size());
         for (u32 i = 0; i < n; ++i)
         {
             order[i] = i;
@@ -128,7 +128,7 @@ TEST_CASE("NavMesh: tiles link on every side, whatever order they were added in"
         REQUIRE(a.TileRefAt(0, f.grid.CoordOf(i), &t) == Status::Ok);
         const NavTile* tile = a.Tile(t);
         REQUIRE(tile != nullptr);
-        links += tile->links.Size();
+        links += static_cast<u32>(tile->links.Size());
         CHECK(tile->links.Size() > 0);
     }
     CHECK(links > 0);
