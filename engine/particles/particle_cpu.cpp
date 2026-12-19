@@ -375,18 +375,30 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
     // particle per second, exactly across steps.
     bool active = false;
     u64 due = ParticleBurstCount(*state, desc, params.steps_per_second, &active);
+    if (!params.spawn_enabled)
+    {
+        due = 0;
+        active = false;
+    }
     if (active)
     {
         u64 rate = 0;
         if (desc.spawn.rate > 0.0f)
         {
-            rate = static_cast<u64>(desc.spawn.rate * static_cast<f32>(kParticleRateOne) + 0.5f);
+            rate = static_cast<u64>(desc.spawn.rate * params.spawn_scale * static_cast<f32>(kParticleRateOne) + 0.5f);
         }
         const u64 unit = kParticleRateOne * params.steps_per_second;
         state->spawn_carry += rate;
         const u64 whole = state->spawn_carry / unit;
         state->spawn_carry -= whole * unit;
         due += whole;
+    }
+    due += state->pending_burst;
+    state->pending_burst = 0;
+    if (params.throttled)
+    {
+        state->stats.throttled += due;
+        due = 0;
     }
     const u64 room = b.capacity - b.count;
     const u64 made = due < room ? due : room;

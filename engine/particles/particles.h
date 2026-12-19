@@ -18,3 +18,4 @@
 #include "particles/particle_settings.h"
 #include "particles/particle_status.h"
 #include "particles/particle_types.h"
+#include "particles/particle_world.h"

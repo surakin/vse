@@ -29,6 +29,9 @@ struct StepParams
                                  0.0f);      ///< How fast it moves; `inherit_velocity` of it is added to a birth.
     const CollisionWorld* planes = nullptr;  ///< The analytic set an emitter with collision `Planes` or `World` hits.
     const CollisionWorld* world = nullptr;   ///< The physics world an emitter with collision `World` hits.
+    f32 spawn_scale = 1.0f;                  ///< A factor on the spawn rate (the quality level), 0 to 1.
+    bool spawn_enabled = true;  ///< Whether the schedule spawns (false: a stopped emitter; manual bursts still fire).
+    bool throttled = false;     ///< Whether this step's spawns are dropped and counted in `stats.throttled`.
     u32 max_steps_per_update = 4;  ///< The most steps one `AdvanceEmitter` call runs, at least 1; the rest is dropped.
 };
 
@@ -41,6 +44,7 @@ struct EmitterStats
     u64 dropped = 0;          ///< Spawns refused because the ring was full.
     u64 retired = 0;          ///< Particles that left the window after dying.
     u64 skipped_steps = 0;    ///< Steps dropped because a frame was longer than `max_steps_per_update` steps.
+    u64 throttled = 0;        ///< Spawns dropped because the world was over its budget.
     u64 collisions = 0;       ///< Hits answered.
     u64 collision_kills = 0;  ///< Particles a hit killed (a kill response, or a start inside a solid).
     u64 bad_hits = 0;         ///< Answers that were not finite or out of range: the particle was killed.
@@ -56,6 +60,7 @@ struct CpuEmitterState
     u64 step = 0;           ///< Steps taken (run or dropped) since the start.
     u64 clock_nanos = 0;    ///< Time handed to `AdvanceEmitter`, nanoseconds.
     u64 spawn_carry = 0;    ///< The fraction of a particle carried across steps, in units of 1 / (65536 * steps/s).
+    u32 pending_burst = 0;  ///< Particles a host asked for that the next step spawns.
     u32 next_index = 0;     ///< The spawn index of the next particle; it wraps after 2^32 spawns.
     bool delay_skipped = false;  ///< Whether the start delay is over for the schedule (a prewarm skips it).
     SurfaceSampler surface;      ///< The mesh surface of a `ShapeKind::Surface` emitter; empty until the host sets it.
