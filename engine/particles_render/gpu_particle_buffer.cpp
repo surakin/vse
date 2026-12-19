@@ -1,0 +1,202 @@
+#include "particles_render/gpu_particle_buffer.h"
+
+#include "cstr/mem_ops.h"
+#include "lang/scalar.h"
+#include "log/assert.h"
+#include "particles/particle_types.h"
+
+namespace vse::particles_render
+{
+
+particles::Status GpuParticleLayout::Make(u32 capacity, u32 alignment, GpuParticleLayout* out)
+{
+    ENGINE_ASSERT(out != nullptr, "GpuParticleLayout::Make: null out");
+    *out = GpuParticleLayout();
+    if (capacity == 0 || capacity > particles::kMaxEmitterParticles || (alignment & (alignment - 1)) != 0)
+    {
+        return particles::Status::InvalidParam;
+    }
+    const u64 align = alignment == 0 ? 1 : alignment;
+    const u64 raw = static_cast<u64>(capacity) * 4;
+    out->capacity = capacity;
+    out->alignment = static_cast<u32>(align);
+    out->array_bytes = (raw + align - 1) / align * align;
+    for (u32 i = 0; i < kGpuParticleArrays; ++i)
+    {
+        out->offset[i] = out->array_bytes * i;
+    }
+    out->total_bytes = out->array_bytes * kGpuParticleArrays;
+    return particles::Status::Ok;
+}
+
+GpuParticleBuffer::~GpuParticleBuffer()
+{
+    Release();
+}
+
+bool GpuParticleBuffer::Allocate(rhi::Device* device)
+{
+    rhi::BufferDesc bd;
+    bd.size = layout_.total_bytes;
+    bd.usage = rhi::BufferUsage::Storage | rhi::BufferUsage::CopySrc | rhi::BufferUsage::CopyDst;
+    bd.location = rhi::MemoryLocation::GpuOnly;
+    bd.debug_name = "particle storage";
+    storage_ = device->CreateBuffer(bd);
+    if (!storage_.IsValid())
+    {
+        return false;
+    }
+    device_ = device;
+    return true;
+}
+
+particles::Status GpuParticleBuffer::Init(renderer::DeviceResources* registry, rhi::Device* device,
+                                          const GpuParticleBufferConfig& config)
+{
+    ENGINE_ASSERT(device != nullptr, "GpuParticleBuffer::Init: null device");
+    Release();
+    registration_.Reset();  // a failed re-Init must not leave the old registration behind
+    made_ = false;
+    if (config.capacity == 0 || config.capacity > particles::kMaxEmitterParticles || config.steps_per_second < 10 ||
+        config.steps_per_second > 240 || !IsFinite(config.lifetime_max) || !(config.lifetime_max > 0.0f) ||
+        config.lifetime_max > particles::kMaxSeconds)
+    {
+        return particles::Status::InvalidParam;
+    }
+    if (config.capacity > config.max_per_emitter)
+    {
+        return particles::Status::Budget;
+    }
+    const particles::Status laid = GpuParticleLayout::Make(
+        config.capacity, device->Caps().min_storage_buffer_offset_alignment, &layout_);
+    if (laid != particles::Status::Ok)
+    {
+        return laid;
+    }
+    config_ = config;
+    // A particle born anywhere in step s lives until (s + 1) * dt + L at the latest, so its group leaves the window
+    // after floor(L * sps) + 2 steps (f64, so a product just under an integer does not round down a step).
+    lifetime_steps_ = static_cast<u32>(static_cast<f64>(config.lifetime_max) *
+                                       static_cast<f64>(config.steps_per_second)) +
+                      2;
+    groups_.Clear();
+    head_ = 0;
+    window_count_ = 0;
+    next_index_ = 0;
+    step_ = 0;
+    dropped_ = 0;
+    needs_replay_ = false;
+    if (!Allocate(device))
+    {
+        return particles::Status::Budget;
+    }
+    if (!registration_.Attach(registry, this, renderer::tiers::kMeshes))
+    {
+        Release();
+        return particles::Status::Budget;
+    }
+    made_ = true;
+    return particles::Status::Ok;
+}
+
+void GpuParticleBuffer::Release()
+{
+    if (device_ != nullptr && storage_.IsValid())
+    {
+        device_->DestroyBuffer(storage_);
+    }
+    storage_ = rhi::BufferHandle();
+    device_ = nullptr;
+}
+
+bool GpuParticleBuffer::Recreate(rhi::Device* device)
+{
+    if (!made_ || device == nullptr)
+    {
+        return false;
+    }
+    Release();
+    // The device may differ: lay the arrays out for its alignment (the schedule is unchanged).
+    if (GpuParticleLayout::Make(config_.capacity, device->Caps().min_storage_buffer_offset_alignment, &layout_) !=
+            particles::Status::Ok ||
+        !Allocate(device))
+    {
+        Release();
+        return false;
+    }
+    needs_replay_ = needs_replay_ || window_count_ > 0;
+    return true;
+}
+
+u32 GpuParticleBuffer::PlanStep(u32 want, SpawnRecord* out)
+{
+    ENGINE_ASSERT(out != nullptr, "GpuParticleBuffer::PlanStep: null out");
+    ENGINE_ASSERT(made_, "GpuParticleBuffer::PlanStep: not made with Init");
+    // Spawns older than the longest lifetime are dead.
+    while (head_ < groups_.Size() && step_ - groups_[head_].step >= lifetime_steps_)
+    {
+        window_count_ -= groups_[head_].count;
+        ++head_;
+    }
+    if (head_ > 64 && head_ * 2 > groups_.Size())
+    {
+        // Compact the queue so it does not grow with the age of the emitter.
+        usize n = 0;
+        for (usize i = head_; i < groups_.Size(); ++i)
+        {
+            groups_[n++] = groups_[i];
+        }
+        groups_.Resize(n);
+        head_ = 0;
+    }
+    const u32 room = config_.capacity - window_count_;
+    // The 32-bit index space is the CPU simulator's too (it keys every random draw): never wrap it.
+    const u32 index_room = 0xFFFFFFFFu - next_index_;
+    u32 accepted = want < room ? want : room;
+    accepted = accepted < index_room ? accepted : index_room;
+    dropped_ += want - accepted;
+    SpawnRecord r;
+    r.first_index = next_index_;
+    r.count = accepted;
+    r.capacity = config_.capacity;
+    r.seed = config_.seed;
+    r.dt = 1.0f / static_cast<f32>(config_.steps_per_second);
+    r.start_time = static_cast<f32>(step_) * r.dt;
+    r.step = static_cast<u32>(step_);
+    r.steps_per_second = config_.steps_per_second;
+    if (accepted > 0)
+    {
+        Group g;
+        g.first_index = next_index_;
+        g.count = accepted;
+        g.step = step_;
+        groups_.Push(g);
+        next_index_ += accepted;
+        window_count_ += accepted;
+    }
+    r.window_count = window_count_;
+    r.window_first_index = head_ < groups_.Size() ? groups_[head_].first_index : next_index_;
+    ++step_;
+    *out = r;
+    return accepted;
+}
+
+bool GpuParticleBuffer::WriteRecord(rhi::UniformRing* ring, const SpawnRecord& record, rhi::UniformAllocation* out)
+{
+    ENGINE_ASSERT(out != nullptr, "GpuParticleBuffer::WriteRecord: null out");
+    *out = rhi::UniformAllocation();
+    if (ring == nullptr || !ring->Valid())
+    {
+        return false;
+    }
+    const rhi::UniformAllocation a = ring->Allocate(sizeof(SpawnRecord));
+    if (!a.Valid())
+    {
+        return false;
+    }
+    MemCopy(a.data, &record, sizeof(SpawnRecord));
+    *out = a;
+    return true;
+}
+
+}  // namespace vse::particles_render

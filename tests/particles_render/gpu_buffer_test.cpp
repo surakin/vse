@@ -1,0 +1,309 @@
+// The GPU particle storage: its layout, the spawn plan, the spawn record upload and the reset rule, on the null device.
+#include <catch2/catch_test_macros.hpp>
+
+#include "particles/particle_types.h"
+#include "particles_render/gpu_particle_buffer.h"
+#include "renderer/device_resources.h"
+#include "rhi/backends/backends.h"
+#include "rhi/device_host.h"
+#include "rhi/null/null_device.h"
+#include "rhi/rhi_log.h"
+
+using namespace vse;
+using namespace vse::particles_render;
+using particles::Status;
+
+namespace
+{
+
+rhi::DeviceCreateInfo GpuBufferNullCreate()
+{
+    rhi::DeviceCreateInfo info;
+    info.backend = rhi::Backend::Null;
+    return info;
+}
+
+struct GpuBufferRig
+{
+    renderer::DeviceResources registry;
+    rhi::DeviceHost host;
+    GpuBufferRig() { host.AddObserver(&registry, 0); }
+    ~GpuBufferRig() { host.Destroy(); }
+    bool Create() { return host.Create(GpuBufferNullCreate(), rhi::SwapchainDesc{}); }
+    bool Reset() { return host.Recreate(GpuBufferNullCreate(), rhi::SwapchainDesc{}); }
+};
+
+GpuParticleBufferConfig GpuBufferConfig(u32 capacity)
+{
+    GpuParticleBufferConfig c;
+    c.capacity = capacity;
+    c.seed = 7;
+    c.steps_per_second = 60;
+    c.lifetime_max = 1.0f;  // 61 steps
+    return c;
+}
+
+}  // namespace
+
+TEST_CASE("GpuParticleLayout: arrays are aligned, in order and do not overlap", "[particles_render]")
+{
+    GpuParticleLayout l;
+    REQUIRE(GpuParticleLayout::Make(1000, 256, &l) == Status::Ok);
+    CHECK(l.capacity == 1000);
+    CHECK(l.array_bytes == 4096);  // 4000 rounded up to 256
+    CHECK(l.total_bytes == 4096u * kGpuParticleArrays);
+    for (u32 i = 0; i < kGpuParticleArrays; ++i)
+    {
+        CHECK(l.offset[i] % 256 == 0);
+        if (i > 0)
+        {
+            CHECK(l.offset[i] - l.offset[i - 1] >= 4000);
+        }
+    }
+    REQUIRE(GpuParticleLayout::Make(64, 0, &l) == Status::Ok);  // 0 counts as 1
+    CHECK(l.array_bytes == 256);
+    REQUIRE(GpuParticleLayout::Make(particles::kMaxEmitterParticles, 256, &l) == Status::Ok);
+    CHECK(l.total_bytes == static_cast<u64>(particles::kMaxEmitterParticles) * 4 * kGpuParticleArrays);
+    CHECK(GpuParticleLayout::Make(0, 256, &l) == Status::InvalidParam);
+    CHECK(l.total_bytes == 0);
+    CHECK(GpuParticleLayout::Make(particles::kMaxEmitterParticles + 1, 256, &l) == Status::InvalidParam);
+    CHECK(GpuParticleLayout::Make(10, 100, &l) == Status::InvalidParam);  // not a power of two
+}
+
+TEST_CASE("GpuParticleBuffer: creation checks its numbers and its budget", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    rhi::Device* device = rig.host.GetDevice();
+    const rhi::ResourceCounts before = device->Resources();
+    GpuParticleBuffer b;
+    GpuParticleBufferConfig c = GpuBufferConfig(0);
+    CHECK(b.Init(&rig.registry, device, c) == Status::InvalidParam);
+    c = GpuBufferConfig(100);
+    c.steps_per_second = 5;
+    CHECK(b.Init(&rig.registry, device, c) == Status::InvalidParam);
+    c = GpuBufferConfig(100);
+    c.lifetime_max = 0.0f / 0.0f;
+    CHECK(b.Init(&rig.registry, device, c) == Status::InvalidParam);
+    c = GpuBufferConfig(100);
+    c.lifetime_max = 0.0f;
+    CHECK(b.Init(&rig.registry, device, c) == Status::InvalidParam);
+    c = GpuBufferConfig(200000);
+    c.max_per_emitter = 100000;
+    CHECK(b.Init(&rig.registry, device, c) == Status::Budget);
+    CHECK(rig.registry.Count() == 0);
+    CHECK(device->Resources().buffers == before.buffers);  // nothing stayed allocated
+    CHECK_FALSE(b.Live());
+
+    REQUIRE(b.Init(&rig.registry, device, GpuBufferConfig(1000)) == Status::Ok);
+    CHECK(b.Live());
+    CHECK(b.Storage().IsValid());
+    CHECK(rig.registry.Count() == 1);
+    CHECK(device->Resources().buffers == before.buffers + 1);
+    CHECK(b.Layout().total_bytes >= 1000u * 4 * kGpuParticleArrays);
+}
+
+TEST_CASE("GpuParticleBuffer: a device that refuses the allocation is reported by value", "[particles_render]")
+{
+    rhi::NullDeviceOptions options;
+    options.max_buffer_bytes = 1 << 16;
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(options);
+    device->BeginFrame();
+    GpuParticleBuffer b;
+    const bool saved = rhi::LogRhi.Enabled();
+    rhi::LogRhi.SetEnabled(false);
+    CHECK(b.Init(nullptr, device.Get(), GpuBufferConfig(100000)) == Status::Budget);
+    rhi::LogRhi.SetEnabled(saved);
+    CHECK_FALSE(b.Live());
+    CHECK(device->Resources().buffers == 0);
+    device->EndFrame();
+}
+
+TEST_CASE("GpuParticleBuffer: the plan numbers the spawns and slides the window", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    GpuParticleBuffer b;
+    REQUIRE(b.Init(&rig.registry, rig.host.GetDevice(), GpuBufferConfig(100)) == Status::Ok);
+    SpawnRecord r;
+    CHECK(b.PlanStep(10, &r) == 10);
+    CHECK(r.first_index == 0);
+    CHECK(r.count == 10);
+    CHECK(r.capacity == 100);
+    CHECK(r.seed == 7);
+    CHECK(r.start_time == 0.0f);
+    CHECK(r.window_first_index == 0);
+    CHECK(r.window_count == 10);
+    CHECK(b.PlanStep(0, &r) == 0);  // an empty step still advances time
+    CHECK(r.count == 0);
+    CHECK(r.first_index == 10);
+    CHECK(r.step == 1);
+    CHECK(r.start_time > 0.0f);
+    CHECK(b.PlanStep(20, &r) == 20);
+    CHECK(r.first_index == 10);
+    CHECK(r.window_count == 30);
+    // The ring is full at 100: 70 more fit, the rest are dropped and counted.
+    CHECK(b.PlanStep(100, &r) == 70);
+    CHECK(b.Dropped() == 30);
+    CHECK(r.window_count == 100);
+    CHECK(b.PlanStep(5, &r) == 0);
+    CHECK(b.Dropped() == 35);
+    // After the longest lifetime (61 steps) the first group has left; room opens up.
+    for (u32 i = 0; i < 70; ++i)
+    {
+        b.PlanStep(0, &r);
+    }
+    CHECK(r.window_count == 0);
+    CHECK(r.window_first_index == b.NextIndex());
+    CHECK(b.PlanStep(100, &r) == 100);
+    CHECK(r.first_index == 100);  // indices keep counting; the slot is the index modulo the capacity
+}
+
+TEST_CASE("GpuParticleBuffer: the record is written to the frame's ring", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    rhi::Device* device = rig.host.GetDevice();
+    GpuParticleBuffer b;
+    REQUIRE(b.Init(&rig.registry, device, GpuBufferConfig(100)) == Status::Ok);
+    rhi::UniformRing ring(device, 4096);
+    REQUIRE(ring.Valid());
+    device->BeginFrame();
+    ring.BeginFrame();
+    SpawnRecord r;
+    b.PlanStep(12, &r);
+    rhi::UniformAllocation a;
+    REQUIRE(GpuParticleBuffer::WriteRecord(&ring, r, &a));
+    CHECK(a.Valid());
+    CHECK(a.size == sizeof(SpawnRecord));
+    const SpawnRecord* back = static_cast<const SpawnRecord*>(a.data);
+    CHECK(back->count == 12);
+    CHECK(back->seed == 7);
+    CHECK(back->capacity == 100);
+    // A ring with no room refuses by value and writes nothing.
+    rhi::UniformRing tiny(device, 16);
+    tiny.BeginFrame();
+    rhi::UniformAllocation none;
+    const bool log_saved = rhi::LogRhi.Enabled();
+    rhi::LogRhi.SetEnabled(false);  // the full ring logs once
+    bool wrote = true;
+    for (u32 i = 0; i < 4 && wrote; ++i)
+    {
+        wrote = GpuParticleBuffer::WriteRecord(&tiny, r, &none);
+    }
+    rhi::LogRhi.SetEnabled(log_saved);
+    CHECK_FALSE(wrote);
+    CHECK_FALSE(none.Valid());
+    CHECK_FALSE(GpuParticleBuffer::WriteRecord(nullptr, r, &none));
+    device->EndFrame();
+}
+
+TEST_CASE("GpuParticleBuffer: a reset keeps the schedule and asks for a replay", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    GpuParticleBuffer b;
+    REQUIRE(b.Init(&rig.registry, rig.host.GetDevice(), GpuBufferConfig(500)) == Status::Ok);
+    const rhi::ResourceCounts first = rig.host.GetDevice()->Resources();
+    SpawnRecord r;
+    for (u32 i = 0; i < 20; ++i)
+    {
+        b.PlanStep(5, &r);
+    }
+    const u32 window = b.WindowCount();
+    const u32 next = b.NextIndex();
+    const u64 steps = b.Steps();
+    CHECK(window == 100);
+    CHECK_FALSE(b.NeedsReplay());
+    for (u32 round = 0; round < 3; ++round)
+    {
+        REQUIRE(rig.Reset());
+        CHECK(b.Live());
+        CHECK(b.Storage().IsValid());
+        CHECK(b.NeedsReplay());
+        CHECK(b.WindowCount() == window);
+        CHECK(b.NextIndex() == next);
+        CHECK(b.Steps() == steps);
+        const rhi::ResourceCounts now = rig.host.GetDevice()->Resources();
+        CHECK(now.buffers == first.buffers);
+        CHECK(now.device_memory_bytes == first.device_memory_bytes);
+    }
+    b.ClearReplay();
+    CHECK_FALSE(b.NeedsReplay());
+    // Planning continues from the kept schedule.
+    CHECK(b.PlanStep(5, &r) == 5);
+    CHECK(r.first_index == next);
+    // An empty emitter needs no replay.
+    GpuParticleBuffer empty;
+    REQUIRE(empty.Init(&rig.registry, rig.host.GetDevice(), GpuBufferConfig(10)) == Status::Ok);
+    REQUIRE(rig.Reset());
+    CHECK_FALSE(empty.NeedsReplay());
+}
+
+TEST_CASE("GpuParticleBuffer: destroying the owner frees its device objects", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    const rhi::ResourceCounts first = rig.host.GetDevice()->Resources();
+    {
+        GpuParticleBuffer b;
+        REQUIRE(b.Init(&rig.registry, rig.host.GetDevice(), GpuBufferConfig(2000)) == Status::Ok);
+        CHECK(rig.host.GetDevice()->Resources().buffers == first.buffers + 1);
+    }
+    CHECK(rig.registry.Count() == 0);
+    CHECK(rig.host.GetDevice()->Resources().buffers == first.buffers);
+    CHECK(rig.Reset());  // a destroyed owner is not called
+}
+
+TEST_CASE("GpuParticleBuffer: a group stays in the window until its last particle is dead", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    GpuParticleBuffer b;
+    GpuParticleBufferConfig c = GpuBufferConfig(100);
+    c.lifetime_max = 0.5f;  // 30 steps at 60 per second
+    REQUIRE(b.Init(&rig.registry, rig.host.GetDevice(), c) == Status::Ok);
+    SpawnRecord r;
+    b.PlanStep(10, &r);  // step 0: a particle born at its end (dt) lives to dt + 0.5 s, i.e. past the start of step 31
+    for (u32 step = 1; step <= 31; ++step)
+    {
+        b.PlanStep(0, &r);
+        CHECK(r.window_count == 10);  // still in the window at the start of step 31
+    }
+    b.PlanStep(0, &r);  // step 32
+    CHECK(r.window_count == 0);
+}
+
+TEST_CASE("GpuParticleBuffer: a failed second Init leaves nothing registered", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    GpuParticleBuffer b;
+    REQUIRE(b.Init(&rig.registry, rig.host.GetDevice(), GpuBufferConfig(100)) == Status::Ok);
+    CHECK(rig.registry.Count() == 1);
+    CHECK(b.Init(&rig.registry, rig.host.GetDevice(), GpuBufferConfig(0)) == Status::InvalidParam);
+    CHECK(rig.registry.Count() == 0);
+    CHECK_FALSE(b.Live());
+    CHECK(rig.Reset());  // no failed owner
+}
+
+TEST_CASE("GpuParticleBuffer: a pending replay survives another reset", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    GpuParticleBuffer b;
+    GpuParticleBufferConfig c = GpuBufferConfig(100);
+    c.lifetime_max = 0.1f;
+    REQUIRE(b.Init(&rig.registry, rig.host.GetDevice(), c) == Status::Ok);
+    SpawnRecord r;
+    b.PlanStep(5, &r);
+    REQUIRE(rig.Reset());
+    CHECK(b.NeedsReplay());
+    for (u32 i = 0; i < 20; ++i)
+    {
+        b.PlanStep(0, &r);
+    }
+    CHECK(b.WindowCount() == 0);
+    REQUIRE(rig.Reset());
+    CHECK(b.NeedsReplay());  // not cleared by anyone but the replay
+}

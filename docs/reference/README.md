@@ -35,6 +35,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Audio](audio.md) | 29 | 831 |
 | [Audio occlusion over physics](audio_physics.md) | 1 | 9 |
 | [Particle collision over physics](particles_physics.md) | 1 | 3 |
+| [Particles on the GPU](particles_render.md) | 1 | 66 |
 | [Networking](net.md) | 31 | 730 |
 | [Assets and resources](asset.md) | 42 | 1498 |
 | [glTF importer](asset_import.md) | 19 | 321 |
