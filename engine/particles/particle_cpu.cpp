@@ -3,6 +3,7 @@
 #include "containers/hash.h"
 #include "cstr/mem_ops.h"
 #include "log/assert.h"
+#include "particles/particle_force.h"
 #include "particles/particle_random.h"
 
 namespace vse::particles
@@ -147,27 +148,20 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
     const f32 gy = params.gravity.y * dt;
     const f32 gz = params.gravity.z * dt;
 
-    // Age and integrate: semi-implicit Euler, the velocity first, with the speed curve a factor on the base velocity.
-    // The window is at most two runs of slots; each run is a plain loop over the arrays.
+    // Pass 1: age the particles, flag the dead and apply the stepper's gravity to the velocity. The window is at most
+    // two runs of slots; each run is a plain loop over the arrays.
     f32* const age_a = b.age.Data();
-    f32* const px = b.position_x.Data();
-    f32* const py = b.position_y.Data();
-    f32* const pz = b.position_z.Data();
     f32* const vx_a = b.velocity_x.Data();
     f32* const vy_a = b.velocity_y.Data();
     f32* const vz_a = b.velocity_z.Data();
-    f32* const rot = b.rotation.Data();
     const f32* const life = b.lifetime.Data();
-    const f32* const inv_life = b.inv_lifetime.Data();
-    const f32* const spin = b.angular_velocity.Data();
     u8* const flag = b.flags.Data();
-    const bool constant_speed = desc.speed_over_life.count == 0;
     const u32 run1 = b.first + b.count > b.capacity ? b.capacity - b.first : b.count;
+    const u32 run_from[2] = {b.first, 0};
+    const u32 run_to[2] = {b.first + run1, b.count - run1};
     for (u32 run = 0; run < 2; ++run)
     {
-        const u32 from = run == 0 ? b.first : 0;
-        const u32 to = run == 0 ? b.first + run1 : b.count - run1;
-        for (u32 s = from; s < to; ++s)
+        for (u32 s = run_from[run]; s < run_to[run]; ++s)
         {
             if ((flag[s] & kParticleDead) != 0)
             {
@@ -180,17 +174,47 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
                 flag[s] = static_cast<u8>(flag[s] | kParticleDead);
                 continue;
             }
-            const f32 factor = constant_speed ? 1.0f : desc.speed_over_life.Evaluate(age * inv_life[s]);
-            const f32 vx = vx_a[s] + gx;
-            const f32 vy = vy_a[s] + gy;
-            const f32 vz = vz_a[s] + gz;
-            vx_a[s] = vx;
-            vy_a[s] = vy;
-            vz_a[s] = vz;
-            px[s] += vx * factor * dt;
-            py[s] += vy * factor * dt;
-            pz[s] += vz * factor * dt;
-            rot[s] += spin[s] * dt;
+            vx_a[s] += gx;
+            vy_a[s] += gy;
+            vz_a[s] += gz;
+        }
+    }
+
+    // Pass 2: the forces, in the order they are listed; the kind is decided once per force and run, not per particle.
+    const f32 time = static_cast<f32>(state->step) * dt;
+    const Vec3 force_origin = desc.space == SimulationSpace::World ? params.emitter_position : Vec3(0.0f, 0.0f, 0.0f);
+    for (u32 k = 0; k < desc.force_count; ++k)
+    {
+        for (u32 run = 0; run < 2; ++run)
+        {
+            ApplyForce(desc.forces[k], desc.seed, dt, time, &b, run_from[run], run_to[run], force_origin);
+        }
+    }
+
+    // Pass 3: move. The speed curve is a factor on the velocity, the rotation curve one on the rotation rate.
+    f32* const px = b.position_x.Data();
+    f32* const py = b.position_y.Data();
+    f32* const pz = b.position_z.Data();
+    f32* const rot = b.rotation.Data();
+    const f32* const inv_life = b.inv_lifetime.Data();
+    const f32* const spin = b.angular_velocity.Data();
+    const bool constant_speed = desc.speed_over_life.count == 0;
+    const bool constant_spin = desc.rotation_over_life.count == 0;
+    for (u32 run = 0; run < 2; ++run)
+    {
+        for (u32 s = run_from[run]; s < run_to[run]; ++s)
+        {
+            if ((flag[s] & kParticleDead) != 0)
+            {
+                continue;
+            }
+            const f32 t = age_a[s] * inv_life[s];
+            const f32 factor = constant_speed ? 1.0f : desc.speed_over_life.Evaluate(t);
+            const f32 spin_factor = constant_spin ? 1.0f : desc.rotation_over_life.Evaluate(t);
+            px[s] += vx_a[s] * factor * dt;
+            py[s] += vy_a[s] * factor * dt;
+            pz[s] += vz_a[s] * factor * dt;
+            rot[s] += spin[s] * spin_factor * dt;
         }
     }
 
@@ -294,6 +318,7 @@ ParticleLook EvaluateLook(const EmitterDesc& desc, const ParticleBuffer& buffer,
     const ParticleColour g = desc.colour_over_life.Evaluate(t);
     ParticleLook look;
     look.size = buffer.size[slot] * desc.size_over_life.Evaluate(t);
+    look.size_y = look.size * desc.size_y_over_life.Evaluate(t);
     look.colour.r = buffer.colour_r[slot] * g.r;
     look.colour.g = buffer.colour_g[slot] * g.g;
     look.colour.b = buffer.colour_b[slot] * g.b;

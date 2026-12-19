@@ -96,6 +96,59 @@ TEST_CASE("ParticleSource: a full emitter parses into the description it names",
     CHECK(one.emitters[0].desc.colour_min.b == one.emitters[0].desc.colour_max.b);
 }
 
+TEST_CASE("ParticleSource: forces and the later curves parse", "[particles][source]")
+{
+    const char text[] = "id 5af10000000000a1\n"
+                        "emitter fx\n"
+                        "  force gravity 0 -9.8 0\n"
+                        "  force drag 0.5 0.1\n"
+                        "  force wind 1 0 0 2 0.3 0.5\n"
+                        "  force attractor 1 2 3 4 5\n"
+                        "  force vortex 0 1 0 1 2 3 4 5 6\n"
+                        "  force radial 0 0 0 7 8\n"
+                        "  force noise 2 0.5 0 0.3 0\n"
+                        "  size_y_curve 0 1\n  size_y_curve 1 2\n  rotation_curve 0 3\n";
+    ParticleSource source;
+    ParticleSourceError error;
+    REQUIRE(ParseParticleSource(Text(text), &source, &error).Ok());
+    const particles::EmitterDesc& d = source.emitters[0].desc;
+    REQUIRE(d.force_count == 7);
+    CHECK(d.forces[0].kind == particles::ForceKind::Gravity);
+    CHECK(d.forces[0].vector.y == -9.8f);
+    CHECK(d.forces[1].strength == 0.5f);
+    CHECK(d.forces[1].quadratic == 0.1f);
+    CHECK(d.forces[2].vector.x == 1.0f);
+    CHECK(d.forces[2].strength == 2.0f);
+    CHECK(d.forces[2].rate == 0.3f);
+    CHECK(d.forces[2].frequency == 0.5f);
+    CHECK(d.forces[3].origin.z == 3.0f);
+    CHECK(d.forces[3].radius == 5.0f);
+    CHECK(d.forces[4].origin.y == 2.0f);
+    CHECK(d.forces[4].rate == 6.0f);
+    CHECK(d.forces[5].kind == particles::ForceKind::Radial);
+    CHECK(d.forces[6].strength == 2.0f);
+    CHECK(d.forces[6].frequency == 0.5f);
+    CHECK(d.forces[6].vector.y == 0.3f);
+    CHECK(d.size_y_over_life.count == 2);
+    CHECK(d.rotation_over_life.count == 1);
+    // Refusals, each at its line.
+    CHECK(RefusedAt("emitter a\n force\n") == 3);
+    CHECK(RefusedAt("emitter a\n force spring 1\n") == 3);
+    CHECK(RefusedAt("emitter a\n force gravity 0 -9.8\n") == 3);
+    CHECK(RefusedAt("emitter a\n force drag nan\n") == 3);
+    CHECK(RefusedAt("emitter a\n force noise 2 0.5 1\n") == 3);  // a scroll is all three numbers or none
+    CHECK(RefusedAt("emitter a\n force noise 2 0.5 1 1\n") == 3);
+    CHECK(RefusedAt("emitter a\n force drag -1\n") == 2);
+    CHECK(RefusedAt("emitter a\n force attractor 0 0 0 1 0\n") == 2);  // a radius of 0: refused by Validate
+    CHECK(RefusedAt("emitter a\n force vortex 0 0 0 0 0 0 1 1 1\n") == 2);
+    CHECK(
+        RefusedAt(
+            "emitter a\n force gravity 0 0 0\n force gravity 0 0 0\n force gravity 0 0 0\n force gravity 0 0 0\n "
+            "force gravity 0 0 0\n force gravity 0 0 0\n force gravity 0 0 0\n force gravity 0 0 0\n force gravity 0 0 "
+            "0\n",
+            "8 forces") == 11);
+}
+
 TEST_CASE("ParticleSource: every refusal names its line", "[particles][source]")
 {
     CHECK(RefusedAt("emitter a\n shape mesh\n") == 0);

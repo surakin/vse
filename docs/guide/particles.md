@@ -65,7 +65,7 @@ The source is line oriented: `#` starts a comment, fields are separated by blank
 
 A line the parser does not know, a number that is not finite, a repeated line, a point out of order, or a value outside the limits stops the bake with the file name and the line (a value outside the limits is reported at the emitter's line). `sub` (links between emitters) is refused: this version has none.
 
-The blob holds a header, the emitter table (456 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
+The blob holds a header, the emitter table (852 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
 
 The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by every build and verified by the tests.
 
@@ -88,6 +88,22 @@ The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by 
 - **The schedule** runs in whole steps (times are rounded to the nearest step): nothing spawns during `start_delay`; the rate and the bursts run for `duration`, then stop (a non-looping emitter) or start the loop again. A burst spawns its `count` in one step at its `time`, and `repeats` more times every `interval`. A burst's `time` is below the loop's `duration` (a description with a later one is refused). Bursts that do not fit in the ring are dropped like any spawn, and a frame longer than `max_steps_per_update` steps loses the spawns of the steps it drops, bursts included.
 - **Prewarm** (`PrewarmEmitter`) runs an emitter that has not stepped yet for its longest lifetime (bounded by the caller, `particles.max_replay_steps`) with the delay skipped, so the effect is settled on the first frame; the result is what running those steps by hand gives.
 - **Space.** A world-space particle starts at `StepParams::emitter_position` and takes `inherit_velocity` of `emitter_velocity`; a local-space particle starts in the emitter's frame, ignores the velocity and moves with the emitter when it is drawn. The inherited velocity is part of the particle's velocity, so the speed curve scales it too.
+
+### Forces and noise
+
+An emitter lists up to eight forces (`force` lines in a source). A step ages the particles, then applies each force **in the order listed** to every live particle's velocity, then moves them; the kind of a force is decided once per force, not per particle. All of it is `+ - * /` and `Sqrt`.
+
+| Force | Does |
+|---|---|
+| `gravity X Y Z` | adds `vector * strength` metres per second squared |
+| `drag LIN [QUAD]` | the velocity loses `(LIN + QUAD * speed) * dt` of itself per step, **at most all of it**: a large coefficient stops a particle and never reverses it, so any coefficient is stable |
+| `wind X Y Z COUPLING [GUST [HZ]]` | pulls the velocity towards the air's velocity at COUPLING per second (capped at 1 per step); GUST is the fraction the air's speed swings by at HZ gusts a second |
+| `attractor X Y Z STRENGTH RADIUS` | accelerates towards the point, fading as `radius^2 / (radius^2 + distance^2)`; a negative strength repels; the point itself is finite |
+| `radial X Y Z STRENGTH RADIUS` | accelerates away from the point, falling linearly to 0 at RADIUS |
+| `vortex AX AY AZ X Y Z SPEED RADIUS RATE` | pulls the velocity across the axis through the point towards a swirl of SPEED metres per second at RATE per second, fading over RADIUS; the velocity along the axis is left alone, so the speed across it stays within the larger of SPEED and what the particle had, and the radius grows no faster than that |
+| `noise AMPLITUDE FREQUENCY [SX SY SZ]` | a curl-noise acceleration: the curl of three value-noise potentials (the lattice values are the random hash of the lattice point, no table), by central differences, so the field has almost no divergence and the particles swirl without gathering; each component is within about 6 times the amplitude; the field scrolls along (SX, SY, SZ) lattice units per second |
+
+The centre of an attractor, radial force or vortex is relative to the emitter: a world-space emitter's particles feel it where the emitter is, a local one's in its own frame. A drag or a wind with a negative strength is refused (it would add energy); gravity, an attractor and a radial force may be negative. The stepper's own `StepParams::gravity` is applied before the listed forces. Besides the size, speed and alpha curves, `rotation_curve` is a factor on the rotation rate and `size_y_curve` a further factor on the height of the quad (the aspect); a particle's colour is its start colour times the gradient at its normalised age. Curl noise is the costly force: 100,000 particles with gravity, drag, wind and noise take about 20 ms a step on one thread in an optimized build, against 0.5 ms for the same without noise, so a CPU emitter that needs noise keeps its capacity small.
 
 ## Units
 

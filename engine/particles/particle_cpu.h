@@ -115,7 +115,8 @@ u32 AdvanceEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPa
 /// - Thread-safety: thread-compatible plain data.
 struct ParticleLook
 {
-    f32 size = 0.0f;        ///< Metres.
+    f32 size = 0.0f;        ///< The width in metres.
+    f32 size_y = 0.0f;      ///< The height in metres: the width times the aspect curve.
     ParticleColour colour;  ///< Linear, with the alpha curve applied.
 };
 

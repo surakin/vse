@@ -107,6 +107,112 @@ bool ParticleNameChars(StringView name)
     return true;
 }
 
+// Parses `force KIND numbers...` into the next force of the emitter; returns the message of a refusal or null.
+const char* ParticleForceLine(const srctext::LineTokens& t, particles::EmitterDesc* d)
+{
+    if (d->force_count >= particles::kMaxForces)
+    {
+        return "more than 8 forces";
+    }
+    if (t.count < 2)
+    {
+        return "force needs a kind: gravity, drag, wind, attractor, vortex, radial or noise";
+    }
+    particles::ForceDesc f;
+    f32 v[9] = {};
+    const StringView k = t.tokens[1];
+    usize want_min = 0;
+    usize want_max = 0;
+    if (k == StringView("gravity"))
+    {
+        f.kind = particles::ForceKind::Gravity;
+        want_min = want_max = 3;
+    }
+    else if (k == StringView("drag"))
+    {
+        f.kind = particles::ForceKind::Drag;
+        want_min = 1;
+        want_max = 2;
+    }
+    else if (k == StringView("wind"))
+    {
+        f.kind = particles::ForceKind::Wind;
+        want_min = 4;
+        want_max = 6;
+    }
+    else if (k == StringView("attractor"))
+    {
+        f.kind = particles::ForceKind::Attractor;
+        want_min = want_max = 5;
+    }
+    else if (k == StringView("vortex"))
+    {
+        f.kind = particles::ForceKind::Vortex;
+        want_min = want_max = 9;
+    }
+    else if (k == StringView("radial"))
+    {
+        f.kind = particles::ForceKind::Radial;
+        want_min = want_max = 5;
+    }
+    else if (k == StringView("noise"))
+    {
+        f.kind = particles::ForceKind::Noise;
+        want_min = 2;
+        want_max = 5;
+    }
+    else
+    {
+        return "force is gravity, drag, wind, attractor, vortex, radial or noise";
+    }
+    const usize n = t.count - 2;
+    if (n < want_min || n > want_max || (f.kind == particles::ForceKind::Noise && (n == 3 || n == 4)))
+    {
+        return "the force has the wrong number of numbers";
+    }
+    for (usize i = 0; i < n; ++i)
+    {
+        if (!ParticleNum(t.tokens[2 + i], &v[i]))
+        {
+            return "a force number does not parse as a finite number";
+        }
+    }
+    switch (f.kind)
+    {
+    case particles::ForceKind::Gravity: f.vector = Vec3(v[0], v[1], v[2]); break;
+    case particles::ForceKind::Drag:
+        f.strength = v[0];
+        f.quadratic = v[1];
+        break;
+    case particles::ForceKind::Wind:
+        f.vector = Vec3(v[0], v[1], v[2]);
+        f.strength = v[3];
+        f.rate = v[4];
+        f.frequency = n > 5 ? v[5] : 1.0f;
+        break;
+    case particles::ForceKind::Attractor:
+    case particles::ForceKind::Radial:
+        f.origin = Vec3(v[0], v[1], v[2]);
+        f.strength = v[3];
+        f.radius = v[4];
+        break;
+    case particles::ForceKind::Vortex:
+        f.vector = Vec3(v[0], v[1], v[2]);
+        f.origin = Vec3(v[3], v[4], v[5]);
+        f.strength = v[6];
+        f.radius = v[7];
+        f.rate = v[8];
+        break;
+    case particles::ForceKind::Noise:
+        f.strength = v[0];
+        f.frequency = v[1];
+        f.vector = n >= 5 ? Vec3(v[2], v[3], v[4]) : Vec3(0.0f, 0.0f, 0.0f);
+        break;
+    }
+    d->forces[d->force_count++] = f;
+    return nullptr;
+}
+
 // Applies one line of a block to an emitter; returns the message of a refusal or null.
 const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEntry* e, u32* seen)
 {
@@ -261,11 +367,19 @@ const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEn
                    ? nullptr
                    : "offset needs three numbers";
     }
-    else if (kind == StringView("size_curve") || kind == StringView("speed_curve") || kind == StringView("alpha_curve"))
+    else if (kind == StringView("force"))
     {
-        particles::Curve& c = kind == StringView("size_curve")    ? d.size_over_life
-                              : kind == StringView("speed_curve") ? d.speed_over_life
-                                                                  : d.alpha_over_life;
+        return ParticleForceLine(t, &d);
+    }
+    else if (kind == StringView("size_curve") || kind == StringView("speed_curve") ||
+             kind == StringView("alpha_curve") || kind == StringView("size_y_curve") ||
+             kind == StringView("rotation_curve"))
+    {
+        particles::Curve& c = kind == StringView("size_curve")       ? d.size_over_life
+                              : kind == StringView("speed_curve")    ? d.speed_over_life
+                              : kind == StringView("size_y_curve")   ? d.size_y_over_life
+                              : kind == StringView("rotation_curve") ? d.rotation_over_life
+                                                                     : d.alpha_over_life;
         f32 age = 0.0f;
         f32 value = 0.0f;
         if (t.count != 3 || !ParticleNum(t.tokens[1], &age) || !ParticleNum(t.tokens[2], &value))

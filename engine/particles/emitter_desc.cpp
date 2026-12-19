@@ -25,6 +25,36 @@ bool ColourOk(const ParticleColour& c)
            In(c.a, 0.0f, kMaxMetres);
 }
 
+bool VecIn(const Vec3& v, f32 limit)
+{
+    return In(v.x, -limit, limit) && In(v.y, -limit, limit) && In(v.z, -limit, limit);
+}
+
+bool ForceOk(const ForceDesc& f)
+{
+    if (static_cast<u32>(f.kind) > static_cast<u32>(ForceKind::Noise) || !VecIn(f.vector, kMaxMetres) ||
+        !VecIn(f.origin, kMaxMetres) || !In(f.strength, -kMaxMetres, kMaxMetres) ||
+        !In(f.quadratic, 0.0f, kMaxMetres) || !In(f.radius, 0.0f, kMaxMetres) || !In(f.rate, 0.0f, kMaxMetres) ||
+        !In(f.frequency, 0.0f, 10000.0f))
+    {
+        return false;
+    }
+    // A drag or a wind with a negative strength would add energy each step instead of removing it.
+    if ((f.kind == ForceKind::Drag || f.kind == ForceKind::Wind) && !(f.strength >= 0.0f))
+    {
+        return false;
+    }
+    const bool needs_radius = f.kind == ForceKind::Attractor || f.kind == ForceKind::Vortex ||
+                              f.kind == ForceKind::Radial;
+    if (needs_radius && !(f.radius >= 1.0e-4f))
+    {
+        return false;
+    }
+    // A vortex needs an axis to turn about.
+    return f.kind != ForceKind::Vortex ||
+           f.vector.x * f.vector.x + f.vector.y * f.vector.y + f.vector.z * f.vector.z >= 1.0e-8f;
+}
+
 }  // namespace
 
 Status EmitterDesc::Validate() const
@@ -70,9 +100,21 @@ Status EmitterDesc::Validate() const
         return Status::InvalidParam;
     }
     if (size_over_life.Validate() != Status::Ok || speed_over_life.Validate() != Status::Ok ||
-        alpha_over_life.Validate() != Status::Ok || colour_over_life.Validate() != Status::Ok)
+        alpha_over_life.Validate() != Status::Ok || colour_over_life.Validate() != Status::Ok ||
+        size_y_over_life.Validate() != Status::Ok || rotation_over_life.Validate() != Status::Ok)
     {
         return Status::InvalidParam;
+    }
+    if (force_count > kMaxForces)
+    {
+        return Status::InvalidParam;
+    }
+    for (u32 i = 0; i < force_count; ++i)
+    {
+        if (!ForceOk(forces[i]))
+        {
+            return Status::InvalidParam;
+        }
     }
     return Status::Ok;
 }

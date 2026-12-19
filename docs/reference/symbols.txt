@@ -6151,53 +6151,74 @@ particles::SpawnDesc::prewarm	variable	particles	particles-spawndesc-prewarm	par
 particles::SimulationSpace	enum	particles	particles-simulationspace	particles.md	engine/particles/emitter_desc.h:77
 particles::SimulationSpace::World	enumerator	particles	particles-simulationspace-world	particles.md	engine/particles/emitter_desc.h:79
 particles::SimulationSpace::Local	enumerator	particles	particles-simulationspace-local	particles.md	engine/particles/emitter_desc.h:80
-particles::EmitterDesc	struct	particles	particles-emitterdesc	particles.md	engine/particles/emitter_desc.h:89
-particles::EmitterDesc::capacity	variable	particles	particles-emitterdesc-capacity	particles.md	engine/particles/emitter_desc.h:91
-particles::EmitterDesc::seed	variable	particles	particles-emitterdesc-seed	particles.md	engine/particles/emitter_desc.h:92
-particles::EmitterDesc::lifetime	variable	particles	particles-emitterdesc-lifetime	particles.md	engine/particles/emitter_desc.h:93
-particles::EmitterDesc::spawn	variable	particles	particles-emitterdesc-spawn	particles.md	engine/particles/emitter_desc.h:94
-particles::EmitterDesc::shape	variable	particles	particles-emitterdesc-shape	particles.md	engine/particles/emitter_desc.h:95
-particles::EmitterDesc::speed	variable	particles	particles-emitterdesc-speed	particles.md	engine/particles/emitter_desc.h:96
-particles::EmitterDesc::spread	variable	particles	particles-emitterdesc-spread	particles.md	engine/particles/emitter_desc.h:97
-particles::EmitterDesc::angular_velocity	variable	particles	particles-emitterdesc-angular-velocity	particles.md	engine/particles/emitter_desc.h:98
-particles::EmitterDesc::size	variable	particles	particles-emitterdesc-size	particles.md	engine/particles/emitter_desc.h:99
-particles::EmitterDesc::start_rotation	variable	particles	particles-emitterdesc-start-rotation	particles.md	engine/particles/emitter_desc.h:100
-particles::EmitterDesc::colour_min	variable	particles	particles-emitterdesc-colour-min	particles.md	engine/particles/emitter_desc.h:101
-particles::EmitterDesc::colour_max	variable	particles	particles-emitterdesc-colour-max	particles.md	engine/particles/emitter_desc.h:102
-particles::EmitterDesc::space	variable	particles	particles-emitterdesc-space	particles.md	engine/particles/emitter_desc.h:103
-particles::EmitterDesc::inherit_velocity	variable	particles	particles-emitterdesc-inherit-velocity	particles.md	engine/particles/emitter_desc.h:104
-particles::EmitterDesc::size_over_life	variable	particles	particles-emitterdesc-size-over-life	particles.md	engine/particles/emitter_desc.h:105
-particles::EmitterDesc::speed_over_life	variable	particles	particles-emitterdesc-speed-over-life	particles.md	engine/particles/emitter_desc.h:106
-particles::EmitterDesc::alpha_over_life	variable	particles	particles-emitterdesc-alpha-over-life	particles.md	engine/particles/emitter_desc.h:107
-particles::EmitterDesc::colour_over_life	variable	particles	particles-emitterdesc-colour-over-life	particles.md	engine/particles/emitter_desc.h:108
-particles::EmitterDesc::Validate() const	function	particles	particles-emitterdesc-validate-const	particles.md	engine/particles/emitter_desc.h:119
-particles::kMaxSystemEmitters	variable	particles	particles-kmaxsystememitters	particles.md	engine/particles/particle_blob.h:34
-particles::kMaxEmitterNameLength	variable	particles	particles-kmaxemitternamelength	particles.md	engine/particles/particle_blob.h:37
-particles::kNoSubEmitter	variable	particles	particles-knosubemitter	particles.md	engine/particles/particle_blob.h:40
-particles::kRoleTexture	variable	particles	particles-kroletexture	particles.md	engine/particles/particle_blob.h:43
-particles::kRoleMesh	variable	particles	particles-krolemesh	particles.md	engine/particles/particle_blob.h:46
-particles::BlendMode	enum	particles	particles-blendmode	particles.md	engine/particles/particle_blob.h:49
-particles::BlendMode::Alpha	enumerator	particles	particles-blendmode-alpha	particles.md	engine/particles/particle_blob.h:51
-particles::BlendMode::Additive	enumerator	particles	particles-blendmode-additive	particles.md	engine/particles/particle_blob.h:52
-particles::BlendMode::Premultiplied	enumerator	particles	particles-blendmode-premultiplied	particles.md	engine/particles/particle_blob.h:53
-particles::EmitterEntry	struct	particles	particles-emitterentry	particles.md	engine/particles/particle_blob.h:60
-particles::EmitterEntry::name	variable	particles	particles-emitterentry-name	particles.md	engine/particles/particle_blob.h:62
-particles::EmitterEntry::offset	variable	particles	particles-emitterentry-offset	particles.md	engine/particles/particle_blob.h:63
-particles::EmitterEntry::texture	variable	particles	particles-emitterentry-texture	particles.md	engine/particles/particle_blob.h:64
-particles::EmitterEntry::mesh	variable	particles	particles-emitterentry-mesh	particles.md	engine/particles/particle_blob.h:65
-particles::EmitterEntry::blend	variable	particles	particles-emitterentry-blend	particles.md	engine/particles/particle_blob.h:66
-particles::EmitterEntry::sub_emitter	variable	particles	particles-emitterentry-sub-emitter	particles.md	engine/particles/particle_blob.h:67
-particles::EmitterEntry::desc	variable	particles	particles-emitterentry-desc	particles.md	engine/particles/particle_blob.h:68
-particles::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,Span<const EmitterEntry>,Vector<byte>*,u32)	function	particles	particles-writeblob-const-asset-typeregistry-amp-asset-resourceid-span-lt-const-emitterentry-gt-vector-lt-byte-gt-star-u32	particles.md	engine/particles/particle_blob.h:84
-particles::ParticleBlobView	class	particles	particles-particleblobview	particles.md	engine/particles/particle_blob.h:91
-particles::ParticleBlobView::ParticleBlobView()	function	particles	particles-particleblobview-particleblobview	particles.md	engine/particles/particle_blob.h:97
-particles::ParticleBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	particles	particles-particleblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	particles.md	engine/particles/particle_blob.h:112
-particles::ParticleBlobView::Id() const	function	particles	particles-particleblobview-id-const	particles.md	engine/particles/particle_blob.h:117
-particles::ParticleBlobView::EmitterCount() const	function	particles	particles-particleblobview-emittercount-const	particles.md	engine/particles/particle_blob.h:122
-particles::ParticleBlobView::Emitter(u32) const	function	particles	particles-particleblobview-emitter-u32-const	particles.md	engine/particles/particle_blob.h:129
-particles::ParticleBlobView::FindEmitter(StringView) const	function	particles	particles-particleblobview-findemitter-stringview-const	particles.md	engine/particles/particle_blob.h:134
-particles::ParticleBlobView::PoolCount() const	function	particles	particles-particleblobview-poolcount-const	particles.md	engine/particles/particle_blob.h:139
-particles::ParticleBlobView::Bytes() const	function	particles	particles-particleblobview-bytes-const	particles.md	engine/particles/particle_blob.h:145
+particles::ForceKind	enum	particles	particles-forcekind	particles.md	engine/particles/emitter_desc.h:84
+particles::ForceKind::Gravity	enumerator	particles	particles-forcekind-gravity	particles.md	engine/particles/emitter_desc.h:86
+particles::ForceKind::Drag	enumerator	particles	particles-forcekind-drag	particles.md	engine/particles/emitter_desc.h:87
+particles::ForceKind::Wind	enumerator	particles	particles-forcekind-wind	particles.md	engine/particles/emitter_desc.h:89
+particles::ForceKind::Attractor	enumerator	particles	particles-forcekind-attractor	particles.md	engine/particles/emitter_desc.h:91
+particles::ForceKind::Vortex	enumerator	particles	particles-forcekind-vortex	particles.md	engine/particles/emitter_desc.h:93
+particles::ForceKind::Radial	enumerator	particles	particles-forcekind-radial	particles.md	engine/particles/emitter_desc.h:95
+particles::ForceKind::Noise	enumerator	particles	particles-forcekind-noise	particles.md	engine/particles/emitter_desc.h:96
+particles::ForceDesc	struct	particles	particles-forcedesc	particles.md	engine/particles/emitter_desc.h:103
+particles::ForceDesc::kind	variable	particles	particles-forcedesc-kind	particles.md	engine/particles/emitter_desc.h:105
+particles::ForceDesc::vector	variable	particles	particles-forcedesc-vector	particles.md	engine/particles/emitter_desc.h:106
+particles::ForceDesc::origin	variable	particles	particles-forcedesc-origin	particles.md	engine/particles/emitter_desc.h:107
+particles::ForceDesc::strength	variable	particles	particles-forcedesc-strength	particles.md	engine/particles/emitter_desc.h:110
+particles::ForceDesc::quadratic	variable	particles	particles-forcedesc-quadratic	particles.md	engine/particles/emitter_desc.h:111
+particles::ForceDesc::radius	variable	particles	particles-forcedesc-radius	particles.md	engine/particles/emitter_desc.h:112
+particles::ForceDesc::rate	variable	particles	particles-forcedesc-rate	particles.md	engine/particles/emitter_desc.h:113
+particles::ForceDesc::frequency	variable	particles	particles-forcedesc-frequency	particles.md	engine/particles/emitter_desc.h:114
+particles::EmitterDesc	struct	particles	particles-emitterdesc	particles.md	engine/particles/emitter_desc.h:123
+particles::EmitterDesc::capacity	variable	particles	particles-emitterdesc-capacity	particles.md	engine/particles/emitter_desc.h:125
+particles::EmitterDesc::seed	variable	particles	particles-emitterdesc-seed	particles.md	engine/particles/emitter_desc.h:126
+particles::EmitterDesc::lifetime	variable	particles	particles-emitterdesc-lifetime	particles.md	engine/particles/emitter_desc.h:127
+particles::EmitterDesc::spawn	variable	particles	particles-emitterdesc-spawn	particles.md	engine/particles/emitter_desc.h:128
+particles::EmitterDesc::shape	variable	particles	particles-emitterdesc-shape	particles.md	engine/particles/emitter_desc.h:129
+particles::EmitterDesc::speed	variable	particles	particles-emitterdesc-speed	particles.md	engine/particles/emitter_desc.h:130
+particles::EmitterDesc::spread	variable	particles	particles-emitterdesc-spread	particles.md	engine/particles/emitter_desc.h:131
+particles::EmitterDesc::angular_velocity	variable	particles	particles-emitterdesc-angular-velocity	particles.md	engine/particles/emitter_desc.h:132
+particles::EmitterDesc::size	variable	particles	particles-emitterdesc-size	particles.md	engine/particles/emitter_desc.h:133
+particles::EmitterDesc::start_rotation	variable	particles	particles-emitterdesc-start-rotation	particles.md	engine/particles/emitter_desc.h:134
+particles::EmitterDesc::colour_min	variable	particles	particles-emitterdesc-colour-min	particles.md	engine/particles/emitter_desc.h:135
+particles::EmitterDesc::colour_max	variable	particles	particles-emitterdesc-colour-max	particles.md	engine/particles/emitter_desc.h:136
+particles::EmitterDesc::space	variable	particles	particles-emitterdesc-space	particles.md	engine/particles/emitter_desc.h:137
+particles::EmitterDesc::inherit_velocity	variable	particles	particles-emitterdesc-inherit-velocity	particles.md	engine/particles/emitter_desc.h:138
+particles::EmitterDesc::size_over_life	variable	particles	particles-emitterdesc-size-over-life	particles.md	engine/particles/emitter_desc.h:139
+particles::EmitterDesc::speed_over_life	variable	particles	particles-emitterdesc-speed-over-life	particles.md	engine/particles/emitter_desc.h:140
+particles::EmitterDesc::alpha_over_life	variable	particles	particles-emitterdesc-alpha-over-life	particles.md	engine/particles/emitter_desc.h:141
+particles::EmitterDesc::size_y_over_life	variable	particles	particles-emitterdesc-size-y-over-life	particles.md	engine/particles/emitter_desc.h:142
+particles::EmitterDesc::rotation_over_life	variable	particles	particles-emitterdesc-rotation-over-life	particles.md	engine/particles/emitter_desc.h:143
+particles::EmitterDesc::forces	variable	particles	particles-emitterdesc-forces	particles.md	engine/particles/emitter_desc.h:144
+particles::EmitterDesc::force_count	variable	particles	particles-emitterdesc-force-count	particles.md	engine/particles/emitter_desc.h:145
+particles::EmitterDesc::colour_over_life	variable	particles	particles-emitterdesc-colour-over-life	particles.md	engine/particles/emitter_desc.h:146
+particles::EmitterDesc::Validate() const	function	particles	particles-emitterdesc-validate-const	particles.md	engine/particles/emitter_desc.h:157
+particles::kMaxSystemEmitters	variable	particles	particles-kmaxsystememitters	particles.md	engine/particles/particle_blob.h:36
+particles::kMaxEmitterNameLength	variable	particles	particles-kmaxemitternamelength	particles.md	engine/particles/particle_blob.h:39
+particles::kNoSubEmitter	variable	particles	particles-knosubemitter	particles.md	engine/particles/particle_blob.h:42
+particles::kRoleTexture	variable	particles	particles-kroletexture	particles.md	engine/particles/particle_blob.h:45
+particles::kRoleMesh	variable	particles	particles-krolemesh	particles.md	engine/particles/particle_blob.h:48
+particles::BlendMode	enum	particles	particles-blendmode	particles.md	engine/particles/particle_blob.h:51
+particles::BlendMode::Alpha	enumerator	particles	particles-blendmode-alpha	particles.md	engine/particles/particle_blob.h:53
+particles::BlendMode::Additive	enumerator	particles	particles-blendmode-additive	particles.md	engine/particles/particle_blob.h:54
+particles::BlendMode::Premultiplied	enumerator	particles	particles-blendmode-premultiplied	particles.md	engine/particles/particle_blob.h:55
+particles::EmitterEntry	struct	particles	particles-emitterentry	particles.md	engine/particles/particle_blob.h:62
+particles::EmitterEntry::name	variable	particles	particles-emitterentry-name	particles.md	engine/particles/particle_blob.h:64
+particles::EmitterEntry::offset	variable	particles	particles-emitterentry-offset	particles.md	engine/particles/particle_blob.h:65
+particles::EmitterEntry::texture	variable	particles	particles-emitterentry-texture	particles.md	engine/particles/particle_blob.h:66
+particles::EmitterEntry::mesh	variable	particles	particles-emitterentry-mesh	particles.md	engine/particles/particle_blob.h:67
+particles::EmitterEntry::blend	variable	particles	particles-emitterentry-blend	particles.md	engine/particles/particle_blob.h:68
+particles::EmitterEntry::sub_emitter	variable	particles	particles-emitterentry-sub-emitter	particles.md	engine/particles/particle_blob.h:69
+particles::EmitterEntry::desc	variable	particles	particles-emitterentry-desc	particles.md	engine/particles/particle_blob.h:70
+particles::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,Span<const EmitterEntry>,Vector<byte>*,u32)	function	particles	particles-writeblob-const-asset-typeregistry-amp-asset-resourceid-span-lt-const-emitterentry-gt-vector-lt-byte-gt-star-u32	particles.md	engine/particles/particle_blob.h:86
+particles::ParticleBlobView	class	particles	particles-particleblobview	particles.md	engine/particles/particle_blob.h:93
+particles::ParticleBlobView::ParticleBlobView()	function	particles	particles-particleblobview-particleblobview	particles.md	engine/particles/particle_blob.h:99
+particles::ParticleBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	particles	particles-particleblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	particles.md	engine/particles/particle_blob.h:114
+particles::ParticleBlobView::Id() const	function	particles	particles-particleblobview-id-const	particles.md	engine/particles/particle_blob.h:119
+particles::ParticleBlobView::EmitterCount() const	function	particles	particles-particleblobview-emittercount-const	particles.md	engine/particles/particle_blob.h:124
+particles::ParticleBlobView::Emitter(u32) const	function	particles	particles-particleblobview-emitter-u32-const	particles.md	engine/particles/particle_blob.h:131
+particles::ParticleBlobView::FindEmitter(StringView) const	function	particles	particles-particleblobview-findemitter-stringview-const	particles.md	engine/particles/particle_blob.h:136
+particles::ParticleBlobView::PoolCount() const	function	particles	particles-particleblobview-poolcount-const	particles.md	engine/particles/particle_blob.h:141
+particles::ParticleBlobView::Bytes() const	function	particles	particles-particleblobview-bytes-const	particles.md	engine/particles/particle_blob.h:147
 particles::ParticleFlag	enum	particles	particles-particleflag	particles.md	engine/particles/particle_buffer.h:16
 particles::kParticleDead	enumerator	particles	particles-kparticledead	particles.md	engine/particles/particle_buffer.h:18
 particles::ParticleBuffer	struct	particles	particles-particlebuffer	particles.md	engine/particles/particle_buffer.h:29
@@ -6251,9 +6272,10 @@ particles::PrewarmEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&,
 particles::AdvanceEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&,u64)	function	particles	particles-advanceemitter-cpuemitterstate-star-const-emitterdesc-amp-const-stepparams-amp-u64	particles.md	engine/particles/particle_cpu.h:111
 particles::ParticleLook	struct	particles	particles-particlelook	particles.md	engine/particles/particle_cpu.h:116
 particles::ParticleLook::size	variable	particles	particles-particlelook-size	particles.md	engine/particles/particle_cpu.h:118
-particles::ParticleLook::colour	variable	particles	particles-particlelook-colour	particles.md	engine/particles/particle_cpu.h:119
-particles::EvaluateLook(const EmitterDesc&,const ParticleBuffer&,u32)	function	particles	particles-evaluatelook-const-emitterdesc-amp-const-particlebuffer-amp-u32	particles.md	engine/particles/particle_cpu.h:129
-particles::StateHash(const CpuEmitterState&)	function	particles	particles-statehash-const-cpuemitterstate-amp	particles.md	engine/particles/particle_cpu.h:140
+particles::ParticleLook::size_y	variable	particles	particles-particlelook-size-y	particles.md	engine/particles/particle_cpu.h:119
+particles::ParticleLook::colour	variable	particles	particles-particlelook-colour	particles.md	engine/particles/particle_cpu.h:120
+particles::EvaluateLook(const EmitterDesc&,const ParticleBuffer&,u32)	function	particles	particles-evaluatelook-const-emitterdesc-amp-const-particlebuffer-amp-u32	particles.md	engine/particles/particle_cpu.h:130
+particles::StateHash(const CpuEmitterState&)	function	particles	particles-statehash-const-cpuemitterstate-amp	particles.md	engine/particles/particle_cpu.h:141
 particles::ParticleColour	struct	particles	particles-particlecolour	particles.md	engine/particles/particle_curve.h:17
 particles::ParticleColour::r	variable	particles	particles-particlecolour-r	particles.md	engine/particles/particle_curve.h:19
 particles::ParticleColour::g	variable	particles	particles-particlecolour-g	particles.md	engine/particles/particle_curve.h:20
@@ -6279,6 +6301,9 @@ particles::Gradient::count	variable	particles	particles-gradient-count	particles
 particles::Gradient::Add(f32,ParticleColour)	function	particles	particles-gradient-add-f32-particlecolour	particles.md	engine/particles/particle_curve.h:102
 particles::Gradient::Validate() const	function	particles	particles-gradient-validate-const	particles.md	engine/particles/particle_curve.h:109
 particles::Gradient::Evaluate(f32) const	function	particles	particles-gradient-evaluate-f32-const	particles.md	engine/particles/particle_curve.h:116
+particles::ValueNoise(u32,u32,f32,f32,f32)	function	particles	particles-valuenoise-u32-u32-f32-f32-f32	particles.md	engine/particles/particle_force.h:26
+particles::CurlNoise(u32,f32,f32,f32)	function	particles	particles-curlnoise-u32-f32-f32-f32	particles.md	engine/particles/particle_force.h:37
+particles::ApplyForce(const ForceDesc&,u32,f32,f32,ParticleBuffer*,u32,u32,Vec3)	function	particles	particles-applyforce-const-forcedesc-amp-u32-f32-f32-particlebuffer-star-u32-u32-vec3	particles.md	engine/particles/particle_force.h:54
 asset::ResourceTraits<particles::ParticleBlobView>	struct	particles	asset-resourcetraits-lt-particles-particleblobview-gt	particles.md	engine/particles/particle_loader.h:16
 asset::ResourceTraits<particles::ParticleBlobView>::kType	variable	particles	asset-resourcetraits-lt-particles-particleblobview-gt-ktype	particles.md	engine/particles/particle_loader.h:18
 asset::ResourceTraits<particles::ParticleBlobView>::kKind	variable	particles	asset-resourcetraits-lt-particles-particleblobview-gt-kkind	particles.md	engine/particles/particle_loader.h:19

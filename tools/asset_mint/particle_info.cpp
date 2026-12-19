@@ -76,11 +76,12 @@ int ParticlesInfo(const Vector<byte>& bytes)
     for (u32 i = 0; i < view.EmitterCount(); ++i)
     {
         const particles::EmitterEntry& e = view.Emitter(i);
-        out::Print("emitter %s capacity %u rate %.1f lifetime %.2f..%.2f shape %s blend %s bursts %u%s\n", e.name,
-                   static_cast<unsigned>(e.desc.capacity), static_cast<double>(e.desc.spawn.rate),
+        out::Print("emitter %s capacity %u rate %.1f lifetime %.2f..%.2f shape %s blend %s bursts %u forces %u%s\n",
+                   e.name, static_cast<unsigned>(e.desc.capacity), static_cast<double>(e.desc.spawn.rate),
                    static_cast<double>(e.desc.lifetime.min), static_cast<double>(e.desc.lifetime.max),
                    ParticleShapeText(e.desc.shape.kind), ParticleBlendText(e.blend),
-                   static_cast<unsigned>(e.desc.spawn.burst_count), e.desc.spawn.looping ? " looping" : "");
+                   static_cast<unsigned>(e.desc.spawn.burst_count), static_cast<unsigned>(e.desc.force_count),
+                   e.desc.spawn.looping ? " looping" : "");
         if (!e.texture.IsNone() || !e.mesh.IsNone())
         {
             out::Print("  texture %016llx mesh %016llx\n", static_cast<unsigned long long>(e.texture.Value()),

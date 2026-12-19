@@ -23,7 +23,7 @@ module	text	216	216
 module	ecs	400	400
 module	spatial	323	323
 module	navigation	977	977
-module	particles	249	249
+module	particles	274	274
 module	script_navigation	19	19
 module	navigation_physics	11	11
 module	physics	835	835

@@ -19,8 +19,13 @@ constexpr u64 kEffectId = 0x5af1000000000001ull;
 constexpr u64 kTextureId = 0x7e00000000000002ull;
 constexpr u64 kMeshId = 0x7e00000000000003ull;
 
-// Byte offsets inside one 456-byte emitter record (the layout of particle_blob.h).
-constexpr usize kRecord = 456;
+// Byte offsets inside one 852-byte emitter record (the layout of particle_blob.h).
+constexpr usize kRecord = 852;
+constexpr usize kAtSizeYCurve = 456;
+constexpr usize kAtRotationCurve = 460;
+constexpr usize kAtForceCount = 464;
+constexpr usize kAtForce0 = 468;
+constexpr usize kForceRecord = 48;
 constexpr usize kAtName = 0;
 constexpr usize kAtTexture = 28;
 constexpr usize kAtFlags = 45;
@@ -64,6 +69,21 @@ EmitterEntry Flame()
     REQUIRE(d.alpha_over_life.Add(1.0f, 0.0f) == Status::Ok);
     REQUIRE(d.colour_over_life.Add(0.0f, ParticleColour{1.0f, 1.0f, 0.5f, 1.0f}) == Status::Ok);
     REQUIRE(d.colour_over_life.Add(1.0f, ParticleColour{0.2f, 0.0f, 0.0f, 1.0f}) == Status::Ok);
+    REQUIRE(d.size_y_over_life.Add(0.0f, 1.0f) == Status::Ok);
+    REQUIRE(d.size_y_over_life.Add(1.0f, 3.0f) == Status::Ok);
+    REQUIRE(d.rotation_over_life.Add(0.0f, 2.0f) == Status::Ok);
+    d.force_count = 3;
+    d.forces[0].kind = ForceKind::Gravity;
+    d.forces[0].vector = Vec3(0.0f, -9.8f, 0.0f);
+    d.forces[1].kind = ForceKind::Drag;
+    d.forces[1].strength = 0.5f;
+    d.forces[1].quadratic = 0.25f;
+    d.forces[2].kind = ForceKind::Vortex;
+    d.forces[2].vector = Vec3(0.0f, 1.0f, 0.0f);
+    d.forces[2].origin = Vec3(1.0f, 2.0f, 3.0f);
+    d.forces[2].strength = 4.0f;
+    d.forces[2].radius = 5.0f;
+    d.forces[2].rate = 6.0f;
     return e;
 }
 
@@ -225,6 +245,15 @@ TEST_CASE("ParticleBlob: an effect written is read back field for field", "[part
     CHECK(got.desc.colour_over_life.count == 2);
     CHECK(got.desc.colour_over_life.stops[1].colour.r == 0.2f);
     CHECK(got.desc.size_over_life.Evaluate(0.5f) == want.desc.size_over_life.Evaluate(0.5f));
+    CHECK(got.desc.size_y_over_life.Evaluate(1.0f) == 3.0f);
+    CHECK(got.desc.rotation_over_life.Evaluate(0.5f) == 2.0f);
+    REQUIRE(got.desc.force_count == 3);
+    CHECK(got.desc.forces[0].kind == ForceKind::Gravity);
+    CHECK(got.desc.forces[0].vector.y == -9.8f);
+    CHECK(got.desc.forces[1].quadratic == 0.25f);
+    CHECK(got.desc.forces[2].kind == ForceKind::Vortex);
+    CHECK(got.desc.forces[2].origin.z == 3.0f);
+    CHECK(got.desc.forces[2].rate == 6.0f);
     const EmitterEntry& second = view.Emitter(1);
     CHECK(second.texture.Value() == kTextureId);
     CHECK(second.mesh.Value() == kMeshId);
@@ -241,8 +270,9 @@ TEST_CASE("ParticleBlob: the same emitters give the same bytes, and equal curves
     CHECK(MemCompare(a.Data(), b.Data(), a.Size()) == 0);
     ParticleBlobView view;
     REQUIRE(OpenBytes(a, &view) == Status::Ok);
-    // Curves: flame size, flame alpha (shared with smoke), the empty speed curve (shared by both); one gradient pair.
-    CHECK(view.PoolCount() == 3 + 2 + 0);
+    // Curves: flame size, flame alpha (shared with smoke), the empty curve (shared by both), the flame's height and
+    // rotation curves; one gradient pair.
+    CHECK(view.PoolCount() == 3 + 2 + 2);
     // A golden digest: a change of the format changes it on purpose (and the type's version with it).
     const asset::ContentHash hash = asset::HashBytes(ByteSpan(a.Data(), a.Size()));
     u64 first = 0;
@@ -250,7 +280,7 @@ TEST_CASE("ParticleBlob: the same emitters give the same bytes, and equal curves
     {
         first |= static_cast<u64>(hash.bytes[i]) << (8 * i);
     }
-    CHECK(first == 0x6ba062baac96a159ull);
+    CHECK(first == 0x9cd821deb3b182cfull);
 }
 
 TEST_CASE("ParticleBlob: the writer refuses what the reader would", "[particles][blob]")
@@ -414,6 +444,27 @@ TEST_CASE("ParticleBlob: a record that breaks a rule behind the checksum is refu
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCurveIndex, 99); }) == Status::Corrupt);
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtGradientIndex, 99); }) == Status::Corrupt);
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtReserved, 1); }) == Status::Corrupt);
+    // The later curves and the forces.
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtSizeYCurve, 99); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtRotationCurve, 99); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtForceCount, 9); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtForceCount, 2); }) ==
+          Status::Corrupt);  // the third is now unused
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtForce0, 9); }) == Status::Corrupt);  // an unknown kind
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtForce0 + 4, 0x7fc00000u); }) == Status::Corrupt);  // NaN
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtForce0 + kForceRecord * 7 + 8, 1); }) == Status::Corrupt);
+    // An unused record is all zero bits: a negative zero is another encoding of the same effect and is refused.
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtForce0 + kForceRecord * 7 + 8, 0x80000000u); }) ==
+          Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtBurst0 + 16 * 5, 0x80000000u); }) == Status::Corrupt);
+    // The vortex's axis is zero.
+    CHECK(with(
+              [](Sections* s)
+              {
+                  PutAt32(&s->emitters, kAtForce0 + kForceRecord * 2 + 4, 0);
+                  PutAt32(&s->emitters, kAtForce0 + kForceRecord * 2 + 8, 0);
+                  PutAt32(&s->emitters, kAtForce0 + kForceRecord * 2 + 12, 0);
+              }) == Status::Corrupt);
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtSub, 0); }) == Status::Unsupported);  // a sub-emitter link
     CHECK(with([](Sections* s) { PutAt32(&s->curves, 0, 17); }) == Status::Corrupt);            // 17 points
     CHECK(with([](Sections* s) { PutAt32(&s->curves, 4 + 8 * 15, 1); }) == Status::Corrupt);    // an unused point set

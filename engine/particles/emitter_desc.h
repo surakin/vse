@@ -80,6 +80,40 @@ enum class SimulationSpace : u8
     Local = 1,  ///< Particles move with the emitter.
 };
 
+/// What a force does. Every force changes a particle's velocity once per step, in the order they are listed.
+enum class ForceKind : u8
+{
+    Gravity = 0,  ///< Accelerates by `vector * strength` metres per second squared.
+    Drag = 1,  ///< Slows the particle: the velocity loses `(strength + quadratic * speed) * dt` of itself, never more
+               ///< than all.
+    Wind = 2,  ///< Pulls the velocity towards `vector` (the air's velocity) at `strength` per second, gusting by `rate`
+               ///< at `frequency` Hz.
+    Attractor = 3,  ///< Accelerates towards `origin` by `strength` metres per second squared, fading with the distance
+                    ///< over `radius`.
+    Vortex = 4,  ///< Pulls the velocity across the axis `vector` through `origin` towards a swirl of `strength` metres
+                 ///< per second at `rate` per second, fading over `radius`; the velocity along the axis is left alone.
+    Radial = 5,  ///< Accelerates away from `origin` by `strength`, falling linearly to 0 at `radius`.
+    Noise = 6,   ///< A curl-noise acceleration of amplitude `strength` at `frequency` cycles per metre, the field
+                 ///< scrolling along `vector` lattice units per second.
+};
+
+/// One force of an emitter. Which fields a kind reads is named on `ForceKind`; the others are ignored.
+///
+/// - Thread-safety: thread-compatible plain value.
+struct ForceDesc
+{
+    ForceKind kind = ForceKind::Gravity;    ///< Which force.
+    Vec3 vector = Vec3(0.0f, -9.8f, 0.0f);  ///< A direction, an acceleration or a velocity, by kind.
+    Vec3 origin = Vec3(
+        0.0f, 0.0f,
+        0.0f);  ///< A centre, relative to the emitter (a world-space emitter's particles feel it where the emitter is).
+    f32 strength = 1.0f;   ///< The size of the effect, by kind.
+    f32 quadratic = 0.0f;  ///< For a drag, the coefficient on the speed, per metre.
+    f32 radius = 1.0f;     ///< The distance of the fall-off, metres, at least 1e-4 for the kinds that use it.
+    f32 rate = 0.0f;       ///< For a vortex the coupling per second, for a wind the gust's size as a fraction.
+    f32 frequency = 1.0f;  ///< For noise the cycles per metre, for a wind the gusts per second.
+};
+
 /// One stream of particles.
 ///
 /// A loader that fills it from bytes reads `looping`, `prewarm` and `surface_only` as bytes and refuses any other value
@@ -101,11 +135,15 @@ struct EmitterDesc
     ParticleColour colour_min;               ///< Low end of the start colour; each component is drawn alone.
     ParticleColour colour_max;               ///< High end of the start colour.
     SimulationSpace space = SimulationSpace::World;  ///< Whether particles follow the emitter.
-    f32 inherit_velocity = 0.0f;  ///< The fraction of the emitter's velocity a new particle starts with.
-    Curve size_over_life;         ///< A factor on the size over the normalised age.
-    Curve speed_over_life;        ///< A factor on the velocity over the normalised age.
-    Curve alpha_over_life;        ///< A factor on the alpha over the normalised age.
-    Gradient colour_over_life;    ///< A factor on the colour over the normalised age.
+    f32 inherit_velocity = 0.0f;   ///< The fraction of the emitter's velocity a new particle starts with.
+    Curve size_over_life;          ///< A factor on the size over the normalised age.
+    Curve speed_over_life;         ///< A factor on the velocity over the normalised age.
+    Curve alpha_over_life;         ///< A factor on the alpha over the normalised age.
+    Curve size_y_over_life;        ///< A further factor on the height of the quad over the normalised age (the aspect).
+    Curve rotation_over_life;      ///< A factor on the rotation rate over the normalised age.
+    ForceDesc forces[kMaxForces];  ///< The forces, the first `force_count` of them.
+    u32 force_count = 0;           ///< How many forces.
+    Gradient colour_over_life;     ///< A factor on the colour over the normalised age.
 
     /// Checks every field.
     ///

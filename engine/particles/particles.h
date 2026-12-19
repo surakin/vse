@@ -10,6 +10,7 @@
 #include "particles/particle_buffer.h"
 #include "particles/particle_cpu.h"
 #include "particles/particle_curve.h"
+#include "particles/particle_force.h"
 #include "particles/particle_loader.h"
 #include "particles/particle_shape.h"
 #include "particles/particle_random.h"

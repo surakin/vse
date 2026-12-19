@@ -18,7 +18,8 @@ constexpr u32 kSectionEmitters = 17;
 constexpr u32 kSectionCurves = 18;
 constexpr u32 kSectionGradients = 19;
 constexpr usize kHeaderBytes = 32;
-constexpr usize kEmitterBytes = 456;
+constexpr usize kForceBytes = 48;
+constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces;
 constexpr usize kCurveBytes = 4 + kMaxCurvePoints * 8;
 constexpr usize kGradientBytes = 4 + kMaxGradientStops * 20;
 constexpr u8 kFlagLooping = 1;
@@ -58,6 +59,13 @@ u32 Checksum(ByteSpan a, ByteSpan b, ByteSpan c)
         }
     }
     return h;
+}
+
+f32 BitsToFloat(u32 bits)
+{
+    f32 f = 0.0f;
+    MemCopy(&f, &bits, sizeof(f));
+    return f;
 }
 
 // Reads little-endian values from a bounded record; a read past the end sets `bad` and returns zero.
@@ -341,6 +349,31 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
         Put32(&table, PoolIndex(&gradients, kGradientBytes, grad));
         Put32(&table, e.sub_emitter);
         Put32(&table, 0);
+        // The two later curves, then the forces; the unused force records are zero.
+        for (const Curve* c : {&d.size_y_over_life, &d.rotation_over_life})
+        {
+            Vector<byte> record;
+            EncodeCurve(*c, &record);
+            Put32(&table, PoolIndex(&curves, kCurveBytes, record));
+        }
+        Put32(&table, d.force_count);
+        for (u32 k = 0; k < kMaxForces; ++k)
+        {
+            const bool used = k < d.force_count;
+            const ForceDesc f = used ? d.forces[k] : ForceDesc();
+            Put32(&table, used ? static_cast<u32>(f.kind) : 0u);
+            PutF(&table, used ? f.vector.x : 0.0f);
+            PutF(&table, used ? f.vector.y : 0.0f);
+            PutF(&table, used ? f.vector.z : 0.0f);
+            PutF(&table, used ? f.origin.x : 0.0f);
+            PutF(&table, used ? f.origin.y : 0.0f);
+            PutF(&table, used ? f.origin.z : 0.0f);
+            PutF(&table, used ? f.strength : 0.0f);
+            PutF(&table, used ? f.quadratic : 0.0f);
+            PutF(&table, used ? f.radius : 0.0f);
+            PutF(&table, used ? f.rate : 0.0f);
+            PutF(&table, used ? f.frequency : 0.0f);
+        }
     }
     ENGINE_ASSERT(table.Size() == kEmitterBytes * emitters.Size(), "an emitter record has the size the layout says");
     Vector<byte> header;
@@ -589,20 +622,20 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         }
         for (u32 b = 0; b < kMaxBursts; ++b)
         {
-            const f32 time = c.F();
+            const u32 time_bits = c.U32();
             const u32 count = c.U32();
-            const f32 interval = c.F();
+            const u32 interval_bits = c.U32();
             const u32 repeats = c.U32();
             if (b < d.spawn.burst_count)
             {
-                d.spawn.bursts[b].time = time;
+                d.spawn.bursts[b].time = BitsToFloat(time_bits);
                 d.spawn.bursts[b].count = count;
-                d.spawn.bursts[b].interval = interval;
+                d.spawn.bursts[b].interval = BitsToFloat(interval_bits);
                 d.spawn.bursts[b].repeats = repeats;
             }
-            else if (time != 0.0f || count != 0 || interval != 0.0f || repeats != 0 || IsNaN(time) || IsNaN(interval))
+            else if (time_bits != 0 || count != 0 || interval_bits != 0 || repeats != 0)
             {
-                return Status::Corrupt;
+                return Status::Corrupt;  // an unused record is all zero bits, a negative zero included
             }
         }
         d.shape.extent.x = c.F();
@@ -632,6 +665,61 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         e.sub_emitter = c.U32();
         const u32 reserved = c.U32();
         if (c.Bad() || reserved != 0)
+        {
+            return Status::Corrupt;
+        }
+        Curve* later[2] = {&d.size_y_over_life, &d.rotation_over_life};
+        for (Curve* target : later)
+        {
+            const u32 index = c.U32();
+            if (index >= curve_count || index > curves_used)
+            {
+                return Status::Corrupt;
+            }
+            curves_used += index == curves_used ? 1 : 0;
+            *target = curves[index];
+        }
+        d.force_count = c.U32();
+        if (d.force_count > kMaxForces)
+        {
+            return Status::Corrupt;
+        }
+        for (u32 k = 0; k < kMaxForces; ++k)
+        {
+            const u32 kind = c.U32();
+            u32 bits[11];
+            f32 v[11];
+            for (u32 i = 0; i < 11; ++i)
+            {
+                bits[i] = c.U32();
+                v[i] = BitsToFloat(bits[i]);
+            }
+            if (k < d.force_count)
+            {
+                ForceDesc& f = d.forces[k];
+                f.kind = static_cast<ForceKind>(kind > 255 ? 255 : kind);
+                f.vector = Vec3(v[0], v[1], v[2]);
+                f.origin = Vec3(v[3], v[4], v[5]);
+                f.strength = v[6];
+                f.quadratic = v[7];
+                f.radius = v[8];
+                f.rate = v[9];
+                f.frequency = v[10];
+            }
+            else
+            {
+                bool zero = kind == 0;
+                for (const u32 x : bits)
+                {
+                    zero = zero && x == 0;
+                }
+                if (!zero)
+                {
+                    return Status::Corrupt;
+                }
+            }
+        }
+        if (c.Bad())
         {
             return Status::Corrupt;
         }

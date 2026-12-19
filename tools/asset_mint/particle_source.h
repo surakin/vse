@@ -20,7 +20,12 @@
 //!       speed 1 2                    spread 0.2      spin -1 1      size 0.1 0.2      rotation 0 6.28
 //!       colour R G B A [R G B A]     (the low end of the start colour, then the high end; one colour is both)
 //!       space world|local            inherit 0.5     offset X Y Z
-//!       size_curve T V               (repeatable: one point; also speed_curve and alpha_curve)
+//!       size_curve T V               (repeatable: one point; also speed_curve, alpha_curve, size_y_curve,
+//!                                     rotation_curve)
+//!       force gravity X Y Z          (repeatable, up to 8, applied in order)
+//!             drag LIN [QUAD] | wind X Y Z COUPLING [GUST [HZ]] | attractor X Y Z STRENGTH RADIUS
+//!             radial X Y Z STRENGTH RADIUS
+//!             vortex AX AY AZ X Y Z SPEED RADIUS RATE | noise AMPLITUDE FREQUENCY [SX SY SZ]
 //!       stop T R G B A               (repeatable: one stop of the colour over life)
 //!       texture 0123456789abcdef     mesh 0123456789abcdef      (asset ids; none by default)
 //!       blend alpha|additive|premultiplied
