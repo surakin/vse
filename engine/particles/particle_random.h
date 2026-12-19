@@ -10,6 +10,24 @@
 namespace vse::particles
 {
 
+/// Which number of a new particle a random draw is for. The streams are part of the contract: the GPU shader draws the
+/// same stream for the same field, so a particle is the same on both simulators. Streams of different fields never
+/// share a number.
+///
+/// - Thread-safety: thread-safe constants.
+enum SpawnStream : u32
+{
+    kStreamLifetime = 0,         ///< The lifetime.
+    kStreamSpeed = 1,            ///< The initial speed.
+    kStreamSize = 2,             ///< The initial size.
+    kStreamRotation = 3,         ///< The initial rotation.
+    kStreamAngularVelocity = 4,  ///< The rotation rate.
+    kStreamColourR = 5,          ///< The red of the start colour.
+    kStreamColourG = 6,          ///< The green of the start colour.
+    kStreamColourB = 7,          ///< The blue of the start colour.
+    kStreamColourA = 8,          ///< The alpha of the start colour.
+};
+
 /// Counter-based random numbers. The integer draw is exact everywhere; `Unit` is `(hash >> 8) / 2^24`, which is exact
 /// in `f32`.
 ///

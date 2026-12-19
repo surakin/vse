@@ -7,6 +7,8 @@
 
 #include "particles/emitter_desc.h"
 #include "particles/particle_blob.h"
+#include "particles/particle_buffer.h"
+#include "particles/particle_cpu.h"
 #include "particles/particle_curve.h"
 #include "particles/particle_loader.h"
 #include "particles/particle_random.h"

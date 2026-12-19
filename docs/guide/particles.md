@@ -69,6 +69,19 @@ The blob holds a header, the emitter table (456 bytes each, every size and index
 
 The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by every build and verified by the tests.
 
+## Simulating on the CPU
+
+`CpuEmitterState` holds one emitter's particles in a `ParticleBuffer`: a ring of the description's capacity, one array per field, allocated once (`CpuEmitterState::Create` refuses an invalid description and returns `Budget` when the memory is not there). The live window is `[first, first + count)` modulo the capacity, in spawn order.
+
+- **A step** (`StepEmitter`) ages every particle, flags the ones whose age reached their lifetime as dead, integrates the others, retires dead particles from the front of the window and spawns the step's new particles at the back. The integration is semi-implicit Euler: the velocity changes first (`gravity * dt`), then the position moves by the velocity times the speed curve times `dt`. After `n` steps a particle that started with speed `v` and fell under gravity `g` is `v*n*dt + g*dt*dt*n*(n+1)/2` away, which is `g*dt*t/2` off the continuous parabola; a test pins the exact sum. A dead particle that has a live one before it stays in the window until the ones before it retire; it is not drawn and not hashed.
+- **Fixed steps.** `AdvanceEmitter` takes a frame in nanoseconds, runs the whole steps that are due and keeps the remainder, so the state at a given simulated time is the same at any frame rate. When more than `max_steps_per_update` steps are due the oldest are dropped and counted in `stats.skipped_steps`.
+- **The rate** is carried in whole units of 1/65536 of a particle (rounded to the nearest), so no fraction is lost between steps: 10 particles a second at 60 steps a second spawns on every sixth step. A rate that is not a multiple of 1/65536 per second is off by less than that.
+- **A full ring** drops the step's spawns, never its oldest particle, and counts them in `stats.dropped`.
+- **The state hash** (`StateHash`) covers every live particle's fields bit for bit in spawn order.
+- **The look** of a particle (`EvaluateLook`) is its start size and colour times the size curve, the gradient and the alpha curve at its normalised age.
+
+New particles start at the origin and move along +y; the shape, the spread and the schedule of bursts come with the emission rules.
+
 ## Units
 
 Lengths are metres, times are seconds, angles are radians. A colour is linear RGBA and its components may exceed 1 (HDR), which is how an effect glows.
