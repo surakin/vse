@@ -6170,6 +6170,33 @@ particles::EmitterDesc::speed_over_life	variable	particles	particles-emitterdesc
 particles::EmitterDesc::alpha_over_life	variable	particles	particles-emitterdesc-alpha-over-life	particles.md	engine/particles/emitter_desc.h:106
 particles::EmitterDesc::colour_over_life	variable	particles	particles-emitterdesc-colour-over-life	particles.md	engine/particles/emitter_desc.h:107
 particles::EmitterDesc::Validate() const	function	particles	particles-emitterdesc-validate-const	particles.md	engine/particles/emitter_desc.h:118
+particles::kMaxSystemEmitters	variable	particles	particles-kmaxsystememitters	particles.md	engine/particles/particle_blob.h:34
+particles::kMaxEmitterNameLength	variable	particles	particles-kmaxemitternamelength	particles.md	engine/particles/particle_blob.h:37
+particles::kNoSubEmitter	variable	particles	particles-knosubemitter	particles.md	engine/particles/particle_blob.h:40
+particles::kRoleTexture	variable	particles	particles-kroletexture	particles.md	engine/particles/particle_blob.h:43
+particles::kRoleMesh	variable	particles	particles-krolemesh	particles.md	engine/particles/particle_blob.h:46
+particles::BlendMode	enum	particles	particles-blendmode	particles.md	engine/particles/particle_blob.h:49
+particles::BlendMode::Alpha	enumerator	particles	particles-blendmode-alpha	particles.md	engine/particles/particle_blob.h:51
+particles::BlendMode::Additive	enumerator	particles	particles-blendmode-additive	particles.md	engine/particles/particle_blob.h:52
+particles::BlendMode::Premultiplied	enumerator	particles	particles-blendmode-premultiplied	particles.md	engine/particles/particle_blob.h:53
+particles::EmitterEntry	struct	particles	particles-emitterentry	particles.md	engine/particles/particle_blob.h:60
+particles::EmitterEntry::name	variable	particles	particles-emitterentry-name	particles.md	engine/particles/particle_blob.h:62
+particles::EmitterEntry::offset	variable	particles	particles-emitterentry-offset	particles.md	engine/particles/particle_blob.h:63
+particles::EmitterEntry::texture	variable	particles	particles-emitterentry-texture	particles.md	engine/particles/particle_blob.h:64
+particles::EmitterEntry::mesh	variable	particles	particles-emitterentry-mesh	particles.md	engine/particles/particle_blob.h:65
+particles::EmitterEntry::blend	variable	particles	particles-emitterentry-blend	particles.md	engine/particles/particle_blob.h:66
+particles::EmitterEntry::sub_emitter	variable	particles	particles-emitterentry-sub-emitter	particles.md	engine/particles/particle_blob.h:67
+particles::EmitterEntry::desc	variable	particles	particles-emitterentry-desc	particles.md	engine/particles/particle_blob.h:68
+particles::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,Span<const EmitterEntry>,Vector<byte>*,u32)	function	particles	particles-writeblob-const-asset-typeregistry-amp-asset-resourceid-span-lt-const-emitterentry-gt-vector-lt-byte-gt-star-u32	particles.md	engine/particles/particle_blob.h:84
+particles::ParticleBlobView	class	particles	particles-particleblobview	particles.md	engine/particles/particle_blob.h:91
+particles::ParticleBlobView::ParticleBlobView()	function	particles	particles-particleblobview-particleblobview	particles.md	engine/particles/particle_blob.h:97
+particles::ParticleBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	particles	particles-particleblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	particles.md	engine/particles/particle_blob.h:112
+particles::ParticleBlobView::Id() const	function	particles	particles-particleblobview-id-const	particles.md	engine/particles/particle_blob.h:117
+particles::ParticleBlobView::EmitterCount() const	function	particles	particles-particleblobview-emittercount-const	particles.md	engine/particles/particle_blob.h:122
+particles::ParticleBlobView::Emitter(u32) const	function	particles	particles-particleblobview-emitter-u32-const	particles.md	engine/particles/particle_blob.h:129
+particles::ParticleBlobView::FindEmitter(StringView) const	function	particles	particles-particleblobview-findemitter-stringview-const	particles.md	engine/particles/particle_blob.h:134
+particles::ParticleBlobView::PoolCount() const	function	particles	particles-particleblobview-poolcount-const	particles.md	engine/particles/particle_blob.h:139
+particles::ParticleBlobView::Bytes() const	function	particles	particles-particleblobview-bytes-const	particles.md	engine/particles/particle_blob.h:145
 particles::ParticleColour	struct	particles	particles-particlecolour	particles.md	engine/particles/particle_curve.h:17
 particles::ParticleColour::r	variable	particles	particles-particlecolour-r	particles.md	engine/particles/particle_curve.h:19
 particles::ParticleColour::g	variable	particles	particles-particlecolour-g	particles.md	engine/particles/particle_curve.h:20
@@ -6195,6 +6222,10 @@ particles::Gradient::count	variable	particles	particles-gradient-count	particles
 particles::Gradient::Add(f32,ParticleColour)	function	particles	particles-gradient-add-f32-particlecolour	particles.md	engine/particles/particle_curve.h:102
 particles::Gradient::Validate() const	function	particles	particles-gradient-validate-const	particles.md	engine/particles/particle_curve.h:109
 particles::Gradient::Evaluate(f32) const	function	particles	particles-gradient-evaluate-f32-const	particles.md	engine/particles/particle_curve.h:116
+asset::ResourceTraits<particles::ParticleBlobView>	struct	particles	asset-resourcetraits-lt-particles-particleblobview-gt	particles.md	engine/particles/particle_loader.h:16
+asset::ResourceTraits<particles::ParticleBlobView>::kType	variable	particles	asset-resourcetraits-lt-particles-particleblobview-gt-ktype	particles.md	engine/particles/particle_loader.h:18
+asset::ResourceTraits<particles::ParticleBlobView>::kKind	variable	particles	asset-resourcetraits-lt-particles-particleblobview-gt-kkind	particles.md	engine/particles/particle_loader.h:19
+particles::RegisterParticleLoader(asset::ResourceManager*)	function	particles	particles-registerparticleloader-asset-resourcemanager-star	particles.md	engine/particles/particle_loader.h:32
 particles::Random	struct	particles	particles-random	particles.md	engine/particles/particle_random.h:17
 particles::Random::Mix(u32)	function	particles	particles-random-mix-u32	particles.md	engine/particles/particle_random.h:22
 particles::Random::U32(u32,u32,u32)	function	particles	particles-random-u32-u32-u32-u32	particles.md	engine/particles/particle_random.h:43
@@ -9992,18 +10023,19 @@ asset::types::kHeightMap	variable	asset	asset-types-kheightmap	asset.md	engine/a
 asset::types::kInstances	variable	asset	asset-types-kinstances	asset.md	engine/asset/resource_type.h:84
 asset::types::kInstanceTrees	variable	asset	asset-types-kinstancetrees	asset.md	engine/asset/resource_type.h:86
 asset::types::kNavMesh	variable	asset	asset-types-knavmesh	asset.md	engine/asset/resource_type.h:88
-asset::types::kScript	variable	asset	asset-types-kscript	asset.md	engine/asset/resource_type.h:90
-asset::types::kNames	variable	asset	asset-types-knames	asset.md	engine/asset/resource_type.h:92
-asset::TypeInfo	struct	asset	asset-typeinfo	asset.md	engine/asset/resource_type.h:98
-asset::TypeInfo::type	variable	asset	asset-typeinfo-type	asset.md	engine/asset/resource_type.h:100
-asset::TypeInfo::current_version	variable	asset	asset-typeinfo-current-version	asset.md	engine/asset/resource_type.h:101
-asset::TypeInfo::name	variable	asset	asset-typeinfo-name	asset.md	engine/asset/resource_type.h:102
-asset::TypeRegistry	class	asset	asset-typeregistry	asset.md	engine/asset/resource_type.h:111
-asset::TypeRegistry::TypeRegistry()	function	asset	asset-typeregistry-typeregistry	asset.md	engine/asset/resource_type.h:115
-asset::TypeRegistry::Register(ResourceType,u32,const char*)	function	asset	asset-typeregistry-register-resourcetype-u32-const-char-star	asset.md	engine/asset/resource_type.h:121
-asset::TypeRegistry::Find(ResourceType,TypeInfo*) const	function	asset	asset-typeregistry-find-resourcetype-typeinfo-star-const	asset.md	engine/asset/resource_type.h:129
-asset::TypeRegistry::Size() const	function	asset	asset-typeregistry-size-const	asset.md	engine/asset/resource_type.h:133
-asset::TypeRegistry::At(usize) const	function	asset	asset-typeregistry-at-usize-const	asset.md	engine/asset/resource_type.h:138
+asset::types::kParticles	variable	asset	asset-types-kparticles	asset.md	engine/asset/resource_type.h:90
+asset::types::kScript	variable	asset	asset-types-kscript	asset.md	engine/asset/resource_type.h:92
+asset::types::kNames	variable	asset	asset-types-knames	asset.md	engine/asset/resource_type.h:94
+asset::TypeInfo	struct	asset	asset-typeinfo	asset.md	engine/asset/resource_type.h:100
+asset::TypeInfo::type	variable	asset	asset-typeinfo-type	asset.md	engine/asset/resource_type.h:102
+asset::TypeInfo::current_version	variable	asset	asset-typeinfo-current-version	asset.md	engine/asset/resource_type.h:103
+asset::TypeInfo::name	variable	asset	asset-typeinfo-name	asset.md	engine/asset/resource_type.h:104
+asset::TypeRegistry	class	asset	asset-typeregistry	asset.md	engine/asset/resource_type.h:113
+asset::TypeRegistry::TypeRegistry()	function	asset	asset-typeregistry-typeregistry	asset.md	engine/asset/resource_type.h:117
+asset::TypeRegistry::Register(ResourceType,u32,const char*)	function	asset	asset-typeregistry-register-resourcetype-u32-const-char-star	asset.md	engine/asset/resource_type.h:123
+asset::TypeRegistry::Find(ResourceType,TypeInfo*) const	function	asset	asset-typeregistry-find-resourcetype-typeinfo-star-const	asset.md	engine/asset/resource_type.h:131
+asset::TypeRegistry::Size() const	function	asset	asset-typeregistry-size-const	asset.md	engine/asset/resource_type.h:135
+asset::TypeRegistry::At(usize) const	function	asset	asset-typeregistry-at-usize-const	asset.md	engine/asset/resource_type.h:140
 asset::kScriptHeaderBytes	variable	asset	asset-kscriptheaderbytes	asset.md	engine/asset/script_blob.h:36
 asset::kMaxScriptSourceBytes	variable	asset	asset-kmaxscriptsourcebytes	asset.md	engine/asset/script_blob.h:38
 asset::kMaxScriptEntries	variable	asset	asset-kmaxscriptentries	asset.md	engine/asset/script_blob.h:40

@@ -1,0 +1,18 @@
+# A burst of sparks, once: bright, fast and short lived, in every direction.
+id 5af10000000000a3
+emitter burst
+  capacity 400
+  seed 31
+  lifetime 0.4 0.9
+  rate 0
+  burst 0 150
+  loop off
+  duration 1
+  shape sphere 0.05
+  speed 4 9
+  spread 3.14
+  size 0.02 0.04
+  colour 1.0 0.8 0.4 1 1.0 0.9 0.6 1
+  blend additive
+  alpha_curve 0 1
+  alpha_curve 1 0

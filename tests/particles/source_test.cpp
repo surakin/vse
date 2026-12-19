@@ -1,0 +1,199 @@
+#include <catch2/catch_test_macros.hpp>
+
+#include "containers/shared_bytes.h"
+#include "containers/vector.h"
+#include "particle_source.h"
+#include "particles/particles.h"
+
+namespace vse::asset
+{
+namespace
+{
+
+const char kHead[] = "id 5af10000000000a1\n";
+
+StringView Text(const char* text)
+{
+    return StringView(text, CStrLength(text));
+}
+
+// Parses `body` after a valid id line; returns the line of the refusal, or 0 when it parses.
+u32 RefusedAt(const char* body, const char* message_part = nullptr)
+{
+    Vector<char> text;
+    for (const char* p = kHead; *p != 0; ++p)
+    {
+        text.Push(*p);
+    }
+    for (const char* p = body; *p != 0; ++p)
+    {
+        text.Push(*p);
+    }
+    ParticleSource source;
+    ParticleSourceError error;
+    const Status status = ParseParticleSource(StringView(text.Data(), text.Size()), &source, &error);
+    if (status.Ok())
+    {
+        return 0;
+    }
+    if (message_part != nullptr)
+    {
+        CHECK(StringView(error.message.Data(), CStrLength(error.message.Data())).Contains(Text(message_part)));
+    }
+    return error.line;
+}
+
+}  // namespace
+
+TEST_CASE("ParticleSource: a full emitter parses into the description it names", "[particles][source]")
+{
+    const char text[] = "# a comment\n"
+                        "id 5af10000000000a1\n"
+                        "emitter flame   # trailing comment\n"
+                        "  capacity 2000\n  seed 7\n  lifetime 0.8 1.4\n  rate 120\n"
+                        "  burst 0 50\n  burst 1 10 0.5 3\n"
+                        "  loop off\n  duration 2\n  delay 0.25\n  prewarm on\n"
+                        "  shape cone 0.5 2 surface\n"
+                        "  speed 1 2\n  spread 0.2\n  spin -1 1\n  size 0.1 0.2\n  rotation 0 6\n"
+                        "  colour 1 0.5 0.25 1 2 1 0.5 1\n"
+                        "  space local\n  inherit 0.5\n  offset 1 2 3\n"
+                        "  size_curve 0 1\n  size_curve 1 3\n"
+                        "  stop 0 1 1 1 1\n  stop 1 0 0 0 1\n"
+                        "  texture 7e00000000000002\n  mesh 7e00000000000003\n  blend premultiplied\n"
+                        "emitter second\n";
+    ParticleSource source;
+    ParticleSourceError error;
+    REQUIRE(ParseParticleSource(Text(text), &source, &error).Ok());
+    CHECK(source.id.Value() == 0x5af10000000000a1ull);
+    REQUIRE(source.emitters.Size() == 2);
+    const particles::EmitterEntry& e = source.emitters[0];
+    CHECK(StringView(e.name, 5) == StringView("flame"));
+    CHECK(e.desc.capacity == 2000);
+    CHECK(e.desc.seed == 7);
+    CHECK(e.desc.lifetime.max == 1.4f);
+    CHECK(e.desc.spawn.rate == 120.0f);
+    CHECK(e.desc.spawn.burst_count == 2);
+    CHECK(e.desc.spawn.bursts[1].repeats == 3);
+    CHECK_FALSE(e.desc.spawn.looping);
+    CHECK(e.desc.spawn.prewarm);
+    CHECK(e.desc.spawn.duration == 2.0f);
+    CHECK(e.desc.shape.kind == particles::ShapeKind::Cone);
+    CHECK(e.desc.shape.angle == 0.5f);
+    CHECK(e.desc.shape.radius == 2.0f);
+    CHECK(e.desc.shape.surface_only);
+    CHECK(e.desc.colour_max.r == 2.0f);
+    CHECK(e.desc.space == particles::SimulationSpace::Local);
+    CHECK(e.offset.z == 3.0f);
+    CHECK(e.desc.size_over_life.count == 2);
+    CHECK(e.desc.colour_over_life.count == 2);
+    CHECK(e.texture.Value() == 0x7e00000000000002ull);
+    CHECK(e.blend == particles::BlendMode::Premultiplied);
+    // One colour is both ends.
+    ParticleSource one;
+    REQUIRE(
+        ParseParticleSource(Text("id 1\nemitter a\n colour 0.1 0.2 0.3 0.4\n"), &one, &error).Failed());  // short id
+    REQUIRE(ParseParticleSource(Text("id 0000000000000001\nemitter a\n colour 0.1 0.2 0.3 0.4\n"), &one, &error).Ok());
+    CHECK(one.emitters[0].desc.colour_min.b == one.emitters[0].desc.colour_max.b);
+}
+
+TEST_CASE("ParticleSource: every refusal names its line", "[particles][source]")
+{
+    CHECK(RefusedAt("") == 0);              // no emitter is a whole-file error: line 0
+    CHECK(RefusedAt("capacity 5\n") == 2);  // before the first emitter
+    CHECK(RefusedAt("emitter\n") == 2);
+    CHECK(RefusedAt("emitter a b\n") == 2);
+    CHECK(RefusedAt("emitter a\nemitter a\n") == 3);  // the same name
+    CHECK(RefusedAt("emitter a\n capacity 5\n capacity 6\n", "twice") == 4);
+    CHECK(RefusedAt("emitter a\n capacity -1\n") == 3);
+    CHECK(RefusedAt("emitter a\n capacity 4294967296\n") == 3);
+    CHECK(RefusedAt("emitter a\n lifetime 1\n") == 3);
+    CHECK(RefusedAt("emitter a\n lifetime nan 1\n") == 3);
+    CHECK(RefusedAt("emitter a\n lifetime 1 inf\n") == 3);
+    CHECK(RefusedAt("emitter a\n lifetime 1e999 2\n") == 3);
+    CHECK(RefusedAt("emitter a\n loop maybe\n") == 3);
+    CHECK(RefusedAt("emitter a\n shape torus 1\n") == 3);
+    CHECK(RefusedAt("emitter a\n shape sphere\n") == 3);
+    CHECK(RefusedAt("emitter a\n colour 1 2 3\n") == 3);
+    CHECK(RefusedAt("emitter a\n space sideways\n") == 3);
+    CHECK(RefusedAt("emitter a\n blend multiply\n") == 3);
+    CHECK(RefusedAt("emitter a\n texture 0000000000000000\n") == 3);  // none is spelled by leaving the line out
+    CHECK(RefusedAt("emitter a\n texture zz\n") == 3);
+    CHECK(RefusedAt("emitter a\n bogus 1\n", "unknown") == 3);
+    CHECK(RefusedAt("emitter a\n sub b\n", "sub-emitters") == 3);
+    CHECK(RefusedAt("emitter a\n size_curve 0.5 1\n size_curve 0.2 1\n") == 4);  // out of order
+    CHECK(RefusedAt("emitter a\n stop 0 1 -1 1 1\n") == 3);                      // a negative component
+    // A value outside the limits is found when the emitter ends, and named by the emitter's line.
+    CHECK(RefusedAt("emitter a\n lifetime 0 0\n") == 2);
+    CHECK(RefusedAt("emitter a\n capacity 0\nemitter b\n") == 2);
+    CHECK(RefusedAt("emitter a\n burst 0 4000000000\n") == 2);
+    CHECK(RefusedAt("emitter a\n offset 1e9 0 0\n") == 2);
+    CHECK(RefusedAt("emitter a\n texture 5af10000000000a1\n") == 2);  // the effect's own id
+    // Every message fits its array whole (a cut sentence would end mid-word).
+    {
+        ParticleSource source;
+        ParticleSourceError error;
+        REQUIRE(ParseParticleSource(Text("id 5af10000000000a1\nemitter a\n shape sphere\n"), &source, &error).Failed());
+        CHECK(StringView(error.message.Data(), CStrLength(error.message.Data())).Contains(StringView("hemisphere R")));
+    }
+    // Too many bursts, curve points and emitters.
+    {
+        Vector<char> text;
+        const char* head = "emitter a\n";
+        for (const char* p = head; *p != 0; ++p)
+        {
+            text.Push(*p);
+        }
+        for (u32 i = 0; i < 17; ++i)
+        {
+            for (const char* p = " burst 0 1\n"; *p != 0; ++p)
+            {
+                text.Push(*p);
+            }
+        }
+        text.Push('\0');
+        CHECK(RefusedAt(text.Data()) == 2 + 17);
+    }
+    CHECK(RefusedAt("emitter a\n burst 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25\n") == 3);
+    // The id.
+    ParticleSource source;
+    ParticleSourceError error;
+    CHECK(ParseParticleSource(Text("emitter a\n"), &source, &error).Failed());
+    CHECK(error.line == 1);
+    CHECK(ParseParticleSource(Text("id 5af10000000000a1\nid 5af10000000000a1\n"), &source, &error).Failed());
+    CHECK(error.line == 2);
+    CHECK(ParseParticleSource(Text(""), &source, &error).Failed());
+    CHECK(error.line == 0);
+}
+
+TEST_CASE("ParticleSource: a source mints to a blob that opens, deterministically", "[particles][source]")
+{
+    const char text[] = "id 5af10000000000a2\n"
+                        "emitter a\n lifetime 1 2\n alpha_curve 0 0\n alpha_curve 1 1\n"
+                        "emitter b\n texture 7e00000000000002\n alpha_curve 0 0\n alpha_curve 1 1\n";
+    TypeRegistry types;
+    Vector<byte> first;
+    Vector<byte> second;
+    ParticleSourceError error;
+    REQUIRE(MintParticles(Text(text), types, &first, &error).Ok());
+    REQUIRE(MintParticles(Text(text), types, &second, &error).Ok());
+    REQUIRE(first.Size() == second.Size());
+    CHECK(MemCompare(first.Data(), second.Data(), first.Size()) == 0);
+    particles::ParticleBlobView view;
+    REQUIRE(view.Open(CopyShared(first), types) == particles::Status::Ok);
+    CHECK(view.EmitterCount() == 2);
+    CHECK(view.Id().Value() == 0x5af10000000000a2ull);
+    CHECK(view.Emitter(1).texture.Value() == 0x7e00000000000002ull);
+    // A source the parser accepts but the writer refuses leaves no bytes.
+    Vector<byte> none;
+    CHECK(MintParticles(Text("id 5af10000000000a2\nemitter a\n texture 5af10000000000a2\n"), types, &none, &error)
+              .Failed());
+    CHECK(none.Size() == 0);
+    // The target is recorded.
+    Vector<byte> targeted;
+    REQUIRE(MintParticles(Text(text), types, &targeted, &error, 3).Ok());
+    asset::BlobReader reader;
+    REQUIRE(reader.Open(ByteSpan(targeted.Data(), targeted.Size()), types).Ok());
+    CHECK(reader.Target() == 3);
+}
+
+}  // namespace vse::asset

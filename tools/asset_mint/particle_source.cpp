@@ -1,0 +1,466 @@
+#include "particle_source.h"
+
+#include "cstr/cstr.h"
+#include "cstr/format.h"
+#include "cstr/mem_ops.h"
+#include "lang/status_try.h"
+#include "source_text.h"
+
+namespace vse::asset
+{
+namespace
+{
+
+Status ParticleFail(ParticleSourceError* error, u32 line, const char* message)
+{
+    error->line = line;
+    FormatTo(error->message.Data(), error->message.Size(), "%s", message);
+    return Status::Make(ErrorCode::Invalid, "the particle source is invalid");
+}
+
+// The keys that may appear once in a block, as bits of a mask.
+enum ParticleKey : u32
+{
+    kCapacity,
+    kSeed,
+    kLifetime,
+    kRate,
+    kLoop,
+    kDuration,
+    kDelay,
+    kPrewarm,
+    kShape,
+    kSpeed,
+    kSpread,
+    kSpin,
+    kSize,
+    kRotation,
+    kColour,
+    kSpace,
+    kInherit,
+    kOffset,
+    kTexture,
+    kMesh,
+    kBlend,
+};
+
+struct ParticleKeyName
+{
+    const char* name;
+    ParticleKey key;
+};
+
+constexpr ParticleKeyName kParticleKeys[] = {
+    {"capacity", kCapacity}, {"seed", kSeed},         {"lifetime", kLifetime}, {"rate", kRate},
+    {"loop", kLoop},         {"duration", kDuration}, {"delay", kDelay},       {"prewarm", kPrewarm},
+    {"shape", kShape},       {"speed", kSpeed},       {"spread", kSpread},     {"spin", kSpin},
+    {"size", kSize},         {"rotation", kRotation}, {"colour", kColour},     {"space", kSpace},
+    {"inherit", kInherit},   {"offset", kOffset},     {"texture", kTexture},   {"mesh", kMesh},
+    {"blend", kBlend},
+};
+
+bool ParticleNum(StringView t, f32* out)
+{
+    return srctext::ParseFloat(t, out);
+}
+
+bool ParticleOnOff(StringView t, bool* out)
+{
+    if (t == StringView("on"))
+    {
+        *out = true;
+        return true;
+    }
+    if (t == StringView("off"))
+    {
+        *out = false;
+        return true;
+    }
+    return false;
+}
+
+bool ParticleRange(const srctext::LineTokens& t, particles::RangeF* out)
+{
+    return t.count == 3 && ParticleNum(t.tokens[1], &out->min) && ParticleNum(t.tokens[2], &out->max);
+}
+
+bool ParticleColourAt(const srctext::LineTokens& t, usize at, particles::ParticleColour* out)
+{
+    return ParticleNum(t.tokens[at], &out->r) && ParticleNum(t.tokens[at + 1], &out->g) &&
+           ParticleNum(t.tokens[at + 2], &out->b) && ParticleNum(t.tokens[at + 3], &out->a);
+}
+
+bool ParticleNameChars(StringView name)
+{
+    if (name.Length() == 0 || name.Length() > particles::kMaxEmitterNameLength)
+    {
+        return false;
+    }
+    for (usize i = 0; i < name.Length(); ++i)
+    {
+        const char c = name[i];
+        if (c < 0x21 || c > 0x7E)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Applies one line of a block to an emitter; returns the message of a refusal or null.
+const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEntry* e, u32* seen)
+{
+    const StringView kind = t.tokens[0];
+    particles::EmitterDesc& d = e->desc;
+    for (const ParticleKeyName& k : kParticleKeys)
+    {
+        if (kind == StringView(k.name))
+        {
+            if ((*seen & (1u << k.key)) != 0)
+            {
+                return "this line is given twice in the emitter";
+            }
+            *seen |= 1u << k.key;
+            break;
+        }
+    }
+    if (kind == StringView("capacity") || kind == StringView("seed"))
+    {
+        u32 v = 0;
+        if (t.count != 2 || !srctext::ParseUnsigned(t.tokens[1], &v))
+        {
+            return "needs one unsigned number";
+        }
+        (kind == StringView("capacity") ? d.capacity : d.seed) = v;
+    }
+    else if (kind == StringView("lifetime"))
+    {
+        return ParticleRange(t, &d.lifetime) ? nullptr : "lifetime needs two numbers";
+    }
+    else if (kind == StringView("speed"))
+    {
+        return ParticleRange(t, &d.speed) ? nullptr : "speed needs two numbers";
+    }
+    else if (kind == StringView("spin"))
+    {
+        return ParticleRange(t, &d.angular_velocity) ? nullptr : "spin needs two numbers";
+    }
+    else if (kind == StringView("size"))
+    {
+        return ParticleRange(t, &d.size) ? nullptr : "size needs two numbers";
+    }
+    else if (kind == StringView("rotation"))
+    {
+        return ParticleRange(t, &d.start_rotation) ? nullptr : "rotation needs two numbers";
+    }
+    else if (kind == StringView("rate") || kind == StringView("duration") || kind == StringView("delay") ||
+             kind == StringView("spread") || kind == StringView("inherit"))
+    {
+        f32* field = kind == StringView("rate")       ? &d.spawn.rate
+                     : kind == StringView("duration") ? &d.spawn.duration
+                     : kind == StringView("delay")    ? &d.spawn.start_delay
+                     : kind == StringView("spread")   ? &d.spread
+                                                      : &d.inherit_velocity;
+        return (t.count == 2 && ParticleNum(t.tokens[1], field)) ? nullptr : "needs one number";
+    }
+    else if (kind == StringView("loop") || kind == StringView("prewarm"))
+    {
+        return (t.count == 2 &&
+                ParticleOnOff(t.tokens[1], kind == StringView("loop") ? &d.spawn.looping : &d.spawn.prewarm))
+                   ? nullptr
+                   : "needs on or off";
+    }
+    else if (kind == StringView("burst"))
+    {
+        if (d.spawn.burst_count >= particles::kMaxBursts)
+        {
+            return "more than 16 bursts";
+        }
+        particles::BurstDesc b;
+        if ((t.count != 3 && t.count != 5) || !ParticleNum(t.tokens[1], &b.time) ||
+            !srctext::ParseUnsigned(t.tokens[2], &b.count) ||
+            (t.count == 5 &&
+             (!ParticleNum(t.tokens[3], &b.interval) || !srctext::ParseUnsigned(t.tokens[4], &b.repeats))))
+        {
+            return "burst needs a time, a count and optionally an interval and a repeat count";
+        }
+        d.spawn.bursts[d.spawn.burst_count++] = b;
+    }
+    else if (kind == StringView("shape"))
+    {
+        usize n = t.count;
+        if (n >= 2 && t.tokens[n - 1] == StringView("surface"))
+        {
+            d.shape.surface_only = true;
+            --n;
+        }
+        const StringView s = n >= 2 ? t.tokens[1] : StringView();
+        particles::ShapeDesc& sh = d.shape;
+        if (s == StringView("point") && n == 2)
+        {
+            sh.kind = particles::ShapeKind::Point;
+        }
+        else if ((s == StringView("sphere") || s == StringView("hemisphere")) && n == 3 &&
+                 ParticleNum(t.tokens[2], &sh.radius))
+        {
+            sh.kind = s == StringView("sphere") ? particles::ShapeKind::Sphere : particles::ShapeKind::Hemisphere;
+        }
+        else if (s == StringView("box") && n == 5 && ParticleNum(t.tokens[2], &sh.extent.x) &&
+                 ParticleNum(t.tokens[3], &sh.extent.y) && ParticleNum(t.tokens[4], &sh.extent.z))
+        {
+            sh.kind = particles::ShapeKind::Box;
+        }
+        else if (s == StringView("disc") && (n == 3 || n == 4) && ParticleNum(t.tokens[2], &sh.radius) &&
+                 (n == 3 || ParticleNum(t.tokens[3], &sh.arc)))
+        {
+            sh.kind = particles::ShapeKind::Disc;
+        }
+        else if (s == StringView("cone") && n == 4 && ParticleNum(t.tokens[2], &sh.angle) &&
+                 ParticleNum(t.tokens[3], &sh.radius))
+        {
+            sh.kind = particles::ShapeKind::Cone;
+        }
+        else if (s == StringView("edge") && n == 3 && ParticleNum(t.tokens[2], &sh.extent.x))
+        {
+            sh.kind = particles::ShapeKind::Edge;
+        }
+        else
+        {
+            return "shape: point, sphere R, box X Y Z, disc R [ARC], cone ANGLE R, edge HALF, hemisphere R";
+        }
+    }
+    else if (kind == StringView("colour"))
+    {
+        if (t.count != 5 && t.count != 9)
+        {
+            return "colour needs four numbers, or eight for a low and a high end";
+        }
+        if (!ParticleColourAt(t, 1, &d.colour_min) ||
+            !(t.count == 5 ? (d.colour_max = d.colour_min, true) : ParticleColourAt(t, 5, &d.colour_max)))
+        {
+            return "a colour component does not parse as a finite number";
+        }
+    }
+    else if (kind == StringView("space"))
+    {
+        if (t.count != 2 || (t.tokens[1] != StringView("world") && t.tokens[1] != StringView("local")))
+        {
+            return "space is world or local";
+        }
+        d.space = t.tokens[1] == StringView("world") ? particles::SimulationSpace::World
+                                                     : particles::SimulationSpace::Local;
+    }
+    else if (kind == StringView("offset"))
+    {
+        return (t.count == 4 && ParticleNum(t.tokens[1], &e->offset.x) && ParticleNum(t.tokens[2], &e->offset.y) &&
+                ParticleNum(t.tokens[3], &e->offset.z))
+                   ? nullptr
+                   : "offset needs three numbers";
+    }
+    else if (kind == StringView("size_curve") || kind == StringView("speed_curve") || kind == StringView("alpha_curve"))
+    {
+        particles::Curve& c = kind == StringView("size_curve")    ? d.size_over_life
+                              : kind == StringView("speed_curve") ? d.speed_over_life
+                                                                  : d.alpha_over_life;
+        f32 age = 0.0f;
+        f32 value = 0.0f;
+        if (t.count != 3 || !ParticleNum(t.tokens[1], &age) || !ParticleNum(t.tokens[2], &value))
+        {
+            return "a curve point needs an age and a value";
+        }
+        if (c.Add(age, value) != particles::Status::Ok)
+        {
+            return "a curve point is out of order, outside its limits, or one more than 16";
+        }
+    }
+    else if (kind == StringView("stop"))
+    {
+        f32 age = 0.0f;
+        particles::ParticleColour colour;
+        if (t.count != 6 || !ParticleNum(t.tokens[1], &age) || !ParticleColourAt(t, 2, &colour))
+        {
+            return "a stop needs an age and four colour components";
+        }
+        if (d.colour_over_life.Add(age, colour) != particles::Status::Ok)
+        {
+            return "a stop is out of order, outside its limits (not negative), or one more than 8";
+        }
+    }
+    else if (kind == StringView("texture") || kind == StringView("mesh"))
+    {
+        ResourceId id;
+        if (t.count != 2 || ParseResourceId(t.tokens[1], &id).Failed() || id.IsNone())
+        {
+            return "needs one 16-digit hex resource id";
+        }
+        (kind == StringView("texture") ? e->texture : e->mesh) = id;
+    }
+    else if (kind == StringView("blend"))
+    {
+        if (t.count != 2)
+        {
+            return "blend is alpha, additive or premultiplied";
+        }
+        if (t.tokens[1] == StringView("alpha"))
+        {
+            e->blend = particles::BlendMode::Alpha;
+        }
+        else if (t.tokens[1] == StringView("additive"))
+        {
+            e->blend = particles::BlendMode::Additive;
+        }
+        else if (t.tokens[1] == StringView("premultiplied"))
+        {
+            e->blend = particles::BlendMode::Premultiplied;
+        }
+        else
+        {
+            return "blend is alpha, additive or premultiplied";
+        }
+    }
+    else if (kind == StringView("sub"))
+    {
+        return "sub-emitters are not supported by this version";
+    }
+    else
+    {
+        return "an unknown line";
+    }
+    return nullptr;
+}
+
+}  // namespace
+
+Status ParseParticleSource(StringView text, ParticleSource* out, ParticleSourceError* error)
+{
+    *out = ParticleSource();
+    *error = ParticleSourceError();
+    bool have_id = false;
+    u32 seen = 0;
+    u32 block_line = 0;
+    u32 line_number = 0;
+    usize pos = 0;
+    // Checks the block just finished.
+    auto finish = [&]() -> Status
+    {
+        if (out->emitters.Size() == 0)
+        {
+            return Status::Success();
+        }
+        particles::EmitterEntry& e = out->emitters[out->emitters.Size() - 1];
+        if (e.desc.Validate() != particles::Status::Ok)
+        {
+            return ParticleFail(error, block_line, "the emitter's values are outside their limits");
+        }
+        if (!(Abs(e.offset.x) <= particles::kMaxMetres && Abs(e.offset.y) <= particles::kMaxMetres &&
+              Abs(e.offset.z) <= particles::kMaxMetres))
+        {
+            return ParticleFail(error, block_line, "the emitter's offset is farther than 100000 metres");
+        }
+        if (e.texture == out->id || e.mesh == out->id)
+        {
+            return ParticleFail(error, block_line, "an emitter names the effect itself as its texture or mesh");
+        }
+        return Status::Success();
+    };
+    while (pos < text.Length())
+    {
+        usize end = pos;
+        while (end < text.Length() && text[end] != '\n')
+        {
+            ++end;
+        }
+        ++line_number;
+        const srctext::LineTokens t = srctext::Tokenize(text.Substring(pos, end - pos));
+        pos = end + 1;
+        if (t.count == 0 && !t.overflow)
+        {
+            continue;
+        }
+        if (t.overflow)
+        {
+            return ParticleFail(error, line_number, "too many fields on the line");
+        }
+        const StringView kind = t.tokens[0];
+        if (kind == StringView("id"))
+        {
+            if (have_id)
+            {
+                return ParticleFail(error, line_number, "the id is given twice");
+            }
+            if (t.count != 2 || ParseResourceId(t.tokens[1], &out->id).Failed() || out->id.IsNone())
+            {
+                return ParticleFail(error, line_number, "id needs one 16-digit hex resource id");
+            }
+            have_id = true;
+            continue;
+        }
+        if (!have_id)
+        {
+            return ParticleFail(error, line_number, "the id line must come first (asset_mint adopt writes it)");
+        }
+        if (kind == StringView("emitter"))
+        {
+            ENGINE_TRY(finish());
+            if (t.count != 2 || !ParticleNameChars(t.tokens[1]))
+            {
+                return ParticleFail(error, line_number, "emitter needs a name of 1 to 15 printable characters");
+            }
+            if (out->emitters.Size() == particles::kMaxSystemEmitters)
+            {
+                return ParticleFail(error, line_number, "more than 32 emitters");
+            }
+            for (const particles::EmitterEntry& o : out->emitters)
+            {
+                if (StringView(o.name, CStrLength(o.name)) == t.tokens[1])
+                {
+                    return ParticleFail(error, line_number, "an emitter name is used twice");
+                }
+            }
+            particles::EmitterEntry e;
+            MemCopy(e.name, t.tokens[1].Data(), t.tokens[1].Length());
+            out->emitters.Push(e);
+            seen = 0;
+            block_line = line_number;
+            continue;
+        }
+        if (out->emitters.Size() == 0)
+        {
+            return ParticleFail(error, line_number, "a line before the first emitter line");
+        }
+        const char* why = ApplyParticleLine(t, &out->emitters[out->emitters.Size() - 1], &seen);
+        if (why != nullptr)
+        {
+            return ParticleFail(error, line_number, why);
+        }
+    }
+    ENGINE_TRY(finish());
+    if (!have_id)
+    {
+        return ParticleFail(error, 0, "the source has no id line");
+    }
+    if (out->emitters.Size() == 0)
+    {
+        return ParticleFail(error, 0, "the source has no emitter");
+    }
+    return Status::Success();
+}
+
+Status MintParticles(StringView text, const TypeRegistry& types, Vector<byte>* out, ParticleSourceError* error,
+                     u32 target)
+{
+    out->Clear();
+    ParticleSource source;
+    ENGINE_TRY(ParseParticleSource(text, &source, error));
+    const particles::Status written = particles::WriteBlob(
+        types, source.id, Span<const particles::EmitterEntry>(source.emitters.Data(), source.emitters.Size()), out,
+        target);
+    if (written != particles::Status::Ok)
+    {
+        return ParticleFail(
+            error, 0, written == particles::Status::Budget ? "the blob would be too large" : "the effect is refused");
+    }
+    return Status::Success();
+}
+
+}  // namespace vse::asset

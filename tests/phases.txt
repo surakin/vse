@@ -416,6 +416,7 @@ tests/spatial/                                  18   # Phase 18 Day 238
 tests/physics/                                  25   # Phase 25 Day 386
 tests/navigation/                               30   # Phase 30 Day 542
 tests/particles/                                31   # Phase 31 Day 570
+test:particles_sample_*                          31   # the sample effects minted at build time verify (Phase 31 Day 571)
 tests/navigation_physics/                       30   # Phase 30 Day 543
 tests/navigation_demo/                           30   # Phase 30 Day 565: the demonstration level at several thread counts
 tests/audio/                                    26   # Phase 26 Day 415

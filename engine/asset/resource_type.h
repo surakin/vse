@@ -86,6 +86,8 @@ inline constexpr ResourceType kInstances = ResourceType::FromChars('I', 'N', 'S'
 inline constexpr ResourceType kInstanceTrees = ResourceType::FromChars('I', 'T', 'R', 'E');
 /// A navigation mesh: the baked polygons and detail of the tiles of a level for one or more agent types.
 inline constexpr ResourceType kNavMesh = ResourceType::FromChars('N', 'A', 'V', 'M');
+/// A particle system: the emitter descriptions of one effect with the curves, gradients and assets they use.
+inline constexpr ResourceType kParticles = ResourceType::FromChars('P', 'R', 'T', 'C');
 /// A script: its source text, the entry points the minter found and its dependencies.
 inline constexpr ResourceType kScript = ResourceType::FromChars('S', 'C', 'R', 'P');
 /// The id <-> path table (a blob that is not itself a resource: its header id may be null).

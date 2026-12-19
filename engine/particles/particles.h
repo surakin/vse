@@ -6,7 +6,9 @@
 //! `docs/guide/particles.md`. This is the umbrella header: it includes the others.
 
 #include "particles/emitter_desc.h"
+#include "particles/particle_blob.h"
 #include "particles/particle_curve.h"
+#include "particles/particle_loader.h"
 #include "particles/particle_random.h"
 #include "particles/particle_settings.h"
 #include "particles/particle_status.h"

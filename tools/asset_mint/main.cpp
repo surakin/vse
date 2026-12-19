@@ -44,6 +44,8 @@
 #include "height_source.h"
 #include "nav_info.h"
 #include "nav_source.h"
+#include "particle_info.h"
+#include "particle_source.h"
 #include "instance_source.h"
 #include "instance_tree_source.h"
 #include "texture_source.h"
@@ -80,6 +82,9 @@ int Usage()
         "       asset_mint bake-nav SOURCE.nav.src OUTPUT.blob [--target=N]\n"
         "       asset_mint nav-info NAV.blob\n"
         "       asset_mint nav-verify NAV.blob\n"
+        "       asset_mint bake-particles SOURCE.particles.src OUTPUT.blob [--target=N]\n"
+        "       asset_mint particles-info PARTICLES.blob\n"
+        "       asset_mint particles-verify PARTICLES.blob\n"
         "       asset_mint mint-instances SOURCE.inst.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-instance-tree SOURCE.itree.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-material SOURCE.mat.src OUTPUT.blob [--target=N]\n"
@@ -912,6 +917,75 @@ int BakeNavCommand(const Line& line)
     }
     out::Print("baked a navigation mesh of %u bytes\n", static_cast<unsigned>(blob.Size()));
     return 0;
+}
+
+int BakeParticlesCommand(const Line& line)
+{
+    static const char* const allowed[] = {"target"};
+    u32 target = 0;
+    if (line.ArgCount() != 3 || !OnlyOptions(line, allowed, 1) || !TargetOption(line, &target))
+    {
+        return Usage();
+    }
+    const char* in_path = line.Arg(1).Data();
+    const char* out_path = line.Arg(2).Data();
+    io::Path output;
+    if (!io::Path::Parse(StringView(out_path, CStrLength(out_path)), io::NativePathStyle(), &output))
+    {
+        return Usage();
+    }
+    Vector<u8> text;
+    if (!ReadWholeFile(in_path, u64{1} << 22, &text))
+    {
+        out::PrintError("asset_mint: the source file could not be read\n");
+        return 1;
+    }
+    const StringView text_view(reinterpret_cast<const char*>(text.Data()), text.Size());
+    TypeRegistry types;
+    Vector<byte> blob;
+    ParticleSourceError error;
+    if (MintParticles(text_view, types, &blob, &error, target).Failed())
+    {
+        out::PrintError("asset_mint: %s:%u: %s\n", in_path, static_cast<unsigned>(error.line), error.message.Data());
+        return 1;
+    }
+    io::FilePtr file;
+    if (io::File::Open(output, io::OpenMode::Write, io::kOpenNone, &file).Failed())
+    {
+        out::PrintError("asset_mint: the output file could not be created\n");
+        return 1;
+    }
+    const io::Status written = file->Write(blob.Data(), blob.Size(), 0);
+    if (written.Failed() || file->Close().Failed())
+    {
+        file->Close();
+        io::Remove(output);
+        out::PrintError("asset_mint: writing the output failed\n");
+        return 1;
+    }
+    out::Print("baked a particle effect of %u bytes\n", static_cast<unsigned>(blob.Size()));
+    return 0;
+}
+
+int ParticlesBlobCommand(const Line& line, bool verify)
+{
+    if (line.ArgCount() != 2 || !OnlyOptions(line, nullptr, 0))
+    {
+        return Usage();
+    }
+    Vector<u8> file;
+    if (!ReadWholeFile(line.Arg(1).Data(), u64{1} << 26, &file))
+    {
+        out::PrintError("asset_mint: the blob could not be read\n");
+        return 1;
+    }
+    Vector<byte> bytes;
+    bytes.Resize(file.Size());
+    if (file.Size() != 0)
+    {
+        MemCopy(bytes.Data(), file.Data(), file.Size());
+    }
+    return verify ? asset_mint::ParticlesVerify(bytes) : asset_mint::ParticlesInfo(bytes);
 }
 
 int NavBlobCommand(const Line& line, bool verify)
@@ -1981,6 +2055,18 @@ int main(int argc, char** argv)
     if (command == StringView("bake-nav"))
     {
         return BakeNavCommand(line);
+    }
+    if (command == StringView("bake-particles"))
+    {
+        return BakeParticlesCommand(line);
+    }
+    if (command == StringView("particles-info"))
+    {
+        return ParticlesBlobCommand(line, false);
+    }
+    if (command == StringView("particles-verify"))
+    {
+        return ParticlesBlobCommand(line, true);
     }
     if (command == StringView("nav-info"))
     {

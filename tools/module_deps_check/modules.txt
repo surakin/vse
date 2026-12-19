@@ -223,6 +223,7 @@ module engine/physics/ physics 13
 module engine/navigation/ navigation 13
 # 13 particles (Phase 31 Day 570): the emitter description, the random source, the CPU simulator and the particle blob (docs/superpowers/specs/2026-12-19-particles-design.md); the foundation and jobs (below) and, from Day 571, asset (same layer, allowed below) and the renderer's mesh data (layer 12, below, from Day 573); no RHI, platform, physics, audio, ecs or script header
 module engine/particles/ particles 13
+allow particles asset   # Phase 31 Day 571: the effect blob and its loader use the blob container, resource ids and the resource manager; the same-layer edge, as navigation, audio and script have
 allow navigation asset   # Phase 30 Day 543: the terrain source reads the opened height map (asset::HeightMapView); the one same-layer edge, as audio and script have
 # 14 navigation_physics (Phase 30 Day 543): physics colliders as navigation geometry; above navigation and physics, the one place that names both
 module engine/navigation_physics/ navigation_physics 14

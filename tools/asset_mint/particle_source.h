@@ -1,0 +1,82 @@
+#pragma once
+
+//! The text source form of a particle effect (`.particles.src`) and its minter. An offline tool's code: never linked
+//! into the engine; its tests compile it directly.
+//!
+//! Line-oriented text; `#` starts a comment; fields are separated by spaces or tabs. `id` comes first (written by
+//! `asset_mint adopt`), then one block per emitter: an `emitter NAME` line and the lines below it up to the next one.
+//! A file of one emitter is one block. Every line below is optional and may appear once unless it says otherwise; what
+//! it leaves out keeps the description's default.
+//!
+//!     id 0123456789abcdef
+//!     emitter flame                  (a name of 1 to 15 printable characters, distinct in the file)
+//!       capacity 2000                (the most live particles)
+//!       seed 7
+//!       lifetime 0.8 1.4             (seconds, min max)
+//!       rate 120                     (particles per second)
+//!       burst 0 50 [1.0 3]           (repeatable: time count [interval repeats])
+//!       loop on|off                  duration 5      delay 0.5      prewarm on|off
+//!       shape point | sphere R | hemisphere R | box X Y Z | disc R [ARC] | cone ANGLE R | edge HALF  [surface]
+//!       speed 1 2                    spread 0.2      spin -1 1      size 0.1 0.2      rotation 0 6.28
+//!       colour R G B A [R G B A]     (the low end of the start colour, then the high end; one colour is both)
+//!       space world|local            inherit 0.5     offset X Y Z
+//!       size_curve T V               (repeatable: one point; also speed_curve and alpha_curve)
+//!       stop T R G B A               (repeatable: one stop of the colour over life)
+//!       texture 0123456789abcdef     mesh 0123456789abcdef      (asset ids; none by default)
+//!       blend alpha|additive|premultiplied
+//!
+//! A line for a feature this version lacks (`sub`, the sub-emitter link) is refused with its line number.
+
+#include "asset/resource_id.h"
+#include "asset/resource_type.h"
+#include "asset/status.h"
+#include "containers/array.h"
+#include "containers/vector.h"
+#include "particles/particle_blob.h"
+#include "string_view.h"
+#include "types.h"
+
+namespace vse::asset
+{
+
+/// A parsed particle source.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: owns its emitters.
+struct ParticleSource
+{
+    ResourceId id;                             ///< The effect's id.
+    Vector<particles::EmitterEntry> emitters;  ///< The emitters in file order.
+};
+
+/// Where and why a particle source was refused.
+///
+/// - Thread-safety: immutable value.
+struct ParticleSourceError
+{
+    u32 line = 0;                  ///< 1-based line number; 0 when the error is about the file as a whole.
+    Array<char, 96> message = {};  ///< A sentence.
+};
+
+/// Parses the text.
+///
+/// - Param text: the source text.
+/// - Param out: receives the effect; replaced.
+/// - Param error: receives the line and the reason on a failure.
+/// - Fails: `Invalid` with `error` filled in: a missing or repeated `id`, a line before the first emitter, an unknown
+///   or repeated line, a number that does not parse, too many fields, a description that fails `Validate`, a feature
+///   this version lacks.
+/// - Ownership: borrows `text` for the call; `*out` is replaced.
+Status ParseParticleSource(StringView text, ParticleSource* out, ParticleSourceError* error);
+
+/// Parses the text and writes the blob.
+///
+/// - Param types: the type registry.
+/// - Param out: receives the blob; replaced.
+/// - Param target: the target platform code of the blob.
+/// - Fails: those of `ParseParticleSource`, and `Invalid` for what `particles::WriteBlob` refuses.
+/// - Ownership: borrows its arguments for the call; `*out` is replaced.
+Status MintParticles(StringView text, const TypeRegistry& types, Vector<byte>* out, ParticleSourceError* error,
+                     u32 target = 0);
+
+}  // namespace vse::asset

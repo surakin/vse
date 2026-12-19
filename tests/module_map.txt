@@ -67,6 +67,7 @@ bootstrap.ps1       29   # the Windows bootstrap of the build tool
 tools/metal_mint    21
 tests/asset         22
 assets              3,14,15   # the fonts the text and UI tests and the docs samples open
+assets/particles   31   # the sample effects (Phase 31 Day 571)
 KNOWN-ISSUES-untested-aborts.md -
 .gitattributes      -
 tools/shader_mint   4,5

@@ -14564,6 +14564,16 @@ inline constexpr ResourceType kNavMesh;
 
 A navigation mesh: the baked polygons and detail of the tiles of a level for one or more agent types.
 
+## `kParticles` {#asset-types-kparticles}
+
+`variable asset::types::kParticles` — defined in `engine/asset/resource_type.h`
+
+```cpp
+inline constexpr ResourceType kParticles;
+```
+
+A particle system: the emitter descriptions of one effect with the curves, gradients and assets they use.
+
 ## `kScript` {#asset-types-kscript}
 
 `variable asset::types::kScript` — defined in `engine/asset/resource_type.h`

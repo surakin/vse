@@ -41,6 +41,34 @@ replayed from its description.
 | `particles.max_steps_per_update` | 4 | a longer frame drops the rest, so a hitch cannot spiral |
 | `particles.max_replay_steps` | 600 | the bound of a replay |
 
+## Authoring an emitter
+
+An effect is a text file, `NAME.particles.src`, that `asset_mint bake-particles` turns into a `PRTC` blob (`asset_mint particles-info` lists one, `particles-verify` opens it and checks its hash). The blob is the same bytes for the same source, at any thread count, and a load by asset id gives a checked `ParticleBlobView` (`RegisterParticleLoader` adds the loader to a resource manager).
+
+The source is line oriented: `#` starts a comment, fields are separated by blanks. The `id` line (written by `asset_mint adopt`) comes first, then one block per emitter, each starting with `emitter NAME` (1 to 15 printable characters, distinct in the file; at most 32 emitters). Every line below may appear once unless it says it repeats; what a block leaves out keeps the description's default.
+
+| Line | Meaning |
+|---|---|
+| `capacity N`, `seed N` | the most live particles; mixed into every random draw |
+| `lifetime MIN MAX` | seconds a particle lives |
+| `rate R` | particles per second |
+| `burst T N [INTERVAL REPEATS]` | repeats: `N` particles at time `T`, repeated `REPEATS` more times every `INTERVAL` |
+| `loop on\|off`, `duration S`, `delay S`, `prewarm on\|off` | looping, the loop's length, the start delay, starting as if already run |
+| `shape point`, `sphere R`, `hemisphere R`, `box X Y Z`, `disc R [ARC]`, `cone ANGLE R`, `edge HALF` | where particles appear; a trailing `surface` puts them on the surface |
+| `speed MIN MAX`, `spread RAD`, `spin MIN MAX`, `size MIN MAX`, `rotation MIN MAX` | the start values |
+| `colour R G B A [R G B A]` | the start colour, or its low and high ends |
+| `space world\|local`, `inherit F`, `offset X Y Z` | whether particles follow the emitter, the share of its velocity they take, where the emitter sits in the effect |
+| `size_curve T V`, `speed_curve T V`, `alpha_curve T V` | repeats: one point of a factor over the normalised age; ages increase, at most 16 points |
+| `stop T R G B A` | repeats: one stop of the colour factor over the normalised age, not negative, at most 8 |
+| `texture ID`, `mesh ID` | the 16-digit hex id of a texture or mesh asset; left out means a plain square or quad |
+| `blend alpha\|additive\|premultiplied` | how the particles are drawn over the picture |
+
+A line the parser does not know, a number that is not finite, a repeated line, a point out of order, or a value outside the limits stops the bake with the file name and the line (a value outside the limits is reported at the emitter's line). `sub` (links between emitters) is refused: this version has none.
+
+The blob holds a header, the emitter table (456 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
+
+The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by every build and verified by the tests.
+
 ## Units
 
 Lengths are metres, times are seconds, angles are radians. A colour is linear RGBA and its components may exceed 1 (HDR), which is how an effect glows.
