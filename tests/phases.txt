@@ -66,6 +66,9 @@ flavors 29  macos: plain,asan,tsan
 flavors 30  linux: plain,asan,tsan # tests/navigation (Day 542)
 flavors 30  windows: plain,asan
 flavors 30  macos: plain,asan,tsan
+flavors 31  linux: plain,asan,tsan # tests/particles (Day 570)
+flavors 31  windows: plain,asan
+flavors 31  macos: plain,asan,tsan
 flavors 15  windows: plain,asan
 # What the Windows build has of each phase (Phase 13 ports one layer per day; each day updates its phases here; `none` = no tests yet).
 # MSVC has no ThreadSanitizer, so no Windows line lists tsan.
@@ -412,6 +415,7 @@ testopt:ecs_*_case_*                            17   # the compile-fail cases of
 tests/spatial/                                  18   # Phase 18 Day 238
 tests/physics/                                  25   # Phase 25 Day 386
 tests/navigation/                               30   # Phase 30 Day 542
+tests/particles/                                31   # Phase 31 Day 570
 tests/navigation_physics/                       30   # Phase 30 Day 543
 tests/navigation_demo/                           30   # Phase 30 Day 565: the demonstration level at several thread counts
 tests/audio/                                    26   # Phase 26 Day 415

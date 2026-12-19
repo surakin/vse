@@ -1,0 +1,121 @@
+#pragma once
+
+//! The emitter description: everything an effect says about one stream of particles, as plain data.
+//!
+//! It is read from an asset, from a host's call or from a script, and every field is untrusted until `Validate` has
+//! passed it.
+
+#include "math/vector.h"
+#include "particles/particle_curve.h"
+#include "particles/particle_types.h"
+#include "types.h"
+
+namespace vse::particles
+{
+
+/// A closed range of numbers; a draw is `min + (max - min) * unit`. `min == max` is a constant.
+///
+/// - Thread-safety: thread-compatible plain value.
+struct RangeF
+{
+    f32 min = 0.0f;  ///< The low end.
+    f32 max = 0.0f;  ///< The high end; not below `min`.
+};
+
+/// Where a new particle appears.
+enum class ShapeKind : u8
+{
+    Point = 0,       ///< At the emitter's origin.
+    Sphere = 1,      ///< In (or on) a ball of `radius`.
+    Hemisphere = 2,  ///< In (or on) the upper half of a ball of `radius` (y up).
+    Box = 3,         ///< In (or on) a box of half sizes `extent`.
+    Disc = 4,        ///< On a disc of `radius` in the xz plane, over `arc` radians.
+    Cone = 5,        ///< From the apex, spread within `angle` of the +y axis, out to `radius` along it.
+    Edge = 6,        ///< On a line along x of half length `extent.x`.
+};
+
+/// The shape of the emitting region.
+///
+/// - Thread-safety: thread-compatible plain value.
+struct ShapeDesc
+{
+    ShapeKind kind = ShapeKind::Point;     ///< Which shape.
+    Vec3 extent = Vec3(0.5f, 0.5f, 0.5f);  ///< Half sizes of a box; `x` is the half length of an edge.
+    f32 radius = 0.5f;                     ///< Radius of a sphere, hemisphere, disc or cone.
+    f32 angle = 0.4363323f;                ///< Half angle of a cone in radians, 0 to pi/2.
+    f32 arc = 6.2831853f;                  ///< The arc of a disc in radians, above 0 to 2 pi.
+    bool surface_only = false;             ///< Whether particles start on the surface, not inside.
+};
+
+/// A burst: `count` particles at `time` seconds into the loop, repeated `repeats` more times every `interval`.
+///
+/// - Thread-safety: thread-compatible plain value.
+struct BurstDesc
+{
+    f32 time = 0.0f;      ///< Seconds after the start (after the delay).
+    u32 count = 0;        ///< How many particles; at most `kMaxEmitterParticles`.
+    f32 interval = 0.0f;  ///< Seconds between repeats; at least `kMinSeconds` when `repeats` is above 0.
+    u32 repeats = 0;      ///< How many more times; at most 65535.
+};
+
+/// When particles are made.
+///
+/// - Thread-safety: thread-compatible plain value.
+struct SpawnDesc
+{
+    f32 rate = 10.0f;              ///< Particles per second, 0 to 1,000,000.
+    BurstDesc bursts[kMaxBursts];  ///< The bursts, the first `burst_count`.
+    u32 burst_count = 0;           ///< How many bursts.
+    bool looping = true;           ///< Whether the emitter starts again after `duration`.
+    f32 duration = 5.0f;           ///< Seconds of one loop, `kMinSeconds` to `kMaxSeconds`.
+    f32 start_delay = 0.0f;        ///< Seconds before the first spawn.
+    bool prewarm = false;          ///< Whether the emitter starts as if it had already run for its lifetime.
+};
+
+/// Whether particles move with the emitter.
+enum class SimulationSpace : u8
+{
+    World = 0,  ///< Particles stay where they were born when the emitter moves.
+    Local = 1,  ///< Particles move with the emitter.
+};
+
+/// One stream of particles.
+///
+/// A loader that fills it from bytes reads `looping`, `prewarm` and `surface_only` as bytes and refuses any other value
+/// than 0 and 1 itself: a `bool` holding another bit pattern is undefined behaviour before `Validate` can see it.
+///
+/// - Thread-safety: thread-compatible plain data; `Validate` is const.
+struct EmitterDesc
+{
+    u32 capacity = 1000;                     ///< The ring's size: the most live particles, 1 to `kMaxEmitterParticles`.
+    u32 seed = 0;                            ///< Mixed into every random draw of this emitter.
+    RangeF lifetime = {1.0f, 1.0f};          ///< Seconds a particle lives, `kMinSeconds` to `kMaxSeconds`.
+    SpawnDesc spawn;                         ///< When particles are made.
+    ShapeDesc shape;                         ///< Where.
+    RangeF speed = {1.0f, 1.0f};             ///< Initial speed in metres per second along the direction.
+    f32 spread = 0.0f;                       ///< Random deviation of the direction in radians, 0 to pi.
+    RangeF angular_velocity = {0.0f, 0.0f};  ///< Rotation rate in radians per second.
+    RangeF size = {0.1f, 0.1f};              ///< Initial size in metres, not negative.
+    RangeF start_rotation = {0.0f, 0.0f};    ///< Initial rotation in radians.
+    ParticleColour colour_min;               ///< Low end of the start colour; each component is drawn alone.
+    ParticleColour colour_max;               ///< High end of the start colour.
+    SimulationSpace space = SimulationSpace::World;  ///< Whether particles follow the emitter.
+    f32 inherit_velocity = 0.0f;  ///< The fraction of the emitter's velocity a new particle starts with.
+    Curve size_over_life;         ///< A factor on the size over the normalised age.
+    Curve speed_over_life;        ///< A factor on the velocity over the normalised age.
+    Curve alpha_over_life;        ///< A factor on the alpha over the normalised age.
+    Gradient colour_over_life;    ///< A factor on the colour over the normalised age.
+
+    /// Checks every field.
+    ///
+    /// Numbers are finite and within the limits, ranges have `min <= max`, the capacity is within
+    /// `kMaxEmitterParticles`, lifetimes within `kMaxSeconds`, there are at most `kMaxBursts` bursts, and the curves
+    /// and the gradient are valid.
+    ///
+    /// - Returns: `Ok`, or `InvalidParam` for the first field that fails (a NaN, an infinity, a negative lifetime, a
+    ///   count of four billion, an unsorted curve).
+    /// - Fails: as returned; never aborts and never allocates.
+    Status Validate() const;
+};
+
+}  // namespace vse::particles

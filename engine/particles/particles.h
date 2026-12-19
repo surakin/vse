@@ -1,0 +1,13 @@
+#pragma once
+
+//! The particle module: effects as emitter descriptions, simulated on the GPU when the device can, else on the CPU.
+//!
+//! The design is in `docs/superpowers/specs/2026-12-19-particles-design.md` and the guide in
+//! `docs/guide/particles.md`. This is the umbrella header: it includes the others.
+
+#include "particles/emitter_desc.h"
+#include "particles/particle_curve.h"
+#include "particles/particle_random.h"
+#include "particles/particle_settings.h"
+#include "particles/particle_status.h"
+#include "particles/particle_types.h"

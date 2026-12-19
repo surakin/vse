@@ -126,6 +126,12 @@ module navigation "Navigation"
   strict ownership
   strict failure
 
+module particles "Particles"
+  header engine/particles/*.h
+  strict thread-safety
+  strict ownership
+  strict failure
+
 module script_navigation "Script: Navigation"
   header engine/script_navigation/*.h
   strict thread-safety

@@ -221,6 +221,8 @@ allow asset_import scene   # glTF coverage Day 12: the level of a glTF scene hol
 module engine/physics/ physics 13
 # 13 navigation (Phase 30 Day 541): the navigation mesh, its builder, the queries and the crowd (docs/superpowers/specs/2026-12-16-navigation-design.md); the foundation, spatial, ecs and jobs (below) and asset (same layer, allowed below) and the renderer's mesh and instance headers (layer 12, below; the RHI enum they carry comes with them); no other renderer or RHI header, no platform, physics, audio or script header
 module engine/navigation/ navigation 13
+# 13 particles (Phase 31 Day 570): the emitter description, the random source, the CPU simulator and the particle blob (docs/superpowers/specs/2026-12-19-particles-design.md); the foundation and jobs (below) and, from Day 571, asset (same layer, allowed below) and the renderer's mesh data (layer 12, below, from Day 573); no RHI, platform, physics, audio, ecs or script header
+module engine/particles/ particles 13
 allow navigation asset   # Phase 30 Day 543: the terrain source reads the opened height map (asset::HeightMapView); the one same-layer edge, as audio and script have
 # 14 navigation_physics (Phase 30 Day 543): physics colliders as navigation geometry; above navigation and physics, the one place that names both
 module engine/navigation_physics/ navigation_physics 14
