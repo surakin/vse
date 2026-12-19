@@ -1,14 +1,46 @@
 # Phase 31 — Particle System
 
-**Status: planned (added 2026-12-19, the user's request: "the engine lacks a particle system"). Goal level only: no day files yet, so the phase cannot start (`CLAUDE.md`, "Planning policy"). `CURRENT_PHASE` stays 30 until the day files are written and committed and the first day starts.**
+**Status: planned (added 2026-12-19, the user's request: "the engine lacks a particle system"; the 27 day files written the same day, Days 569-595). `CURRENT_PHASE` stays 30 until Day 569 starts the phase. Next: Day 569.**
 
 **Depends on:** Phase 5 (the renderer core: the G-buffer, the lighting pass and the forward pass after the tonemap, `docs/superpowers/specs/2026-11-04-renderer-design.md`), Phase 8 (the RHI reset: every new GPU owner keeps its CPU source and rebuilds), Phase 2 (the job scheduler), Phase 17 (ECS components), Phase 18 (spatial: culling, the hash grid), Phase 22 (the asset pipeline: minted blobs for emitter assets), Phase 24 (the C API), Phase 25 (physics: collision queries), Phase 26 (audio: optional sound on events), Phase 27 (scripting), Phase 28 (the sky and instancing: the draw-path conventions to follow). Phase 30 (navigation) is not a dependency.
 **Goal:** effects that are many small short-lived things: smoke, fire, sparks, dust, rain, magic and impacts. An emitter makes particles under rules that are data, the simulation runs on the job scheduler, and the renderer draws the whole set as a few instanced billboard, mesh or ribbon draws.
-**Definition of done:** a demo scene shows a fire with smoke, a spark burst on impact, rain with splashes and a trail, on Vulkan, Direct3D 12 and Metal through the RHI only, with the particle state hash equal at 1 to 16 threads (a fixed order and no global random state); an emitter asset is minted from a text source, loaded from the asset manager, set from the ECS, the C API and scripts, and survives a device reset; the budget (a most-particles limit per emitter and per world) holds under a hostile emitter asset.
+**Definition of done:** a demo scene shows a fire with smoke, a spark burst on impact, rain with splashes and a trail, on Vulkan, Direct3D 12 and Metal through the RHI only, with the particle state hash equal at 1 to 16 threads (a fixed order and no global random state) on the CPU simulator, and the GPU simulator equal to it within a stated tolerance; an emitter asset is minted from a text source, loaded from the asset manager, set from the ECS, the C API and scripts, and survives a device reset; the budget (a most-particles limit per emitter and per world) holds under a hostile emitter asset.
 
-## Key deliverables (to be expanded into day-by-day tasks before the phase starts)
+## Days
 
-- **Design spec and spikes first** (as every phase): CPU or GPU simulation (the first is the baseline and the one the hash is defined on; a compute path is a candidate only if the RHI has compute on all three backends), the particle storage layout (structure of arrays, chunked, a fixed capacity per emitter), the random source (a per-emitter counter-based generator, no global), sorting for blended particles, and the cost per 100,000 particles measured.
+Design and setup (569), the vocabulary, the asset and the CPU reference simulator (570-576), the GPU simulator (577-581), drawing (582-585), one emitter on two simulators (586), the engine surfaces (587-591), Windows and macOS (592-593, the user's), demo and benchmarks (594), closing (595).
+
+569. [Design Spec, Spikes and Phase Setup](phase-31-particle-system/day-569-design-spec-spikes-and-phase-setup.md)
+570. [The Vocabulary, the Random Source, the Settings and the Module](phase-31-particle-system/day-570-vocabulary-random-settings-and-the-module.md)
+571. [The Emitter Asset: Text Source, Blob and Minter](phase-31-particle-system/day-571-emitter-asset-source-blob-and-minter.md)
+572. [The CPU Storage and the Reference Step](phase-31-particle-system/day-572-cpu-storage-and-the-reference-step.md)
+573. [Emission: Shapes, Rates, Bursts, Loops and Prewarm](phase-31-particle-system/day-573-emission-shapes-rates-bursts-and-loops.md)
+574. [Forces, Noise Fields and Curves over Life](phase-31-particle-system/day-574-forces-noise-fields-and-curves.md)
+575. [Collision with the World on the CPU](phase-31-particle-system/day-575-cpu-collision-with-the-world.md)
+576. [The CPU Scheduler: Many Emitters, Budgets and Equal Results at Any Thread Count](phase-31-particle-system/day-576-cpu-scheduler-budgets-and-thread-equality.md)
+577. [RHI: Indirect Draws and Dispatches](phase-31-particle-system/day-577-rhi-indirect-draws-and-dispatches.md)
+578. [GPU Storage, the Spawn Upload and the Reset Rule](phase-31-particle-system/day-578-gpu-storage-spawn-upload-and-the-reset-rule.md)
+579. [The GPU Simulation: the Compute Pass and the CPU Oracle](phase-31-particle-system/day-579-gpu-simulation-compute-pass.md)
+580. [GPU Collision: Planes, the Height Field and the Depth Buffer](phase-31-particle-system/day-580-gpu-collision-planes-height-and-depth.md)
+581. [Sorting for Blended Particles](phase-31-particle-system/day-581-sorting-for-blended-particles.md)
+582. [The Particle Pass: Billboards in the HDR Target](phase-31-particle-system/day-582-the-particle-pass-billboards-in-the-hdr-target.md)
+583. [Sprite Looks: Flipbooks, Soft Particles and Velocity Stretch](phase-31-particle-system/day-583-sprite-looks-flipbooks-soft-particles-and-stretch.md)
+584. [Mesh Particles and Ribbon Trails](phase-31-particle-system/day-584-mesh-particles-and-ribbon-trails.md)
+585. [Lighting Particles: Emissive and Lit Sprites](phase-31-particle-system/day-585-lighting-particles-emissive-and-lit-sprites.md)
+586. [One Emitter, Two Simulators: Selection, Fallback, Switching and Reset](phase-31-particle-system/day-586-one-emitter-two-simulators.md)
+587. [Particles in the ECS and the Scene](phase-31-particle-system/day-587-particles-in-the-ecs-and-the-scene.md)
+588. [Sub-Emitters and Events](phase-31-particle-system/day-588-sub-emitters-and-events.md)
+589. [Particles from Scripts](phase-31-particle-system/day-589-scripts.md)
+590. [Particles in the C API](phase-31-particle-system/day-590-the-c-api.md)
+591. [Debug Draw, Statistics and the Tools](phase-31-particle-system/day-591-debug-draw-statistics-and-tools.md)
+592. [Windows: Direct3D 12 for the Phase's Features (the user's day)](phase-31-particle-system/day-592-windows-direct3d-12.md)
+593. [macOS: Metal for the Phase's Features (the user's day)](phase-31-particle-system/day-593-macos-metal.md)
+594. [The Demo Scene and the Benchmarks](phase-31-particle-system/day-594-demo-and-benchmarks.md)
+595. [Docs, Tutorials, Closing Runs and the Phase Review](phase-31-particle-system/day-595-docs-tutorials-closing-runs-and-review.md)
+
+## Key deliverables
+
+- **Design spec and spikes first** (as every phase): how the GPU simulation is stored and fed (the user has decided the GPU is preferred), the particle storage layout (structure of arrays, chunked, a fixed capacity per emitter), the random source (a per-emitter counter-based generator, no global), sorting for blended particles, and the cost per 100,000 particles measured.
 - **Emitter description as data:** spawn rate and bursts, a lifetime range, shapes (point, sphere, box, cone, mesh surface), initial velocity and size, and curves over life for size, colour, rotation and alpha; a text source form and a minted, versioned blob like every other asset (deterministic mint, checked on load, refused when hostile).
 - **Forces and collision:** gravity, drag, wind and noise fields; an optional collision against the physics world through its query interface (kill, bounce or stick), and against the depth buffer only if it fits the RHI.
 - **Rendering:** camera-facing and velocity-stretched billboards, textured sprites with a flipbook (atlas animation), mesh particles through the instance path, and ribbon trails; additive and alpha blending in the forward pass after the tonemap, soft particles against the depth buffer, a per-emitter sort option; lit particles are a later item unless a spike shows they are cheap.
@@ -22,4 +54,18 @@
 - **Determinism.** The step uses `+ - * /` and `Sqrt` only, with a fixed particle order and per-emitter counter-based random numbers, like physics and navigation, so the state hash is the same at any thread count. Whether the hash is also equal across machines, or compared within a tolerance as audio is, is decided in the design spec (the draw is never compared).
 - **Mobile and web.** The storage and the draw path stay free of anything a later Android, iOS or WebGPU backend could not do (`plans/future/`); a GPU path, if any, is an addition behind the same emitter description.
 - **Sound and physics.** An emitter may raise an event on spawn or on a collision (for a sound or a decal); it never owns audio voices or bodies itself.
-- The open items go into the design spec on Day 1; the day count is set when the days are written (the guess is 25 to 30 days, like Phase 28).
+- The open items go into the design spec on Day 569.
+
+## Decisions
+
+- **The GPU simulation is preferred, with a CPU fallback (the user, 2026-12-19).** One emitter description and two simulators behind it. `particles.simulation = auto` runs the GPU simulator whenever the device can (compute and storage buffers in the vertex and compute stages) and the emitter's features exist on the GPU, and the CPU simulator otherwise (the null device, a headless run, a device without compute, an emitter that needs the physics world, a failed GPU allocation); `gpu` and `cpu` force one (Day 586).
+- **The CPU simulator is the reference.** It is the fallback, the oracle the GPU is tested against and the only one with a state hash; a particle is a pure function of the emitter's description, its seed, its spawn index and the time (a counter-based random source on 32-bit integers, written in C++ and Slang with equal bits), so the integer-derived fields (ages, lifetimes, spawn parameters) are equal on both simulators and the float fields agree within a tolerance fixed by Day 569's spike. The GPU path gives the same bytes run to run on one device (no atomics on the particle data) and is compared across machines within a tolerance, like audio; sub-emitters on the GPU are a set, not an order (Day 588).
+- **No particle state is kept for a reset or a switch: it is replayed** from the CPU-kept description, seed, age and schedule (Days 578 and 586), the rule every GPU owner of the engine follows.
+- **The GPU path needs no read-back for its ordinary work** (the CPU knows how many it spawned and the live window of the ring); indirect draws and dispatches are added to the RHI (Day 577) for what the GPU alone knows: the sub-emitters' counts and the sorted lists. Direct3D 12 and Metal get them on the user's days (592, 593).
+- **The GPU path does not collide with the physics world** (it cannot ask it); it collides with planes, the terrain's height texture and the visible depth buffer (Day 580); an emitter that needs the physics world runs on the CPU simulator.
+- **Rendering joins the existing frame:** one pass between the lighting and the tonemap, depth read-only, one vertex shader for both simulators (the CPU path uploads its live particles in the GPU's layout).
+- **Not in this phase:** a node-based effects editor and a Niagara-style module stack (Phases 33 and 36), refraction and distortion, shadows from or onto particles, GPU fluid or cloth, volumetric smoke, and decals.
+
+## Open questions
+
+None for the user now; Day 569 may start (`CURRENT_PHASE` is still 30 until it does).

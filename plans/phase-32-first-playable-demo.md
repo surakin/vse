@@ -23,6 +23,8 @@ Windows.
 
 ## Notes / open questions
 
+- **Particles (added 2026-12-19):** effects (fire, smoke, sparks, rain, impacts) use `engine/particles` (Phase 31), not a private particle loop; the day files get its entry points when they are written, and `game/particles_demo` is the working example.
+
 - **Navigation (amended on Phase 30 Day 568):** characters and enemies walk with `engine/navigation`, not a private path search: bake the level into a `NAVM` blob with `asset_mint` (`nav` source files, `docs/tutorials/making-a-level-walkable.md`), load it into the world (`NavSystem`, `NavAgent` components or the script bindings), steer a player's character with `NavDrive::Controller` and the physics character, and use the tile cache for doors and crates (`docs/tutorials/doors-and-moving-crates.md`). The day files get these entry points when they are written; `game/navigation_demo` is the working example.
 
 - Full day-by-day breakdown deferred until Phase 27 (and ideally 18) are
