@@ -16,7 +16,7 @@
 //!       rate 120                     (particles per second)
 //!       burst 0 50 [1.0 3]           (repeatable: time count [interval repeats])
 //!       loop on|off                  duration 5      delay 0.5      prewarm on|off
-//!       shape point | sphere R | hemisphere R | box X Y Z | disc R [ARC] | cone ANGLE R | edge HALF  [surface]
+//!       shape point | sphere R | hemisphere R | box X Y Z | disc R [ARC] | cone ANGLE R | edge HALF | mesh  [surface]
 //!       speed 1 2                    spread 0.2      spin -1 1      size 0.1 0.2      rotation 0 6.28
 //!       colour R G B A [R G B A]     (the low end of the start colour, then the high end; one colour is both)
 //!       space world|local            inherit 0.5     offset X Y Z

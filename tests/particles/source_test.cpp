@@ -98,6 +98,8 @@ TEST_CASE("ParticleSource: a full emitter parses into the description it names",
 
 TEST_CASE("ParticleSource: every refusal names its line", "[particles][source]")
 {
+    CHECK(RefusedAt("emitter a\n shape mesh\n") == 0);
+    CHECK(RefusedAt("emitter a\n shape mesh 3\n") == 3);
     CHECK(RefusedAt("") == 0);              // no emitter is a whole-file error: line 0
     CHECK(RefusedAt("capacity 5\n") == 2);  // before the first emitter
     CHECK(RefusedAt("emitter\n") == 2);

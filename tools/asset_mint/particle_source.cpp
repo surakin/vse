@@ -224,9 +224,13 @@ const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEn
         {
             sh.kind = particles::ShapeKind::Edge;
         }
+        else if (s == StringView("mesh") && n == 2)
+        {
+            sh.kind = particles::ShapeKind::Surface;
+        }
         else
         {
-            return "shape: point, sphere R, box X Y Z, disc R [ARC], cone ANGLE R, edge HALF, hemisphere R";
+            return "shape: point, sphere R, box X Y Z, disc R [ARC], cone ANGLE R, edge HALF, hemisphere R, mesh";
         }
     }
     else if (kind == StringView("colour"))

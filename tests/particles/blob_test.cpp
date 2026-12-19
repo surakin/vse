@@ -404,7 +404,8 @@ TEST_CASE("ParticleBlob: a record that breaks a rule behind the checksum is refu
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLifetimeMin, 0xff800000u); }) == Status::Corrupt);  // -inf
     CHECK(with([](Sections* s) { s->emitters[kAtFlags] = byte{0x80}; }) == Status::Corrupt);  // a flag bit
     CHECK(with([](Sections* s) { s->emitters[kAtBlend] = byte{3}; }) == Status::Corrupt);
-    CHECK(with([](Sections* s) { s->emitters[kAtShape] = byte{7}; }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { s->emitters[kAtShape] = byte{7}; }) == Status::Ok);  // a mesh surface
+    CHECK(with([](Sections* s) { s->emitters[kAtShape] = byte{8}; }) == Status::Corrupt);
     CHECK(with([](Sections* s) { s->emitters[kAtName] = byte{0}; }) == Status::Corrupt);         // an empty name
     CHECK(with([](Sections* s) { s->emitters[kAtName + 15] = byte{'x'}; }) == Status::Corrupt);  // not NUL padded
     CHECK(with([](Sections* s) { s->emitters[kAtName + 1] = byte{' '}; }) == Status::Corrupt);

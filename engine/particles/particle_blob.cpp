@@ -546,7 +546,7 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         const u8 flags = c.U8();
         const u8 space = c.U8();
         const u8 shape = c.U8();
-        if (blend > 2 || (flags & ~(kFlagLooping | kFlagPrewarm | kFlagSurface)) != 0 || space > 1 || shape > 6 ||
+        if (blend > 2 || (flags & ~(kFlagLooping | kFlagPrewarm | kFlagSurface)) != 0 || space > 1 || shape > 7 ||
             !OffsetOk(e.offset) || e.texture == blob.Id() || e.mesh == blob.Id())
         {
             return Status::Corrupt;

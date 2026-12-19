@@ -21,7 +21,7 @@ u32 ParticleBits(f32 value)
     return bits;
 }
 
-void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc)
+void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params)
 {
     ParticleBuffer& b = state->buffer;
     const u32 slot = b.Slot(b.count);
@@ -29,12 +29,18 @@ void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc)
     const u32 seed = desc.seed;
     const f32 life = Random::Range(seed, index, kStreamLifetime, desc.lifetime.min, desc.lifetime.max);
     const f32 speed = Random::Range(seed, index, kStreamSpeed, desc.speed.min, desc.speed.max);
-    b.position_x[slot] = 0.0f;
-    b.position_y[slot] = 0.0f;
-    b.position_z[slot] = 0.0f;
-    b.velocity_x[slot] = 0.0f;
-    b.velocity_y[slot] = speed;
-    b.velocity_z[slot] = 0.0f;
+    const ShapeSample shape = SampleShape(desc, index, &state->surface);
+    // A world-space particle starts where the emitter is and takes a share of its velocity; a local one starts in the
+    // emitter's frame and moves with it.
+    const bool world = desc.space == SimulationSpace::World;
+    const Vec3 origin = world ? params.emitter_position : Vec3(0.0f, 0.0f, 0.0f);
+    const Vec3 inherited = world ? params.emitter_velocity * desc.inherit_velocity : Vec3(0.0f, 0.0f, 0.0f);
+    b.position_x[slot] = origin.x + shape.position.x;
+    b.position_y[slot] = origin.y + shape.position.y;
+    b.position_z[slot] = origin.z + shape.position.z;
+    b.velocity_x[slot] = shape.direction.x * speed + inherited.x;
+    b.velocity_y[slot] = shape.direction.y * speed + inherited.y;
+    b.velocity_z[slot] = shape.direction.z * speed + inherited.z;
     b.age[slot] = 0.0f;
     b.lifetime[slot] = life;
     b.inv_lifetime[slot] = 1.0f / life;
@@ -51,6 +57,69 @@ void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc)
     ++b.count;
     ++state->next_index;
     ++state->stats.spawned;
+}
+
+// A time in seconds as a whole number of steps, rounded to the nearest: the schedule runs on steps, so it is exact.
+u64 ParticleSteps(f32 seconds, u32 steps_per_second)
+{
+    return static_cast<u64>(seconds * static_cast<f32>(steps_per_second) + 0.5f);
+}
+
+// The particles of the bursts that fire at this step, and whether the emitter is emitting at all.
+u64 ParticleBurstCount(const CpuEmitterState& state, const EmitterDesc& desc, u32 steps_per_second, bool* active)
+{
+    *active = false;
+    const SpawnDesc& spawn = desc.spawn;
+    const u64 delay = ParticleSteps(spawn.start_delay, steps_per_second);
+    const u64 clock = state.step + (state.delay_skipped ? delay : 0);
+    if (clock < delay)
+    {
+        return 0;
+    }
+    const u64 phase = clock - delay;
+    u64 duration = ParticleSteps(spawn.duration, steps_per_second);
+    if (duration == 0)
+    {
+        duration = 1;
+    }
+    if (!spawn.looping && phase >= duration)
+    {
+        return 0;
+    }
+    *active = true;
+    const u64 in_loop = phase % duration;
+    u64 count = 0;
+    for (u32 k = 0; k < spawn.burst_count; ++k)
+    {
+        const BurstDesc& burst = spawn.bursts[k];
+        u64 at = ParticleSteps(burst.time, steps_per_second);
+        if (at >= duration)
+        {
+            at = duration - 1;  // a time that rounds up to the loop's end still fires, on its last step
+        }
+        if (in_loop < at)
+        {
+            continue;
+        }
+        const u64 since = in_loop - at;
+        if (since == 0)
+        {
+            count += burst.count;
+        }
+        else if (burst.repeats > 0)
+        {
+            u64 interval = ParticleSteps(burst.interval, steps_per_second);
+            if (interval == 0)
+            {
+                interval = 1;
+            }
+            if (since % interval == 0 && since / interval <= burst.repeats)
+            {
+                count += burst.count;
+            }
+        }
+    }
+    return count;
 }
 
 }  // namespace
@@ -133,24 +202,61 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
         ++state->stats.retired;
     }
 
-    // Spawn: the rate in 1/65536 of a particle per second, carried exactly across steps.
-    u64 rate = 0;
-    if (desc.spawn.rate > 0.0f)
+    // Spawn: the schedule says which bursts fire and whether the rate runs; the rate is carried in 1/65536 of a
+    // particle per second, exactly across steps.
+    bool active = false;
+    u64 due = ParticleBurstCount(*state, desc, params.steps_per_second, &active);
+    if (active)
     {
-        rate = static_cast<u64>(desc.spawn.rate * static_cast<f32>(kParticleRateOne) + 0.5f);
+        u64 rate = 0;
+        if (desc.spawn.rate > 0.0f)
+        {
+            rate = static_cast<u64>(desc.spawn.rate * static_cast<f32>(kParticleRateOne) + 0.5f);
+        }
+        const u64 unit = kParticleRateOne * params.steps_per_second;
+        state->spawn_carry += rate;
+        const u64 whole = state->spawn_carry / unit;
+        state->spawn_carry -= whole * unit;
+        due += whole;
     }
-    const u64 unit = kParticleRateOne * params.steps_per_second;
-    state->spawn_carry += rate;
-    const u64 due = state->spawn_carry / unit;
-    state->spawn_carry -= due * unit;
     const u64 room = b.capacity - b.count;
     const u64 made = due < room ? due : room;
     for (u64 k = 0; k < made; ++k)
     {
-        ParticleSpawn(state, desc);
+        ParticleSpawn(state, desc, params);
     }
     state->stats.dropped += due - made;
     ++state->step;
+}
+
+u32 PrewarmEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u32 max_steps)
+{
+    ENGINE_ASSERT(state != nullptr, "PrewarmEmitter: null state");
+    ENGINE_ASSERT(params.steps_per_second >= 10 && params.steps_per_second <= 240,
+                  "PrewarmEmitter: steps_per_second out of range");
+    ENGINE_ASSERT(state->step == 0, "PrewarmEmitter: the emitter has run already");
+    if (!desc.spawn.prewarm || max_steps == 0)
+    {
+        return 0;
+    }
+    state->delay_skipped = true;
+    u64 steps = ParticleSteps(desc.lifetime.max, params.steps_per_second) + 1;
+    if (steps > max_steps)
+    {
+        steps = max_steps;
+    }
+    for (u64 k = 0; k < steps; ++k)
+    {
+        StepEmitter(state, desc, params);
+    }
+    // The clock covers the steps just run, so the next frame continues from there.
+    const u64 sps = params.steps_per_second;
+    const u64 covered = (state->step * kParticleNanosPerSecond + sps - 1) / sps;
+    if (state->clock_nanos < covered)
+    {
+        state->clock_nanos = covered;
+    }
+    return static_cast<u32>(steps);
 }
 
 u32 AdvanceEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u64 frame_nanos)

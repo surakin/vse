@@ -34,6 +34,7 @@ const char* ParticleShapeText(particles::ShapeKind kind)
     case particles::ShapeKind::Disc: return "disc";
     case particles::ShapeKind::Cone: return "cone";
     case particles::ShapeKind::Edge: return "edge";
+    case particles::ShapeKind::Surface: return "mesh";
     }
     return "?";
 }

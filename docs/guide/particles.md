@@ -54,7 +54,7 @@ The source is line oriented: `#` starts a comment, fields are separated by blank
 | `rate R` | particles per second |
 | `burst T N [INTERVAL REPEATS]` | repeats: `N` particles at time `T`, repeated `REPEATS` more times every `INTERVAL` |
 | `loop on\|off`, `duration S`, `delay S`, `prewarm on\|off` | looping, the loop's length, the start delay, starting as if already run |
-| `shape point`, `sphere R`, `hemisphere R`, `box X Y Z`, `disc R [ARC]`, `cone ANGLE R`, `edge HALF` | where particles appear; a trailing `surface` puts them on the surface |
+| `shape point`, `sphere R`, `hemisphere R`, `box X Y Z`, `disc R [ARC]`, `cone ANGLE R`, `edge HALF`, `mesh` | where particles appear (`mesh`: the surface of a mesh the host gives the emitter); a trailing `surface` puts them on the surface |
 | `speed MIN MAX`, `spread RAD`, `spin MIN MAX`, `size MIN MAX`, `rotation MIN MAX` | the start values |
 | `colour R G B A [R G B A]` | the start colour, or its low and high ends |
 | `space world\|local`, `inherit F`, `offset X Y Z` | whether particles follow the emitter, the share of its velocity they take, where the emitter sits in the effect |
@@ -80,7 +80,14 @@ The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by 
 - **The state hash** (`StateHash`) covers every live particle's fields bit for bit in spawn order.
 - **The look** of a particle (`EvaluateLook`) is its start size and colour times the size curve, the gradient and the alpha curve at its normalised age.
 
-New particles start at the origin and move along +y; the shape, the spread and the schedule of bursts come with the emission rules.
+### Emission
+
+- **Shapes.** `SampleShape` gives a new particle's position and direction from the emitter's `ShapeKind` with `+ - * /` and `Sqrt` only. Angles go through `SinCosTurn`, a table of 128 steps per quarter turn with linear interpolation (an error below 2e-5), so every machine and the shader get the same bits. A point in a ball takes the largest of three draws as its radius (an exact cube-root law); a disc takes the square root of one; a cone picks the cosine of its angle uniformly, which is uniform over the solid angle. A shape emits along its outward direction (+y for a box, a disc and an edge); `surface_only` puts the point on the surface (the faces of a box in proportion to their areas, the rim of a disc, the ends of an edge).
+- **Spread** deviates the direction within `spread` radians of it, uniformly over that cone's solid angle; a spread of 0 leaves it alone.
+- **A mesh surface** (`ShapeKind::Surface`, `shape mesh` in a source) samples the triangles of a mesh by area: `SurfaceSampler::Build` takes the positions and the indices, builds the cumulative area table and refuses a mesh with an index out of range, a position that is not finite, no area or more than a million triangles; `CpuEmitterState::surface` holds it and the particle starts on a triangle, moving along its normal. An emitter without a table emits from its origin. The host builds the table from the mesh it loaded; skinned meshes are not sampled.
+- **The schedule** runs in whole steps (times are rounded to the nearest step): nothing spawns during `start_delay`; the rate and the bursts run for `duration`, then stop (a non-looping emitter) or start the loop again. A burst spawns its `count` in one step at its `time`, and `repeats` more times every `interval`. A burst's `time` is below the loop's `duration` (a description with a later one is refused). Bursts that do not fit in the ring are dropped like any spawn, and a frame longer than `max_steps_per_update` steps loses the spawns of the steps it drops, bursts included.
+- **Prewarm** (`PrewarmEmitter`) runs an emitter that has not stepped yet for its longest lifetime (bounded by the caller, `particles.max_replay_steps`) with the delay skipped, so the effect is settled on the first frame; the result is what running those steps by hand gives.
+- **Space.** A world-space particle starts at `StepParams::emitter_position` and takes `inherit_velocity` of `emitter_velocity`; a local-space particle starts in the emitter's frame, ignores the velocity and moves with the emitter when it is drawn. The inherited velocity is part of the particle's velocity, so the speed curve scales it too.
 
 ## Units
 

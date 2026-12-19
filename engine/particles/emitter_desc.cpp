@@ -45,13 +45,13 @@ Status EmitterDesc::Validate() const
     for (u32 i = 0; i < spawn.burst_count; ++i)
     {
         const BurstDesc& b = spawn.bursts[i];
-        if (!In(b.time, 0.0f, kMaxSeconds) || !In(b.interval, 0.0f, kMaxSeconds) || b.count > kMaxEmitterParticles ||
-            b.repeats > 65535 || (b.repeats > 0 && !(b.interval >= kMinSeconds)))
+        if (!In(b.time, 0.0f, kMaxSeconds) || !(b.time < spawn.duration) || !In(b.interval, 0.0f, kMaxSeconds) ||
+            b.count > kMaxEmitterParticles || b.repeats > 65535 || (b.repeats > 0 && !(b.interval >= kMinSeconds)))
         {
             return Status::InvalidParam;
         }
     }
-    const bool shape_kind_known = static_cast<u32>(shape.kind) <= static_cast<u32>(ShapeKind::Edge);
+    const bool shape_kind_known = static_cast<u32>(shape.kind) <= static_cast<u32>(ShapeKind::Surface);
     if (!shape_kind_known || !In(shape.extent.x, 0.0f, kMaxMetres) || !In(shape.extent.y, 0.0f, kMaxMetres) ||
         !In(shape.extent.z, 0.0f, kMaxMetres) || !In(shape.radius, 0.0f, kMaxMetres) ||
         !In(shape.angle, 0.0f, kPi * 0.5f) || !In(shape.arc, 0.0f, kPi * 2.0f) || !(shape.arc > 0.0f))

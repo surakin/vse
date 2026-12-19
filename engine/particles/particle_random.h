@@ -26,6 +26,14 @@ enum SpawnStream : u32
     kStreamColourG = 6,          ///< The green of the start colour.
     kStreamColourB = 7,          ///< The blue of the start colour.
     kStreamColourA = 8,          ///< The alpha of the start colour.
+    kStreamShapeA = 9,       ///< The first number of the shape's sample (a height, an angle fraction, a coordinate).
+    kStreamShapeB = 10,      ///< The second number of the shape's sample.
+    kStreamShapeC = 11,      ///< The third number of the shape's sample (the radius of a volume, the face of a box).
+    kStreamShapeD = 12,      ///< The fourth number of the shape's sample.
+    kStreamShapeE = 13,      ///< The fifth number of the shape's sample.
+    kStreamSpreadCos = 14,   ///< The cosine of the deviation of the direction.
+    kStreamSpreadTurn = 15,  ///< The angle around the direction of that deviation.
+    kStreamSurfaceTriangle = 16,  ///< The triangle picked on a mesh surface.
 };
 
 /// Counter-based random numbers. The integer draw is exact everywhere; `Unit` is `(hash >> 8) / 2^24`, which is exact

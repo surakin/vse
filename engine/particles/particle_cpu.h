@@ -10,6 +10,7 @@
 #include "math/vector.h"
 #include "particles/emitter_desc.h"
 #include "particles/particle_buffer.h"
+#include "particles/particle_shape.h"
 #include "types.h"
 
 namespace vse::particles
@@ -22,6 +23,9 @@ struct StepParams
 {
     Vec3 gravity = Vec3(0.0f, 0.0f, 0.0f);  ///< An acceleration in metres per second squared added to every velocity.
     u32 steps_per_second = 60;              ///< The fixed step is `1 / steps_per_second` seconds; 10 to 240.
+    Vec3 emitter_position = Vec3(0.0f, 0.0f, 0.0f);  ///< Where the emitter is; a world-space particle is born there.
+    Vec3 emitter_velocity = Vec3(0.0f, 0.0f,
+                                 0.0f);  ///< How fast it moves; `inherit_velocity` of it is added to a birth.
     u32 max_steps_per_update = 4;  ///< The most steps one `AdvanceEmitter` call runs, at least 1; the rest is dropped.
 };
 
@@ -47,7 +51,9 @@ struct CpuEmitterState
     u64 clock_nanos = 0;    ///< Time handed to `AdvanceEmitter`, nanoseconds.
     u64 spawn_carry = 0;    ///< The fraction of a particle carried across steps, in units of 1 / (65536 * steps/s).
     u32 next_index = 0;     ///< The spawn index of the next particle; it wraps after 2^32 spawns.
-    EmitterStats stats;     ///< What happened so far.
+    bool delay_skipped = false;  ///< Whether the start delay is over for the schedule (a prewarm skips it).
+    SurfaceSampler surface;      ///< The mesh surface of a `ShapeKind::Surface` emitter; empty until the host sets it.
+    EmitterStats stats;          ///< What happened so far.
 
     /// Makes an empty emitter with the description's capacity.
     ///
@@ -70,11 +76,29 @@ struct CpuEmitterState
 /// - Fails: never; a full ring drops the spawns and counts them in `stats.dropped`.
 void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params);
 
+/// Runs an emitter as if it had been running for its longest lifetime: the start delay is skipped and the steps run at
+/// once, so the first frame shows a settled effect.
+///
+/// Only a description with `spawn.prewarm` set is prewarmed; the others return 0. The steps are the ones `StepEmitter`
+/// runs, so the result equals running them by hand, and the emitter's clock moves with them.
+///
+/// - Param state: a fresh emitter (no step taken yet); not null.
+/// - Param desc: the description the state was created from.
+/// - Param params: the step's inputs.
+/// - Param max_steps: the most steps to run (the replay bound, `particles.max_replay_steps`); a longer lifetime is
+///   run for this many.
+/// - Returns: the number of steps run.
+/// - Ownership: borrowed for the call.
+/// - Aborts: `state` is null, `steps_per_second` is out of range or a step was taken already.
+/// - Fails: never.
+u32 PrewarmEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u32 max_steps);
+
 /// Advances an emitter by a frame: runs the whole steps that are due and keeps the remainder.
 ///
 /// The result at a given simulated time does not depend on how the time was cut into frames. When more than
 /// `max_steps_per_update` steps are due, the oldest are dropped (the emitter's time moves on, the particles do not
-/// age) and counted in `stats.skipped_steps`.
+/// age, and the spawns of those steps, a burst among them, are lost) and counted in `stats.skipped_steps`. Below the
+/// cap the cut of the time never matters.
 ///
 /// - Param state: the emitter; not null.
 /// - Param desc: the description the state was created from.

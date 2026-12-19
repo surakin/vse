@@ -32,6 +32,7 @@ enum class ShapeKind : u8
     Disc = 4,        ///< On a disc of `radius` in the xz plane, over `arc` radians.
     Cone = 5,        ///< From the apex, spread within `angle` of the +y axis, out to `radius` along it.
     Edge = 6,        ///< On a line along x of half length `extent.x`.
+    Surface = 7,     ///< On the surface of a mesh the host gives the emitter, along the triangle's normal.
 };
 
 /// The shape of the emitting region.
@@ -52,7 +53,7 @@ struct ShapeDesc
 /// - Thread-safety: thread-compatible plain value.
 struct BurstDesc
 {
-    f32 time = 0.0f;      ///< Seconds after the start (after the delay).
+    f32 time = 0.0f;      ///< Seconds after the start (after the delay), below the loop's `duration`.
     u32 count = 0;        ///< How many particles; at most `kMaxEmitterParticles`.
     f32 interval = 0.0f;  ///< Seconds between repeats; at least `kMinSeconds` when `repeats` is above 0.
     u32 repeats = 0;      ///< How many more times; at most 65535.
