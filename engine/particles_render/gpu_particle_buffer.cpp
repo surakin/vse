@@ -1,6 +1,7 @@
 #include "particles_render/gpu_particle_buffer.h"
 
 #include "cstr/mem_ops.h"
+#include "particles_render/gpu_particle_simulator.h"
 #include "lang/scalar.h"
 #include "log/assert.h"
 #include "particles/particle_types.h"
@@ -47,7 +48,70 @@ bool GpuParticleBuffer::Allocate(rhi::Device* device)
         return false;
     }
     device_ = device;
-    return true;
+    return sim_ == nullptr || AllocateSim();
+}
+
+bool GpuParticleBuffer::AllocateSim()
+{
+    rhi::BufferDesc bd;
+    bd.size = sizeof(GpuSimParams);
+    bd.usage = rhi::BufferUsage::Storage | rhi::BufferUsage::CopyDst;
+    bd.location = rhi::MemoryLocation::GpuOnly;
+    bd.debug_name = "particle parameters";
+    params_buffer_ = device_->CreateBuffer(bd);
+    if (!params_buffer_.IsValid() || !device_->UploadBuffer(params_buffer_, 0, &sim_params_, sizeof(sim_params_)).ok)
+    {
+        return false;
+    }
+    rhi::BindGroupEntry entries[2];
+    entries[0].binding = 0;
+    entries[0].buffer = storage_;
+    entries[1].binding = 1;
+    entries[1].buffer = params_buffer_;
+    rhi::BindGroupDesc gd;
+    gd.layout = sim_->Layout();
+    gd.entries = rhi::Span<rhi::BindGroupEntry>(entries, 2);
+    sim_group_ = device_->CreateBindGroup(gd);
+    params_pending_ = true;  // the upload left the parameters in CopyDst: the first pass moves them on
+    return sim_group_.IsValid();
+}
+
+void GpuParticleBuffer::ReleaseSim()
+{
+    if (device_ != nullptr)
+    {
+        if (sim_group_.IsValid())
+        {
+            device_->DestroyBindGroup(sim_group_);
+        }
+        if (params_buffer_.IsValid())
+        {
+            device_->DestroyBuffer(params_buffer_);
+        }
+    }
+    sim_group_ = rhi::BindGroupHandle();
+    params_buffer_ = rhi::BufferHandle();
+}
+
+particles::Status GpuParticleBuffer::SetSimulation(const GpuParticleSimulator* sim, const GpuSimParams& params)
+{
+    ENGINE_ASSERT(sim != nullptr, "GpuParticleBuffer::SetSimulation: null simulator");
+    ENGINE_ASSERT(made_, "GpuParticleBuffer::SetSimulation: not made with Init");
+    if (device_ == nullptr || !storage_.IsValid())
+    {
+        return particles::Status::Budget;  // released by a reset: set the simulation after the buffer is back
+    }
+    ENGINE_ASSERT(params.seed == config_.seed, "GpuParticleBuffer::SetSimulation: the seed differs from the config's");
+    ReleaseSim();
+    sim_ = sim;
+    sim_params_ = params;
+    if (!AllocateSim())
+    {
+        ReleaseSim();
+        sim_ = nullptr;
+        return particles::Status::Budget;
+    }
+    return particles::Status::Ok;
 }
 
 particles::Status GpuParticleBuffer::Init(renderer::DeviceResources* registry, rhi::Device* device,
@@ -56,6 +120,7 @@ particles::Status GpuParticleBuffer::Init(renderer::DeviceResources* registry, r
     ENGINE_ASSERT(device != nullptr, "GpuParticleBuffer::Init: null device");
     Release();
     registration_.Reset();  // a failed re-Init must not leave the old registration behind
+    sim_ = nullptr;
     made_ = false;
     if (config.capacity == 0 || config.capacity > particles::kMaxEmitterParticles || config.steps_per_second < 10 ||
         config.steps_per_second > 240 || !IsFinite(config.lifetime_max) || !(config.lifetime_max > 0.0f) ||
@@ -101,6 +166,7 @@ particles::Status GpuParticleBuffer::Init(renderer::DeviceResources* registry, r
 
 void GpuParticleBuffer::Release()
 {
+    ReleaseSim();
     if (device_ != nullptr && storage_.IsValid())
     {
         device_->DestroyBuffer(storage_);

@@ -73,7 +73,7 @@ int Usage()
         "                   [--dxil FILE --dxil-reflection FILE --dxil-out FILE --dxil-compiler TEXT]\n"
         "                   [--metal-reflection FILE] [--metallib FILE --metallib-info FILE --metallib-out FILE]\n"
         "       shader_mint --compile --source-path FILE.slang --slangc-version vN.N.N --slangc PATH --work-dir DIR\n"
-        "                   [--spirv-val PATH] --spv-out FILE --refl-out FILE\n"
+        "                   [--spirv-val PATH] [--precise] --spv-out FILE --refl-out FILE\n"
         "                   [--manifest FILE --perm-out FILE]   (the name, stage and slangc arguments follow from the file)\n"
         "       shader_mint --permute --name IDENT --source LABEL --source-path FILE --manifest FILE --compiler TEXT\n"
         "                   --slangc PATH [--slang-arg ARG]... [--spirv-val PATH] --work-dir DIR\n"
@@ -712,6 +712,7 @@ int main(int argc, char** argv)
                                                         {"metallib-info", true},
                                                         {"metallib-out", true},
                                                         {"metal-mint", true},
+                                                        {"precise", false},
                                                         {"slang-arg", true, true},
                                                         {"dxil-arg", true, true},
                                                         {"metal-arg", true, true}};
@@ -822,6 +823,13 @@ int main(int argc, char** argv)
                               "-matrix-layout-column-major", "-O2"})
         {
             slang_args.Push(MakeText(a));
+        }
+        if (line.HasFlag("precise"))
+        {
+            // No fused multiply-add: the floating-point operations run as written (NoContraction), so a shader can
+            // reproduce a CPU reference bit for bit.
+            slang_args.Push(MakeText("-fp-mode"));
+            slang_args.Push(MakeText("precise"));
         }
         for (const char* a : {"-target", "metal", "-entry", "main", "-stage", stage, "-matrix-layout-column-major",
                               "-O2", "-DENGINE_TARGET_METAL=1"})

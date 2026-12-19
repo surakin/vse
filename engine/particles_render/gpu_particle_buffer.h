@@ -10,6 +10,7 @@
 
 #include "containers/vector.h"
 #include "particles/particle_status.h"
+#include "particles_render/gpu_sim_params.h"
 #include "renderer/device_resources.h"
 #include "rhi/device.h"
 #include "rhi/uniform_ring.h"
@@ -17,6 +18,8 @@
 
 namespace vse::particles_render
 {
+
+class GpuParticleSimulator;
 
 /// The arrays of the ring, in the order they sit in the storage buffer. Every one holds one 32-bit value per slot.
 enum class GpuParticleArray : u32
@@ -38,6 +41,7 @@ enum class GpuParticleArray : u32
     ColourB,          ///< Start colour.
     ColourA,          ///< Start alpha.
     SpawnIndex,       ///< The index the particle was born with.
+    Flags,            ///< `particles::ParticleFlag` bits (dead, stuck), one 32-bit word.
     Count,            ///< The number of arrays; not an array.
 };
 
@@ -68,8 +72,9 @@ struct GpuParticleLayout
     static particles::Status Make(u32 capacity, u32 alignment, GpuParticleLayout* out);
 };
 
-/// What the compute shader is told each step: which spawn indices to make, and where the live window is. A few dozen
-/// bytes per emitter and step; the shader derives every particle value from the seed and the index.
+/// What the compute shader is told each step: the spawn indices to make and the live window.
+///
+/// A few dozen bytes per emitter and step; the shader derives every particle value from the seed and the index.
 ///
 /// - Thread-safety: thread-compatible plain data (the layout is the GPU's: twelve 32-bit words).
 struct SpawnRecord
@@ -136,6 +141,38 @@ public:
     /// - Fails: as returned; nothing stays allocated or registered.
     particles::Status Init(renderer::DeviceResources* registry, rhi::Device* device,
                            const GpuParticleBufferConfig& config);
+
+    /// Makes the buffer simulated by a simulator: creates the parameter buffer and the bind group for the pass.
+    ///
+    /// The parameters are kept on the CPU and uploaded again after a reset.
+    ///
+    /// - Param sim: the simulator; it must outlive this buffer and be created at a lower tier than the buffer.
+    /// - Param params: the shader's parameters of the emitter; its seed is the config's.
+    /// - Returns: `Ok`, or `Budget` when the device refuses an object or the buffer is released.
+    /// - Ownership: `sim` is borrowed; the parameter buffer and the group are owned.
+    /// - Aborts: `sim` is null, the buffer was not made with `Init`, or the seed of `params` differs from the config's.
+    /// - Fails: as returned; the buffer is then not simulated.
+    particles::Status SetSimulation(const GpuParticleSimulator* sim, const GpuSimParams& params);
+
+    /// Returns the buffer that holds the shader's parameters.
+    ///
+    /// - Fails: returns an invalid handle when the buffer is not simulated or is released.
+    rhi::BufferHandle ParamsBuffer() const { return params_buffer_; }
+
+    /// Returns whether the parameters were uploaded and no pass has read them yet (they are still in the copy state).
+    ///
+    /// - Fails: never.
+    bool ParamsPending() const { return params_pending_; }
+
+    /// Says the first pass moved the parameters out of the copy state.
+    ///
+    /// - Fails: never.
+    void ClearParamsPending() { params_pending_ = false; }
+
+    /// Returns the bind group of the simulation pass.
+    ///
+    /// - Fails: returns an invalid handle when the buffer is not simulated or is released.
+    rhi::BindGroupHandle SimGroup() const { return sim_group_; }
 
     /// Advances the CPU-kept schedule by one step and says what the shader must spawn.
     ///
@@ -215,9 +252,16 @@ private:
     };
 
     bool Allocate(rhi::Device* device);
+    bool AllocateSim();
+    void ReleaseSim();
 
     rhi::Device* device_ = nullptr;
     rhi::BufferHandle storage_;
+    const GpuParticleSimulator* sim_ = nullptr;
+    GpuSimParams sim_params_;
+    rhi::BufferHandle params_buffer_;
+    bool params_pending_ = false;
+    rhi::BindGroupHandle sim_group_;
     GpuParticleLayout layout_;
     GpuParticleBufferConfig config_;
     u32 lifetime_steps_ = 1;

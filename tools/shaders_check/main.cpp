@@ -269,7 +269,13 @@ int Check(const CheckOptions& o)
             continue;
         }
         const StringView stage = StageOf(shader);
-        const List<Text> slang_args = SlangArgs(stage);
+        List<Text> slang_args = SlangArgs(stage);
+        if (shader.StartsWith("particles_"))
+        {
+            // The particle shaders are minted with `--precise` (shaders/build.conf): no fused multiply-add, so the GPU
+            // step reproduces the CPU reference.
+            AddAll(&slang_args, Args({"-fp-mode", "precise"}));
+        }
         const List<Text> metal_args = MetalArgs(stage);
         const Text symbol = BaseSymbol(shader);
         const Text committed_metallib = Join(o.shader_dir, vsebuild::Concat({shader, ".metallib.inc"}).View());

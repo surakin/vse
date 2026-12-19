@@ -30,7 +30,7 @@ module	physics	835	835
 module	audio	814	814
 module	audio_physics	9	9
 module	particles_physics	3	3
-module	particles_render	63	63
+module	particles_render	123	123
 module	net	691	691
 module	asset	1441	1441
 module	asset_import	311	311
