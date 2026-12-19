@@ -1,6 +1,6 @@
 # Phase 31 — Particle System
 
-**Status: planned (added 2026-12-19, the user's request: "the engine lacks a particle system"; the 27 day files written the same day, Days 569-595). `CURRENT_PHASE` stays 30 until Day 569 starts the phase. Next: Day 569.**
+**Status: planned (added 2026-12-19, the user's request: "the engine lacks a particle system"; the 27 day files written the same day, Days 569-595). Day 569 done 2026-12-19 (the design spec and spikes; `CURRENT_PHASE` is 31). Next: Day 570.**
 
 **Depends on:** Phase 5 (the renderer core: the G-buffer, the lighting pass and the forward pass after the tonemap, `docs/superpowers/specs/2026-11-04-renderer-design.md`), Phase 8 (the RHI reset: every new GPU owner keeps its CPU source and rebuilds), Phase 2 (the job scheduler), Phase 17 (ECS components), Phase 18 (spatial: culling, the hash grid), Phase 22 (the asset pipeline: minted blobs for emitter assets), Phase 24 (the C API), Phase 25 (physics: collision queries), Phase 26 (audio: optional sound on events), Phase 27 (scripting), Phase 28 (the sky and instancing: the draw-path conventions to follow). Phase 30 (navigation) is not a dependency.
 **Goal:** effects that are many small short-lived things: smoke, fire, sparks, dust, rain, magic and impacts. An emitter makes particles under rules that are data, the simulation runs on the job scheduler, and the renderer draws the whole set as a few instanced billboard, mesh or ribbon draws.
