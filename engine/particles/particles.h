@@ -16,6 +16,7 @@
 #include "particles/particle_shape.h"
 #include "particles/particle_random.h"
 #include "particles/particle_settings.h"
+#include "particles/particle_sort.h"
 #include "particles/particle_status.h"
 #include "particles/particle_types.h"
 #include "particles/particle_world.h"

@@ -139,6 +139,16 @@ A hit on the GPU kills, bounces or sticks the particle by the same rules as on t
 
 The schedule of spawns (the rate, the bursts, the throttle) runs on the CPU and feeds `PlanStep`. The pass reads its description from a small storage buffer (`GpuSimParams`), kept on the CPU and uploaded again after a reset; the spawn record and the stepper's inputs go as push constants. The simulator sits at the lowest reset tier so that the buffers' bind groups are released before its layout and made after it.
 
+## Drawing order
+
+An emitter has a sort mode (`particles::SortMode`): `None` for additive looks, `Distance` for alpha blending (the farthest first), `OldestFirst` and `YoungestFirst` (the ring's own order, forwards or backwards, free). The mode is an option of the draw and is not stored in an effect's blob; the draw pass that applies it is not built yet.
+
+`particles::SortParticles` is the CPU sort: a stable radix sort on an integer key made from the particle's depth along the view direction (`SortKeyOfDepth`; a depth that is not finite sorts last, and a zero of either sign is one depth), so equal depths keep the spawn order and the result is the same on every run. `GpuParticleSort` is the GPU sort: a bitonic sort of (key, spawn index) pairs over a power-of-two padding of the window, on a key buffer and an index buffer, never on the particle data; a reader takes the particle at slot `index % capacity` for each sorted index, and the dead ones sort to the end. The keys are made with the CPU's operations in the CPU's order and the spawn index breaks ties, so the GPU's order equals the CPU's exactly. The sort buffers hold nothing between frames and are made again on a reset.
+
+Measured on the development machine (a debug build with validation on, from submit to idle, best of 20): 4,096 keys 0.16 ms, 16,384 keys 0.21 ms, 65,536 keys 0.35 ms, 262,144 keys 1.1 ms. Most of the small sizes is the dispatch count (one per merge step: 171 at 262,144 keys); a sort every frame is affordable up to a few tens of thousands of blended particles per emitter, and an additive look needs none.
+
+The rule for emitters (built with the draw pass): they are drawn in a fixed order, by priority and then by creation order, and are not interleaved: the particles of one emitter are in front of or behind those of another as a whole. Two looks that must interleave (smoke and sparks that cross) belong in one emitter.
+
 ## Collision
 
 An emitter's `collision` says what its particles hit (`off`, `planes` for the host's analytic set, `world` for that set and the physics world), what happens (`kill`, `bounce` with a restitution and a friction, `stick`), the particle's radius for the test and the share of the lifetime a hit uses up. In a source file: `collide world bounce 0.6 0.1 0.05 0.2`. Only a world-space emitter may collide.

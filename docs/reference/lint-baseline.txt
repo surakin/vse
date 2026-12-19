@@ -23,14 +23,14 @@ module	text	216	216
 module	ecs	400	400
 module	spatial	323	323
 module	navigation	977	977
-module	particles	355	355
+module	particles	377	377
 module	script_navigation	19	19
 module	navigation_physics	11	11
 module	physics	835	835
 module	audio	814	814
 module	audio_physics	9	9
 module	particles_physics	3	3
-module	particles_render	123	123
+module	particles_render	146	146
 module	net	691	691
 module	asset	1441	1441
 module	asset_import	311	311

@@ -6420,6 +6420,22 @@ particles::ShapeSample	struct	particles	particles-shapesample	particles.md	engin
 particles::ShapeSample::position	variable	particles	particles-shapesample-position	particles.md	engine/particles/particle_shape.h:87
 particles::ShapeSample::direction	variable	particles	particles-shapesample-direction	particles.md	engine/particles/particle_shape.h:88
 particles::SampleShape(const EmitterDesc&,u32,const SurfaceSampler*)	function	particles	particles-sampleshape-const-emitterdesc-amp-u32-const-surfacesampler-star	particles.md	engine/particles/particle_shape.h:101
+particles::SortMode	enum	particles	particles-sortmode	particles.md	engine/particles/particle_sort.h:15
+particles::SortMode::None	enumerator	particles	particles-sortmode-none	particles.md	engine/particles/particle_sort.h:17
+particles::SortMode::Distance	enumerator	particles	particles-sortmode-distance	particles.md	engine/particles/particle_sort.h:18
+particles::SortMode::OldestFirst	enumerator	particles	particles-sortmode-oldestfirst	particles.md	engine/particles/particle_sort.h:19
+particles::SortMode::YoungestFirst	enumerator	particles	particles-sortmode-youngestfirst	particles.md	engine/particles/particle_sort.h:20
+particles::SortView	struct	particles	particles-sortview	particles.md	engine/particles/particle_sort.h:26
+particles::SortView::eye	variable	particles	particles-sortview-eye	particles.md	engine/particles/particle_sort.h:28
+particles::SortView::forward	variable	particles	particles-sortview-forward	particles.md	engine/particles/particle_sort.h:29
+particles::SortKeyOfDepth(f32)	function	particles	particles-sortkeyofdepth-f32	particles.md	engine/particles/particle_sort.h:39
+particles::SortDepth(const SortView&,f32,f32,f32)	function	particles	particles-sortdepth-const-sortview-amp-f32-f32-f32	particles.md	engine/particles/particle_sort.h:44
+particles::SortScratch	struct	particles	particles-sortscratch	particles.md	engine/particles/particle_sort.h:50
+particles::SortScratch::keys	variable	particles	particles-sortscratch-keys	particles.md	engine/particles/particle_sort.h:52
+particles::SortScratch::slots	variable	particles	particles-sortscratch-slots	particles.md	engine/particles/particle_sort.h:53
+particles::SortScratch::keys_tmp	variable	particles	particles-sortscratch-keys-tmp	particles.md	engine/particles/particle_sort.h:54
+particles::SortScratch::slots_tmp	variable	particles	particles-sortscratch-slots-tmp	particles.md	engine/particles/particle_sort.h:55
+particles::SortParticles(const ParticleBuffer&,SortMode,const SortView&,SortScratch*,Vector<u32>*)	function	particles	particles-sortparticles-const-particlebuffer-amp-sortmode-const-sortview-amp-sortscratch-star-vector-lt-u32-gt-star	particles.md	engine/particles/particle_sort.h:72
 particles::Status	enum	particles	particles-status	particles.md	engine/particles/particle_status.h:16
 particles::Status::Ok	enumerator	particles	particles-status-ok	particles.md	engine/particles/particle_status.h:18
 particles::Status::InvalidParam	enumerator	particles	particles-status-invalidparam	particles.md	engine/particles/particle_status.h:19
@@ -8287,6 +8303,19 @@ particles_render::GpuParticleSimulator::Release()	function	particles_render	part
 particles_render::GpuParticleSimulator::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:81
 particles_render::GpuParticleSimulator::Live() const	function	particles_render	particles-render-gpuparticlesimulator-live-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:82
 particles_render::GpuParticleSimulator::RecreatableName() const	function	particles_render	particles-render-gpuparticlesimulator-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:83
+particles_render::GpuParticleSort	class	particles_render	particles-render-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:28
+particles_render::GpuParticleSort::GpuParticleSort()	function	particles_render	particles-render-gpuparticlesort-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:31
+particles_render::GpuParticleSort::~GpuParticleSort()	function	particles_render	particles-render-gpuparticlesort-tilde-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:33
+particles_render::GpuParticleSort::GpuParticleSort(const GpuParticleSort&)	function	particles_render	particles-render-gpuparticlesort-gpuparticlesort-const-gpuparticlesort-amp	particles_render.md	engine/particles_render/gpu_particle_sort.h:34
+particles_render::GpuParticleSort::operator=(const GpuParticleSort&)	function	particles_render	particles-render-gpuparticlesort-operator-eq-const-gpuparticlesort-amp	particles_render.md	engine/particles_render/gpu_particle_sort.h:35
+particles_render::GpuParticleSort::Init(renderer::DeviceResources*,rhi::Device*,const GpuParticleBuffer*)	function	particles_render	particles-render-gpuparticlesort-init-renderer-deviceresources-star-rhi-device-star-const-gpuparticlebuffer-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:46
+particles_render::GpuParticleSort::Record(rhi::CommandList*,const SpawnRecord&,const particles::SortView&,rhi::ResourceState,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesort-record-rhi-commandlist-star-const-spawnrecord-amp-const-particles-sortview-amp-rhi-resourcestate-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:62
+particles_render::GpuParticleSort::Indices() const	function	particles_render	particles-render-gpuparticlesort-indices-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:68
+particles_render::GpuParticleSort::Keys() const	function	particles_render	particles-render-gpuparticlesort-keys-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:73
+particles_render::GpuParticleSort::Release()	function	particles_render	particles-render-gpuparticlesort-release	particles_render.md	engine/particles_render/gpu_particle_sort.h:75
+particles_render::GpuParticleSort::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesort-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:76
+particles_render::GpuParticleSort::Live() const	function	particles_render	particles-render-gpuparticlesort-live-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:77
+particles_render::GpuParticleSort::RecreatableName() const	function	particles_render	particles-render-gpuparticlesort-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:78
 particles_render::kGpuMaxSolids	variable	particles_render	particles-render-kgpumaxsolids	particles_render.md	engine/particles_render/gpu_sim_params.h:14
 particles_render::GpuSimCurve	struct	particles_render	particles-render-gpusimcurve	particles_render.md	engine/particles_render/gpu_sim_params.h:19
 particles_render::GpuSimCurve::count	variable	particles_render	particles-render-gpusimcurve-count	particles_render.md	engine/particles_render/gpu_sim_params.h:21

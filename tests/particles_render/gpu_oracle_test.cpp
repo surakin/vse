@@ -15,7 +15,9 @@
 #include "particles/particle_cpu.h"
 #include "particles/particle_types.h"
 #include "os/os.h"
+#include "particles/particle_sort.h"
 #include "particles_render/gpu_particle_simulator.h"
+#include "particles_render/gpu_particle_sort.h"
 #include "renderer/device_resources.h"
 #include "rhi/device_host.h"
 #include "rhi/rhi.h"
@@ -63,6 +65,7 @@ struct OracleRun
     u32 capacity = 0;
     particles::CpuEmitterState cpu;
     u64 spawned = 0;
+    Vector<u32> gpu_order;  // the sorted spawn indices, when a sort view was given
 };
 
 constexpr u32 kOracleSteps = 120;  // two simulated seconds
@@ -130,7 +133,8 @@ GpuStepInputs OracleInputs(const particles::StepParams& sp)
 
 // Runs the scene on the CPU, feeding the spawn counts of each CPU step to the GPU plan, and reads the ring back.
 bool OracleRunScene(rhi::Device* device, const particles::EmitterDesc& desc, u32 steps, OracleRun* out,
-                    const particles::AnalyticCollision* analytic = nullptr)
+                    const particles::AnalyticCollision* analytic = nullptr,
+                    const particles::SortView* sort_view = nullptr)
 {
     particles::StepParams sp = OracleStepParams();
     sp.planes = analytic;
@@ -175,7 +179,38 @@ bool OracleRunScene(rhi::Device* device, const particles::EmitterDesc& desc, u32
     }
     out->next_index = buffer.NextIndex();
     out->spawned = out->cpu.stats.spawned;
-    return OracleDispatch(device, sim, buffer, records, inputs, &out->words);
+    if (!OracleDispatch(device, sim, buffer, records, inputs, &out->words))
+    {
+        return false;
+    }
+    if (sort_view == nullptr)
+    {
+        return true;
+    }
+    GpuParticleSort sorter;
+    if (sorter.Init(nullptr, device, &buffer) != Status::Ok)
+    {
+        return false;
+    }
+    device->BeginFrame();
+    rhi::CommandList* list = device->CreateCommandList();
+    list->Begin();
+    if (!sorter.Record(list, records[records.Size() - 1], *sort_view, rhi::ResourceState::CopySrc,
+                       rhi::ResourceState::Undefined))
+    {
+        return false;
+    }
+    list->Barrier(sorter.Indices(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::CopySrc);
+    list->End();
+    rhi::CommandList* lists[] = {list};
+    if (device->Submit(lists, 1) == 0)
+    {
+        return false;
+    }
+    device->EndFrame();
+    device->WaitIdle();
+    out->gpu_order.Resize(records[records.Size() - 1].window_count);
+    return device->ReadbackBuffer(sorter.Indices(), 0, out->gpu_order.Data(), out->gpu_order.Size() * 4);
 }
 
 f32 OracleFloat(const OracleRun& run, GpuParticleArray array, u32 slot)
@@ -487,6 +522,8 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
     GpuParticleBuffer buffer;
     REQUIRE(buffer.Init(&registry, host.GetDevice(), config) == Status::Ok);
     REQUIRE(buffer.SetSimulation(&sim, params) == Status::Ok);
+    GpuParticleSort sorter;
+    REQUIRE(sorter.Init(&registry, host.GetDevice(), &buffer) == Status::Ok);
     const rhi::ResourceCounts before = host.GetDevice()->Resources();
     Vector<SpawnRecord> records;
     for (u32 k = 0; k < 60; ++k)
@@ -507,6 +544,7 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
         REQUIRE(host.Recreate(info, rhi::SwapchainDesc{}));
         CHECK(sim.Live());
         CHECK(buffer.Live());
+        CHECK(sorter.Live());
         CHECK(buffer.NeedsReplay());
         const rhi::ResourceCounts now = host.GetDevice()->Resources();
         CHECK(now.buffers == before.buffers);
@@ -582,6 +620,111 @@ TEST_CASE("GPU step: what the GPU takes and refuses", "[particles_render]")
     CHECK(MakeGpuSimParams(d, nullptr, &p) == Status::Ok);
     CHECK(p.collide == 1);
     CHECK(p.sphere_count == 0);
+}
+
+TEST_CASE("GPU sort: the order is exactly the CPU's", "[particles_render][gpu]")
+{
+    OracleDevice od;
+    particles::SortView view;
+    view.eye = Vec3(0.0f, 4.0f, 10.0f);
+    view.forward = Vec3(0.0f, -0.3f, -0.9539392f);
+    for (u32 scene = 0; scene < 2; ++scene)
+    {
+        particles::EmitterDesc d = OracleBase();
+        d.shape.kind = scene == 0 ? particles::ShapeKind::Cone : particles::ShapeKind::Box;
+        d.shape.radius = 0.4f;
+        d.spread = 0.5f;
+        d.speed = {1.0f, 5.0f};
+        d.force_count = 1;
+        d.forces[0] = OracleForce(particles::ForceKind::Gravity);
+        OracleRun run;
+        d.lifetime = {0.3f, 1.5f};  // some are dead but still in the window
+        REQUIRE(OracleRunScene(od.device.Get(), d, 90, &run, nullptr, &view));
+        particles::SortScratch scratch;
+        Vector<u32> order;
+        REQUIRE(particles::SortParticles(run.cpu.buffer, particles::SortMode::Distance, view, &scratch, &order) ==
+                Status::Ok);
+        REQUIRE(order.Size() > 100);
+        REQUIRE(run.gpu_order.Size() >= order.Size());
+        u32 mismatches = 0;
+        for (usize i = 0; i < order.Size(); ++i)
+        {
+            if (run.gpu_order[i] != run.cpu.buffer.spawn_index[order[i]])
+            {
+                ++mismatches;
+            }
+        }
+        CHECK(mismatches == 0);
+        // The dead come last: from the live count on, every entry is a dead particle.
+        const OracleDiff diff = OracleCompare(run);
+        CHECK(diff.gpu_alive == order.Size());
+        CHECK(run.gpu_order.Size() > order.Size());
+        for (usize i = order.Size(); i < run.gpu_order.Size(); ++i)
+        {
+            const u32 slot = run.gpu_order[i] % run.capacity;
+            CHECK((OracleWord(run, GpuParticleArray::Flags, slot) & particles::kParticleDead) != 0);
+        }
+    }
+}
+
+TEST_CASE("GPU sort: cost of the bitonic sort", "[.][particles_render][gpu][bench]")
+{
+    OracleDevice od;
+    for (u32 keys : {4096u, 16384u, 65536u, 262144u})
+    {
+        particles::EmitterDesc d = OracleBase();
+        d.capacity = keys;
+        d.lifetime = {100.0f, 100.0f};
+        d.spawn.rate = 0.0f;
+        d.spawn.burst_count = 1;
+        d.spawn.bursts[0].time = 0.0f;
+        d.spawn.bursts[0].count = keys;
+        d.shape.kind = particles::ShapeKind::Sphere;
+        d.shape.radius = 5.0f;
+        GpuSimParams params;
+        REQUIRE(MakeGpuSimParams(d, nullptr, &params) == Status::Ok);
+        GpuParticleSimulator sim;
+        REQUIRE(sim.Init(nullptr, od.device.Get()) == Status::Ok);
+        GpuParticleBufferConfig config;
+        config.capacity = keys;
+        config.seed = d.seed;
+        config.lifetime_max = 100.0f;
+        config.max_per_emitter = particles::kMaxEmitterParticles;
+        GpuParticleBuffer buffer;
+        REQUIRE(buffer.Init(nullptr, od.device.Get(), config) == Status::Ok);
+        REQUIRE(buffer.SetSimulation(&sim, params) == Status::Ok);
+        Vector<SpawnRecord> records;
+        SpawnRecord record;
+        buffer.PlanStep(keys, &record);
+        records.Push(record);
+        Vector<u32> words;
+        REQUIRE(OracleDispatch(od.device.Get(), sim, buffer, records, OracleInputs(OracleStepParams()), &words));
+        GpuParticleSort sorter;
+        REQUIRE(sorter.Init(nullptr, od.device.Get(), &buffer) == Status::Ok);
+        particles::SortView view;
+        const u32 repeats = 20;
+        u64 best = ~0ull;
+        for (u32 r = 0; r < repeats + 1; ++r)
+        {
+            od.device->BeginFrame();
+            rhi::CommandList* list = od.device->CreateCommandList();
+            list->Begin();
+            REQUIRE(sorter.Record(list, record, view, rhi::ResourceState::CopySrc, rhi::ResourceState::Undefined));
+            list->End();
+            rhi::CommandList* lists[] = {list};
+            const u64 start = os::MonotonicTimeNanos();
+            REQUIRE(od.device->Submit(lists, 1) != 0);
+            od.device->EndFrame();
+            od.device->WaitIdle();
+            const u64 nanos = os::MonotonicTimeNanos() - start;
+            if (r > 0 && nanos < best)
+            {
+                best = nanos;
+            }
+        }
+        WARN(keys << " keys: " << static_cast<double>(best) / 1000.0 << " us per sort (best of " << repeats
+                  << ", submit to idle)");
+    }
 }
 
 TEST_CASE("GPU step: particles per millisecond", "[.][particles_render][gpu][bench]")
