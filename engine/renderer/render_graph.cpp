@@ -183,6 +183,7 @@ const char* StateName(rhi::ResourceState state)
     case rhi::ResourceState::ColorAttachment: return "color";
     case rhi::ResourceState::DepthAttachment: return "depth";
     case rhi::ResourceState::DepthRead: return "depth-read";
+    case rhi::ResourceState::IndirectArgument: return "indirect";
     case rhi::ResourceState::Present: return "present";
     default: return "?";
     }

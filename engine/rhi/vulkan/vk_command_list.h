@@ -79,6 +79,9 @@ public:
     void DrawIndexed(u32 index_count, u32 instance_count, u32 first_index, i32 vertex_offset,
                      u32 first_instance) override;
     void Dispatch(u32 x, u32 y, u32 z) override;
+    void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
+    void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
+    void DispatchIndirect(BufferHandle buffer, u64 offset) override;
     void PushDebugLabel(const char* name) override;
     void PopDebugLabel() override;
 

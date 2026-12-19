@@ -770,6 +770,56 @@ f32 timestamp_period_ns;
 
 Nanoseconds per GPU timestamp tick; 0 when timestamps are unsupported.
 
+### `indirect_draw` {#rhi-devicecaps-indirect-draw}
+
+`variable rhi::DeviceCaps::indirect_draw` — defined in `engine/rhi/caps.h`
+
+```cpp
+bool indirect_draw;
+```
+
+Whether `DrawIndirect` and `DrawIndexedIndirect` work.
+
+### `indirect_dispatch` {#rhi-devicecaps-indirect-dispatch}
+
+`variable rhi::DeviceCaps::indirect_dispatch` — defined in `engine/rhi/caps.h`
+
+```cpp
+bool indirect_dispatch;
+```
+
+Whether `DispatchIndirect` works.
+
+### `multi_draw_indirect` {#rhi-devicecaps-multi-draw-indirect}
+
+`variable rhi::DeviceCaps::multi_draw_indirect` — defined in `engine/rhi/caps.h`
+
+```cpp
+bool multi_draw_indirect;
+```
+
+Whether one indirect draw call may read more than one draw (`draw_count` above 1).
+
+### `draw_indirect_first_instance` {#rhi-devicecaps-draw-indirect-first-instance}
+
+`variable rhi::DeviceCaps::draw_indirect_first_instance` — defined in `engine/rhi/caps.h`
+
+```cpp
+bool draw_indirect_first_instance;
+```
+
+Whether the `first_instance` of an indirect draw's arguments may be non-zero.
+
+### `max_draw_indirect_count` {#rhi-devicecaps-max-draw-indirect-count}
+
+`variable rhi::DeviceCaps::max_draw_indirect_count` — defined in `engine/rhi/caps.h`
+
+```cpp
+u32 max_draw_indirect_count;
+```
+
+Largest `draw_count` of one indirect draw call: 1 without `multi_draw_indirect`, 0 without `indirect_draw`.
+
 ### `supports_bindless` {#rhi-devicecaps-supports-bindless}
 
 `variable rhi::DeviceCaps::supports_bindless` — defined in `engine/rhi/caps.h`
@@ -1148,6 +1198,168 @@ u32 array_layer;
 
 The array layer of the texture.
 
+## `IndirectDrawArgs` {#rhi-indirectdrawargs}
+
+`struct rhi::IndirectDrawArgs` — defined in `engine/rhi/command_list.h`
+
+```cpp
+struct IndirectDrawArgs { ... }
+```
+
+The arguments of one indirect non-indexed draw, laid out as Vulkan, Direct3D 12 and Metal agree.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `vertex_count` {#rhi-indirectdrawargs-vertex-count}
+
+`variable rhi::IndirectDrawArgs::vertex_count` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 vertex_count;
+```
+
+Vertices per instance.
+
+### `instance_count` {#rhi-indirectdrawargs-instance-count}
+
+`variable rhi::IndirectDrawArgs::instance_count` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 instance_count;
+```
+
+Number of instances.
+
+### `first_vertex` {#rhi-indirectdrawargs-first-vertex}
+
+`variable rhi::IndirectDrawArgs::first_vertex` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 first_vertex;
+```
+
+Index of the first vertex.
+
+### `first_instance` {#rhi-indirectdrawargs-first-instance}
+
+`variable rhi::IndirectDrawArgs::first_instance` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 first_instance;
+```
+
+Index of the first instance; non-zero needs `draw_indirect_first_instance`.
+
+## `IndirectDrawIndexedArgs` {#rhi-indirectdrawindexedargs}
+
+`struct rhi::IndirectDrawIndexedArgs` — defined in `engine/rhi/command_list.h`
+
+```cpp
+struct IndirectDrawIndexedArgs { ... }
+```
+
+The arguments of one indirect indexed draw.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `index_count` {#rhi-indirectdrawindexedargs-index-count}
+
+`variable rhi::IndirectDrawIndexedArgs::index_count` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 index_count;
+```
+
+Indices per instance.
+
+### `instance_count` {#rhi-indirectdrawindexedargs-instance-count}
+
+`variable rhi::IndirectDrawIndexedArgs::instance_count` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 instance_count;
+```
+
+Number of instances.
+
+### `first_index` {#rhi-indirectdrawindexedargs-first-index}
+
+`variable rhi::IndirectDrawIndexedArgs::first_index` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 first_index;
+```
+
+Index of the first index.
+
+### `vertex_offset` {#rhi-indirectdrawindexedargs-vertex-offset}
+
+`variable rhi::IndirectDrawIndexedArgs::vertex_offset` — defined in `engine/rhi/command_list.h`
+
+```cpp
+i32 vertex_offset;
+```
+
+Value added to each index before fetching the vertex.
+
+### `first_instance` {#rhi-indirectdrawindexedargs-first-instance}
+
+`variable rhi::IndirectDrawIndexedArgs::first_instance` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 first_instance;
+```
+
+Index of the first instance; non-zero needs `draw_indirect_first_instance`.
+
+## `IndirectDispatchArgs` {#rhi-indirectdispatchargs}
+
+`struct rhi::IndirectDispatchArgs` — defined in `engine/rhi/command_list.h`
+
+```cpp
+struct IndirectDispatchArgs { ... }
+```
+
+The group counts of one indirect dispatch.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `x` {#rhi-indirectdispatchargs-x}
+
+`variable rhi::IndirectDispatchArgs::x` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 x;
+```
+
+Workgroups in X.
+
+### `y` {#rhi-indirectdispatchargs-y}
+
+`variable rhi::IndirectDispatchArgs::y` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 y;
+```
+
+Workgroups in Y.
+
+### `z` {#rhi-indirectdispatchargs-z}
+
+`variable rhi::IndirectDispatchArgs::z` — defined in `engine/rhi/command_list.h`
+
+```cpp
+u32 z;
+```
+
+Workgroups in Z.
+
 ## `CommandList` {#rhi-commandlist}
 
 `class rhi::CommandList` — defined in `engine/rhi/command_list.h`
@@ -1507,6 +1719,60 @@ Dispatches compute work.
 | Parameter `y` | workgroup count in Y. |
 | Parameter `z` | workgroup count in Z. |
 | Aborts | inside a rendering pass, no compute pipeline bound, a bind group the pipeline needs is not set, or a count exceeds the device limit. The null backend also aborts on a bound resource that is not in the state the pipeline needs; the Vulkan backend cannot see states and leaves that to the validation layer. |
+
+### `DrawIndirect(BufferHandle,u64,u32,u32)` {#rhi-commandlist-drawindirect-bufferhandle-u64-u32-u32}
+
+`method rhi::CommandList::DrawIndirect` — defined in `engine/rhi/command_list.h`
+
+```cpp
+virtual void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) = 0;
+```
+
+Draws non-indexed primitives with the arguments read from a buffer by the GPU.
+
+The buffer holds `draw_count` [`rhi::IndirectDrawArgs`](#rhi-indirectdrawargs) records `stride` bytes apart.
+
+| Field | Value |
+|---|---|
+| Parameter `buffer` | a buffer created with `Indirect` usage, in state `IndirectArgument` at draw time. |
+| Parameter `offset` | byte offset of the first record; a multiple of 4. |
+| Parameter `draw_count` | number of draws, 0 to `max_draw_indirect_count` (above 1 needs `multi_draw_indirect`); 0 draws nothing. |
+| Parameter `stride` | bytes between records, a multiple of 4 and at least `sizeof(IndirectDrawArgs)` when `draw_count` is above 1. |
+| Aborts | as for [`rhi::CommandList::Draw`](#rhi-commandlist-draw-u32-u32-u32-u32), and `indirect_draw` is false, a stale handle, a missing usage flag, a misaligned offset or stride, a count over the limit, or the records do not fit in the buffer. Direct3D 12 and Metal abort until they implement it. |
+
+### `DrawIndexedIndirect(BufferHandle,u64,u32,u32)` {#rhi-commandlist-drawindexedindirect-bufferhandle-u64-u32-u32}
+
+`method rhi::CommandList::DrawIndexedIndirect` — defined in `engine/rhi/command_list.h`
+
+```cpp
+virtual void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) = 0;
+```
+
+Draws indexed primitives with the arguments read from a buffer by the GPU.
+
+| Field | Value |
+|---|---|
+| Parameter `buffer` | a buffer created with `Indirect` usage, in state `IndirectArgument` at draw time; it holds `IndirectDrawIndexedArgs` records. |
+| Parameter `offset` | byte offset of the first record; a multiple of 4. |
+| Parameter `draw_count` | as for `DrawIndirect`. |
+| Parameter `stride` | as for `DrawIndirect`, with `sizeof(IndirectDrawIndexedArgs)`. |
+| Aborts | as for [`rhi::CommandList::DrawIndexed`](#rhi-commandlist-drawindexed-u32-u32-u32-i32-u32) and the `Aborts` of `DrawIndirect`: no index buffer is bound, `indirect_draw` is false, a stale handle, a missing usage flag, a misaligned offset or stride, a count over the limit, or the records do not fit in the buffer. |
+
+### `DispatchIndirect(BufferHandle,u64)` {#rhi-commandlist-dispatchindirect-bufferhandle-u64}
+
+`method rhi::CommandList::DispatchIndirect` — defined in `engine/rhi/command_list.h`
+
+```cpp
+virtual void DispatchIndirect(BufferHandle buffer, u64 offset) = 0;
+```
+
+Dispatches compute work with the group counts read from a buffer by the GPU.
+
+| Field | Value |
+|---|---|
+| Parameter `buffer` | a buffer created with `Indirect` usage, in state `IndirectArgument` at dispatch time; one [`rhi::IndirectDispatchArgs`](#rhi-indirectdispatchargs) record. |
+| Parameter `offset` | byte offset of the record; a multiple of 4. |
+| Aborts | as for [`rhi::CommandList::Dispatch`](#rhi-commandlist-dispatch-u32-u32-u32), and `indirect_dispatch` is false, a stale handle, a missing usage flag, a misaligned offset or the record does not fit. The group counts the GPU reads are not checked against the device limit. |
 
 ### `PushDebugLabel(const char*)` {#rhi-commandlist-pushdebuglabel-const-char-star}
 
@@ -4768,7 +5034,7 @@ What a buffer may be used for. Combine with `|`; at least one flag is required.
 | <a id="rhi-bufferusage-storage"></a>`Storage` | `1u << 3` | Bound as a read/write storage buffer. |
 | <a id="rhi-bufferusage-copysrc"></a>`CopySrc` | `1u << 4` | Source of a copy. |
 | <a id="rhi-bufferusage-copydst"></a>`CopyDst` | `1u << 5` | Destination of a copy. |
-| <a id="rhi-bufferusage-indirect"></a>`Indirect` | `1u << 6` | Source of indirect draw/dispatch arguments. Reserved. |
+| <a id="rhi-bufferusage-indirect"></a>`Indirect` | `1u << 6` | Source of indirect draw/dispatch arguments (`DrawIndirect`, `DispatchIndirect`). |
 
 ## `EnableFlagOperators<BufferUsage>` {#rhi-enableflagoperators-lt-bufferusage-gt}
 
@@ -5004,6 +5270,7 @@ The portable common denominator of Vulkan layouts and access masks, Direct3D 12 
 | <a id="rhi-resourcestate-depthattachment"></a>`DepthAttachment` |  | Rendered to as a depth(-stencil) attachment, writes allowed. |
 | <a id="rhi-resourcestate-depthread"></a>`DepthRead` |  | Depth(-stencil) read-only: depth test without writes, or sampled. |
 | <a id="rhi-resourcestate-present"></a>`Present` |  | Ready to be presented to a window. |
+| <a id="rhi-resourcestate-indirectargument"></a>`IndirectArgument` |  | Read as the arguments of an indirect draw or dispatch (a buffer with `Indirect` usage). |
 | <a id="rhi-resourcestate-count"></a>`Count` |  | Number of states; not a state. |
 
 ## `PrimitiveTopology` {#rhi-primitivetopology}
@@ -6207,7 +6474,7 @@ Options for [`rhi::CreateNullDevice`](#rhi-createnulldevice-const-nulldeviceopti
 NullDeviceOptions();
 ```
 
-Creates options with the RHI-guaranteed minimum limits, except that the sampler anisotropy limit is 16 and cube textures are supported.
+Creates options with the RHI-guaranteed minimum limits (indirect work supported, as Vulkan does; code that uses it checks `Caps()` first, because Direct3D 12 and Metal report it unsupported), except that the sampler anisotropy limit is 16 and cube textures are supported.
 
 ### `caps` {#rhi-nulldeviceoptions-caps}
 

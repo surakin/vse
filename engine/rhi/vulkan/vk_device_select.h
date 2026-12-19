@@ -61,6 +61,10 @@ struct PhysicalDeviceInfo
     bool timeline_semaphore = false;
     /// Whether anisotropic filtering is supported.
     bool sampler_anisotropy = false;
+    /// Whether one indirect draw may read several draws (`multiDrawIndirect`).
+    bool multi_draw_indirect = false;
+    /// Whether indirect draws may start at an instance other than 0 (`drawIndirectFirstInstance`).
+    bool draw_indirect_first_instance = false;
     /// Whether `fillModeNonSolid` is supported (wireframe pipelines).
     bool fill_mode_non_solid = false;
     /// Whether the device supports the swapchain extension.

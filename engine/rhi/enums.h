@@ -75,7 +75,7 @@ enum class BufferUsage : u32
     Storage = 1u << 3,   ///< Bound as a read/write storage buffer.
     CopySrc = 1u << 4,   ///< Source of a copy.
     CopyDst = 1u << 5,   ///< Destination of a copy.
-    Indirect = 1u << 6,  ///< Source of indirect draw/dispatch arguments. Reserved.
+    Indirect = 1u << 6,  ///< Source of indirect draw/dispatch arguments (`DrawIndirect`, `DispatchIndirect`).
 };
 /// Enables the flag operators for [[rhi::BufferUsage]].
 ///
@@ -176,19 +176,20 @@ enum class MemoryLocation : u8
 /// Metal's implicit tracking. Callers state the `before` and `after` states of every transition.
 enum class ResourceState : u8
 {
-    Undefined = 0,    ///< Contents unknown; the initial state of a texture. Transitions from here discard contents.
-    VertexBuffer,     ///< Read as vertex data.
-    IndexBuffer,      ///< Read as index data.
-    UniformBuffer,    ///< Read as a uniform buffer.
-    ShaderRead,       ///< Read by shaders (sampled texture or read-only storage).
-    ShaderWrite,      ///< Written (or read-written) by shaders as storage.
-    CopySrc,          ///< Source of a copy.
-    CopyDst,          ///< Destination of a copy.
-    ColorAttachment,  ///< Rendered to as a color attachment.
-    DepthAttachment,  ///< Rendered to as a depth(-stencil) attachment, writes allowed.
-    DepthRead,        ///< Depth(-stencil) read-only: depth test without writes, or sampled.
-    Present,          ///< Ready to be presented to a window.
-    Count,            ///< Number of states; not a state.
+    Undefined = 0,     ///< Contents unknown; the initial state of a texture. Transitions from here discard contents.
+    VertexBuffer,      ///< Read as vertex data.
+    IndexBuffer,       ///< Read as index data.
+    UniformBuffer,     ///< Read as a uniform buffer.
+    ShaderRead,        ///< Read by shaders (sampled texture or read-only storage).
+    ShaderWrite,       ///< Written (or read-written) by shaders as storage.
+    CopySrc,           ///< Source of a copy.
+    CopyDst,           ///< Destination of a copy.
+    ColorAttachment,   ///< Rendered to as a color attachment.
+    DepthAttachment,   ///< Rendered to as a depth(-stencil) attachment, writes allowed.
+    DepthRead,         ///< Depth(-stencil) read-only: depth test without writes, or sampled.
+    Present,           ///< Ready to be presented to a window.
+    IndirectArgument,  ///< Read as the arguments of an indirect draw or dispatch (a buffer with `Indirect` usage).
+    Count,             ///< Number of states; not a state.
 };
 
 /// How vertices are assembled into primitives.

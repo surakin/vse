@@ -897,11 +897,18 @@ Compute runs on the graphics+compute queue; there is no async compute yet.
 | a dispatch writes, a later dispatch writes the same data | `ShaderWrite` -> `ShaderWrite` |
 | a dispatch writes, a copy or readback reads | `ShaderWrite` -> `CopySrc` |
 | a copy or upload wrote, a dispatch reads or writes | `CopyDst` -> `ShaderRead` / `ShaderWrite` |
+| a dispatch wrote the arguments of an indirect draw or dispatch | `ShaderWrite` -> `IndirectArgument` |
 
 A storage texture must be in `ShaderWrite` (layout `GENERAL`) while a dispatch uses it. Two dispatches in a row with
 no hazard between them need no barrier. A missing barrier is not an error the RHI can see on Vulkan; the validation
 layer's synchronization validation reports it, which is why the tests run with it on. The null device tracks the states
 and reports a resource in the wrong one.
+
+### Indirect work
+
+An indirect call reads its arguments from a buffer the GPU filled, so a compute pass can decide how much the next draw or dispatch does. `DrawIndirect`, `DrawIndexedIndirect` and `DispatchIndirect` take a buffer created with `Indirect` usage (and `Storage` when a shader writes it), an offset and, for the draws, a count and a stride. The records are `IndirectDrawArgs` (16 bytes), `IndirectDrawIndexedArgs` (20 bytes) and `IndirectDispatchArgs` (12 bytes), laid out as Vulkan, Direct3D 12 and Metal agree. Between the pass that writes the records and the call, move the buffer from `ShaderWrite` to `IndirectArgument`.
+
+`DeviceCaps` reports `indirect_draw`, `indirect_dispatch`, `multi_draw_indirect` (a count above 1), `draw_indirect_first_instance` (a non-zero `first_instance` in a record) and `max_draw_indirect_count` (1 without multi-draw). A count of 0 draws nothing; a count above the limit, an offset or stride that is not a multiple of 4, a stride below the record size for more than one draw, or records that do not fit in the buffer abort like any other contract violation. The group counts a dispatch record holds are not checked against the device limit, because the CPU never sees them. Vulkan and the null device implement the calls; Direct3D 12 and Metal report them unsupported until their backends do.
 
 ### GPU memory
 

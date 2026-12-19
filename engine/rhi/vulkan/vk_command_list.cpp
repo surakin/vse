@@ -610,4 +610,82 @@ void VulkanCommandList::Dispatch(u32 x, u32 y, u32 z)
     }
 }
 
+namespace
+{
+
+// The checks every indirect call shares; false when the buffer handle is stale (the call is then skipped).
+bool CheckIndirectBuffer(VulkanDevice* device, BufferHandle buffer, u64 offset, u64 record_bytes, u32 count, u32 stride,
+                         VkBuffer* out)
+{
+    BufferDesc desc;
+    const bool found = device->LookupBuffer(buffer, out, &desc);
+    ENGINE_ASSERT(found, "CommandList: stale or invalid indirect buffer handle");
+    if (!found)
+    {
+        return false;
+    }
+    ENGINE_ASSERT(Has(desc.usage, BufferUsage::Indirect), "CommandList: the buffer lacks Indirect usage");
+    ENGINE_ASSERT(offset % 4 == 0 && stride % 4 == 0, "CommandList: indirect offset or stride is not a multiple of 4");
+    ENGINE_ASSERT(count <= 1 || stride >= record_bytes, "CommandList: indirect stride is below the record size");
+    const u64 last = count == 0 ? 0 : static_cast<u64>(count - 1) * (count > 1 ? stride : 0) + record_bytes;
+    ENGINE_ASSERT(offset <= desc.size && last <= desc.size - offset,
+                  "CommandList: the indirect records do not fit in the buffer");
+    return true;
+}
+
+}  // namespace
+
+void VulkanCommandList::DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride)
+{
+    const bool usable = Recording("CommandList::DrawIndirect: the list is not recording");
+    ENGINE_ASSERT(in_rendering_ && graphics_bound_,
+                  "CommandList::DrawIndirect: needs a rendering pass with a graphics pipeline bound");
+    const DeviceCaps& caps = device_->Caps();
+    ENGINE_ASSERT(caps.indirect_draw && draw_count <= caps.max_draw_indirect_count,
+                  "CommandList::DrawIndirect: the draw count exceeds the device limit");
+    VkBuffer vk_buffer = nullptr;
+    const bool buffer_ok = CheckIndirectBuffer(device_, buffer, offset, sizeof(IndirectDrawArgs), draw_count, stride,
+                                               &vk_buffer);
+    if (usable && buffer_ok)
+    {
+        FlushBindGroups("CommandList::DrawIndirect: the pipeline declares a bind group for a slot that has none");
+        device_->Fns().CmdDrawIndirect(buffer_, vk_buffer, offset, draw_count, stride);
+    }
+}
+
+void VulkanCommandList::DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride)
+{
+    const bool usable = Recording("CommandList::DrawIndexedIndirect: the list is not recording");
+    ENGINE_ASSERT(in_rendering_ && graphics_bound_,
+                  "CommandList::DrawIndexedIndirect: needs a rendering pass with a graphics pipeline bound");
+    ENGINE_ASSERT(index_bound_, "CommandList::DrawIndexedIndirect: no index buffer is bound");
+    const DeviceCaps& caps = device_->Caps();
+    ENGINE_ASSERT(caps.indirect_draw && draw_count <= caps.max_draw_indirect_count,
+                  "CommandList::DrawIndexedIndirect: the draw count exceeds the device limit");
+    VkBuffer vk_buffer = nullptr;
+    const bool buffer_ok = CheckIndirectBuffer(device_, buffer, offset, sizeof(IndirectDrawIndexedArgs), draw_count,
+                                               stride, &vk_buffer);
+    if (usable && buffer_ok)
+    {
+        FlushBindGroups(
+            "CommandList::DrawIndexedIndirect: the pipeline declares a bind group for a slot that has none");
+        device_->Fns().CmdDrawIndexedIndirect(buffer_, vk_buffer, offset, draw_count, stride);
+    }
+}
+
+void VulkanCommandList::DispatchIndirect(BufferHandle buffer, u64 offset)
+{
+    const bool usable = Recording("CommandList::DispatchIndirect: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::DispatchIndirect: not allowed inside a rendering pass");
+    ENGINE_ASSERT(compute_bound_, "CommandList::DispatchIndirect: no compute pipeline is bound");
+    ENGINE_ASSERT(device_->Caps().indirect_dispatch, "CommandList::DispatchIndirect: not supported by the device");
+    VkBuffer vk_buffer = nullptr;
+    const bool buffer_ok = CheckIndirectBuffer(device_, buffer, offset, sizeof(IndirectDispatchArgs), 1, 0, &vk_buffer);
+    if (usable && buffer_ok)
+    {
+        FlushBindGroups("CommandList::DispatchIndirect: the pipeline declares a bind group for a slot that has none");
+        device_->Fns().CmdDispatchIndirect(buffer_, vk_buffer, offset);
+    }
+}
+
 }  // namespace vse::rhi::vulkan

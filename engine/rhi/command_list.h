@@ -112,6 +112,43 @@ struct BufferTextureCopy
     u32 array_layer = 0;
 };
 
+/// The arguments of one indirect non-indexed draw, laid out as Vulkan, Direct3D 12 and Metal agree.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct IndirectDrawArgs
+{
+    u32 vertex_count;    ///< Vertices per instance.
+    u32 instance_count;  ///< Number of instances.
+    u32 first_vertex;    ///< Index of the first vertex.
+    u32 first_instance;  ///< Index of the first instance; non-zero needs `draw_indirect_first_instance`.
+};
+
+/// The arguments of one indirect indexed draw.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct IndirectDrawIndexedArgs
+{
+    u32 index_count;     ///< Indices per instance.
+    u32 instance_count;  ///< Number of instances.
+    u32 first_index;     ///< Index of the first index.
+    i32 vertex_offset;   ///< Value added to each index before fetching the vertex.
+    u32 first_instance;  ///< Index of the first instance; non-zero needs `draw_indirect_first_instance`.
+};
+
+/// The group counts of one indirect dispatch.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct IndirectDispatchArgs
+{
+    u32 x;  ///< Workgroups in X.
+    u32 y;  ///< Workgroups in Y.
+    u32 z;  ///< Workgroups in Z.
+};
+
+static_assert(sizeof(IndirectDrawArgs) == 16, "the layout the three APIs read");
+static_assert(sizeof(IndirectDrawIndexedArgs) == 20, "the layout the three APIs read");
+static_assert(sizeof(IndirectDispatchArgs) == 12, "the layout the three APIs read");
+
 /// Records GPU commands for later submission with [[rhi::Device::Submit]].
 ///
 /// A list is obtained from [[rhi::Device::CreateCommandList]], recorded between `Begin` and `End` on one
@@ -299,6 +336,43 @@ public:
     ///   set, or a count exceeds the device limit. The null backend also aborts on a bound resource that is not in
     ///   the state the pipeline needs; the Vulkan backend cannot see states and leaves that to the validation layer.
     virtual void Dispatch(u32 x, u32 y, u32 z) = 0;
+
+    /// Draws non-indexed primitives with the arguments read from a buffer by the GPU.
+    ///
+    /// The buffer holds `draw_count` [[rhi::IndirectDrawArgs]] records `stride` bytes apart.
+    ///
+    /// - Param buffer: a buffer created with `Indirect` usage, in state `IndirectArgument` at draw time.
+    /// - Param offset: byte offset of the first record; a multiple of 4.
+    /// - Param draw_count: number of draws, 0 to `max_draw_indirect_count` (above 1 needs `multi_draw_indirect`); 0
+    ///   draws nothing.
+    /// - Param stride: bytes between records, a multiple of 4 and at least `sizeof(IndirectDrawArgs)` when
+    ///   `draw_count` is above 1.
+    /// - Aborts: as for [[rhi::CommandList::Draw]], and `indirect_draw` is false, a stale handle, a missing usage flag,
+    ///   a misaligned offset or stride, a count over the limit, or the records do not fit in the buffer. Direct3D 12
+    ///   and Metal abort until they implement it.
+    virtual void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) = 0;
+
+    /// Draws indexed primitives with the arguments read from a buffer by the GPU.
+    ///
+    /// - Param buffer: a buffer created with `Indirect` usage, in state `IndirectArgument` at draw time; it holds
+    ///   `IndirectDrawIndexedArgs` records.
+    /// - Param offset: byte offset of the first record; a multiple of 4.
+    /// - Param draw_count: as for `DrawIndirect`.
+    /// - Param stride: as for `DrawIndirect`, with `sizeof(IndirectDrawIndexedArgs)`.
+    /// - Aborts: as for [[rhi::CommandList::DrawIndexed]] and the `Aborts` of `DrawIndirect`: no index buffer is bound,
+    ///   `indirect_draw` is false, a stale handle, a missing usage flag, a misaligned offset or stride, a count over
+    ///   the limit, or the records do not fit in the buffer.
+    virtual void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) = 0;
+
+    /// Dispatches compute work with the group counts read from a buffer by the GPU.
+    ///
+    /// - Param buffer: a buffer created with `Indirect` usage, in state `IndirectArgument` at dispatch time; one
+    ///   [[rhi::IndirectDispatchArgs]] record.
+    /// - Param offset: byte offset of the record; a multiple of 4.
+    /// - Aborts: as for [[rhi::CommandList::Dispatch]], and `indirect_dispatch` is false, a stale handle, a missing
+    ///   usage flag, a misaligned offset or the record does not fit. The group counts the GPU reads are not checked
+    ///   against the device limit.
+    virtual void DispatchIndirect(BufferHandle buffer, u64 offset) = 0;
 
     /// Opens a named debug region shown in GPU debuggers.
     ///

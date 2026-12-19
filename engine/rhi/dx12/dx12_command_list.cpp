@@ -60,7 +60,8 @@ bool IsBufferState(ResourceState s)
     case ResourceState::ShaderRead:
     case ResourceState::ShaderWrite:
     case ResourceState::CopySrc:
-    case ResourceState::CopyDst: return true;
+    case ResourceState::CopyDst:
+    case ResourceState::IndirectArgument: return true;
     default: return false;
     }
 }
@@ -379,7 +380,8 @@ void Dx12CommandList::Barrier(TextureHandle texture, ResourceState before, Resou
     ENGINE_ASSERT(!in_rendering_, "CommandList::Barrier: not allowed inside a rendering pass");
     Dx12Device::TextureInfo t;
     ENGINE_ASSERT(device_->LookupTexture(texture, &t), "CommandList::Barrier: stale or invalid texture handle");
-    ENGINE_ASSERT(after != ResourceState::Undefined && before != ResourceState::Count && after != ResourceState::Count,
+    ENGINE_ASSERT(after != ResourceState::Undefined && before != ResourceState::Count &&
+                      after != ResourceState::Count && after != ResourceState::IndirectArgument,
                   "CommandList::Barrier: a state is not valid for a texture");
     if (!usable)
     {
@@ -965,6 +967,23 @@ void Dx12CommandList::Dispatch(u32 x, u32 y, u32 z)
         return;
     }
     list_->Dispatch(x, y, z);
+}
+
+// Indirect work is not implemented on this backend yet: DeviceCaps reports it unsupported, and a call is a contract
+// violation like any other call the device cannot do.
+void Dx12CommandList::DrawIndirect(BufferHandle, u64, u32, u32)
+{
+    ENGINE_ASSERT(false, "CommandList::DrawIndirect: indirect draws are not supported on this backend yet");
+}
+
+void Dx12CommandList::DrawIndexedIndirect(BufferHandle, u64, u32, u32)
+{
+    ENGINE_ASSERT(false, "CommandList::DrawIndexedIndirect: indirect draws are not supported on this backend yet");
+}
+
+void Dx12CommandList::DispatchIndirect(BufferHandle, u64)
+{
+    ENGINE_ASSERT(false, "CommandList::DispatchIndirect: indirect dispatches are not supported on this backend yet");
 }
 
 }  // namespace vse::rhi::dx12

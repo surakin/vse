@@ -67,6 +67,10 @@ const Row* TableRow(ResourceState state)
          true},
         // Present: nothing to wait for on the GPU side; the presentation engine is synchronized by a semaphore.
         {{VK_PIPELINE_STAGE_2_NONE, 0, VK_IMAGE_LAYOUT_PRESENT_SRC_KHR}, false, true},
+        // IndirectArgument
+        {{VK_PIPELINE_STAGE_2_DRAW_INDIRECT_BIT, VK_ACCESS_2_INDIRECT_COMMAND_READ_BIT, VK_IMAGE_LAYOUT_UNDEFINED},
+         true,
+         false},
     };
     static_assert(sizeof(kTable) / sizeof(kTable[0]) == static_cast<usize>(ResourceState::Count),
                   "one row per ResourceState");

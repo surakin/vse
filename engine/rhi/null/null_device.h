@@ -23,12 +23,18 @@ struct NullDeviceState;
 /// - Thread-safety: thread-compatible plain data.
 struct NullDeviceOptions
 {
-    /// Creates options with the RHI-guaranteed minimum limits, except that the sampler anisotropy limit is 16 and cube
-    /// textures are supported.
+    /// Creates options with the RHI-guaranteed minimum limits (indirect work supported, as Vulkan does; code that uses
+    /// it checks `Caps()` first, because Direct3D 12 and Metal report it unsupported), except that the sampler
+    /// anisotropy limit is 16 and cube textures are supported.
     NullDeviceOptions()
     {
         caps.max_sampler_anisotropy = 16.0f;
         caps.cube_textures = true;
+        caps.indirect_draw = true;
+        caps.indirect_dispatch = true;
+        caps.multi_draw_indirect = true;
+        caps.draw_indirect_first_instance = true;
+        caps.max_draw_indirect_count = 65535;
     }
 
     /// The limits the device reports and validates against.

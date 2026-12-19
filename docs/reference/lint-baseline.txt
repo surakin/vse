@@ -40,8 +40,8 @@ module	scene	113	113
 module	ui	1401	1401
 module	ui_window	25	25
 module	jobs	178	178
-module	rhi	816	816
+module	rhi	840	840
 module	renderer	1734	1734
-module	rhi-vulkan	433	433
-module	rhi-dx12	310	310
+module	rhi-vulkan	438	438
+module	rhi-dx12	313	313
 module	rhi-metal	1	1

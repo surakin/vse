@@ -98,6 +98,8 @@ void DescribeDevice(const VkInstanceFns& fns, VkPhysicalDevice device, VkSurface
         out->timeline_semaphore = f12.timelineSemaphore == VK_TRUE;
         out->sampler_anisotropy = f2.features.samplerAnisotropy == VK_TRUE;
         out->fill_mode_non_solid = f2.features.fillModeNonSolid == VK_TRUE;
+        out->multi_draw_indirect = f2.features.multiDrawIndirect == VK_TRUE;
+        out->draw_indirect_first_instance = f2.features.drawIndirectFirstInstance == VK_TRUE;
     }
 
     VkQueueFamilyProperties families[kMaxQueueFamilies];
@@ -301,6 +303,8 @@ bool VulkanDevice::Initialize(const DeviceCreateInfo& info)
     f2.features.samplerAnisotropy = anisotropy_enabled_ ? VK_TRUE : VK_FALSE;
     fill_mode_non_solid_ = gpu_info_.fill_mode_non_solid;
     f2.features.fillModeNonSolid = fill_mode_non_solid_ ? VK_TRUE : VK_FALSE;
+    f2.features.multiDrawIndirect = gpu_info_.multi_draw_indirect ? VK_TRUE : VK_FALSE;
+    f2.features.drawIndirectFirstInstance = gpu_info_.draw_indirect_first_instance ? VK_TRUE : VK_FALSE;
 
     float priority = 1.0f;
     VkDeviceQueueCreateInfo queue_info{};
@@ -425,6 +429,11 @@ void VulkanDevice::FillCaps()
     {
         caps_.max_compute_work_group_count[i] = limits.maxComputeWorkGroupCount[i];
     }
+    caps_.indirect_draw = true;
+    caps_.indirect_dispatch = true;
+    caps_.multi_draw_indirect = gpu_info_.multi_draw_indirect;
+    caps_.draw_indirect_first_instance = gpu_info_.draw_indirect_first_instance;
+    caps_.max_draw_indirect_count = gpu_info_.multi_draw_indirect ? limits.maxDrawIndirectCount : 1;
     // Timestamps need both the device limit and a queue family that can write them.
     const bool timestamps = limits.timestampComputeAndGraphics &&
                             gpu_info_.families[queues_.graphics_family].timestamp_valid_bits > 0;

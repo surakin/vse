@@ -1162,3 +1162,134 @@ TEST_CASE("The default device enforces Direct3D 12's copy alignment, so portable
     f.Submit(l);
     CHECK(f.Errors() == 0);
 }
+
+TEST_CASE("Indirect draws and dispatches are validated by value", "[rhi][null][indirect]")
+{
+    Fixture f;
+    CHECK(f.dev->Caps().indirect_draw);
+    CHECK(f.dev->Caps().indirect_dispatch);
+    CHECK(f.dev->Caps().multi_draw_indirect);
+    CHECK(f.dev->Caps().max_draw_indirect_count >= 1);
+    DrawScene s(f);
+    BufferHandle indices = f.Buffer(64, BufferUsage::Index | BufferUsage::CopyDst);
+    BufferHandle args = f.Buffer(1024, BufferUsage::Indirect | BufferUsage::Storage | BufferUsage::CopyDst);
+    BufferHandle plain = f.Buffer(1024, BufferUsage::Storage);
+
+    // Legal: one, several and zero draws, indexed and not, with a stride.
+    CommandList* l = f.List();
+    s.Prepare(l);
+    l->Barrier(indices, ResourceState::Undefined, ResourceState::IndexBuffer);
+    l->Barrier(args, ResourceState::Undefined, ResourceState::IndirectArgument);
+    l->BeginRendering(s.Pass());
+    s.BindAll(l);
+    l->SetIndexBuffer(indices, 0, IndexType::UInt16);
+    l->DrawIndirect(args, 0, 1, 16);
+    l->DrawIndirect(args, 16, 4, 16);
+    l->DrawIndirect(args, 0, 0, 0);
+    l->DrawIndexedIndirect(args, 20, 3, 24);
+    l->EndRendering();
+    f.Submit(l);
+    CHECK(f.Errors() == 0);
+
+    // Each refusal is one error and records nothing.
+    f.dev->EndFrame();
+    f.dev->BeginFrame();
+    DrawScene t(f);
+    BufferHandle targs = f.Buffer(1024, BufferUsage::Indirect | BufferUsage::Storage);
+    l = f.List();
+    t.Prepare(l);
+    l->Barrier(targs, ResourceState::Undefined, ResourceState::IndirectArgument);
+    l->BeginRendering(t.Pass());
+    t.BindAll(l);
+    l->DrawIndirect(plain, 0, 1, 16);  // no Indirect usage
+    f.ExpectOneError();
+    l->DrawIndirect(targs, 2, 1, 16);  // misaligned offset
+    f.ExpectOneError();
+    l->DrawIndirect(targs, 0, 2, 8);  // stride below the record
+    f.ExpectOneError();
+    l->DrawIndirect(targs, 1020, 1, 16);  // the record does not fit
+    f.ExpectOneError();
+    l->DrawIndirect(targs, 0, f.dev->Caps().max_draw_indirect_count + 1, 16);  // over the count limit
+    f.ExpectOneError();
+    l->DrawIndirect(BufferHandle(), 0, 1, 16);  // no buffer
+    f.ExpectOneError();
+    l->DrawIndexedIndirect(targs, 0, 1, 20);  // no index buffer bound
+    f.ExpectOneError();
+    l->EndRendering();
+    f.Submit(l);
+    f.dev->ResetErrors();
+
+    // A dispatch.
+    BindingDesc cb{0, BindingType::StorageBuffer, ShaderStage::Compute, 1};
+    BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<BindingDesc>(&cb, 1);
+    BindGroupLayoutHandle layout = f.dev->CreateBindGroupLayout(ld);
+    BindGroupEntry ge;
+    ge.binding = 0;
+    ge.buffer = plain;
+    BindGroupDesc gd;
+    gd.layout = layout;
+    gd.entries = rhi::Span<BindGroupEntry>(&ge, 1);
+    BindGroupHandle group = f.dev->CreateBindGroup(gd);
+    ComputePipelineDesc cd;
+    cd.shader = f.Shader(ShaderStage::Compute);
+    cd.bind_group_layouts[0] = layout;
+    cd.bind_group_layout_count = 1;
+    PipelineHandle cp = f.dev->CreateComputePipeline(cd);
+    REQUIRE(cp.IsValid());
+    f.dev->EndFrame();
+    f.dev->BeginFrame();
+    BufferHandle dargs = f.Buffer(64, BufferUsage::Indirect | BufferUsage::Storage);
+    l = f.List();
+    l->Barrier(plain, ResourceState::Undefined, ResourceState::ShaderWrite);
+    l->Barrier(dargs, ResourceState::Undefined, ResourceState::IndirectArgument);
+    l->SetPipeline(cp);
+    l->SetBindGroup(0, group);
+    l->DispatchIndirect(dargs, 0);
+    l->DispatchIndirect(dargs, 52);
+    f.Submit(l);
+    CHECK(f.Errors() == 0);
+    l = f.List();
+    l->SetPipeline(cp);
+    l->SetBindGroup(0, group);
+    l->DispatchIndirect(dargs, 56);  // 12 bytes do not fit in the last 8
+    f.ExpectOneError();
+    l->DispatchIndirect(plain, 0);  // no Indirect usage
+    f.ExpectOneError();
+    l->DispatchIndirect(dargs, 3);  // misaligned
+    f.ExpectOneError();
+    f.Submit(l);
+    f.dev->ResetErrors();
+
+    // The buffer left in another state is caught at submit, like any resource.
+    f.dev->EndFrame();
+    f.dev->BeginFrame();
+    l = f.List();
+    l->Barrier(plain, ResourceState::Undefined, ResourceState::ShaderWrite);
+    l->Barrier(dargs, ResourceState::IndirectArgument, ResourceState::ShaderWrite);
+    l->SetPipeline(cp);
+    l->SetBindGroup(0, group);
+    l->DispatchIndirect(dargs, 0);
+    f.Submit(l);
+    f.ExpectOneError();
+
+    // A buffer without Indirect usage cannot enter the state.
+    f.dev->EndFrame();
+    f.dev->BeginFrame();
+    l = f.List();
+    l->Barrier(plain, ResourceState::Undefined, ResourceState::IndirectArgument);
+    f.ExpectOneError();
+    f.Submit(l);
+    f.dev->ResetErrors();
+}
+
+TEST_CASE("The indirect argument structs have the layout the three APIs read", "[rhi][indirect]")
+{
+    CHECK(sizeof(IndirectDrawArgs) == 16);
+    CHECK(sizeof(IndirectDrawIndexedArgs) == 20);
+    CHECK(sizeof(IndirectDispatchArgs) == 12);
+    IndirectDrawIndexedArgs a{};
+    const vse::byte* base = reinterpret_cast<const vse::byte*>(&a);
+    CHECK(reinterpret_cast<const vse::byte*>(&a.vertex_offset) - base == 12);
+    CHECK(reinterpret_cast<const vse::byte*>(&a.first_instance) - base == 16);
+}

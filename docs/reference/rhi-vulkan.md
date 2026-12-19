@@ -546,6 +546,42 @@ Dispatches compute work.
 
 _Inherited from [`rhi::CommandList::Dispatch(u32,u32,u32)`](rhi.md#rhi-commandlist-dispatch-u32-u32-u32)._
 
+### `DrawIndirect(BufferHandle,u64,u32,u32)` {#rhi-vulkan-vulkancommandlist-drawindirect-bufferhandle-u64-u32-u32}
+
+`method rhi::vulkan::VulkanCommandList::DrawIndirect` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
+```
+
+Draws non-indexed primitives with the arguments read from a buffer by the GPU.
+
+_Inherited from [`rhi::CommandList::DrawIndirect(BufferHandle,u64,u32,u32)`](rhi.md#rhi-commandlist-drawindirect-bufferhandle-u64-u32-u32)._
+
+### `DrawIndexedIndirect(BufferHandle,u64,u32,u32)` {#rhi-vulkan-vulkancommandlist-drawindexedindirect-bufferhandle-u64-u32-u32}
+
+`method rhi::vulkan::VulkanCommandList::DrawIndexedIndirect` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
+```
+
+Draws indexed primitives with the arguments read from a buffer by the GPU.
+
+_Inherited from [`rhi::CommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)`](rhi.md#rhi-commandlist-drawindexedindirect-bufferhandle-u64-u32-u32)._
+
+### `DispatchIndirect(BufferHandle,u64)` {#rhi-vulkan-vulkancommandlist-dispatchindirect-bufferhandle-u64}
+
+`method rhi::vulkan::VulkanCommandList::DispatchIndirect` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+void DispatchIndirect(BufferHandle buffer, u64 offset) override;
+```
+
+Dispatches compute work with the group counts read from a buffer by the GPU.
+
+_Inherited from [`rhi::CommandList::DispatchIndirect(BufferHandle,u64)`](rhi.md#rhi-commandlist-dispatchindirect-bufferhandle-u64)._
+
 ### `PushDebugLabel(const char*)` {#rhi-vulkan-vulkancommandlist-pushdebuglabel-const-char-star}
 
 `method rhi::vulkan::VulkanCommandList::PushDebugLabel` — defined in `engine/rhi/vulkan/vk_command_list.h`
@@ -765,6 +801,26 @@ bool sampler_anisotropy;
 ```
 
 Whether anisotropic filtering is supported.
+
+### `multi_draw_indirect` {#rhi-vulkan-physicaldeviceinfo-multi-draw-indirect}
+
+`variable rhi::vulkan::PhysicalDeviceInfo::multi_draw_indirect` — defined in `engine/rhi/vulkan/vk_device_select.h`
+
+```cpp
+bool multi_draw_indirect;
+```
+
+Whether one indirect draw may read several draws (`multiDrawIndirect`).
+
+### `draw_indirect_first_instance` {#rhi-vulkan-physicaldeviceinfo-draw-indirect-first-instance}
+
+`variable rhi::vulkan::PhysicalDeviceInfo::draw_indirect_first_instance` — defined in `engine/rhi/vulkan/vk_device_select.h`
+
+```cpp
+bool draw_indirect_first_instance;
+```
+
+Whether indirect draws may start at an instance other than 0 (`drawIndirectFirstInstance`).
 
 ### `fill_mode_non_solid` {#rhi-vulkan-physicaldeviceinfo-fill-mode-non-solid}
 

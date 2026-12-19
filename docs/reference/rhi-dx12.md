@@ -949,6 +949,42 @@ Dispatches compute work.
 
 _Inherited from [`rhi::CommandList::Dispatch(u32,u32,u32)`](rhi.md#rhi-commandlist-dispatch-u32-u32-u32)._
 
+### `DrawIndirect(BufferHandle,u64,u32,u32)` {#rhi-dx12-dx12commandlist-drawindirect-bufferhandle-u64-u32-u32}
+
+`method rhi::dx12::Dx12CommandList::DrawIndirect` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
+```
+
+Draws non-indexed primitives with the arguments read from a buffer by the GPU.
+
+_Inherited from [`rhi::CommandList::DrawIndirect(BufferHandle,u64,u32,u32)`](rhi.md#rhi-commandlist-drawindirect-bufferhandle-u64-u32-u32)._
+
+### `DrawIndexedIndirect(BufferHandle,u64,u32,u32)` {#rhi-dx12-dx12commandlist-drawindexedindirect-bufferhandle-u64-u32-u32}
+
+`method rhi::dx12::Dx12CommandList::DrawIndexedIndirect` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
+```
+
+Draws indexed primitives with the arguments read from a buffer by the GPU.
+
+_Inherited from [`rhi::CommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)`](rhi.md#rhi-commandlist-drawindexedindirect-bufferhandle-u64-u32-u32)._
+
+### `DispatchIndirect(BufferHandle,u64)` {#rhi-dx12-dx12commandlist-dispatchindirect-bufferhandle-u64}
+
+`method rhi::dx12::Dx12CommandList::DispatchIndirect` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+void DispatchIndirect(BufferHandle buffer, u64 offset) override;
+```
+
+Dispatches compute work with the group counts read from a buffer by the GPU.
+
+_Inherited from [`rhi::CommandList::DispatchIndirect(BufferHandle,u64)`](rhi.md#rhi-commandlist-dispatchindirect-bufferhandle-u64)._
+
 ### `PushDebugLabel(const char*)` {#rhi-dx12-dx12commandlist-pushdebuglabel-const-char-star}
 
 `method rhi::dx12::Dx12CommandList::PushDebugLabel` — defined in `engine/rhi/dx12/dx12_command_list.h`

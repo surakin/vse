@@ -116,6 +116,7 @@ D3D12_RESOURCE_STATES ToD3D12State(ResourceState state)
         return D3D12_RESOURCE_STATE_DEPTH_READ | D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE |
                D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
     case ResourceState::Present: return D3D12_RESOURCE_STATE_PRESENT;
+    case ResourceState::IndirectArgument: return D3D12_RESOURCE_STATE_INDIRECT_ARGUMENT;
     case ResourceState::Count: break;
     }
     return D3D12_RESOURCE_STATE_COMMON;

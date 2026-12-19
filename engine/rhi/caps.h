@@ -53,6 +53,16 @@ struct DeviceCaps
     Format depth_format = Format::D32_Float;
     /// Nanoseconds per GPU timestamp tick; 0 when timestamps are unsupported.
     f32 timestamp_period_ns = 0.0f;
+    /// Whether `DrawIndirect` and `DrawIndexedIndirect` work.
+    bool indirect_draw = false;
+    /// Whether `DispatchIndirect` works.
+    bool indirect_dispatch = false;
+    /// Whether one indirect draw call may read more than one draw (`draw_count` above 1).
+    bool multi_draw_indirect = false;
+    /// Whether the `first_instance` of an indirect draw's arguments may be non-zero.
+    bool draw_indirect_first_instance = false;
+    /// Largest `draw_count` of one indirect draw call: 1 without `multi_draw_indirect`, 0 without `indirect_draw`.
+    u32 max_draw_indirect_count = 0;
     /// Whether bindless (descriptor-indexed) resources are supported; reserved, always false.
     bool supports_bindless = false;
     /// The bytecode format `CreateShader` takes: SPIR-V on Vulkan, DXIL on Direct3D 12. Pick the module from a

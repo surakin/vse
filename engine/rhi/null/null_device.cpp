@@ -46,6 +46,7 @@ const char* StateName(ResourceState s)
     case ResourceState::DepthAttachment: return "DepthAttachment";
     case ResourceState::DepthRead: return "DepthRead";
     case ResourceState::Present: return "Present";
+    case ResourceState::IndirectArgument: return "IndirectArgument";
     case ResourceState::Count: break;
     }
     return "?";
@@ -190,6 +191,7 @@ bool BufferStateAllowed(ResourceState s, BufferUsage u)
     case ResourceState::ShaderWrite: return Has(u, BufferUsage::Storage);
     case ResourceState::CopySrc: return Has(u, BufferUsage::CopySrc);
     case ResourceState::CopyDst: return Has(u, BufferUsage::CopyDst);
+    case ResourceState::IndirectArgument: return Has(u, BufferUsage::Indirect);
     default: return false;
     }
 }
@@ -894,6 +896,123 @@ public:
             return;
         }
         CheckBindings("Dispatch");
+    }
+
+    // The checks of an indirect call's argument buffer; records the state requirement for the submit-time check.
+    bool CheckIndirectArgs(const char* what, BufferHandle buffer, u64 offset, u64 record_bytes, u32 count, u32 stride)
+    {
+        BufferRes* b = s_->Buf(buffer);
+        if (b == nullptr)
+        {
+            s_->Error("%s: the argument buffer handle is stale or invalid", what);
+            return false;
+        }
+        if (!Has(b->desc.usage, BufferUsage::Indirect))
+        {
+            s_->Error("%s: the argument buffer lacks Indirect usage", what);
+            return false;
+        }
+        if (offset % 4 != 0 || stride % 4 != 0)
+        {
+            s_->Error("%s: the offset and the stride must be multiples of 4", what);
+            return false;
+        }
+        if (count > 1 && stride < record_bytes)
+        {
+            s_->Error("%s: the stride is below the record size", what);
+            return false;
+        }
+        const u64 last = count == 0 ? 0 : static_cast<u64>(count - 1) * (count > 1 ? stride : 0) + record_bytes;
+        if (offset > b->desc.size || last > b->desc.size - offset)
+        {
+            s_->Error("%s: the records do not fit in the argument buffer", what);
+            return false;
+        }
+        RequireBuffer(buffer, Bit(ResourceState::IndirectArgument), "indirect argument buffer");
+        return true;
+    }
+
+    bool CheckIndirectCount(const char* what, u32 count)
+    {
+        const DeviceCaps& caps = s_->options.caps;
+        if (!caps.indirect_draw)
+        {
+            s_->Error("%s: indirect draws are not supported by the device", what);
+            return false;
+        }
+        if (count > 1 && !caps.multi_draw_indirect)
+        {
+            s_->Error("%s: the device cannot read more than one draw", what);
+            return false;
+        }
+        if (count > caps.max_draw_indirect_count)
+        {
+            s_->Error("%s: the draw count exceeds the device limit", what);
+            return false;
+        }
+        return true;
+    }
+
+    void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override
+    {
+        LockGuard<Mutex> lock(s_->mu);
+        if (!Recording("DrawIndirect"))
+        {
+            return;
+        }
+        if (CheckIndirectCount("DrawIndirect", draw_count) &&
+            CheckIndirectArgs("DrawIndirect", buffer, offset, sizeof(IndirectDrawArgs), draw_count, stride))
+        {
+            CheckDraw("DrawIndirect", false);
+        }
+    }
+
+    void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override
+    {
+        LockGuard<Mutex> lock(s_->mu);
+        if (!Recording("DrawIndexedIndirect"))
+        {
+            return;
+        }
+        if (CheckIndirectCount("DrawIndexedIndirect", draw_count) &&
+            CheckIndirectArgs("DrawIndexedIndirect", buffer, offset, sizeof(IndirectDrawIndexedArgs), draw_count,
+                              stride))
+        {
+            CheckDraw("DrawIndexedIndirect", true);
+        }
+    }
+
+    void DispatchIndirect(BufferHandle buffer, u64 offset) override
+    {
+        LockGuard<Mutex> lock(s_->mu);
+        if (!Recording("DispatchIndirect"))
+        {
+            return;
+        }
+        if (in_rendering_)
+        {
+            s_->Error("DispatchIndirect: not allowed inside a rendering pass");
+            return;
+        }
+        if (!pipeline_.IsValid() || !pipeline_info_.compute)
+        {
+            s_->Error("DispatchIndirect: no compute pipeline is bound");
+            return;
+        }
+        if (s_->pipelines.Get(pipeline_) == nullptr)
+        {
+            s_->Error("DispatchIndirect: the bound pipeline was destroyed");
+            return;
+        }
+        if (!s_->options.caps.indirect_dispatch)
+        {
+            s_->Error("DispatchIndirect: not supported by the device");
+            return;
+        }
+        if (CheckIndirectArgs("DispatchIndirect", buffer, offset, sizeof(IndirectDispatchArgs), 1, 0))
+        {
+            CheckBindings("DispatchIndirect");
+        }
     }
 
     void PushDebugLabel(const char* name) override

@@ -13264,10 +13264,15 @@ rhi::DeviceCaps::max_sampler_anisotropy	variable	rhi	rhi-devicecaps-max-sampler-
 rhi::DeviceCaps::max_compute_work_group_count	variable	rhi	rhi-devicecaps-max-compute-work-group-count	rhi.md	engine/rhi/caps.h:51
 rhi::DeviceCaps::depth_format	variable	rhi	rhi-devicecaps-depth-format	rhi.md	engine/rhi/caps.h:53
 rhi::DeviceCaps::timestamp_period_ns	variable	rhi	rhi-devicecaps-timestamp-period-ns	rhi.md	engine/rhi/caps.h:55
-rhi::DeviceCaps::supports_bindless	variable	rhi	rhi-devicecaps-supports-bindless	rhi.md	engine/rhi/caps.h:57
-rhi::DeviceCaps::shader_format	variable	rhi	rhi-devicecaps-shader-format	rhi.md	engine/rhi/caps.h:60
-rhi::DeviceCaps::cube_textures	variable	rhi	rhi-devicecaps-cube-textures	rhi.md	engine/rhi/caps.h:64
-rhi::DeviceCaps::object_index_stream	variable	rhi	rhi-devicecaps-object-index-stream	rhi.md	engine/rhi/caps.h:69
+rhi::DeviceCaps::indirect_draw	variable	rhi	rhi-devicecaps-indirect-draw	rhi.md	engine/rhi/caps.h:57
+rhi::DeviceCaps::indirect_dispatch	variable	rhi	rhi-devicecaps-indirect-dispatch	rhi.md	engine/rhi/caps.h:59
+rhi::DeviceCaps::multi_draw_indirect	variable	rhi	rhi-devicecaps-multi-draw-indirect	rhi.md	engine/rhi/caps.h:61
+rhi::DeviceCaps::draw_indirect_first_instance	variable	rhi	rhi-devicecaps-draw-indirect-first-instance	rhi.md	engine/rhi/caps.h:63
+rhi::DeviceCaps::max_draw_indirect_count	variable	rhi	rhi-devicecaps-max-draw-indirect-count	rhi.md	engine/rhi/caps.h:65
+rhi::DeviceCaps::supports_bindless	variable	rhi	rhi-devicecaps-supports-bindless	rhi.md	engine/rhi/caps.h:67
+rhi::DeviceCaps::shader_format	variable	rhi	rhi-devicecaps-shader-format	rhi.md	engine/rhi/caps.h:70
+rhi::DeviceCaps::cube_textures	variable	rhi	rhi-devicecaps-cube-textures	rhi.md	engine/rhi/caps.h:74
+rhi::DeviceCaps::object_index_stream	variable	rhi	rhi-devicecaps-object-index-stream	rhi.md	engine/rhi/caps.h:79
 rhi::Viewport	struct	rhi	rhi-viewport	rhi.md	engine/rhi/command_list.h:16
 rhi::Viewport::x	variable	rhi	rhi-viewport-x	rhi.md	engine/rhi/command_list.h:19
 rhi::Viewport::y	variable	rhi	rhi-viewport-y	rhi.md	engine/rhi/command_list.h:21
@@ -13299,30 +13304,48 @@ rhi::BufferTextureCopy::buffer_offset	variable	rhi	rhi-buffertexturecopy-buffer-
 rhi::BufferTextureCopy::buffer_row_pitch	variable	rhi	rhi-buffertexturecopy-buffer-row-pitch	rhi.md	engine/rhi/command_list.h:108
 rhi::BufferTextureCopy::mip_level	variable	rhi	rhi-buffertexturecopy-mip-level	rhi.md	engine/rhi/command_list.h:110
 rhi::BufferTextureCopy::array_layer	variable	rhi	rhi-buffertexturecopy-array-layer	rhi.md	engine/rhi/command_list.h:112
-rhi::CommandList	class	rhi	rhi-commandlist	rhi.md	engine/rhi/command_list.h:129
-rhi::CommandList::~CommandList()	function	rhi	rhi-commandlist-tilde-commandlist	rhi.md	engine/rhi/command_list.h:132
-rhi::CommandList::Begin()	function	rhi	rhi-commandlist-begin	rhi.md	engine/rhi/command_list.h:136
-rhi::CommandList::End()	function	rhi	rhi-commandlist-end	rhi.md	engine/rhi/command_list.h:140
-rhi::CommandList::CopyBuffer(BufferHandle,BufferHandle,u64,u64,u64)	function	rhi	rhi-commandlist-copybuffer-bufferhandle-bufferhandle-u64-u64-u64	rhi.md	engine/rhi/command_list.h:151
-rhi::CommandList::CopyBufferToTexture(BufferHandle,TextureHandle,const BufferTextureCopy&)	function	rhi	rhi-commandlist-copybuffertotexture-bufferhandle-texturehandle-const-buffertexturecopy-amp	rhi.md	engine/rhi/command_list.h:162
-rhi::CommandList::CopyTextureToBuffer(TextureHandle,BufferHandle,const BufferTextureCopy&)	function	rhi	rhi-commandlist-copytexturetobuffer-texturehandle-bufferhandle-const-buffertexturecopy-amp	rhi.md	engine/rhi/command_list.h:170
-rhi::CommandList::Barrier(BufferHandle,ResourceState,ResourceState)	function	rhi	rhi-commandlist-barrier-bufferhandle-resourcestate-resourcestate	rhi.md	engine/rhi/command_list.h:181
-rhi::CommandList::Barrier(TextureHandle,ResourceState,ResourceState)	function	rhi	rhi-commandlist-barrier-texturehandle-resourcestate-resourcestate	rhi.md	engine/rhi/command_list.h:192
-rhi::CommandList::GenerateMips(TextureHandle)	function	rhi	rhi-commandlist-generatemips-texturehandle	rhi.md	engine/rhi/command_list.h:205
-rhi::CommandList::BeginRendering(const RenderingDesc&)	function	rhi	rhi-commandlist-beginrendering-const-renderingdesc-amp	rhi.md	engine/rhi/command_list.h:212
-rhi::CommandList::EndRendering()	function	rhi	rhi-commandlist-endrendering	rhi.md	engine/rhi/command_list.h:216
-rhi::CommandList::SetPipeline(PipelineHandle)	function	rhi	rhi-commandlist-setpipeline-pipelinehandle	rhi.md	engine/rhi/command_list.h:226
-rhi::CommandList::SetBindGroup(u32,BindGroupHandle)	function	rhi	rhi-commandlist-setbindgroup-u32-bindgrouphandle	rhi.md	engine/rhi/command_list.h:233
-rhi::CommandList::SetPushConstants(u32,const void*,u32)	function	rhi	rhi-commandlist-setpushconstants-u32-const-void-star-u32	rhi.md	engine/rhi/command_list.h:241
-rhi::CommandList::SetViewport(const Viewport&)	function	rhi	rhi-commandlist-setviewport-const-viewport-amp	rhi.md	engine/rhi/command_list.h:247
-rhi::CommandList::SetScissor(const ScissorRect&)	function	rhi	rhi-commandlist-setscissor-const-scissorrect-amp	rhi.md	engine/rhi/command_list.h:253
-rhi::CommandList::SetVertexBuffer(u32,BufferHandle,u64)	function	rhi	rhi-commandlist-setvertexbuffer-u32-bufferhandle-u64	rhi.md	engine/rhi/command_list.h:262
-rhi::CommandList::SetIndexBuffer(BufferHandle,u64,IndexType)	function	rhi	rhi-commandlist-setindexbuffer-bufferhandle-u64-indextype	rhi.md	engine/rhi/command_list.h:270
-rhi::CommandList::Draw(u32,u32,u32,u32)	function	rhi	rhi-commandlist-draw-u32-u32-u32-u32	rhi.md	engine/rhi/command_list.h:280
-rhi::CommandList::DrawIndexed(u32,u32,u32,i32,u32)	function	rhi	rhi-commandlist-drawindexed-u32-u32-u32-i32-u32	rhi.md	engine/rhi/command_list.h:290
-rhi::CommandList::Dispatch(u32,u32,u32)	function	rhi	rhi-commandlist-dispatch-u32-u32-u32	rhi.md	engine/rhi/command_list.h:301
-rhi::CommandList::PushDebugLabel(const char*)	function	rhi	rhi-commandlist-pushdebuglabel-const-char-star	rhi.md	engine/rhi/command_list.h:307
-rhi::CommandList::PopDebugLabel()	function	rhi	rhi-commandlist-popdebuglabel	rhi.md	engine/rhi/command_list.h:311
+rhi::IndirectDrawArgs	struct	rhi	rhi-indirectdrawargs	rhi.md	engine/rhi/command_list.h:118
+rhi::IndirectDrawArgs::vertex_count	variable	rhi	rhi-indirectdrawargs-vertex-count	rhi.md	engine/rhi/command_list.h:120
+rhi::IndirectDrawArgs::instance_count	variable	rhi	rhi-indirectdrawargs-instance-count	rhi.md	engine/rhi/command_list.h:121
+rhi::IndirectDrawArgs::first_vertex	variable	rhi	rhi-indirectdrawargs-first-vertex	rhi.md	engine/rhi/command_list.h:122
+rhi::IndirectDrawArgs::first_instance	variable	rhi	rhi-indirectdrawargs-first-instance	rhi.md	engine/rhi/command_list.h:123
+rhi::IndirectDrawIndexedArgs	struct	rhi	rhi-indirectdrawindexedargs	rhi.md	engine/rhi/command_list.h:129
+rhi::IndirectDrawIndexedArgs::index_count	variable	rhi	rhi-indirectdrawindexedargs-index-count	rhi.md	engine/rhi/command_list.h:131
+rhi::IndirectDrawIndexedArgs::instance_count	variable	rhi	rhi-indirectdrawindexedargs-instance-count	rhi.md	engine/rhi/command_list.h:132
+rhi::IndirectDrawIndexedArgs::first_index	variable	rhi	rhi-indirectdrawindexedargs-first-index	rhi.md	engine/rhi/command_list.h:133
+rhi::IndirectDrawIndexedArgs::vertex_offset	variable	rhi	rhi-indirectdrawindexedargs-vertex-offset	rhi.md	engine/rhi/command_list.h:134
+rhi::IndirectDrawIndexedArgs::first_instance	variable	rhi	rhi-indirectdrawindexedargs-first-instance	rhi.md	engine/rhi/command_list.h:135
+rhi::IndirectDispatchArgs	struct	rhi	rhi-indirectdispatchargs	rhi.md	engine/rhi/command_list.h:141
+rhi::IndirectDispatchArgs::x	variable	rhi	rhi-indirectdispatchargs-x	rhi.md	engine/rhi/command_list.h:143
+rhi::IndirectDispatchArgs::y	variable	rhi	rhi-indirectdispatchargs-y	rhi.md	engine/rhi/command_list.h:144
+rhi::IndirectDispatchArgs::z	variable	rhi	rhi-indirectdispatchargs-z	rhi.md	engine/rhi/command_list.h:145
+rhi::CommandList	class	rhi	rhi-commandlist	rhi.md	engine/rhi/command_list.h:166
+rhi::CommandList::~CommandList()	function	rhi	rhi-commandlist-tilde-commandlist	rhi.md	engine/rhi/command_list.h:169
+rhi::CommandList::Begin()	function	rhi	rhi-commandlist-begin	rhi.md	engine/rhi/command_list.h:173
+rhi::CommandList::End()	function	rhi	rhi-commandlist-end	rhi.md	engine/rhi/command_list.h:177
+rhi::CommandList::CopyBuffer(BufferHandle,BufferHandle,u64,u64,u64)	function	rhi	rhi-commandlist-copybuffer-bufferhandle-bufferhandle-u64-u64-u64	rhi.md	engine/rhi/command_list.h:188
+rhi::CommandList::CopyBufferToTexture(BufferHandle,TextureHandle,const BufferTextureCopy&)	function	rhi	rhi-commandlist-copybuffertotexture-bufferhandle-texturehandle-const-buffertexturecopy-amp	rhi.md	engine/rhi/command_list.h:199
+rhi::CommandList::CopyTextureToBuffer(TextureHandle,BufferHandle,const BufferTextureCopy&)	function	rhi	rhi-commandlist-copytexturetobuffer-texturehandle-bufferhandle-const-buffertexturecopy-amp	rhi.md	engine/rhi/command_list.h:207
+rhi::CommandList::Barrier(BufferHandle,ResourceState,ResourceState)	function	rhi	rhi-commandlist-barrier-bufferhandle-resourcestate-resourcestate	rhi.md	engine/rhi/command_list.h:218
+rhi::CommandList::Barrier(TextureHandle,ResourceState,ResourceState)	function	rhi	rhi-commandlist-barrier-texturehandle-resourcestate-resourcestate	rhi.md	engine/rhi/command_list.h:229
+rhi::CommandList::GenerateMips(TextureHandle)	function	rhi	rhi-commandlist-generatemips-texturehandle	rhi.md	engine/rhi/command_list.h:242
+rhi::CommandList::BeginRendering(const RenderingDesc&)	function	rhi	rhi-commandlist-beginrendering-const-renderingdesc-amp	rhi.md	engine/rhi/command_list.h:249
+rhi::CommandList::EndRendering()	function	rhi	rhi-commandlist-endrendering	rhi.md	engine/rhi/command_list.h:253
+rhi::CommandList::SetPipeline(PipelineHandle)	function	rhi	rhi-commandlist-setpipeline-pipelinehandle	rhi.md	engine/rhi/command_list.h:263
+rhi::CommandList::SetBindGroup(u32,BindGroupHandle)	function	rhi	rhi-commandlist-setbindgroup-u32-bindgrouphandle	rhi.md	engine/rhi/command_list.h:270
+rhi::CommandList::SetPushConstants(u32,const void*,u32)	function	rhi	rhi-commandlist-setpushconstants-u32-const-void-star-u32	rhi.md	engine/rhi/command_list.h:278
+rhi::CommandList::SetViewport(const Viewport&)	function	rhi	rhi-commandlist-setviewport-const-viewport-amp	rhi.md	engine/rhi/command_list.h:284
+rhi::CommandList::SetScissor(const ScissorRect&)	function	rhi	rhi-commandlist-setscissor-const-scissorrect-amp	rhi.md	engine/rhi/command_list.h:290
+rhi::CommandList::SetVertexBuffer(u32,BufferHandle,u64)	function	rhi	rhi-commandlist-setvertexbuffer-u32-bufferhandle-u64	rhi.md	engine/rhi/command_list.h:299
+rhi::CommandList::SetIndexBuffer(BufferHandle,u64,IndexType)	function	rhi	rhi-commandlist-setindexbuffer-bufferhandle-u64-indextype	rhi.md	engine/rhi/command_list.h:307
+rhi::CommandList::Draw(u32,u32,u32,u32)	function	rhi	rhi-commandlist-draw-u32-u32-u32-u32	rhi.md	engine/rhi/command_list.h:317
+rhi::CommandList::DrawIndexed(u32,u32,u32,i32,u32)	function	rhi	rhi-commandlist-drawindexed-u32-u32-u32-i32-u32	rhi.md	engine/rhi/command_list.h:327
+rhi::CommandList::Dispatch(u32,u32,u32)	function	rhi	rhi-commandlist-dispatch-u32-u32-u32	rhi.md	engine/rhi/command_list.h:338
+rhi::CommandList::DrawIndirect(BufferHandle,u64,u32,u32)	function	rhi	rhi-commandlist-drawindirect-bufferhandle-u64-u32-u32	rhi.md	engine/rhi/command_list.h:353
+rhi::CommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)	function	rhi	rhi-commandlist-drawindexedindirect-bufferhandle-u64-u32-u32	rhi.md	engine/rhi/command_list.h:365
+rhi::CommandList::DispatchIndirect(BufferHandle,u64)	function	rhi	rhi-commandlist-dispatchindirect-bufferhandle-u64	rhi.md	engine/rhi/command_list.h:375
+rhi::CommandList::PushDebugLabel(const char*)	function	rhi	rhi-commandlist-pushdebuglabel-const-char-star	rhi.md	engine/rhi/command_list.h:381
+rhi::CommandList::PopDebugLabel()	function	rhi	rhi-commandlist-popdebuglabel	rhi.md	engine/rhi/command_list.h:385
 rhi::MaxMipLevels(u32,u32,u32)	function	rhi	rhi-maxmiplevels-u32-u32-u32	rhi.md	engine/rhi/desc.h:25
 rhi::BufferDesc	struct	rhi	rhi-bufferdesc	rhi.md	engine/rhi/desc.h:31
 rhi::BufferDesc::size	variable	rhi	rhi-bufferdesc-size	rhi.md	engine/rhi/desc.h:34
@@ -13639,106 +13662,107 @@ rhi::ResourceState::ColorAttachment	enumerator	rhi	rhi-resourcestate-colorattach
 rhi::ResourceState::DepthAttachment	enumerator	rhi	rhi-resourcestate-depthattachment	rhi.md	engine/rhi/enums.h:188
 rhi::ResourceState::DepthRead	enumerator	rhi	rhi-resourcestate-depthread	rhi.md	engine/rhi/enums.h:189
 rhi::ResourceState::Present	enumerator	rhi	rhi-resourcestate-present	rhi.md	engine/rhi/enums.h:190
-rhi::ResourceState::Count	enumerator	rhi	rhi-resourcestate-count	rhi.md	engine/rhi/enums.h:191
-rhi::PrimitiveTopology	enum	rhi	rhi-primitivetopology	rhi.md	engine/rhi/enums.h:195
-rhi::PrimitiveTopology::TriangleList	enumerator	rhi	rhi-primitivetopology-trianglelist	rhi.md	engine/rhi/enums.h:197
-rhi::PrimitiveTopology::TriangleStrip	enumerator	rhi	rhi-primitivetopology-trianglestrip	rhi.md	engine/rhi/enums.h:198
-rhi::PrimitiveTopology::LineList	enumerator	rhi	rhi-primitivetopology-linelist	rhi.md	engine/rhi/enums.h:199
-rhi::PrimitiveTopology::LineStrip	enumerator	rhi	rhi-primitivetopology-linestrip	rhi.md	engine/rhi/enums.h:200
-rhi::PrimitiveTopology::PointList	enumerator	rhi	rhi-primitivetopology-pointlist	rhi.md	engine/rhi/enums.h:201
-rhi::CullMode	enum	rhi	rhi-cullmode	rhi.md	engine/rhi/enums.h:205
-rhi::CullMode::None	enumerator	rhi	rhi-cullmode-none	rhi.md	engine/rhi/enums.h:207
-rhi::CullMode::Front	enumerator	rhi	rhi-cullmode-front	rhi.md	engine/rhi/enums.h:208
-rhi::CullMode::Back	enumerator	rhi	rhi-cullmode-back	rhi.md	engine/rhi/enums.h:209
-rhi::FrontFace	enum	rhi	rhi-frontface	rhi.md	engine/rhi/enums.h:213
-rhi::FrontFace::CounterClockwise	enumerator	rhi	rhi-frontface-counterclockwise	rhi.md	engine/rhi/enums.h:215
-rhi::FrontFace::Clockwise	enumerator	rhi	rhi-frontface-clockwise	rhi.md	engine/rhi/enums.h:216
-rhi::CompareOp	enum	rhi	rhi-compareop	rhi.md	engine/rhi/enums.h:220
-rhi::CompareOp::Never	enumerator	rhi	rhi-compareop-never	rhi.md	engine/rhi/enums.h:222
-rhi::CompareOp::Less	enumerator	rhi	rhi-compareop-less	rhi.md	engine/rhi/enums.h:223
-rhi::CompareOp::Equal	enumerator	rhi	rhi-compareop-equal	rhi.md	engine/rhi/enums.h:224
-rhi::CompareOp::LessEqual	enumerator	rhi	rhi-compareop-lessequal	rhi.md	engine/rhi/enums.h:225
-rhi::CompareOp::Greater	enumerator	rhi	rhi-compareop-greater	rhi.md	engine/rhi/enums.h:226
-rhi::CompareOp::NotEqual	enumerator	rhi	rhi-compareop-notequal	rhi.md	engine/rhi/enums.h:227
-rhi::CompareOp::GreaterEqual	enumerator	rhi	rhi-compareop-greaterequal	rhi.md	engine/rhi/enums.h:228
-rhi::CompareOp::Always	enumerator	rhi	rhi-compareop-always	rhi.md	engine/rhi/enums.h:229
-rhi::BlendFactor	enum	rhi	rhi-blendfactor	rhi.md	engine/rhi/enums.h:233
-rhi::BlendFactor::Zero	enumerator	rhi	rhi-blendfactor-zero	rhi.md	engine/rhi/enums.h:235
-rhi::BlendFactor::One	enumerator	rhi	rhi-blendfactor-one	rhi.md	engine/rhi/enums.h:236
-rhi::BlendFactor::SrcColor	enumerator	rhi	rhi-blendfactor-srccolor	rhi.md	engine/rhi/enums.h:237
-rhi::BlendFactor::OneMinusSrcColor	enumerator	rhi	rhi-blendfactor-oneminussrccolor	rhi.md	engine/rhi/enums.h:238
-rhi::BlendFactor::DstColor	enumerator	rhi	rhi-blendfactor-dstcolor	rhi.md	engine/rhi/enums.h:239
-rhi::BlendFactor::OneMinusDstColor	enumerator	rhi	rhi-blendfactor-oneminusdstcolor	rhi.md	engine/rhi/enums.h:240
-rhi::BlendFactor::SrcAlpha	enumerator	rhi	rhi-blendfactor-srcalpha	rhi.md	engine/rhi/enums.h:241
-rhi::BlendFactor::OneMinusSrcAlpha	enumerator	rhi	rhi-blendfactor-oneminussrcalpha	rhi.md	engine/rhi/enums.h:242
-rhi::BlendFactor::DstAlpha	enumerator	rhi	rhi-blendfactor-dstalpha	rhi.md	engine/rhi/enums.h:243
-rhi::BlendFactor::OneMinusDstAlpha	enumerator	rhi	rhi-blendfactor-oneminusdstalpha	rhi.md	engine/rhi/enums.h:244
-rhi::BlendOp	enum	rhi	rhi-blendop	rhi.md	engine/rhi/enums.h:248
-rhi::BlendOp::Add	enumerator	rhi	rhi-blendop-add	rhi.md	engine/rhi/enums.h:250
-rhi::BlendOp::Subtract	enumerator	rhi	rhi-blendop-subtract	rhi.md	engine/rhi/enums.h:251
-rhi::BlendOp::ReverseSubtract	enumerator	rhi	rhi-blendop-reversesubtract	rhi.md	engine/rhi/enums.h:252
-rhi::BlendOp::Min	enumerator	rhi	rhi-blendop-min	rhi.md	engine/rhi/enums.h:253
-rhi::BlendOp::Max	enumerator	rhi	rhi-blendop-max	rhi.md	engine/rhi/enums.h:254
-rhi::FilterMode	enum	rhi	rhi-filtermode	rhi.md	engine/rhi/enums.h:258
-rhi::FilterMode::Nearest	enumerator	rhi	rhi-filtermode-nearest	rhi.md	engine/rhi/enums.h:260
-rhi::FilterMode::Linear	enumerator	rhi	rhi-filtermode-linear	rhi.md	engine/rhi/enums.h:261
-rhi::AddressMode	enum	rhi	rhi-addressmode	rhi.md	engine/rhi/enums.h:265
-rhi::AddressMode::Repeat	enumerator	rhi	rhi-addressmode-repeat	rhi.md	engine/rhi/enums.h:267
-rhi::AddressMode::MirrorRepeat	enumerator	rhi	rhi-addressmode-mirrorrepeat	rhi.md	engine/rhi/enums.h:268
-rhi::AddressMode::ClampToEdge	enumerator	rhi	rhi-addressmode-clamptoedge	rhi.md	engine/rhi/enums.h:269
-rhi::AddressMode::ClampToBorder	enumerator	rhi	rhi-addressmode-clamptoborder	rhi.md	engine/rhi/enums.h:270
-rhi::BorderColor	enum	rhi	rhi-bordercolor	rhi.md	engine/rhi/enums.h:274
-rhi::BorderColor::TransparentBlack	enumerator	rhi	rhi-bordercolor-transparentblack	rhi.md	engine/rhi/enums.h:276
-rhi::BorderColor::OpaqueBlack	enumerator	rhi	rhi-bordercolor-opaqueblack	rhi.md	engine/rhi/enums.h:277
-rhi::BorderColor::OpaqueWhite	enumerator	rhi	rhi-bordercolor-opaquewhite	rhi.md	engine/rhi/enums.h:278
-rhi::LoadOp	enum	rhi	rhi-loadop	rhi.md	engine/rhi/enums.h:282
-rhi::LoadOp::Load	enumerator	rhi	rhi-loadop-load	rhi.md	engine/rhi/enums.h:284
-rhi::LoadOp::Clear	enumerator	rhi	rhi-loadop-clear	rhi.md	engine/rhi/enums.h:285
-rhi::LoadOp::DontCare	enumerator	rhi	rhi-loadop-dontcare	rhi.md	engine/rhi/enums.h:286
-rhi::StoreOp	enum	rhi	rhi-storeop	rhi.md	engine/rhi/enums.h:290
-rhi::StoreOp::Store	enumerator	rhi	rhi-storeop-store	rhi.md	engine/rhi/enums.h:292
-rhi::StoreOp::DontCare	enumerator	rhi	rhi-storeop-dontcare	rhi.md	engine/rhi/enums.h:293
-rhi::IndexType	enum	rhi	rhi-indextype	rhi.md	engine/rhi/enums.h:297
-rhi::IndexType::UInt16	enumerator	rhi	rhi-indextype-uint16	rhi.md	engine/rhi/enums.h:299
-rhi::IndexType::UInt32	enumerator	rhi	rhi-indextype-uint32	rhi.md	engine/rhi/enums.h:300
-rhi::TextureDimension	enum	rhi	rhi-texturedimension	rhi.md	engine/rhi/enums.h:304
-rhi::TextureDimension::Tex2D	enumerator	rhi	rhi-texturedimension-tex2d	rhi.md	engine/rhi/enums.h:306
-rhi::TextureDimension::Tex3D	enumerator	rhi	rhi-texturedimension-tex3d	rhi.md	engine/rhi/enums.h:307
-rhi::TextureDimension::Cube	enumerator	rhi	rhi-texturedimension-cube	rhi.md	engine/rhi/enums.h:308
-rhi::VertexFormat	enum	rhi	rhi-vertexformat	rhi.md	engine/rhi/enums.h:313
-rhi::VertexFormat::Float1	enumerator	rhi	rhi-vertexformat-float1	rhi.md	engine/rhi/enums.h:315
-rhi::VertexFormat::Float2	enumerator	rhi	rhi-vertexformat-float2	rhi.md	engine/rhi/enums.h:316
-rhi::VertexFormat::Float3	enumerator	rhi	rhi-vertexformat-float3	rhi.md	engine/rhi/enums.h:317
-rhi::VertexFormat::Float4	enumerator	rhi	rhi-vertexformat-float4	rhi.md	engine/rhi/enums.h:318
-rhi::VertexFormat::UInt1	enumerator	rhi	rhi-vertexformat-uint1	rhi.md	engine/rhi/enums.h:319
-rhi::VertexFormat::UInt2	enumerator	rhi	rhi-vertexformat-uint2	rhi.md	engine/rhi/enums.h:320
-rhi::VertexFormat::UInt3	enumerator	rhi	rhi-vertexformat-uint3	rhi.md	engine/rhi/enums.h:321
-rhi::VertexFormat::UInt4	enumerator	rhi	rhi-vertexformat-uint4	rhi.md	engine/rhi/enums.h:322
-rhi::VertexFormat::UNorm8x4	enumerator	rhi	rhi-vertexformat-unorm8x4	rhi.md	engine/rhi/enums.h:323
-rhi::VertexFormat::Float16x2	enumerator	rhi	rhi-vertexformat-float16x2	rhi.md	engine/rhi/enums.h:324
-rhi::VertexFormat::Float16x4	enumerator	rhi	rhi-vertexformat-float16x4	rhi.md	engine/rhi/enums.h:325
-rhi::VertexFormat::UNorm16x2	enumerator	rhi	rhi-vertexformat-unorm16x2	rhi.md	engine/rhi/enums.h:326
-rhi::VertexFormat::UNorm16x4	enumerator	rhi	rhi-vertexformat-unorm16x4	rhi.md	engine/rhi/enums.h:327
-rhi::VertexFormat::SNorm16x2	enumerator	rhi	rhi-vertexformat-snorm16x2	rhi.md	engine/rhi/enums.h:328
-rhi::VertexFormat::SNorm16x4	enumerator	rhi	rhi-vertexformat-snorm16x4	rhi.md	engine/rhi/enums.h:329
-rhi::VertexFormat::SNorm8x4	enumerator	rhi	rhi-vertexformat-snorm8x4	rhi.md	engine/rhi/enums.h:330
-rhi::VertexFormat::UInt8x4	enumerator	rhi	rhi-vertexformat-uint8x4	rhi.md	engine/rhi/enums.h:331
-rhi::VertexFormat::UInt16x4	enumerator	rhi	rhi-vertexformat-uint16x4	rhi.md	engine/rhi/enums.h:332
-rhi::VertexFormat::Count	enumerator	rhi	rhi-vertexformat-count	rhi.md	engine/rhi/enums.h:333
-rhi::VertexFormatSize(VertexFormat)	function	rhi	rhi-vertexformatsize-vertexformat	rhi.md	engine/rhi/enums.h:339
-rhi::VertexFormatComponents(VertexFormat)	function	rhi	rhi-vertexformatcomponents-vertexformat	rhi.md	engine/rhi/enums.h:369
-rhi::VertexFormatIsInteger(VertexFormat)	function	rhi	rhi-vertexformatisinteger-vertexformat	rhi.md	engine/rhi/enums.h:400
-rhi::VertexFormatAlignment(VertexFormat)	function	rhi	rhi-vertexformatalignment-vertexformat	rhi.md	engine/rhi/enums.h:412
-rhi::VertexFormatFeedsInput(VertexFormat,VertexFormat)	function	rhi	rhi-vertexformatfeedsinput-vertexformat-vertexformat	rhi.md	engine/rhi/enums.h:446
-rhi::BindingType	enum	rhi	rhi-bindingtype	rhi.md	engine/rhi/enums.h:454
-rhi::BindingType::UniformBuffer	enumerator	rhi	rhi-bindingtype-uniformbuffer	rhi.md	engine/rhi/enums.h:456
-rhi::BindingType::StorageBuffer	enumerator	rhi	rhi-bindingtype-storagebuffer	rhi.md	engine/rhi/enums.h:457
-rhi::BindingType::SampledTexture	enumerator	rhi	rhi-bindingtype-sampledtexture	rhi.md	engine/rhi/enums.h:458
-rhi::BindingType::Sampler	enumerator	rhi	rhi-bindingtype-sampler	rhi.md	engine/rhi/enums.h:459
-rhi::BindingType::StorageTexture	enumerator	rhi	rhi-bindingtype-storagetexture	rhi.md	engine/rhi/enums.h:460
-rhi::BindingType::ReadOnlyStorageBuffer	enumerator	rhi	rhi-bindingtype-readonlystoragebuffer	rhi.md	engine/rhi/enums.h:464
-rhi::BindingType::Count	enumerator	rhi	rhi-bindingtype-count	rhi.md	engine/rhi/enums.h:465
-rhi::Span	alias	rhi	rhi-span	rhi.md	engine/rhi/enums.h:472
+rhi::ResourceState::IndirectArgument	enumerator	rhi	rhi-resourcestate-indirectargument	rhi.md	engine/rhi/enums.h:191
+rhi::ResourceState::Count	enumerator	rhi	rhi-resourcestate-count	rhi.md	engine/rhi/enums.h:192
+rhi::PrimitiveTopology	enum	rhi	rhi-primitivetopology	rhi.md	engine/rhi/enums.h:196
+rhi::PrimitiveTopology::TriangleList	enumerator	rhi	rhi-primitivetopology-trianglelist	rhi.md	engine/rhi/enums.h:198
+rhi::PrimitiveTopology::TriangleStrip	enumerator	rhi	rhi-primitivetopology-trianglestrip	rhi.md	engine/rhi/enums.h:199
+rhi::PrimitiveTopology::LineList	enumerator	rhi	rhi-primitivetopology-linelist	rhi.md	engine/rhi/enums.h:200
+rhi::PrimitiveTopology::LineStrip	enumerator	rhi	rhi-primitivetopology-linestrip	rhi.md	engine/rhi/enums.h:201
+rhi::PrimitiveTopology::PointList	enumerator	rhi	rhi-primitivetopology-pointlist	rhi.md	engine/rhi/enums.h:202
+rhi::CullMode	enum	rhi	rhi-cullmode	rhi.md	engine/rhi/enums.h:206
+rhi::CullMode::None	enumerator	rhi	rhi-cullmode-none	rhi.md	engine/rhi/enums.h:208
+rhi::CullMode::Front	enumerator	rhi	rhi-cullmode-front	rhi.md	engine/rhi/enums.h:209
+rhi::CullMode::Back	enumerator	rhi	rhi-cullmode-back	rhi.md	engine/rhi/enums.h:210
+rhi::FrontFace	enum	rhi	rhi-frontface	rhi.md	engine/rhi/enums.h:214
+rhi::FrontFace::CounterClockwise	enumerator	rhi	rhi-frontface-counterclockwise	rhi.md	engine/rhi/enums.h:216
+rhi::FrontFace::Clockwise	enumerator	rhi	rhi-frontface-clockwise	rhi.md	engine/rhi/enums.h:217
+rhi::CompareOp	enum	rhi	rhi-compareop	rhi.md	engine/rhi/enums.h:221
+rhi::CompareOp::Never	enumerator	rhi	rhi-compareop-never	rhi.md	engine/rhi/enums.h:223
+rhi::CompareOp::Less	enumerator	rhi	rhi-compareop-less	rhi.md	engine/rhi/enums.h:224
+rhi::CompareOp::Equal	enumerator	rhi	rhi-compareop-equal	rhi.md	engine/rhi/enums.h:225
+rhi::CompareOp::LessEqual	enumerator	rhi	rhi-compareop-lessequal	rhi.md	engine/rhi/enums.h:226
+rhi::CompareOp::Greater	enumerator	rhi	rhi-compareop-greater	rhi.md	engine/rhi/enums.h:227
+rhi::CompareOp::NotEqual	enumerator	rhi	rhi-compareop-notequal	rhi.md	engine/rhi/enums.h:228
+rhi::CompareOp::GreaterEqual	enumerator	rhi	rhi-compareop-greaterequal	rhi.md	engine/rhi/enums.h:229
+rhi::CompareOp::Always	enumerator	rhi	rhi-compareop-always	rhi.md	engine/rhi/enums.h:230
+rhi::BlendFactor	enum	rhi	rhi-blendfactor	rhi.md	engine/rhi/enums.h:234
+rhi::BlendFactor::Zero	enumerator	rhi	rhi-blendfactor-zero	rhi.md	engine/rhi/enums.h:236
+rhi::BlendFactor::One	enumerator	rhi	rhi-blendfactor-one	rhi.md	engine/rhi/enums.h:237
+rhi::BlendFactor::SrcColor	enumerator	rhi	rhi-blendfactor-srccolor	rhi.md	engine/rhi/enums.h:238
+rhi::BlendFactor::OneMinusSrcColor	enumerator	rhi	rhi-blendfactor-oneminussrccolor	rhi.md	engine/rhi/enums.h:239
+rhi::BlendFactor::DstColor	enumerator	rhi	rhi-blendfactor-dstcolor	rhi.md	engine/rhi/enums.h:240
+rhi::BlendFactor::OneMinusDstColor	enumerator	rhi	rhi-blendfactor-oneminusdstcolor	rhi.md	engine/rhi/enums.h:241
+rhi::BlendFactor::SrcAlpha	enumerator	rhi	rhi-blendfactor-srcalpha	rhi.md	engine/rhi/enums.h:242
+rhi::BlendFactor::OneMinusSrcAlpha	enumerator	rhi	rhi-blendfactor-oneminussrcalpha	rhi.md	engine/rhi/enums.h:243
+rhi::BlendFactor::DstAlpha	enumerator	rhi	rhi-blendfactor-dstalpha	rhi.md	engine/rhi/enums.h:244
+rhi::BlendFactor::OneMinusDstAlpha	enumerator	rhi	rhi-blendfactor-oneminusdstalpha	rhi.md	engine/rhi/enums.h:245
+rhi::BlendOp	enum	rhi	rhi-blendop	rhi.md	engine/rhi/enums.h:249
+rhi::BlendOp::Add	enumerator	rhi	rhi-blendop-add	rhi.md	engine/rhi/enums.h:251
+rhi::BlendOp::Subtract	enumerator	rhi	rhi-blendop-subtract	rhi.md	engine/rhi/enums.h:252
+rhi::BlendOp::ReverseSubtract	enumerator	rhi	rhi-blendop-reversesubtract	rhi.md	engine/rhi/enums.h:253
+rhi::BlendOp::Min	enumerator	rhi	rhi-blendop-min	rhi.md	engine/rhi/enums.h:254
+rhi::BlendOp::Max	enumerator	rhi	rhi-blendop-max	rhi.md	engine/rhi/enums.h:255
+rhi::FilterMode	enum	rhi	rhi-filtermode	rhi.md	engine/rhi/enums.h:259
+rhi::FilterMode::Nearest	enumerator	rhi	rhi-filtermode-nearest	rhi.md	engine/rhi/enums.h:261
+rhi::FilterMode::Linear	enumerator	rhi	rhi-filtermode-linear	rhi.md	engine/rhi/enums.h:262
+rhi::AddressMode	enum	rhi	rhi-addressmode	rhi.md	engine/rhi/enums.h:266
+rhi::AddressMode::Repeat	enumerator	rhi	rhi-addressmode-repeat	rhi.md	engine/rhi/enums.h:268
+rhi::AddressMode::MirrorRepeat	enumerator	rhi	rhi-addressmode-mirrorrepeat	rhi.md	engine/rhi/enums.h:269
+rhi::AddressMode::ClampToEdge	enumerator	rhi	rhi-addressmode-clamptoedge	rhi.md	engine/rhi/enums.h:270
+rhi::AddressMode::ClampToBorder	enumerator	rhi	rhi-addressmode-clamptoborder	rhi.md	engine/rhi/enums.h:271
+rhi::BorderColor	enum	rhi	rhi-bordercolor	rhi.md	engine/rhi/enums.h:275
+rhi::BorderColor::TransparentBlack	enumerator	rhi	rhi-bordercolor-transparentblack	rhi.md	engine/rhi/enums.h:277
+rhi::BorderColor::OpaqueBlack	enumerator	rhi	rhi-bordercolor-opaqueblack	rhi.md	engine/rhi/enums.h:278
+rhi::BorderColor::OpaqueWhite	enumerator	rhi	rhi-bordercolor-opaquewhite	rhi.md	engine/rhi/enums.h:279
+rhi::LoadOp	enum	rhi	rhi-loadop	rhi.md	engine/rhi/enums.h:283
+rhi::LoadOp::Load	enumerator	rhi	rhi-loadop-load	rhi.md	engine/rhi/enums.h:285
+rhi::LoadOp::Clear	enumerator	rhi	rhi-loadop-clear	rhi.md	engine/rhi/enums.h:286
+rhi::LoadOp::DontCare	enumerator	rhi	rhi-loadop-dontcare	rhi.md	engine/rhi/enums.h:287
+rhi::StoreOp	enum	rhi	rhi-storeop	rhi.md	engine/rhi/enums.h:291
+rhi::StoreOp::Store	enumerator	rhi	rhi-storeop-store	rhi.md	engine/rhi/enums.h:293
+rhi::StoreOp::DontCare	enumerator	rhi	rhi-storeop-dontcare	rhi.md	engine/rhi/enums.h:294
+rhi::IndexType	enum	rhi	rhi-indextype	rhi.md	engine/rhi/enums.h:298
+rhi::IndexType::UInt16	enumerator	rhi	rhi-indextype-uint16	rhi.md	engine/rhi/enums.h:300
+rhi::IndexType::UInt32	enumerator	rhi	rhi-indextype-uint32	rhi.md	engine/rhi/enums.h:301
+rhi::TextureDimension	enum	rhi	rhi-texturedimension	rhi.md	engine/rhi/enums.h:305
+rhi::TextureDimension::Tex2D	enumerator	rhi	rhi-texturedimension-tex2d	rhi.md	engine/rhi/enums.h:307
+rhi::TextureDimension::Tex3D	enumerator	rhi	rhi-texturedimension-tex3d	rhi.md	engine/rhi/enums.h:308
+rhi::TextureDimension::Cube	enumerator	rhi	rhi-texturedimension-cube	rhi.md	engine/rhi/enums.h:309
+rhi::VertexFormat	enum	rhi	rhi-vertexformat	rhi.md	engine/rhi/enums.h:314
+rhi::VertexFormat::Float1	enumerator	rhi	rhi-vertexformat-float1	rhi.md	engine/rhi/enums.h:316
+rhi::VertexFormat::Float2	enumerator	rhi	rhi-vertexformat-float2	rhi.md	engine/rhi/enums.h:317
+rhi::VertexFormat::Float3	enumerator	rhi	rhi-vertexformat-float3	rhi.md	engine/rhi/enums.h:318
+rhi::VertexFormat::Float4	enumerator	rhi	rhi-vertexformat-float4	rhi.md	engine/rhi/enums.h:319
+rhi::VertexFormat::UInt1	enumerator	rhi	rhi-vertexformat-uint1	rhi.md	engine/rhi/enums.h:320
+rhi::VertexFormat::UInt2	enumerator	rhi	rhi-vertexformat-uint2	rhi.md	engine/rhi/enums.h:321
+rhi::VertexFormat::UInt3	enumerator	rhi	rhi-vertexformat-uint3	rhi.md	engine/rhi/enums.h:322
+rhi::VertexFormat::UInt4	enumerator	rhi	rhi-vertexformat-uint4	rhi.md	engine/rhi/enums.h:323
+rhi::VertexFormat::UNorm8x4	enumerator	rhi	rhi-vertexformat-unorm8x4	rhi.md	engine/rhi/enums.h:324
+rhi::VertexFormat::Float16x2	enumerator	rhi	rhi-vertexformat-float16x2	rhi.md	engine/rhi/enums.h:325
+rhi::VertexFormat::Float16x4	enumerator	rhi	rhi-vertexformat-float16x4	rhi.md	engine/rhi/enums.h:326
+rhi::VertexFormat::UNorm16x2	enumerator	rhi	rhi-vertexformat-unorm16x2	rhi.md	engine/rhi/enums.h:327
+rhi::VertexFormat::UNorm16x4	enumerator	rhi	rhi-vertexformat-unorm16x4	rhi.md	engine/rhi/enums.h:328
+rhi::VertexFormat::SNorm16x2	enumerator	rhi	rhi-vertexformat-snorm16x2	rhi.md	engine/rhi/enums.h:329
+rhi::VertexFormat::SNorm16x4	enumerator	rhi	rhi-vertexformat-snorm16x4	rhi.md	engine/rhi/enums.h:330
+rhi::VertexFormat::SNorm8x4	enumerator	rhi	rhi-vertexformat-snorm8x4	rhi.md	engine/rhi/enums.h:331
+rhi::VertexFormat::UInt8x4	enumerator	rhi	rhi-vertexformat-uint8x4	rhi.md	engine/rhi/enums.h:332
+rhi::VertexFormat::UInt16x4	enumerator	rhi	rhi-vertexformat-uint16x4	rhi.md	engine/rhi/enums.h:333
+rhi::VertexFormat::Count	enumerator	rhi	rhi-vertexformat-count	rhi.md	engine/rhi/enums.h:334
+rhi::VertexFormatSize(VertexFormat)	function	rhi	rhi-vertexformatsize-vertexformat	rhi.md	engine/rhi/enums.h:340
+rhi::VertexFormatComponents(VertexFormat)	function	rhi	rhi-vertexformatcomponents-vertexformat	rhi.md	engine/rhi/enums.h:370
+rhi::VertexFormatIsInteger(VertexFormat)	function	rhi	rhi-vertexformatisinteger-vertexformat	rhi.md	engine/rhi/enums.h:401
+rhi::VertexFormatAlignment(VertexFormat)	function	rhi	rhi-vertexformatalignment-vertexformat	rhi.md	engine/rhi/enums.h:413
+rhi::VertexFormatFeedsInput(VertexFormat,VertexFormat)	function	rhi	rhi-vertexformatfeedsinput-vertexformat-vertexformat	rhi.md	engine/rhi/enums.h:447
+rhi::BindingType	enum	rhi	rhi-bindingtype	rhi.md	engine/rhi/enums.h:455
+rhi::BindingType::UniformBuffer	enumerator	rhi	rhi-bindingtype-uniformbuffer	rhi.md	engine/rhi/enums.h:457
+rhi::BindingType::StorageBuffer	enumerator	rhi	rhi-bindingtype-storagebuffer	rhi.md	engine/rhi/enums.h:458
+rhi::BindingType::SampledTexture	enumerator	rhi	rhi-bindingtype-sampledtexture	rhi.md	engine/rhi/enums.h:459
+rhi::BindingType::Sampler	enumerator	rhi	rhi-bindingtype-sampler	rhi.md	engine/rhi/enums.h:460
+rhi::BindingType::StorageTexture	enumerator	rhi	rhi-bindingtype-storagetexture	rhi.md	engine/rhi/enums.h:461
+rhi::BindingType::ReadOnlyStorageBuffer	enumerator	rhi	rhi-bindingtype-readonlystoragebuffer	rhi.md	engine/rhi/enums.h:465
+rhi::BindingType::Count	enumerator	rhi	rhi-bindingtype-count	rhi.md	engine/rhi/enums.h:466
+rhi::Span	alias	rhi	rhi-span	rhi.md	engine/rhi/enums.h:473
 rhi::Format	enum	rhi	rhi-format	rhi.md	engine/rhi/format.h:18
 rhi::Format::Undefined	enumerator	rhi	rhi-format-undefined	rhi.md	engine/rhi/format.h:20
 rhi::Format::R8_UNorm	enumerator	rhi	rhi-format-r8-unorm	rhi.md	engine/rhi/format.h:21
@@ -13832,88 +13856,88 @@ rhi::kMaxVertexBindings	variable	rhi	rhi-kmaxvertexbindings	rhi.md	engine/rhi/li
 rhi::kMaxVertexAttributes	variable	rhi	rhi-kmaxvertexattributes	rhi.md	engine/rhi/limits.h:24
 rhi::kMaxPushConstantBytes	variable	rhi	rhi-kmaxpushconstantbytes	rhi.md	engine/rhi/limits.h:26
 rhi::NullDeviceOptions	struct	rhi	rhi-nulldeviceoptions	rhi.md	engine/rhi/null/null_device.h:24
-rhi::NullDeviceOptions::NullDeviceOptions()	function	rhi	rhi-nulldeviceoptions-nulldeviceoptions	rhi.md	engine/rhi/null/null_device.h:28
-rhi::NullDeviceOptions::caps	variable	rhi	rhi-nulldeviceoptions-caps	rhi.md	engine/rhi/null/null_device.h:35
-rhi::NullDeviceOptions::abort_on_error	variable	rhi	rhi-nulldeviceoptions-abort-on-error	rhi.md	engine/rhi/null/null_device.h:37
-rhi::NullDeviceOptions::simulated_latency_frames	variable	rhi	rhi-nulldeviceoptions-simulated-latency-frames	rhi.md	engine/rhi/null/null_device.h:40
-rhi::NullDeviceOptions::max_buffer_bytes	variable	rhi	rhi-nulldeviceoptions-max-buffer-bytes	rhi.md	engine/rhi/null/null_device.h:42
-rhi::NullDeviceOptions::lose_device_at_frame	variable	rhi	rhi-nulldeviceoptions-lose-device-at-frame	rhi.md	engine/rhi/null/null_device.h:45
-rhi::NullDeviceOptions::lose_device_at_submit	variable	rhi	rhi-nulldeviceoptions-lose-device-at-submit	rhi.md	engine/rhi/null/null_device.h:47
-rhi::NullDeviceOptions::lose_device_at_present	variable	rhi	rhi-nulldeviceoptions-lose-device-at-present	rhi.md	engine/rhi/null/null_device.h:49
-rhi::NullDeviceOptions::strikes_left	variable	rhi	rhi-nulldeviceoptions-strikes-left	rhi.md	engine/rhi/null/null_device.h:51
-rhi::NullDeviceOptions::fail_surface_recreate	variable	rhi	rhi-nulldeviceoptions-fail-surface-recreate	rhi.md	engine/rhi/null/null_device.h:53
-rhi::NullDeviceOptions::fail_swapchain_create	variable	rhi	rhi-nulldeviceoptions-fail-swapchain-create	rhi.md	engine/rhi/null/null_device.h:55
-rhi::NullDeviceOptions::adapter	variable	rhi	rhi-nulldeviceoptions-adapter	rhi.md	engine/rhi/null/null_device.h:58
-rhi::NullDeviceOptions::DefaultAdapter()	function	rhi	rhi-nulldeviceoptions-defaultadapter	rhi.md	engine/rhi/null/null_device.h:61
-rhi::NullDeviceStats	struct	rhi	rhi-nulldevicestats	rhi.md	engine/rhi/null/null_device.h:72
-rhi::NullDeviceStats::buffers	variable	rhi	rhi-nulldevicestats-buffers	rhi.md	engine/rhi/null/null_device.h:75
-rhi::NullDeviceStats::textures	variable	rhi	rhi-nulldevicestats-textures	rhi.md	engine/rhi/null/null_device.h:77
-rhi::NullDeviceStats::samplers	variable	rhi	rhi-nulldevicestats-samplers	rhi.md	engine/rhi/null/null_device.h:79
-rhi::NullDeviceStats::shaders	variable	rhi	rhi-nulldevicestats-shaders	rhi.md	engine/rhi/null/null_device.h:81
-rhi::NullDeviceStats::bind_group_layouts	variable	rhi	rhi-nulldevicestats-bind-group-layouts	rhi.md	engine/rhi/null/null_device.h:83
-rhi::NullDeviceStats::bind_groups	variable	rhi	rhi-nulldevicestats-bind-groups	rhi.md	engine/rhi/null/null_device.h:85
-rhi::NullDeviceStats::pipelines	variable	rhi	rhi-nulldevicestats-pipelines	rhi.md	engine/rhi/null/null_device.h:87
-rhi::NullDeviceStats::pending_destruction	variable	rhi	rhi-nulldevicestats-pending-destruction	rhi.md	engine/rhi/null/null_device.h:89
-rhi::NullDeviceStats::command_lists	variable	rhi	rhi-nulldevicestats-command-lists	rhi.md	engine/rhi/null/null_device.h:91
-rhi::NullDevicePtr	alias	rhi	rhi-nulldeviceptr	rhi.md	engine/rhi/null/null_device.h:97
-rhi::NullDevice	class	rhi	rhi-nulldevice	rhi.md	engine/rhi/null/null_device.h:109
-rhi::NullDevice::NullDevice(const NullDeviceOptions&)	function	rhi	rhi-nulldevice-nulldevice-const-nulldeviceoptions-amp	rhi.md	engine/rhi/null/null_device.h:115
-rhi::NullDevice::~NullDevice()	function	rhi	rhi-nulldevice-tilde-nulldevice	rhi.md	engine/rhi/null/null_device.h:118
-rhi::NullDevice::BackendName() const	function	rhi	rhi-nulldevice-backendname-const	rhi.md	engine/rhi/null/null_device.h:120
-rhi::NullDevice::Adapter() const	function	rhi	rhi-nulldevice-adapter-const	rhi.md	engine/rhi/null/null_device.h:121
-rhi::NullDevice::ListAdapters(AdapterList*) const	function	rhi	rhi-nulldevice-listadapters-adapterlist-star-const	rhi.md	engine/rhi/null/null_device.h:122
-rhi::NullDevice::Epoch() const	function	rhi	rhi-nulldevice-epoch-const	rhi.md	engine/rhi/null/null_device.h:123
-rhi::NullDevice::Resources() const	function	rhi	rhi-nulldevice-resources-const	rhi.md	engine/rhi/null/null_device.h:124
-rhi::NullDevice::InFrame() const	function	rhi	rhi-nulldevice-inframe-const	rhi.md	engine/rhi/null/null_device.h:125
-rhi::NullDevice::Caps() const	function	rhi	rhi-nulldevice-caps-const	rhi.md	engine/rhi/null/null_device.h:126
-rhi::NullDevice::CreateBuffer(const BufferDesc&)	function	rhi	rhi-nulldevice-createbuffer-const-bufferdesc-amp	rhi.md	engine/rhi/null/null_device.h:127
-rhi::NullDevice::DestroyBuffer(BufferHandle)	function	rhi	rhi-nulldevice-destroybuffer-bufferhandle	rhi.md	engine/rhi/null/null_device.h:128
-rhi::NullDevice::CreateTexture(const TextureDesc&)	function	rhi	rhi-nulldevice-createtexture-const-texturedesc-amp	rhi.md	engine/rhi/null/null_device.h:129
-rhi::NullDevice::DestroyTexture(TextureHandle)	function	rhi	rhi-nulldevice-destroytexture-texturehandle	rhi.md	engine/rhi/null/null_device.h:130
-rhi::NullDevice::CreateSampler(const SamplerDesc&)	function	rhi	rhi-nulldevice-createsampler-const-samplerdesc-amp	rhi.md	engine/rhi/null/null_device.h:131
-rhi::NullDevice::DestroySampler(SamplerHandle)	function	rhi	rhi-nulldevice-destroysampler-samplerhandle	rhi.md	engine/rhi/null/null_device.h:132
-rhi::NullDevice::CreateShader(const ShaderDesc&)	function	rhi	rhi-nulldevice-createshader-const-shaderdesc-amp	rhi.md	engine/rhi/null/null_device.h:133
-rhi::NullDevice::DestroyShader(ShaderHandle)	function	rhi	rhi-nulldevice-destroyshader-shaderhandle	rhi.md	engine/rhi/null/null_device.h:134
-rhi::NullDevice::CreateBindGroupLayout(const BindGroupLayoutDesc&)	function	rhi	rhi-nulldevice-createbindgrouplayout-const-bindgrouplayoutdesc-amp	rhi.md	engine/rhi/null/null_device.h:135
-rhi::NullDevice::DestroyBindGroupLayout(BindGroupLayoutHandle)	function	rhi	rhi-nulldevice-destroybindgrouplayout-bindgrouplayouthandle	rhi.md	engine/rhi/null/null_device.h:136
-rhi::NullDevice::CreateBindGroup(const BindGroupDesc&)	function	rhi	rhi-nulldevice-createbindgroup-const-bindgroupdesc-amp	rhi.md	engine/rhi/null/null_device.h:137
-rhi::NullDevice::DestroyBindGroup(BindGroupHandle)	function	rhi	rhi-nulldevice-destroybindgroup-bindgrouphandle	rhi.md	engine/rhi/null/null_device.h:138
-rhi::NullDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc&)	function	rhi	rhi-nulldevice-creategraphicspipeline-const-graphicspipelinedesc-amp	rhi.md	engine/rhi/null/null_device.h:139
-rhi::NullDevice::CreateComputePipeline(const ComputePipelineDesc&)	function	rhi	rhi-nulldevice-createcomputepipeline-const-computepipelinedesc-amp	rhi.md	engine/rhi/null/null_device.h:140
-rhi::NullDevice::DestroyPipeline(PipelineHandle)	function	rhi	rhi-nulldevice-destroypipeline-pipelinehandle	rhi.md	engine/rhi/null/null_device.h:141
-rhi::NullDevice::MapBuffer(BufferHandle)	function	rhi	rhi-nulldevice-mapbuffer-bufferhandle	rhi.md	engine/rhi/null/null_device.h:142
-rhi::NullDevice::UnmapBuffer(BufferHandle)	function	rhi	rhi-nulldevice-unmapbuffer-bufferhandle	rhi.md	engine/rhi/null/null_device.h:143
-rhi::NullDevice::UploadBuffer(BufferHandle,u64,const void*,u64)	function	rhi	rhi-nulldevice-uploadbuffer-bufferhandle-u64-const-void-star-u64	rhi.md	engine/rhi/null/null_device.h:144
-rhi::NullDevice::ReadbackBuffer(BufferHandle,u64,void*,u64)	function	rhi	rhi-nulldevice-readbackbuffer-bufferhandle-u64-void-star-u64	rhi.md	engine/rhi/null/null_device.h:145
-rhi::NullDevice::CreateSwapchain(const SwapchainDesc&)	function	rhi	rhi-nulldevice-createswapchain-const-swapchaindesc-amp	rhi.md	engine/rhi/null/null_device.h:146
-rhi::NullDevice::DestroySwapchain(Swapchain*)	function	rhi	rhi-nulldevice-destroyswapchain-swapchain-star	rhi.md	engine/rhi/null/null_device.h:147
-rhi::NullDevice::FormatSupport(Format,TextureUsage) const	function	rhi	rhi-nulldevice-formatsupport-format-textureusage-const	rhi.md	engine/rhi/null/null_device.h:148
-rhi::NullDevice::CanGenerateMips(Format) const	function	rhi	rhi-nulldevice-cangeneratemips-format-const	rhi.md	engine/rhi/null/null_device.h:149
-rhi::NullDevice::UploadTexture(TextureHandle,u32,u32,const void*,u32)	function	rhi	rhi-nulldevice-uploadtexture-texturehandle-u32-u32-const-void-star-u32	rhi.md	engine/rhi/null/null_device.h:150
-rhi::NullDevice::ReadbackTexture(TextureHandle,u32,u32,void*,u64,ResourceState)	function	rhi	rhi-nulldevice-readbacktexture-texturehandle-u32-u32-void-star-u64-resourcestate	rhi.md	engine/rhi/null/null_device.h:151
-rhi::NullDevice::CreateCommandList()	function	rhi	rhi-nulldevice-createcommandlist	rhi.md	engine/rhi/null/null_device.h:152
-rhi::NullDevice::Submit(CommandList* const*,usize)	function	rhi	rhi-nulldevice-submit-commandlist-star-const-star-usize	rhi.md	engine/rhi/null/null_device.h:153
-rhi::NullDevice::WaitFence(FenceValue,u64)	function	rhi	rhi-nulldevice-waitfence-fencevalue-u64	rhi.md	engine/rhi/null/null_device.h:154
-rhi::NullDevice::CompletedFence() const	function	rhi	rhi-nulldevice-completedfence-const	rhi.md	engine/rhi/null/null_device.h:155
-rhi::NullDevice::BeginFrame()	function	rhi	rhi-nulldevice-beginframe	rhi.md	engine/rhi/null/null_device.h:156
-rhi::NullDevice::EndFrame()	function	rhi	rhi-nulldevice-endframe	rhi.md	engine/rhi/null/null_device.h:157
-rhi::NullDevice::FrameNumber() const	function	rhi	rhi-nulldevice-framenumber-const	rhi.md	engine/rhi/null/null_device.h:158
-rhi::NullDevice::WaitIdle()	function	rhi	rhi-nulldevice-waitidle	rhi.md	engine/rhi/null/null_device.h:159
-rhi::NullDevice::DeviceLost() const	function	rhi	rhi-nulldevice-devicelost-const	rhi.md	engine/rhi/null/null_device.h:160
-rhi::NullDevice::InjectDeviceLoss()	function	rhi	rhi-nulldevice-injectdeviceloss	rhi.md	engine/rhi/null/null_device.h:161
-rhi::NullDevice::ErrorCount() const	function	rhi	rhi-nulldevice-errorcount-const	rhi.md	engine/rhi/null/null_device.h:164
-rhi::NullDevice::LastError(char*,usize) const	function	rhi	rhi-nulldevice-lasterror-char-star-usize-const	rhi.md	engine/rhi/null/null_device.h:172
-rhi::NullDevice::ResetErrors()	function	rhi	rhi-nulldevice-reseterrors	rhi.md	engine/rhi/null/null_device.h:175
-rhi::NullDevice::Statistics() const	function	rhi	rhi-nulldevice-statistics-const	rhi.md	engine/rhi/null/null_device.h:178
-rhi::NullDevice::PeekBuffer(BufferHandle,u64,void*,u64) const	function	rhi	rhi-nulldevice-peekbuffer-bufferhandle-u64-void-star-u64-const	rhi.md	engine/rhi/null/null_device.h:189
-rhi::NullDevice::StateOf(BufferHandle) const	function	rhi	rhi-nulldevice-stateof-bufferhandle-const	rhi.md	engine/rhi/null/null_device.h:195
-rhi::NullDevice::StateOf(TextureHandle) const	function	rhi	rhi-nulldevice-stateof-texturehandle-const	rhi.md	engine/rhi/null/null_device.h:201
-rhi::NullDevice::SimulateDeviceLoss()	function	rhi	rhi-nulldevice-simulatedeviceloss	rhi.md	engine/rhi/null/null_device.h:204
-rhi::NullDevice::CountPresent()	function	rhi	rhi-nulldevice-countpresent	rhi.md	engine/rhi/null/null_device.h:208
-rhi::NullDevice::SimulateSurfaceLoss()	function	rhi	rhi-nulldevice-simulatesurfaceloss	rhi.md	engine/rhi/null/null_device.h:213
-rhi::NullDevice::RecreateSurface(const os::Window*)	function	rhi	rhi-nulldevice-recreatesurface-const-os-window-star	rhi.md	engine/rhi/null/null_device.h:215
-rhi::CreateNullDevice(const NullDeviceOptions&)	function	rhi	rhi-createnulldevice-const-nulldeviceoptions-amp	rhi.md	engine/rhi/null/null_device.h:227
-rhi::RegisterNullBackend()	function	rhi	rhi-registernullbackend	rhi.md	engine/rhi/null/null_device.h:236
+rhi::NullDeviceOptions::NullDeviceOptions()	function	rhi	rhi-nulldeviceoptions-nulldeviceoptions	rhi.md	engine/rhi/null/null_device.h:29
+rhi::NullDeviceOptions::caps	variable	rhi	rhi-nulldeviceoptions-caps	rhi.md	engine/rhi/null/null_device.h:41
+rhi::NullDeviceOptions::abort_on_error	variable	rhi	rhi-nulldeviceoptions-abort-on-error	rhi.md	engine/rhi/null/null_device.h:43
+rhi::NullDeviceOptions::simulated_latency_frames	variable	rhi	rhi-nulldeviceoptions-simulated-latency-frames	rhi.md	engine/rhi/null/null_device.h:46
+rhi::NullDeviceOptions::max_buffer_bytes	variable	rhi	rhi-nulldeviceoptions-max-buffer-bytes	rhi.md	engine/rhi/null/null_device.h:48
+rhi::NullDeviceOptions::lose_device_at_frame	variable	rhi	rhi-nulldeviceoptions-lose-device-at-frame	rhi.md	engine/rhi/null/null_device.h:51
+rhi::NullDeviceOptions::lose_device_at_submit	variable	rhi	rhi-nulldeviceoptions-lose-device-at-submit	rhi.md	engine/rhi/null/null_device.h:53
+rhi::NullDeviceOptions::lose_device_at_present	variable	rhi	rhi-nulldeviceoptions-lose-device-at-present	rhi.md	engine/rhi/null/null_device.h:55
+rhi::NullDeviceOptions::strikes_left	variable	rhi	rhi-nulldeviceoptions-strikes-left	rhi.md	engine/rhi/null/null_device.h:57
+rhi::NullDeviceOptions::fail_surface_recreate	variable	rhi	rhi-nulldeviceoptions-fail-surface-recreate	rhi.md	engine/rhi/null/null_device.h:59
+rhi::NullDeviceOptions::fail_swapchain_create	variable	rhi	rhi-nulldeviceoptions-fail-swapchain-create	rhi.md	engine/rhi/null/null_device.h:61
+rhi::NullDeviceOptions::adapter	variable	rhi	rhi-nulldeviceoptions-adapter	rhi.md	engine/rhi/null/null_device.h:64
+rhi::NullDeviceOptions::DefaultAdapter()	function	rhi	rhi-nulldeviceoptions-defaultadapter	rhi.md	engine/rhi/null/null_device.h:67
+rhi::NullDeviceStats	struct	rhi	rhi-nulldevicestats	rhi.md	engine/rhi/null/null_device.h:78
+rhi::NullDeviceStats::buffers	variable	rhi	rhi-nulldevicestats-buffers	rhi.md	engine/rhi/null/null_device.h:81
+rhi::NullDeviceStats::textures	variable	rhi	rhi-nulldevicestats-textures	rhi.md	engine/rhi/null/null_device.h:83
+rhi::NullDeviceStats::samplers	variable	rhi	rhi-nulldevicestats-samplers	rhi.md	engine/rhi/null/null_device.h:85
+rhi::NullDeviceStats::shaders	variable	rhi	rhi-nulldevicestats-shaders	rhi.md	engine/rhi/null/null_device.h:87
+rhi::NullDeviceStats::bind_group_layouts	variable	rhi	rhi-nulldevicestats-bind-group-layouts	rhi.md	engine/rhi/null/null_device.h:89
+rhi::NullDeviceStats::bind_groups	variable	rhi	rhi-nulldevicestats-bind-groups	rhi.md	engine/rhi/null/null_device.h:91
+rhi::NullDeviceStats::pipelines	variable	rhi	rhi-nulldevicestats-pipelines	rhi.md	engine/rhi/null/null_device.h:93
+rhi::NullDeviceStats::pending_destruction	variable	rhi	rhi-nulldevicestats-pending-destruction	rhi.md	engine/rhi/null/null_device.h:95
+rhi::NullDeviceStats::command_lists	variable	rhi	rhi-nulldevicestats-command-lists	rhi.md	engine/rhi/null/null_device.h:97
+rhi::NullDevicePtr	alias	rhi	rhi-nulldeviceptr	rhi.md	engine/rhi/null/null_device.h:103
+rhi::NullDevice	class	rhi	rhi-nulldevice	rhi.md	engine/rhi/null/null_device.h:115
+rhi::NullDevice::NullDevice(const NullDeviceOptions&)	function	rhi	rhi-nulldevice-nulldevice-const-nulldeviceoptions-amp	rhi.md	engine/rhi/null/null_device.h:121
+rhi::NullDevice::~NullDevice()	function	rhi	rhi-nulldevice-tilde-nulldevice	rhi.md	engine/rhi/null/null_device.h:124
+rhi::NullDevice::BackendName() const	function	rhi	rhi-nulldevice-backendname-const	rhi.md	engine/rhi/null/null_device.h:126
+rhi::NullDevice::Adapter() const	function	rhi	rhi-nulldevice-adapter-const	rhi.md	engine/rhi/null/null_device.h:127
+rhi::NullDevice::ListAdapters(AdapterList*) const	function	rhi	rhi-nulldevice-listadapters-adapterlist-star-const	rhi.md	engine/rhi/null/null_device.h:128
+rhi::NullDevice::Epoch() const	function	rhi	rhi-nulldevice-epoch-const	rhi.md	engine/rhi/null/null_device.h:129
+rhi::NullDevice::Resources() const	function	rhi	rhi-nulldevice-resources-const	rhi.md	engine/rhi/null/null_device.h:130
+rhi::NullDevice::InFrame() const	function	rhi	rhi-nulldevice-inframe-const	rhi.md	engine/rhi/null/null_device.h:131
+rhi::NullDevice::Caps() const	function	rhi	rhi-nulldevice-caps-const	rhi.md	engine/rhi/null/null_device.h:132
+rhi::NullDevice::CreateBuffer(const BufferDesc&)	function	rhi	rhi-nulldevice-createbuffer-const-bufferdesc-amp	rhi.md	engine/rhi/null/null_device.h:133
+rhi::NullDevice::DestroyBuffer(BufferHandle)	function	rhi	rhi-nulldevice-destroybuffer-bufferhandle	rhi.md	engine/rhi/null/null_device.h:134
+rhi::NullDevice::CreateTexture(const TextureDesc&)	function	rhi	rhi-nulldevice-createtexture-const-texturedesc-amp	rhi.md	engine/rhi/null/null_device.h:135
+rhi::NullDevice::DestroyTexture(TextureHandle)	function	rhi	rhi-nulldevice-destroytexture-texturehandle	rhi.md	engine/rhi/null/null_device.h:136
+rhi::NullDevice::CreateSampler(const SamplerDesc&)	function	rhi	rhi-nulldevice-createsampler-const-samplerdesc-amp	rhi.md	engine/rhi/null/null_device.h:137
+rhi::NullDevice::DestroySampler(SamplerHandle)	function	rhi	rhi-nulldevice-destroysampler-samplerhandle	rhi.md	engine/rhi/null/null_device.h:138
+rhi::NullDevice::CreateShader(const ShaderDesc&)	function	rhi	rhi-nulldevice-createshader-const-shaderdesc-amp	rhi.md	engine/rhi/null/null_device.h:139
+rhi::NullDevice::DestroyShader(ShaderHandle)	function	rhi	rhi-nulldevice-destroyshader-shaderhandle	rhi.md	engine/rhi/null/null_device.h:140
+rhi::NullDevice::CreateBindGroupLayout(const BindGroupLayoutDesc&)	function	rhi	rhi-nulldevice-createbindgrouplayout-const-bindgrouplayoutdesc-amp	rhi.md	engine/rhi/null/null_device.h:141
+rhi::NullDevice::DestroyBindGroupLayout(BindGroupLayoutHandle)	function	rhi	rhi-nulldevice-destroybindgrouplayout-bindgrouplayouthandle	rhi.md	engine/rhi/null/null_device.h:142
+rhi::NullDevice::CreateBindGroup(const BindGroupDesc&)	function	rhi	rhi-nulldevice-createbindgroup-const-bindgroupdesc-amp	rhi.md	engine/rhi/null/null_device.h:143
+rhi::NullDevice::DestroyBindGroup(BindGroupHandle)	function	rhi	rhi-nulldevice-destroybindgroup-bindgrouphandle	rhi.md	engine/rhi/null/null_device.h:144
+rhi::NullDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc&)	function	rhi	rhi-nulldevice-creategraphicspipeline-const-graphicspipelinedesc-amp	rhi.md	engine/rhi/null/null_device.h:145
+rhi::NullDevice::CreateComputePipeline(const ComputePipelineDesc&)	function	rhi	rhi-nulldevice-createcomputepipeline-const-computepipelinedesc-amp	rhi.md	engine/rhi/null/null_device.h:146
+rhi::NullDevice::DestroyPipeline(PipelineHandle)	function	rhi	rhi-nulldevice-destroypipeline-pipelinehandle	rhi.md	engine/rhi/null/null_device.h:147
+rhi::NullDevice::MapBuffer(BufferHandle)	function	rhi	rhi-nulldevice-mapbuffer-bufferhandle	rhi.md	engine/rhi/null/null_device.h:148
+rhi::NullDevice::UnmapBuffer(BufferHandle)	function	rhi	rhi-nulldevice-unmapbuffer-bufferhandle	rhi.md	engine/rhi/null/null_device.h:149
+rhi::NullDevice::UploadBuffer(BufferHandle,u64,const void*,u64)	function	rhi	rhi-nulldevice-uploadbuffer-bufferhandle-u64-const-void-star-u64	rhi.md	engine/rhi/null/null_device.h:150
+rhi::NullDevice::ReadbackBuffer(BufferHandle,u64,void*,u64)	function	rhi	rhi-nulldevice-readbackbuffer-bufferhandle-u64-void-star-u64	rhi.md	engine/rhi/null/null_device.h:151
+rhi::NullDevice::CreateSwapchain(const SwapchainDesc&)	function	rhi	rhi-nulldevice-createswapchain-const-swapchaindesc-amp	rhi.md	engine/rhi/null/null_device.h:152
+rhi::NullDevice::DestroySwapchain(Swapchain*)	function	rhi	rhi-nulldevice-destroyswapchain-swapchain-star	rhi.md	engine/rhi/null/null_device.h:153
+rhi::NullDevice::FormatSupport(Format,TextureUsage) const	function	rhi	rhi-nulldevice-formatsupport-format-textureusage-const	rhi.md	engine/rhi/null/null_device.h:154
+rhi::NullDevice::CanGenerateMips(Format) const	function	rhi	rhi-nulldevice-cangeneratemips-format-const	rhi.md	engine/rhi/null/null_device.h:155
+rhi::NullDevice::UploadTexture(TextureHandle,u32,u32,const void*,u32)	function	rhi	rhi-nulldevice-uploadtexture-texturehandle-u32-u32-const-void-star-u32	rhi.md	engine/rhi/null/null_device.h:156
+rhi::NullDevice::ReadbackTexture(TextureHandle,u32,u32,void*,u64,ResourceState)	function	rhi	rhi-nulldevice-readbacktexture-texturehandle-u32-u32-void-star-u64-resourcestate	rhi.md	engine/rhi/null/null_device.h:157
+rhi::NullDevice::CreateCommandList()	function	rhi	rhi-nulldevice-createcommandlist	rhi.md	engine/rhi/null/null_device.h:158
+rhi::NullDevice::Submit(CommandList* const*,usize)	function	rhi	rhi-nulldevice-submit-commandlist-star-const-star-usize	rhi.md	engine/rhi/null/null_device.h:159
+rhi::NullDevice::WaitFence(FenceValue,u64)	function	rhi	rhi-nulldevice-waitfence-fencevalue-u64	rhi.md	engine/rhi/null/null_device.h:160
+rhi::NullDevice::CompletedFence() const	function	rhi	rhi-nulldevice-completedfence-const	rhi.md	engine/rhi/null/null_device.h:161
+rhi::NullDevice::BeginFrame()	function	rhi	rhi-nulldevice-beginframe	rhi.md	engine/rhi/null/null_device.h:162
+rhi::NullDevice::EndFrame()	function	rhi	rhi-nulldevice-endframe	rhi.md	engine/rhi/null/null_device.h:163
+rhi::NullDevice::FrameNumber() const	function	rhi	rhi-nulldevice-framenumber-const	rhi.md	engine/rhi/null/null_device.h:164
+rhi::NullDevice::WaitIdle()	function	rhi	rhi-nulldevice-waitidle	rhi.md	engine/rhi/null/null_device.h:165
+rhi::NullDevice::DeviceLost() const	function	rhi	rhi-nulldevice-devicelost-const	rhi.md	engine/rhi/null/null_device.h:166
+rhi::NullDevice::InjectDeviceLoss()	function	rhi	rhi-nulldevice-injectdeviceloss	rhi.md	engine/rhi/null/null_device.h:167
+rhi::NullDevice::ErrorCount() const	function	rhi	rhi-nulldevice-errorcount-const	rhi.md	engine/rhi/null/null_device.h:170
+rhi::NullDevice::LastError(char*,usize) const	function	rhi	rhi-nulldevice-lasterror-char-star-usize-const	rhi.md	engine/rhi/null/null_device.h:178
+rhi::NullDevice::ResetErrors()	function	rhi	rhi-nulldevice-reseterrors	rhi.md	engine/rhi/null/null_device.h:181
+rhi::NullDevice::Statistics() const	function	rhi	rhi-nulldevice-statistics-const	rhi.md	engine/rhi/null/null_device.h:184
+rhi::NullDevice::PeekBuffer(BufferHandle,u64,void*,u64) const	function	rhi	rhi-nulldevice-peekbuffer-bufferhandle-u64-void-star-u64-const	rhi.md	engine/rhi/null/null_device.h:195
+rhi::NullDevice::StateOf(BufferHandle) const	function	rhi	rhi-nulldevice-stateof-bufferhandle-const	rhi.md	engine/rhi/null/null_device.h:201
+rhi::NullDevice::StateOf(TextureHandle) const	function	rhi	rhi-nulldevice-stateof-texturehandle-const	rhi.md	engine/rhi/null/null_device.h:207
+rhi::NullDevice::SimulateDeviceLoss()	function	rhi	rhi-nulldevice-simulatedeviceloss	rhi.md	engine/rhi/null/null_device.h:210
+rhi::NullDevice::CountPresent()	function	rhi	rhi-nulldevice-countpresent	rhi.md	engine/rhi/null/null_device.h:214
+rhi::NullDevice::SimulateSurfaceLoss()	function	rhi	rhi-nulldevice-simulatesurfaceloss	rhi.md	engine/rhi/null/null_device.h:219
+rhi::NullDevice::RecreateSurface(const os::Window*)	function	rhi	rhi-nulldevice-recreatesurface-const-os-window-star	rhi.md	engine/rhi/null/null_device.h:221
+rhi::CreateNullDevice(const NullDeviceOptions&)	function	rhi	rhi-createnulldevice-const-nulldeviceoptions-amp	rhi.md	engine/rhi/null/null_device.h:233
+rhi::RegisterNullBackend()	function	rhi	rhi-registernullbackend	rhi.md	engine/rhi/null/null_device.h:242
 rhi::PipelineCacheDirChoice	enum	rhi	rhi-pipelinecachedirchoice	rhi.md	engine/rhi/pipeline_cache_file.h:16
 rhi::PipelineCacheDirChoice::NotConfigured	enumerator	rhi	rhi-pipelinecachedirchoice-notconfigured	rhi.md	engine/rhi/pipeline_cache_file.h:18
 rhi::PipelineCacheDirChoice::Chosen	enumerator	rhi	rhi-pipelinecachedirchoice-chosen	rhi.md	engine/rhi/pipeline_cache_file.h:19
@@ -15869,8 +15893,11 @@ rhi::vulkan::VulkanCommandList::SetIndexBuffer(BufferHandle,u64,IndexType)	funct
 rhi::vulkan::VulkanCommandList::Draw(u32,u32,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-draw-u32-u32-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:78
 rhi::vulkan::VulkanCommandList::DrawIndexed(u32,u32,u32,i32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindexed-u32-u32-u32-i32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:79
 rhi::vulkan::VulkanCommandList::Dispatch(u32,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-dispatch-u32-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:81
-rhi::vulkan::VulkanCommandList::PushDebugLabel(const char*)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-pushdebuglabel-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:82
-rhi::vulkan::VulkanCommandList::PopDebugLabel()	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-popdebuglabel	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:83
+rhi::vulkan::VulkanCommandList::DrawIndirect(BufferHandle,u64,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindirect-bufferhandle-u64-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:82
+rhi::vulkan::VulkanCommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindexedindirect-bufferhandle-u64-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:83
+rhi::vulkan::VulkanCommandList::DispatchIndirect(BufferHandle,u64)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-dispatchindirect-bufferhandle-u64	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:84
+rhi::vulkan::VulkanCommandList::PushDebugLabel(const char*)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-pushdebuglabel-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:85
+rhi::vulkan::VulkanCommandList::PopDebugLabel()	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-popdebuglabel	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:86
 rhi::vulkan::kMaxPhysicalDevices	variable	rhi-vulkan	rhi-vulkan-kmaxphysicaldevices	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:12
 rhi::vulkan::kMaxQueueFamilies	variable	rhi-vulkan	rhi-vulkan-kmaxqueuefamilies	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:14
 rhi::vulkan::GpuKind	enum	rhi-vulkan	rhi-vulkan-gpukind	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:17
@@ -15894,27 +15921,29 @@ rhi::vulkan::PhysicalDeviceInfo::dynamic_rendering	variable	rhi-vulkan	rhi-vulka
 rhi::vulkan::PhysicalDeviceInfo::synchronization2	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-synchronization2	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:59
 rhi::vulkan::PhysicalDeviceInfo::timeline_semaphore	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-timeline-semaphore	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:61
 rhi::vulkan::PhysicalDeviceInfo::sampler_anisotropy	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-sampler-anisotropy	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:63
-rhi::vulkan::PhysicalDeviceInfo::fill_mode_non_solid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-fill-mode-non-solid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:65
-rhi::vulkan::PhysicalDeviceInfo::swapchain_extension	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-swapchain-extension	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:67
-rhi::vulkan::PhysicalDeviceInfo::memory_budget_extension	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-memory-budget-extension	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:69
-rhi::vulkan::PhysicalDeviceInfo::vendor_id	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-vendor-id	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:71
-rhi::vulkan::PhysicalDeviceInfo::device_id	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-device-id	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:73
-rhi::vulkan::PhysicalDeviceInfo::uuid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-uuid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:75
-rhi::vulkan::PhysicalDeviceInfo::luid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-luid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:78
-rhi::vulkan::PhysicalDeviceInfo::luid_valid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-luid-valid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:80
-rhi::vulkan::PhysicalDeviceInfo::driver	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-driver	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:82
-rhi::vulkan::PhysicalDeviceInfo::dedicated_memory_bytes	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-dedicated-memory-bytes	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:84
-rhi::vulkan::PhysicalDeviceInfo::families	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-families	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:86
-rhi::vulkan::PhysicalDeviceInfo::queue_family_count	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-queue-family-count	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:88
-rhi::vulkan::RejectionReason(const PhysicalDeviceInfo&,bool)	function	rhi-vulkan	rhi-vulkan-rejectionreason-const-physicaldeviceinfo-amp-bool	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:101
-rhi::vulkan::MakeAdapterId(const PhysicalDeviceInfo&,char*,usize)	function	rhi-vulkan	rhi-vulkan-makeadapterid-const-physicaldeviceinfo-amp-char-star-usize	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:110
-rhi::vulkan::MakeAdapterInfo(const PhysicalDeviceInfo&,bool)	function	rhi-vulkan	rhi-vulkan-makeadapterinfo-const-physicaldeviceinfo-amp-bool	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:117
-rhi::vulkan::SelectPhysicalDevice(const PhysicalDeviceInfo*,usize,bool,const char*)	function	rhi-vulkan	rhi-vulkan-selectphysicaldevice-const-physicaldeviceinfo-star-usize-bool-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:134
-rhi::vulkan::SelectPhysicalDeviceFor(const PhysicalDeviceInfo*,usize,bool,const char*,const char*)	function	rhi-vulkan	rhi-vulkan-selectphysicaldevicefor-const-physicaldeviceinfo-star-usize-bool-const-char-star-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:139
-rhi::vulkan::QueuePlan	struct	rhi-vulkan	rhi-vulkan-queueplan	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:145
-rhi::vulkan::QueuePlan::graphics_family	variable	rhi-vulkan	rhi-vulkan-queueplan-graphics-family	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:148
-rhi::vulkan::QueuePlan::transfer_family	variable	rhi-vulkan	rhi-vulkan-queueplan-transfer-family	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:153
-rhi::vulkan::PlanQueues(const PhysicalDeviceInfo&,bool)	function	rhi-vulkan	rhi-vulkan-planqueues-const-physicaldeviceinfo-amp-bool	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:162
+rhi::vulkan::PhysicalDeviceInfo::multi_draw_indirect	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-multi-draw-indirect	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:65
+rhi::vulkan::PhysicalDeviceInfo::draw_indirect_first_instance	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-draw-indirect-first-instance	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:67
+rhi::vulkan::PhysicalDeviceInfo::fill_mode_non_solid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-fill-mode-non-solid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:69
+rhi::vulkan::PhysicalDeviceInfo::swapchain_extension	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-swapchain-extension	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:71
+rhi::vulkan::PhysicalDeviceInfo::memory_budget_extension	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-memory-budget-extension	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:73
+rhi::vulkan::PhysicalDeviceInfo::vendor_id	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-vendor-id	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:75
+rhi::vulkan::PhysicalDeviceInfo::device_id	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-device-id	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:77
+rhi::vulkan::PhysicalDeviceInfo::uuid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-uuid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:79
+rhi::vulkan::PhysicalDeviceInfo::luid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-luid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:82
+rhi::vulkan::PhysicalDeviceInfo::luid_valid	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-luid-valid	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:84
+rhi::vulkan::PhysicalDeviceInfo::driver	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-driver	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:86
+rhi::vulkan::PhysicalDeviceInfo::dedicated_memory_bytes	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-dedicated-memory-bytes	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:88
+rhi::vulkan::PhysicalDeviceInfo::families	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-families	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:90
+rhi::vulkan::PhysicalDeviceInfo::queue_family_count	variable	rhi-vulkan	rhi-vulkan-physicaldeviceinfo-queue-family-count	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:92
+rhi::vulkan::RejectionReason(const PhysicalDeviceInfo&,bool)	function	rhi-vulkan	rhi-vulkan-rejectionreason-const-physicaldeviceinfo-amp-bool	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:105
+rhi::vulkan::MakeAdapterId(const PhysicalDeviceInfo&,char*,usize)	function	rhi-vulkan	rhi-vulkan-makeadapterid-const-physicaldeviceinfo-amp-char-star-usize	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:114
+rhi::vulkan::MakeAdapterInfo(const PhysicalDeviceInfo&,bool)	function	rhi-vulkan	rhi-vulkan-makeadapterinfo-const-physicaldeviceinfo-amp-bool	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:121
+rhi::vulkan::SelectPhysicalDevice(const PhysicalDeviceInfo*,usize,bool,const char*)	function	rhi-vulkan	rhi-vulkan-selectphysicaldevice-const-physicaldeviceinfo-star-usize-bool-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:138
+rhi::vulkan::SelectPhysicalDeviceFor(const PhysicalDeviceInfo*,usize,bool,const char*,const char*)	function	rhi-vulkan	rhi-vulkan-selectphysicaldevicefor-const-physicaldeviceinfo-star-usize-bool-const-char-star-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:143
+rhi::vulkan::QueuePlan	struct	rhi-vulkan	rhi-vulkan-queueplan	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:149
+rhi::vulkan::QueuePlan::graphics_family	variable	rhi-vulkan	rhi-vulkan-queueplan-graphics-family	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:152
+rhi::vulkan::QueuePlan::transfer_family	variable	rhi-vulkan	rhi-vulkan-queueplan-transfer-family	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:157
+rhi::vulkan::PlanQueues(const PhysicalDeviceInfo&,bool)	function	rhi-vulkan	rhi-vulkan-planqueues-const-physicaldeviceinfo-amp-bool	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:166
 rhi::vulkan::ToVkFormat(Format)	function	rhi-vulkan	rhi-vulkan-tovkformat-format	rhi-vulkan.md	engine/rhi/vulkan/vk_format.h:12
 rhi::vulkan::FromVkFormat(VkFormat)	function	rhi-vulkan	rhi-vulkan-fromvkformat-vkformat	rhi-vulkan.md	engine/rhi/vulkan/vk_format.h:15
 rhi::vulkan::AspectsOf(Format)	function	rhi-vulkan	rhi-vulkan-aspectsof-format	rhi-vulkan.md	engine/rhi/vulkan/vk_format.h:18
@@ -16347,8 +16376,11 @@ rhi::dx12::Dx12CommandList::SetIndexBuffer(BufferHandle,u64,IndexType)	function	
 rhi::dx12::Dx12CommandList::Draw(u32,u32,u32,u32)	function	rhi-dx12	rhi-dx12-dx12commandlist-draw-u32-u32-u32-u32	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:109
 rhi::dx12::Dx12CommandList::DrawIndexed(u32,u32,u32,i32,u32)	function	rhi-dx12	rhi-dx12-dx12commandlist-drawindexed-u32-u32-u32-i32-u32	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:110
 rhi::dx12::Dx12CommandList::Dispatch(u32,u32,u32)	function	rhi-dx12	rhi-dx12-dx12commandlist-dispatch-u32-u32-u32	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:112
-rhi::dx12::Dx12CommandList::PushDebugLabel(const char*)	function	rhi-dx12	rhi-dx12-dx12commandlist-pushdebuglabel-const-char-star	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:113
-rhi::dx12::Dx12CommandList::PopDebugLabel()	function	rhi-dx12	rhi-dx12-dx12commandlist-popdebuglabel	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:114
+rhi::dx12::Dx12CommandList::DrawIndirect(BufferHandle,u64,u32,u32)	function	rhi-dx12	rhi-dx12-dx12commandlist-drawindirect-bufferhandle-u64-u32-u32	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:113
+rhi::dx12::Dx12CommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)	function	rhi-dx12	rhi-dx12-dx12commandlist-drawindexedindirect-bufferhandle-u64-u32-u32	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:114
+rhi::dx12::Dx12CommandList::DispatchIndirect(BufferHandle,u64)	function	rhi-dx12	rhi-dx12-dx12commandlist-dispatchindirect-bufferhandle-u64	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:115
+rhi::dx12::Dx12CommandList::PushDebugLabel(const char*)	function	rhi-dx12	rhi-dx12-dx12commandlist-pushdebuglabel-const-char-star	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:116
+rhi::dx12::Dx12CommandList::PopDebugLabel()	function	rhi-dx12	rhi-dx12-dx12commandlist-popdebuglabel	rhi-dx12.md	engine/rhi/dx12/dx12_command_list.h:117
 rhi::dx12::DebugMessageCounts	struct	rhi-dx12	rhi-dx12-debugmessagecounts	rhi-dx12.md	engine/rhi/dx12/dx12_debug.h:15
 rhi::dx12::DebugMessageCounts::errors	variable	rhi-dx12	rhi-dx12-debugmessagecounts-errors	rhi-dx12.md	engine/rhi/dx12/dx12_debug.h:18
 rhi::dx12::DebugMessageCounts::warnings	variable	rhi-dx12	rhi-dx12-debugmessagecounts-warnings	rhi-dx12.md	engine/rhi/dx12/dx12_debug.h:20

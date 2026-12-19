@@ -717,6 +717,23 @@ void MetalCommandList::Dispatch(u32 x, u32 y, u32 z)
     }
 }
 
+// Indirect work is not implemented on this backend yet: DeviceCaps reports it unsupported, and a call is a contract
+// violation like any other call the device cannot do.
+void MetalCommandList::DrawIndirect(BufferHandle, u64, u32, u32)
+{
+    ENGINE_ASSERT(false, "CommandList::DrawIndirect: indirect draws are not supported on this backend yet");
+}
+
+void MetalCommandList::DrawIndexedIndirect(BufferHandle, u64, u32, u32)
+{
+    ENGINE_ASSERT(false, "CommandList::DrawIndexedIndirect: indirect draws are not supported on this backend yet");
+}
+
+void MetalCommandList::DispatchIndirect(BufferHandle, u64)
+{
+    ENGINE_ASSERT(false, "CommandList::DispatchIndirect: indirect dispatches are not supported on this backend yet");
+}
+
 // ---- debug labels ----
 
 void MetalCommandList::PushDebugLabel(const char* name)
