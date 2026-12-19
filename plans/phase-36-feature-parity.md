@@ -1,4 +1,4 @@
-# Phase 35+ — Feature-Parity Push
+# Phase 36+ — Feature-Parity Push
 
 **Depends on:** a working engine core and at least one real demo (Phase
 29) to ground priorities against real usage rather than a feature
@@ -22,7 +22,7 @@ detail only once reached, against real priorities at that time.
 - Terrain beyond Phase 28's height-map terrain (editing, streaming of tiles,
   holes, virtual texturing) and foliage systems beyond its instanced and
   hierarchical instanced meshes (wind, scattering tools, impostors).
-- Niagara-equivalent particle/VFX system.
+- Niagara-equivalent VFX graph and module stack (the particle runtime is Phase 31's).
 - Further Unreal import coverage: latent Blueprint nodes, Sequencer/
   cinematics, cooked-game import if ever justified.
 
@@ -30,9 +30,9 @@ detail only once reached, against real priorities at that time.
 
 - Checked 2026-11-23 against what is built: morph targets, terrain, sky and
   instancing (Phase 28) are out of the list or narrowed; replication,
-  particles, world streaming, shadows and the rest are not built (`engine/net`
+  world streaming, shadows and the rest are not built (`engine/net`
   has delta writers but no replication; `storage` has `Merge` as the
   primitive for cell loading).
-- Deliberately left unscoped. Break this into real phase-NN files (35,
-  36, ...) once Phase 31 is complete and it's clear what the engine
+- Deliberately left unscoped. Break this into real phase-NN files (37,
+  38, ...) once Phase 32 is complete and it's clear what the engine
   actually needs next.

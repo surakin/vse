@@ -208,7 +208,7 @@ interpretations keep it buildable — flag any that don't match intent:
    license terms, not permissively-licensed open source, and has its own
    rules about how UE code can be used and redistributed. Given this
    project's stated mission is to build a competing engine, the EULA
-   terms need an actual review before Phase 33 work starts — don't assume
+   terms need an actual review before Phase 34 work starts — don't assume
    this is fine by default.
 7. **First target CPU/ABI: x86-64 Linux, System V ABI.** Since Phase 13 also **Windows x64** (the Microsoft x64 calling convention,
    MSVC and `clang-cl` with the MSVC ABI). ARM64 is handled when a platform phase needs it (no Windows ARM64 build yet). **First target Unreal version: UE 5.3+** (property serialization
@@ -318,7 +318,7 @@ interpretations keep it buildable — flag any that don't match intent:
     with a pluggable language-backend seam (matching the pattern already
     used for the RHI, resource, and window backends) so more "well-known
     languages" can be added later as additive backends, not a redesign.
-    Phase 34's Blueprint importer targets this scripting subsystem
+    Phase 35's Blueprint importer targets this scripting subsystem
     (transpiling Blueprint graphs into Lua) instead of a custom VM.
     **Open note, not yet resolved:** LuaJIT's JIT (runtime code
     generation) is disallowed on iOS App Store builds and typically on
@@ -338,7 +338,7 @@ interpretations keep it buildable — flag any that don't match intent:
     are no synchronous cross-entity calls and no shared mutable script
     state. Details in `plans/phase-27-scripting.md` (Days 444-477).
     **Final design (Day 477):** built as described, see assumption #31 for the model, its limits and the measured cost.
-14. **Unreal import (Phases 33-34) is sequenced after multiplatform
+14. **Unreal import (Phases 34-35) is sequenced after multiplatform
     support (Phases 13 and 21 and the future mobile and console ports), not immediately after the asset pipeline
     (Phase 22).** Originally Phases 13 and 14 in an earlier draft's
     numbering (superseded by this reordering itself, not part of the
@@ -767,11 +767,12 @@ PLAN.md
 | 28 | **Extra rendering features** | Linux, Windows, macOS | [plans/phase-28-extra-rendering-features.md](plans/phase-28-extra-rendering-features.md) | Height maps (terrain), instanced meshes, hierarchical instanced meshes, sky box rendering; Days 478-505, day files written 2026-11-23; **complete on Linux 2026-11-24** (the Windows and Mac days 502-503 were run by the user) |
 | 29 | **Our own build tool (`vsebuild`)** (**complete on Linux 2026-12-15**, Days 506-540; the PC and Mac plain runs after the CMake deletion are the user's, `KNOWN-ISSUES.md`) | Linux, Windows, macOS | [plans/phase-29-build-tool.md](plans/phase-29-build-tool.md) | CMake (and Ninja) are gone from the repository: a bootstrap script compiles `tools/vsebuild` in one command, the tool scans the tree and builds every configuration, flavor and test the CMake build did (an optional `build.conf` where the layout cannot say it), and runs the tests with `test-phase.sh`'s selection; it matched the CMake build on all three machines before CMake was deleted |
 | 30 | **Pathfinding and navigation** (**complete on Linux 2026-12-18**, Days 541-568; the Windows run, Day 566, is the user's; added 2026-12-09, moved to 30 on 2026-12-16) | Linux first, then Windows and macOS | [plans/phase-30-pathfinding.md](plans/phase-30-pathfinding.md) | A navigation mesh (or grid) minted from level geometry and terrain, path queries and following with local avoidance, dynamic obstacles, all on the job system and reachable from scripts and the C API |
-| 31 | First playable demo | Linux, Windows | [plans/phase-31-first-playable-demo.md](plans/phase-31-first-playable-demo.md) | A small real game built with the engine, dogfooding every system |
-| 32 | Editor tooling | Linux first | [plans/phase-32-editor.md](plans/phase-32-editor.md) | In-engine editor: scene view, entity inspector, asset browser |
-| 33 | **Unreal asset & level import** | Linux | [plans/phase-33-unreal-asset-import.md](plans/phase-33-unreal-asset-import.md) | A real UE5 project's meshes/textures/materials/one level import and render in-engine |
-| 34 | **Unreal Blueprint import** | Linux | [plans/phase-34-unreal-blueprint-import.md](plans/phase-34-unreal-blueprint-import.md) | A simple real Blueprint's logic runs correctly, transpiled to Lua and executed via Phase 27's scripting subsystem |
-| 35 | Feature-parity push | all | [plans/phase-35-feature-parity.md](plans/phase-35-feature-parity.md) | Ongoing: advanced rendering, world streaming, replication on top of Phase 20's transport — scoped when reached |
+| 31 | **Particle system** (planned 2026-12-19, goal level, no day files yet; the user's request) | Linux first | [plans/phase-31-particle-system.md](plans/phase-31-particle-system.md) | Emitters as data, simulated on the job system, drawn as a few instanced billboard, mesh or ribbon draws; set from the ECS, the C API and scripts |
+| 32 | First playable demo | Linux, Windows | [plans/phase-32-first-playable-demo.md](plans/phase-32-first-playable-demo.md) | A small real game built with the engine, dogfooding every system |
+| 33 | Editor tooling | Linux first | [plans/phase-33-editor.md](plans/phase-33-editor.md) | In-engine editor: scene view, entity inspector, asset browser |
+| 34 | **Unreal asset & level import** | Linux | [plans/phase-34-unreal-asset-import.md](plans/phase-34-unreal-asset-import.md) | A real UE5 project's meshes/textures/materials/one level import and render in-engine |
+| 35 | **Unreal Blueprint import** | Linux | [plans/phase-35-unreal-blueprint-import.md](plans/phase-35-unreal-blueprint-import.md) | A simple real Blueprint's logic runs correctly, transpiled to Lua and executed via Phase 27's scripting subsystem |
+| 36 | Feature-parity push | all | [plans/phase-36-feature-parity.md](plans/phase-36-feature-parity.md) | Ongoing: advanced rendering, world streaming, replication on top of Phase 20's transport — scoped when reached |
 
 ## Future projects (not scheduled, not phases)
 
@@ -1076,3 +1077,4 @@ that changed from the plan and why.)_
 - **2026-12-16 — Pathfinding and navigation is Phase 30; Days 541-568 planned (the user: "move pathfinding to 30 and plan the days").** Renumbered in one commit: the first playable demo is Phase 31, the editor 32, Unreal asset import 33, Unreal Blueprint import 34, feature parity 35 (`plans/phase-NN-*` files renamed; the roadmap, `CLAUDE.md`, the phase files and the specs that name them updated; done day files keep the numbers they were written with). `plans/phase-30-pathfinding/` has 28 day files: design and spikes (541), vocabulary (542), the bake pipeline (543-549), the runtime mesh and queries (550-554), following, avoidance and the crowd (555-557), dynamic obstacles and streaming (558-559), the ECS, 2D grids, scripts, the C API (560-563), debug draw (564), demo and benchmarks (565), Windows and macOS (566-567, the user's), closing (568). The decisions in the phase file (own implementation, the physics determinism rule, tiled mesh plus a grid, tile cache, queries as jobs, streaming hooks) are Claude's proposals for the user to confirm or change; Day 541's spikes check them. `CURRENT_PHASE` stays 29 until Day 541.
 - **2026-12-10 — Phase 29: a day of speed work inserted before CMake goes (the user, after the speed report).** Day 538 is new; deleting CMake is Day 539 and the closing Day 540.
 - **2026-12-18 — Phase 30 (pathfinding and navigation) complete on Linux, Days 541-568.** Our own navigation module, no library: bake, blob, mesh, queries, links, crowd, tile cache, streaming, ECS, grids, scripts, C API, debug draw, demo and benchmarks; three tutorials, the glossary terms and the finished guide; the uncapped phase review and the closing runs are recorded in `plans/phase-30-pathfinding/day-568-docs-tutorials-closing-runs-and-review.md`. The Mac ran Day 567; the Windows PC (Day 566) is still the user's. `CURRENT_PHASE` stays 30 until Phase 31's first day.
+- **2026-12-19 — New Phase 31, the particle system (the user: "the engine lacks a particle system"); everything after it renumbered +1.** `plans/phase-31-particle-system.md` is at goal level (emitters as data, simulation on the job system, instanced billboard/mesh/ribbon draws, ECS, C API and scripts) with no day files yet, so it cannot start until they are written and committed. Renumbered in one commit: the first playable demo is Phase 32, the editor 33, Unreal asset import 34, Unreal Blueprint import 35, feature parity 36 (`plans/phase-NN-*` renamed, the roadmap, `CLAUDE.md`, `KNOWN-ISSUES.md`, the plan and spec files that name them); the older log entries keep the numbers they had. `CURRENT_PHASE` stays 30.

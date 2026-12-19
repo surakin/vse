@@ -62,7 +62,7 @@ Order reasoning: the spec and its seven spikes (444) settle the threading model,
 
 - **Decided by the user on 2026-11-18 (after the Day 444 spikes):** LuaJIT pin `63c8f1a9b479ba5518cf6a170ff7729178bc3cfd`; default `P` = 64; world access design A (deferred writes over the live ECS, no copy); budget mode per world (budgeted = interpreter-only with the instruction hook, trusted = JIT). Amended: Days 449, 452, 470.
 - Settled by the Day 444 spikes: the exact world-access design (A or B), the default `P`, the value representation of vectors in Lua, the bytecode policy, the LuaJIT pin; each is put to the user at the end of Day 444 before Day 445.
-- Phase 34 (Blueprint import) will likely surface gaps in binding and event coverage (loops, latent waits, casts, interfaces); expect to revisit this phase's scope then (Day 477 writes the mapping notes).
+- Phase 35 (Blueprint import) will likely surface gaps in binding and event coverage (loops, latent waits, casts, interfaces); expect to revisit this phase's scope then (Day 477 writes the mapping notes).
 - Not in this phase: other language backends than the test one (decided against real demand), a network debugger adapter (the debug transport interface is there; an adapter for an external debugger is later), script-visible threads or locks (never), a visual scripting editor (Phases 33 and 34).
 - This is the largest phase planned so far (34 days).
 

@@ -2,7 +2,7 @@
 
 **Status: planned (added 2026-12-09, the user's request; moved before the first playable demo and the day files written 2026-12-16, Days 541-568). Next: Day 541.**
 
-**Depends on:** Phase 18 (the spatial module: its queries and BVHs), Phase 17 (ECS), Phase 2 (the job scheduler), Phase 22 (the asset pipeline: minted blobs), Phase 25 (physics: colliders, the height-field and the character controller), Phase 27 (scripting: bindings), Phase 28 (terrain and instances), Phase 24 (the C API's world surface). Needs no later phase; Phase 31's demo and Phase 32's editor (navigation overlays, bake buttons) are its first clients.
+**Depends on:** Phase 18 (the spatial module: its queries and BVHs), Phase 17 (ECS), Phase 2 (the job scheduler), Phase 22 (the asset pipeline: minted blobs), Phase 25 (physics: colliders, the height-field and the character controller), Phase 27 (scripting: bindings), Phase 28 (terrain and instances), Phase 24 (the C API's world surface). Needs no later phase; Phase 32's demo and Phase 33's editor (navigation overlays, bake buttons) are its first clients.
 **Goal:** agents that find and follow routes through a world: a walkable-space description built from the level's geometry, path queries over it, and movement along the path that avoids other agents, all as one engine module (`engine/navigation`) that gameplay, scripts and hosts use, so no game writes a private A* or "walk to" scan (as with Phase 18's rule for spatial queries).
 **Definition of done:** an agent placed in a minted level finds a route to a point, follows it on a floor with steps, slopes, a bridge, a door, a jump link and a moving obstacle, a crowd of hundreds of agents reaches goals without overlapping, the baked bytes and the simulation hashes are identical at any thread count and on Linux, Windows and macOS x86-64, and the module is reachable from the ECS, from scripts and from the C API; it has `///` docs, a guide page, tutorials, a demo and benchmarks, and the whole suite passes in every flavor.
 
@@ -46,12 +46,12 @@ Design and setup (541), vocabulary (542), the bake pipeline (543-549), the runti
 - **3D tiled navigation mesh first; a grid for 2D** (Day 561), both behind one `Status`, `Filter` and ticket vocabulary so the path service and the crowd accept either.
 - **A tile cache for dynamic worlds** (Day 558): the baked tile keeps its compact layer data so an obstacle rebuilds only the late stages, a few tiles per frame on the job system.
 - **Queries are jobs**: tickets, a per-frame node budget, sliced searches, results published at the sync point in ticket order.
-- **Large worlds: tiles stream** (Day 559, add and remove at the sync point, a memory budget, a coarse tile graph); the world-streaming policy that decides what to load stays Phase 35.
+- **Large worlds: tiles stream** (Day 559, add and remove at the sync point, a memory budget, a coarse tile graph); the world-streaming policy that decides what to load stays Phase 36.
 - **CPU only, portable**: no RHI, no shaders; nothing to reset on a device loss.
 
 ## Out of scope
 
-Animation-driven root motion on the path (the follower exposes velocities and link events only), flying and swimming volumes (a 3D voxel navigation space), hierarchical planners above the coarse tile graph, learned or utility-AI behaviors, and the world streaming policy (Phase 35).
+Animation-driven root motion on the path (the follower exposes velocities and link events only), flying and swimming volumes (a 3D voxel navigation space), hierarchical planners above the coarse tile graph, learned or utility-AI behaviors, and the world streaming policy (Phase 36).
 
 ## Open questions
 

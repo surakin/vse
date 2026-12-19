@@ -69,6 +69,6 @@
 - The BC7 subset (which modes and partitions) is decided by Day 313's spike, not here.
 - Whether the pak gains compression (and which codec: a vendored one would be a new third-party entry) is out of this phase; the format reserves a flag.
 - ASTC, a network write path, authentication and encryption are all later work; each is filed in `KNOWN-ISSUES.md` on Day 340.
-- The Unreal importer (Phase 33) writes the same blob formats through the same writers; nothing in this phase links Unreal code.
+- The Unreal importer (Phase 34) writes the same blob formats through the same writers; nothing in this phase links Unreal code.
 - Windows and macOS: no resource-system code is platform specific except the filesystem backend's directory walk, which uses `io::Directory`; the BC formats exist on both (Metal supports BC on the Mac's GPU; arm64 and iOS devices do not, which is why ASTC is the future Android and iOS port).
 - Day numbers: the 3D text project (3D text) moved from Days 313-328 to 332-352 (and on 2026-11-13 to 336-351, when the skeleton and animation days were added) to make room for this phase.
