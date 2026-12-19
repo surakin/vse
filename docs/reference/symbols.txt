@@ -6168,114 +6168,161 @@ particles::ForceDesc::quadratic	variable	particles	particles-forcedesc-quadratic
 particles::ForceDesc::radius	variable	particles	particles-forcedesc-radius	particles.md	engine/particles/emitter_desc.h:112
 particles::ForceDesc::rate	variable	particles	particles-forcedesc-rate	particles.md	engine/particles/emitter_desc.h:113
 particles::ForceDesc::frequency	variable	particles	particles-forcedesc-frequency	particles.md	engine/particles/emitter_desc.h:114
-particles::EmitterDesc	struct	particles	particles-emitterdesc	particles.md	engine/particles/emitter_desc.h:123
-particles::EmitterDesc::capacity	variable	particles	particles-emitterdesc-capacity	particles.md	engine/particles/emitter_desc.h:125
-particles::EmitterDesc::seed	variable	particles	particles-emitterdesc-seed	particles.md	engine/particles/emitter_desc.h:126
-particles::EmitterDesc::lifetime	variable	particles	particles-emitterdesc-lifetime	particles.md	engine/particles/emitter_desc.h:127
-particles::EmitterDesc::spawn	variable	particles	particles-emitterdesc-spawn	particles.md	engine/particles/emitter_desc.h:128
-particles::EmitterDesc::shape	variable	particles	particles-emitterdesc-shape	particles.md	engine/particles/emitter_desc.h:129
-particles::EmitterDesc::speed	variable	particles	particles-emitterdesc-speed	particles.md	engine/particles/emitter_desc.h:130
-particles::EmitterDesc::spread	variable	particles	particles-emitterdesc-spread	particles.md	engine/particles/emitter_desc.h:131
-particles::EmitterDesc::angular_velocity	variable	particles	particles-emitterdesc-angular-velocity	particles.md	engine/particles/emitter_desc.h:132
-particles::EmitterDesc::size	variable	particles	particles-emitterdesc-size	particles.md	engine/particles/emitter_desc.h:133
-particles::EmitterDesc::start_rotation	variable	particles	particles-emitterdesc-start-rotation	particles.md	engine/particles/emitter_desc.h:134
-particles::EmitterDesc::colour_min	variable	particles	particles-emitterdesc-colour-min	particles.md	engine/particles/emitter_desc.h:135
-particles::EmitterDesc::colour_max	variable	particles	particles-emitterdesc-colour-max	particles.md	engine/particles/emitter_desc.h:136
-particles::EmitterDesc::space	variable	particles	particles-emitterdesc-space	particles.md	engine/particles/emitter_desc.h:137
-particles::EmitterDesc::inherit_velocity	variable	particles	particles-emitterdesc-inherit-velocity	particles.md	engine/particles/emitter_desc.h:138
-particles::EmitterDesc::size_over_life	variable	particles	particles-emitterdesc-size-over-life	particles.md	engine/particles/emitter_desc.h:139
-particles::EmitterDesc::speed_over_life	variable	particles	particles-emitterdesc-speed-over-life	particles.md	engine/particles/emitter_desc.h:140
-particles::EmitterDesc::alpha_over_life	variable	particles	particles-emitterdesc-alpha-over-life	particles.md	engine/particles/emitter_desc.h:141
-particles::EmitterDesc::size_y_over_life	variable	particles	particles-emitterdesc-size-y-over-life	particles.md	engine/particles/emitter_desc.h:142
-particles::EmitterDesc::rotation_over_life	variable	particles	particles-emitterdesc-rotation-over-life	particles.md	engine/particles/emitter_desc.h:143
-particles::EmitterDesc::forces	variable	particles	particles-emitterdesc-forces	particles.md	engine/particles/emitter_desc.h:144
-particles::EmitterDesc::force_count	variable	particles	particles-emitterdesc-force-count	particles.md	engine/particles/emitter_desc.h:145
-particles::EmitterDesc::colour_over_life	variable	particles	particles-emitterdesc-colour-over-life	particles.md	engine/particles/emitter_desc.h:146
-particles::EmitterDesc::Validate() const	function	particles	particles-emitterdesc-validate-const	particles.md	engine/particles/emitter_desc.h:157
-particles::kMaxSystemEmitters	variable	particles	particles-kmaxsystememitters	particles.md	engine/particles/particle_blob.h:36
-particles::kMaxEmitterNameLength	variable	particles	particles-kmaxemitternamelength	particles.md	engine/particles/particle_blob.h:39
-particles::kNoSubEmitter	variable	particles	particles-knosubemitter	particles.md	engine/particles/particle_blob.h:42
-particles::kRoleTexture	variable	particles	particles-kroletexture	particles.md	engine/particles/particle_blob.h:45
-particles::kRoleMesh	variable	particles	particles-krolemesh	particles.md	engine/particles/particle_blob.h:48
-particles::BlendMode	enum	particles	particles-blendmode	particles.md	engine/particles/particle_blob.h:51
-particles::BlendMode::Alpha	enumerator	particles	particles-blendmode-alpha	particles.md	engine/particles/particle_blob.h:53
-particles::BlendMode::Additive	enumerator	particles	particles-blendmode-additive	particles.md	engine/particles/particle_blob.h:54
-particles::BlendMode::Premultiplied	enumerator	particles	particles-blendmode-premultiplied	particles.md	engine/particles/particle_blob.h:55
-particles::EmitterEntry	struct	particles	particles-emitterentry	particles.md	engine/particles/particle_blob.h:62
-particles::EmitterEntry::name	variable	particles	particles-emitterentry-name	particles.md	engine/particles/particle_blob.h:64
-particles::EmitterEntry::offset	variable	particles	particles-emitterentry-offset	particles.md	engine/particles/particle_blob.h:65
-particles::EmitterEntry::texture	variable	particles	particles-emitterentry-texture	particles.md	engine/particles/particle_blob.h:66
-particles::EmitterEntry::mesh	variable	particles	particles-emitterentry-mesh	particles.md	engine/particles/particle_blob.h:67
-particles::EmitterEntry::blend	variable	particles	particles-emitterentry-blend	particles.md	engine/particles/particle_blob.h:68
-particles::EmitterEntry::sub_emitter	variable	particles	particles-emitterentry-sub-emitter	particles.md	engine/particles/particle_blob.h:69
-particles::EmitterEntry::desc	variable	particles	particles-emitterentry-desc	particles.md	engine/particles/particle_blob.h:70
-particles::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,Span<const EmitterEntry>,Vector<byte>*,u32)	function	particles	particles-writeblob-const-asset-typeregistry-amp-asset-resourceid-span-lt-const-emitterentry-gt-vector-lt-byte-gt-star-u32	particles.md	engine/particles/particle_blob.h:86
-particles::ParticleBlobView	class	particles	particles-particleblobview	particles.md	engine/particles/particle_blob.h:93
-particles::ParticleBlobView::ParticleBlobView()	function	particles	particles-particleblobview-particleblobview	particles.md	engine/particles/particle_blob.h:99
-particles::ParticleBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	particles	particles-particleblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	particles.md	engine/particles/particle_blob.h:114
-particles::ParticleBlobView::Id() const	function	particles	particles-particleblobview-id-const	particles.md	engine/particles/particle_blob.h:119
-particles::ParticleBlobView::EmitterCount() const	function	particles	particles-particleblobview-emittercount-const	particles.md	engine/particles/particle_blob.h:124
-particles::ParticleBlobView::Emitter(u32) const	function	particles	particles-particleblobview-emitter-u32-const	particles.md	engine/particles/particle_blob.h:131
-particles::ParticleBlobView::FindEmitter(StringView) const	function	particles	particles-particleblobview-findemitter-stringview-const	particles.md	engine/particles/particle_blob.h:136
-particles::ParticleBlobView::PoolCount() const	function	particles	particles-particleblobview-poolcount-const	particles.md	engine/particles/particle_blob.h:141
-particles::ParticleBlobView::Bytes() const	function	particles	particles-particleblobview-bytes-const	particles.md	engine/particles/particle_blob.h:147
+particles::CollisionMode	enum	particles	particles-collisionmode	particles.md	engine/particles/emitter_desc.h:118
+particles::CollisionMode::Off	enumerator	particles	particles-collisionmode-off	particles.md	engine/particles/emitter_desc.h:120
+particles::CollisionMode::Planes	enumerator	particles	particles-collisionmode-planes	particles.md	engine/particles/emitter_desc.h:121
+particles::CollisionMode::World	enumerator	particles	particles-collisionmode-world	particles.md	engine/particles/emitter_desc.h:122
+particles::CollisionResponse	enum	particles	particles-collisionresponse	particles.md	engine/particles/emitter_desc.h:126
+particles::CollisionResponse::Kill	enumerator	particles	particles-collisionresponse-kill	particles.md	engine/particles/emitter_desc.h:128
+particles::CollisionResponse::Bounce	enumerator	particles	particles-collisionresponse-bounce	particles.md	engine/particles/emitter_desc.h:129
+particles::CollisionResponse::Stick	enumerator	particles	particles-collisionresponse-stick	particles.md	engine/particles/emitter_desc.h:130
+particles::CollisionDesc	struct	particles	particles-collisiondesc	particles.md	engine/particles/emitter_desc.h:137
+particles::CollisionDesc::mode	variable	particles	particles-collisiondesc-mode	particles.md	engine/particles/emitter_desc.h:139
+particles::CollisionDesc::response	variable	particles	particles-collisiondesc-response	particles.md	engine/particles/emitter_desc.h:140
+particles::CollisionDesc::restitution	variable	particles	particles-collisiondesc-restitution	particles.md	engine/particles/emitter_desc.h:141
+particles::CollisionDesc::friction	variable	particles	particles-collisiondesc-friction	particles.md	engine/particles/emitter_desc.h:142
+particles::CollisionDesc::radius	variable	particles	particles-collisiondesc-radius	particles.md	engine/particles/emitter_desc.h:143
+particles::CollisionDesc::lifetime_loss	variable	particles	particles-collisiondesc-lifetime-loss	particles.md	engine/particles/emitter_desc.h:144
+particles::EmitterDesc	struct	particles	particles-emitterdesc	particles.md	engine/particles/emitter_desc.h:153
+particles::EmitterDesc::capacity	variable	particles	particles-emitterdesc-capacity	particles.md	engine/particles/emitter_desc.h:155
+particles::EmitterDesc::seed	variable	particles	particles-emitterdesc-seed	particles.md	engine/particles/emitter_desc.h:156
+particles::EmitterDesc::lifetime	variable	particles	particles-emitterdesc-lifetime	particles.md	engine/particles/emitter_desc.h:157
+particles::EmitterDesc::spawn	variable	particles	particles-emitterdesc-spawn	particles.md	engine/particles/emitter_desc.h:158
+particles::EmitterDesc::shape	variable	particles	particles-emitterdesc-shape	particles.md	engine/particles/emitter_desc.h:159
+particles::EmitterDesc::speed	variable	particles	particles-emitterdesc-speed	particles.md	engine/particles/emitter_desc.h:160
+particles::EmitterDesc::spread	variable	particles	particles-emitterdesc-spread	particles.md	engine/particles/emitter_desc.h:161
+particles::EmitterDesc::angular_velocity	variable	particles	particles-emitterdesc-angular-velocity	particles.md	engine/particles/emitter_desc.h:162
+particles::EmitterDesc::size	variable	particles	particles-emitterdesc-size	particles.md	engine/particles/emitter_desc.h:163
+particles::EmitterDesc::start_rotation	variable	particles	particles-emitterdesc-start-rotation	particles.md	engine/particles/emitter_desc.h:164
+particles::EmitterDesc::colour_min	variable	particles	particles-emitterdesc-colour-min	particles.md	engine/particles/emitter_desc.h:165
+particles::EmitterDesc::colour_max	variable	particles	particles-emitterdesc-colour-max	particles.md	engine/particles/emitter_desc.h:166
+particles::EmitterDesc::space	variable	particles	particles-emitterdesc-space	particles.md	engine/particles/emitter_desc.h:167
+particles::EmitterDesc::inherit_velocity	variable	particles	particles-emitterdesc-inherit-velocity	particles.md	engine/particles/emitter_desc.h:168
+particles::EmitterDesc::size_over_life	variable	particles	particles-emitterdesc-size-over-life	particles.md	engine/particles/emitter_desc.h:169
+particles::EmitterDesc::speed_over_life	variable	particles	particles-emitterdesc-speed-over-life	particles.md	engine/particles/emitter_desc.h:170
+particles::EmitterDesc::alpha_over_life	variable	particles	particles-emitterdesc-alpha-over-life	particles.md	engine/particles/emitter_desc.h:171
+particles::EmitterDesc::size_y_over_life	variable	particles	particles-emitterdesc-size-y-over-life	particles.md	engine/particles/emitter_desc.h:172
+particles::EmitterDesc::rotation_over_life	variable	particles	particles-emitterdesc-rotation-over-life	particles.md	engine/particles/emitter_desc.h:173
+particles::EmitterDesc::forces	variable	particles	particles-emitterdesc-forces	particles.md	engine/particles/emitter_desc.h:174
+particles::EmitterDesc::force_count	variable	particles	particles-emitterdesc-force-count	particles.md	engine/particles/emitter_desc.h:175
+particles::EmitterDesc::collision	variable	particles	particles-emitterdesc-collision	particles.md	engine/particles/emitter_desc.h:176
+particles::EmitterDesc::colour_over_life	variable	particles	particles-emitterdesc-colour-over-life	particles.md	engine/particles/emitter_desc.h:177
+particles::EmitterDesc::Validate() const	function	particles	particles-emitterdesc-validate-const	particles.md	engine/particles/emitter_desc.h:188
+particles::kMaxSystemEmitters	variable	particles	particles-kmaxsystememitters	particles.md	engine/particles/particle_blob.h:37
+particles::kMaxEmitterNameLength	variable	particles	particles-kmaxemitternamelength	particles.md	engine/particles/particle_blob.h:40
+particles::kNoSubEmitter	variable	particles	particles-knosubemitter	particles.md	engine/particles/particle_blob.h:43
+particles::kRoleTexture	variable	particles	particles-kroletexture	particles.md	engine/particles/particle_blob.h:46
+particles::kRoleMesh	variable	particles	particles-krolemesh	particles.md	engine/particles/particle_blob.h:49
+particles::BlendMode	enum	particles	particles-blendmode	particles.md	engine/particles/particle_blob.h:52
+particles::BlendMode::Alpha	enumerator	particles	particles-blendmode-alpha	particles.md	engine/particles/particle_blob.h:54
+particles::BlendMode::Additive	enumerator	particles	particles-blendmode-additive	particles.md	engine/particles/particle_blob.h:55
+particles::BlendMode::Premultiplied	enumerator	particles	particles-blendmode-premultiplied	particles.md	engine/particles/particle_blob.h:56
+particles::EmitterEntry	struct	particles	particles-emitterentry	particles.md	engine/particles/particle_blob.h:63
+particles::EmitterEntry::name	variable	particles	particles-emitterentry-name	particles.md	engine/particles/particle_blob.h:65
+particles::EmitterEntry::offset	variable	particles	particles-emitterentry-offset	particles.md	engine/particles/particle_blob.h:66
+particles::EmitterEntry::texture	variable	particles	particles-emitterentry-texture	particles.md	engine/particles/particle_blob.h:67
+particles::EmitterEntry::mesh	variable	particles	particles-emitterentry-mesh	particles.md	engine/particles/particle_blob.h:68
+particles::EmitterEntry::blend	variable	particles	particles-emitterentry-blend	particles.md	engine/particles/particle_blob.h:69
+particles::EmitterEntry::sub_emitter	variable	particles	particles-emitterentry-sub-emitter	particles.md	engine/particles/particle_blob.h:70
+particles::EmitterEntry::desc	variable	particles	particles-emitterentry-desc	particles.md	engine/particles/particle_blob.h:71
+particles::WriteBlob(const asset::TypeRegistry&,asset::ResourceId,Span<const EmitterEntry>,Vector<byte>*,u32)	function	particles	particles-writeblob-const-asset-typeregistry-amp-asset-resourceid-span-lt-const-emitterentry-gt-vector-lt-byte-gt-star-u32	particles.md	engine/particles/particle_blob.h:87
+particles::ParticleBlobView	class	particles	particles-particleblobview	particles.md	engine/particles/particle_blob.h:94
+particles::ParticleBlobView::ParticleBlobView()	function	particles	particles-particleblobview-particleblobview	particles.md	engine/particles/particle_blob.h:100
+particles::ParticleBlobView::Open(const SharedBytesPtr&,const asset::TypeRegistry&)	function	particles	particles-particleblobview-open-const-sharedbytesptr-amp-const-asset-typeregistry-amp	particles.md	engine/particles/particle_blob.h:115
+particles::ParticleBlobView::Id() const	function	particles	particles-particleblobview-id-const	particles.md	engine/particles/particle_blob.h:120
+particles::ParticleBlobView::EmitterCount() const	function	particles	particles-particleblobview-emittercount-const	particles.md	engine/particles/particle_blob.h:125
+particles::ParticleBlobView::Emitter(u32) const	function	particles	particles-particleblobview-emitter-u32-const	particles.md	engine/particles/particle_blob.h:132
+particles::ParticleBlobView::FindEmitter(StringView) const	function	particles	particles-particleblobview-findemitter-stringview-const	particles.md	engine/particles/particle_blob.h:137
+particles::ParticleBlobView::PoolCount() const	function	particles	particles-particleblobview-poolcount-const	particles.md	engine/particles/particle_blob.h:142
+particles::ParticleBlobView::Bytes() const	function	particles	particles-particleblobview-bytes-const	particles.md	engine/particles/particle_blob.h:148
 particles::ParticleFlag	enum	particles	particles-particleflag	particles.md	engine/particles/particle_buffer.h:16
 particles::kParticleDead	enumerator	particles	particles-kparticledead	particles.md	engine/particles/particle_buffer.h:18
-particles::ParticleBuffer	struct	particles	particles-particlebuffer	particles.md	engine/particles/particle_buffer.h:29
-particles::ParticleBuffer::position_x	variable	particles	particles-particlebuffer-position-x	particles.md	engine/particles/particle_buffer.h:31
-particles::ParticleBuffer::position_y	variable	particles	particles-particlebuffer-position-y	particles.md	engine/particles/particle_buffer.h:32
-particles::ParticleBuffer::position_z	variable	particles	particles-particlebuffer-position-z	particles.md	engine/particles/particle_buffer.h:33
-particles::ParticleBuffer::velocity_x	variable	particles	particles-particlebuffer-velocity-x	particles.md	engine/particles/particle_buffer.h:34
-particles::ParticleBuffer::velocity_y	variable	particles	particles-particlebuffer-velocity-y	particles.md	engine/particles/particle_buffer.h:35
-particles::ParticleBuffer::velocity_z	variable	particles	particles-particlebuffer-velocity-z	particles.md	engine/particles/particle_buffer.h:36
-particles::ParticleBuffer::age	variable	particles	particles-particlebuffer-age	particles.md	engine/particles/particle_buffer.h:37
-particles::ParticleBuffer::lifetime	variable	particles	particles-particlebuffer-lifetime	particles.md	engine/particles/particle_buffer.h:38
-particles::ParticleBuffer::inv_lifetime	variable	particles	particles-particlebuffer-inv-lifetime	particles.md	engine/particles/particle_buffer.h:39
-particles::ParticleBuffer::size	variable	particles	particles-particlebuffer-size	particles.md	engine/particles/particle_buffer.h:40
-particles::ParticleBuffer::rotation	variable	particles	particles-particlebuffer-rotation	particles.md	engine/particles/particle_buffer.h:41
-particles::ParticleBuffer::angular_velocity	variable	particles	particles-particlebuffer-angular-velocity	particles.md	engine/particles/particle_buffer.h:42
-particles::ParticleBuffer::colour_r	variable	particles	particles-particlebuffer-colour-r	particles.md	engine/particles/particle_buffer.h:43
-particles::ParticleBuffer::colour_g	variable	particles	particles-particlebuffer-colour-g	particles.md	engine/particles/particle_buffer.h:44
-particles::ParticleBuffer::colour_b	variable	particles	particles-particlebuffer-colour-b	particles.md	engine/particles/particle_buffer.h:45
-particles::ParticleBuffer::colour_a	variable	particles	particles-particlebuffer-colour-a	particles.md	engine/particles/particle_buffer.h:46
-particles::ParticleBuffer::spawn_index	variable	particles	particles-particlebuffer-spawn-index	particles.md	engine/particles/particle_buffer.h:47
-particles::ParticleBuffer::flags	variable	particles	particles-particlebuffer-flags	particles.md	engine/particles/particle_buffer.h:48
-particles::ParticleBuffer::capacity	variable	particles	particles-particlebuffer-capacity	particles.md	engine/particles/particle_buffer.h:49
-particles::ParticleBuffer::first	variable	particles	particles-particlebuffer-first	particles.md	engine/particles/particle_buffer.h:50
-particles::ParticleBuffer::count	variable	particles	particles-particlebuffer-count	particles.md	engine/particles/particle_buffer.h:51
-particles::ParticleBuffer::Create(u32,ParticleBuffer*)	function	particles	particles-particlebuffer-create-u32-particlebuffer-star	particles.md	engine/particles/particle_buffer.h:62
-particles::ParticleBuffer::Slot(u32) const	function	particles	particles-particlebuffer-slot-u32-const	particles.md	engine/particles/particle_buffer.h:68
-particles::ParticleBuffer::LiveCount() const	function	particles	particles-particlebuffer-livecount-const	particles.md	engine/particles/particle_buffer.h:77
-particles::StepParams	struct	particles	particles-stepparams	particles.md	engine/particles/particle_cpu.h:22
-particles::StepParams::gravity	variable	particles	particles-stepparams-gravity	particles.md	engine/particles/particle_cpu.h:24
-particles::StepParams::steps_per_second	variable	particles	particles-stepparams-steps-per-second	particles.md	engine/particles/particle_cpu.h:25
-particles::StepParams::emitter_position	variable	particles	particles-stepparams-emitter-position	particles.md	engine/particles/particle_cpu.h:26
-particles::StepParams::emitter_velocity	variable	particles	particles-stepparams-emitter-velocity	particles.md	engine/particles/particle_cpu.h:27
-particles::StepParams::max_steps_per_update	variable	particles	particles-stepparams-max-steps-per-update	particles.md	engine/particles/particle_cpu.h:29
-particles::EmitterStats	struct	particles	particles-emitterstats	particles.md	engine/particles/particle_cpu.h:35
-particles::EmitterStats::spawned	variable	particles	particles-emitterstats-spawned	particles.md	engine/particles/particle_cpu.h:37
-particles::EmitterStats::dropped	variable	particles	particles-emitterstats-dropped	particles.md	engine/particles/particle_cpu.h:38
-particles::EmitterStats::retired	variable	particles	particles-emitterstats-retired	particles.md	engine/particles/particle_cpu.h:39
-particles::EmitterStats::skipped_steps	variable	particles	particles-emitterstats-skipped-steps	particles.md	engine/particles/particle_cpu.h:40
-particles::CpuEmitterState	struct	particles	particles-cpuemitterstate	particles.md	engine/particles/particle_cpu.h:47
-particles::CpuEmitterState::buffer	variable	particles	particles-cpuemitterstate-buffer	particles.md	engine/particles/particle_cpu.h:49
-particles::CpuEmitterState::step	variable	particles	particles-cpuemitterstate-step	particles.md	engine/particles/particle_cpu.h:50
-particles::CpuEmitterState::clock_nanos	variable	particles	particles-cpuemitterstate-clock-nanos	particles.md	engine/particles/particle_cpu.h:51
-particles::CpuEmitterState::spawn_carry	variable	particles	particles-cpuemitterstate-spawn-carry	particles.md	engine/particles/particle_cpu.h:52
-particles::CpuEmitterState::next_index	variable	particles	particles-cpuemitterstate-next-index	particles.md	engine/particles/particle_cpu.h:53
-particles::CpuEmitterState::delay_skipped	variable	particles	particles-cpuemitterstate-delay-skipped	particles.md	engine/particles/particle_cpu.h:54
-particles::CpuEmitterState::surface	variable	particles	particles-cpuemitterstate-surface	particles.md	engine/particles/particle_cpu.h:55
-particles::CpuEmitterState::stats	variable	particles	particles-cpuemitterstate-stats	particles.md	engine/particles/particle_cpu.h:56
-particles::CpuEmitterState::Create(const EmitterDesc&,CpuEmitterState*)	function	particles	particles-cpuemitterstate-create-const-emitterdesc-amp-cpuemitterstate-star	particles.md	engine/particles/particle_cpu.h:66
-particles::StepEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&)	function	particles	particles-stepemitter-cpuemitterstate-star-const-emitterdesc-amp-const-stepparams-amp	particles.md	engine/particles/particle_cpu.h:77
-particles::PrewarmEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&,u32)	function	particles	particles-prewarmemitter-cpuemitterstate-star-const-emitterdesc-amp-const-stepparams-amp-u32	particles.md	engine/particles/particle_cpu.h:94
-particles::AdvanceEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&,u64)	function	particles	particles-advanceemitter-cpuemitterstate-star-const-emitterdesc-amp-const-stepparams-amp-u64	particles.md	engine/particles/particle_cpu.h:111
-particles::ParticleLook	struct	particles	particles-particlelook	particles.md	engine/particles/particle_cpu.h:116
-particles::ParticleLook::size	variable	particles	particles-particlelook-size	particles.md	engine/particles/particle_cpu.h:118
-particles::ParticleLook::size_y	variable	particles	particles-particlelook-size-y	particles.md	engine/particles/particle_cpu.h:119
-particles::ParticleLook::colour	variable	particles	particles-particlelook-colour	particles.md	engine/particles/particle_cpu.h:120
-particles::EvaluateLook(const EmitterDesc&,const ParticleBuffer&,u32)	function	particles	particles-evaluatelook-const-emitterdesc-amp-const-particlebuffer-amp-u32	particles.md	engine/particles/particle_cpu.h:130
-particles::StateHash(const CpuEmitterState&)	function	particles	particles-statehash-const-cpuemitterstate-amp	particles.md	engine/particles/particle_cpu.h:141
+particles::kParticleStuck	enumerator	particles	particles-kparticlestuck	particles.md	engine/particles/particle_buffer.h:20
+particles::ParticleBuffer	struct	particles	particles-particlebuffer	particles.md	engine/particles/particle_buffer.h:30
+particles::ParticleBuffer::position_x	variable	particles	particles-particlebuffer-position-x	particles.md	engine/particles/particle_buffer.h:32
+particles::ParticleBuffer::position_y	variable	particles	particles-particlebuffer-position-y	particles.md	engine/particles/particle_buffer.h:33
+particles::ParticleBuffer::position_z	variable	particles	particles-particlebuffer-position-z	particles.md	engine/particles/particle_buffer.h:34
+particles::ParticleBuffer::velocity_x	variable	particles	particles-particlebuffer-velocity-x	particles.md	engine/particles/particle_buffer.h:35
+particles::ParticleBuffer::velocity_y	variable	particles	particles-particlebuffer-velocity-y	particles.md	engine/particles/particle_buffer.h:36
+particles::ParticleBuffer::velocity_z	variable	particles	particles-particlebuffer-velocity-z	particles.md	engine/particles/particle_buffer.h:37
+particles::ParticleBuffer::age	variable	particles	particles-particlebuffer-age	particles.md	engine/particles/particle_buffer.h:38
+particles::ParticleBuffer::lifetime	variable	particles	particles-particlebuffer-lifetime	particles.md	engine/particles/particle_buffer.h:39
+particles::ParticleBuffer::inv_lifetime	variable	particles	particles-particlebuffer-inv-lifetime	particles.md	engine/particles/particle_buffer.h:40
+particles::ParticleBuffer::size	variable	particles	particles-particlebuffer-size	particles.md	engine/particles/particle_buffer.h:41
+particles::ParticleBuffer::rotation	variable	particles	particles-particlebuffer-rotation	particles.md	engine/particles/particle_buffer.h:42
+particles::ParticleBuffer::angular_velocity	variable	particles	particles-particlebuffer-angular-velocity	particles.md	engine/particles/particle_buffer.h:43
+particles::ParticleBuffer::colour_r	variable	particles	particles-particlebuffer-colour-r	particles.md	engine/particles/particle_buffer.h:44
+particles::ParticleBuffer::colour_g	variable	particles	particles-particlebuffer-colour-g	particles.md	engine/particles/particle_buffer.h:45
+particles::ParticleBuffer::colour_b	variable	particles	particles-particlebuffer-colour-b	particles.md	engine/particles/particle_buffer.h:46
+particles::ParticleBuffer::colour_a	variable	particles	particles-particlebuffer-colour-a	particles.md	engine/particles/particle_buffer.h:47
+particles::ParticleBuffer::spawn_index	variable	particles	particles-particlebuffer-spawn-index	particles.md	engine/particles/particle_buffer.h:48
+particles::ParticleBuffer::flags	variable	particles	particles-particlebuffer-flags	particles.md	engine/particles/particle_buffer.h:49
+particles::ParticleBuffer::capacity	variable	particles	particles-particlebuffer-capacity	particles.md	engine/particles/particle_buffer.h:50
+particles::ParticleBuffer::first	variable	particles	particles-particlebuffer-first	particles.md	engine/particles/particle_buffer.h:51
+particles::ParticleBuffer::count	variable	particles	particles-particlebuffer-count	particles.md	engine/particles/particle_buffer.h:52
+particles::ParticleBuffer::Create(u32,ParticleBuffer*)	function	particles	particles-particlebuffer-create-u32-particlebuffer-star	particles.md	engine/particles/particle_buffer.h:63
+particles::ParticleBuffer::Slot(u32) const	function	particles	particles-particlebuffer-slot-u32-const	particles.md	engine/particles/particle_buffer.h:69
+particles::ParticleBuffer::LiveCount() const	function	particles	particles-particlebuffer-livecount-const	particles.md	engine/particles/particle_buffer.h:78
+particles::CollisionSegment	struct	particles	particles-collisionsegment	particles.md	engine/particles/particle_collision.h:19
+particles::CollisionSegment::from	variable	particles	particles-collisionsegment-from	particles.md	engine/particles/particle_collision.h:21
+particles::CollisionSegment::to	variable	particles	particles-collisionsegment-to	particles.md	engine/particles/particle_collision.h:22
+particles::CollisionHit	struct	particles	particles-collisionhit	particles.md	engine/particles/particle_collision.h:28
+particles::CollisionHit::hit	variable	particles	particles-collisionhit-hit	particles.md	engine/particles/particle_collision.h:30
+particles::CollisionHit::inside	variable	particles	particles-collisionhit-inside	particles.md	engine/particles/particle_collision.h:31
+particles::CollisionHit::fraction	variable	particles	particles-collisionhit-fraction	particles.md	engine/particles/particle_collision.h:32
+particles::CollisionHit::point	variable	particles	particles-collisionhit-point	particles.md	engine/particles/particle_collision.h:33
+particles::CollisionHit::normal	variable	particles	particles-collisionhit-normal	particles.md	engine/particles/particle_collision.h:34
+particles::CollisionWorld	class	particles	particles-collisionworld	particles.md	engine/particles/particle_collision.h:46
+particles::CollisionWorld::~CollisionWorld()	function	particles	particles-collisionworld-tilde-collisionworld	particles.md	engine/particles/particle_collision.h:49
+particles::CollisionWorld::Raycast(const CollisionSegment&,CollisionHit*) const	function	particles	particles-collisionworld-raycast-const-collisionsegment-amp-collisionhit-star-const	particles.md	engine/particles/particle_collision.h:57
+particles::CollisionWorld::RaycastBatch(const CollisionSegment*,u32,CollisionHit*) const	function	particles	particles-collisionworld-raycastbatch-const-collisionsegment-star-u32-collisionhit-star-const	particles.md	engine/particles/particle_collision.h:66
+particles::AnalyticCollision	class	particles	particles-analyticcollision	particles.md	engine/particles/particle_collision.h:79
+particles::AnalyticCollision::kMaxSolids	variable	particles	particles-analyticcollision-kmaxsolids	particles.md	engine/particles/particle_collision.h:83
+particles::AnalyticCollision::AddPlane(const Vec3&,f32)	function	particles	particles-analyticcollision-addplane-const-vec3-amp-f32	particles.md	engine/particles/particle_collision.h:91
+particles::AnalyticCollision::AddSphere(const Vec3&,f32)	function	particles	particles-analyticcollision-addsphere-const-vec3-amp-f32	particles.md	engine/particles/particle_collision.h:99
+particles::AnalyticCollision::AddBox(const Vec3&,const Vec3&)	function	particles	particles-analyticcollision-addbox-const-vec3-amp-const-vec3-amp	particles.md	engine/particles/particle_collision.h:107
+particles::AnalyticCollision::Raycast(const CollisionSegment&,CollisionHit*) const	function	particles	particles-analyticcollision-raycast-const-collisionsegment-amp-collisionhit-star-const	particles.md	engine/particles/particle_collision.h:109
+particles::StepParams	struct	particles	particles-stepparams	particles.md	engine/particles/particle_cpu.h:23
+particles::StepParams::gravity	variable	particles	particles-stepparams-gravity	particles.md	engine/particles/particle_cpu.h:25
+particles::StepParams::steps_per_second	variable	particles	particles-stepparams-steps-per-second	particles.md	engine/particles/particle_cpu.h:26
+particles::StepParams::emitter_position	variable	particles	particles-stepparams-emitter-position	particles.md	engine/particles/particle_cpu.h:27
+particles::StepParams::emitter_velocity	variable	particles	particles-stepparams-emitter-velocity	particles.md	engine/particles/particle_cpu.h:28
+particles::StepParams::planes	variable	particles	particles-stepparams-planes	particles.md	engine/particles/particle_cpu.h:30
+particles::StepParams::world	variable	particles	particles-stepparams-world	particles.md	engine/particles/particle_cpu.h:31
+particles::StepParams::max_steps_per_update	variable	particles	particles-stepparams-max-steps-per-update	particles.md	engine/particles/particle_cpu.h:32
+particles::EmitterStats	struct	particles	particles-emitterstats	particles.md	engine/particles/particle_cpu.h:38
+particles::EmitterStats::spawned	variable	particles	particles-emitterstats-spawned	particles.md	engine/particles/particle_cpu.h:40
+particles::EmitterStats::dropped	variable	particles	particles-emitterstats-dropped	particles.md	engine/particles/particle_cpu.h:41
+particles::EmitterStats::retired	variable	particles	particles-emitterstats-retired	particles.md	engine/particles/particle_cpu.h:42
+particles::EmitterStats::skipped_steps	variable	particles	particles-emitterstats-skipped-steps	particles.md	engine/particles/particle_cpu.h:43
+particles::EmitterStats::collisions	variable	particles	particles-emitterstats-collisions	particles.md	engine/particles/particle_cpu.h:44
+particles::EmitterStats::collision_kills	variable	particles	particles-emitterstats-collision-kills	particles.md	engine/particles/particle_cpu.h:45
+particles::EmitterStats::bad_hits	variable	particles	particles-emitterstats-bad-hits	particles.md	engine/particles/particle_cpu.h:46
+particles::CpuEmitterState	struct	particles	particles-cpuemitterstate	particles.md	engine/particles/particle_cpu.h:53
+particles::CpuEmitterState::buffer	variable	particles	particles-cpuemitterstate-buffer	particles.md	engine/particles/particle_cpu.h:55
+particles::CpuEmitterState::step	variable	particles	particles-cpuemitterstate-step	particles.md	engine/particles/particle_cpu.h:56
+particles::CpuEmitterState::clock_nanos	variable	particles	particles-cpuemitterstate-clock-nanos	particles.md	engine/particles/particle_cpu.h:57
+particles::CpuEmitterState::spawn_carry	variable	particles	particles-cpuemitterstate-spawn-carry	particles.md	engine/particles/particle_cpu.h:58
+particles::CpuEmitterState::next_index	variable	particles	particles-cpuemitterstate-next-index	particles.md	engine/particles/particle_cpu.h:59
+particles::CpuEmitterState::delay_skipped	variable	particles	particles-cpuemitterstate-delay-skipped	particles.md	engine/particles/particle_cpu.h:60
+particles::CpuEmitterState::surface	variable	particles	particles-cpuemitterstate-surface	particles.md	engine/particles/particle_cpu.h:61
+particles::CpuEmitterState::stats	variable	particles	particles-cpuemitterstate-stats	particles.md	engine/particles/particle_cpu.h:62
+particles::CpuEmitterState::segments	variable	particles	particles-cpuemitterstate-segments	particles.md	engine/particles/particle_cpu.h:63
+particles::CpuEmitterState::hits	variable	particles	particles-cpuemitterstate-hits	particles.md	engine/particles/particle_cpu.h:64
+particles::CpuEmitterState::world_hits	variable	particles	particles-cpuemitterstate-world-hits	particles.md	engine/particles/particle_cpu.h:65
+particles::CpuEmitterState::segment_slot	variable	particles	particles-cpuemitterstate-segment-slot	particles.md	engine/particles/particle_cpu.h:66
+particles::CpuEmitterState::segment_count	variable	particles	particles-cpuemitterstate-segment-count	particles.md	engine/particles/particle_cpu.h:67
+particles::CpuEmitterState::collision_radius	variable	particles	particles-cpuemitterstate-collision-radius	particles.md	engine/particles/particle_cpu.h:68
+particles::CpuEmitterState::Create(const EmitterDesc&,CpuEmitterState*)	function	particles	particles-cpuemitterstate-create-const-emitterdesc-amp-cpuemitterstate-star	particles.md	engine/particles/particle_cpu.h:78
+particles::StepEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&)	function	particles	particles-stepemitter-cpuemitterstate-star-const-emitterdesc-amp-const-stepparams-amp	particles.md	engine/particles/particle_cpu.h:89
+particles::PrewarmEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&,u32)	function	particles	particles-prewarmemitter-cpuemitterstate-star-const-emitterdesc-amp-const-stepparams-amp-u32	particles.md	engine/particles/particle_cpu.h:106
+particles::AdvanceEmitter(CpuEmitterState*,const EmitterDesc&,const StepParams&,u64)	function	particles	particles-advanceemitter-cpuemitterstate-star-const-emitterdesc-amp-const-stepparams-amp-u64	particles.md	engine/particles/particle_cpu.h:123
+particles::ParticleLook	struct	particles	particles-particlelook	particles.md	engine/particles/particle_cpu.h:128
+particles::ParticleLook::size	variable	particles	particles-particlelook-size	particles.md	engine/particles/particle_cpu.h:130
+particles::ParticleLook::size_y	variable	particles	particles-particlelook-size-y	particles.md	engine/particles/particle_cpu.h:131
+particles::ParticleLook::colour	variable	particles	particles-particlelook-colour	particles.md	engine/particles/particle_cpu.h:132
+particles::EvaluateLook(const EmitterDesc&,const ParticleBuffer&,u32)	function	particles	particles-evaluatelook-const-emitterdesc-amp-const-particlebuffer-amp-u32	particles.md	engine/particles/particle_cpu.h:142
+particles::StateHash(const CpuEmitterState&)	function	particles	particles-statehash-const-cpuemitterstate-amp	particles.md	engine/particles/particle_cpu.h:153
 particles::ParticleColour	struct	particles	particles-particlecolour	particles.md	engine/particles/particle_curve.h:17
 particles::ParticleColour::r	variable	particles	particles-particlecolour-r	particles.md	engine/particles/particle_curve.h:19
 particles::ParticleColour::g	variable	particles	particles-particlecolour-g	particles.md	engine/particles/particle_curve.h:20
@@ -8108,6 +8155,9 @@ audio_physics::PhysicsOcclusionConfig::PhysicsOcclusionConfig()	function	audio_p
 audio_physics::PhysicsOcclusion	class	audio_physics	audio-physics-physicsocclusion	audio_physics.md	engine/audio_physics/physics_occlusion.h:48
 audio_physics::PhysicsOcclusion::PhysicsOcclusion(const physics::PhysicsWorld*,const PhysicsOcclusionConfig&)	function	audio_physics	audio-physics-physicsocclusion-physicsocclusion-const-physics-physicsworld-star-const-physicsocclusionconfig-amp	audio_physics.md	engine/audio_physics/physics_occlusion.h:57
 audio_physics::PhysicsOcclusion::Occlusion(const Vec3d&,const Vec3d&,u32*)	function	audio_physics	audio-physics-physicsocclusion-occlusion-const-vec3d-amp-const-vec3d-amp-u32-star	audio_physics.md	engine/audio_physics/physics_occlusion.h:71
+particles_physics::PhysicsCollision	class	particles_physics	particles-physics-physicscollision	particles_physics.md	engine/particles_physics/physics_collision.h:22
+particles_physics::PhysicsCollision::PhysicsCollision(const physics::PhysicsWorld*,const physics::PhysicsQueryFilter&)	function	particles_physics	particles-physics-physicscollision-physicscollision-const-physics-physicsworld-star-const-physics-physicsqueryfilter-amp	particles_physics.md	engine/particles_physics/physics_collision.h:30
+particles_physics::PhysicsCollision::Raycast(const particles::CollisionSegment&,particles::CollisionHit*) const	function	particles_physics	particles-physics-physicscollision-raycast-const-particles-collisionsegment-amp-particles-collisionhit-star-const	particles_physics.md	engine/particles_physics/physics_collision.h:35
 net::AddressFamily	enum	net	net-addressfamily	net.md	engine/net/address.h:17
 net::AddressFamily::None	enumerator	net	net-addressfamily-none	net.md	engine/net/address.h:19
 net::AddressFamily::V4	enumerator	net	net-addressfamily-v4	net.md	engine/net/address.h:20

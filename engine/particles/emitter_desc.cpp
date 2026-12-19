@@ -105,6 +105,13 @@ Status EmitterDesc::Validate() const
     {
         return Status::InvalidParam;
     }
+    if (static_cast<u32>(collision.mode) > 2u || static_cast<u32>(collision.response) > 2u ||
+        !In(collision.restitution, 0.0f, 1.0f) || !In(collision.friction, 0.0f, 1.0f) ||
+        !In(collision.radius, 0.0f, kMaxMetres) || !In(collision.lifetime_loss, 0.0f, 1.0f) ||
+        (collision.mode != CollisionMode::Off && space != SimulationSpace::World))
+    {
+        return Status::InvalidParam;
+    }
     if (force_count > kMaxForces)
     {
         return Status::InvalidParam;

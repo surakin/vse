@@ -19,13 +19,14 @@ constexpr u64 kEffectId = 0x5af1000000000001ull;
 constexpr u64 kTextureId = 0x7e00000000000002ull;
 constexpr u64 kMeshId = 0x7e00000000000003ull;
 
-// Byte offsets inside one 852-byte emitter record (the layout of particle_blob.h).
-constexpr usize kRecord = 852;
+// Byte offsets inside one 876-byte emitter record (the layout of particle_blob.h).
+constexpr usize kRecord = 876;
 constexpr usize kAtSizeYCurve = 456;
 constexpr usize kAtRotationCurve = 460;
 constexpr usize kAtForceCount = 464;
 constexpr usize kAtForce0 = 468;
 constexpr usize kForceRecord = 48;
+constexpr usize kAtCollision = 852;
 constexpr usize kAtName = 0;
 constexpr usize kAtTexture = 28;
 constexpr usize kAtFlags = 45;
@@ -95,6 +96,7 @@ EmitterEntry Smoke()
     e.mesh = ResourceId::FromValue(kMeshId);
     e.desc.capacity = 100;
     e.desc.lifetime = {2.0f, 3.0f};
+    e.desc.collision = {CollisionMode::World, CollisionResponse::Bounce, 0.25f, 0.125f, 0.05f, 0.5f};
     // The same alpha curve as the flame's: the pool holds it once.
     REQUIRE(e.desc.alpha_over_life.Add(0.0f, 0.0f) == Status::Ok);
     REQUIRE(e.desc.alpha_over_life.Add(0.2f, 1.0f) == Status::Ok);
@@ -258,6 +260,13 @@ TEST_CASE("ParticleBlob: an effect written is read back field for field", "[part
     CHECK(second.texture.Value() == kTextureId);
     CHECK(second.mesh.Value() == kMeshId);
     CHECK(second.desc.spawn.burst_count == 0);
+    CHECK(second.desc.collision.mode == CollisionMode::World);
+    CHECK(second.desc.collision.response == CollisionResponse::Bounce);
+    CHECK(second.desc.collision.restitution == 0.25f);
+    CHECK(second.desc.collision.friction == 0.125f);
+    CHECK(second.desc.collision.radius == 0.05f);
+    CHECK(second.desc.collision.lifetime_loss == 0.5f);
+    CHECK(got.desc.collision.mode == CollisionMode::Off);
     CHECK(view.FindEmitter(StringView("smoke")) == 1);
     CHECK(view.FindEmitter(StringView("rain")) == kMaxSystemEmitters);
 }
@@ -280,7 +289,7 @@ TEST_CASE("ParticleBlob: the same emitters give the same bytes, and equal curves
     {
         first |= static_cast<u64>(hash.bytes[i]) << (8 * i);
     }
-    CHECK(first == 0x9cd821deb3b182cfull);
+    CHECK(first == 0x8463b19d3cb02993ull);
 }
 
 TEST_CASE("ParticleBlob: the writer refuses what the reader would", "[particles][blob]")
@@ -457,6 +466,11 @@ TEST_CASE("ParticleBlob: a record that breaks a rule behind the checksum is refu
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtForce0 + kForceRecord * 7 + 8, 0x80000000u); }) ==
           Status::Corrupt);
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtBurst0 + 16 * 5, 0x80000000u); }) == Status::Corrupt);
+    // The collision settings: unknown modes and responses, and numbers out of range, are refused.
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCollision, 3); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCollision + 4, 3); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCollision + 8, 0x40000000u); }) == Status::Corrupt);  // 2
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCollision + 8, 0x7fc00000u); }) == Status::Corrupt);
     // The vortex's axis is zero.
     CHECK(with(
               [](Sections* s)

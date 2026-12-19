@@ -9,6 +9,7 @@
 #include "particles/particle_blob.h"
 #include "particles/particle_buffer.h"
 #include "particles/particle_cpu.h"
+#include "particles/particle_collision.h"
 #include "particles/particle_curve.h"
 #include "particles/particle_force.h"
 #include "particles/particle_loader.h"

@@ -22,6 +22,7 @@
 //!       space world|local            inherit 0.5     offset X Y Z
 //!       size_curve T V               (repeatable: one point; also speed_curve, alpha_curve, size_y_curve,
 //!                                     rotation_curve)
+//!       collide off|planes|world kill|bounce|stick [RESTITUTION [FRICTION [RADIUS [LOSS]]]]
 //!       force gravity X Y Z          (repeatable, up to 8, applied in order)
 //!             drag LIN [QUAD] | wind X Y Z COUPLING [GUST [HZ]] | attractor X Y Z STRENGTH RADIUS
 //!             radial X Y Z STRENGTH RADIUS

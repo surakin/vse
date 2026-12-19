@@ -19,7 +19,7 @@ constexpr u32 kSectionCurves = 18;
 constexpr u32 kSectionGradients = 19;
 constexpr usize kHeaderBytes = 32;
 constexpr usize kForceBytes = 48;
-constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces;
+constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24;
 constexpr usize kCurveBytes = 4 + kMaxCurvePoints * 8;
 constexpr usize kGradientBytes = 4 + kMaxGradientStops * 20;
 constexpr u8 kFlagLooping = 1;
@@ -374,6 +374,12 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
             PutF(&table, used ? f.rate : 0.0f);
             PutF(&table, used ? f.frequency : 0.0f);
         }
+        Put32(&table, static_cast<u32>(d.collision.mode));
+        Put32(&table, static_cast<u32>(d.collision.response));
+        PutF(&table, d.collision.restitution);
+        PutF(&table, d.collision.friction);
+        PutF(&table, d.collision.radius);
+        PutF(&table, d.collision.lifetime_loss);
     }
     ENGINE_ASSERT(table.Size() == kEmitterBytes * emitters.Size(), "an emitter record has the size the layout says");
     Vector<byte> header;
@@ -719,6 +725,18 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
                 }
             }
         }
+        const u32 collide_mode = c.U32();
+        const u32 collide_response = c.U32();
+        if (collide_mode > 2 || collide_response > 2)
+        {
+            return Status::Corrupt;
+        }
+        d.collision.mode = static_cast<CollisionMode>(collide_mode);
+        d.collision.response = static_cast<CollisionResponse>(collide_response);
+        d.collision.restitution = c.F();
+        d.collision.friction = c.F();
+        d.collision.radius = c.F();
+        d.collision.lifetime_loss = c.F();
         if (c.Bad())
         {
             return Status::Corrupt;

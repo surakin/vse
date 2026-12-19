@@ -10,6 +10,7 @@
 #include "math/vector.h"
 #include "particles/emitter_desc.h"
 #include "particles/particle_buffer.h"
+#include "particles/particle_collision.h"
 #include "particles/particle_shape.h"
 #include "types.h"
 
@@ -25,7 +26,9 @@ struct StepParams
     u32 steps_per_second = 60;              ///< The fixed step is `1 / steps_per_second` seconds; 10 to 240.
     Vec3 emitter_position = Vec3(0.0f, 0.0f, 0.0f);  ///< Where the emitter is; a world-space particle is born there.
     Vec3 emitter_velocity = Vec3(0.0f, 0.0f,
-                                 0.0f);  ///< How fast it moves; `inherit_velocity` of it is added to a birth.
+                                 0.0f);      ///< How fast it moves; `inherit_velocity` of it is added to a birth.
+    const CollisionWorld* planes = nullptr;  ///< The analytic set an emitter with collision `Planes` or `World` hits.
+    const CollisionWorld* world = nullptr;   ///< The physics world an emitter with collision `World` hits.
     u32 max_steps_per_update = 4;  ///< The most steps one `AdvanceEmitter` call runs, at least 1; the rest is dropped.
 };
 
@@ -34,10 +37,13 @@ struct StepParams
 /// - Thread-safety: thread-compatible plain data.
 struct EmitterStats
 {
-    u64 spawned = 0;        ///< Particles made.
-    u64 dropped = 0;        ///< Spawns refused because the ring was full.
-    u64 retired = 0;        ///< Particles that left the window after dying.
-    u64 skipped_steps = 0;  ///< Steps dropped because a frame was longer than `max_steps_per_update` steps.
+    u64 spawned = 0;          ///< Particles made.
+    u64 dropped = 0;          ///< Spawns refused because the ring was full.
+    u64 retired = 0;          ///< Particles that left the window after dying.
+    u64 skipped_steps = 0;    ///< Steps dropped because a frame was longer than `max_steps_per_update` steps.
+    u64 collisions = 0;       ///< Hits answered.
+    u64 collision_kills = 0;  ///< Particles a hit killed (a kill response, or a start inside a solid).
+    u64 bad_hits = 0;         ///< Answers that were not finite or out of range: the particle was killed.
 };
 
 /// The state of one emitter on the CPU.
@@ -54,6 +60,12 @@ struct CpuEmitterState
     bool delay_skipped = false;  ///< Whether the start delay is over for the schedule (a prewarm skips it).
     SurfaceSampler surface;      ///< The mesh surface of a `ShapeKind::Surface` emitter; empty until the host sets it.
     EmitterStats stats;          ///< What happened so far.
+    Vector<CollisionSegment> segments;  ///< The step's segments for the collision query (sized when it collides).
+    Vector<CollisionHit> hits;          ///< The answers of the analytic set.
+    Vector<CollisionHit> world_hits;    ///< The answers of the physics world.
+    Vector<u32> segment_slot;           ///< The slot each segment belongs to.
+    u32 segment_count = 0;              ///< How many segments the step noted.
+    f32 collision_radius = 0.0f;        ///< The radius the segments are lengthened by.
 
     /// Makes an empty emitter with the description's capacity.
     ///

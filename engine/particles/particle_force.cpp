@@ -109,7 +109,7 @@ void ApplyForce(const ForceDesc& force, u32 seed, f32 dt, f32 time, ParticleBuff
         const f32 gz = force.vector.z * force.strength * dt;
         for (u32 s = from; s < to; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }
@@ -127,7 +127,7 @@ void ApplyForce(const ForceDesc& force, u32 seed, f32 dt, f32 time, ParticleBuff
         const f32 quadratic = force.quadratic * dt;
         for (u32 s = from; s < to; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }
@@ -155,7 +155,7 @@ void ApplyForce(const ForceDesc& force, u32 seed, f32 dt, f32 time, ParticleBuff
         const f32 k = ParticleMin(1.0f, ParticleMax(0.0f, force.strength * dt));
         for (u32 s = from; s < to; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }
@@ -171,7 +171,7 @@ void ApplyForce(const ForceDesc& force, u32 seed, f32 dt, f32 time, ParticleBuff
         const f32 gain = force.strength * dt;
         for (u32 s = from; s < to; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }
@@ -192,7 +192,7 @@ void ApplyForce(const ForceDesc& force, u32 seed, f32 dt, f32 time, ParticleBuff
         const f32 inv_radius = 1.0f / force.radius;
         for (u32 s = from; s < to; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }
@@ -219,7 +219,7 @@ void ApplyForce(const ForceDesc& force, u32 seed, f32 dt, f32 time, ParticleBuff
         const f32 k = ParticleMin(1.0f, force.rate * dt);
         for (u32 s = from; s < to; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }
@@ -253,7 +253,7 @@ void ApplyForce(const ForceDesc& force, u32 seed, f32 dt, f32 time, ParticleBuff
         const f32 gain = force.strength * dt;
         for (u32 s = from; s < to; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }

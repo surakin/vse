@@ -164,6 +164,12 @@ module audio_physics "Audio occlusion over physics"
   strict ownership
   strict failure
 
+module particles_physics "Particle collision over physics"
+  header engine/particles_physics/*.h
+  strict thread-safety
+  strict ownership
+  strict failure
+
 module net "Networking"
   header engine/net/*.h
   strict thread-safety

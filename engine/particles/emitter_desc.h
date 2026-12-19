@@ -114,6 +114,36 @@ struct ForceDesc
     f32 frequency = 1.0f;  ///< For noise the cycles per metre, for a wind the gusts per second.
 };
 
+/// What a particle may hit.
+enum class CollisionMode : u8
+{
+    Off = 0,     ///< Particles go through everything.
+    Planes = 1,  ///< They hit the host's analytic set (planes, spheres, boxes) only.
+    World = 2,   ///< They hit that set and the physics world (terrain included).
+};
+
+/// What a particle does when it hits.
+enum class CollisionResponse : u8
+{
+    Kill = 0,    ///< It dies.
+    Bounce = 1,  ///< It reflects, losing speed by the restitution and friction.
+    Stick = 2,   ///< It stops where it hit and stays until its lifetime ends.
+};
+
+/// How an emitter's particles collide. Only a world-space emitter may collide (a local one's particles are not in the
+/// world's frame).
+///
+/// - Thread-safety: thread-compatible plain value.
+struct CollisionDesc
+{
+    CollisionMode mode = CollisionMode::Off;               ///< What is hit.
+    CollisionResponse response = CollisionResponse::Kill;  ///< What happens.
+    f32 restitution = 0.5f;    ///< The share of the speed along the normal kept by a bounce, 0 to 1.
+    f32 friction = 0.0f;       ///< The share of the speed along the surface lost by a bounce, 0 to 1.
+    f32 radius = 0.0f;         ///< The particle's radius for the test, metres, not negative.
+    f32 lifetime_loss = 0.0f;  ///< The share of the lifetime a hit uses up, 0 to 1.
+};
+
 /// One stream of particles.
 ///
 /// A loader that fills it from bytes reads `looping`, `prewarm` and `surface_only` as bytes and refuses any other value
@@ -143,6 +173,7 @@ struct EmitterDesc
     Curve rotation_over_life;      ///< A factor on the rotation rate over the normalised age.
     ForceDesc forces[kMaxForces];  ///< The forces, the first `force_count` of them.
     u32 force_count = 0;           ///< How many forces.
+    CollisionDesc collision;       ///< How the particles collide.
     Gradient colour_over_life;     ///< A factor on the colour over the normalised age.
 
     /// Checks every field.

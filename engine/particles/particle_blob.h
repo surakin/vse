@@ -6,12 +6,13 @@
 //
 //   16 header    32 bytes: emitter count, curve count, gradient count, a checksum of sections 17 to 19 (u32 each) and
 //                16 reserved bytes (zero).
-//   17 emitters  852 bytes each: the name (16 bytes, NUL padded), the offset (3 f32), the texture and mesh ids (u64
+//   17 emitters  876 bytes each: the name (16 bytes, NUL padded), the offset (3 f32), the texture and mesh ids (u64
 //                each), blend, flags (bit 0 looping, 1 prewarm, 2 surface only), space and shape (u8 each), then every
 //                field of the description in the order of `EmitterDesc`, the pool indices of the size, speed and alpha
 //                curves and of the gradient, the sub-emitter link (always none in this version) and 4 reserved bytes,
 //                then the pool indices of the height and rotation curves, the force count and 8 force records of 48
-//                bytes (a kind and 11 f32; the unused records are zero).
+//                bytes (a kind and 11 f32; the unused records are zero), then the collision mode and response (u32
+//                each) and the restitution, friction, radius and lifetime loss (f32).
 //   18 curves    132 bytes each: a point count (u32) and 16 points of t and value (f32); the unused points are zero.
 //   19 gradients 164 bytes each: a stop count (u32) and 8 stops of t, r, g, b, a (f32); the unused stops are zero.
 //

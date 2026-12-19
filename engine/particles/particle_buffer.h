@@ -15,8 +15,9 @@ namespace vse::particles
 /// The bits of a particle's flags byte.
 enum ParticleFlag : u8
 {
-    kParticleDead = 1,  ///< The particle's age reached its lifetime; it stays in the window until the oldest ones
-                        ///< retire.
+    kParticleDead = 1,   ///< The particle's age reached its lifetime; it stays in the window until the oldest ones
+                         ///< retire.
+    kParticleStuck = 2,  ///< The particle stuck to what it hit: it ages but no longer moves or feels forces.
 };
 
 /// One emitter's particles: a ring of fixed capacity, a field per array.

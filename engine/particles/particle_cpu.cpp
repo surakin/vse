@@ -60,6 +60,118 @@ void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepPa
     ++state->stats.spawned;
 }
 
+// Notes the segment a particle moved along, for the collision query: from where it was to where it is, lengthened by
+// the particle's radius so that its surface, not its centre, touches.
+void ParticleAddSegment(CpuEmitterState* state, u32 slot, f32 ox, f32 oy, f32 oz, f32 nx, f32 ny, f32 nz)
+{
+    const f32 dx = nx - ox;
+    const f32 dy = ny - oy;
+    const f32 dz = nz - oz;
+    const f32 length = Sqrt(dx * dx + dy * dy + dz * dz);
+    if (!(length > 1.0e-9f))
+    {
+        return;  // it did not move (a NaN too): nothing to hit
+    }
+    const f32 extend = state->collision_radius / length;
+    CollisionSegment& seg = state->segments[state->segment_count];
+    seg.from = Vec3(ox, oy, oz);
+    seg.to = Vec3(nx + dx * extend, ny + dy * extend, nz + dz * extend);
+    state->segment_slot[state->segment_count] = slot;
+    ++state->segment_count;
+}
+
+bool ParticleHitValid(const CollisionHit& h)
+{
+    const f32 n2 = h.normal.x * h.normal.x + h.normal.y * h.normal.y + h.normal.z * h.normal.z;
+    return IsFinite(h.fraction) && h.fraction >= 0.0f && h.fraction <= 1.0f && IsFinite(h.point.x) &&
+           IsFinite(h.point.y) && IsFinite(h.point.z) && IsFinite(n2) && n2 >= 0.25f && n2 <= 4.0f;
+}
+
+// Asks the worlds about the step's segments in one batch each, and answers the hits in particle order.
+void ParticleCollide(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params)
+{
+    const u32 n = state->segment_count;
+    if (n == 0)
+    {
+        return;
+    }
+    ParticleBuffer& b = state->buffer;
+    const CollisionDesc& c = desc.collision;
+    for (u32 i = 0; i < n; ++i)
+    {
+        state->hits[i] = CollisionHit();
+        state->world_hits[i] = CollisionHit();
+    }
+    if (params.planes != nullptr)
+    {
+        params.planes->RaycastBatch(state->segments.Data(), n, state->hits.Data());
+    }
+    if (c.mode == CollisionMode::World && params.world != nullptr)
+    {
+        params.world->RaycastBatch(state->segments.Data(), n, state->world_hits.Data());
+    }
+    const f32 skin = c.radius + 1.0e-4f;
+    for (u32 i = 0; i < n; ++i)
+    {
+        const CollisionHit& a = state->hits[i];
+        const CollisionHit& w = state->world_hits[i];
+        if (!a.hit && !w.hit)
+        {
+            continue;
+        }
+        const u32 s = state->segment_slot[i];
+        // The nearer answer wins; an answer that is not a number kills the particle.
+        const bool a_ok = a.hit && ParticleHitValid(a);
+        const bool w_ok = w.hit && ParticleHitValid(w);
+        ++state->stats.collisions;
+        if ((a.hit && !a_ok) || (w.hit && !w_ok))
+        {
+            b.flags[s] = static_cast<u8>(b.flags[s] | kParticleDead);
+            ++state->stats.bad_hits;
+            ++state->stats.collision_kills;
+            continue;
+        }
+        const CollisionHit& h = (a_ok && (!w_ok || a.fraction <= w.fraction)) ? a : w;
+        // A hit uses up some of the lifetime, whatever the response.
+        b.age[s] += c.lifetime_loss * b.lifetime[s];
+        if (h.inside || c.response == CollisionResponse::Kill || b.age[s] >= b.lifetime[s])
+        {
+            b.flags[s] = static_cast<u8>(b.flags[s] | kParticleDead);
+            ++state->stats.collision_kills;
+            continue;
+        }
+        const f32 nl = Sqrt(h.normal.x * h.normal.x + h.normal.y * h.normal.y + h.normal.z * h.normal.z);
+        const f32 nx = h.normal.x / nl;
+        const f32 ny = h.normal.y / nl;
+        const f32 nz = h.normal.z / nl;
+        b.position_x[s] = h.point.x + nx * skin;
+        b.position_y[s] = h.point.y + ny * skin;
+        b.position_z[s] = h.point.z + nz * skin;
+        if (c.response == CollisionResponse::Stick)
+        {
+            b.velocity_x[s] = 0.0f;
+            b.velocity_y[s] = 0.0f;
+            b.velocity_z[s] = 0.0f;
+            b.flags[s] = static_cast<u8>(b.flags[s] | kParticleStuck);
+            continue;
+        }
+        // Bounce: the part of the velocity along the normal turns round and keeps the restitution; the rest keeps
+        // what the friction leaves. A particle already moving away from the surface is left alone.
+        const f32 vn = b.velocity_x[s] * nx + b.velocity_y[s] * ny + b.velocity_z[s] * nz;
+        if (vn < 0.0f)
+        {
+            const f32 keep = 1.0f - c.friction;
+            const f32 tx = b.velocity_x[s] - nx * vn;
+            const f32 ty = b.velocity_y[s] - ny * vn;
+            const f32 tz = b.velocity_z[s] - nz * vn;
+            const f32 away = -vn * c.restitution;
+            b.velocity_x[s] = tx * keep + nx * away;
+            b.velocity_y[s] = ty * keep + ny * away;
+            b.velocity_z[s] = tz * keep + nz * away;
+        }
+    }
+}
+
 // A time in seconds as a whole number of steps, rounded to the nearest: the schedule runs on steps, so it is exact.
 u64 ParticleSteps(f32 seconds, u32 steps_per_second)
 {
@@ -134,7 +246,19 @@ Status CpuEmitterState::Create(const EmitterDesc& desc, CpuEmitterState* out)
     {
         return valid;
     }
-    return ParticleBuffer::Create(desc.capacity, &out->buffer);
+    const Status made = ParticleBuffer::Create(desc.capacity, &out->buffer);
+    if (made != Status::Ok || desc.collision.mode == CollisionMode::Off)
+    {
+        return made;
+    }
+    // The query's arrays are sized once, so a step never allocates.
+    if (!out->segments.TryResize(desc.capacity) || !out->hits.TryResize(desc.capacity) ||
+        !out->world_hits.TryResize(desc.capacity) || !out->segment_slot.TryResize(desc.capacity))
+    {
+        *out = CpuEmitterState();
+        return Status::Budget;
+    }
+    return Status::Ok;
 }
 
 void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params)
@@ -174,6 +298,10 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
                 flag[s] = static_cast<u8>(flag[s] | kParticleDead);
                 continue;
             }
+            if ((flag[s] & kParticleStuck) != 0)
+            {
+                continue;
+            }
             vx_a[s] += gx;
             vy_a[s] += gy;
             vz_a[s] += gz;
@@ -200,22 +328,39 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
     const f32* const spin = b.angular_velocity.Data();
     const bool constant_speed = desc.speed_over_life.count == 0;
     const bool constant_spin = desc.rotation_over_life.count == 0;
+    const bool collide = desc.collision.mode != CollisionMode::Off;
+    ENGINE_ASSERT(!collide || state->segments.Size() >= b.capacity,
+                  "StepEmitter: the state was made for a description without collision");
+    state->segment_count = 0;
+    state->collision_radius = desc.collision.radius;
     for (u32 run = 0; run < 2; ++run)
     {
         for (u32 s = run_from[run]; s < run_to[run]; ++s)
         {
-            if ((flag[s] & kParticleDead) != 0)
+            if ((flag[s] & (kParticleDead | kParticleStuck)) != 0)
             {
                 continue;
             }
             const f32 t = age_a[s] * inv_life[s];
             const f32 factor = constant_speed ? 1.0f : desc.speed_over_life.Evaluate(t);
             const f32 spin_factor = constant_spin ? 1.0f : desc.rotation_over_life.Evaluate(t);
+            const f32 ox = px[s];
+            const f32 oy = py[s];
+            const f32 oz = pz[s];
             px[s] += vx_a[s] * factor * dt;
             py[s] += vy_a[s] * factor * dt;
             pz[s] += vz_a[s] * factor * dt;
             rot[s] += spin[s] * spin_factor * dt;
+            if (collide)
+            {
+                ParticleAddSegment(state, s, ox, oy, oz, px[s], py[s], pz[s]);
+            }
         }
+    }
+
+    if (collide)
+    {
+        ParticleCollide(state, desc, params);
     }
 
     // Retire from the front: the ring is in spawn order, so only the oldest can leave.
@@ -339,6 +484,10 @@ u64 StateHash(const CpuEmitterState& state)
             continue;
         }
         ++alive;
+        if ((b.flags[s] & kParticleStuck) != 0)
+        {
+            h.AddU64Bytes(0x5354554bull);  // a stuck particle evolves differently from a stalled one
+        }
         const f32* fields[12] = {b.position_x.Data(), b.position_y.Data(),       b.position_z.Data(),
                                  b.velocity_x.Data(), b.velocity_y.Data(),       b.velocity_z.Data(),
                                  b.age.Data(),        b.lifetime.Data(),         b.size.Data(),

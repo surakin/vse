@@ -42,6 +42,7 @@ enum ParticleKey : u32
     kTexture,
     kMesh,
     kBlend,
+    kCollide,
 };
 
 struct ParticleKeyName
@@ -56,7 +57,7 @@ constexpr ParticleKeyName kParticleKeys[] = {
     {"shape", kShape},       {"speed", kSpeed},       {"spread", kSpread},     {"spin", kSpin},
     {"size", kSize},         {"rotation", kRotation}, {"colour", kColour},     {"space", kSpace},
     {"inherit", kInherit},   {"offset", kOffset},     {"texture", kTexture},   {"mesh", kMesh},
-    {"blend", kBlend},
+    {"blend", kBlend},       {"collide", kCollide},
 };
 
 bool ParticleNum(StringView t, f32* out)
@@ -366,6 +367,57 @@ const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEn
                 ParticleNum(t.tokens[3], &e->offset.z))
                    ? nullptr
                    : "offset needs three numbers";
+    }
+    else if (kind == StringView("collide"))
+    {
+        particles::CollisionDesc& c = d.collision;
+        if (t.count < 3 || t.count > 7)
+        {
+            return "collide needs a mode (off, planes, world), a response (kill, bounce, stick) and up to four "
+                   "numbers";
+        }
+        const StringView m = t.tokens[1];
+        const StringView r = t.tokens[2];
+        if (m == StringView("off"))
+        {
+            c.mode = particles::CollisionMode::Off;
+        }
+        else if (m == StringView("planes"))
+        {
+            c.mode = particles::CollisionMode::Planes;
+        }
+        else if (m == StringView("world"))
+        {
+            c.mode = particles::CollisionMode::World;
+        }
+        else
+        {
+            return "collide mode is off, planes or world";
+        }
+        if (r == StringView("kill"))
+        {
+            c.response = particles::CollisionResponse::Kill;
+        }
+        else if (r == StringView("bounce"))
+        {
+            c.response = particles::CollisionResponse::Bounce;
+        }
+        else if (r == StringView("stick"))
+        {
+            c.response = particles::CollisionResponse::Stick;
+        }
+        else
+        {
+            return "collide response is kill, bounce or stick";
+        }
+        f32* fields[4] = {&c.restitution, &c.friction, &c.radius, &c.lifetime_loss};
+        for (usize i = 3; i < t.count; ++i)
+        {
+            if (!ParticleNum(t.tokens[i], fields[i - 3]))
+            {
+                return "a collide number does not parse as a finite number";
+            }
+        }
     }
     else if (kind == StringView("force"))
     {

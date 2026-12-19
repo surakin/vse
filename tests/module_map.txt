@@ -35,6 +35,7 @@ engine/navigation_physics 30
 engine/particles    3,31   # reads the asset blobs and the renderer mesh data from Day 571
 engine/audio        3,26
 engine/audio_physics 26
+engine/particles_physics 31
 engine/script        27
 engine/script_physics 27
 engine/script_navigation 30
@@ -154,6 +155,7 @@ tests/particles     31
 tests/navigation_physics 30
 tests/audio         26
 tests/audio_physics 26
+tests/particles_physics 31
 tests/script 27
 tests/script_physics 27
 tests/script_navigation 30

@@ -131,6 +131,27 @@ TEST_CASE("ParticleSource: forces and the later curves parse", "[particles][sour
     CHECK(d.forces[6].vector.y == 0.3f);
     CHECK(d.size_y_over_life.count == 2);
     CHECK(d.rotation_over_life.count == 1);
+    // The collision line.
+    const char collide[] = "id 5af10000000000a1\nemitter c\n  collide world bounce 0.7 0.1 0.05 0.2\n";
+    REQUIRE(ParseParticleSource(Text(collide), &source, &error).Ok());
+    const particles::CollisionDesc& cd = source.emitters[0].desc.collision;
+    CHECK(cd.mode == particles::CollisionMode::World);
+    CHECK(cd.response == particles::CollisionResponse::Bounce);
+    CHECK(cd.restitution == 0.7f);
+    CHECK(cd.friction == 0.1f);
+    CHECK(cd.radius == 0.05f);
+    CHECK(cd.lifetime_loss == 0.2f);
+    REQUIRE(
+        ParseParticleSource(Text("id 5af10000000000a1\nemitter c\n  collide planes stick\n"), &source, &error).Ok());
+    CHECK(source.emitters[0].desc.collision.response == particles::CollisionResponse::Stick);
+    CHECK(RefusedAt("emitter a\n collide world\n") == 3);
+    CHECK(RefusedAt("emitter a\n collide sometimes kill\n") == 3);
+    CHECK(RefusedAt("emitter a\n collide world explode\n") == 3);
+    CHECK(RefusedAt("emitter a\n collide world kill nan\n") == 3);
+    CHECK(RefusedAt("emitter a\n collide world kill 1 1 1 1 1\n") == 3);
+    CHECK(RefusedAt("emitter a\n collide world kill 2\n") == 2);  // restitution above 1: Validate
+    CHECK(RefusedAt("emitter a\n collide world kill\n collide off kill\n", "twice") == 4);
+    CHECK(RefusedAt("emitter a\n space local\n collide world kill\n") == 2);  // a local emitter cannot collide
     // Refusals, each at its line.
     CHECK(RefusedAt("emitter a\n force\n") == 3);
     CHECK(RefusedAt("emitter a\n force spring 1\n") == 3);

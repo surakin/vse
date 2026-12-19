@@ -227,6 +227,8 @@ allow particles asset   # Phase 31 Day 571: the effect blob and its loader use t
 allow navigation asset   # Phase 30 Day 543: the terrain source reads the opened height map (asset::HeightMapView); the one same-layer edge, as audio and script have
 # 14 navigation_physics (Phase 30 Day 543): physics colliders as navigation geometry; above navigation and physics, the one place that names both
 module engine/navigation_physics/ navigation_physics 14
+# 14 particles_physics (Phase 31 Day 575): the physics implementation of the particle collision query; above particles and physics
+module engine/particles_physics/ particles_physics 14
 # 14 audio_physics (Phase 26 Day 431): the physics implementation of the audio occlusion query; above audio and physics, the one place that names both
 module engine/audio_physics/ audio_physics 14
 # 13 audio (Phase 26 Day 415): the mixer, voices, buses, devices and the render checks; the foundation (below) only for now; no renderer, RHI, physics or platform header (the occlusion bridge is the separate audio_physics target above)
