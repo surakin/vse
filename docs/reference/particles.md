@@ -1672,6 +1672,105 @@ Tests one segment.
 
 _Inherited from [`particles::CollisionWorld::Raycast(const CollisionSegment&,CollisionHit*) const`](#particles-collisionworld-raycast-const-collisionsegment-amp-collisionhit-star-const)._
 
+### `PlaneCount()` {#particles-analyticcollision-planecount-const}
+
+`method particles::AnalyticCollision::PlaneCount` — defined in `engine/particles/particle_collision.h`
+
+```cpp
+u32 PlaneCount() const;
+```
+
+Returns how many half spaces the set holds.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `SphereCount()` {#particles-analyticcollision-spherecount-const}
+
+`method particles::AnalyticCollision::SphereCount` — defined in `engine/particles/particle_collision.h`
+
+```cpp
+u32 SphereCount() const;
+```
+
+Returns how many balls the set holds.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `BoxCount()` {#particles-analyticcollision-boxcount-const}
+
+`method particles::AnalyticCollision::BoxCount` — defined in `engine/particles/particle_collision.h`
+
+```cpp
+u32 BoxCount() const;
+```
+
+Returns how many boxes the set holds.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `GetPlane(u32,Vec3*,f32*)` {#particles-analyticcollision-getplane-u32-vec3-star-f32-star-const}
+
+`method particles::AnalyticCollision::GetPlane` — defined in `engine/particles/particle_collision.h`
+
+```cpp
+void GetPlane(u32 i, Vec3* normal, f32* offset) const;
+```
+
+Reads half space `i` (its normal is the unit one the set stores).
+
+| Field | Value |
+|---|---|
+| Parameter `i` | below `PlaneCount()`. |
+| Parameter `normal` | receives the unit normal; not null. |
+| Parameter `offset` | receives the offset along it; not null. |
+| Fails | never otherwise. |
+| Aborts | `i` is out of range or an output is null. |
+| Ownership | the outputs are the caller's. |
+
+### `GetSphere(u32,Vec3*,f32*)` {#particles-analyticcollision-getsphere-u32-vec3-star-f32-star-const}
+
+`method particles::AnalyticCollision::GetSphere` — defined in `engine/particles/particle_collision.h`
+
+```cpp
+void GetSphere(u32 i, Vec3* centre, f32* radius) const;
+```
+
+Reads ball `i`.
+
+| Field | Value |
+|---|---|
+| Parameter `i` | below `SphereCount()`. |
+| Parameter `centre` | receives the centre; not null. |
+| Parameter `radius` | receives the radius; not null. |
+| Fails | never otherwise. |
+| Aborts | `i` is out of range or an output is null. |
+| Ownership | the outputs are the caller's. |
+
+### `GetBox(u32,Vec3*,Vec3*)` {#particles-analyticcollision-getbox-u32-vec3-star-vec3-star-const}
+
+`method particles::AnalyticCollision::GetBox` — defined in `engine/particles/particle_collision.h`
+
+```cpp
+void GetBox(u32 i, Vec3* centre, Vec3* half_extent) const;
+```
+
+Reads box `i`.
+
+| Field | Value |
+|---|---|
+| Parameter `i` | below `BoxCount()`. |
+| Parameter `centre` | receives the centre; not null. |
+| Parameter `half_extent` | receives the half sizes; not null. |
+| Fails | never otherwise. |
+| Aborts | `i` is out of range or an output is null. |
+| Ownership | the outputs are the caller's. |
+
 ## `StepParams` {#particles-stepparams}
 
 `struct particles::StepParams` — defined in `engine/particles/particle_cpu.h`

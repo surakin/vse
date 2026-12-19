@@ -51,6 +51,19 @@ struct SimParams {
     Force forces[8];
     Curve16 speed_curve;
     Curve16 rotation_curve;
+    // The three solid arrays hold kGpuMaxSolids (8) of each kind (engine/particles_render/gpu_sim_params.h).
+    uint collide;
+    uint response;
+    float restitution;
+    float friction;
+    float col_radius;
+    float loss;
+    uint plane_count;
+    uint sphere_count;
+    uint box_count;
+    float planes[32];
+    float spheres[32];
+    float boxes[48];
 };
 
 struct Record {
@@ -236,6 +249,8 @@ float CurveEval(Curve16 curve, float t_in) {
 // The CPU's own comparisons (a NaN picks the second operand), not the intrinsics', unspecified NaN handling.
 float PMin(float a, float b) { return a < b ? a : b; }
 float PMax(float a, float b) { return a > b ? a : b; }
+
+bool IsFin(float v) { return !isnan(v) && !isinf(v); }
 
 float Fade(float t) { return t * t * (3.0f - 2.0f * t); }
 
@@ -483,6 +498,227 @@ void ApplyForce(Force f, uint seed, float dt, float time, float3 offset, uint sl
     }
 }
 
+// ---- Collision with the analytic set: the CPU's AnalyticCollision::Raycast and ParticleCollide, step for step.
+
+struct Hit {
+    bool hit;
+    bool inside;
+    float fraction;
+    float3 point;
+    float3 normal;
+};
+
+Hit NoHit() {
+    Hit h;
+    h.hit = false;
+    h.inside = false;
+    h.fraction = 0.0f;
+    h.point = float3(0.0f, 0.0f, 0.0f);
+    h.normal = float3(0.0f, 1.0f, 0.0f);
+    return h;
+}
+
+Hit InsideHit(float3 at, float3 normal) {
+    Hit h = NoHit();
+    h.hit = true;
+    h.inside = true;
+    h.point = at;
+    h.normal = normal;
+    return h;
+}
+
+void Keep(inout Hit best, Hit other) {
+    if (other.hit && (!best.hit || other.fraction < best.fraction)) {
+        best = other;
+    }
+}
+
+Hit RaycastSet(SimParams p, float3 a, float3 d) {
+    Hit best = NoHit();
+    for (uint i = 0; i < p.plane_count; ++i) {
+        const float3 n = float3(p.planes[i * 4], p.planes[i * 4 + 1], p.planes[i * 4 + 2]);
+        const float off = p.planes[i * 4 + 3];
+        const float da = Dot3(n, a) - off;
+        const float db = da + Dot3(n, d);
+        Hit h = NoHit();
+        if (da < 0.0f) {
+            h = InsideHit(a, n);
+        } else if (db < 0.0f) {
+            const float f = da / (da - db);
+            h.hit = true;
+            h.fraction = f;
+            h.point = float3(a.x + d.x * f, a.y + d.y * f, a.z + d.z * f);
+            h.normal = n;
+        }
+        Keep(best, h);
+    }
+    for (uint i = 0; i < p.sphere_count; ++i) {
+        const float3 centre = float3(p.spheres[i * 4], p.spheres[i * 4 + 1], p.spheres[i * 4 + 2]);
+        const float radius = p.spheres[i * 4 + 3];
+        const float3 m = float3(a.x - centre.x, a.y - centre.y, a.z - centre.z);
+        const float c = Dot3(m, m) - radius * radius;
+        Hit h = NoHit();
+        if (c < 0.0f) {
+            const float l = sqrt(Dot3(m, m));
+            h = InsideHit(a, l > 1.0e-9f ? float3(m.x / l, m.y / l, m.z / l) : float3(0.0f, 1.0f, 0.0f));
+        } else {
+            const float qa = Dot3(d, d);
+            const float b = Dot3(m, d);
+            if (qa > 0.0f && b < 0.0f) {
+                const float disc = b * b - qa * c;
+                if (disc >= 0.0f) {
+                    const float f = (-b - sqrt(disc)) / qa;
+                    if (f >= 0.0f && f <= 1.0f) {
+                        h.hit = true;
+                        h.fraction = f;
+                        h.point = float3(a.x + d.x * f, a.y + d.y * f, a.z + d.z * f);
+                        h.normal = float3((h.point.x - centre.x) / radius, (h.point.y - centre.y) / radius,
+                                          (h.point.z - centre.z) / radius);
+                    }
+                }
+            }
+        }
+        Keep(best, h);
+    }
+    for (uint i = 0; i < p.box_count; ++i) {
+        float lo[3];
+        float hi[3];
+        float o[3] = {a.x, a.y, a.z};
+        float dir[3] = {d.x, d.y, d.z};
+        for (uint k = 0; k < 3; ++k) {
+            lo[k] = p.boxes[i * 6 + k] - p.boxes[i * 6 + 3 + k];
+            hi[k] = p.boxes[i * 6 + k] + p.boxes[i * 6 + 3 + k];
+        }
+        bool inside = true;
+        for (uint k = 0; k < 3; ++k) {
+            inside = inside && o[k] > lo[k] && o[k] < hi[k];
+        }
+        Hit h = NoHit();
+        if (inside) {
+            float bestd = 3.4e38f;
+            float3 n = float3(0.0f, 1.0f, 0.0f);
+            for (uint k = 0; k < 3; ++k) {
+                const float dl = o[k] - lo[k];
+                const float dh = hi[k] - o[k];
+                float axis[3] = {0.0f, 0.0f, 0.0f};
+                if (dl < bestd) {
+                    bestd = dl;
+                    axis[k] = -1.0f;
+                    n = float3(axis[0], axis[1], axis[2]);
+                }
+                if (dh < bestd) {
+                    bestd = dh;
+                    axis[k] = 1.0f;
+                    n = float3(axis[0], axis[1], axis[2]);
+                }
+            }
+            h = InsideHit(a, n);
+        } else {
+            float t_enter = 0.0f;
+            float t_exit = 1.0f;
+            uint enter_axis = 3;
+            float enter_sign = 0.0f;
+            bool miss = false;
+            for (uint k = 0; k < 3 && !miss; ++k) {
+                if (dir[k] == 0.0f) {
+                    miss = o[k] <= lo[k] || o[k] >= hi[k];
+                    continue;
+                }
+                const float inv = 1.0f / dir[k];
+                float t0 = (lo[k] - o[k]) * inv;
+                float t1 = (hi[k] - o[k]) * inv;
+                float sign = -1.0f;
+                if (t0 > t1) {
+                    const float swap = t0;
+                    t0 = t1;
+                    t1 = swap;
+                    sign = 1.0f;
+                }
+                if (t0 > t_enter || (enter_axis == 3 && t0 >= t_enter)) {
+                    t_enter = t0;
+                    enter_axis = k;
+                    enter_sign = sign;
+                }
+                if (t1 < t_exit) {
+                    t_exit = t1;
+                }
+                miss = t_enter > t_exit;
+            }
+            if (!miss && enter_axis < 3) {
+                float axis[3] = {0.0f, 0.0f, 0.0f};
+                axis[enter_axis] = enter_sign;
+                h.hit = true;
+                h.fraction = t_enter;
+                h.point = float3(a.x + d.x * t_enter, a.y + d.y * t_enter, a.z + d.z * t_enter);
+                h.normal = float3(axis[0], axis[1], axis[2]);
+            }
+        }
+        Keep(best, h);
+    }
+    return best;
+}
+
+// The segment a particle moved along, lengthened by its radius, against the set; then the response.
+void Collide(SimParams p, uint slot, float3 o, float3 n_pos) {
+    const float dx = n_pos.x - o.x;
+    const float dy = n_pos.y - o.y;
+    const float dz = n_pos.z - o.z;
+    const float length = sqrt(dx * dx + dy * dy + dz * dz);
+    if (!(length > 1.0e-9f) || !IsFin(length) || !IsFin(o.x) || !IsFin(o.y) || !IsFin(o.z)) {
+        return;  // it did not move, or the segment is not a number: nothing to hit (the CPU's CollisionFinite)
+    }
+    const float extend = p.col_radius / length;
+    const float3 to = float3(n_pos.x + dx * extend, n_pos.y + dy * extend, n_pos.z + dz * extend);
+    const Hit h = RaycastSet(p, o, float3(to.x - o.x, to.y - o.y, to.z - o.z));
+    if (!h.hit) {
+        return;
+    }
+    // The CPU's ParticleHitValid: an answer that is not a number or has no sensible normal kills the particle.
+    const float n2 = h.normal.x * h.normal.x + h.normal.y * h.normal.y + h.normal.z * h.normal.z;
+    if (!IsFin(h.fraction) || h.fraction < 0.0f || h.fraction > 1.0f || !IsFin(h.point.x) || !IsFin(h.point.y) ||
+        !IsFin(h.point.z) || !IsFin(n2) || n2 < 0.25f || n2 > 4.0f) {
+        ring[kFlags * push.stride + slot] = ring[kFlags * push.stride + slot] | kDead;
+        return;
+    }
+    const float lifetime = Load(kLifetime, slot);
+    const float age = Load(kAge, slot) + p.loss * lifetime;
+    Store(kAge, slot, age);
+    uint flags = ring[kFlags * push.stride + slot];
+    if (h.inside || p.response == 0 || age >= lifetime) {
+        ring[kFlags * push.stride + slot] = flags | kDead;
+        return;
+    }
+    const float nl = sqrt(h.normal.x * h.normal.x + h.normal.y * h.normal.y + h.normal.z * h.normal.z);
+    const float nx = h.normal.x / nl;
+    const float ny = h.normal.y / nl;
+    const float nz = h.normal.z / nl;
+    const float skin = p.col_radius + 1.0e-4f;
+    Store(kPositionX, slot, h.point.x + nx * skin);
+    Store(kPositionY, slot, h.point.y + ny * skin);
+    Store(kPositionZ, slot, h.point.z + nz * skin);
+    if (p.response == 2) {
+        Store(kVelocityX, slot, 0.0f);
+        Store(kVelocityY, slot, 0.0f);
+        Store(kVelocityZ, slot, 0.0f);
+        ring[kFlags * push.stride + slot] = flags | kStuck;
+        return;
+    }
+    const float vx = Load(kVelocityX, slot);
+    const float vy = Load(kVelocityY, slot);
+    const float vz = Load(kVelocityZ, slot);
+    const float vn = vx * nx + vy * ny + vz * nz;
+    if (vn < 0.0f) {
+        const float keep = 1.0f - p.friction;
+        const float tx = vx - nx * vn;
+        const float ty = vy - ny * vn;
+        const float tz = vz - nz * vn;
+        const float away = -vn * p.restitution;
+        Store(kVelocityX, slot, tx * keep + nx * away);
+        Store(kVelocityY, slot, ty * keep + ny * away);
+        Store(kVelocityZ, slot, tz * keep + nz * away);
+    }
+}
+
 void Update(SimParams p, uint slot) {
     uint flags = ring[kFlags * push.stride + slot];
     if ((flags & kDead) != 0) {
@@ -511,13 +747,17 @@ void Update(SimParams p, uint slot) {
     const float t = age * Load(kInvLifetime, slot);
     const float factor = p.speed_curve.count == 0 ? 1.0f : CurveEval(p.speed_curve, t);
     const float spin_factor = p.rotation_curve.count == 0 ? 1.0f : CurveEval(p.rotation_curve, t);
-    Store(kPositionX, slot, pos.x + vel.x * factor * dt);
-    Store(kPositionY, slot, pos.y + vel.y * factor * dt);
-    Store(kPositionZ, slot, pos.z + vel.z * factor * dt);
+    const float3 moved = float3(pos.x + vel.x * factor * dt, pos.y + vel.y * factor * dt, pos.z + vel.z * factor * dt);
+    Store(kPositionX, slot, moved.x);
+    Store(kPositionY, slot, moved.y);
+    Store(kPositionZ, slot, moved.z);
     Store(kVelocityX, slot, vel.x);
     Store(kVelocityY, slot, vel.y);
     Store(kVelocityZ, slot, vel.z);
     Store(kRotation, slot, Load(kRotation, slot) + Load(kAngularVelocity, slot) * spin_factor * dt);
+    if (p.collide != 0) {
+        Collide(p, slot, pos, moved);
+    }
 }
 
 [shader("compute")]

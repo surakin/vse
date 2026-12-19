@@ -108,6 +108,47 @@ public:
 
     void Raycast(const CollisionSegment& segment, CollisionHit* hit) const override;
 
+    /// Returns how many half spaces the set holds.
+    ///
+    /// - Fails: never.
+    u32 PlaneCount() const { return static_cast<u32>(planes_.Size()); }
+    /// Returns how many balls the set holds.
+    ///
+    /// - Fails: never.
+    u32 SphereCount() const { return static_cast<u32>(spheres_.Size()); }
+    /// Returns how many boxes the set holds.
+    ///
+    /// - Fails: never.
+    u32 BoxCount() const { return static_cast<u32>(boxes_.Size()); }
+
+    /// Reads half space `i` (its normal is the unit one the set stores).
+    ///
+    /// - Param i: below `PlaneCount()`.
+    /// - Param normal: receives the unit normal; not null.
+    /// - Param offset: receives the offset along it; not null.
+    /// - Ownership: the outputs are the caller's.
+    /// - Aborts: `i` is out of range or an output is null.
+    /// - Fails: never otherwise.
+    void GetPlane(u32 i, Vec3* normal, f32* offset) const;
+    /// Reads ball `i`.
+    ///
+    /// - Param i: below `SphereCount()`.
+    /// - Param centre: receives the centre; not null.
+    /// - Param radius: receives the radius; not null.
+    /// - Ownership: the outputs are the caller's.
+    /// - Aborts: `i` is out of range or an output is null.
+    /// - Fails: never otherwise.
+    void GetSphere(u32 i, Vec3* centre, f32* radius) const;
+    /// Reads box `i`.
+    ///
+    /// - Param i: below `BoxCount()`.
+    /// - Param centre: receives the centre; not null.
+    /// - Param half_extent: receives the half sizes; not null.
+    /// - Ownership: the outputs are the caller's.
+    /// - Aborts: `i` is out of range or an output is null.
+    /// - Fails: never otherwise.
+    void GetBox(u32 i, Vec3* centre, Vec3* half_extent) const;
+
 private:
     struct Plane
     {

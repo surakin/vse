@@ -129,15 +129,17 @@ GpuStepInputs OracleInputs(const particles::StepParams& sp)
 }
 
 // Runs the scene on the CPU, feeding the spawn counts of each CPU step to the GPU plan, and reads the ring back.
-bool OracleRunScene(rhi::Device* device, const particles::EmitterDesc& desc, u32 steps, OracleRun* out)
+bool OracleRunScene(rhi::Device* device, const particles::EmitterDesc& desc, u32 steps, OracleRun* out,
+                    const particles::AnalyticCollision* analytic = nullptr)
 {
-    const particles::StepParams sp = OracleStepParams();
+    particles::StepParams sp = OracleStepParams();
+    sp.planes = analytic;
     if (particles::CpuEmitterState::Create(desc, &out->cpu) != Status::Ok)
     {
         return false;
     }
     GpuSimParams params;
-    if (MakeGpuSimParams(desc, &params) != Status::Ok)
+    if (MakeGpuSimParams(desc, analytic, &params) != Status::Ok)
     {
         return false;
     }
@@ -198,6 +200,7 @@ struct OracleDiff
     f32 max_velocity = 0.0f;
     bool bit_equal = true;
     bool ages_equal = true;
+    bool flags_equal = true;
 };
 
 OracleDiff OracleCompare(const OracleRun& run)
@@ -245,6 +248,10 @@ OracleDiff OracleCompare(const OracleRun& run)
             {
                 d.bit_equal = false;
             }
+        }
+        if ((OracleWord(run, GpuParticleArray::Flags, g) & 3u) != (static_cast<u32>(b.flags[s]) & 3u))
+        {
+            d.flags_equal = false;
         }
         if (OracleFloat(run, GpuParticleArray::Age, g) != b.age[s] ||
             OracleFloat(run, GpuParticleArray::Lifetime, g) != b.lifetime[s] ||
@@ -470,7 +477,7 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
     particles::CpuEmitterState cpu;
     REQUIRE(particles::CpuEmitterState::Create(d, &cpu) == Status::Ok);
     GpuSimParams params;
-    REQUIRE(MakeGpuSimParams(d, &params) == Status::Ok);
+    REQUIRE(MakeGpuSimParams(d, nullptr, &params) == Status::Ok);
     GpuParticleSimulator sim;
     REQUIRE(sim.Init(&registry, host.GetDevice()) == Status::Ok);
     GpuParticleBufferConfig config;
@@ -517,6 +524,66 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
     host.GetDevice()->WaitIdle();
 }
 
+TEST_CASE("GPU step: collision with the analytic set follows the CPU", "[particles_render][gpu]")
+{
+    OracleDevice od;
+    particles::AnalyticCollision set;
+    REQUIRE(set.AddPlane(Vec3(0.0f, 1.0f, 0.0f), 0.0f) == Status::Ok);
+    REQUIRE(set.AddPlane(Vec3(1.0f, 0.2f, 0.0f), -6.0f) == Status::Ok);
+    REQUIRE(set.AddSphere(Vec3(1.0f, 2.0f, 3.0f), 0.8f) == Status::Ok);
+    REQUIRE(set.AddBox(Vec3(-1.0f, 1.0f, 2.0f), Vec3(0.5f, 0.7f, 0.6f)) == Status::Ok);
+    for (u32 response = 0; response < 3; ++response)
+    {
+        particles::EmitterDesc d = OracleBase();
+        d.shape.kind = particles::ShapeKind::Sphere;
+        d.shape.radius = 1.5f;
+        d.speed = {1.0f, 5.0f};
+        d.lifetime = {1.5f, 3.0f};
+        d.force_count = 1;
+        d.forces[0] = OracleForce(particles::ForceKind::Gravity);
+        d.collision.mode = particles::CollisionMode::Planes;
+        d.collision.response = static_cast<particles::CollisionResponse>(response);
+        d.collision.restitution = 0.6f;
+        d.collision.friction = 0.2f;
+        d.collision.radius = 0.05f;
+        d.collision.lifetime_loss = 0.1f;
+        REQUIRE(d.Validate() == Status::Ok);
+        OracleRun run;
+        REQUIRE(OracleRunScene(od.device.Get(), d, kOracleSteps, &run, &set));
+        const OracleDiff diff = OracleCompare(run);
+        INFO("response " << response);
+        CHECK(run.cpu.stats.collisions > 50);
+        CHECK(diff.cpu_alive > 50);
+        CHECK(diff.gpu_alive == diff.cpu_alive);
+        CHECK(diff.flags_equal);
+        CHECK(diff.ages_equal);
+        CHECK(diff.max_position < 1.0e-3f);
+        CHECK(diff.max_velocity < 1.0e-3f);
+    }
+}
+
+TEST_CASE("GPU step: what the GPU takes and refuses", "[particles_render]")
+{
+    particles::EmitterDesc d = OracleBase();
+    GpuSimParams p;
+    d.shape.kind = particles::ShapeKind::Surface;
+    CHECK(MakeGpuSimParams(d, nullptr, &p) == Status::Unsupported);
+    d.shape.kind = particles::ShapeKind::Point;
+    d.collision.mode = particles::CollisionMode::World;
+    CHECK(MakeGpuSimParams(d, nullptr, &p) == Status::Unsupported);
+    d.collision.mode = particles::CollisionMode::Planes;
+    particles::AnalyticCollision set;
+    for (u32 i = 0; i < kGpuMaxSolids + 1; ++i)
+    {
+        REQUIRE(set.AddSphere(Vec3(static_cast<f32>(i), 0.0f, 0.0f), 0.2f) == Status::Ok);
+        const Status s = MakeGpuSimParams(d, &set, &p);
+        CHECK(s == (i < kGpuMaxSolids ? Status::Ok : Status::Unsupported));
+    }
+    CHECK(MakeGpuSimParams(d, nullptr, &p) == Status::Ok);
+    CHECK(p.collide == 1);
+    CHECK(p.sphere_count == 0);
+}
+
 TEST_CASE("GPU step: particles per millisecond", "[.][particles_render][gpu][bench]")
 {
     OracleDevice od;
@@ -531,7 +598,7 @@ TEST_CASE("GPU step: particles per millisecond", "[.][particles_render][gpu][ben
         d.force_count = 1;
         d.forces[0] = OracleForce(particles::ForceKind::Noise);
         GpuSimParams params;
-        REQUIRE(MakeGpuSimParams(d, &params) == Status::Ok);
+        REQUIRE(MakeGpuSimParams(d, nullptr, &params) == Status::Ok);
         GpuParticleSimulator sim;
         REQUIRE(sim.Init(nullptr, od.device.Get()) == Status::Ok);
         GpuParticleBufferConfig config;

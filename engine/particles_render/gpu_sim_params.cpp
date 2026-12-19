@@ -20,7 +20,8 @@ void SimCopyCurve(const particles::Curve& in, GpuSimCurve* out)
 
 }  // namespace
 
-particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, GpuSimParams* out)
+particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, const particles::AnalyticCollision* analytic,
+                                   GpuSimParams* out)
 {
     ENGINE_ASSERT(out != nullptr, "MakeGpuSimParams: null out");
     *out = GpuSimParams();
@@ -29,7 +30,7 @@ particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, GpuSimPar
     {
         return valid;
     }
-    if (desc.shape.kind == particles::ShapeKind::Surface || desc.collision.mode != particles::CollisionMode::Off)
+    if (desc.shape.kind == particles::ShapeKind::Surface || desc.collision.mode == particles::CollisionMode::World)
     {
         return particles::Status::Unsupported;
     }
@@ -81,6 +82,58 @@ particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, GpuSimPar
         g.radius = f.radius;
         g.rate = f.rate;
         g.frequency = f.frequency;
+    }
+    if (desc.collision.mode == particles::CollisionMode::Planes)
+    {
+        p.collide = 1;
+        p.response = static_cast<u32>(desc.collision.response);
+        p.restitution = desc.collision.restitution;
+        p.friction = desc.collision.friction;
+        p.collision_radius = desc.collision.radius;
+        p.lifetime_loss = desc.collision.lifetime_loss;
+        if (analytic != nullptr)
+        {
+            if (analytic->PlaneCount() > kGpuMaxSolids || analytic->SphereCount() > kGpuMaxSolids ||
+                analytic->BoxCount() > kGpuMaxSolids)
+            {
+                return particles::Status::Unsupported;
+            }
+            p.plane_count = analytic->PlaneCount();
+            p.sphere_count = analytic->SphereCount();
+            p.box_count = analytic->BoxCount();
+            for (u32 i = 0; i < p.plane_count; ++i)
+            {
+                Vec3 n;
+                f32 offset = 0.0f;
+                analytic->GetPlane(i, &n, &offset);
+                p.planes[i * 4 + 0] = n.x;
+                p.planes[i * 4 + 1] = n.y;
+                p.planes[i * 4 + 2] = n.z;
+                p.planes[i * 4 + 3] = offset;
+            }
+            for (u32 i = 0; i < p.sphere_count; ++i)
+            {
+                Vec3 centre;
+                f32 radius = 0.0f;
+                analytic->GetSphere(i, &centre, &radius);
+                p.spheres[i * 4 + 0] = centre.x;
+                p.spheres[i * 4 + 1] = centre.y;
+                p.spheres[i * 4 + 2] = centre.z;
+                p.spheres[i * 4 + 3] = radius;
+            }
+            for (u32 i = 0; i < p.box_count; ++i)
+            {
+                Vec3 centre;
+                Vec3 half;
+                analytic->GetBox(i, &centre, &half);
+                p.boxes[i * 6 + 0] = centre.x;
+                p.boxes[i * 6 + 1] = centre.y;
+                p.boxes[i * 6 + 2] = centre.z;
+                p.boxes[i * 6 + 3] = half.x;
+                p.boxes[i * 6 + 4] = half.y;
+                p.boxes[i * 6 + 5] = half.z;
+            }
+        }
     }
     SimCopyCurve(desc.speed_over_life, &p.speed_curve);
     SimCopyCurve(desc.rotation_over_life, &p.rotation_curve);

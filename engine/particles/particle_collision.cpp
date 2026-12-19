@@ -86,6 +86,27 @@ Status AnalyticCollision::AddBox(const Vec3& centre, const Vec3& half_extent)
     return Status::Ok;
 }
 
+void AnalyticCollision::GetPlane(u32 i, Vec3* normal, f32* offset) const
+{
+    ENGINE_ASSERT(i < planes_.Size() && normal != nullptr && offset != nullptr, "GetPlane: bad argument");
+    *normal = planes_[i].normal;
+    *offset = planes_[i].offset;
+}
+
+void AnalyticCollision::GetSphere(u32 i, Vec3* centre, f32* radius) const
+{
+    ENGINE_ASSERT(i < spheres_.Size() && centre != nullptr && radius != nullptr, "GetSphere: bad argument");
+    *centre = spheres_[i].centre;
+    *radius = spheres_[i].radius;
+}
+
+void AnalyticCollision::GetBox(u32 i, Vec3* centre, Vec3* half_extent) const
+{
+    ENGINE_ASSERT(i < boxes_.Size() && centre != nullptr && half_extent != nullptr, "GetBox: bad argument");
+    *centre = boxes_[i].centre;
+    *half_extent = boxes_[i].half;
+}
+
 void AnalyticCollision::Raycast(const CollisionSegment& segment, CollisionHit* hit) const
 {
     ENGINE_ASSERT(hit != nullptr, "Raycast: null hit");

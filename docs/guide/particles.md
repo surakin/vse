@@ -125,7 +125,19 @@ The reset rule: the buffer never holds the only copy of anything. A particle is 
 
 The shader is the CPU reference written again: the random source, the shape sampling, the spread, the sine table, the seven forces (the curl noise included) and the speed and rotation curves, with the operations in the same order. On Vulkan it is minted with `-fp-mode precise` (no fused multiply-add; the Direct3D 12 and Metal outputs need the equivalent switch before they make the same claim), and a scene whose steps are made of `+ - *` only (a wind, a drag, a gravity, the shapes without a root) is equal to the CPU's bits. A scene with a square root or a division (a cone, a sphere, noise, a vortex, the curves) agrees within 1e-4 m and 1e-4 m/s, which is also the bound across vendors.
 
-What the GPU does not simulate yet: an emitter with a mesh-surface shape or with collision stays on the CPU (`MakeGpuSimParams` returns `Unsupported`). The schedule of spawns (the rate, the bursts, the throttle) runs on the CPU and feeds `PlanStep`. The pass reads its description from a small storage buffer (`GpuSimParams`), kept on the CPU and uploaded again after a reset; the spawn record and the stepper's inputs go as push constants. The simulator sits at the lowest reset tier so that the buffers' bind groups are released before its layout and made after it.
+What the GPU does not simulate yet: an emitter with a mesh-surface shape or with the collision mode `World` (the physics world) stays on the CPU (`MakeGpuSimParams` returns `Unsupported`; so does an analytic set with more than eight solids of a kind).
+
+What a collision mode can hit:
+
+| Mode | CPU simulator | GPU simulator |
+|---|---|---|
+| `Off` | nothing | nothing |
+| `Planes` | the analytic set (planes, balls, boxes; 64 of each) | the same set, the same code, up to 8 of each |
+| `World` | the set and the physics world | not supported: the emitter runs on the CPU |
+
+A hit on the GPU kills, bounces or sticks the particle by the same rules as on the CPU, including the kill of an answer that is not a number; the CPU's statistics (hits, kills) are not kept on the GPU. The GPU copies the analytic set when its parameters are made: a solid added afterwards is seen by the CPU simulator and not by the GPU one until the parameters are made again.
+
+The schedule of spawns (the rate, the bursts, the throttle) runs on the CPU and feeds `PlanStep`. The pass reads its description from a small storage buffer (`GpuSimParams`), kept on the CPU and uploaded again after a reset; the spawn record and the stepper's inputs go as push constants. The simulator sits at the lowest reset tier so that the buffers' bind groups are released before its layout and made after it.
 
 ## Collision
 

@@ -903,6 +903,16 @@ Returns a short name for logs and failure reports.
 
 _Inherited from [`renderer::Recreatable::RecreatableName() const`](renderer.md#renderer-recreatable-recreatablename-const)._
 
+## `kGpuMaxSolids` {#particles-render-kgpumaxsolids}
+
+`variable particles_render::kGpuMaxSolids` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+inline constexpr u32 kGpuMaxSolids;
+```
+
+The most solids of each kind the shader holds.
+
 ## `GpuSimCurve` {#particles-render-gpusimcurve}
 
 `struct particles_render::GpuSimCurve` — defined in `engine/particles_render/gpu_sim_params.h`
@@ -1315,24 +1325,145 @@ GpuSimCurve rotation_curve;
 
 The factor on the rotation rate over the normalised age.
 
-## `MakeGpuSimParams(const particles::EmitterDesc&,GpuSimParams*)` {#particles-render-makegpusimparams-const-particles-emitterdesc-amp-gpusimparams-star}
+### `collide` {#particles-render-gpusimparams-collide}
+
+`variable particles_render::GpuSimParams::collide` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+u32 collide;
+```
+
+1 when the emitter collides with the analytic set.
+
+### `response` {#particles-render-gpusimparams-response}
+
+`variable particles_render::GpuSimParams::response` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+u32 response;
+```
+
+`particles::CollisionResponse` as a number.
+
+### `restitution` {#particles-render-gpusimparams-restitution}
+
+`variable particles_render::GpuSimParams::restitution` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+f32 restitution;
+```
+
+The share of the normal speed a bounce keeps.
+
+### `friction` {#particles-render-gpusimparams-friction}
+
+`variable particles_render::GpuSimParams::friction` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+f32 friction;
+```
+
+The share of the tangent speed a bounce loses.
+
+### `collision_radius` {#particles-render-gpusimparams-collision-radius}
+
+`variable particles_render::GpuSimParams::collision_radius` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+f32 collision_radius;
+```
+
+The particle's radius for the test.
+
+### `lifetime_loss` {#particles-render-gpusimparams-lifetime-loss}
+
+`variable particles_render::GpuSimParams::lifetime_loss` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+f32 lifetime_loss;
+```
+
+The share of the lifetime a hit uses up.
+
+### `plane_count` {#particles-render-gpusimparams-plane-count}
+
+`variable particles_render::GpuSimParams::plane_count` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+u32 plane_count;
+```
+
+How many half spaces are set.
+
+### `sphere_count` {#particles-render-gpusimparams-sphere-count}
+
+`variable particles_render::GpuSimParams::sphere_count` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+u32 sphere_count;
+```
+
+How many balls are set.
+
+### `box_count` {#particles-render-gpusimparams-box-count}
+
+`variable particles_render::GpuSimParams::box_count` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+u32 box_count;
+```
+
+How many boxes are set.
+
+### `planes` {#particles-render-gpusimparams-planes}
+
+`variable particles_render::GpuSimParams::planes` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+f32 planes[kGpuMaxSolids * 4];
+```
+
+Per half space: the unit normal and the offset.
+
+### `spheres` {#particles-render-gpusimparams-spheres}
+
+`variable particles_render::GpuSimParams::spheres` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+f32 spheres[kGpuMaxSolids * 4];
+```
+
+Per ball: the centre and the radius.
+
+### `boxes` {#particles-render-gpusimparams-boxes}
+
+`variable particles_render::GpuSimParams::boxes` — defined in `engine/particles_render/gpu_sim_params.h`
+
+```cpp
+f32 boxes[kGpuMaxSolids * 6];
+```
+
+Per box: the centre and the half sizes.
+
+## `MakeGpuSimParams(const particles::EmitterDesc&,const particles::AnalyticCollision*,GpuSimParams*)` {#particles-render-makegpusimparams-const-particles-emitterdesc-amp-const-particles-analyticcollision-star-gpusimparams-star}
 
 `function particles_render::MakeGpuSimParams` — defined in `engine/particles_render/gpu_sim_params.h`
 
 ```cpp
-particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, GpuSimParams* out);
+particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, const particles::AnalyticCollision* analytic, GpuSimParams* out);
 ```
 
 Fills the shader's parameters from a description.
 
-A mesh-surface shape and any collision are not simulated on the GPU yet: the emitter stays on the CPU.
+A mesh-surface shape and the collision mode `World` (the physics world) are not simulated on the GPU: the emitter stays on the CPU. Collision `Planes` copies the analytic set, up to `kGpuMaxSolids` of each kind.
 
 | Field | Value |
 |---|---|
 | Parameter `desc` | a description that passed `Validate`. |
+| Parameter `analytic` | the set an emitter with collision `Planes` hits; may be null (no solids). The parameters are a snapshot: a solid added to the set later is not seen until the parameters are made again. |
 | Parameter `out` | receives the parameters; not null. |
-| Returns | `Ok`, `InvalidParam` for a description that fails `Validate`, or `Unsupported` for a surface shape or a collision mode. |
+| Returns | `Ok`, `InvalidParam` for a description that fails `Validate`, or `Unsupported` for a surface shape, the `World` mode or a set with more than `kGpuMaxSolids` solids of a kind. |
 | Fails | as returned; `out` is left empty. |
 | Aborts | `out` is null. |
-| Ownership | `out` is the caller's. |
+| Ownership | `out` is the caller's; the set is only read. |
 
