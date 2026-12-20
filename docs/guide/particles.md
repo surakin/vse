@@ -125,7 +125,7 @@ The reset rule: the buffer never holds the only copy of anything. A particle is 
 
 The shader is the CPU reference written again: the random source, the shape sampling, the spread, the sine table, the seven forces (the curl noise included) and the speed and rotation curves, with the operations in the same order. On Vulkan it is minted with `-fp-mode precise` (no fused multiply-add; the Direct3D 12 and Metal outputs need the equivalent switch before they make the same claim), and a scene whose steps are made of `+ - *` only (a wind, a drag, a gravity, the shapes without a root) is equal to the CPU's bits. A scene with a square root or a division (a cone, a sphere, noise, a vortex, the curves) agrees within 1e-4 m and 1e-4 m/s, which is also the bound across vendors.
 
-What the GPU does not simulate yet: an emitter with a mesh-surface shape or with the collision mode `World` (the physics world) stays on the CPU (`MakeGpuSimParams` returns `Unsupported`; so does an analytic set with more than eight solids of a kind).
+What the GPU does not simulate: an emitter with a mesh-surface shape stays on the CPU (`MakeGpuSimParams` returns `Unsupported`; so does an analytic set with more than eight solids of a kind). The collision mode `World` is simulated on the GPU only against a height field the host gives (below); the physics world's bodies stay on the CPU.
 
 What a collision mode can hit:
 
@@ -168,6 +168,21 @@ An emitter's `collision` says what its particles hit (`off`, `planes` for the ho
 The simulator names no physics type. A step notes the segment each moving particle travelled (lengthened by its radius) and asks the `CollisionWorld` of `StepParams` once per emitter, in one batch; the answers are applied in particle order with `+ - * /` and `Sqrt` only, so the state hash does not depend on the thread count. `AnalyticCollision` holds planes, spheres and boxes (at most 64 of each, validated when added); `particles_physics::PhysicsCollision` casts the segments into a `physics::PhysicsWorld`, terrain included.
 
 A hit moves the particle to the surface plus its radius. A bounce keeps `restitution` of the speed along the normal and `1 - friction` of the rest; a particle already moving away is left alone. A stuck particle stops, stops feeling forces and ages until its lifetime ends. A particle that starts a step inside a solid is killed. The physics world reports a surface met from behind with its normal turned towards the segment, so a particle that is under a height field or a mesh is not known to be inside it: world collision expects particles to start above the surfaces. An answer that is not finite, has a fraction outside 0 to 1 or a normal of the wrong length kills the particle and is counted in `stats.bad_hits`.
+
+### What each simulator can hit
+
+| What | CPU simulator | GPU simulator |
+|---|---|---|
+| The analytic set (planes, spheres, boxes) | yes, any number (64 of a kind) | yes, up to eight of a kind, a snapshot made with the parameters |
+| The physics world's bodies | yes, through `CollisionWorld` | no |
+| A height field (the terrain's height texture) | yes, `TerrainCollision` as the `CollisionWorld` | yes, the same texture read in the shader |
+| The previous frame's depth image | no | yes, opt in (below) |
+
+The rule for choosing the simulator: an emitter that must hit physics bodies is a CPU emitter. Everything else may take the GPU.
+
+**The height field.** `particles_render::TerrainCollision` reads the terrain's own `R16_UNorm` height texture (the pixels the texture keeps, so a texture made without a registry is refused). The surface is the bilinear interpolation of the samples, `origin.y + range_min + h * (range_max - range_min)`; sample (0, 0) is at the origin the host gives. A segment hits where it goes from above the surface to below it, judged by the heights of its two ends; a segment with an end outside the map hits nothing, and a segment that starts below the surface starts inside and kills. The normal comes from four taps of the height one cell away. The CPU simulator takes the object as `StepParams::world`; the GPU simulator takes its numbers (`TerrainCollision::Collider()`) in `MakeGpuSimParams` and its texture in `GpuParticleBuffer::SetSimulation`, and the shader reads the same texels with the same arithmetic, so the two agree within the same 1e-3 m and 1e-3 m/s as the analytic set. When an emitter hits both the analytic set and the height field, the nearer hit wins and the set wins a tie, on both simulators.
+
+**The depth image.** A GPU emitter may also hit what the camera saw last frame: set `GpuSimParams::depth` (and `depth_thickness`, metres) after making the parameters, and give each step the depth image (`GpuStepInputs::depth`, in the shader-read state) and its camera (`MakeGpuDepthView`). A particle whose step ends just behind the surface at its pixel, by less than the thickness, hits it: the point is the seen surface, the normal comes from the depth of the neighbouring pixels and faces the camera. A particle outside the picture, in front of the surface, behind it by more than the thickness, or over the sky hits nothing, so what is off screen or hidden does not collide; the depth image is the last resort after the analytic set and the height field. It adds a compute-shader texture read per moving particle; on the development machine it lowered the throughput of the step by about 8 per cent (the bench `[.][bench]` "cost of the collision modes" measures it, with the upload and readback of the ring included) against 1 to 3 per cent for the analytic plane and the height field. It is off by default and it is a screen-space approximation: use real colliders where the answer matters.
 
 ## Units
 

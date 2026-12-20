@@ -226,6 +226,36 @@ bool GpuTexture::MakeFromSharedLevels(rhi::Device* device)
     return true;
 }
 
+bool GpuTexture::LevelTexels(u32 mip, u32 layer, const byte** data, u32* row_pitch) const
+{
+    ENGINE_ASSERT(data != nullptr && row_pitch != nullptr, "GpuTexture::LevelTexels: null output");
+    if (!has_source_)
+    {
+        return false;
+    }
+    if (shared_bytes_)
+    {
+        for (usize i = 0; i < shared_levels_.Size(); ++i)
+        {
+            const TextureLevelSpan& level = shared_levels_[i];
+            if (level.mip == mip && level.layer == layer)
+            {
+                *data = shared_bytes_->Bytes().Data() + level.offset;
+                *row_pitch = level.row_pitch;
+                return true;
+            }
+        }
+        return false;
+    }
+    if (loader_ == nullptr && mip == 0 && layer == 0 && image_.pixels.Size() != 0)
+    {
+        *data = image_.pixels.Data();
+        *row_pitch = 0;
+        return true;
+    }
+    return false;
+}
+
 bool GpuTexture::CreateFromSharedLevels(rhi::Device* device, const rhi::TextureDesc& desc, SharedBytesPtr bytes,
                                         Span<const TextureLevelSpan> levels, DeviceResources* resources,
                                         const char* debug_name)

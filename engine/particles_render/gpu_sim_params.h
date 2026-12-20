@@ -5,6 +5,7 @@
 #include "particles/emitter_desc.h"
 #include "particles/particle_collision.h"
 #include "particles/particle_status.h"
+#include "particles_render/terrain_collision.h"
 #include "types.h"
 
 namespace vse::particles_render
@@ -82,28 +83,42 @@ struct GpuSimParams
     f32 planes[kGpuMaxSolids * 4] = {};   ///< Per half space: the unit normal and the offset.
     f32 spheres[kGpuMaxSolids * 4] = {};  ///< Per ball: the centre and the radius.
     f32 boxes[kGpuMaxSolids * 6] = {};    ///< Per box: the centre and the half sizes.
+    u32 terrain = 0;                      ///< 1 when the emitter also collides with a height field (mode `World`).
+    f32 terrain_origin[3] = {};           ///< `GpuTerrainCollider::origin`.
+    f32 terrain_cell = 1.0f;              ///< `GpuTerrainCollider::cell`.
+    f32 terrain_inv_cell = 1.0f;          ///< `GpuTerrainCollider::inv_cell`.
+    u32 terrain_samples_x = 0;            ///< `GpuTerrainCollider::samples_x`.
+    u32 terrain_samples_z = 0;            ///< `GpuTerrainCollider::samples_z`.
+    f32 terrain_range_min = 0.0f;         ///< `GpuTerrainCollider::range_min`.
+    f32 terrain_range_span = 1.0f;        ///< `GpuTerrainCollider::range_span`.
+    u32 depth = 0;                        ///< 1 to also collide with the depth image of the step (set by the host).
+    f32 depth_thickness = 0.5f;           ///< Metres behind the seen surface that still count as a hit.
 };
 
 static_assert(sizeof(GpuSimForce) == 48, "the shader's force is twelve words");
 static_assert(sizeof(GpuSimCurve) == 132, "the shader's curve is 33 words");
-static_assert(sizeof(GpuSimParams) == 4 * (4 + 10 + 8 + 3 + 3 + 2 + 1) + 8 * 48 + 2 * 132 + 4 * (9 + 32 + 32 + 48),
+static_assert(sizeof(GpuSimParams) == 4 * (4 + 10 + 8 + 3 + 3 + 2 + 1) + 8 * 48 + 2 * 132 + 4 * (9 + 32 + 32 + 48 + 12),
               "the shader's parameter block");
 
 /// Fills the shader's parameters from a description.
 ///
-/// A mesh-surface shape and the collision mode `World` (the physics world) are not simulated on the GPU: the emitter
-/// stays on the CPU. Collision `Planes` copies the analytic set, up to `kGpuMaxSolids` of each kind.
+/// A mesh-surface shape is not simulated on the GPU: the emitter stays on the CPU. Collision `Planes` copies the
+/// analytic set, up to `kGpuMaxSolids` of each kind. Collision `World` is simulated only when the host gives a height
+/// field (the terrain; the physics world's other bodies are not seen by the GPU): the emitter then hits the analytic
+/// set and the height field, the nearer first, as the CPU simulator does with the same two worlds.
 ///
 /// - Param desc: a description that passed `Validate`.
 /// - Param analytic: the set an emitter with collision `Planes` hits; may be null (no solids). The parameters are a
 ///   snapshot: a solid added to the set later is not seen until the parameters are made again.
+/// - Param terrain: the height field of mode `World`; null for none (then `World` is `Unsupported`).
 /// - Param out: receives the parameters; not null.
 /// - Returns: `Ok`, `InvalidParam` for a description that fails `Validate`, or `Unsupported` for a surface shape, the
-///   `World` mode or a set with more than `kGpuMaxSolids` solids of a kind.
+///   `World` mode without a height field or a set with more than `kGpuMaxSolids` solids of a kind.
 /// - Ownership: `out` is the caller's; the set is only read.
 /// - Aborts: `out` is null.
-/// - Fails: as returned; `out` is left empty.
+/// - Fails: as returned; `out` is left empty. A height field with fewer than 2 samples a side, a cell or range that
+///   is not finite and above 0, or a non-finite origin is `InvalidParam`.
 particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, const particles::AnalyticCollision* analytic,
-                                   GpuSimParams* out);
+                                   const GpuTerrainCollider* terrain, GpuSimParams* out);
 
 }  // namespace vse::particles_render

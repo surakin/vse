@@ -21,7 +21,7 @@ void SimCopyCurve(const particles::Curve& in, GpuSimCurve* out)
 }  // namespace
 
 particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, const particles::AnalyticCollision* analytic,
-                                   GpuSimParams* out)
+                                   const GpuTerrainCollider* terrain, GpuSimParams* out)
 {
     ENGINE_ASSERT(out != nullptr, "MakeGpuSimParams: null out");
     *out = GpuSimParams();
@@ -30,7 +30,8 @@ particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, const par
     {
         return valid;
     }
-    if (desc.shape.kind == particles::ShapeKind::Surface || desc.collision.mode == particles::CollisionMode::World)
+    if (desc.shape.kind == particles::ShapeKind::Surface ||
+        (desc.collision.mode == particles::CollisionMode::World && terrain == nullptr))
     {
         return particles::Status::Unsupported;
     }
@@ -83,7 +84,8 @@ particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, const par
         g.rate = f.rate;
         g.frequency = f.frequency;
     }
-    if (desc.collision.mode == particles::CollisionMode::Planes)
+    if (desc.collision.mode == particles::CollisionMode::Planes ||
+        desc.collision.mode == particles::CollisionMode::World)
     {
         p.collide = 1;
         p.response = static_cast<u32>(desc.collision.response);
@@ -133,6 +135,26 @@ particles::Status MakeGpuSimParams(const particles::EmitterDesc& desc, const par
                 p.boxes[i * 6 + 4] = half.y;
                 p.boxes[i * 6 + 5] = half.z;
             }
+        }
+        if (desc.collision.mode == particles::CollisionMode::World)
+        {
+            if (terrain->samples_x < 2 || terrain->samples_z < 2 || !IsFinite(terrain->cell) ||
+                !(terrain->cell > 0.0f) || !IsFinite(terrain->inv_cell) || !IsFinite(terrain->range_min) ||
+                !IsFinite(terrain->range_span) || !(terrain->range_span > 0.0f) || !IsFinite(terrain->origin[0]) ||
+                !IsFinite(terrain->origin[1]) || !IsFinite(terrain->origin[2]))
+            {
+                return particles::Status::InvalidParam;  // an empty or damaged collider: the shader would index wildly
+            }
+            p.terrain = 1;
+            p.terrain_origin[0] = terrain->origin[0];
+            p.terrain_origin[1] = terrain->origin[1];
+            p.terrain_origin[2] = terrain->origin[2];
+            p.terrain_cell = terrain->cell;
+            p.terrain_inv_cell = terrain->inv_cell;
+            p.terrain_samples_x = terrain->samples_x;
+            p.terrain_samples_z = terrain->samples_z;
+            p.terrain_range_min = terrain->range_min;
+            p.terrain_range_span = terrain->range_span;
         }
     }
     SimCopyCurve(desc.speed_over_life, &p.speed_curve);

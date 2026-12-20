@@ -621,7 +621,7 @@ TEST_CASE("Particle pass: the GPU simulator and the CPU simulator draw the same 
     particles::CpuEmitterState cpu;
     REQUIRE(particles::CpuEmitterState::Create(d, &cpu) == particles::Status::Ok);
     GpuSimParams params;
-    REQUIRE(MakeGpuSimParams(d, nullptr, &params) == particles::Status::Ok);
+    REQUIRE(MakeGpuSimParams(d, nullptr, nullptr, &params) == particles::Status::Ok);
     GpuParticleSimulator sim;
     REQUIRE(sim.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
     GpuParticleBufferConfig config;

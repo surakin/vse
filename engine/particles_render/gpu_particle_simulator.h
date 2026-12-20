@@ -11,10 +11,41 @@
 #include "renderer/device_resources.h"
 #include "rhi/command_list.h"
 #include "rhi/device.h"
+#include "math/matrix.h"
+#include "math/vector.h"
 #include "types.h"
 
 namespace vse::particles_render
 {
+
+/// The camera of a depth image, as the shader reads it (column-major, the layout of `Mat4`).
+///
+/// - Thread-safety: thread-compatible plain data.
+struct GpuDepthView
+{
+    f32 view_projection[16] = {};          ///< World to clip.
+    f32 inverse_view_projection[16] = {};  ///< Clip to world.
+    f32 eye[3] = {};                       ///< The camera's position.
+    f32 forward[3] = {0.0f, 0.0f, -1.0f};  ///< The direction it looks along (unit).
+    f32 width = 1.0f;                      ///< The depth image's width in pixels.
+    f32 height = 1.0f;                     ///< The depth image's height in pixels.
+    f32 reserved[2] = {};                  ///< Padding of the shader's block.
+};
+
+/// Makes the depth view of a camera.
+///
+/// - Param view_projection: world to clip, with depth in 0 to 1.
+/// - Param eye: the camera's position.
+/// - Param forward: the direction it looks along (unit).
+/// - Param width: the image's width in pixels, 1 or more.
+/// - Param height: the image's height in pixels, 1 or more.
+/// - Param out: receives the view; not null.
+/// - Returns: false when the matrix cannot be inverted (the view is then left empty).
+/// - Ownership: `out` is the caller's.
+/// - Aborts: `out` is null.
+/// - Fails: as returned.
+bool MakeGpuDepthView(const Mat4& view_projection, const Vec3& eye, const Vec3& forward, u32 width, u32 height,
+                      GpuDepthView* out);
 
 /// What a step needs besides the spawn record: the stepper's gravity and where the emitter is and how fast it moves.
 ///
@@ -24,6 +55,11 @@ struct GpuStepInputs
     f32 gravity[3] = {};           ///< An acceleration added to every velocity, metres per second squared.
     f32 emitter_position[3] = {};  ///< Where the emitter is.
     f32 emitter_velocity[3] = {};  ///< How fast it moves.
+    /// The depth image an emitter with `GpuSimParams::depth` hits: the previous frame's depth, in the `ShaderRead`
+    /// state (invalid: nothing is hit by depth this step).
+    rhi::TextureHandle depth;
+    GpuDepthView depth_view;  ///< The camera that drew `depth`.
+    u64 frame_index = 0;  ///< The frame number; it must rise from one frame to the next (the views rotate over three).
 };
 
 /// The shader, the layout and the pipeline of the particle step, rebuilt on a device reset.
@@ -58,6 +94,11 @@ public:
     /// - Fails: returns an invalid handle while released.
     rhi::BindGroupLayoutHandle Layout() const { return layout_; }
 
+    /// Returns the one-texel height texture bound for an emitter that has no height field.
+    ///
+    /// - Fails: returns an invalid handle while released.
+    rhi::TextureHandle PlaceholderHeight() const { return dummy_height_; }
+
     /// Records one step: a barrier on the ring, the push constants and the dispatch over the record's window.
     ///
     /// Leaves the ring in `ShaderWrite`; a following step passes `ShaderWrite` as `from`, a reader moves it on.
@@ -88,6 +129,15 @@ private:
     rhi::Device* device_ = nullptr;
     rhi::ShaderHandle shader_;
     rhi::BindGroupLayoutHandle layout_;
+    rhi::TextureHandle dummy_height_;
+    rhi::TextureHandle dummy_depth_;
+    rhi::BindGroupLayoutHandle depth_layout_;
+    rhi::BufferHandle depth_view_[3];  // kViewsPerFrame views each, one region per Record that uses depth
+    rhi::BufferHandle empty_view_;
+    rhi::BindGroupHandle empty_group_;  // set 1 of a step without a depth image
+    u64 view_stride_ = 0;
+    mutable u64 views_frame_ = ~0ull;
+    mutable u32 views_used_ = 0;
     rhi::PipelineHandle pipeline_;
     bool made_ = false;
     renderer::ScopedRegistration registration_;  // last: destroyed first

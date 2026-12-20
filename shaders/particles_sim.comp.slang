@@ -64,6 +64,26 @@ struct SimParams {
     float planes[32];
     float spheres[32];
     float boxes[48];
+    uint terrain;
+    float t_ox, t_oy, t_oz;
+    float t_cell;
+    float t_inv_cell;
+    uint t_sx;
+    uint t_sz;
+    float t_min;
+    float t_span;
+    uint depth;
+    float depth_thickness;
+};
+
+// The camera of the depth image (set 1): the matrices are column-major, as renderer::Mat4 lays them out.
+struct DepthView {
+    float vp[16];
+    float ivp[16];
+    float cam_x, cam_y, cam_z;
+    float fwd_x, fwd_y, fwd_z;
+    float width, height;
+    float pad0, pad1;
 };
 
 struct Record {
@@ -95,6 +115,9 @@ struct Push {
 
 [[vk::binding(0, 0)]] RWStructuredBuffer<uint> ring ENGINE_REGISTER(u0, space0);
 [[vk::binding(1, 0)]] StructuredBuffer<SimParams> params_buf ENGINE_REGISTER(t1, space0);
+[[vk::binding(2, 0)]] Texture2D<float> terrain_tex ENGINE_REGISTER(t2, space0);
+[[vk::binding(0, 1)]] Texture2D<float> depth_tex ENGINE_REGISTER(t0, space1);
+[[vk::binding(1, 1)]] StructuredBuffer<DepthView> depth_view ENGINE_REGISTER(t1, space1);
 [[vk::push_constant]] ConstantBuffer<Push> push ENGINE_REGISTER(b0, space15);
 
 static const uint kPositionX = 0;
@@ -658,28 +681,156 @@ Hit RaycastSet(SimParams p, float3 a, float3 d) {
     return best;
 }
 
-// The segment a particle moved along, lengthened by its radius, against the set; then the response.
-void Collide(SimParams p, uint slot, float3 o, float3 n_pos) {
-    const float dx = n_pos.x - o.x;
-    const float dy = n_pos.y - o.y;
-    const float dz = n_pos.z - o.z;
-    const float length = sqrt(dx * dx + dy * dy + dz * dz);
-    if (!(length > 1.0e-9f) || !IsFin(length) || !IsFin(o.x) || !IsFin(o.y) || !IsFin(o.z)) {
-        return;  // it did not move, or the segment is not a number: nothing to hit (the CPU's CollisionFinite)
+
+// ---- The height field of the World mode: TerrainCollision::HeightAt and Raycast (engine/particles_render/terrain_collision.cpp).
+
+float TerrainTexel(uint x, uint z) {
+    return terrain_tex.Load(int3(int(x), int(z), 0));
+}
+
+// The height at a point; `inside` says whether the point is on the map.
+float TerrainHeight(SimParams p, float x, float z, out bool inside) {
+    inside = false;
+    const float u = (x - p.t_ox) * p.t_inv_cell;
+    const float w = (z - p.t_oz) * p.t_inv_cell;
+    if (!(u >= 0.0f && w >= 0.0f && u <= float(p.t_sx - 1) && w <= float(p.t_sz - 1))) {
+        return 0.0f;
     }
-    const float extend = p.col_radius / length;
-    const float3 to = float3(n_pos.x + dx * extend, n_pos.y + dy * extend, n_pos.z + dz * extend);
-    const Hit h = RaycastSet(p, o, float3(to.x - o.x, to.y - o.y, to.z - o.z));
-    if (!h.hit) {
-        return;
+    inside = true;
+    uint i = uint(floor(u));
+    if (i > p.t_sx - 2) {
+        i = p.t_sx - 2;
     }
-    // The CPU's ParticleHitValid: an answer that is not a number or has no sensible normal kills the particle.
+    uint j = uint(floor(w));
+    if (j > p.t_sz - 2) {
+        j = p.t_sz - 2;
+    }
+    const float fu = u - float(i);
+    const float fw = w - float(j);
+    const float h00 = TerrainTexel(i, j);
+    const float h10 = TerrainTexel(i + 1, j);
+    const float h01 = TerrainTexel(i, j + 1);
+    const float h11 = TerrainTexel(i + 1, j + 1);
+    const float a = h00 + (h10 - h00) * fu;
+    const float b = h01 + (h11 - h01) * fu;
+    const float h = a + (b - a) * fw;
+    return p.t_oy + p.t_min + h * p.t_span;
+}
+
+float TerrainHeightClamped(SimParams p, float x, float z) {
+    const float max_x = p.t_ox + float(p.t_sx - 1) * p.t_cell;
+    const float max_z = p.t_oz + float(p.t_sz - 1) * p.t_cell;
+    const float cx = x < p.t_ox ? p.t_ox : (x > max_x ? max_x : x);
+    const float cz = z < p.t_oz ? p.t_oz : (z > max_z ? max_z : z);
+    bool inside;
+    return TerrainHeight(p, cx, cz, inside);
+}
+
+Hit RaycastTerrain(SimParams p, float3 a, float3 b) {
+    Hit h = NoHit();
+    bool in_a;
+    bool in_b;
+    const float ha = TerrainHeight(p, a.x, a.z, in_a);
+    const float hb = TerrainHeight(p, b.x, b.z, in_b);
+    if (!in_a || !in_b) {
+        return h;
+    }
+    const float d0 = a.y - ha;
+    const float d1 = b.y - hb;
+    if (d0 < 0.0f) {
+        return InsideHit(a, float3(0.0f, 1.0f, 0.0f));
+    }
+    if (!(d1 < 0.0f)) {
+        return h;
+    }
+    const float t = d0 / (d0 - d1);
+    const float px = a.x + (b.x - a.x) * t;
+    const float py = a.y + (b.y - a.y) * t;
+    const float pz = a.z + (b.z - a.z) * t;
+    const float nx = TerrainHeightClamped(p, px - p.t_cell, pz) - TerrainHeightClamped(p, px + p.t_cell, pz);
+    const float nz = TerrainHeightClamped(p, px, pz - p.t_cell) - TerrainHeightClamped(p, px, pz + p.t_cell);
+    const float ny = 2.0f * p.t_cell;
+    const float len = sqrt(nx * nx + ny * ny + nz * nz);
+    h.hit = true;
+    h.fraction = t;
+    h.point = float3(px, py, pz);
+    h.normal = float3(nx / len, ny / len, nz / len);
+    return h;
+}
+
+
+// ---- The depth-buffer collider: the previous frame's depth image, read where the particle is now (set 1).
+
+float3 DepthWorld(DepthView v, int px, int py) {
+    const float d = depth_tex.Load(int3(px, py, 0));
+    const float sx = (float(px) + 0.5f) / v.width * 2.0f - 1.0f;
+    const float sy = 1.0f - (float(py) + 0.5f) / v.height * 2.0f;
+    float4 c = float4(sx, sy, d, 1.0f);
+    float4 w;
+    w.x = v.ivp[0] * c.x + v.ivp[4] * c.y + v.ivp[8] * c.z + v.ivp[12] * c.w;
+    w.y = v.ivp[1] * c.x + v.ivp[5] * c.y + v.ivp[9] * c.z + v.ivp[13] * c.w;
+    w.z = v.ivp[2] * c.x + v.ivp[6] * c.y + v.ivp[10] * c.z + v.ivp[14] * c.w;
+    w.w = v.ivp[3] * c.x + v.ivp[7] * c.y + v.ivp[11] * c.z + v.ivp[15] * c.w;
+    return float3(w.x / w.w, w.y / w.w, w.z / w.w);
+}
+
+// A particle that ended a step just behind the surface the camera saw there, by less than the thickness, hit it:
+// the point is the surface point, the normal comes from the depth of the neighbouring pixels, facing the camera.
+Hit RaycastDepth(SimParams p, float3 a, float3 b) {
+    Hit h = NoHit();
+    const DepthView v = depth_view[0];
+    const float cw = v.vp[3] * b.x + v.vp[7] * b.y + v.vp[11] * b.z + v.vp[15];
+    if (!(cw > 1.0e-6f)) {
+        return h;
+    }
+    const float cx = (v.vp[0] * b.x + v.vp[4] * b.y + v.vp[8] * b.z + v.vp[12]) / cw;
+    const float cy = (v.vp[1] * b.x + v.vp[5] * b.y + v.vp[9] * b.z + v.vp[13]) / cw;
+    const float cz = (v.vp[2] * b.x + v.vp[6] * b.y + v.vp[10] * b.z + v.vp[14]) / cw;
+    if (!(cx > -1.0f && cx < 1.0f && cy > -1.0f && cy < 1.0f && cz > 0.0f && cz < 1.0f)) {
+        return h;
+    }
+    const int w1 = int(v.width) - 1;
+    const int h1 = int(v.height) - 1;
+    const int px = clamp(int(floor((cx * 0.5f + 0.5f) * v.width)), 0, w1);
+    const int py = clamp(int(floor((0.5f - cy * 0.5f) * v.height)), 0, h1);
+    if (depth_tex.Load(int3(px, py, 0)) >= 1.0f) {
+        return h;  // sky: nothing there
+    }
+    const float3 s = DepthWorld(v, px, py);
+    const float3 f = float3(v.fwd_x, v.fwd_y, v.fwd_z);
+    const float3 cam = float3(v.cam_x, v.cam_y, v.cam_z);
+    const float behind = dot(b - cam, f) - dot(s - cam, f);
+    if (!(behind > 0.0f && behind < p.depth_thickness)) {
+        return h;
+    }
+    const float3 sx0 = DepthWorld(v, max(px - 1, 0), py);
+    const float3 sx1 = DepthWorld(v, min(px + 1, w1), py);
+    const float3 sy0 = DepthWorld(v, px, max(py - 1, 0));
+    const float3 sy1 = DepthWorld(v, px, min(py + 1, h1));
+    float3 n = cross(sx1 - sx0, sy0 - sy1);
+    const float len = sqrt(n.x * n.x + n.y * n.y + n.z * n.z);
+    if (!(len > 1.0e-12f)) {
+        return h;
+    }
+    n = float3(n.x / len, n.y / len, n.z / len);
+    if (dot(n, cam - s) < 0.0f) {
+        n = float3(-n.x, -n.y, -n.z);
+    }
+    h.hit = true;
+    h.fraction = 1.0f;
+    h.point = s;
+    h.normal = n;
+    return h;
+}
+
+bool HitValid(Hit h) {
     const float n2 = h.normal.x * h.normal.x + h.normal.y * h.normal.y + h.normal.z * h.normal.z;
-    if (!IsFin(h.fraction) || h.fraction < 0.0f || h.fraction > 1.0f || !IsFin(h.point.x) || !IsFin(h.point.y) ||
-        !IsFin(h.point.z) || !IsFin(n2) || n2 < 0.25f || n2 > 4.0f) {
-        ring[kFlags * push.stride + slot] = ring[kFlags * push.stride + slot] | kDead;
-        return;
-    }
+    return IsFin(h.fraction) && h.fraction >= 0.0f && h.fraction <= 1.0f && IsFin(h.point.x) && IsFin(h.point.y) &&
+           IsFin(h.point.z) && IsFin(n2) && n2 >= 0.25f && n2 <= 4.0f;
+}
+
+// What a hit does to the particle: the age it costs, then kill, stick or bounce (the CPU's ParticleCollide).
+void ApplyHit(SimParams p, uint slot, Hit h) {
     const float lifetime = Load(kLifetime, slot);
     const float age = Load(kAge, slot) + p.loss * lifetime;
     Store(kAge, slot, age);
@@ -717,6 +868,44 @@ void Collide(SimParams p, uint slot, float3 o, float3 n_pos) {
         Store(kVelocityY, slot, ty * keep + ny * away);
         Store(kVelocityZ, slot, tz * keep + nz * away);
     }
+}
+
+// The segment a particle moved along, lengthened by its radius, against the set; then the response.
+void Collide(SimParams p, uint slot, float3 o, float3 n_pos) {
+    const float dx = n_pos.x - o.x;
+    const float dy = n_pos.y - o.y;
+    const float dz = n_pos.z - o.z;
+    const float length = sqrt(dx * dx + dy * dy + dz * dz);
+    if (!(length > 1.0e-9f) || !IsFin(length) || !IsFin(o.x) || !IsFin(o.y) || !IsFin(o.z)) {
+        return;  // it did not move, or the segment is not a number: nothing to hit (the CPU's CollisionFinite)
+    }
+    const float extend = p.col_radius / length;
+    const float3 to = float3(n_pos.x + dx * extend, n_pos.y + dy * extend, n_pos.z + dz * extend);
+    const Hit a = RaycastSet(p, o, float3(to.x - o.x, to.y - o.y, to.z - o.z));
+    Hit w = NoHit();
+    if (p.terrain != 0) {
+        w = RaycastTerrain(p, o, to);
+    }
+    Hit dh = NoHit();
+    if (p.depth != 0) {
+        dh = RaycastDepth(p, o, to);
+    }
+    if (!a.hit && !w.hit && !dh.hit) {
+        return;
+    }
+    // The CPU's ParticleHitValid: an answer that is not a number or has no sensible normal kills the particle; the
+    // nearer of the two answers wins, the set's on a tie.
+    const bool a_ok = a.hit && HitValid(a);
+    const bool w_ok = w.hit && HitValid(w);
+    if ((a.hit && !a_ok) || (w.hit && !w_ok)) {
+        ring[kFlags * push.stride + slot] = ring[kFlags * push.stride + slot] | kDead;
+        return;
+    }
+    if (!a.hit && !w.hit) {
+        ApplyHit(p, slot, dh);  // the depth image is the last resort: a solid or the terrain wins
+        return;
+    }
+    ApplyHit(p, slot, (a_ok && (!w_ok || a.fraction <= w.fraction)) ? a : w);
 }
 
 void Update(SimParams p, uint slot) {

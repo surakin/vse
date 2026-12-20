@@ -136,6 +136,20 @@ public:
     /// Returns the description of the finished texture (with the levels it really has).
     const rhi::TextureDesc& Desc() const { return desc_; }
 
+    /// Returns where the texels of a level are on the CPU, for a CPU model that must read what the GPU reads.
+    ///
+    /// Only a texture that keeps its pixels has them (made by `Create` or `CreateFromSharedLevels`, not by a loader).
+    ///
+    /// - Param mip: the mip level (a texture made by `Create` holds level 0 only here).
+    /// - Param layer: the array layer (0 for a texture made by `Create`).
+    /// - Param data: receives a pointer to the first row; not null.
+    /// - Param row_pitch: receives the bytes between rows (0 means tightly packed); not null.
+    /// - Returns: true when the level is held.
+    /// - Ownership: the pointer is borrowed from the texture and stays valid until it is destroyed or made again.
+    /// - Aborts: `data` or `row_pitch` is null.
+    /// - Fails: returns false for a loader texture, a level not held or a texture that does not exist.
+    bool LevelTexels(u32 mip, u32 layer, const byte** data, u32* row_pitch) const;
+
 private:
     bool Make(rhi::Device* device, const TextureImage& image);
     bool MakeFromSharedLevels(rhi::Device* device);

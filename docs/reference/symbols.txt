@@ -8228,94 +8228,107 @@ particles_render::GpuLookParams::size_y	variable	particles_render	particles-rend
 particles_render::GpuLookParams::alpha	variable	particles_render	particles-render-gpulookparams-alpha	particles_render.md	engine/particles_render/gpu_look_params.h:33
 particles_render::GpuLookParams::colour	variable	particles_render	particles-render-gpulookparams-colour	particles_render.md	engine/particles_render/gpu_look_params.h:34
 particles_render::MakeGpuLookParams(const particles::EmitterDesc&,GpuLookParams*)	function	particles_render	particles-render-makegpulookparams-const-particles-emitterdesc-amp-gpulookparams-star	particles_render.md	engine/particles_render/gpu_look_params.h:47
-particles_render::GpuParticleArray	enum	particles_render	particles-render-gpuparticlearray	particles_render.md	engine/particles_render/gpu_particle_buffer.h:25
-particles_render::GpuParticleArray::PositionX	enumerator	particles_render	particles-render-gpuparticlearray-positionx	particles_render.md	engine/particles_render/gpu_particle_buffer.h:27
-particles_render::GpuParticleArray::PositionY	enumerator	particles_render	particles-render-gpuparticlearray-positiony	particles_render.md	engine/particles_render/gpu_particle_buffer.h:28
-particles_render::GpuParticleArray::PositionZ	enumerator	particles_render	particles-render-gpuparticlearray-positionz	particles_render.md	engine/particles_render/gpu_particle_buffer.h:29
-particles_render::GpuParticleArray::VelocityX	enumerator	particles_render	particles-render-gpuparticlearray-velocityx	particles_render.md	engine/particles_render/gpu_particle_buffer.h:30
-particles_render::GpuParticleArray::VelocityY	enumerator	particles_render	particles-render-gpuparticlearray-velocityy	particles_render.md	engine/particles_render/gpu_particle_buffer.h:31
-particles_render::GpuParticleArray::VelocityZ	enumerator	particles_render	particles-render-gpuparticlearray-velocityz	particles_render.md	engine/particles_render/gpu_particle_buffer.h:32
-particles_render::GpuParticleArray::Age	enumerator	particles_render	particles-render-gpuparticlearray-age	particles_render.md	engine/particles_render/gpu_particle_buffer.h:33
-particles_render::GpuParticleArray::Lifetime	enumerator	particles_render	particles-render-gpuparticlearray-lifetime	particles_render.md	engine/particles_render/gpu_particle_buffer.h:34
-particles_render::GpuParticleArray::InvLifetime	enumerator	particles_render	particles-render-gpuparticlearray-invlifetime	particles_render.md	engine/particles_render/gpu_particle_buffer.h:35
-particles_render::GpuParticleArray::Size	enumerator	particles_render	particles-render-gpuparticlearray-size	particles_render.md	engine/particles_render/gpu_particle_buffer.h:36
-particles_render::GpuParticleArray::Rotation	enumerator	particles_render	particles-render-gpuparticlearray-rotation	particles_render.md	engine/particles_render/gpu_particle_buffer.h:37
-particles_render::GpuParticleArray::AngularVelocity	enumerator	particles_render	particles-render-gpuparticlearray-angularvelocity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:38
-particles_render::GpuParticleArray::ColourR	enumerator	particles_render	particles-render-gpuparticlearray-colourr	particles_render.md	engine/particles_render/gpu_particle_buffer.h:39
-particles_render::GpuParticleArray::ColourG	enumerator	particles_render	particles-render-gpuparticlearray-colourg	particles_render.md	engine/particles_render/gpu_particle_buffer.h:40
-particles_render::GpuParticleArray::ColourB	enumerator	particles_render	particles-render-gpuparticlearray-colourb	particles_render.md	engine/particles_render/gpu_particle_buffer.h:41
-particles_render::GpuParticleArray::ColourA	enumerator	particles_render	particles-render-gpuparticlearray-coloura	particles_render.md	engine/particles_render/gpu_particle_buffer.h:42
-particles_render::GpuParticleArray::SpawnIndex	enumerator	particles_render	particles-render-gpuparticlearray-spawnindex	particles_render.md	engine/particles_render/gpu_particle_buffer.h:43
-particles_render::GpuParticleArray::Flags	enumerator	particles_render	particles-render-gpuparticlearray-flags	particles_render.md	engine/particles_render/gpu_particle_buffer.h:44
-particles_render::GpuParticleArray::Count	enumerator	particles_render	particles-render-gpuparticlearray-count	particles_render.md	engine/particles_render/gpu_particle_buffer.h:45
-particles_render::kGpuParticleArrays	variable	particles_render	particles-render-kgpuparticlearrays	particles_render.md	engine/particles_render/gpu_particle_buffer.h:49
-particles_render::GpuParticleLayout	struct	particles_render	particles-render-gpuparticlelayout	particles_render.md	engine/particles_render/gpu_particle_buffer.h:55
-particles_render::GpuParticleLayout::capacity	variable	particles_render	particles-render-gpuparticlelayout-capacity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:57
-particles_render::GpuParticleLayout::alignment	variable	particles_render	particles-render-gpuparticlelayout-alignment	particles_render.md	engine/particles_render/gpu_particle_buffer.h:58
-particles_render::GpuParticleLayout::array_bytes	variable	particles_render	particles-render-gpuparticlelayout-array-bytes	particles_render.md	engine/particles_render/gpu_particle_buffer.h:59
-particles_render::GpuParticleLayout::offset	variable	particles_render	particles-render-gpuparticlelayout-offset	particles_render.md	engine/particles_render/gpu_particle_buffer.h:60
-particles_render::GpuParticleLayout::total_bytes	variable	particles_render	particles-render-gpuparticlelayout-total-bytes	particles_render.md	engine/particles_render/gpu_particle_buffer.h:61
-particles_render::GpuParticleLayout::Make(u32,u32,GpuParticleLayout*)	function	particles_render	particles-render-gpuparticlelayout-make-u32-u32-gpuparticlelayout-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:72
-particles_render::SpawnRecord	struct	particles_render	particles-render-spawnrecord	particles_render.md	engine/particles_render/gpu_particle_buffer.h:80
-particles_render::SpawnRecord::first_index	variable	particles_render	particles-render-spawnrecord-first-index	particles_render.md	engine/particles_render/gpu_particle_buffer.h:82
-particles_render::SpawnRecord::count	variable	particles_render	particles-render-spawnrecord-count	particles_render.md	engine/particles_render/gpu_particle_buffer.h:83
-particles_render::SpawnRecord::capacity	variable	particles_render	particles-render-spawnrecord-capacity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:84
-particles_render::SpawnRecord::seed	variable	particles_render	particles-render-spawnrecord-seed	particles_render.md	engine/particles_render/gpu_particle_buffer.h:85
-particles_render::SpawnRecord::start_time	variable	particles_render	particles-render-spawnrecord-start-time	particles_render.md	engine/particles_render/gpu_particle_buffer.h:86
-particles_render::SpawnRecord::dt	variable	particles_render	particles-render-spawnrecord-dt	particles_render.md	engine/particles_render/gpu_particle_buffer.h:87
-particles_render::SpawnRecord::window_first_index	variable	particles_render	particles-render-spawnrecord-window-first-index	particles_render.md	engine/particles_render/gpu_particle_buffer.h:88
-particles_render::SpawnRecord::window_count	variable	particles_render	particles-render-spawnrecord-window-count	particles_render.md	engine/particles_render/gpu_particle_buffer.h:89
-particles_render::SpawnRecord::step	variable	particles_render	particles-render-spawnrecord-step	particles_render.md	engine/particles_render/gpu_particle_buffer.h:90
-particles_render::SpawnRecord::steps_per_second	variable	particles_render	particles-render-spawnrecord-steps-per-second	particles_render.md	engine/particles_render/gpu_particle_buffer.h:91
-particles_render::SpawnRecord::reserved0	variable	particles_render	particles-render-spawnrecord-reserved0	particles_render.md	engine/particles_render/gpu_particle_buffer.h:92
-particles_render::SpawnRecord::reserved1	variable	particles_render	particles-render-spawnrecord-reserved1	particles_render.md	engine/particles_render/gpu_particle_buffer.h:93
-particles_render::GpuParticleBufferConfig	struct	particles_render	particles-render-gpuparticlebufferconfig	particles_render.md	engine/particles_render/gpu_particle_buffer.h:101
-particles_render::GpuParticleBufferConfig::capacity	variable	particles_render	particles-render-gpuparticlebufferconfig-capacity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:103
-particles_render::GpuParticleBufferConfig::seed	variable	particles_render	particles-render-gpuparticlebufferconfig-seed	particles_render.md	engine/particles_render/gpu_particle_buffer.h:104
-particles_render::GpuParticleBufferConfig::steps_per_second	variable	particles_render	particles-render-gpuparticlebufferconfig-steps-per-second	particles_render.md	engine/particles_render/gpu_particle_buffer.h:105
-particles_render::GpuParticleBufferConfig::lifetime_max	variable	particles_render	particles-render-gpuparticlebufferconfig-lifetime-max	particles_render.md	engine/particles_render/gpu_particle_buffer.h:106
-particles_render::GpuParticleBufferConfig::max_per_emitter	variable	particles_render	particles-render-gpuparticlebufferconfig-max-per-emitter	particles_render.md	engine/particles_render/gpu_particle_buffer.h:107
-particles_render::GpuParticleBuffer	class	particles_render	particles-render-gpuparticlebuffer	particles_render.md	engine/particles_render/gpu_particle_buffer.h:123
-particles_render::GpuParticleBuffer::GpuParticleBuffer()	function	particles_render	particles-render-gpuparticlebuffer-gpuparticlebuffer	particles_render.md	engine/particles_render/gpu_particle_buffer.h:126
-particles_render::GpuParticleBuffer::~GpuParticleBuffer()	function	particles_render	particles-render-gpuparticlebuffer-tilde-gpuparticlebuffer	particles_render.md	engine/particles_render/gpu_particle_buffer.h:128
-particles_render::GpuParticleBuffer::GpuParticleBuffer(const GpuParticleBuffer&)	function	particles_render	particles-render-gpuparticlebuffer-gpuparticlebuffer-const-gpuparticlebuffer-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:129
-particles_render::GpuParticleBuffer::operator=(const GpuParticleBuffer&)	function	particles_render	particles-render-gpuparticlebuffer-operator-eq-const-gpuparticlebuffer-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:130
-particles_render::GpuParticleBuffer::Init(renderer::DeviceResources*,rhi::Device*,const GpuParticleBufferConfig&)	function	particles_render	particles-render-gpuparticlebuffer-init-renderer-deviceresources-star-rhi-device-star-const-gpuparticlebufferconfig-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:142
-particles_render::GpuParticleBuffer::SetSimulation(const GpuParticleSimulator*,const GpuSimParams&)	function	particles_render	particles-render-gpuparticlebuffer-setsimulation-const-gpuparticlesimulator-star-const-gpusimparams-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:155
-particles_render::GpuParticleBuffer::ParamsBuffer() const	function	particles_render	particles-render-gpuparticlebuffer-paramsbuffer-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:160
-particles_render::GpuParticleBuffer::ParamsPending() const	function	particles_render	particles-render-gpuparticlebuffer-paramspending-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:165
-particles_render::GpuParticleBuffer::ClearParamsPending()	function	particles_render	particles-render-gpuparticlebuffer-clearparamspending	particles_render.md	engine/particles_render/gpu_particle_buffer.h:170
-particles_render::GpuParticleBuffer::SimGroup() const	function	particles_render	particles-render-gpuparticlebuffer-simgroup-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:175
-particles_render::GpuParticleBuffer::PlanStep(u32,SpawnRecord*)	function	particles_render	particles-render-gpuparticlebuffer-planstep-u32-spawnrecord-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:188
-particles_render::GpuParticleBuffer::WriteRecord(rhi::UniformRing*,const SpawnRecord&,rhi::UniformAllocation*)	function	particles_render	particles-render-gpuparticlebuffer-writerecord-rhi-uniformring-star-const-spawnrecord-amp-rhi-uniformallocation-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:199
-particles_render::GpuParticleBuffer::Storage() const	function	particles_render	particles-render-gpuparticlebuffer-storage-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:204
-particles_render::GpuParticleBuffer::Layout() const	function	particles_render	particles-render-gpuparticlebuffer-layout-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:209
-particles_render::GpuParticleBuffer::NeedsReplay() const	function	particles_render	particles-render-gpuparticlebuffer-needsreplay-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:214
-particles_render::GpuParticleBuffer::ClearReplay()	function	particles_render	particles-render-gpuparticlebuffer-clearreplay	particles_render.md	engine/particles_render/gpu_particle_buffer.h:219
-particles_render::GpuParticleBuffer::Steps() const	function	particles_render	particles-render-gpuparticlebuffer-steps-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:224
-particles_render::GpuParticleBuffer::WindowCount() const	function	particles_render	particles-render-gpuparticlebuffer-windowcount-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:229
-particles_render::GpuParticleBuffer::Dropped() const	function	particles_render	particles-render-gpuparticlebuffer-dropped-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:234
-particles_render::GpuParticleBuffer::NextIndex() const	function	particles_render	particles-render-gpuparticlebuffer-nextindex-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:239
-particles_render::GpuParticleBuffer::Release()	function	particles_render	particles-render-gpuparticlebuffer-release	particles_render.md	engine/particles_render/gpu_particle_buffer.h:241
-particles_render::GpuParticleBuffer::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlebuffer-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:242
-particles_render::GpuParticleBuffer::Live() const	function	particles_render	particles-render-gpuparticlebuffer-live-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:243
-particles_render::GpuParticleBuffer::RecreatableName() const	function	particles_render	particles-render-gpuparticlebuffer-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:244
-particles_render::GpuStepInputs	struct	particles_render	particles-render-gpustepinputs	particles_render.md	engine/particles_render/gpu_particle_simulator.h:22
-particles_render::GpuStepInputs::gravity	variable	particles_render	particles-render-gpustepinputs-gravity	particles_render.md	engine/particles_render/gpu_particle_simulator.h:24
-particles_render::GpuStepInputs::emitter_position	variable	particles_render	particles-render-gpustepinputs-emitter-position	particles_render.md	engine/particles_render/gpu_particle_simulator.h:25
-particles_render::GpuStepInputs::emitter_velocity	variable	particles_render	particles-render-gpustepinputs-emitter-velocity	particles_render.md	engine/particles_render/gpu_particle_simulator.h:26
-particles_render::GpuParticleSimulator	class	particles_render	particles-render-gpuparticlesimulator	particles_render.md	engine/particles_render/gpu_particle_simulator.h:37
-particles_render::GpuParticleSimulator::GpuParticleSimulator()	function	particles_render	particles-render-gpuparticlesimulator-gpuparticlesimulator	particles_render.md	engine/particles_render/gpu_particle_simulator.h:40
-particles_render::GpuParticleSimulator::~GpuParticleSimulator()	function	particles_render	particles-render-gpuparticlesimulator-tilde-gpuparticlesimulator	particles_render.md	engine/particles_render/gpu_particle_simulator.h:42
-particles_render::GpuParticleSimulator::GpuParticleSimulator(const GpuParticleSimulator&)	function	particles_render	particles-render-gpuparticlesimulator-gpuparticlesimulator-const-gpuparticlesimulator-amp	particles_render.md	engine/particles_render/gpu_particle_simulator.h:43
-particles_render::GpuParticleSimulator::operator=(const GpuParticleSimulator&)	function	particles_render	particles-render-gpuparticlesimulator-operator-eq-const-gpuparticlesimulator-amp	particles_render.md	engine/particles_render/gpu_particle_simulator.h:44
-particles_render::GpuParticleSimulator::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:54
-particles_render::GpuParticleSimulator::Layout() const	function	particles_render	particles-render-gpuparticlesimulator-layout-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:59
-particles_render::GpuParticleSimulator::Record(rhi::CommandList*,GpuParticleBuffer&,const SpawnRecord&,const GpuStepInputs&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-record-rhi-commandlist-star-gpuparticlebuffer-amp-const-spawnrecord-amp-const-gpustepinputs-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:77
-particles_render::GpuParticleSimulator::Release()	function	particles_render	particles-render-gpuparticlesimulator-release	particles_render.md	engine/particles_render/gpu_particle_simulator.h:80
-particles_render::GpuParticleSimulator::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:81
-particles_render::GpuParticleSimulator::Live() const	function	particles_render	particles-render-gpuparticlesimulator-live-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:82
-particles_render::GpuParticleSimulator::RecreatableName() const	function	particles_render	particles-render-gpuparticlesimulator-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:83
+particles_render::GpuParticleArray	enum	particles_render	particles-render-gpuparticlearray	particles_render.md	engine/particles_render/gpu_particle_buffer.h:26
+particles_render::GpuParticleArray::PositionX	enumerator	particles_render	particles-render-gpuparticlearray-positionx	particles_render.md	engine/particles_render/gpu_particle_buffer.h:28
+particles_render::GpuParticleArray::PositionY	enumerator	particles_render	particles-render-gpuparticlearray-positiony	particles_render.md	engine/particles_render/gpu_particle_buffer.h:29
+particles_render::GpuParticleArray::PositionZ	enumerator	particles_render	particles-render-gpuparticlearray-positionz	particles_render.md	engine/particles_render/gpu_particle_buffer.h:30
+particles_render::GpuParticleArray::VelocityX	enumerator	particles_render	particles-render-gpuparticlearray-velocityx	particles_render.md	engine/particles_render/gpu_particle_buffer.h:31
+particles_render::GpuParticleArray::VelocityY	enumerator	particles_render	particles-render-gpuparticlearray-velocityy	particles_render.md	engine/particles_render/gpu_particle_buffer.h:32
+particles_render::GpuParticleArray::VelocityZ	enumerator	particles_render	particles-render-gpuparticlearray-velocityz	particles_render.md	engine/particles_render/gpu_particle_buffer.h:33
+particles_render::GpuParticleArray::Age	enumerator	particles_render	particles-render-gpuparticlearray-age	particles_render.md	engine/particles_render/gpu_particle_buffer.h:34
+particles_render::GpuParticleArray::Lifetime	enumerator	particles_render	particles-render-gpuparticlearray-lifetime	particles_render.md	engine/particles_render/gpu_particle_buffer.h:35
+particles_render::GpuParticleArray::InvLifetime	enumerator	particles_render	particles-render-gpuparticlearray-invlifetime	particles_render.md	engine/particles_render/gpu_particle_buffer.h:36
+particles_render::GpuParticleArray::Size	enumerator	particles_render	particles-render-gpuparticlearray-size	particles_render.md	engine/particles_render/gpu_particle_buffer.h:37
+particles_render::GpuParticleArray::Rotation	enumerator	particles_render	particles-render-gpuparticlearray-rotation	particles_render.md	engine/particles_render/gpu_particle_buffer.h:38
+particles_render::GpuParticleArray::AngularVelocity	enumerator	particles_render	particles-render-gpuparticlearray-angularvelocity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:39
+particles_render::GpuParticleArray::ColourR	enumerator	particles_render	particles-render-gpuparticlearray-colourr	particles_render.md	engine/particles_render/gpu_particle_buffer.h:40
+particles_render::GpuParticleArray::ColourG	enumerator	particles_render	particles-render-gpuparticlearray-colourg	particles_render.md	engine/particles_render/gpu_particle_buffer.h:41
+particles_render::GpuParticleArray::ColourB	enumerator	particles_render	particles-render-gpuparticlearray-colourb	particles_render.md	engine/particles_render/gpu_particle_buffer.h:42
+particles_render::GpuParticleArray::ColourA	enumerator	particles_render	particles-render-gpuparticlearray-coloura	particles_render.md	engine/particles_render/gpu_particle_buffer.h:43
+particles_render::GpuParticleArray::SpawnIndex	enumerator	particles_render	particles-render-gpuparticlearray-spawnindex	particles_render.md	engine/particles_render/gpu_particle_buffer.h:44
+particles_render::GpuParticleArray::Flags	enumerator	particles_render	particles-render-gpuparticlearray-flags	particles_render.md	engine/particles_render/gpu_particle_buffer.h:45
+particles_render::GpuParticleArray::Count	enumerator	particles_render	particles-render-gpuparticlearray-count	particles_render.md	engine/particles_render/gpu_particle_buffer.h:46
+particles_render::kGpuParticleArrays	variable	particles_render	particles-render-kgpuparticlearrays	particles_render.md	engine/particles_render/gpu_particle_buffer.h:50
+particles_render::GpuParticleLayout	struct	particles_render	particles-render-gpuparticlelayout	particles_render.md	engine/particles_render/gpu_particle_buffer.h:56
+particles_render::GpuParticleLayout::capacity	variable	particles_render	particles-render-gpuparticlelayout-capacity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:58
+particles_render::GpuParticleLayout::alignment	variable	particles_render	particles-render-gpuparticlelayout-alignment	particles_render.md	engine/particles_render/gpu_particle_buffer.h:59
+particles_render::GpuParticleLayout::array_bytes	variable	particles_render	particles-render-gpuparticlelayout-array-bytes	particles_render.md	engine/particles_render/gpu_particle_buffer.h:60
+particles_render::GpuParticleLayout::offset	variable	particles_render	particles-render-gpuparticlelayout-offset	particles_render.md	engine/particles_render/gpu_particle_buffer.h:61
+particles_render::GpuParticleLayout::total_bytes	variable	particles_render	particles-render-gpuparticlelayout-total-bytes	particles_render.md	engine/particles_render/gpu_particle_buffer.h:62
+particles_render::GpuParticleLayout::Make(u32,u32,GpuParticleLayout*)	function	particles_render	particles-render-gpuparticlelayout-make-u32-u32-gpuparticlelayout-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:73
+particles_render::SpawnRecord	struct	particles_render	particles-render-spawnrecord	particles_render.md	engine/particles_render/gpu_particle_buffer.h:81
+particles_render::SpawnRecord::first_index	variable	particles_render	particles-render-spawnrecord-first-index	particles_render.md	engine/particles_render/gpu_particle_buffer.h:83
+particles_render::SpawnRecord::count	variable	particles_render	particles-render-spawnrecord-count	particles_render.md	engine/particles_render/gpu_particle_buffer.h:84
+particles_render::SpawnRecord::capacity	variable	particles_render	particles-render-spawnrecord-capacity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:85
+particles_render::SpawnRecord::seed	variable	particles_render	particles-render-spawnrecord-seed	particles_render.md	engine/particles_render/gpu_particle_buffer.h:86
+particles_render::SpawnRecord::start_time	variable	particles_render	particles-render-spawnrecord-start-time	particles_render.md	engine/particles_render/gpu_particle_buffer.h:87
+particles_render::SpawnRecord::dt	variable	particles_render	particles-render-spawnrecord-dt	particles_render.md	engine/particles_render/gpu_particle_buffer.h:88
+particles_render::SpawnRecord::window_first_index	variable	particles_render	particles-render-spawnrecord-window-first-index	particles_render.md	engine/particles_render/gpu_particle_buffer.h:89
+particles_render::SpawnRecord::window_count	variable	particles_render	particles-render-spawnrecord-window-count	particles_render.md	engine/particles_render/gpu_particle_buffer.h:90
+particles_render::SpawnRecord::step	variable	particles_render	particles-render-spawnrecord-step	particles_render.md	engine/particles_render/gpu_particle_buffer.h:91
+particles_render::SpawnRecord::steps_per_second	variable	particles_render	particles-render-spawnrecord-steps-per-second	particles_render.md	engine/particles_render/gpu_particle_buffer.h:92
+particles_render::SpawnRecord::reserved0	variable	particles_render	particles-render-spawnrecord-reserved0	particles_render.md	engine/particles_render/gpu_particle_buffer.h:93
+particles_render::SpawnRecord::reserved1	variable	particles_render	particles-render-spawnrecord-reserved1	particles_render.md	engine/particles_render/gpu_particle_buffer.h:94
+particles_render::GpuParticleBufferConfig	struct	particles_render	particles-render-gpuparticlebufferconfig	particles_render.md	engine/particles_render/gpu_particle_buffer.h:102
+particles_render::GpuParticleBufferConfig::capacity	variable	particles_render	particles-render-gpuparticlebufferconfig-capacity	particles_render.md	engine/particles_render/gpu_particle_buffer.h:104
+particles_render::GpuParticleBufferConfig::seed	variable	particles_render	particles-render-gpuparticlebufferconfig-seed	particles_render.md	engine/particles_render/gpu_particle_buffer.h:105
+particles_render::GpuParticleBufferConfig::steps_per_second	variable	particles_render	particles-render-gpuparticlebufferconfig-steps-per-second	particles_render.md	engine/particles_render/gpu_particle_buffer.h:106
+particles_render::GpuParticleBufferConfig::lifetime_max	variable	particles_render	particles-render-gpuparticlebufferconfig-lifetime-max	particles_render.md	engine/particles_render/gpu_particle_buffer.h:107
+particles_render::GpuParticleBufferConfig::max_per_emitter	variable	particles_render	particles-render-gpuparticlebufferconfig-max-per-emitter	particles_render.md	engine/particles_render/gpu_particle_buffer.h:108
+particles_render::GpuParticleBuffer	class	particles_render	particles-render-gpuparticlebuffer	particles_render.md	engine/particles_render/gpu_particle_buffer.h:124
+particles_render::GpuParticleBuffer::GpuParticleBuffer()	function	particles_render	particles-render-gpuparticlebuffer-gpuparticlebuffer	particles_render.md	engine/particles_render/gpu_particle_buffer.h:127
+particles_render::GpuParticleBuffer::~GpuParticleBuffer()	function	particles_render	particles-render-gpuparticlebuffer-tilde-gpuparticlebuffer	particles_render.md	engine/particles_render/gpu_particle_buffer.h:129
+particles_render::GpuParticleBuffer::GpuParticleBuffer(const GpuParticleBuffer&)	function	particles_render	particles-render-gpuparticlebuffer-gpuparticlebuffer-const-gpuparticlebuffer-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:130
+particles_render::GpuParticleBuffer::operator=(const GpuParticleBuffer&)	function	particles_render	particles-render-gpuparticlebuffer-operator-eq-const-gpuparticlebuffer-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:131
+particles_render::GpuParticleBuffer::Init(renderer::DeviceResources*,rhi::Device*,const GpuParticleBufferConfig&)	function	particles_render	particles-render-gpuparticlebuffer-init-renderer-deviceresources-star-rhi-device-star-const-gpuparticlebufferconfig-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:143
+particles_render::GpuParticleBuffer::SetSimulation(const GpuParticleSimulator*,const GpuSimParams&,const renderer::GpuTexturePtr&)	function	particles_render	particles-render-gpuparticlebuffer-setsimulation-const-gpuparticlesimulator-star-const-gpusimparams-amp-const-renderer-gputextureptr-amp	particles_render.md	engine/particles_render/gpu_particle_buffer.h:159
+particles_render::GpuParticleBuffer::ParamsBuffer() const	function	particles_render	particles-render-gpuparticlebuffer-paramsbuffer-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:165
+particles_render::GpuParticleBuffer::ParamsPending() const	function	particles_render	particles-render-gpuparticlebuffer-paramspending-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:170
+particles_render::GpuParticleBuffer::ClearParamsPending()	function	particles_render	particles-render-gpuparticlebuffer-clearparamspending	particles_render.md	engine/particles_render/gpu_particle_buffer.h:175
+particles_render::GpuParticleBuffer::SimGroup() const	function	particles_render	particles-render-gpuparticlebuffer-simgroup-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:180
+particles_render::GpuParticleBuffer::PlanStep(u32,SpawnRecord*)	function	particles_render	particles-render-gpuparticlebuffer-planstep-u32-spawnrecord-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:193
+particles_render::GpuParticleBuffer::WriteRecord(rhi::UniformRing*,const SpawnRecord&,rhi::UniformAllocation*)	function	particles_render	particles-render-gpuparticlebuffer-writerecord-rhi-uniformring-star-const-spawnrecord-amp-rhi-uniformallocation-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:204
+particles_render::GpuParticleBuffer::Storage() const	function	particles_render	particles-render-gpuparticlebuffer-storage-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:209
+particles_render::GpuParticleBuffer::Layout() const	function	particles_render	particles-render-gpuparticlebuffer-layout-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:214
+particles_render::GpuParticleBuffer::NeedsReplay() const	function	particles_render	particles-render-gpuparticlebuffer-needsreplay-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:219
+particles_render::GpuParticleBuffer::ClearReplay()	function	particles_render	particles-render-gpuparticlebuffer-clearreplay	particles_render.md	engine/particles_render/gpu_particle_buffer.h:224
+particles_render::GpuParticleBuffer::Steps() const	function	particles_render	particles-render-gpuparticlebuffer-steps-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:229
+particles_render::GpuParticleBuffer::WindowCount() const	function	particles_render	particles-render-gpuparticlebuffer-windowcount-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:234
+particles_render::GpuParticleBuffer::Dropped() const	function	particles_render	particles-render-gpuparticlebuffer-dropped-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:239
+particles_render::GpuParticleBuffer::NextIndex() const	function	particles_render	particles-render-gpuparticlebuffer-nextindex-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:244
+particles_render::GpuParticleBuffer::Release()	function	particles_render	particles-render-gpuparticlebuffer-release	particles_render.md	engine/particles_render/gpu_particle_buffer.h:246
+particles_render::GpuParticleBuffer::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlebuffer-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_buffer.h:247
+particles_render::GpuParticleBuffer::Live() const	function	particles_render	particles-render-gpuparticlebuffer-live-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:248
+particles_render::GpuParticleBuffer::RecreatableName() const	function	particles_render	particles-render-gpuparticlebuffer-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_buffer.h:249
+particles_render::GpuDepthView	struct	particles_render	particles-render-gpudepthview	particles_render.md	engine/particles_render/gpu_particle_simulator.h:24
+particles_render::GpuDepthView::view_projection	variable	particles_render	particles-render-gpudepthview-view-projection	particles_render.md	engine/particles_render/gpu_particle_simulator.h:26
+particles_render::GpuDepthView::inverse_view_projection	variable	particles_render	particles-render-gpudepthview-inverse-view-projection	particles_render.md	engine/particles_render/gpu_particle_simulator.h:27
+particles_render::GpuDepthView::eye	variable	particles_render	particles-render-gpudepthview-eye	particles_render.md	engine/particles_render/gpu_particle_simulator.h:28
+particles_render::GpuDepthView::forward	variable	particles_render	particles-render-gpudepthview-forward	particles_render.md	engine/particles_render/gpu_particle_simulator.h:29
+particles_render::GpuDepthView::width	variable	particles_render	particles-render-gpudepthview-width	particles_render.md	engine/particles_render/gpu_particle_simulator.h:30
+particles_render::GpuDepthView::height	variable	particles_render	particles-render-gpudepthview-height	particles_render.md	engine/particles_render/gpu_particle_simulator.h:31
+particles_render::GpuDepthView::reserved	variable	particles_render	particles-render-gpudepthview-reserved	particles_render.md	engine/particles_render/gpu_particle_simulator.h:32
+particles_render::MakeGpuDepthView(const Mat4&,const Vec3&,const Vec3&,u32,u32,GpuDepthView*)	function	particles_render	particles-render-makegpudepthview-const-mat4-amp-const-vec3-amp-const-vec3-amp-u32-u32-gpudepthview-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:47
+particles_render::GpuStepInputs	struct	particles_render	particles-render-gpustepinputs	particles_render.md	engine/particles_render/gpu_particle_simulator.h:53
+particles_render::GpuStepInputs::gravity	variable	particles_render	particles-render-gpustepinputs-gravity	particles_render.md	engine/particles_render/gpu_particle_simulator.h:55
+particles_render::GpuStepInputs::emitter_position	variable	particles_render	particles-render-gpustepinputs-emitter-position	particles_render.md	engine/particles_render/gpu_particle_simulator.h:56
+particles_render::GpuStepInputs::emitter_velocity	variable	particles_render	particles-render-gpustepinputs-emitter-velocity	particles_render.md	engine/particles_render/gpu_particle_simulator.h:57
+particles_render::GpuStepInputs::depth	variable	particles_render	particles-render-gpustepinputs-depth	particles_render.md	engine/particles_render/gpu_particle_simulator.h:60
+particles_render::GpuStepInputs::depth_view	variable	particles_render	particles-render-gpustepinputs-depth-view	particles_render.md	engine/particles_render/gpu_particle_simulator.h:61
+particles_render::GpuStepInputs::frame_index	variable	particles_render	particles-render-gpustepinputs-frame-index	particles_render.md	engine/particles_render/gpu_particle_simulator.h:62
+particles_render::GpuParticleSimulator	class	particles_render	particles-render-gpuparticlesimulator	particles_render.md	engine/particles_render/gpu_particle_simulator.h:73
+particles_render::GpuParticleSimulator::GpuParticleSimulator()	function	particles_render	particles-render-gpuparticlesimulator-gpuparticlesimulator	particles_render.md	engine/particles_render/gpu_particle_simulator.h:76
+particles_render::GpuParticleSimulator::~GpuParticleSimulator()	function	particles_render	particles-render-gpuparticlesimulator-tilde-gpuparticlesimulator	particles_render.md	engine/particles_render/gpu_particle_simulator.h:78
+particles_render::GpuParticleSimulator::GpuParticleSimulator(const GpuParticleSimulator&)	function	particles_render	particles-render-gpuparticlesimulator-gpuparticlesimulator-const-gpuparticlesimulator-amp	particles_render.md	engine/particles_render/gpu_particle_simulator.h:79
+particles_render::GpuParticleSimulator::operator=(const GpuParticleSimulator&)	function	particles_render	particles-render-gpuparticlesimulator-operator-eq-const-gpuparticlesimulator-amp	particles_render.md	engine/particles_render/gpu_particle_simulator.h:80
+particles_render::GpuParticleSimulator::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:90
+particles_render::GpuParticleSimulator::Layout() const	function	particles_render	particles-render-gpuparticlesimulator-layout-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:95
+particles_render::GpuParticleSimulator::PlaceholderHeight() const	function	particles_render	particles-render-gpuparticlesimulator-placeholderheight-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:100
+particles_render::GpuParticleSimulator::Record(rhi::CommandList*,GpuParticleBuffer&,const SpawnRecord&,const GpuStepInputs&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-record-rhi-commandlist-star-gpuparticlebuffer-amp-const-spawnrecord-amp-const-gpustepinputs-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:118
+particles_render::GpuParticleSimulator::Release()	function	particles_render	particles-render-gpuparticlesimulator-release	particles_render.md	engine/particles_render/gpu_particle_simulator.h:121
+particles_render::GpuParticleSimulator::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:122
+particles_render::GpuParticleSimulator::Live() const	function	particles_render	particles-render-gpuparticlesimulator-live-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:123
+particles_render::GpuParticleSimulator::RecreatableName() const	function	particles_render	particles-render-gpuparticlesimulator-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:124
 particles_render::GpuParticleSort	class	particles_render	particles-render-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:28
 particles_render::GpuParticleSort::GpuParticleSort()	function	particles_render	particles-render-gpuparticlesort-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:31
 particles_render::GpuParticleSort::~GpuParticleSort()	function	particles_render	particles-render-gpuparticlesort-tilde-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:33
@@ -8332,60 +8345,70 @@ particles_render::GpuParticleSort::Release()	function	particles_render	particles
 particles_render::GpuParticleSort::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesort-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:99
 particles_render::GpuParticleSort::Live() const	function	particles_render	particles-render-gpuparticlesort-live-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:100
 particles_render::GpuParticleSort::RecreatableName() const	function	particles_render	particles-render-gpuparticlesort-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:101
-particles_render::kGpuMaxSolids	variable	particles_render	particles-render-kgpumaxsolids	particles_render.md	engine/particles_render/gpu_sim_params.h:14
-particles_render::GpuSimCurve	struct	particles_render	particles-render-gpusimcurve	particles_render.md	engine/particles_render/gpu_sim_params.h:19
-particles_render::GpuSimCurve::count	variable	particles_render	particles-render-gpusimcurve-count	particles_render.md	engine/particles_render/gpu_sim_params.h:21
-particles_render::GpuSimCurve::t	variable	particles_render	particles-render-gpusimcurve-t	particles_render.md	engine/particles_render/gpu_sim_params.h:22
-particles_render::GpuSimCurve::value	variable	particles_render	particles-render-gpusimcurve-value	particles_render.md	engine/particles_render/gpu_sim_params.h:23
-particles_render::GpuSimForce	struct	particles_render	particles-render-gpusimforce	particles_render.md	engine/particles_render/gpu_sim_params.h:29
-particles_render::GpuSimForce::kind	variable	particles_render	particles-render-gpusimforce-kind	particles_render.md	engine/particles_render/gpu_sim_params.h:31
-particles_render::GpuSimForce::vector	variable	particles_render	particles-render-gpusimforce-vector	particles_render.md	engine/particles_render/gpu_sim_params.h:32
-particles_render::GpuSimForce::origin	variable	particles_render	particles-render-gpusimforce-origin	particles_render.md	engine/particles_render/gpu_sim_params.h:33
-particles_render::GpuSimForce::strength	variable	particles_render	particles-render-gpusimforce-strength	particles_render.md	engine/particles_render/gpu_sim_params.h:34
-particles_render::GpuSimForce::quadratic	variable	particles_render	particles-render-gpusimforce-quadratic	particles_render.md	engine/particles_render/gpu_sim_params.h:35
-particles_render::GpuSimForce::radius	variable	particles_render	particles-render-gpusimforce-radius	particles_render.md	engine/particles_render/gpu_sim_params.h:36
-particles_render::GpuSimForce::rate	variable	particles_render	particles-render-gpusimforce-rate	particles_render.md	engine/particles_render/gpu_sim_params.h:37
-particles_render::GpuSimForce::frequency	variable	particles_render	particles-render-gpusimforce-frequency	particles_render.md	engine/particles_render/gpu_sim_params.h:38
-particles_render::GpuSimParams	struct	particles_render	particles-render-gpusimparams	particles_render.md	engine/particles_render/gpu_sim_params.h:45
-particles_render::GpuSimParams::seed	variable	particles_render	particles-render-gpusimparams-seed	particles_render.md	engine/particles_render/gpu_sim_params.h:47
-particles_render::GpuSimParams::world_space	variable	particles_render	particles-render-gpusimparams-world-space	particles_render.md	engine/particles_render/gpu_sim_params.h:48
-particles_render::GpuSimParams::shape_kind	variable	particles_render	particles-render-gpusimparams-shape-kind	particles_render.md	engine/particles_render/gpu_sim_params.h:49
-particles_render::GpuSimParams::surface_only	variable	particles_render	particles-render-gpusimparams-surface-only	particles_render.md	engine/particles_render/gpu_sim_params.h:50
-particles_render::GpuSimParams::life_min	variable	particles_render	particles-render-gpusimparams-life-min	particles_render.md	engine/particles_render/gpu_sim_params.h:51
-particles_render::GpuSimParams::life_max	variable	particles_render	particles-render-gpusimparams-life-max	particles_render.md	engine/particles_render/gpu_sim_params.h:52
-particles_render::GpuSimParams::speed_min	variable	particles_render	particles-render-gpusimparams-speed-min	particles_render.md	engine/particles_render/gpu_sim_params.h:53
-particles_render::GpuSimParams::speed_max	variable	particles_render	particles-render-gpusimparams-speed-max	particles_render.md	engine/particles_render/gpu_sim_params.h:54
-particles_render::GpuSimParams::size_min	variable	particles_render	particles-render-gpusimparams-size-min	particles_render.md	engine/particles_render/gpu_sim_params.h:55
-particles_render::GpuSimParams::size_max	variable	particles_render	particles-render-gpusimparams-size-max	particles_render.md	engine/particles_render/gpu_sim_params.h:56
-particles_render::GpuSimParams::rotation_min	variable	particles_render	particles-render-gpusimparams-rotation-min	particles_render.md	engine/particles_render/gpu_sim_params.h:57
-particles_render::GpuSimParams::rotation_max	variable	particles_render	particles-render-gpusimparams-rotation-max	particles_render.md	engine/particles_render/gpu_sim_params.h:58
-particles_render::GpuSimParams::spin_min	variable	particles_render	particles-render-gpusimparams-spin-min	particles_render.md	engine/particles_render/gpu_sim_params.h:59
-particles_render::GpuSimParams::spin_max	variable	particles_render	particles-render-gpusimparams-spin-max	particles_render.md	engine/particles_render/gpu_sim_params.h:60
-particles_render::GpuSimParams::colour_min	variable	particles_render	particles-render-gpusimparams-colour-min	particles_render.md	engine/particles_render/gpu_sim_params.h:61
-particles_render::GpuSimParams::colour_max	variable	particles_render	particles-render-gpusimparams-colour-max	particles_render.md	engine/particles_render/gpu_sim_params.h:62
-particles_render::GpuSimParams::extent	variable	particles_render	particles-render-gpusimparams-extent	particles_render.md	engine/particles_render/gpu_sim_params.h:63
-particles_render::GpuSimParams::radius	variable	particles_render	particles-render-gpusimparams-radius	particles_render.md	engine/particles_render/gpu_sim_params.h:64
-particles_render::GpuSimParams::angle	variable	particles_render	particles-render-gpusimparams-angle	particles_render.md	engine/particles_render/gpu_sim_params.h:65
-particles_render::GpuSimParams::arc	variable	particles_render	particles-render-gpusimparams-arc	particles_render.md	engine/particles_render/gpu_sim_params.h:66
-particles_render::GpuSimParams::spread	variable	particles_render	particles-render-gpusimparams-spread	particles_render.md	engine/particles_render/gpu_sim_params.h:67
-particles_render::GpuSimParams::inherit_velocity	variable	particles_render	particles-render-gpusimparams-inherit-velocity	particles_render.md	engine/particles_render/gpu_sim_params.h:68
-particles_render::GpuSimParams::force_count	variable	particles_render	particles-render-gpusimparams-force-count	particles_render.md	engine/particles_render/gpu_sim_params.h:69
-particles_render::GpuSimParams::forces	variable	particles_render	particles-render-gpusimparams-forces	particles_render.md	engine/particles_render/gpu_sim_params.h:70
-particles_render::GpuSimParams::speed_curve	variable	particles_render	particles-render-gpusimparams-speed-curve	particles_render.md	engine/particles_render/gpu_sim_params.h:71
-particles_render::GpuSimParams::rotation_curve	variable	particles_render	particles-render-gpusimparams-rotation-curve	particles_render.md	engine/particles_render/gpu_sim_params.h:72
-particles_render::GpuSimParams::collide	variable	particles_render	particles-render-gpusimparams-collide	particles_render.md	engine/particles_render/gpu_sim_params.h:73
-particles_render::GpuSimParams::response	variable	particles_render	particles-render-gpusimparams-response	particles_render.md	engine/particles_render/gpu_sim_params.h:74
-particles_render::GpuSimParams::restitution	variable	particles_render	particles-render-gpusimparams-restitution	particles_render.md	engine/particles_render/gpu_sim_params.h:75
-particles_render::GpuSimParams::friction	variable	particles_render	particles-render-gpusimparams-friction	particles_render.md	engine/particles_render/gpu_sim_params.h:76
-particles_render::GpuSimParams::collision_radius	variable	particles_render	particles-render-gpusimparams-collision-radius	particles_render.md	engine/particles_render/gpu_sim_params.h:77
-particles_render::GpuSimParams::lifetime_loss	variable	particles_render	particles-render-gpusimparams-lifetime-loss	particles_render.md	engine/particles_render/gpu_sim_params.h:78
-particles_render::GpuSimParams::plane_count	variable	particles_render	particles-render-gpusimparams-plane-count	particles_render.md	engine/particles_render/gpu_sim_params.h:79
-particles_render::GpuSimParams::sphere_count	variable	particles_render	particles-render-gpusimparams-sphere-count	particles_render.md	engine/particles_render/gpu_sim_params.h:80
-particles_render::GpuSimParams::box_count	variable	particles_render	particles-render-gpusimparams-box-count	particles_render.md	engine/particles_render/gpu_sim_params.h:81
-particles_render::GpuSimParams::planes	variable	particles_render	particles-render-gpusimparams-planes	particles_render.md	engine/particles_render/gpu_sim_params.h:82
-particles_render::GpuSimParams::spheres	variable	particles_render	particles-render-gpusimparams-spheres	particles_render.md	engine/particles_render/gpu_sim_params.h:83
-particles_render::GpuSimParams::boxes	variable	particles_render	particles-render-gpusimparams-boxes	particles_render.md	engine/particles_render/gpu_sim_params.h:84
-particles_render::MakeGpuSimParams(const particles::EmitterDesc&,const particles::AnalyticCollision*,GpuSimParams*)	function	particles_render	particles-render-makegpusimparams-const-particles-emitterdesc-amp-const-particles-analyticcollision-star-gpusimparams-star	particles_render.md	engine/particles_render/gpu_sim_params.h:106
+particles_render::kGpuMaxSolids	variable	particles_render	particles-render-kgpumaxsolids	particles_render.md	engine/particles_render/gpu_sim_params.h:15
+particles_render::GpuSimCurve	struct	particles_render	particles-render-gpusimcurve	particles_render.md	engine/particles_render/gpu_sim_params.h:20
+particles_render::GpuSimCurve::count	variable	particles_render	particles-render-gpusimcurve-count	particles_render.md	engine/particles_render/gpu_sim_params.h:22
+particles_render::GpuSimCurve::t	variable	particles_render	particles-render-gpusimcurve-t	particles_render.md	engine/particles_render/gpu_sim_params.h:23
+particles_render::GpuSimCurve::value	variable	particles_render	particles-render-gpusimcurve-value	particles_render.md	engine/particles_render/gpu_sim_params.h:24
+particles_render::GpuSimForce	struct	particles_render	particles-render-gpusimforce	particles_render.md	engine/particles_render/gpu_sim_params.h:30
+particles_render::GpuSimForce::kind	variable	particles_render	particles-render-gpusimforce-kind	particles_render.md	engine/particles_render/gpu_sim_params.h:32
+particles_render::GpuSimForce::vector	variable	particles_render	particles-render-gpusimforce-vector	particles_render.md	engine/particles_render/gpu_sim_params.h:33
+particles_render::GpuSimForce::origin	variable	particles_render	particles-render-gpusimforce-origin	particles_render.md	engine/particles_render/gpu_sim_params.h:34
+particles_render::GpuSimForce::strength	variable	particles_render	particles-render-gpusimforce-strength	particles_render.md	engine/particles_render/gpu_sim_params.h:35
+particles_render::GpuSimForce::quadratic	variable	particles_render	particles-render-gpusimforce-quadratic	particles_render.md	engine/particles_render/gpu_sim_params.h:36
+particles_render::GpuSimForce::radius	variable	particles_render	particles-render-gpusimforce-radius	particles_render.md	engine/particles_render/gpu_sim_params.h:37
+particles_render::GpuSimForce::rate	variable	particles_render	particles-render-gpusimforce-rate	particles_render.md	engine/particles_render/gpu_sim_params.h:38
+particles_render::GpuSimForce::frequency	variable	particles_render	particles-render-gpusimforce-frequency	particles_render.md	engine/particles_render/gpu_sim_params.h:39
+particles_render::GpuSimParams	struct	particles_render	particles-render-gpusimparams	particles_render.md	engine/particles_render/gpu_sim_params.h:46
+particles_render::GpuSimParams::seed	variable	particles_render	particles-render-gpusimparams-seed	particles_render.md	engine/particles_render/gpu_sim_params.h:48
+particles_render::GpuSimParams::world_space	variable	particles_render	particles-render-gpusimparams-world-space	particles_render.md	engine/particles_render/gpu_sim_params.h:49
+particles_render::GpuSimParams::shape_kind	variable	particles_render	particles-render-gpusimparams-shape-kind	particles_render.md	engine/particles_render/gpu_sim_params.h:50
+particles_render::GpuSimParams::surface_only	variable	particles_render	particles-render-gpusimparams-surface-only	particles_render.md	engine/particles_render/gpu_sim_params.h:51
+particles_render::GpuSimParams::life_min	variable	particles_render	particles-render-gpusimparams-life-min	particles_render.md	engine/particles_render/gpu_sim_params.h:52
+particles_render::GpuSimParams::life_max	variable	particles_render	particles-render-gpusimparams-life-max	particles_render.md	engine/particles_render/gpu_sim_params.h:53
+particles_render::GpuSimParams::speed_min	variable	particles_render	particles-render-gpusimparams-speed-min	particles_render.md	engine/particles_render/gpu_sim_params.h:54
+particles_render::GpuSimParams::speed_max	variable	particles_render	particles-render-gpusimparams-speed-max	particles_render.md	engine/particles_render/gpu_sim_params.h:55
+particles_render::GpuSimParams::size_min	variable	particles_render	particles-render-gpusimparams-size-min	particles_render.md	engine/particles_render/gpu_sim_params.h:56
+particles_render::GpuSimParams::size_max	variable	particles_render	particles-render-gpusimparams-size-max	particles_render.md	engine/particles_render/gpu_sim_params.h:57
+particles_render::GpuSimParams::rotation_min	variable	particles_render	particles-render-gpusimparams-rotation-min	particles_render.md	engine/particles_render/gpu_sim_params.h:58
+particles_render::GpuSimParams::rotation_max	variable	particles_render	particles-render-gpusimparams-rotation-max	particles_render.md	engine/particles_render/gpu_sim_params.h:59
+particles_render::GpuSimParams::spin_min	variable	particles_render	particles-render-gpusimparams-spin-min	particles_render.md	engine/particles_render/gpu_sim_params.h:60
+particles_render::GpuSimParams::spin_max	variable	particles_render	particles-render-gpusimparams-spin-max	particles_render.md	engine/particles_render/gpu_sim_params.h:61
+particles_render::GpuSimParams::colour_min	variable	particles_render	particles-render-gpusimparams-colour-min	particles_render.md	engine/particles_render/gpu_sim_params.h:62
+particles_render::GpuSimParams::colour_max	variable	particles_render	particles-render-gpusimparams-colour-max	particles_render.md	engine/particles_render/gpu_sim_params.h:63
+particles_render::GpuSimParams::extent	variable	particles_render	particles-render-gpusimparams-extent	particles_render.md	engine/particles_render/gpu_sim_params.h:64
+particles_render::GpuSimParams::radius	variable	particles_render	particles-render-gpusimparams-radius	particles_render.md	engine/particles_render/gpu_sim_params.h:65
+particles_render::GpuSimParams::angle	variable	particles_render	particles-render-gpusimparams-angle	particles_render.md	engine/particles_render/gpu_sim_params.h:66
+particles_render::GpuSimParams::arc	variable	particles_render	particles-render-gpusimparams-arc	particles_render.md	engine/particles_render/gpu_sim_params.h:67
+particles_render::GpuSimParams::spread	variable	particles_render	particles-render-gpusimparams-spread	particles_render.md	engine/particles_render/gpu_sim_params.h:68
+particles_render::GpuSimParams::inherit_velocity	variable	particles_render	particles-render-gpusimparams-inherit-velocity	particles_render.md	engine/particles_render/gpu_sim_params.h:69
+particles_render::GpuSimParams::force_count	variable	particles_render	particles-render-gpusimparams-force-count	particles_render.md	engine/particles_render/gpu_sim_params.h:70
+particles_render::GpuSimParams::forces	variable	particles_render	particles-render-gpusimparams-forces	particles_render.md	engine/particles_render/gpu_sim_params.h:71
+particles_render::GpuSimParams::speed_curve	variable	particles_render	particles-render-gpusimparams-speed-curve	particles_render.md	engine/particles_render/gpu_sim_params.h:72
+particles_render::GpuSimParams::rotation_curve	variable	particles_render	particles-render-gpusimparams-rotation-curve	particles_render.md	engine/particles_render/gpu_sim_params.h:73
+particles_render::GpuSimParams::collide	variable	particles_render	particles-render-gpusimparams-collide	particles_render.md	engine/particles_render/gpu_sim_params.h:74
+particles_render::GpuSimParams::response	variable	particles_render	particles-render-gpusimparams-response	particles_render.md	engine/particles_render/gpu_sim_params.h:75
+particles_render::GpuSimParams::restitution	variable	particles_render	particles-render-gpusimparams-restitution	particles_render.md	engine/particles_render/gpu_sim_params.h:76
+particles_render::GpuSimParams::friction	variable	particles_render	particles-render-gpusimparams-friction	particles_render.md	engine/particles_render/gpu_sim_params.h:77
+particles_render::GpuSimParams::collision_radius	variable	particles_render	particles-render-gpusimparams-collision-radius	particles_render.md	engine/particles_render/gpu_sim_params.h:78
+particles_render::GpuSimParams::lifetime_loss	variable	particles_render	particles-render-gpusimparams-lifetime-loss	particles_render.md	engine/particles_render/gpu_sim_params.h:79
+particles_render::GpuSimParams::plane_count	variable	particles_render	particles-render-gpusimparams-plane-count	particles_render.md	engine/particles_render/gpu_sim_params.h:80
+particles_render::GpuSimParams::sphere_count	variable	particles_render	particles-render-gpusimparams-sphere-count	particles_render.md	engine/particles_render/gpu_sim_params.h:81
+particles_render::GpuSimParams::box_count	variable	particles_render	particles-render-gpusimparams-box-count	particles_render.md	engine/particles_render/gpu_sim_params.h:82
+particles_render::GpuSimParams::planes	variable	particles_render	particles-render-gpusimparams-planes	particles_render.md	engine/particles_render/gpu_sim_params.h:83
+particles_render::GpuSimParams::spheres	variable	particles_render	particles-render-gpusimparams-spheres	particles_render.md	engine/particles_render/gpu_sim_params.h:84
+particles_render::GpuSimParams::boxes	variable	particles_render	particles-render-gpusimparams-boxes	particles_render.md	engine/particles_render/gpu_sim_params.h:85
+particles_render::GpuSimParams::terrain	variable	particles_render	particles-render-gpusimparams-terrain	particles_render.md	engine/particles_render/gpu_sim_params.h:86
+particles_render::GpuSimParams::terrain_origin	variable	particles_render	particles-render-gpusimparams-terrain-origin	particles_render.md	engine/particles_render/gpu_sim_params.h:87
+particles_render::GpuSimParams::terrain_cell	variable	particles_render	particles-render-gpusimparams-terrain-cell	particles_render.md	engine/particles_render/gpu_sim_params.h:88
+particles_render::GpuSimParams::terrain_inv_cell	variable	particles_render	particles-render-gpusimparams-terrain-inv-cell	particles_render.md	engine/particles_render/gpu_sim_params.h:89
+particles_render::GpuSimParams::terrain_samples_x	variable	particles_render	particles-render-gpusimparams-terrain-samples-x	particles_render.md	engine/particles_render/gpu_sim_params.h:90
+particles_render::GpuSimParams::terrain_samples_z	variable	particles_render	particles-render-gpusimparams-terrain-samples-z	particles_render.md	engine/particles_render/gpu_sim_params.h:91
+particles_render::GpuSimParams::terrain_range_min	variable	particles_render	particles-render-gpusimparams-terrain-range-min	particles_render.md	engine/particles_render/gpu_sim_params.h:92
+particles_render::GpuSimParams::terrain_range_span	variable	particles_render	particles-render-gpusimparams-terrain-range-span	particles_render.md	engine/particles_render/gpu_sim_params.h:93
+particles_render::GpuSimParams::depth	variable	particles_render	particles-render-gpusimparams-depth	particles_render.md	engine/particles_render/gpu_sim_params.h:94
+particles_render::GpuSimParams::depth_thickness	variable	particles_render	particles-render-gpusimparams-depth-thickness	particles_render.md	engine/particles_render/gpu_sim_params.h:95
+particles_render::MakeGpuSimParams(const particles::EmitterDesc&,const particles::AnalyticCollision*,const GpuTerrainCollider*,GpuSimParams*)	function	particles_render	particles-render-makegpusimparams-const-particles-emitterdesc-amp-const-particles-analyticcollision-star-const-gputerraincollider-star-gpusimparams-star	particles_render.md	engine/particles_render/gpu_sim_params.h:121
 particles_render::ParticleView	struct	particles_render	particles-render-particleview	particles_render.md	engine/particles_render/particle_pass.h:35
 particles_render::ParticleView::view_projection	variable	particles_render	particles-render-particleview-view-projection	particles_render.md	engine/particles_render/particle_pass.h:37
 particles_render::ParticleView::right	variable	particles_render	particles-render-particleview-right	particles_render.md	engine/particles_render/particle_pass.h:38
@@ -8426,6 +8449,21 @@ particles_render::ParticlePass::Release()	function	particles_render	particles-re
 particles_render::ParticlePass::Recreate(rhi::Device*)	function	particles_render	particles-render-particlepass-recreate-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:153
 particles_render::ParticlePass::Live() const	function	particles_render	particles-render-particlepass-live-const	particles_render.md	engine/particles_render/particle_pass.h:154
 particles_render::ParticlePass::RecreatableName() const	function	particles_render	particles-render-particlepass-recreatablename-const	particles_render.md	engine/particles_render/particle_pass.h:155
+particles_render::GpuTerrainCollider	struct	particles_render	particles-render-gputerraincollider	particles_render.md	engine/particles_render/terrain_collision.h:26
+particles_render::GpuTerrainCollider::origin	variable	particles_render	particles-render-gputerraincollider-origin	particles_render.md	engine/particles_render/terrain_collision.h:28
+particles_render::GpuTerrainCollider::cell	variable	particles_render	particles-render-gputerraincollider-cell	particles_render.md	engine/particles_render/terrain_collision.h:29
+particles_render::GpuTerrainCollider::inv_cell	variable	particles_render	particles-render-gputerraincollider-inv-cell	particles_render.md	engine/particles_render/terrain_collision.h:30
+particles_render::GpuTerrainCollider::samples_x	variable	particles_render	particles-render-gputerraincollider-samples-x	particles_render.md	engine/particles_render/terrain_collision.h:31
+particles_render::GpuTerrainCollider::samples_z	variable	particles_render	particles-render-gputerraincollider-samples-z	particles_render.md	engine/particles_render/terrain_collision.h:32
+particles_render::GpuTerrainCollider::range_min	variable	particles_render	particles-render-gputerraincollider-range-min	particles_render.md	engine/particles_render/terrain_collision.h:33
+particles_render::GpuTerrainCollider::range_span	variable	particles_render	particles-render-gputerraincollider-range-span	particles_render.md	engine/particles_render/terrain_collision.h:34
+particles_render::TerrainCollision	class	particles_render	particles-render-terraincollision	particles_render.md	engine/particles_render/terrain_collision.h:42
+particles_render::TerrainCollision::Make(const renderer::GpuTexturePtr&,u32,u32,f32,f32,f32,const Vec3&)	function	particles_render	particles-render-terraincollision-make-const-renderer-gputextureptr-amp-u32-u32-f32-f32-f32-const-vec3-amp	particles_render.md	engine/particles_render/terrain_collision.h:58
+particles_render::TerrainCollision::Make(const renderer::TerrainSource&,const Vec3&)	function	particles_render	particles-render-terraincollision-make-const-renderer-terrainsource-amp-const-vec3-amp	particles_render.md	engine/particles_render/terrain_collision.h:68
+particles_render::TerrainCollision::Collider() const	function	particles_render	particles-render-terraincollision-collider-const	particles_render.md	engine/particles_render/terrain_collision.h:73
+particles_render::TerrainCollision::Texture() const	function	particles_render	particles-render-terraincollision-texture-const	particles_render.md	engine/particles_render/terrain_collision.h:78
+particles_render::TerrainCollision::HeightAt(f32,f32,bool*) const	function	particles_render	particles-render-terraincollision-heightat-f32-f32-bool-star-const	particles_render.md	engine/particles_render/terrain_collision.h:89
+particles_render::TerrainCollision::Raycast(const particles::CollisionSegment&,particles::CollisionHit*) const	function	particles_render	particles-render-terraincollision-raycast-const-particles-collisionsegment-amp-particles-collisionhit-star-const	particles_render.md	engine/particles_render/terrain_collision.h:91
 net::AddressFamily	enum	net	net-addressfamily	net.md	engine/net/address.h:17
 net::AddressFamily::None	enumerator	net	net-addressfamily-none	net.md	engine/net/address.h:19
 net::AddressFamily::V4	enumerator	net	net-addressfamily-v4	net.md	engine/net/address.h:20
@@ -15948,25 +15986,26 @@ renderer::GpuTexture::RecreatableName() const	function	renderer	renderer-gputext
 renderer::GpuTexture::Valid() const	function	renderer	renderer-gputexture-valid-const	renderer.md	engine/renderer/texture.h:133
 renderer::GpuTexture::Handle() const	function	renderer	renderer-gputexture-handle-const	renderer.md	engine/renderer/texture.h:135
 renderer::GpuTexture::Desc() const	function	renderer	renderer-gputexture-desc-const	renderer.md	engine/renderer/texture.h:137
-renderer::GpuTexturePtr	alias	renderer	renderer-gputextureptr	renderer.md	engine/renderer/texture.h:158
-renderer::GpuTextureConstPtr	alias	renderer	renderer-gputextureconstptr	renderer.md	engine/renderer/texture.h:160
-renderer::GpuSampler	class	renderer	renderer-gpusampler	renderer.md	engine/renderer/texture.h:166
-renderer::GpuSampler::GpuSampler()	function	renderer	renderer-gpusampler-gpusampler	renderer.md	engine/renderer/texture.h:169
-renderer::GpuSampler::~GpuSampler()	function	renderer	renderer-gpusampler-tilde-gpusampler	renderer.md	engine/renderer/texture.h:171
-renderer::GpuSampler::GpuSampler(GpuSampler&&) noexcept	function	renderer	renderer-gpusampler-gpusampler-gpusampler-amp-amp-noexcept	renderer.md	engine/renderer/texture.h:173
-renderer::GpuSampler::operator=(GpuSampler&&) noexcept	function	renderer	renderer-gpusampler-operator-eq-gpusampler-amp-amp-noexcept	renderer.md	engine/renderer/texture.h:175
-renderer::GpuSampler::GpuSampler(const GpuSampler&)	function	renderer	renderer-gpusampler-gpusampler-const-gpusampler-amp	renderer.md	engine/renderer/texture.h:176
-renderer::GpuSampler::operator=(const GpuSampler&)	function	renderer	renderer-gpusampler-operator-eq-const-gpusampler-amp	renderer.md	engine/renderer/texture.h:177
-renderer::GpuSampler::Create(rhi::Device*,const rhi::SamplerDesc&,DeviceResources*,const char*)	function	renderer	renderer-gpusampler-create-rhi-device-star-const-rhi-samplerdesc-amp-deviceresources-star-const-char-star	renderer.md	engine/renderer/texture.h:189
-renderer::GpuSampler::Destroy()	function	renderer	renderer-gpusampler-destroy	renderer.md	engine/renderer/texture.h:192
-renderer::GpuSampler::Release()	function	renderer	renderer-gpusampler-release	renderer.md	engine/renderer/texture.h:194
-renderer::GpuSampler::Recreate(rhi::Device*)	function	renderer	renderer-gpusampler-recreate-rhi-device-star	renderer.md	engine/renderer/texture.h:195
-renderer::GpuSampler::Live() const	function	renderer	renderer-gpusampler-live-const	renderer.md	engine/renderer/texture.h:196
-renderer::GpuSampler::RecreatableName() const	function	renderer	renderer-gpusampler-recreatablename-const	renderer.md	engine/renderer/texture.h:197
-renderer::GpuSampler::Valid() const	function	renderer	renderer-gpusampler-valid-const	renderer.md	engine/renderer/texture.h:201
-renderer::GpuSampler::Handle() const	function	renderer	renderer-gpusampler-handle-const	renderer.md	engine/renderer/texture.h:203
-renderer::GpuSamplerPtr	alias	renderer	renderer-gpusamplerptr	renderer.md	engine/renderer/texture.h:217
-renderer::GpuSamplerConstPtr	alias	renderer	renderer-gpusamplerconstptr	renderer.md	engine/renderer/texture.h:219
+renderer::GpuTexture::LevelTexels(u32,u32,const byte**,u32*) const	function	renderer	renderer-gputexture-leveltexels-u32-u32-const-byte-star-star-u32-star-const	renderer.md	engine/renderer/texture.h:151
+renderer::GpuTexturePtr	alias	renderer	renderer-gputextureptr	renderer.md	engine/renderer/texture.h:172
+renderer::GpuTextureConstPtr	alias	renderer	renderer-gputextureconstptr	renderer.md	engine/renderer/texture.h:174
+renderer::GpuSampler	class	renderer	renderer-gpusampler	renderer.md	engine/renderer/texture.h:180
+renderer::GpuSampler::GpuSampler()	function	renderer	renderer-gpusampler-gpusampler	renderer.md	engine/renderer/texture.h:183
+renderer::GpuSampler::~GpuSampler()	function	renderer	renderer-gpusampler-tilde-gpusampler	renderer.md	engine/renderer/texture.h:185
+renderer::GpuSampler::GpuSampler(GpuSampler&&) noexcept	function	renderer	renderer-gpusampler-gpusampler-gpusampler-amp-amp-noexcept	renderer.md	engine/renderer/texture.h:187
+renderer::GpuSampler::operator=(GpuSampler&&) noexcept	function	renderer	renderer-gpusampler-operator-eq-gpusampler-amp-amp-noexcept	renderer.md	engine/renderer/texture.h:189
+renderer::GpuSampler::GpuSampler(const GpuSampler&)	function	renderer	renderer-gpusampler-gpusampler-const-gpusampler-amp	renderer.md	engine/renderer/texture.h:190
+renderer::GpuSampler::operator=(const GpuSampler&)	function	renderer	renderer-gpusampler-operator-eq-const-gpusampler-amp	renderer.md	engine/renderer/texture.h:191
+renderer::GpuSampler::Create(rhi::Device*,const rhi::SamplerDesc&,DeviceResources*,const char*)	function	renderer	renderer-gpusampler-create-rhi-device-star-const-rhi-samplerdesc-amp-deviceresources-star-const-char-star	renderer.md	engine/renderer/texture.h:203
+renderer::GpuSampler::Destroy()	function	renderer	renderer-gpusampler-destroy	renderer.md	engine/renderer/texture.h:206
+renderer::GpuSampler::Release()	function	renderer	renderer-gpusampler-release	renderer.md	engine/renderer/texture.h:208
+renderer::GpuSampler::Recreate(rhi::Device*)	function	renderer	renderer-gpusampler-recreate-rhi-device-star	renderer.md	engine/renderer/texture.h:209
+renderer::GpuSampler::Live() const	function	renderer	renderer-gpusampler-live-const	renderer.md	engine/renderer/texture.h:210
+renderer::GpuSampler::RecreatableName() const	function	renderer	renderer-gpusampler-recreatablename-const	renderer.md	engine/renderer/texture.h:211
+renderer::GpuSampler::Valid() const	function	renderer	renderer-gpusampler-valid-const	renderer.md	engine/renderer/texture.h:215
+renderer::GpuSampler::Handle() const	function	renderer	renderer-gpusampler-handle-const	renderer.md	engine/renderer/texture.h:217
+renderer::GpuSamplerPtr	alias	renderer	renderer-gpusamplerptr	renderer.md	engine/renderer/texture.h:231
+renderer::GpuSamplerConstPtr	alias	renderer	renderer-gpusamplerconstptr	renderer.md	engine/renderer/texture.h:233
 renderer::TransientPoolDesc	struct	renderer	renderer-transientpooldesc	renderer.md	engine/renderer/transient_pool.h:21
 renderer::TransientPoolDesc::max_textures	variable	renderer	renderer-transientpooldesc-max-textures	renderer.md	engine/renderer/transient_pool.h:24
 renderer::TransientPoolDesc::max_buffers	variable	renderer	renderer-transientpooldesc-max-buffers	renderer.md	engine/renderer/transient_pool.h:26

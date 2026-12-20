@@ -63,14 +63,17 @@ bool GpuParticleBuffer::AllocateSim()
     {
         return false;
     }
-    rhi::BindGroupEntry entries[2];
+    rhi::BindGroupEntry entries[3];
     entries[0].binding = 0;
     entries[0].buffer = storage_;
     entries[1].binding = 1;
     entries[1].buffer = params_buffer_;
+    entries[2].binding = 2;
+    // Read now: a reset may have made the texture again.
+    entries[2].texture = terrain_ && terrain_->Valid() ? terrain_->Handle() : sim_->PlaceholderHeight();
     rhi::BindGroupDesc gd;
     gd.layout = sim_->Layout();
-    gd.entries = rhi::Span<rhi::BindGroupEntry>(entries, 2);
+    gd.entries = rhi::Span<rhi::BindGroupEntry>(entries, 3);
     sim_group_ = device_->CreateBindGroup(gd);
     params_pending_ = true;  // the upload left the parameters in CopyDst: the first pass moves them on
     return sim_group_.IsValid();
@@ -93,7 +96,8 @@ void GpuParticleBuffer::ReleaseSim()
     params_buffer_ = rhi::BufferHandle();
 }
 
-particles::Status GpuParticleBuffer::SetSimulation(const GpuParticleSimulator* sim, const GpuSimParams& params)
+particles::Status GpuParticleBuffer::SetSimulation(const GpuParticleSimulator* sim, const GpuSimParams& params,
+                                                   const renderer::GpuTexturePtr& terrain)
 {
     ENGINE_ASSERT(sim != nullptr, "GpuParticleBuffer::SetSimulation: null simulator");
     ENGINE_ASSERT(made_, "GpuParticleBuffer::SetSimulation: not made with Init");
@@ -102,9 +106,15 @@ particles::Status GpuParticleBuffer::SetSimulation(const GpuParticleSimulator* s
         return particles::Status::Budget;  // released by a reset: set the simulation after the buffer is back
     }
     ENGINE_ASSERT(params.seed == config_.seed, "GpuParticleBuffer::SetSimulation: the seed differs from the config's");
+    if (params.terrain != 0 && (!terrain || !terrain->Valid() || terrain->Desc().width != params.terrain_samples_x ||
+                                terrain->Desc().height != params.terrain_samples_z))
+    {
+        return particles::Status::InvalidParam;  // the shader would read outside the texture; nothing is changed
+    }
     ReleaseSim();
     sim_ = sim;
     sim_params_ = params;
+    terrain_ = terrain;
     if (!AllocateSim())
     {
         ReleaseSim();

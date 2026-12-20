@@ -12,6 +12,7 @@
 #include "particles/particle_status.h"
 #include "particles_render/gpu_sim_params.h"
 #include "renderer/device_resources.h"
+#include "renderer/texture.h"
 #include "rhi/device.h"
 #include "rhi/uniform_ring.h"
 #include "types.h"
@@ -148,11 +149,15 @@ public:
     ///
     /// - Param sim: the simulator; it must outlive this buffer and be created at a lower tier than the buffer.
     /// - Param params: the shader's parameters of the emitter; its seed is the config's.
-    /// - Returns: `Ok`, or `Budget` when the device refuses an object or the buffer is released.
+    /// - Param terrain: the height texture of `params.terrain` (shared; read through its current handle, so a reset
+    ///   that makes it again is followed), or null when `params.terrain` is 0.
+    /// - Returns: `Ok`, `InvalidParam` when `params.terrain` is set and the texture is missing or its size is not the
+    ///   parameters' sample counts, or `Budget` when the device refuses an object or the buffer is released.
     /// - Ownership: `sim` is borrowed; the parameter buffer and the group are owned.
     /// - Aborts: `sim` is null, the buffer was not made with `Init`, or the seed of `params` differs from the config's.
     /// - Fails: as returned; the buffer is then not simulated.
-    particles::Status SetSimulation(const GpuParticleSimulator* sim, const GpuSimParams& params);
+    particles::Status SetSimulation(const GpuParticleSimulator* sim, const GpuSimParams& params,
+                                    const renderer::GpuTexturePtr& terrain = renderer::GpuTexturePtr());
 
     /// Returns the buffer that holds the shader's parameters.
     ///
@@ -259,6 +264,7 @@ private:
     rhi::BufferHandle storage_;
     const GpuParticleSimulator* sim_ = nullptr;
     GpuSimParams sim_params_;
+    renderer::GpuTexturePtr terrain_;
     rhi::BufferHandle params_buffer_;
     bool params_pending_ = false;
     rhi::BindGroupHandle sim_group_;

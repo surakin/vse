@@ -20046,6 +20046,29 @@ const rhi::TextureDesc& Desc() const;
 
 Returns the description of the finished texture (with the levels it really has).
 
+### `LevelTexels(u32,u32,const byte**,u32*)` {#renderer-gputexture-leveltexels-u32-u32-const-byte-star-star-u32-star-const}
+
+`method renderer::GpuTexture::LevelTexels` — defined in `engine/renderer/texture.h`
+
+```cpp
+bool LevelTexels(u32 mip, u32 layer, const byte** data, u32* row_pitch) const;
+```
+
+Returns where the texels of a level are on the CPU, for a CPU model that must read what the GPU reads.
+
+Only a texture that keeps its pixels has them (made by `Create` or `CreateFromSharedLevels`, not by a loader).
+
+| Field | Value |
+|---|---|
+| Parameter `mip` | the mip level (a texture made by `Create` holds level 0 only here). |
+| Parameter `layer` | the array layer (0 for a texture made by `Create`). |
+| Parameter `data` | receives a pointer to the first row; not null. |
+| Parameter `row_pitch` | receives the bytes between rows (0 means tightly packed); not null. |
+| Returns | true when the level is held. |
+| Fails | returns false for a loader texture, a level not held or a texture that does not exist. |
+| Aborts | `data` or `row_pitch` is null. |
+| Ownership | the pointer is borrowed from the texture and stays valid until it is destroyed or made again. |
+
 ## `GpuTexturePtr` {#renderer-gputextureptr}
 
 `alias renderer::GpuTexturePtr` — defined in `engine/renderer/texture.h`
