@@ -85,9 +85,14 @@ struct SceneFrameCompose
     /// drawn to (false abandons the frame).
     bool (*scene_target)(const FrameContext& context, void* user, GraphResource* target, u32* width, u32* height,
                          rhi::Format* format) = nullptr;
+    /// Called after the lighting and the sky, before the tone map: declares passes that add to the light accumulation
+    /// target (`accum`), with the G-buffer's depth available as a depth attachment (particles, for one). Not called for
+    /// a debug view of the G-buffer.
+    void (*after_lighting)(const FrameContext& context, void* user, const GBufferTargets& targets,
+                           GraphResource accum) = nullptr;
     /// Called after all of the frame's own passes: declares more passes over `context.target`.
     void (*after_scene)(const FrameContext& context, void* user) = nullptr;
-    /// Passed to both callbacks.
+    /// Passed to the callbacks.
     void* user = nullptr;
 };
 

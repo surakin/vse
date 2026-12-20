@@ -441,6 +441,10 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     {
         const GraphResource accum = self->lighting_->AddToGraph(context.graph, targets, scene_width, scene_height);
         self->sky_->AddToGraph(context.graph, targets, accum);
+        if (self->compose_.after_lighting != nullptr)
+        {
+            self->compose_.after_lighting(context, self->compose_.user, targets, accum);
+        }
         self->tonemap_->AddToGraph(context.graph, accum, scene_target, scene_format, self->exposure_);
     }
     const bool has_labels = self->labels_.Size() != 0;

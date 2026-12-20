@@ -15606,6 +15606,16 @@ bool (*scene_target)(const FrameContext& context, void* user, GraphResource* tar
 
 Called while the graph is built, before the scene's passes: returns the target, size and format the scene is drawn to (false abandons the frame).
 
+### `after_lighting` {#renderer-sceneframecompose-after-lighting}
+
+`variable renderer::SceneFrameCompose::after_lighting` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+void (*after_lighting)(const FrameContext& context, void* user, const GBufferTargets& targets, GraphResource accum);
+```
+
+Called after the lighting and the sky, before the tone map: declares passes that add to the light accumulation target (`accum`), with the G-buffer's depth available as a depth attachment (particles, for one). Not called for a debug view of the G-buffer.
+
 ### `after_scene` {#renderer-sceneframecompose-after-scene}
 
 `variable renderer::SceneFrameCompose::after_scene` — defined in `engine/renderer/scene_frame.h`
@@ -15624,7 +15634,7 @@ Called after all of the frame's own passes: declares more passes over `context.t
 void* user;
 ```
 
-Passed to both callbacks.
+Passed to the callbacks.
 
 ## `Hash<renderer::detail::LabelKey>` {#hash-lt-renderer-detail-labelkey-gt}
 

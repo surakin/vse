@@ -1,0 +1,562 @@
+#include "particles_render/particle_pass.h"
+
+#include "cstr/mem_ops.h"
+#include "log/assert.h"
+#include "particle.frag.spv.inc"
+#include "particle.vert.refl.inc"
+#include "particle.vert.spv.inc"
+#include "renderer/lighting.h"
+
+namespace vse::particles_render
+{
+
+namespace
+{
+
+struct DrawPush
+{
+    f32 view_projection[16];
+    f32 right[4];
+    f32 up[4];
+    u32 stride;
+    u32 capacity;
+    u32 window_first;
+    u32 mode;
+};
+
+static_assert(sizeof(DrawPush) == shaders::kParticleVertPushSize, "the push block of particle.vert");
+static_assert(sizeof(Mat4) == 64, "a matrix is sixteen floats");
+
+constexpr u32 kModeSorted = 256;
+
+u64 Gcd(u64 a, u64 b)
+{
+    while (b != 0)
+    {
+        const u64 t = a % b;
+        a = b;
+        b = t;
+    }
+    return a;
+}
+
+u64 Lcm(u64 a, u64 b)
+{
+    return a / Gcd(a, b) * b;
+}
+
+u32 BitsOf(f32 v)
+{
+    u32 bits = 0;
+    MemCopy(&bits, &v, sizeof(bits));
+    return bits;
+}
+
+rhi::BlendState BlendFor(particles::BlendMode mode)
+{
+    rhi::BlendState b;
+    b.enable = true;
+    b.color_op = rhi::BlendOp::Add;
+    b.alpha_op = rhi::BlendOp::Add;
+    switch (mode)
+    {
+    case particles::BlendMode::Additive:
+        b.src_color = rhi::BlendFactor::One;
+        b.dst_color = rhi::BlendFactor::One;
+        b.src_alpha = rhi::BlendFactor::Zero;
+        b.dst_alpha = rhi::BlendFactor::One;  // the target's alpha is left as it is
+        break;
+    case particles::BlendMode::Premultiplied:
+        b.src_color = rhi::BlendFactor::One;
+        b.dst_color = rhi::BlendFactor::OneMinusSrcAlpha;
+        b.src_alpha = rhi::BlendFactor::One;
+        b.dst_alpha = rhi::BlendFactor::OneMinusSrcAlpha;
+        break;
+    case particles::BlendMode::Alpha:
+    default:
+        b.src_color = rhi::BlendFactor::SrcAlpha;
+        b.dst_color = rhi::BlendFactor::OneMinusSrcAlpha;
+        b.src_alpha = rhi::BlendFactor::One;
+        b.dst_alpha = rhi::BlendFactor::OneMinusSrcAlpha;
+        break;
+    }
+    return b;
+}
+
+u32 BlendIndex(particles::BlendMode mode)
+{
+    switch (mode)
+    {
+    case particles::BlendMode::Additive: return 1;
+    case particles::BlendMode::Premultiplied: return 2;
+    case particles::BlendMode::Alpha:
+    default: return 0;
+    }
+}
+
+}  // namespace
+
+ParticleView MakeParticleView(const renderer::Camera& camera)
+{
+    ParticleView v;
+    v.view_projection = camera.ViewProjection();
+    v.right = camera.Right();
+    v.up = camera.Up();
+    v.eye = camera.position;
+    v.forward = camera.Forward();
+    return v;
+}
+
+particles::SortMode DefaultSortMode(particles::BlendMode blend)
+{
+    return blend == particles::BlendMode::Additive ? particles::SortMode::None : particles::SortMode::Distance;
+}
+
+ParticlePass::~ParticlePass()
+{
+    registration_.Reset();
+    Release();
+}
+
+void ParticlePass::ReleaseBuffers()
+{
+    if (device_ == nullptr)
+    {
+        return;
+    }
+    for (u32 f = 0; f < kFrames; ++f)
+    {
+        if (look_[f].IsValid())
+        {
+            device_->DestroyBuffer(look_[f]);
+        }
+        look_[f] = rhi::BufferHandle();
+        for (u32 i = 0; i < kMaxDraws; ++i)
+        {
+            if (feed_[f][i].buffer.IsValid())
+            {
+                device_->DestroyBuffer(feed_[f][i].buffer);
+            }
+            feed_[f][i] = Feed();
+        }
+    }
+}
+
+void ParticlePass::Release()
+{
+    if (device_ != nullptr)
+    {
+        ReleaseBuffers();
+        for (u32 i = 0; i < 3; ++i)
+        {
+            if (pipeline_[i].IsValid())
+            {
+                device_->DestroyPipeline(pipeline_[i]);
+            }
+        }
+        if (layout_.IsValid())
+        {
+            device_->DestroyBindGroupLayout(layout_);
+        }
+        if (fragment_.IsValid())
+        {
+            device_->DestroyShader(fragment_);
+        }
+        if (vertex_.IsValid())
+        {
+            device_->DestroyShader(vertex_);
+        }
+    }
+    for (u32 i = 0; i < 3; ++i)
+    {
+        pipeline_[i] = rhi::PipelineHandle();
+    }
+    layout_ = rhi::BindGroupLayoutHandle();
+    fragment_ = rhi::ShaderHandle();
+    vertex_ = rhi::ShaderHandle();
+    device_ = nullptr;
+    prepared_count_ = 0;
+}
+
+bool ParticlePass::Build(rhi::Device* device)
+{
+    device_ = device;
+    rhi::ShaderDesc vs;
+    vs.stage = rhi::ShaderStage::Vertex;
+    vs.SetCode(rhi::SpirvBlob(shaders::kParticleVertSpv, shaders::kParticleVertSpvWordCount));
+    vs.debug_name = "particle.vert";
+    vertex_ = device->CreateShader(vs);
+    rhi::ShaderDesc fs;
+    fs.stage = rhi::ShaderStage::Fragment;
+    fs.SetCode(rhi::SpirvBlob(shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount));
+    fs.debug_name = "particle.frag";
+    fragment_ = device->CreateShader(fs);
+    rhi::BindingDesc entries[3] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
+                                   {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
+                                   {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1}};
+    rhi::BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 3);
+    layout_ = device->CreateBindGroupLayout(ld);
+    if (vertex_.IsValid() && fragment_.IsValid() && layout_.IsValid())
+    {
+        const particles::BlendMode modes[3] = {particles::BlendMode::Alpha, particles::BlendMode::Additive,
+                                               particles::BlendMode::Premultiplied};
+        const char* names[3] = {"particles alpha", "particles additive", "particles premultiplied"};
+        for (u32 i = 0; i < 3; ++i)
+        {
+            rhi::GraphicsPipelineDesc gp;
+            gp.vertex_shader = vertex_;
+            gp.fragment_shader = fragment_;
+            gp.cull_mode = rhi::CullMode::None;
+            gp.depth_test = true;
+            gp.depth_write = false;
+            gp.depth_compare = rhi::CompareOp::LessEqual;
+            gp.depth_format = renderer::kGBufferDepthFormat;
+            gp.color_targets[0].format = renderer::kLightAccumFormat;
+            gp.color_targets[0].blend = BlendFor(modes[i]);
+            gp.color_target_count = 1;
+            gp.bind_group_layouts[0] = layout_;
+            gp.bind_group_layout_count = 1;
+            gp.push_constant_bytes = sizeof(DrawPush);
+            gp.push_constant_stages = rhi::ShaderStage::Vertex;
+            gp.debug_name = names[i];
+            pipeline_[i] = device->CreateGraphicsPipeline(gp);
+        }
+    }
+    look_stride_ = Lcm(device->Caps().min_storage_buffer_offset_alignment == 0
+                           ? 1
+                           : device->Caps().min_storage_buffer_offset_alignment,
+                       sizeof(GpuLookParams));
+    bool ok = pipeline_[0].IsValid() && pipeline_[1].IsValid() && pipeline_[2].IsValid();
+    for (u32 f = 0; ok && f < kFrames; ++f)
+    {
+        rhi::BufferDesc bd;
+        bd.size = look_stride_ * kMaxDraws;
+        bd.usage = rhi::BufferUsage::Storage | rhi::BufferUsage::CopyDst;
+        bd.location = rhi::MemoryLocation::CpuToGpu;
+        bd.debug_name = "particle looks";
+        look_[f] = device->CreateBuffer(bd);
+        ok = look_[f].IsValid();
+    }
+    if (!ok)
+    {
+        Release();
+        return false;
+    }
+    return true;
+}
+
+particles::Status ParticlePass::Init(renderer::DeviceResources* registry, rhi::Device* device)
+{
+    ENGINE_ASSERT(device != nullptr, "ParticlePass::Init: null device");
+    registration_.Reset();
+    Release();
+    made_ = false;
+    if (device->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    {
+        return particles::Status::Unsupported;
+    }
+    if (!Build(device))
+    {
+        return particles::Status::Budget;
+    }
+    if (!registration_.Attach(registry, this, renderer::tiers::kPasses))
+    {
+        Release();
+        return particles::Status::Budget;
+    }
+    made_ = true;
+    return particles::Status::Ok;
+}
+
+bool ParticlePass::Recreate(rhi::Device* device)
+{
+    if (!made_ || device == nullptr)
+    {
+        return false;
+    }
+    Release();
+    return Build(device);
+}
+
+bool ParticlePass::EnsureFeed(Feed* feed, u64 bytes)
+{
+    if (feed->buffer.IsValid() && feed->bytes >= bytes)
+    {
+        return true;
+    }
+    u64 size = 4096;
+    while (size < bytes)
+    {
+        size <<= 1;
+    }
+    if (feed->buffer.IsValid())
+    {
+        device_->DestroyBuffer(feed->buffer);
+        *feed = Feed();
+    }
+    rhi::BufferDesc bd;
+    bd.size = size;
+    bd.usage = rhi::BufferUsage::Storage | rhi::BufferUsage::CopyDst;
+    bd.location = rhi::MemoryLocation::CpuToGpu;
+    bd.debug_name = "particle feed";
+    feed->buffer = device_->CreateBuffer(bd);
+    feed->bytes = feed->buffer.IsValid() ? size : 0;
+    return feed->buffer.IsValid();
+}
+
+void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, u32 draw_count, u64 frame_index)
+{
+    stats_ = ParticleFrameStats();
+    prepared_count_ = 0;
+    view_ = view;
+    if (!Live())
+    {
+        stats_.skipped = draw_count;
+        return;
+    }
+    frame_slot_ = static_cast<u32>(frame_index % kFrames);
+    // The order of drawing: priority, then the order given (a stable insertion into the list of indices).
+    u32 order[kMaxDraws];
+    u32 n = 0;
+    for (u32 i = 0; i < draw_count; ++i)
+    {
+        if (n == kMaxDraws)
+        {
+            ++stats_.skipped;
+            continue;
+        }
+        u32 at = n;
+        while (at > 0 && draws[order[at - 1]].priority > draws[i].priority)
+        {
+            order[at] = order[at - 1];
+            --at;
+        }
+        order[at] = i;
+        ++n;
+    }
+    const particles::SortView sort_view = {view.eye, view.forward};
+    for (u32 k = 0; k < n; ++k)
+    {
+        const ParticleDraw& d = draws[order[k]];
+        const bool one_source = (d.gpu != nullptr) != (d.cpu != nullptr);
+        if (d.desc == nullptr || !one_source || (d.gpu != nullptr && (!d.gpu->Live() || d.record.window_count == 0)))
+        {
+            ++stats_.skipped;
+            continue;
+        }
+        Prepared p;
+        p.draw = &d;
+        p.look_index = prepared_count_;
+        p.blend = d.blend;
+        const particles::SortMode mode = d.sort_by_blend ? DefaultSortMode(d.blend) : d.sort;
+        if (d.gpu != nullptr)
+        {
+            p.capacity = d.record.capacity;
+            p.window_first = d.record.window_first_index;
+            p.instances = d.record.window_count;
+            p.stride_words = static_cast<u32>(d.gpu->Layout().array_bytes / 4);
+            p.sorted = mode == particles::SortMode::Distance && d.sorter != nullptr && d.sorter->Live();
+            for (u32 q = 0; p.sorted && q < prepared_count_; ++q)
+            {
+                if (prepared_[q].sorted && prepared_[q].draw->sorter == d.sorter)
+                {
+                    p.sorted = false;  // one sorter makes one order a frame: a second emitter keeps the ring's order
+                }
+            }
+            if (p.sorted)
+            {
+                ++stats_.sorted_draws;
+            }
+        }
+        else
+        {
+            particles::Status st = particles::SortParticles(*d.cpu, mode, sort_view, &sort_scratch_, &order_);
+            const u32 count = static_cast<u32>(order_.Size());
+            if (st != particles::Status::Ok || count == 0)
+            {
+                ++stats_.skipped;
+                continue;
+            }
+            GpuParticleLayout layout;
+            if (GpuParticleLayout::Make(count, device_->Caps().min_storage_buffer_offset_alignment, &layout) !=
+                particles::Status::Ok)
+            {
+                ++stats_.skipped;
+                continue;
+            }
+            const u32 stride = static_cast<u32>(layout.array_bytes / 4);
+            words_.Clear();
+            words_.Resize(static_cast<usize>(layout.total_bytes / 4));
+            for (usize w = 0; w < words_.Size(); ++w)
+            {
+                words_[w] = 0;
+            }
+            const particles::ParticleBuffer& b = *d.cpu;
+            const f32* arrays[16] = {
+                b.position_x.Data(),   b.position_y.Data(), b.position_z.Data(), b.velocity_x.Data(),
+                b.velocity_y.Data(),   b.velocity_z.Data(), b.age.Data(),        b.lifetime.Data(),
+                b.inv_lifetime.Data(), b.size.Data(),       b.rotation.Data(),   b.angular_velocity.Data(),
+                b.colour_r.Data(),     b.colour_g.Data(),   b.colour_b.Data(),   b.colour_a.Data()};
+            for (u32 a = 0; a < 16; ++a)
+            {
+                u32* out = words_.Data() + static_cast<usize>(a) * stride;
+                for (u32 i = 0; i < count; ++i)
+                {
+                    out[i] = BitsOf(arrays[a][order_[i]]);
+                }
+            }
+            u32* spawn = words_.Data() + static_cast<usize>(16) * stride;
+            for (u32 i = 0; i < count; ++i)
+            {
+                spawn[i] = b.spawn_index[order_[i]];
+            }
+            Feed* feed = &feed_[frame_slot_][p.look_index];
+            const u64 bytes = layout.total_bytes;
+            if (!EnsureFeed(feed, bytes) || !device_->UploadBuffer(feed->buffer, 0, words_.Data(), bytes).ok)
+            {
+                ++stats_.skipped;
+                continue;
+            }
+            stats_.bytes_uploaded += bytes;
+            p.cpu = true;
+            p.capacity = count;
+            p.window_first = 0;
+            p.instances = count;
+            p.stride_words = stride;
+        }
+        GpuLookParams look;
+        MakeGpuLookParams(*d.desc, &look);
+        if (!device_
+                 ->UploadBuffer(look_[frame_slot_], static_cast<u64>(p.look_index) * look_stride_, &look, sizeof(look))
+                 .ok)
+        {
+            ++stats_.skipped;
+            continue;
+        }
+        stats_.bytes_uploaded += sizeof(look);
+        stats_.draws += 1;
+        stats_.instances += p.instances;
+        prepared_[prepared_count_++] = p;
+    }
+}
+
+bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBufferTargets& targets,
+                              renderer::GraphResource accum)
+{
+    ENGINE_ASSERT(graph != nullptr, "ParticlePass::AddToGraph: graph is null");
+    if (prepared_count_ == 0)
+    {
+        return false;
+    }
+    targets_ = targets;
+    accum_ = accum;
+    graph->AddPass("particles", &ParticlePass::Record, this)
+        .ReadWrite(targets.depth, renderer::GraphUsage::DepthAttachment)
+        .ReadWrite(accum, renderer::GraphUsage::ColorAttachment);
+    return true;
+}
+
+void ParticlePass::Record(const renderer::PassExecuteContext& context, void* user)
+{
+    ParticlePass* self = static_cast<ParticlePass*>(user);
+    rhi::CommandList* list = context.list;
+    const particles::SortView sort_view = {self->view_.eye, self->view_.forward};
+    // The sorts first (compute work cannot sit inside the rendering pass), and the ring in the state the vertex shader
+    // reads.
+    for (u32 i = 0; i < self->prepared_count_; ++i)
+    {
+        Prepared& p = self->prepared_[i];
+        if (p.cpu)
+        {
+            continue;
+        }
+        const ParticleDraw& d = *p.draw;
+        rhi::ResourceState ring = d.ring_state != nullptr ? *d.ring_state : rhi::ResourceState::ShaderRead;
+        if (p.sorted)
+        {
+            if (d.sorter->Record(list, d.record, sort_view, ring))
+            {
+                d.sorter->IndicesToRead(list);
+                ring = rhi::ResourceState::ShaderRead;
+            }
+            else
+            {
+                p.sorted = false;  // the sorter was released since Prepare: draw in the ring's order
+            }
+        }
+        if (!p.sorted && ring != rhi::ResourceState::ShaderRead)
+        {
+            list->Barrier(d.gpu->Storage(), ring, rhi::ResourceState::ShaderRead);
+            ring = rhi::ResourceState::ShaderRead;
+        }
+        if (d.ring_state != nullptr)
+        {
+            *d.ring_state = ring;
+        }
+    }
+    const rhi::TextureDesc& desc = context.graph->TextureDescOf(self->accum_);
+    rhi::RenderingDesc rd;
+    rd.color_count = 1;
+    rd.color[0].texture = context.graph->ResolvedTexture(self->accum_);
+    rd.color[0].load = rhi::LoadOp::Load;
+    rd.depth.texture = context.graph->ResolvedTexture(self->targets_.depth);
+    rd.depth.load = rhi::LoadOp::Load;
+    rd.depth.store = rhi::StoreOp::Store;
+    list->BeginRendering(rd);
+    list->SetViewport(
+        rhi::Viewport{0.0f, 0.0f, static_cast<f32>(desc.width), static_cast<f32>(desc.height), 0.0f, 1.0f});
+    list->SetScissor(rhi::ScissorRect{0, 0, desc.width, desc.height});
+    for (u32 i = 0; i < self->prepared_count_; ++i)
+    {
+        const Prepared& p = self->prepared_[i];
+        const ParticleDraw& d = *p.draw;
+        rhi::BufferHandle ring = p.cpu ? self->feed_[self->frame_slot_][p.look_index].buffer : d.gpu->Storage();
+        rhi::BufferHandle indices = p.sorted ? d.sorter->Indices() : ring;
+        rhi::BindGroupEntry e[3];
+        e[0].binding = 0;
+        e[0].buffer = ring;
+        e[1].binding = 1;
+        e[1].buffer = indices;
+        e[2].binding = 2;
+        e[2].buffer = self->look_[self->frame_slot_];
+        e[2].offset = static_cast<u64>(p.look_index) * self->look_stride_;
+        e[2].size = sizeof(GpuLookParams);
+        rhi::BindGroupDesc gd;
+        gd.layout = self->layout_;
+        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, 3);
+        gd.transient = true;
+        const rhi::BindGroupHandle group = self->device_->CreateBindGroup(gd);
+        if (!group.IsValid())
+        {
+            continue;
+        }
+        DrawPush push = {};
+        MemCopy(push.view_projection, &self->view_.view_projection, sizeof(push.view_projection));
+        push.right[0] = self->view_.right.x;
+        push.right[1] = self->view_.right.y;
+        push.right[2] = self->view_.right.z;
+        push.up[0] = self->view_.up.x;
+        push.up[1] = self->view_.up.y;
+        push.up[2] = self->view_.up.z;
+        push.stride = p.stride_words;
+        push.capacity = p.capacity;
+        push.window_first = p.window_first;
+        push.mode = BlendIndex(p.blend) | (p.sorted ? kModeSorted : 0u);
+        list->SetPipeline(self->pipeline_[BlendIndex(p.blend)]);
+        list->SetBindGroup(0, group);
+        list->SetPushConstants(0, &push, sizeof(push));
+        list->Draw(6, p.instances, 0, 0);
+    }
+    list->EndRendering();
+    for (u32 i = 0; i < self->prepared_count_; ++i)
+    {
+        const Prepared& p = self->prepared_[i];
+        if (p.sorted)
+        {
+            p.draw->sorter->IndicesToWrite(list);
+        }
+    }
+}
+
+}  // namespace vse::particles_render

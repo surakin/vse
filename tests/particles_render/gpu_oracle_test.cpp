@@ -195,8 +195,7 @@ bool OracleRunScene(rhi::Device* device, const particles::EmitterDesc& desc, u32
     device->BeginFrame();
     rhi::CommandList* list = device->CreateCommandList();
     list->Begin();
-    if (!sorter.Record(list, records[records.Size() - 1], *sort_view, rhi::ResourceState::CopySrc,
-                       rhi::ResourceState::Undefined))
+    if (!sorter.Record(list, records[records.Size() - 1], *sort_view, rhi::ResourceState::CopySrc))
     {
         return false;
     }
@@ -709,7 +708,7 @@ TEST_CASE("GPU sort: cost of the bitonic sort", "[.][particles_render][gpu][benc
             od.device->BeginFrame();
             rhi::CommandList* list = od.device->CreateCommandList();
             list->Begin();
-            REQUIRE(sorter.Record(list, record, view, rhi::ResourceState::CopySrc, rhi::ResourceState::Undefined));
+            REQUIRE(sorter.Record(list, record, view, rhi::ResourceState::CopySrc));
             list->End();
             rhi::CommandList* lists[] = {list};
             const u64 start = os::MonotonicTimeNanos();

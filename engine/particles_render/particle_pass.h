@@ -1,0 +1,206 @@
+#pragma once
+
+//! Drawing the particles: one billboard per particle, blended into the light accumulation target.
+//!
+//! [[particles_render::ParticlePass]] draws after the lighting and the sky and before the tone map, testing against the
+//! G-buffer's depth without writing it. An emitter is drawn from either simulator through one vertex shader that pulls
+//! the particle out of a storage buffer in the `GpuParticleArray` layout: the GPU simulator's ring directly (through
+//! the sorted indices of [[particles_render::GpuParticleSort]] when the look wants an order), or, for the CPU
+//! simulator, a per-frame upload of its live particles in the same layout, already in drawing order.
+
+#include "containers/vector.h"
+#include "math/matrix.h"
+#include "math/vector.h"
+#include "particles/emitter_desc.h"
+#include "particles/particle_blob.h"
+#include "particles/particle_buffer.h"
+#include "particles/particle_sort.h"
+#include "particles/particle_status.h"
+#include "particles_render/gpu_look_params.h"
+#include "particles_render/gpu_particle_buffer.h"
+#include "particles_render/gpu_particle_sort.h"
+#include "renderer/camera.h"
+#include "renderer/device_resources.h"
+#include "renderer/gbuffer.h"
+#include "renderer/render_graph.h"
+#include "rhi/device.h"
+#include "types.h"
+
+namespace vse::particles_render
+{
+
+/// The camera as the pass needs it.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ParticleView
+{
+    Mat4 view_projection = Mat4::Identity();  ///< World space to clip space.
+    Vec3 right = Vec3(1.0f, 0.0f, 0.0f);      ///< The camera's right direction (unit).
+    Vec3 up = Vec3(0.0f, 1.0f, 0.0f);         ///< The camera's up direction (unit).
+    Vec3 eye = Vec3(0.0f, 0.0f, 0.0f);        ///< The camera's position.
+    Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);   ///< The direction it looks along (unit).
+};
+
+/// Takes the view of a camera.
+///
+/// - Param camera: a camera with valid projection parameters.
+/// - Aborts: the projection parameters are out of range.
+/// - Fails: never.
+ParticleView MakeParticleView(const renderer::Camera& camera);
+
+/// The order an emitter is drawn in when the host does not choose one.
+///
+/// Back to front for the looks that blend by alpha, none for the additive look (its sum does not depend on the order).
+///
+/// - Fails: never.
+particles::SortMode DefaultSortMode(particles::BlendMode blend);
+
+/// One emitter to draw this frame, from one of the two simulators (exactly one of `gpu` and `cpu` is set).
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: borrows everything it points to until the frame's graph has been executed.
+struct ParticleDraw
+{
+    const particles::EmitterDesc* desc = nullptr;              ///< The description (its look curves are drawn).
+    particles::BlendMode blend = particles::BlendMode::Alpha;  ///< How the particles are blended.
+    particles::SortMode sort = particles::SortMode::None;      ///< The order, when `sort_by_blend` is false.
+    bool sort_by_blend = true;  ///< Take the order from `DefaultSortMode(blend)` rather than `sort`.
+    u32 priority = 0;           ///< Emitters are drawn by priority (lowest first), then in the order they are given.
+
+    const GpuParticleBuffer* gpu = nullptr;  ///< The GPU simulator's ring, or null.
+    SpawnRecord record;                      ///< The latest step's record of the GPU emitter (the window to draw).
+    GpuParticleSort* sorter = nullptr;       ///< The sort of the GPU emitter, or null for the ring's own order.
+    ///< One emitter each: a sorter shared by two draws sorts for the first only.
+    rhi::ResourceState* ring_state = nullptr;  ///< The state the ring is in; set to `ShaderRead` by the pass. Null
+                                               ///< counts as `ShaderRead`.
+
+    const particles::ParticleBuffer* cpu = nullptr;  ///< The CPU simulator's particles, or null.
+};
+
+/// What the pass did in a frame.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ParticleFrameStats
+{
+    u32 draws = 0;         ///< Emitters drawn.
+    u32 instances = 0;     ///< Quads submitted (the window sizes of the GPU emitters, the live count of the CPU ones).
+    u32 sorted_draws = 0;  ///< Emitters whose order was made this frame.
+    u64 bytes_uploaded = 0;  ///< Bytes the CPU wrote for the GPU: the CPU emitters' particles and the look blocks.
+    u32 skipped = 0;         ///< Draws left out (a bad source, a full pass, no particles).
+};
+
+/// Draws the particles of the frame's emitters.
+///
+/// - Thread-safety: owner-thread-only.
+/// - Ownership: owns its shaders, layout, pipelines and upload buffers; borrows the device (until `Release`) and the
+///   registry.
+class ParticlePass final : public renderer::Recreatable
+{
+public:
+    /// The most emitters one frame draws.
+    static constexpr u32 kMaxDraws = 32;
+
+    ParticlePass() = default;
+    /// Releases the objects and leaves the registry.
+    ~ParticlePass() override;
+    ParticlePass(const ParticlePass&) = delete;
+    ParticlePass& operator=(const ParticlePass&) = delete;
+
+    /// Creates the shaders, the layout and a pipeline per blend mode, and registers the owner.
+    ///
+    /// - Param registry: the reset registry, or null.
+    /// - Param device: a device that takes SPIR-V shaders.
+    /// - Returns: `Ok`, `Unsupported` when the device takes no SPIR-V, or `Budget` when it refuses an object.
+    /// - Ownership: both are borrowed.
+    /// - Aborts: `device` is null.
+    /// - Fails: as returned; nothing stays allocated or registered.
+    particles::Status Init(renderer::DeviceResources* registry, rhi::Device* device);
+
+    /// Takes the frame's emitters: sorts the CPU ones and uploads them, and uploads every emitter's look block.
+    ///
+    /// Call before the graph is executed, once a frame.
+    ///
+    /// - Param view: the camera.
+    /// - Param draws: the emitters; at most `kMaxDraws` are used (the rest are counted as skipped).
+    /// - Param frame_index: the frame number; the upload buffers are used round-robin over three frames.
+    /// - Ownership: the draws' sources are borrowed until the graph has been executed.
+    /// - Fails: a draw with a bad source or no live particle is skipped and counted.
+    void Prepare(const ParticleView& view, const ParticleDraw* draws, u32 draw_count, u64 frame_index);
+
+    /// Declares the pass: it reads and tests the depth and blends into the accumulation target. Does nothing when no
+    /// emitter was prepared for drawing.
+    ///
+    /// - Param graph: the frame's graph.
+    /// - Param targets: the G-buffer targets (the depth is tested).
+    /// - Param accum: the light accumulation target.
+    /// - Returns: true if a pass was added.
+    /// - Aborts: `graph` is null.
+    /// - Ownership: the pass keeps a pointer to this object until the graph is executed.
+    bool AddToGraph(renderer::RenderGraph* graph, const renderer::GBufferTargets& targets,
+                    renderer::GraphResource accum);
+
+    /// Returns what the last `Prepare` did.
+    ///
+    /// - Fails: never.
+    const ParticleFrameStats& Stats() const { return stats_; }
+
+    /// Returns whether the pipelines exist.
+    ///
+    /// - Fails: never.
+    bool Valid() const { return pipeline_[0].IsValid(); }
+
+    void Release() override;
+    bool Recreate(rhi::Device* device) override;
+    bool Live() const override { return pipeline_[0].IsValid(); }
+    const char* RecreatableName() const override { return "particle pass"; }
+
+private:
+    struct Prepared
+    {
+        const ParticleDraw* draw = nullptr;
+        u32 look_index = 0;
+        particles::BlendMode blend = particles::BlendMode::Alpha;
+        bool sorted = false;
+        bool cpu = false;
+        u32 feed_slot = 0;
+        u32 stride_words = 0;
+        u32 capacity = 0;
+        u32 window_first = 0;
+        u32 instances = 0;
+    };
+    struct Feed
+    {
+        rhi::BufferHandle buffer;
+        u64 bytes = 0;
+    };
+    static constexpr u32 kFrames = 3;
+
+    bool Build(rhi::Device* device);
+    bool EnsureFeed(Feed* feed, u64 bytes);
+    static void Record(const renderer::PassExecuteContext& context, void* user);
+    void ReleaseBuffers();
+
+    rhi::Device* device_ = nullptr;
+    rhi::ShaderHandle vertex_;
+    rhi::ShaderHandle fragment_;
+    rhi::BindGroupLayoutHandle layout_;
+    rhi::PipelineHandle pipeline_[3];
+    rhi::BufferHandle look_[kFrames];
+    u64 look_stride_ = 0;
+    Feed feed_[kFrames][kMaxDraws];
+
+    ParticleView view_;
+    Prepared prepared_[kMaxDraws];
+    u32 prepared_count_ = 0;
+    u32 frame_slot_ = 0;
+    ParticleFrameStats stats_;
+    Vector<u32> words_;
+    particles::SortScratch sort_scratch_;
+    Vector<u32> order_;
+    renderer::GBufferTargets targets_;
+    renderer::GraphResource accum_;
+    bool made_ = false;
+    renderer::ScopedRegistration registration_;  // last: destroyed first
+};
+
+}  // namespace vse::particles_render

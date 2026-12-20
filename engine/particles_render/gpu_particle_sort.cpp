@@ -158,6 +158,8 @@ void GpuParticleSort::Release()
     layout_ = rhi::BindGroupLayoutHandle();
     shader_ = rhi::ShaderHandle();
     device_ = nullptr;
+    indices_state_ = rhi::ResourceState::Undefined;
+    keys_state_ = rhi::ResourceState::Undefined;
 }
 
 bool GpuParticleSort::Recreate(rhi::Device* device)
@@ -170,8 +172,28 @@ bool GpuParticleSort::Recreate(rhi::Device* device)
     return Build(device);
 }
 
+void GpuParticleSort::IndicesToRead(rhi::CommandList* list)
+{
+    ENGINE_ASSERT(list != nullptr, "GpuParticleSort::IndicesToRead: null list");
+    if (group_.IsValid() && indices_state_ == rhi::ResourceState::ShaderWrite)
+    {
+        list->Barrier(indices_, rhi::ResourceState::ShaderWrite, rhi::ResourceState::ShaderRead);
+        indices_state_ = rhi::ResourceState::ShaderRead;
+    }
+}
+
+void GpuParticleSort::IndicesToWrite(rhi::CommandList* list)
+{
+    ENGINE_ASSERT(list != nullptr, "GpuParticleSort::IndicesToWrite: null list");
+    if (group_.IsValid() && indices_state_ == rhi::ResourceState::ShaderRead)
+    {
+        list->Barrier(indices_, rhi::ResourceState::ShaderRead, rhi::ResourceState::ShaderWrite);
+        indices_state_ = rhi::ResourceState::ShaderWrite;
+    }
+}
+
 bool GpuParticleSort::Record(rhi::CommandList* list, const SpawnRecord& record, const particles::SortView& view,
-                             rhi::ResourceState ring_from, rhi::ResourceState sorted_from) const
+                             rhi::ResourceState ring_from)
 {
     ENGINE_ASSERT(list != nullptr, "GpuParticleSort::Record: null list");
     if (!group_.IsValid() || record.window_count == 0)
@@ -194,8 +216,10 @@ bool GpuParticleSort::Record(rhi::CommandList* list, const SpawnRecord& record, 
     {
         list->Barrier(buffer_->Storage(), ring_from, rhi::ResourceState::ShaderRead);
     }
-    list->Barrier(keys_, sorted_from, rhi::ResourceState::ShaderWrite);
-    list->Barrier(indices_, sorted_from, rhi::ResourceState::ShaderWrite);
+    list->Barrier(keys_, keys_state_, rhi::ResourceState::ShaderWrite);
+    list->Barrier(indices_, indices_state_, rhi::ResourceState::ShaderWrite);
+    keys_state_ = rhi::ResourceState::ShaderWrite;
+    indices_state_ = rhi::ResourceState::ShaderWrite;
     list->SetPipeline(pipeline_);
     list->SetBindGroup(0, group_);
     push.mode = 0;

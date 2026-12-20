@@ -62,7 +62,7 @@ navigation        ->  foundation (incl. math, settings), renderer (MeshData, Ins
 particles        ->  foundation (incl. math, settings), jobs; asset (same layer, from Day 571) and the renderer's mesh data (below, from Day 573)  (Phase 31 Day 570)
 navigation_physics ->  navigation, physics, foundation (layer 14: physics colliders as navigation geometry)  (Phase 30 Day 543)
 audio             ->  foundation (incl. math, settings), asset (same layer, from Day 418: the minted clip), ecs and spatial (below, from Day 428: the components and the emitter sync); jobs (from Day 435: the stream refills)  (Phase 26 Day 415)
-particles_render  ->  particles, renderer (DeviceResources), rhi, foundation (layer 14: the GPU storage, simulator and draw of the particles)  (Phase 31 Day 578)
+particles_render  ->  particles, renderer (DeviceResources, the render graph, the camera, the G-buffer and lighting formats), rhi, foundation (layer 14: the GPU storage, simulator, sort and draw of the particles)  (Phase 31 Day 578; the draw pass Day 582)
 particles_physics ->  particles, physics, foundation (layer 14: the physics implementation of the particle collision query)  (Phase 31 Day 575)
 audio_physics     ->  audio, physics (layer 14: the physics occlusion query)  (Phase 26 Day 431)
 script_physics    ->  script, physics (layer 14: the physics bindings, commands, components and physics events of the script module; the character set moved to physics, 2026-11-20)  (Phase 27 Days 466-467)

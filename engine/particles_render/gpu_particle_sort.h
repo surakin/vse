@@ -47,20 +47,43 @@ public:
 
     /// Records the key pass and the sort passes for the window of a record.
     ///
-    /// Leaves the key and index buffers in `ShaderWrite` and the ring in `ShaderRead`; the draw (or a test's readback)
-    /// moves them on.
+    /// Leaves the key and index buffers in `ShaderWrite` and the ring in `ShaderRead`. The object keeps track of the
+    /// state of its two buffers: a caller that moves them on by itself (a readback) must move the index buffer back to
+    /// `ShaderWrite`, or not sort again.
     ///
     /// - Param list: a command list that is recording.
     /// - Param record: the latest step's record (the window to sort).
     /// - Param view: the camera.
     /// - Param ring_from: the state the particle ring is in now.
-    /// - Param sorted_from: the state the key and index buffers are in (`Undefined` the first time).
     /// - Returns: false when released or when the window is empty; nothing is recorded then.
     /// - Ownership: borrowed for the call.
     /// - Aborts: `list` is null.
     /// - Fails: as returned.
     bool Record(rhi::CommandList* list, const SpawnRecord& record, const particles::SortView& view,
-                rhi::ResourceState ring_from, rhi::ResourceState sorted_from) const;
+                rhi::ResourceState ring_from);
+
+    /// Tells the sorter that a caller moved the index buffer to a state by itself (a readback), so that the next
+    /// `Record` barriers from the right one.
+    ///
+    /// - Param state: the state the index buffer is in now.
+    /// - Fails: never.
+    void NoteIndicesState(rhi::ResourceState state) { indices_state_ = state; }
+
+    /// Records the barrier that lets a vertex shader read the sorted indices.
+    ///
+    /// - Param list: a command list that is recording.
+    /// - Ownership: the list is borrowed for the call.
+    /// - Aborts: `list` is null.
+    /// - Fails: records nothing when released or when the indices are not in `ShaderWrite`.
+    void IndicesToRead(rhi::CommandList* list);
+
+    /// Records the barrier that gives the sorted indices back to the next sort.
+    ///
+    /// - Param list: a command list that is recording.
+    /// - Ownership: the list is borrowed for the call.
+    /// - Aborts: `list` is null.
+    /// - Fails: records nothing when released or when the indices are not in `ShaderRead`.
+    void IndicesToWrite(rhi::CommandList* list);
 
     /// Returns the buffer of sorted spawn indices; the first live-count entries are the live particles, back to front.
     ///
@@ -89,6 +112,8 @@ private:
     rhi::BufferHandle indices_;
     rhi::BindGroupHandle group_;
     u32 padded_capacity_ = 0;
+    rhi::ResourceState indices_state_ = rhi::ResourceState::Undefined;
+    rhi::ResourceState keys_state_ = rhi::ResourceState::Undefined;
     bool made_ = false;
     renderer::ScopedRegistration registration_;  // last: destroyed first
 };

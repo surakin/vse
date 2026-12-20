@@ -1,0 +1,953 @@
+// The particle pass on a real device: pictures compared with a CPU model of the billboards, the order of blended
+// particles, the depth test, both simulators feeding the same draw, and a reset.
+#include "cstr/cstr.h"
+#include "lang/scalar.h"
+#include "os/os.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include "gbuffer_rig.h"
+#include "gpu_fixture.h"
+#include "particles/particle_cpu.h"
+#include "particles_render/gpu_particle_buffer.h"
+#include "particles_render/gpu_particle_simulator.h"
+#include "particles_render/gpu_particle_sort.h"
+#include "particles_render/particle_pass.h"
+#include "renderer/lighting.h"
+#include "renderer/render_scene.h"
+#include "renderer/scene_frame.h"
+#include "rhi/vulkan/vulkan_device.h"
+
+using namespace vse;
+using namespace vse::particles_render;
+using namespace gbuffer_rig;
+
+namespace
+{
+
+struct PassDevice
+{
+    gpu_test::GpuFixture fx;
+    rhi::vulkan::VulkanDevicePtr device;
+    PassDevice()
+    {
+        fx.RequireValidation();
+        rhi::DeviceCreateInfo info;
+        info.validation = rhi::ValidationSetting::On;
+        info.sync_validation = true;
+        info.pipeline_cache = false;
+        device = rhi::vulkan::VulkanDevice::Create(info);
+        if (device == nullptr)
+        {
+            SKIP("no suitable Vulkan device");
+        }
+    }
+    ~PassDevice()
+    {
+        if (device != nullptr)
+        {
+            device->WaitIdle();
+        }
+    }
+};
+
+struct PassFrame
+{
+    Vector<u16> accum;  // RGBA16_Float
+    bool added = false;
+    ParticleFrameStats stats;
+    f32 At(u32 x, u32 y, u32 c) const { return HalfToFloat(accum[(y * kW + x) * 4 + c]); }
+};
+
+struct CopyAccum
+{
+    GraphResource accum;
+    GraphResource buffer;
+};
+
+void CopyAccumPass(const PassExecuteContext& ctx, void* user)
+{
+    const CopyAccum* job = static_cast<const CopyAccum*>(user);
+    ctx.list->CopyTextureToBuffer(ctx.graph->ResolvedTexture(job->accum), ctx.graph->ImportedBuffer(job->buffer),
+                                  rhi::BufferTextureCopy{});
+}
+
+Camera FrontCamera(const Vec3& eye, const Vec3& target)
+{
+    Camera cam = MakeLookAtCamera(eye, target, Vec3(0, 1, 0));
+    cam.aspect = 1.0f;
+    cam.near_plane = 0.1f;
+    cam.far_plane = 100.0f;
+    return cam;
+}
+
+// Renders the scene (G-buffer and lighting, black background) and the particles over it; reads the accumulation back.
+PassFrame RenderParticles(Rig& rig, const RenderScene& scene, const Camera& camera, ParticlePass& pass,
+                          const ParticleDraw* draws, u32 count, bool* dump_has_pass = nullptr)
+{
+    PassFrame out;
+    GBufferPass gbuffer(rig.device, rig.sys, rig.frame);
+    LightingPass lighting(rig.device, rig.sys, rig.frame);
+    REQUIRE(lighting.Valid());
+    const u64 f = rig.frame_index++;
+    rig.device->BeginFrame();
+    rig.sys->BeginFrame(f);
+    rig.sys->FlushMaterials();
+    rig.frame->BeginFrame(f);
+    const FrameData frame_data = MakeFrameData(camera, kW, kH, 0, 0, f);
+    rig.frame->WriteFrameData(frame_data);
+    REQUIRE(gbuffer.Prepare(scene, Frustum::FromViewProjection(camera.ViewProjection())));
+    lighting.Prepare(scene, frame_data);
+    rig.frame->Flush();
+    pass.Prepare(MakeParticleView(camera), draws, count, f);
+    out.stats = pass.Stats();
+
+    rhi::BufferDesc bd;
+    bd.size = kW * kH * 8;
+    bd.location = rhi::MemoryLocation::GpuOnly;
+    bd.usage = rhi::BufferUsage::CopyDst | rhi::BufferUsage::CopySrc;
+    const rhi::BufferHandle accum_buf = rig.device->CreateBuffer(bd);
+    REQUIRE(accum_buf.IsValid());
+    ArenaAllocator arena(1 << 20);
+    {
+        RenderGraph graph(&arena, RenderGraphDesc{});
+        rig.pool->BeginFrame(f);
+        const GBufferTargets targets = gbuffer.AddToGraph(&graph, kW, kH);
+        const GraphResource accum = lighting.AddToGraph(&graph, targets, kW, kH);
+        out.added = pass.AddToGraph(&graph, targets, accum);
+        CopyAccum job;
+        job.accum = accum;
+        job.buffer = graph.ImportBuffer("accum host", accum_buf, rhi::ResourceState::Undefined,
+                                        rhi::ResourceState::CopySrc, false);
+        graph.AddPass("readback accum", &CopyAccumPass, &job, PassFlags::SideEffects)
+            .Read(accum, GraphUsage::CopySrc)
+            .Write(job.buffer, GraphUsage::CopyDst);
+        REQUIRE(graph.Compile());
+        if (dump_has_pass != nullptr)
+        {
+            char text[8192];
+            graph.Dump(text, sizeof(text));
+            *dump_has_pass = CStrFind(text, "particles") != nullptr;
+        }
+        rhi::CommandList* list = rig.device->CreateCommandList();
+        list->Begin();
+        if (!graph.Execute(rig.pool, list))
+        {
+            FAIL(graph.ExecuteError());
+        }
+        list->End();
+        rhi::CommandList* lists[] = {list};
+        REQUIRE(rig.device->Submit(lists, 1) != 0);
+    }
+    rig.device->EndFrame();
+    rig.device->WaitIdle();
+    out.accum.Resize(kW * kH * 4);
+    REQUIRE(rig.device->ReadbackBuffer(accum_buf, 0, out.accum.Data(), kW * kH * 8));
+    rig.device->DestroyBuffer(accum_buf);
+    return out;
+}
+
+// A CPU buffer holding the given particles: a square of `size` metres at `position`, a colour, and a spawn index.
+struct HandParticle
+{
+    Vec3 position;
+    f32 size;
+    f32 rotation;
+    particles::ParticleColour colour;
+};
+
+particles::ParticleBuffer HandBuffer(const HandParticle* p, u32 n)
+{
+    particles::ParticleBuffer b;
+    REQUIRE(particles::ParticleBuffer::Create(n, &b) == particles::Status::Ok);
+    for (u32 i = 0; i < n; ++i)
+    {
+        b.position_x[i] = p[i].position.x;
+        b.position_y[i] = p[i].position.y;
+        b.position_z[i] = p[i].position.z;
+        b.velocity_x[i] = b.velocity_y[i] = b.velocity_z[i] = 0.0f;
+        b.age[i] = 0.0f;
+        b.lifetime[i] = 10.0f;
+        b.inv_lifetime[i] = 0.1f;
+        b.size[i] = p[i].size;
+        b.rotation[i] = p[i].rotation;
+        b.angular_velocity[i] = 0.0f;
+        b.colour_r[i] = p[i].colour.r;
+        b.colour_g[i] = p[i].colour.g;
+        b.colour_b[i] = p[i].colour.b;
+        b.colour_a[i] = p[i].colour.a;
+        b.spawn_index[i] = i;
+        b.flags[i] = 0;
+    }
+    b.first = 0;
+    b.count = n;
+    return b;
+}
+
+// The same particles in a GPU ring, uploaded as the CPU feed lays them out (so the draw is the one under test).
+bool FillRing(rhi::Device* device, GpuParticleBuffer& buffer, const particles::ParticleBuffer& b, SpawnRecord* record)
+{
+    const GpuParticleLayout& layout = buffer.Layout();
+    Vector<u32> words;
+    words.Resize(static_cast<usize>(layout.total_bytes / 4));
+    MemSet(words.Data(), 0, words.Size() * 4);
+    const u32 stride = static_cast<u32>(layout.array_bytes / 4);
+    const f32* arrays[16] = {b.position_x.Data(),   b.position_y.Data(), b.position_z.Data(), b.velocity_x.Data(),
+                             b.velocity_y.Data(),   b.velocity_z.Data(), b.age.Data(),        b.lifetime.Data(),
+                             b.inv_lifetime.Data(), b.size.Data(),       b.rotation.Data(),   b.angular_velocity.Data(),
+                             b.colour_r.Data(),     b.colour_g.Data(),   b.colour_b.Data(),   b.colour_a.Data()};
+    for (u32 a = 0; a < 16; ++a)
+    {
+        MemCopy(words.Data() + static_cast<usize>(a) * stride, arrays[a], b.count * 4);
+    }
+    MemCopy(words.Data() + static_cast<usize>(16) * stride, b.spawn_index.Data(), b.count * 4);
+    *record = SpawnRecord();
+    record->capacity = layout.capacity;
+    record->window_first_index = 0;
+    record->window_count = b.count;
+    return device->UploadBuffer(buffer.Storage(), 0, words.Data(), words.Size() * 4).ok;
+}
+
+// The corners of a particle's quad in pixels (the model of the vertex shader's placement and the viewport transform).
+struct ScreenQuad
+{
+    f32 x[4];
+    f32 y[4];
+};
+
+ScreenQuad ModelQuad(const Camera& cam, const Vec3& pos, f32 w, f32 h, f32 rotation)
+{
+    const Vec3 right = cam.Right();
+    const Vec3 up = cam.Up();
+    const f32 cs = Cos(rotation);
+    const f32 sn = Sin(rotation);
+    const f32 cx[4] = {-0.5f, 0.5f, 0.5f, -0.5f};
+    const f32 cy[4] = {-0.5f, -0.5f, 0.5f, 0.5f};
+    ScreenQuad q;
+    for (int i = 0; i < 4; ++i)
+    {
+        const f32 lx = cx[i] * w;
+        const f32 ly = cy[i] * h;
+        const f32 rx = lx * cs - ly * sn;
+        const f32 ry = lx * sn + ly * cs;
+        const Vec3 world = pos + right * rx + up * ry;
+        const Vec4 c = cam.ViewProjection() * Vec4(world.x, world.y, world.z, 1.0f);
+        q.x[i] = (c.x / c.w * 0.5f + 0.5f) * static_cast<f32>(kW);
+        q.y[i] = (c.y / c.w * 0.5f + 0.5f) * static_cast<f32>(kH);
+    }
+    return q;
+}
+
+// Signed distance in pixels from a pixel centre to the quad: positive inside (the smallest distance to an edge line,
+// whichever way the corners wind).
+f32 QuadDepth(const ScreenQuad& q, f32 px, f32 py)
+{
+    f32 area = 0.0f;
+    for (int i = 0; i < 4; ++i)
+    {
+        const int j = (i + 1) % 4;
+        area += q.x[i] * q.y[j] - q.x[j] * q.y[i];
+    }
+    const f32 sign = area >= 0.0f ? 1.0f : -1.0f;
+    f32 best = 1.0e9f;
+    for (int i = 0; i < 4; ++i)
+    {
+        const int j = (i + 1) % 4;
+        const f32 ex = q.x[j] - q.x[i];
+        const f32 ey = q.y[j] - q.y[i];
+        const f32 len = Sqrt(ex * ex + ey * ey);
+        const f32 d = sign * (ex * (py - q.y[i]) - ey * (px - q.x[i])) / len;
+        best = d < best ? d : best;
+    }
+    return best;
+}
+
+}  // namespace
+
+TEST_CASE("Particle pass: an additive fountain matches the CPU model of the billboards", "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+
+    particles::EmitterDesc d;
+    d.capacity = 2000;
+    d.seed = 99;
+    d.lifetime = {1.0f, 1.5f};
+    d.spawn.rate = 40.0f;
+    d.shape.kind = particles::ShapeKind::Cone;
+    d.shape.angle = 0.9f;
+    d.shape.radius = 0.5f;
+    d.speed = {2.0f, 5.0f};
+    d.size = {0.5f, 0.8f};
+    d.start_rotation = {0.0f, 3.0f};
+    d.colour_min = {0.8f, 0.4f, 0.1f, 0.6f};
+    d.colour_max = {1.0f, 0.6f, 0.2f, 0.9f};
+    d.force_count = 1;
+    d.forces[0].kind = particles::ForceKind::Gravity;
+    REQUIRE(d.size_over_life.Add(0.0f, 1.0f) == particles::Status::Ok);
+    REQUIRE(d.size_over_life.Add(1.0f, 0.4f) == particles::Status::Ok);
+    REQUIRE(d.alpha_over_life.Add(0.0f, 1.0f) == particles::Status::Ok);
+    REQUIRE(d.alpha_over_life.Add(1.0f, 0.0f) == particles::Status::Ok);
+    REQUIRE(d.colour_over_life.Add(0.0f, {1.0f, 1.0f, 1.0f, 1.0f}) == particles::Status::Ok);
+    REQUIRE(d.colour_over_life.Add(1.0f, {0.5f, 0.7f, 1.0f, 1.0f}) == particles::Status::Ok);
+    particles::StepParams sp;
+    sp.gravity = Vec3(0.0f, -9.8f, 0.0f);
+    sp.emitter_position = Vec3(0.0f, 0.0f, 0.0f);
+    particles::CpuEmitterState cpu;
+    REQUIRE(particles::CpuEmitterState::Create(d, &cpu) == particles::Status::Ok);
+    for (u32 k = 0; k < 70; ++k)
+    {
+        particles::StepEmitter(&cpu, d, sp);
+    }
+
+    const Camera cam = FrontCamera(Vec3(0, 1.5f, 3.5f), Vec3(0, 1.0f, 0));
+    RenderScene scene(RenderSceneDesc{});
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Additive;
+    draw.cpu = &cpu.buffer;
+    bool in_dump = false;
+    const PassFrame frame = RenderParticles(rig, scene, cam, pass, &draw, 1, &in_dump);
+    REQUIRE(frame.added);
+    CHECK(in_dump);
+    CHECK(frame.stats.draws == 1);
+    CHECK(frame.stats.sorted_draws == 0);
+    CHECK(frame.stats.bytes_uploaded > 0);
+
+    // The model: every live particle's quad, summed (additive), compared where no quad edge is within 0.75 px.
+    u32 compared = 0;
+    u32 lit = 0;
+    u32 mismatches = 0;
+    for (u32 y = 0; y < kH; ++y)
+    {
+        for (u32 x = 0; x < kW; ++x)
+        {
+            const f32 px = static_cast<f32>(x) + 0.5f;
+            const f32 py = static_cast<f32>(y) + 0.5f;
+            f32 sum[3] = {0.0f, 0.0f, 0.0f};
+            bool ambiguous = false;
+            for (u32 i = 0; i < cpu.buffer.count && !ambiguous; ++i)
+            {
+                const u32 s = cpu.buffer.Slot(i);
+                if ((cpu.buffer.flags[s] & particles::kParticleDead) != 0)
+                {
+                    continue;
+                }
+                const particles::ParticleLook look = particles::EvaluateLook(d, cpu.buffer, s);
+                const ScreenQuad q = ModelQuad(
+                    cam, Vec3(cpu.buffer.position_x[s], cpu.buffer.position_y[s], cpu.buffer.position_z[s]), look.size,
+                    look.size_y, cpu.buffer.rotation[s]);
+                const f32 depth = QuadDepth(q, px, py);
+                if (depth > -0.75f && depth < 0.75f)
+                {
+                    ambiguous = true;
+                }
+                else if (depth >= 0.75f)
+                {
+                    sum[0] += look.colour.r * look.colour.a;
+                    sum[1] += look.colour.g * look.colour.a;
+                    sum[2] += look.colour.b * look.colour.a;
+                }
+            }
+            if (ambiguous)
+            {
+                continue;
+            }
+            ++compared;
+            lit += sum[0] > 0.0f ? 1u : 0u;
+            for (u32 c = 0; c < 3; ++c)
+            {
+                if (Abs(frame.At(x, y, c) - sum[c]) > 0.01f + 0.02f * sum[c])
+                {
+                    ++mismatches;
+                    break;
+                }
+            }
+        }
+    }
+    u32 gpu_lit = 0;
+    for (u32 y = 0; y < kH; ++y)
+    {
+        for (u32 x = 0; x < kW; ++x)
+        {
+            gpu_lit += frame.At(x, y, 0) > 0.0f ? 1u : 0u;
+        }
+    }
+    INFO("alive " << cpu.stats.spawned << " gpu pixels lit " << gpu_lit << " instances " << frame.stats.instances);
+    CHECK(lit > 100);
+    CHECK(gpu_lit > 400);
+    CHECK(compared > 2000);
+    CHECK(mismatches == 0);
+    // Far from every quad nothing is drawn.
+    CHECK(frame.At(0, 0, 0) == 0.0f);
+    CHECK(frame.At(63, 63, 1) == 0.0f);
+}
+
+TEST_CASE("Particle pass: alpha particles are drawn back to front, from either simulator, on both sides",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    particles::EmitterDesc d;  // curves empty: the particles are drawn as stored
+    d.capacity = 16;
+
+    // Red at z = -3, green at z = -5, both half transparent and 3 m wide, in this order of spawning.
+    const HandParticle hand[2] = {{Vec3(0, 0, -3), 3.0f, 0.0f, {1.0f, 0.0f, 0.0f, 0.5f}},
+                                  {Vec3(0, 0, -5), 3.0f, 0.0f, {0.0f, 1.0f, 0.0f, 0.5f}}};
+    const particles::ParticleBuffer cpu = HandBuffer(hand, 2);
+    GpuParticleBufferConfig config;
+    config.capacity = 16;
+    GpuParticleBuffer ring;
+    REQUIRE(ring.Init(nullptr, pd.device.Get(), config) == particles::Status::Ok);
+    GpuParticleSort sorter;
+    REQUIRE(sorter.Init(nullptr, pd.device.Get(), &ring) == particles::Status::Ok);
+    SpawnRecord record;
+    REQUIRE(FillRing(pd.device.Get(), ring, cpu, &record));
+    rhi::ResourceState ring_state = rhi::ResourceState::CopyDst;
+
+    struct Side
+    {
+        Vec3 eye;
+        Vec3 target;
+        f32 red;
+        f32 green;
+    };
+    // From the front the red is nearer: red over green (0.5, 0.25); from behind the green is: (0.25, 0.5).
+    const Side sides[2] = {{Vec3(0, 0, 0), Vec3(0, 0, -1), 0.5f, 0.25f}, {Vec3(0, 0, -8), Vec3(0, 0, -7), 0.25f, 0.5f}};
+    for (const Side& side : sides)
+    {
+        const Camera cam = FrontCamera(side.eye, side.target);
+        RenderScene scene(RenderSceneDesc{});
+        ParticleDraw cpu_draw;
+        cpu_draw.desc = &d;
+        cpu_draw.blend = particles::BlendMode::Alpha;
+        cpu_draw.cpu = &cpu;
+        const PassFrame from_cpu = RenderParticles(rig, scene, cam, pass, &cpu_draw, 1);
+        REQUIRE(from_cpu.added);
+        CHECK(from_cpu.stats.sorted_draws == 0);
+        ParticleDraw gpu_draw;
+        gpu_draw.desc = &d;
+        gpu_draw.blend = particles::BlendMode::Alpha;
+        gpu_draw.gpu = &ring;
+        gpu_draw.record = record;
+        gpu_draw.sorter = &sorter;
+        gpu_draw.ring_state = &ring_state;
+        const PassFrame from_gpu = RenderParticles(rig, scene, cam, pass, &gpu_draw, 1);
+        REQUIRE(from_gpu.added);
+        CHECK(from_gpu.stats.sorted_draws == 1);
+        CHECK(ring_state == rhi::ResourceState::ShaderRead);
+        for (const PassFrame* f : {&from_cpu, &from_gpu})
+        {
+            INFO("eye z " << side.eye.z);
+            CHECK(Abs(f->At(32, 32, 0) - side.red) < 0.01f);
+            CHECK(Abs(f->At(32, 32, 1) - side.green) < 0.01f);
+            CHECK(Abs(f->At(32, 32, 2)) < 0.01f);
+        }
+    }
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: the ground hides the particles below it, and the draw does not write the depth",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    MeshData md;
+    REQUIRE(MakePlaneMesh(40.0f, 40.0f, 1, 1, &md) == nullptr);
+    GpuMesh plane;
+    REQUIRE(plane.Create(pd.device.Get(), md, "ground"));
+    rig.Prepare(&plane);
+    const MaterialId m = CreateGBufferMaterial(rig.sys, rig.templates, GBufferOptions{}, "m");
+    rig.sys->SetVec4(m, "base_color", Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    RenderScene scene(RenderSceneDesc{});
+    RenderObjectDesc od;
+    od.mesh = &plane;
+    od.material = m.index;
+    scene.AddObject(od);  // black ground at y = 0, nothing lit: the accumulation is black
+
+    // The camera looks down from above; the left particle floats above the ground, the right one is buried.
+    Camera cam = MakeLookAtCamera(Vec3(0, 6, 0.01f), Vec3(0, 0, 0), Vec3(0, 0, -1));
+    cam.aspect = 1.0f;
+    cam.near_plane = 0.1f;
+    cam.far_plane = 100.0f;
+    const HandParticle hand[2] = {{Vec3(-1.5f, 1.0f, 0), 1.0f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}},
+                                  {Vec3(1.5f, -1.0f, 0), 1.0f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 2);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Additive;
+    draw.cpu = &buffer;
+    const PassFrame frame = RenderParticles(rig, scene, cam, pass, &draw, 1);
+    REQUIRE(frame.added);
+    const Pixel above = Project(cam, hand[0].position);
+    const Pixel below = Project(cam, hand[1].position);
+    CHECK(frame.At(above.x, above.y, 0) > 0.9f);
+    CHECK(frame.At(below.x, below.y, 0) == 0.0f);
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a draw with no particles records nothing, and the draw order follows the priority",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    RenderScene scene(RenderSceneDesc{});
+    const Camera cam = FrontCamera(Vec3(0, 0, 0), Vec3(0, 0, -1));
+    {
+        particles::ParticleBuffer empty;
+        REQUIRE(particles::ParticleBuffer::Create(4, &empty) == particles::Status::Ok);
+        ParticleDraw draw;
+        draw.desc = &d;
+        draw.cpu = &empty;
+        const PassFrame frame = RenderParticles(rig, scene, cam, pass, &draw, 1);
+        CHECK_FALSE(frame.added);
+        CHECK(frame.stats.draws == 0);
+        CHECK(frame.stats.skipped == 1);
+        const PassFrame none = RenderParticles(rig, scene, cam, pass, nullptr, 0);
+        CHECK_FALSE(none.added);
+    }
+    // Two opaque-looking alpha particles at one depth: the later priority is drawn over the earlier, whatever the order
+    // they are given in.
+    const HandParticle red[1] = {{Vec3(0, 0, -4), 3.0f, 0.0f, {1.0f, 0.0f, 0.0f, 1.0f}}};
+    const HandParticle blue[1] = {{Vec3(0, 0, -4), 3.0f, 0.0f, {0.0f, 0.0f, 1.0f, 1.0f}}};
+    const particles::ParticleBuffer red_buffer = HandBuffer(red, 1);
+    const particles::ParticleBuffer blue_buffer = HandBuffer(blue, 1);
+    ParticleDraw draws[2];
+    draws[0].desc = &d;
+    draws[0].cpu = &red_buffer;
+    draws[0].priority = 5;
+    draws[1].desc = &d;
+    draws[1].cpu = &blue_buffer;
+    draws[1].priority = 1;
+    const PassFrame frame = RenderParticles(rig, scene, cam, pass, draws, 2);
+    REQUIRE(frame.added);
+    CHECK(frame.stats.draws == 2);
+    CHECK(Abs(frame.At(32, 32, 0) - 1.0f) < 0.01f);  // red (priority 5) over blue (priority 1)
+    CHECK(Abs(frame.At(32, 32, 2)) < 0.01f);
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a device reset rebuilds the pass and it draws again", "[particles_render][gpu]")
+{
+    gpu_test::GpuFixture fx;
+    fx.RequireValidation();
+    renderer::DeviceResources registry;
+    rhi::DeviceHost host;
+    host.AddObserver(&registry, 0);
+    rhi::DeviceCreateInfo info;
+    info.backend = rhi::Backend::Vulkan;
+    info.validation = rhi::ValidationSetting::On;
+    info.pipeline_cache = false;
+    if (!host.Create(info, rhi::SwapchainDesc{}))
+    {
+        SKIP("no suitable Vulkan device");
+    }
+    {
+        ParticlePass pass;
+        REQUIRE(pass.Init(&registry, host.GetDevice()) == particles::Status::Ok);
+        const rhi::ResourceCounts before = host.GetDevice()->Resources();
+        for (u32 round = 0; round < 2; ++round)
+        {
+            REQUIRE(host.Recreate(info, rhi::SwapchainDesc{}));
+            CHECK(pass.Live());
+            const rhi::ResourceCounts now = host.GetDevice()->Resources();
+            CHECK(now.pipelines == before.pipelines);
+            CHECK(now.shaders == before.shaders);
+            CHECK(now.bind_group_layouts == before.bind_group_layouts);
+            CHECK(now.buffers == before.buffers);
+        }
+        Rig rig;
+        REQUIRE(rig.Create(host.GetDevice()));
+        const HandParticle hand[1] = {{Vec3(0, 0, -4), 3.0f, 0.0f, {1.0f, 0.5f, 0.25f, 1.0f}}};
+        const particles::ParticleBuffer buffer = HandBuffer(hand, 1);
+        particles::EmitterDesc d;
+        d.capacity = 16;
+        ParticleDraw draw;
+        draw.desc = &d;
+        draw.blend = particles::BlendMode::Additive;
+        draw.cpu = &buffer;
+        RenderScene scene(RenderSceneDesc{});
+        const PassFrame frame = RenderParticles(rig, scene, FrontCamera(Vec3(0, 0, 0), Vec3(0, 0, -1)), pass, &draw, 1);
+        REQUIRE(frame.added);
+        CHECK(Abs(frame.At(32, 32, 0) - 1.0f) < 0.01f);
+        CHECK(Abs(frame.At(32, 32, 1) - 0.5f) < 0.01f);
+        host.GetDevice()->WaitIdle();
+    }
+}
+
+TEST_CASE("Particle pass: the GPU simulator and the CPU simulator draw the same picture", "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+
+    particles::EmitterDesc d;
+    d.capacity = 2000;
+    d.seed = 7;
+    d.lifetime = {1.0f, 1.5f};
+    d.spawn.rate = 40.0f;
+    d.shape.kind = particles::ShapeKind::Cone;
+    d.shape.angle = 0.9f;
+    d.shape.radius = 0.5f;
+    d.speed = {2.0f, 5.0f};
+    d.size = {0.5f, 0.8f};
+    d.colour_min = {0.8f, 0.4f, 0.1f, 0.6f};
+    d.colour_max = {1.0f, 0.6f, 0.2f, 0.9f};
+    d.force_count = 1;
+    d.forces[0].kind = particles::ForceKind::Gravity;
+    REQUIRE(d.alpha_over_life.Add(0.0f, 1.0f) == particles::Status::Ok);
+    REQUIRE(d.alpha_over_life.Add(1.0f, 0.0f) == particles::Status::Ok);
+    particles::StepParams sp;
+    sp.gravity = Vec3(0.0f, -9.8f, 0.0f);
+
+    particles::CpuEmitterState cpu;
+    REQUIRE(particles::CpuEmitterState::Create(d, &cpu) == particles::Status::Ok);
+    GpuSimParams params;
+    REQUIRE(MakeGpuSimParams(d, nullptr, &params) == particles::Status::Ok);
+    GpuParticleSimulator sim;
+    REQUIRE(sim.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    GpuParticleBufferConfig config;
+    config.capacity = d.capacity;
+    config.seed = d.seed;
+    config.lifetime_max = d.lifetime.max;
+    GpuParticleBuffer ring;
+    REQUIRE(ring.Init(nullptr, pd.device.Get(), config) == particles::Status::Ok);
+    REQUIRE(ring.SetSimulation(&sim, params) == particles::Status::Ok);
+    GpuParticleSort sorter;
+    REQUIRE(sorter.Init(nullptr, pd.device.Get(), &ring) == particles::Status::Ok);
+    GpuStepInputs inputs;
+    inputs.gravity[1] = -9.8f;
+    Vector<SpawnRecord> records;
+    for (u32 k = 0; k < 70; ++k)
+    {
+        const u64 before = cpu.stats.spawned;
+        particles::StepEmitter(&cpu, d, sp);
+        SpawnRecord record;
+        ring.PlanStep(static_cast<u32>(cpu.stats.spawned - before), &record);
+        records.Push(record);
+    }
+    // The GPU steps, from an empty ring, in a frame of their own; the ring is left in ShaderWrite.
+    {
+        Vector<u32> zeros;
+        zeros.Resize(static_cast<usize>(ring.Layout().total_bytes / 4));
+        MemSet(zeros.Data(), 0, zeros.Size() * 4);
+        REQUIRE(pd.device->UploadBuffer(ring.Storage(), 0, zeros.Data(), zeros.Size() * 4).ok);
+        pd.device->BeginFrame();
+        rhi::CommandList* list = pd.device->CreateCommandList();
+        list->Begin();
+        list->Barrier(ring.Storage(), rhi::ResourceState::Undefined, rhi::ResourceState::CopyDst);
+        rhi::ResourceState state = rhi::ResourceState::CopyDst;
+        for (usize k = 0; k < records.Size(); ++k)
+        {
+            if (sim.Record(list, ring, records[k], inputs, state))
+            {
+                state = rhi::ResourceState::ShaderWrite;
+            }
+        }
+        list->End();
+        rhi::CommandList* lists[] = {list};
+        REQUIRE(pd.device->Submit(lists, 1) != 0);
+        pd.device->EndFrame();
+        pd.device->WaitIdle();
+    }
+    rhi::ResourceState ring_state = rhi::ResourceState::ShaderWrite;
+
+    const Camera cam = FrontCamera(Vec3(0, 1.5f, 3.5f), Vec3(0, 1.0f, 0));
+    RenderScene scene(RenderSceneDesc{});
+    for (particles::BlendMode blend : {particles::BlendMode::Additive, particles::BlendMode::Alpha})
+    {
+        ParticleDraw cpu_draw;
+        cpu_draw.desc = &d;
+        cpu_draw.blend = blend;
+        cpu_draw.cpu = &cpu.buffer;
+        const PassFrame from_cpu = RenderParticles(rig, scene, cam, pass, &cpu_draw, 1);
+        ParticleDraw gpu_draw;
+        gpu_draw.desc = &d;
+        gpu_draw.blend = blend;
+        gpu_draw.gpu = &ring;
+        gpu_draw.record = records[records.Size() - 1];
+        gpu_draw.sorter = &sorter;
+        gpu_draw.ring_state = &ring_state;
+        const PassFrame from_gpu = RenderParticles(rig, scene, cam, pass, &gpu_draw, 1);
+        REQUIRE(from_cpu.added);
+        REQUIRE(from_gpu.added);
+        u32 lit = 0;
+        u32 differ = 0;
+        for (u32 y = 0; y < kH; ++y)
+        {
+            for (u32 x = 0; x < kW; ++x)
+            {
+                lit += from_cpu.At(x, y, 0) > 0.0f ? 1u : 0u;
+                for (u32 c = 0; c < 3; ++c)
+                {
+                    if (Abs(from_cpu.At(x, y, c) - from_gpu.At(x, y, c)) > 0.02f + 0.02f * from_cpu.At(x, y, c))
+                    {
+                        ++differ;
+                        break;
+                    }
+                }
+            }
+        }
+        INFO("blend " << static_cast<u32>(blend) << " lit " << lit << " differing " << differ);
+        CHECK(lit > 400);
+        // Edge pixels may move by a hair between the simulators (the oracle tolerance of the step is 1e-4 metres).
+        CHECK(differ * 50 <= lit);
+    }
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: the cost of overlapping layers at 1080p", "[.][particles_render][gpu][bench]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    constexpr u32 kBenchW = 1920;
+    constexpr u32 kBenchH = 1080;
+    particles::EmitterDesc d;
+    d.capacity = 128;
+    Camera cam = FrontCamera(Vec3(0, 0, 0), Vec3(0, 0, -1));
+    cam.aspect = static_cast<f32>(kBenchW) / static_cast<f32>(kBenchH);
+    RenderScene scene(RenderSceneDesc{});
+    rhi::BufferDesc bd;
+    bd.size = static_cast<u64>(kBenchW) * kBenchH * 8;
+    bd.location = rhi::MemoryLocation::GpuOnly;
+    bd.usage = rhi::BufferUsage::CopyDst | rhi::BufferUsage::CopySrc;
+    const rhi::BufferHandle sink = pd.device->CreateBuffer(bd);
+    REQUIRE(sink.IsValid());
+    f64 baseline_ms = 0.0;
+    for (particles::BlendMode blend : {particles::BlendMode::Additive, particles::BlendMode::Alpha})
+    {
+        for (u32 layers : {0u, 1u, 10u, 100u})
+        {
+            if (layers == 0 && blend == particles::BlendMode::Alpha)
+            {
+                continue;
+            }
+            // Each particle is a square wide enough to cover the whole picture, one behind the other.
+            HandParticle hand[100];
+            for (u32 i = 0; i < 100; ++i)
+            {
+                hand[i] = {Vec3(0, 0, -3.0f - 0.001f * static_cast<f32>(i)), 8.0f, 0.0f, {0.01f, 0.01f, 0.01f, 0.1f}};
+            }
+            const particles::ParticleBuffer buffer = HandBuffer(hand, layers == 0 ? 1 : layers);
+            ParticleDraw draw;
+            draw.desc = &d;
+            draw.blend = blend;
+            draw.cpu = &buffer;
+            u64 best = ~0ull;
+            for (u32 r = 0; r < 11; ++r)
+            {
+                GBufferPass gbuffer(rig.device, rig.sys, rig.frame);
+                LightingPass lighting(rig.device, rig.sys, rig.frame);
+                const u64 f = rig.frame_index++;
+                rig.device->BeginFrame();
+                rig.sys->BeginFrame(f);
+                rig.sys->FlushMaterials();
+                rig.frame->BeginFrame(f);
+                const FrameData frame_data = MakeFrameData(cam, kBenchW, kBenchH, 0, 0, f);
+                rig.frame->WriteFrameData(frame_data);
+                REQUIRE(gbuffer.Prepare(scene, Frustum::FromViewProjection(cam.ViewProjection())));
+                lighting.Prepare(scene, frame_data);
+                rig.frame->Flush();
+                pass.Prepare(MakeParticleView(cam), &draw, layers == 0 ? 0 : 1, f);
+                ArenaAllocator arena(1 << 20);
+                RenderGraph graph(&arena, RenderGraphDesc{});
+                rig.pool->BeginFrame(f);
+                const GBufferTargets targets = gbuffer.AddToGraph(&graph, kBenchW, kBenchH);
+                const GraphResource accum = lighting.AddToGraph(&graph, targets, kBenchW, kBenchH);
+                CHECK(pass.AddToGraph(&graph, targets, accum) == (layers != 0));
+                CopyAccum job;  // keeps the frame's passes alive (a graph culls what nothing reads)
+                job.accum = accum;
+                job.buffer = graph.ImportBuffer("sink", sink, rhi::ResourceState::Undefined,
+                                                rhi::ResourceState::CopySrc, false);
+                graph.AddPass("sink", &CopyAccumPass, &job, PassFlags::SideEffects)
+                    .Read(accum, GraphUsage::CopySrc)
+                    .Write(job.buffer, GraphUsage::CopyDst);
+                REQUIRE(graph.Compile());
+                rhi::CommandList* list = rig.device->CreateCommandList();
+                list->Begin();
+                REQUIRE(graph.Execute(rig.pool, list));
+                list->End();
+                rhi::CommandList* lists[] = {list};
+                const u64 start = os::MonotonicTimeNanos();
+                REQUIRE(rig.device->Submit(lists, 1) != 0);
+                rig.device->EndFrame();
+                rig.device->WaitIdle();
+                const u64 nanos = os::MonotonicTimeNanos() - start;
+                if (r > 0 && nanos < best)
+                {
+                    best = nanos;
+                }
+            }
+            const f64 ms = static_cast<f64>(best) / 1.0e6;
+            if (layers == 0)
+            {
+                baseline_ms = ms;
+            }
+            WARN((blend == particles::BlendMode::Additive ? "additive " : "alpha ")
+                 << layers << " layers at 1080p: " << ms << " ms for the frame, " << ms - baseline_ms
+                 << " ms over the frame without particles (G-buffer, lighting and a copy included, submit to idle)");
+        }
+    }
+    pd.device->DestroyBuffer(sink);
+}
+
+namespace
+{
+
+struct SceneHook
+{
+    ParticlePass* pass = nullptr;
+    const ParticleDraw* draw = nullptr;
+    u32 calls = 0;
+    bool added = false;
+};
+
+void SceneHookAfterLighting(const renderer::FrameContext& context, void* user, const renderer::GBufferTargets& targets,
+                            renderer::GraphResource accum)
+{
+    SceneHook* hook = static_cast<SceneHook*>(user);
+    ++hook->calls;
+    hook->pass->Prepare(MakeParticleView(*context.camera), hook->draw, 1, context.frame_index);
+    hook->added = hook->pass->AddToGraph(context.graph, targets, accum);
+}
+
+}  // namespace
+
+TEST_CASE("Particle pass: the scene frame hands the lighting result to the host's pass", "[particles_render][gpu]")
+{
+    PassDevice pd;
+    renderer::SceneFrame frame;
+    renderer::SceneFrameSetup fs;
+    fs.device = pd.device.Get();
+    fs.max_objects = 16;
+    fs.max_lights = 4;
+    REQUIRE(frame.Create(fs));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const HandParticle hand[1] = {{Vec3(0, 0, -4), 2.0f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 1);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Additive;
+    draw.cpu = &buffer;
+    SceneHook hook;
+    hook.pass = &pass;
+    hook.draw = &draw;
+    renderer::SceneFrameCompose compose;
+    compose.after_lighting = &SceneHookAfterLighting;
+    compose.user = &hook;
+    frame.SetCompose(compose);
+
+    renderer::RenderScene scene(renderer::RenderSceneDesc{});
+    const Camera cam = FrontCamera(Vec3(0, 0, 0), Vec3(0, 0, -1));
+    constexpr u32 kShot = 64;
+    rhi::TextureDesc td;
+    td.width = kShot;
+    td.height = kShot;
+    td.format = rhi::Format::RGBA8_SRGB;
+    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
+    const rhi::TextureHandle target = pd.device->CreateTexture(td);
+    REQUIRE(target.IsValid());
+    renderer::FrameTarget ft;
+    ft.texture = target;
+    ft.width = kShot;
+    ft.height = kShot;
+    ft.format = rhi::Format::RGBA8_SRGB;
+    ft.initial = rhi::ResourceState::Undefined;
+    ft.final_state = rhi::ResourceState::CopySrc;
+    frame.SetTime(0.5f, 0.016f);
+    REQUIRE(frame.Render(&scene, &cam, &ft) == renderer::FrameStatus::Ok);
+    pd.device->WaitIdle();
+    Vector<byte> pixels;
+    pixels.Resize(static_cast<usize>(kShot) * kShot * 4);
+    REQUIRE(pd.device->ReadbackTexture(target, 0, 0, pixels.Data(), pixels.Size(), rhi::ResourceState::CopySrc));
+    pd.device->DestroyTexture(target);
+    CHECK(hook.calls == 1);
+    CHECK(hook.added);
+    const byte* centre = pixels.Data() + (static_cast<usize>(kShot / 2) * kShot + kShot / 2) * 4;
+    const byte* corner = pixels.Data();
+    CHECK(centre[0] > 200);  // the white particle, tone mapped
+    CHECK(corner[0] == corner[1]);
+    CHECK(corner[0] < 40);  // the background
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a premultiplied particle fades with its alpha curve, and a shared sorter sorts once",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    REQUIRE(d.alpha_over_life.Add(0.0f, 0.5f) == particles::Status::Ok);  // half faded from the start
+    REQUIRE(d.alpha_over_life.Add(1.0f, 0.5f) == particles::Status::Ok);
+    const HandParticle hand[1] = {{Vec3(0, 0, -4), 3.0f, 0.0f, {0.8f, 0.4f, 0.2f, 1.0f}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 1);
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Premultiplied;
+    draw.cpu = &buffer;
+    RenderScene scene(RenderSceneDesc{});
+    const PassFrame frame = RenderParticles(rig, scene, FrontCamera(Vec3(0, 0, 0), Vec3(0, 0, -1)), pass, &draw, 1);
+    REQUIRE(frame.added);
+    CHECK(Abs(frame.At(32, 32, 0) - 0.4f) < 0.01f);  // 0.8 * 0.5 over black, not 0.8
+    CHECK(Abs(frame.At(32, 32, 1) - 0.2f) < 0.01f);
+
+    // Two GPU draws on one sorter: the second is drawn in the ring's order and counted as not sorted.
+    const particles::ParticleBuffer two = HandBuffer(hand, 1);
+    GpuParticleBufferConfig config;
+    config.capacity = 16;
+    GpuParticleBuffer ring_a;
+    GpuParticleBuffer ring_b;
+    REQUIRE(ring_a.Init(nullptr, pd.device.Get(), config) == particles::Status::Ok);
+    REQUIRE(ring_b.Init(nullptr, pd.device.Get(), config) == particles::Status::Ok);
+    GpuParticleSort sorter;
+    REQUIRE(sorter.Init(nullptr, pd.device.Get(), &ring_a) == particles::Status::Ok);
+    SpawnRecord ra;
+    SpawnRecord rb;
+    REQUIRE(FillRing(pd.device.Get(), ring_a, two, &ra));
+    REQUIRE(FillRing(pd.device.Get(), ring_b, two, &rb));
+    rhi::ResourceState sa = rhi::ResourceState::CopyDst;
+    rhi::ResourceState sb = rhi::ResourceState::CopyDst;
+    ParticleDraw draws[2];
+    for (u32 i = 0; i < 2; ++i)
+    {
+        draws[i].desc = &d;
+        draws[i].blend = particles::BlendMode::Alpha;
+        draws[i].gpu = i == 0 ? &ring_a : &ring_b;
+        draws[i].record = i == 0 ? ra : rb;
+        draws[i].sorter = &sorter;
+        draws[i].ring_state = i == 0 ? &sa : &sb;
+    }
+    const PassFrame shared = RenderParticles(rig, scene, FrontCamera(Vec3(0, 0, 0), Vec3(0, 0, -1)), pass, draws, 2);
+    REQUIRE(shared.added);
+    CHECK(shared.stats.draws == 2);
+    CHECK(shared.stats.sorted_draws == 1);
+    pd.device->WaitIdle();
+}
