@@ -30,7 +30,7 @@ TypeRegistry::TypeRegistry()
     types_.Push(TypeInfo{types::kInstances, 1, "instances"});
     types_.Push(TypeInfo{types::kInstanceTrees, 1, "instance trees"});
     types_.Push(TypeInfo{types::kNavMesh, 1, "nav_mesh"});
-    types_.Push(TypeInfo{types::kParticles, 1, "particles"});
+    types_.Push(TypeInfo{types::kParticles, 2, "particles"});
 }
 
 Status TypeRegistry::Register(ResourceType type, u32 version, const char* name)

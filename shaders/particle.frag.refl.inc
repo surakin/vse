@@ -6,13 +6,55 @@
 
 namespace vse::shaders {
 
-inline constexpr usize kParticleFragReflByteCount = 51;
+inline constexpr usize kParticleFragReflByteCount = 498;
 
 inline constexpr u8 kParticleFragRefl[kParticleFragReflByteCount] = {
     83, 82, 70, 76, 3, 0, 0, 0, 2, 0, 0, 0, 4, 109, 97, 105,
-    110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
-    0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 255, 255, 255, 255, 0,
-    0, 0, 0,
+    110, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0,
+    0, 6, 115, 112, 114, 105, 116, 101, 0, 0, 0, 0, 3, 0, 0, 0,
+    2, 1, 0, 0, 0, 2, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0,
+    0, 0, 0, 0, 0, 14, 115, 112, 114, 105, 116, 101, 95, 115, 97, 109,
+    112, 108, 101, 114, 0, 0, 0, 0, 4, 0, 0, 0, 3, 1, 0, 0,
+    0, 2, 0, 0, 0, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0, 0,
+    0, 11, 115, 99, 101, 110, 101, 95, 100, 101, 112, 116, 104, 0, 0, 0,
+    0, 5, 0, 0, 0, 2, 1, 0, 0, 0, 2, 0, 0, 0, 255, 255,
+    255, 255, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 4, 80,
+    117, 115, 104, 128, 0, 0, 0, 11, 0, 0, 0, 15, 118, 105, 101, 119,
+    95, 112, 114, 111, 106, 101, 99, 116, 105, 111, 110, 0, 0, 0, 0, 64,
+    0, 0, 0, 2, 0, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 5,
+    114, 105, 103, 104, 116, 64, 0, 0, 0, 16, 0, 0, 0, 1, 0, 4,
+    1, 0, 0, 0, 0, 0, 0, 0, 0, 2, 117, 112, 80, 0, 0, 0,
+    16, 0, 0, 0, 1, 0, 4, 1, 0, 0, 0, 0, 0, 0, 0, 0,
+    6, 115, 116, 114, 105, 100, 101, 96, 0, 0, 0, 4, 0, 0, 0, 0,
+    2, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 8, 99, 97, 112, 97,
+    99, 105, 116, 121, 100, 0, 0, 0, 4, 0, 0, 0, 0, 2, 1, 1,
+    0, 0, 0, 0, 0, 0, 0, 0, 12, 119, 105, 110, 100, 111, 119, 95,
+    102, 105, 114, 115, 116, 104, 0, 0, 0, 4, 0, 0, 0, 0, 2, 1,
+    1, 0, 0, 0, 0, 0, 0, 0, 0, 4, 109, 111, 100, 101, 108, 0,
+    0, 0, 4, 0, 0, 0, 0, 2, 1, 1, 0, 0, 0, 0, 0, 0,
+    0, 0, 5, 101, 121, 101, 95, 122, 112, 0, 0, 0, 4, 0, 0, 0,
+    0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 10, 110, 101, 97,
+    114, 95, 112, 108, 97, 110, 101, 116, 0, 0, 0, 4, 0, 0, 0, 0,
+    0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 9, 102, 97, 114, 95,
+    112, 108, 97, 110, 101, 120, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1,
+    1, 0, 0, 0, 0, 0, 0, 0, 0, 6, 117, 110, 117, 115, 101, 100,
+    124, 0, 0, 0, 4, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0,
+    0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0,
+    0, 0,
 };
+
+// Block sizes and member offsets, for static_asserts on the C++ structs copied into these blocks.
+inline constexpr u32 kParticleFragPushSize = 128;
+inline constexpr u32 kParticleFragPushViewProjectionOffset = 0;
+inline constexpr u32 kParticleFragPushRightOffset = 64;
+inline constexpr u32 kParticleFragPushUpOffset = 80;
+inline constexpr u32 kParticleFragPushStrideOffset = 96;
+inline constexpr u32 kParticleFragPushCapacityOffset = 100;
+inline constexpr u32 kParticleFragPushWindowFirstOffset = 104;
+inline constexpr u32 kParticleFragPushModeOffset = 108;
+inline constexpr u32 kParticleFragPushEyeZOffset = 112;
+inline constexpr u32 kParticleFragPushNearPlaneOffset = 116;
+inline constexpr u32 kParticleFragPushFarPlaneOffset = 120;
+inline constexpr u32 kParticleFragPushUnusedOffset = 124;
 
 } // namespace vse::shaders

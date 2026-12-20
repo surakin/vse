@@ -6,13 +6,16 @@
 //! G-buffer's depth without writing it. An emitter is drawn from either simulator through one vertex shader that pulls
 //! the particle out of a storage buffer in the `GpuParticleArray` layout: the GPU simulator's ring directly (through
 //! the sorted indices of [[particles_render::GpuParticleSort]] when the look wants an order), or, for the CPU
-//! simulator, a per-frame upload of its live particles in the same layout, already in drawing order.
+//! simulator, a per-frame upload of its live particles in the same layout, already in drawing order. The fragment
+//! shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth
+//! attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
 
 #include "containers/vector.h"
 #include "math/matrix.h"
 #include "math/vector.h"
 #include "particles/emitter_desc.h"
 #include "particles/particle_blob.h"
+#include "particles/particle_look.h"
 #include "particles/particle_buffer.h"
 #include "particles/particle_sort.h"
 #include "particles/particle_status.h"
@@ -23,6 +26,7 @@
 #include "renderer/device_resources.h"
 #include "renderer/gbuffer.h"
 #include "renderer/render_graph.h"
+#include "renderer/texture.h"
 #include "rhi/device.h"
 #include "types.h"
 
@@ -39,6 +43,8 @@ struct ParticleView
     Vec3 up = Vec3(0.0f, 1.0f, 0.0f);         ///< The camera's up direction (unit).
     Vec3 eye = Vec3(0.0f, 0.0f, 0.0f);        ///< The camera's position.
     Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);   ///< The direction it looks along (unit).
+    f32 near_plane = 0.1f;    ///< The projection's near plane (a perspective camera: the soft fade needs it).
+    f32 far_plane = 1000.0f;  ///< The projection's far plane.
 };
 
 /// Takes the view of a camera.
@@ -66,6 +72,10 @@ struct ParticleDraw
     particles::SortMode sort = particles::SortMode::None;      ///< The order, when `sort_by_blend` is false.
     bool sort_by_blend = true;  ///< Take the order from `DefaultSortMode(blend)` rather than `sort`.
     u32 priority = 0;           ///< Emitters are drawn by priority (lowest first), then in the order they are given.
+
+    particles::LookDesc look;         ///< The flipbook, the soft fade, the alignment and the tint.
+    renderer::GpuTexturePtr texture;  ///< The sprite texture (read through its current handle), or null for plain
+                                      ///< white; a texture that is not loaded draws white too.
 
     const GpuParticleBuffer* gpu = nullptr;  ///< The GPU simulator's ring, or null.
     SpawnRecord record;                      ///< The latest step's record of the GPU emitter (the window to draw).
@@ -184,6 +194,8 @@ private:
     rhi::ShaderHandle vertex_;
     rhi::ShaderHandle fragment_;
     rhi::BindGroupLayoutHandle layout_;
+    rhi::SamplerHandle sampler_;
+    rhi::TextureHandle white_;  // the sprite of a draw without a texture
     rhi::PipelineHandle pipeline_[3];
     rhi::BufferHandle look_[kFrames];
     u64 look_stride_ = 0;

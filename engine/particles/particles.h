@@ -13,6 +13,7 @@
 #include "particles/particle_curve.h"
 #include "particles/particle_force.h"
 #include "particles/particle_loader.h"
+#include "particles/particle_look.h"
 #include "particles/particle_shape.h"
 #include "particles/particle_random.h"
 #include "particles/particle_settings.h"

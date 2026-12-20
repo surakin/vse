@@ -30,6 +30,11 @@
 //!       stop T R G B A               (repeatable: one stop of the colour over life)
 //!       texture 0123456789abcdef     mesh 0123456789abcdef      (asset ids; none by default)
 //!       blend alpha|additive|premultiplied
+//!       flipbook COLUMNS ROWS [CYCLES] [blend]   (frames of the texture, row by row from the top left)
+//!       soft METRES                  (fade against the surface behind, 0 = hard)
+//!       align camera|horizontal|vertical|velocity
+//!       stretch FACTOR [LIMIT]       (with align velocity: the long side grows by FACTOR of the size per m/s, up to
+//!       LIMIT) tint R G B                   intensity X      (multiply the colour; above 1 is brighter than white)
 //!
 //! A line for a feature this version lacks (`sub`, the sub-emitter link) is refused with its line number.
 

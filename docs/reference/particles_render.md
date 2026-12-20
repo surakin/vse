@@ -22,7 +22,7 @@ The emitter description in the layout the particle compute shader reads.
 
 Drawing the particles: one billboard per particle, blended into the light accumulation target.
 
-[`particles_render::ParticlePass`](#particles-render-particlepass) draws after the lighting and the sky and before the tone map, testing against the G-buffer's depth without writing it. An emitter is drawn from either simulator through one vertex shader that pulls the particle out of a storage buffer in the `GpuParticleArray` layout: the GPU simulator's ring directly (through the sorted indices of [`particles_render::GpuParticleSort`](#particles-render-gpuparticlesort) when the look wants an order), or, for the CPU simulator, a per-frame upload of its live particles in the same layout, already in drawing order.
+[`particles_render::ParticlePass`](#particles-render-particlepass) draws after the lighting and the sky and before the tone map, testing against the G-buffer's depth without writing it. An emitter is drawn from either simulator through one vertex shader that pulls the particle out of a storage buffer in the `GpuParticleArray` layout: the GPU simulator's ring directly (through the sorted indices of [`particles_render::GpuParticleSort`](#particles-render-gpuparticlesort) when the look wants an order), or, for the CPU simulator, a per-frame upload of its live particles in the same layout, already in drawing order. The fragment shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
 
 A height field a particle can hit: the terrain's own height texture, read the same way on the CPU and in the GPU simulation shader.
 
@@ -102,6 +102,120 @@ f32 a[8];
 
 Alpha at each stop.
 
+## `GpuLookStyle` {#particles-render-gpulookstyle}
+
+`struct particles_render::GpuLookStyle` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+struct GpuLookStyle { ... }
+```
+
+How the quad is drawn: the flipbook, the soft fade, the alignment and the tint, as the draw shader reads them.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `columns` {#particles-render-gpulookstyle-columns}
+
+`variable particles_render::GpuLookStyle::columns` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+u32 columns;
+```
+
+Flipbook frames across.
+
+### `rows` {#particles-render-gpulookstyle-rows}
+
+`variable particles_render::GpuLookStyle::rows` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+u32 rows;
+```
+
+Flipbook frames down.
+
+### `cycles` {#particles-render-gpulookstyle-cycles}
+
+`variable particles_render::GpuLookStyle::cycles` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+u32 cycles;
+```
+
+Plays of the frames over the life.
+
+### `blend` {#particles-render-gpulookstyle-blend}
+
+`variable particles_render::GpuLookStyle::blend` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+u32 blend;
+```
+
+1 to mix a frame with the next.
+
+### `soft_distance` {#particles-render-gpulookstyle-soft-distance}
+
+`variable particles_render::GpuLookStyle::soft_distance` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+f32 soft_distance;
+```
+
+Metres of fade against the surface behind; 0 is hard.
+
+### `alignment` {#particles-render-gpulookstyle-alignment}
+
+`variable particles_render::GpuLookStyle::alignment` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+u32 alignment;
+```
+
+`particles::ParticleAlignment`.
+
+### `stretch` {#particles-render-gpulookstyle-stretch}
+
+`variable particles_render::GpuLookStyle::stretch` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+f32 stretch;
+```
+
+Growth of the long side per metre per second, in sizes.
+
+### `stretch_limit` {#particles-render-gpulookstyle-stretch-limit}
+
+`variable particles_render::GpuLookStyle::stretch_limit` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+f32 stretch_limit;
+```
+
+The longest the long side gets, in sizes.
+
+### `tint` {#particles-render-gpulookstyle-tint}
+
+`variable particles_render::GpuLookStyle::tint` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+f32 tint[3];
+```
+
+Multiplies the colour.
+
+### `intensity` {#particles-render-gpulookstyle-intensity}
+
+`variable particles_render::GpuLookStyle::intensity` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+f32 intensity;
+```
+
+Multiplies it again.
+
 ## `GpuLookParams` {#particles-render-gpulookparams}
 
 `struct particles_render::GpuLookParams` — defined in `engine/particles_render/gpu_look_params.h`
@@ -156,19 +270,30 @@ GpuLookGradient colour;
 
 The factor on the colour.
 
-## `MakeGpuLookParams(const particles::EmitterDesc&,GpuLookParams*)` {#particles-render-makegpulookparams-const-particles-emitterdesc-amp-gpulookparams-star}
+### `style` {#particles-render-gpulookparams-style}
+
+`variable particles_render::GpuLookParams::style` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+GpuLookStyle style;
+```
+
+The quad: frames, soft fade, alignment, tint.
+
+## `MakeGpuLookParams(const particles::EmitterDesc&,const particles::LookDesc&,GpuLookParams*)` {#particles-render-makegpulookparams-const-particles-emitterdesc-amp-const-particles-lookdesc-amp-gpulookparams-star}
 
 `function particles_render::MakeGpuLookParams` — defined in `engine/particles_render/gpu_look_params.h`
 
 ```cpp
-void MakeGpuLookParams(const particles::EmitterDesc& desc, GpuLookParams* out);
+void MakeGpuLookParams(const particles::EmitterDesc& desc, const particles::LookDesc& look, GpuLookParams* out);
 ```
 
-Copies the look curves of a description into the shader's layout.
+Copies the look curves of a description and the look into the shader's layout.
 
 | Field | Value |
 |---|---|
 | Parameter `desc` | a description that passes `Validate`. |
+| Parameter `look` | a look that passes `Validate`. |
 | Parameter `out` | receives the block; not null. |
 | Fails | never. |
 | Aborts | `out` is null. |
@@ -2169,6 +2294,26 @@ Vec3 forward;
 
 The direction it looks along (unit).
 
+### `near_plane` {#particles-render-particleview-near-plane}
+
+`variable particles_render::ParticleView::near_plane` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+f32 near_plane;
+```
+
+The projection's near plane (a perspective camera: the soft fade needs it).
+
+### `far_plane` {#particles-render-particleview-far-plane}
+
+`variable particles_render::ParticleView::far_plane` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+f32 far_plane;
+```
+
+The projection's far plane.
+
 ## `MakeParticleView(const renderer::Camera&)` {#particles-render-makeparticleview-const-renderer-camera-amp}
 
 `function particles_render::MakeParticleView` — defined in `engine/particles_render/particle_pass.h`
@@ -2265,6 +2410,26 @@ u32 priority;
 ```
 
 Emitters are drawn by priority (lowest first), then in the order they are given.
+
+### `look` {#particles-render-particledraw-look}
+
+`variable particles_render::ParticleDraw::look` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+particles::LookDesc look;
+```
+
+The flipbook, the soft fade, the alignment and the tint.
+
+### `texture` {#particles-render-particledraw-texture}
+
+`variable particles_render::ParticleDraw::texture` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+renderer::GpuTexturePtr texture;
+```
+
+The sprite texture (read through its current handle), or null for plain white; a texture that is not loaded draws white too.
 
 ### `gpu` {#particles-render-particledraw-gpu}
 

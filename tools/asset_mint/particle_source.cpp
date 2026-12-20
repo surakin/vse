@@ -43,6 +43,12 @@ enum ParticleKey : u32
     kMesh,
     kBlend,
     kCollide,
+    kFlipbook,
+    kSoft,
+    kAlign,
+    kStretch,
+    kTint,
+    kIntensity,
 };
 
 struct ParticleKeyName
@@ -57,7 +63,8 @@ constexpr ParticleKeyName kParticleKeys[] = {
     {"shape", kShape},       {"speed", kSpeed},       {"spread", kSpread},     {"spin", kSpin},
     {"size", kSize},         {"rotation", kRotation}, {"colour", kColour},     {"space", kSpace},
     {"inherit", kInherit},   {"offset", kOffset},     {"texture", kTexture},   {"mesh", kMesh},
-    {"blend", kBlend},       {"collide", kCollide},
+    {"blend", kBlend},       {"collide", kCollide},   {"flipbook", kFlipbook}, {"soft", kSoft},
+    {"align", kAlign},       {"stretch", kStretch},   {"tint", kTint},         {"intensity", kIntensity},
 };
 
 bool ParticleNum(StringView t, f32* out)
@@ -488,6 +495,87 @@ const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEn
             return "blend is alpha, additive or premultiplied";
         }
     }
+    else if (kind == StringView("flipbook"))
+    {
+        u32 columns = 0;
+        u32 rows = 0;
+        u32 cycles = 1;
+        bool blend = false;
+        u32 next = 3;
+        if (t.count < 3 || !srctext::ParseUnsigned(t.tokens[1], &columns) ||
+            !srctext::ParseUnsigned(t.tokens[2], &rows))
+        {
+            return "flipbook needs columns and rows, then optionally a cycle count and blend";
+        }
+        if (next < t.count && t.tokens[next] != StringView("blend"))
+        {
+            if (!srctext::ParseUnsigned(t.tokens[next], &cycles))
+            {
+                return "the flipbook's cycles are an unsigned number";
+            }
+            ++next;
+        }
+        if (next < t.count)
+        {
+            if (t.tokens[next] != StringView("blend") || next + 1 != t.count)
+            {
+                return "flipbook ends with the word blend or nothing";
+            }
+            blend = true;
+        }
+        e->look.flipbook = {columns, rows, cycles, blend};
+    }
+    else if (kind == StringView("soft"))
+    {
+        return (t.count == 2 && ParticleNum(t.tokens[1], &e->look.soft_distance)) ? nullptr : "needs one number";
+    }
+    else if (kind == StringView("intensity"))
+    {
+        return (t.count == 2 && ParticleNum(t.tokens[1], &e->look.intensity)) ? nullptr : "needs one number";
+    }
+    else if (kind == StringView("align"))
+    {
+        if (t.count != 2)
+        {
+            return "align is camera, horizontal, vertical or velocity";
+        }
+        if (t.tokens[1] == StringView("camera"))
+        {
+            e->look.alignment = particles::ParticleAlignment::Camera;
+        }
+        else if (t.tokens[1] == StringView("horizontal"))
+        {
+            e->look.alignment = particles::ParticleAlignment::Horizontal;
+        }
+        else if (t.tokens[1] == StringView("vertical"))
+        {
+            e->look.alignment = particles::ParticleAlignment::Vertical;
+        }
+        else if (t.tokens[1] == StringView("velocity"))
+        {
+            e->look.alignment = particles::ParticleAlignment::Velocity;
+        }
+        else
+        {
+            return "align is camera, horizontal, vertical or velocity";
+        }
+    }
+    else if (kind == StringView("stretch"))
+    {
+        if (t.count < 2 || t.count > 3 || !ParticleNum(t.tokens[1], &e->look.stretch) ||
+            (t.count == 3 && !ParticleNum(t.tokens[2], &e->look.stretch_limit)))
+        {
+            return "stretch needs a factor and optionally a limit";
+        }
+    }
+    else if (kind == StringView("tint"))
+    {
+        if (t.count != 4 || !ParticleNum(t.tokens[1], &e->look.tint.x) || !ParticleNum(t.tokens[2], &e->look.tint.y) ||
+            !ParticleNum(t.tokens[3], &e->look.tint.z))
+        {
+            return "tint needs three numbers";
+        }
+    }
     else if (kind == StringView("sub"))
     {
         return "sub-emitters are not supported by this version";
@@ -521,6 +609,10 @@ Status ParseParticleSource(StringView text, ParticleSource* out, ParticleSourceE
         if (e.desc.Validate() != particles::Status::Ok)
         {
             return ParticleFail(error, block_line, "the emitter's values are outside their limits");
+        }
+        if (e.look.Validate() != particles::Status::Ok)
+        {
+            return ParticleFail(error, block_line, "the emitter's look values are outside their limits");
         }
         if (!(Abs(e.offset.x) <= particles::kMaxMetres && Abs(e.offset.y) <= particles::kMaxMetres &&
               Abs(e.offset.z) <= particles::kMaxMetres))

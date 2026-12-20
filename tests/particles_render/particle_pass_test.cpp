@@ -154,6 +154,8 @@ struct HandParticle
     f32 size;
     f32 rotation;
     particles::ParticleColour colour;
+    Vec3 velocity = Vec3(0.0f, 0.0f, 0.0f);
+    f32 age = 0.0f;  // of a lifetime of 10 seconds
 };
 
 particles::ParticleBuffer HandBuffer(const HandParticle* p, u32 n)
@@ -165,8 +167,10 @@ particles::ParticleBuffer HandBuffer(const HandParticle* p, u32 n)
         b.position_x[i] = p[i].position.x;
         b.position_y[i] = p[i].position.y;
         b.position_z[i] = p[i].position.z;
-        b.velocity_x[i] = b.velocity_y[i] = b.velocity_z[i] = 0.0f;
-        b.age[i] = 0.0f;
+        b.velocity_x[i] = p[i].velocity.x;
+        b.velocity_y[i] = p[i].velocity.y;
+        b.velocity_z[i] = p[i].velocity.z;
+        b.age[i] = p[i].age;
         b.lifetime[i] = 10.0f;
         b.inv_lifetime[i] = 0.1f;
         b.size[i] = p[i].size;
@@ -494,6 +498,275 @@ TEST_CASE("Particle pass: the ground hides the particles below it, and the draw 
     const Pixel below = Project(cam, hand[1].position);
     CHECK(frame.At(above.x, above.y, 0) > 0.9f);
     CHECK(frame.At(below.x, below.y, 0) == 0.0f);
+    pd.device->WaitIdle();
+}
+
+namespace
+{
+
+// A 2 x 2 texture of four flat colours: red, green (top row), blue, yellow (bottom row).
+renderer::GpuTexturePtr FourTileTexture(rhi::Device* device)
+{
+    renderer::TextureImage image;
+    image.desc.width = 2;
+    image.desc.height = 2;
+    image.desc.format = rhi::Format::RGBA8_UNorm;
+    image.desc.usage = rhi::TextureUsage::Sampled;
+    const u8 tiles[4][4] = {{255, 0, 0, 255}, {0, 255, 0, 255}, {0, 0, 255, 255}, {255, 255, 0, 255}};
+    image.pixels.Resize(16);
+    for (u32 i = 0; i < 4; ++i)
+    {
+        for (u32 c = 0; c < 4; ++c)
+        {
+            image.pixels[i * 4 + c] = static_cast<byte>(tiles[i][c]);
+        }
+    }
+    renderer::GpuTexturePtr texture = MakeShared<renderer::GpuTexture>();
+    if (!texture->Create(device, Move(image), nullptr, "tiles"))
+    {
+        return renderer::GpuTexturePtr();
+    }
+    return texture;
+}
+
+// The extent in pixels of the pixels lit above a threshold, and how many there are.
+struct LitBox
+{
+    u32 x0 = kW;
+    u32 y0 = kH;
+    u32 x1 = 0;
+    u32 y1 = 0;
+    u32 count = 0;
+    u32 Width() const { return count == 0 ? 0 : x1 - x0 + 1; }
+    u32 Height() const { return count == 0 ? 0 : y1 - y0 + 1; }
+};
+
+LitBox LitBoxOf(const PassFrame& f)
+{
+    LitBox b;
+    for (u32 y = 0; y < kH; ++y)
+    {
+        for (u32 x = 0; x < kW; ++x)
+        {
+            if (f.At(x, y, 0) + f.At(x, y, 1) + f.At(x, y, 2) > 0.05f)
+            {
+                b.x0 = x < b.x0 ? x : b.x0;
+                b.y0 = y < b.y0 ? y : b.y0;
+                b.x1 = x > b.x1 ? x : b.x1;
+                b.y1 = y > b.y1 ? y : b.y1;
+                ++b.count;
+            }
+        }
+    }
+    return b;
+}
+
+// Draws one hand-made buffer with a look over a black empty scene.
+PassFrame DrawLook(Rig& rig, ParticlePass& pass, const Camera& cam, const HandParticle* hand, u32 n,
+                   const particles::LookDesc& look, particles::BlendMode blend,
+                   const renderer::GpuTexturePtr& texture = renderer::GpuTexturePtr())
+{
+    RenderScene scene(RenderSceneDesc{});
+    const particles::ParticleBuffer buffer = HandBuffer(hand, n);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = blend;
+    draw.look = look;
+    draw.texture = texture;
+    draw.cpu = &buffer;
+    PassFrame frame = RenderParticles(rig, scene, cam, pass, &draw, 1);
+    REQUIRE(frame.added);
+    return Move(frame);
+}
+
+}  // namespace
+
+TEST_CASE("Particle pass: a flipbook shows the frame of the age, and blends two", "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const renderer::GpuTexturePtr tiles = FourTileTexture(pd.device.Get());
+    REQUIRE(tiles);
+    const Camera cam = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    particles::LookDesc look;
+    look.flipbook.columns = 2;
+    look.flipbook.rows = 2;
+    // Ages of a ten-second life: 0.5 s is 0.05 of it (frame 0), 3 s frame 1, 5.5 s frame 2, 9.9 s frame 3.
+    const HandParticle hand[4] = {{Vec3(-1.5f, 0, 0), 0.8f, 0.0f, {1, 1, 1, 1}, Vec3(0, 0, 0), 0.5f},
+                                  {Vec3(-0.5f, 0, 0), 0.8f, 0.0f, {1, 1, 1, 1}, Vec3(0, 0, 0), 3.0f},
+                                  {Vec3(0.5f, 0, 0), 0.8f, 0.0f, {1, 1, 1, 1}, Vec3(0, 0, 0), 5.5f},
+                                  {Vec3(1.5f, 0, 0), 0.8f, 0.0f, {1, 1, 1, 1}, Vec3(0, 0, 0), 9.9f}};
+    {
+        const PassFrame frame = DrawLook(rig, pass, cam, hand, 4, look, particles::BlendMode::Alpha, tiles);
+        const f32 want[4][3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}, {1, 1, 0}};
+        for (u32 i = 0; i < 4; ++i)
+        {
+            const Pixel p = Project(cam, hand[i].position);
+            INFO("frame " << i);
+            for (u32 c = 0; c < 3; ++c)
+            {
+                CHECK(Abs(frame.At(p.x, p.y, c) - want[i][c]) <
+                      0.1f);  // the linear filter bleeds a little off the tile's centre
+            }
+        }
+    }
+    {
+        // Half way through frame 1 (age 3.75 s = 0.375): the mix of green and blue.
+        look.flipbook.blend = true;
+        const HandParticle one[1] = {{Vec3(0, 0, 0), 0.8f, 0.0f, {1, 1, 1, 1}, Vec3(0, 0, 0), 3.75f}};
+        const PassFrame frame = DrawLook(rig, pass, cam, one, 1, look, particles::BlendMode::Alpha, tiles);
+        const Pixel p = Project(cam, one[0].position);
+        CHECK(Abs(frame.At(p.x, p.y, 0)) < 0.1f);
+        CHECK(Abs(frame.At(p.x, p.y, 1) - 0.5f) < 0.1f);
+        CHECK(Abs(frame.At(p.x, p.y, 2) - 0.5f) < 0.1f);
+    }
+    {
+        // Without a texture the sprite is white, whatever the flipbook says.
+        look.flipbook.blend = false;
+        const PassFrame frame = DrawLook(rig, pass, cam, hand, 4, look, particles::BlendMode::Alpha);
+        const Pixel p = Project(cam, hand[2].position);
+        CHECK(Abs(frame.At(p.x, p.y, 0) - 1.0f) < 0.02f);
+        CHECK(Abs(frame.At(p.x, p.y, 2) - 1.0f) < 0.02f);
+    }
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a soft particle fades in with its distance from the surface behind it",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    MeshData md;
+    REQUIRE(MakePlaneMesh(40.0f, 40.0f, 1, 1, &md) == nullptr);
+    GpuMesh plane;
+    REQUIRE(plane.Create(pd.device.Get(), md, "ground"));
+    rig.Prepare(&plane);
+    const MaterialId m = CreateGBufferMaterial(rig.sys, rig.templates, GBufferOptions{}, "m");
+    rig.sys->SetVec4(m, "base_color", Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    RenderScene scene(RenderSceneDesc{});
+    RenderObjectDesc od;
+    od.mesh = &plane;
+    od.material = m.index;
+    scene.AddObject(od);
+    Camera cam = MakeLookAtCamera(Vec3(0, 6, 0.01f), Vec3(0, 0, 0), Vec3(0, 0, -1));
+    cam.aspect = 1.0f;
+    cam.near_plane = 0.1f;
+    cam.far_plane = 100.0f;
+    // Flat white quads at heights over the ground: 0.4 and 0.1 (soft 0.4), 0.1 (hard), 0.02 (soft).
+    const HandParticle hand[4] = {{Vec3(-2.5f, 0.4f, 0), 1.0f, 0.0f, {1, 1, 1, 1}},
+                                  {Vec3(-0.8f, 0.1f, 0), 1.0f, 0.0f, {1, 1, 1, 1}},
+                                  {Vec3(0.8f, 0.02f, 0), 1.0f, 0.0f, {1, 1, 1, 1}},
+                                  {Vec3(2.5f, 0.1f, 0), 1.0f, 0.0f, {1, 1, 1, 1}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 4);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    for (u32 hard = 0; hard < 2; ++hard)
+    {
+        ParticleDraw draw;
+        draw.desc = &d;
+        draw.blend = particles::BlendMode::Additive;
+        draw.look.alignment = particles::ParticleAlignment::Horizontal;
+        draw.look.soft_distance = hard == 0 ? 0.4f : 0.0f;
+        draw.cpu = &buffer;
+        const PassFrame frame = RenderParticles(rig, scene, cam, pass, &draw, 1);
+        REQUIRE(frame.added);
+        const f32 soft_want[4] = {1.0f, 0.25f, 0.05f, 0.25f};
+        for (u32 i = 0; i < 4; ++i)
+        {
+            const Pixel p = Project(cam, hand[i].position);
+            INFO((hard == 0 ? "soft " : "hard ") << i);
+            if (hard == 0)
+            {
+                CHECK(Abs(frame.At(p.x, p.y, 0) - soft_want[i]) < 0.04f);
+            }
+            else
+            {
+                CHECK(frame.At(p.x, p.y, 0) > 0.95f);  // a hard edge is not faded
+            }
+        }
+    }
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: velocity stretch and the alignments turn the quad", "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const Camera front = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    const Camera top = MakeLookAtCamera(Vec3(0, 5, 0.01f), Vec3(0, 0, 0), Vec3(0, 0, -1));
+
+    SECTION("a spark stretched along its velocity, up to the limit")
+    {
+        particles::LookDesc look;
+        look.alignment = particles::ParticleAlignment::Velocity;
+        look.stretch = 0.5f;
+        look.stretch_limit = 3.0f;
+        // Along x at 4 m/s: 1 + 0.5 * 4 = 3 times as long as wide.
+        HandParticle hand[1] = {{Vec3(0, 0, 0), 0.5f, 1.0f, {1, 1, 1, 1}, Vec3(4, 0, 0)}};
+        LitBox box = LitBoxOf(DrawLook(rig, pass, front, hand, 1, look, particles::BlendMode::Additive));
+        INFO("box " << box.Width() << " x " << box.Height());
+        REQUIRE(box.count > 20);
+        CHECK(Abs(static_cast<f32>(box.Width()) / static_cast<f32>(box.Height()) - 3.0f) < 0.4f);
+        // At 100 m/s the limit holds it at three, and a vertical velocity turns it.
+        hand[0].velocity = Vec3(0, 100, 0);
+        box = LitBoxOf(DrawLook(rig, pass, front, hand, 1, look, particles::BlendMode::Additive));
+        REQUIRE(box.count > 20);
+        CHECK(Abs(static_cast<f32>(box.Height()) / static_cast<f32>(box.Width()) - 3.0f) < 0.4f);
+        // No stretch: the same quad, turned to the velocity, with no growth.
+        look.stretch = 0.0f;
+        box = LitBoxOf(DrawLook(rig, pass, front, hand, 1, look, particles::BlendMode::Additive));
+        CHECK(Abs(static_cast<f32>(box.Height()) / static_cast<f32>(box.Width()) - 1.0f) < 0.25f);
+    }
+
+    SECTION("a horizontal quad lies flat and a vertical one stands")
+    {
+        const HandParticle hand[1] = {{Vec3(0, 0, 0), 1.5f, 0.0f, {1, 1, 1, 1}}};
+        particles::LookDesc look;
+        const u32 camera_from_top = LitBoxOf(DrawLook(rig, pass, top, hand, 1, look, particles::BlendMode::Additive))
+                                        .count;
+        look.alignment = particles::ParticleAlignment::Horizontal;
+        const u32 flat_from_top = LitBoxOf(DrawLook(rig, pass, top, hand, 1, look, particles::BlendMode::Additive))
+                                      .count;
+        const u32 flat_from_side = LitBoxOf(DrawLook(rig, pass, front, hand, 1, look, particles::BlendMode::Additive))
+                                       .count;
+        look.alignment = particles::ParticleAlignment::Vertical;
+        const u32 upright_from_top = LitBoxOf(DrawLook(rig, pass, top, hand, 1, look, particles::BlendMode::Additive))
+                                         .count;
+        const u32 upright_from_side = LitBoxOf(
+                                          DrawLook(rig, pass, front, hand, 1, look, particles::BlendMode::Additive))
+                                          .count;
+        INFO("camera " << camera_from_top << " flat " << flat_from_top << "/" << flat_from_side << " upright "
+                       << upright_from_top << "/" << upright_from_side);
+        CHECK(camera_from_top > 100);
+        CHECK(flat_from_top > 100);
+        CHECK(flat_from_side < 10);    // edge on
+        CHECK(upright_from_top < 10);  // edge on from above
+        CHECK(upright_from_side > 100);
+    }
+
+    SECTION("a tint and an intensity multiply the colour, above one")
+    {
+        particles::LookDesc look;
+        look.tint = Vec3(1.0f, 0.5f, 0.25f);
+        look.intensity = 4.0f;
+        const HandParticle hand[1] = {{Vec3(0, 0, 0), 1.0f, 0.0f, {1, 1, 1, 1}}};
+        const PassFrame frame = DrawLook(rig, pass, front, hand, 1, look, particles::BlendMode::Additive);
+        const Pixel p = Project(front, hand[0].position);
+        CHECK(Abs(frame.At(p.x, p.y, 0) - 4.0f) < 0.05f);
+        CHECK(Abs(frame.At(p.x, p.y, 1) - 2.0f) < 0.05f);
+        CHECK(Abs(frame.At(p.x, p.y, 2) - 1.0f) < 0.05f);
+    }
     pd.device->WaitIdle();
 }
 

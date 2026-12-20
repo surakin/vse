@@ -170,6 +170,41 @@ TEST_CASE("ParticleSource: forces and the later curves parse", "[particles][sour
             "8 forces") == 11);
 }
 
+TEST_CASE("ParticleSource: the look lines parse", "[particles][source]")
+{
+    const char text[] = "id 5af10000000000a1\n"
+                        "emitter smoke\n"
+                        "  flipbook 4 2 3 blend\n  soft 0.5\n  align velocity\n  stretch 0.1 5\n"
+                        "  tint 1 0.5 0.25\n  intensity 4\n";
+    ParticleSource source;
+    ParticleSourceError error;
+    REQUIRE(ParseParticleSource(StringView(text, CStrLength(text)), &source, &error).Ok());
+    const particles::LookDesc& look = source.emitters[0].look;
+    CHECK(look.flipbook.columns == 4);
+    CHECK(look.flipbook.rows == 2);
+    CHECK(look.flipbook.cycles == 3);
+    CHECK(look.flipbook.blend);
+    CHECK(look.soft_distance == 0.5f);
+    CHECK(look.alignment == particles::ParticleAlignment::Velocity);
+    CHECK(look.stretch == 0.1f);
+    CHECK(look.stretch_limit == 5.0f);
+    CHECK(look.tint.y == 0.5f);
+    CHECK(look.intensity == 4.0f);
+
+    const char blend_only[] = "id 5af10000000000a1\nemitter a\n  flipbook 2 2 blend\n";
+    REQUIRE(ParseParticleSource(StringView(blend_only, CStrLength(blend_only)), &source, &error).Ok());
+    CHECK(source.emitters[0].look.flipbook.cycles == 1);
+    CHECK(source.emitters[0].look.flipbook.blend);
+
+    CHECK(RefusedAt("emitter a\n  flipbook 4\n") == 3);
+    CHECK(RefusedAt("emitter a\n  flipbook 0 2\n") == 2);  // the block's values fail Validate (at the block's line)
+    CHECK(RefusedAt("emitter a\n  flipbook 2 2 x\n") == 3);
+    CHECK(RefusedAt("emitter a\n  align sideways\n") == 3);
+    CHECK(RefusedAt("emitter a\n  soft -1\n") == 2);
+    CHECK(RefusedAt("emitter a\n  stretch 1\n  stretch 2\n") == 4);  // given twice
+    CHECK(RefusedAt("emitter a\n  tint 1 1\n") == 3);
+}
+
 TEST_CASE("ParticleSource: every refusal names its line", "[particles][source]")
 {
     CHECK(RefusedAt("emitter a\n shape mesh\n") == 0);

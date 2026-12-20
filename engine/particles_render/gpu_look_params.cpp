@@ -21,13 +21,26 @@ void CopyCurve(const particles::Curve& in, GpuSimCurve* out)
 
 }  // namespace
 
-void MakeGpuLookParams(const particles::EmitterDesc& desc, GpuLookParams* out)
+void MakeGpuLookParams(const particles::EmitterDesc& desc, const particles::LookDesc& look, GpuLookParams* out)
 {
     ENGINE_ASSERT(out != nullptr, "MakeGpuLookParams: null output");
     *out = GpuLookParams();
     CopyCurve(desc.size_over_life, &out->size);
     CopyCurve(desc.size_y_over_life, &out->size_y);
     CopyCurve(desc.alpha_over_life, &out->alpha);
+    GpuLookStyle& s = out->style;
+    s.columns = look.flipbook.columns;
+    s.rows = look.flipbook.rows;
+    s.cycles = look.flipbook.cycles;
+    s.blend = look.flipbook.blend ? 1u : 0u;
+    s.soft_distance = look.soft_distance;
+    s.alignment = static_cast<u32>(look.alignment);
+    s.stretch = look.stretch;
+    s.stretch_limit = look.stretch_limit;
+    s.tint[0] = look.tint.x;
+    s.tint[1] = look.tint.y;
+    s.tint[2] = look.tint.z;
+    s.intensity = look.intensity;
     const particles::Gradient& g = desc.colour_over_life;
     out->colour.count = g.count;
     for (u32 i = 0; i < g.count && i < 8; ++i)

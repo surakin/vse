@@ -19,14 +19,15 @@ constexpr u64 kEffectId = 0x5af1000000000001ull;
 constexpr u64 kTextureId = 0x7e00000000000002ull;
 constexpr u64 kMeshId = 0x7e00000000000003ull;
 
-// Byte offsets inside one 876-byte emitter record (the layout of particle_blob.h).
-constexpr usize kRecord = 876;
+// Byte offsets inside one 924-byte emitter record (the layout of particle_blob.h).
+constexpr usize kRecord = 924;
 constexpr usize kAtSizeYCurve = 456;
 constexpr usize kAtRotationCurve = 460;
 constexpr usize kAtForceCount = 464;
 constexpr usize kAtForce0 = 468;
 constexpr usize kForceRecord = 48;
 constexpr usize kAtCollision = 852;
+constexpr usize kAtLook = 876;  // columns, rows, cycles, blend, soft, alignment, stretch, limit, tint x3, intensity
 constexpr usize kAtName = 0;
 constexpr usize kAtTexture = 28;
 constexpr usize kAtFlags = 45;
@@ -97,6 +98,13 @@ EmitterEntry Smoke()
     e.desc.capacity = 100;
     e.desc.lifetime = {2.0f, 3.0f};
     e.desc.collision = {CollisionMode::World, CollisionResponse::Bounce, 0.25f, 0.125f, 0.05f, 0.5f};
+    e.look.flipbook = {4, 2, 3, true};
+    e.look.soft_distance = 0.75f;
+    e.look.alignment = ParticleAlignment::Velocity;
+    e.look.stretch = 0.125f;
+    e.look.stretch_limit = 6.0f;
+    e.look.tint = Vec3(1.0f, 0.5f, 0.25f);
+    e.look.intensity = 8.0f;
     // The same alpha curve as the flame's: the pool holds it once.
     REQUIRE(e.desc.alpha_over_life.Add(0.0f, 0.0f) == Status::Ok);
     REQUIRE(e.desc.alpha_over_life.Add(0.2f, 1.0f) == Status::Ok);
@@ -266,6 +274,19 @@ TEST_CASE("ParticleBlob: an effect written is read back field for field", "[part
     CHECK(second.desc.collision.friction == 0.125f);
     CHECK(second.desc.collision.radius == 0.05f);
     CHECK(second.desc.collision.lifetime_loss == 0.5f);
+    CHECK(second.look.flipbook.columns == 4);
+    CHECK(second.look.flipbook.rows == 2);
+    CHECK(second.look.flipbook.cycles == 3);
+    CHECK(second.look.flipbook.blend);
+    CHECK(second.look.soft_distance == 0.75f);
+    CHECK(second.look.alignment == ParticleAlignment::Velocity);
+    CHECK(second.look.stretch == 0.125f);
+    CHECK(second.look.stretch_limit == 6.0f);
+    CHECK(second.look.tint.y == 0.5f);
+    CHECK(second.look.tint.z == 0.25f);
+    CHECK(second.look.intensity == 8.0f);
+    CHECK(got.look.flipbook.columns == 1);  // a look left alone stays the plain default
+    CHECK(got.look.intensity == 1.0f);
     CHECK(got.desc.collision.mode == CollisionMode::Off);
     CHECK(view.FindEmitter(StringView("smoke")) == 1);
     CHECK(view.FindEmitter(StringView("rain")) == kMaxSystemEmitters);
@@ -289,7 +310,7 @@ TEST_CASE("ParticleBlob: the same emitters give the same bytes, and equal curves
     {
         first |= static_cast<u64>(hash.bytes[i]) << (8 * i);
     }
-    CHECK(first == 0x8463b19d3cb02993ull);
+    CHECK(first == 0x01ba4744d30099a9ull);
 }
 
 TEST_CASE("ParticleBlob: the writer refuses what the reader would", "[particles][blob]")
@@ -347,6 +368,15 @@ TEST_CASE("ParticleBlob: the writer refuses what the reader would", "[particles]
     CHECK(write(one, id) == Status::InvalidParam);
     one[0] = Flame();
     one[0].blend = static_cast<BlendMode>(9);
+    CHECK(write(one, id) == Status::InvalidParam);
+    one[0] = Flame();
+    one[0].look.flipbook.columns = 0;
+    CHECK(write(one, id) == Status::InvalidParam);  // a look that fails Validate
+    one[0] = Flame();
+    one[0].look.alignment = static_cast<ParticleAlignment>(9);
+    CHECK(write(one, id) == Status::InvalidParam);
+    one[0] = Flame();
+    one[0].look.soft_distance = Limits<f32>::Infinity();
     CHECK(write(one, id) == Status::InvalidParam);
     CHECK(out.Size() == 0);  // a refusal leaves no bytes
 }
@@ -467,6 +497,15 @@ TEST_CASE("ParticleBlob: a record that breaks a rule behind the checksum is refu
           Status::Corrupt);
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtBurst0 + 16 * 5, 0x80000000u); }) == Status::Corrupt);
     // The collision settings: unknown modes and responses, and numbers out of range, are refused.
+    // The look: a grid, a flag, an alignment or a number out of range is refused.
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook, 0); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook + 4, 17); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook + 8, 65); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook + 12, 2); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook + 16, 0x7fc00000u); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook + 20, 4); }) == Status::Corrupt);
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook + 28, 0); }) == Status::Corrupt);  // limit below 1
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtLook + 44, 0xbf800000u); }) == Status::Corrupt);  // -1
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCollision, 3); }) == Status::Corrupt);
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCollision + 4, 3); }) == Status::Corrupt);
     CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtCollision + 8, 0x40000000u); }) == Status::Corrupt);  // 2
@@ -531,7 +570,7 @@ TEST_CASE("ParticleBlob: what is not an effect is refused by value", "[particles
     CHECK(OpenBytes(script, &view) == Status::Unsupported);
     // A type version this build does not read.
     Vector<byte> good = Good();
-    PutAt32(&good, 12, 2);  // the type version in the container header
+    PutAt32(&good, 12, 1);  // the type version in the container header: the layout before the look
     CHECK(OpenBytes(good, &view) == Status::Unsupported);
 }
 

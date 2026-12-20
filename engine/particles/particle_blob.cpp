@@ -19,7 +19,8 @@ constexpr u32 kSectionCurves = 18;
 constexpr u32 kSectionGradients = 19;
 constexpr usize kHeaderBytes = 32;
 constexpr usize kForceBytes = 48;
-constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24;
+constexpr usize kLookBytes = 48;
+constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24 + kLookBytes;
 constexpr usize kCurveBytes = 4 + kMaxCurvePoints * 8;
 constexpr usize kGradientBytes = 4 + kMaxGradientStops * 20;
 constexpr u8 kFlagLooping = 1;
@@ -260,7 +261,7 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
     {
         const EmitterEntry& e = emitters[i];
         if (!NameOk(e.name) || !OffsetOk(e.offset) || static_cast<u32>(e.blend) > 2 || e.sub_emitter != kNoSubEmitter ||
-            e.texture == id || e.mesh == id || e.desc.Validate() != Status::Ok)
+            e.look.Validate() != Status::Ok || e.texture == id || e.mesh == id || e.desc.Validate() != Status::Ok)
         {
             return Status::InvalidParam;
         }
@@ -380,6 +381,18 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
         PutF(&table, d.collision.friction);
         PutF(&table, d.collision.radius);
         PutF(&table, d.collision.lifetime_loss);
+        Put32(&table, e.look.flipbook.columns);
+        Put32(&table, e.look.flipbook.rows);
+        Put32(&table, e.look.flipbook.cycles);
+        Put32(&table, e.look.flipbook.blend ? 1u : 0u);
+        PutF(&table, e.look.soft_distance);
+        Put32(&table, static_cast<u32>(e.look.alignment));
+        PutF(&table, e.look.stretch);
+        PutF(&table, e.look.stretch_limit);
+        PutF(&table, e.look.tint.x);
+        PutF(&table, e.look.tint.y);
+        PutF(&table, e.look.tint.z);
+        PutF(&table, e.look.intensity);
     }
     ENGINE_ASSERT(table.Size() == kEmitterBytes * emitters.Size(), "an emitter record has the size the layout says");
     Vector<byte> header;
@@ -737,7 +750,25 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         d.collision.friction = c.F();
         d.collision.radius = c.F();
         d.collision.lifetime_loss = c.F();
-        if (c.Bad())
+        e.look.flipbook.columns = c.U32();
+        e.look.flipbook.rows = c.U32();
+        e.look.flipbook.cycles = c.U32();
+        const u32 flip_blend = c.U32();
+        e.look.soft_distance = c.F();
+        const u32 alignment = c.U32();
+        e.look.stretch = c.F();
+        e.look.stretch_limit = c.F();
+        e.look.tint.x = c.F();
+        e.look.tint.y = c.F();
+        e.look.tint.z = c.F();
+        e.look.intensity = c.F();
+        if (flip_blend > 1 || alignment > static_cast<u32>(ParticleAlignment::Velocity))
+        {
+            return Status::Corrupt;
+        }
+        e.look.flipbook.blend = flip_blend == 1;
+        e.look.alignment = static_cast<ParticleAlignment>(alignment);
+        if (c.Bad() || e.look.Validate() != Status::Ok)
         {
             return Status::Corrupt;
         }

@@ -65,7 +65,7 @@ The source is line oriented: `#` starts a comment, fields are separated by blank
 
 A line the parser does not know, a number that is not finite, a repeated line, a point out of order, or a value outside the limits stops the bake with the file name and the line (a value outside the limits is reported at the emitter's line). `sub` (links between emitters) is refused: this version has none.
 
-The blob holds a header, the emitter table (876 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
+The blob holds a header, the emitter table (924 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
 
 The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by every build and verified by the tests.
 
@@ -151,15 +151,33 @@ The rule for emitters (built with the draw pass): they are drawn in a fixed orde
 
 ## Drawing
 
-`ParticlePass` draws the particles of the frame's emitters after the lighting and the sky and before the tone map. It adds into the light accumulation target (blending in linear HDR) and tests against the G-buffer's depth without writing it, so a particle behind a wall is hidden and a later pass still sees the scene's depth. A host that owns the pass declares it from the scene frame's `after_lighting` hook (`SceneFrameCompose`), which hands over the G-buffer targets and the accumulation target; a host with its own graph calls `Prepare` and `AddToGraph` itself. Leaving the pass out leaves the frame as it was.
+`ParticlePass` draws the particles of the frame's emitters after the lighting and the sky and before the tone map. It adds into the light accumulation target (blending in linear HDR) and tests against the G-buffer's depth without writing it, so a particle behind a wall is hidden and a later pass still sees the scene's depth. The test is the fragment shader's: the render graph has no read-only depth attachment, so the pass reads the depth as a sampled texture and discards a pixel whose particle is farther than the scene (the same rule as a `LessEqual` depth test). A host that owns the pass declares it from the scene frame's `after_lighting` hook (`SceneFrameCompose`), which hands over the G-buffer targets and the accumulation target; a host with its own graph calls `Prepare` and `AddToGraph` itself. Leaving the pass out leaves the frame as it was.
 
 Every emitter is one `ParticleDraw`: its description (the size, aspect, alpha and colour curves are applied in the vertex shader, as `EvaluateLook` does on the CPU), a blend mode (`Alpha`, `Additive`, `Premultiplied`) and exactly one source: the GPU simulator's ring with the latest step's record, or the CPU simulator's particles. One vertex shader draws both. It draws six vertices per particle with no vertex buffer, pulls the particle from a storage buffer in the ring's layout, turns the square by the particle's rotation about the view axis and places it with the camera's right and up vectors; a dead particle becomes a degenerate square. A CPU emitter's live particles are put in drawing order and written into a per-frame upload buffer in the same layout (72 bytes a particle: the whole layout, not only what the shader reads), three buffers used in turn; a GPU emitter is drawn from its ring with no copy. An emitter's offsets travel in push constants, never through the instance base (Direct3D 12 has none).
 
 The order is `DefaultSortMode(blend)` unless the draw says otherwise: back to front for `Alpha` and `Premultiplied` (the GPU sort of the emitter when it has one, else the ring's order; the CPU sort for a CPU emitter), none for `Additive`. Emitters are drawn by priority (lowest first), then in the order they are given, one after the other; the particles of two emitters are never interleaved. The pass takes at most 32 emitters a frame and counts what it leaves out. `Stats` reports the draws, the quads submitted, the emitters sorted and the bytes the CPU wrote for the GPU, for the overlay.
 
+A `ParticleDraw` also carries the emitter's `look` and its sprite texture, described in the next section.
+
 A GPU emitter's ring must be in a known state: `ParticleDraw::ring_state` points at the owner's record of it, and the pass moves the ring to `ShaderRead` and writes that back, so the next simulation step starts from the right state. After a device reset the pass makes its pipelines and buffers again; nothing it holds is the only copy.
 
 Measured on the development machine (debug build, validation on, a whole 1080p frame from submit to idle, best of 10, one-square-metre-at-a-time layers that each cover the picture): a frame with no particles takes 0.53 ms, and the pass adds 0.06 ms for one layer, 0.5 ms for ten and 5.2 ms for one hundred, additive and alpha alike (about 0.05 ms for each full-screen layer, 40 gigapixels a second).
+
+## Looks
+
+`particles::LookDesc` (a field of an effect's emitter entry, `EmitterEntry::look`, and of a `ParticleDraw`) says how the quad is drawn beyond the curves of the description. The defaults draw a plain white square facing the camera, as before. The source file lines are `flipbook`, `soft`, `align`, `stretch`, `tint` and `intensity` (`asset_mint`'s particle source).
+
+| Field | Meaning |
+|---|---|
+| `flipbook` | `columns` by `rows` frames in the sprite texture, counted row by row from the top left; the frame is `floor(t * cycles * frames)` modulo the frame count for the normalised age `t`, and the last frame holds at the end (`FlipbookAt` is the exact function, the shader does the same arithmetic). `blend` mixes the frame with the next by the fraction of the frame passed; after the last cycle there is no next. |
+| `soft_distance` | Metres over which a particle fades in from the surface behind it: the alpha is multiplied by `saturate((scene distance - particle distance) / soft_distance)`, zero where the particle touches the surface and one at the distance. 0 is a hard edge. The distances are along the view direction of a perspective camera (the pass needs the projection's near and far planes, which `MakeParticleView` takes from the camera). |
+| `alignment` | `Camera` faces the camera and turns by the particle's rotation about the view axis; `Horizontal` lies in the world's horizontal plane, turned about the vertical axis; `Vertical` stands upright and turns about the vertical axis to face the camera (no rotation); `Velocity` runs its long side along the velocity's projection on the view plane (no rotation). |
+| `stretch`, `stretch_limit` | With `Velocity`: the long side is `1 + stretch * speed` times the size, never more than `stretch_limit` times (at least 1). A particle at rest, or moving along the view axis, keeps an upward long side. |
+| `tint`, `intensity` | The colour is multiplied by the tint and the intensity after the gradient; above 1 it is brighter than white, for emissive effects. |
+
+The sprite texture is a `GpuTexture` the draw holds a shared pointer to; the pass reads its current handle each frame, so a reset that makes it again is followed. A draw with no texture, or one that is not loaded, draws white. The texture is sampled with linear filtering and clamped edges: leave a margin of transparent pixels around a frame that must not bleed into its neighbour. The colour of a sprite multiplies the particle's: for `Alpha` the colour is the texel's and the alpha the texel's times the particle's; for `Additive` and `Premultiplied` the colour is also scaled by the texel's alpha. A blob stores the look in its emitter record (the container's type version changed with it, so an older blob is refused by value).
+
+Refraction and distortion are not part of the look.
 
 ## Collision
 

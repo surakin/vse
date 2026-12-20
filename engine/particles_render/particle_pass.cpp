@@ -22,6 +22,10 @@ struct DrawPush
     u32 capacity;
     u32 window_first;
     u32 mode;
+    f32 eye_z;
+    f32 near_plane;
+    f32 far_plane;
+    f32 unused;
 };
 
 static_assert(sizeof(DrawPush) == shaders::kParticleVertPushSize, "the push block of particle.vert");
@@ -104,6 +108,8 @@ ParticleView MakeParticleView(const renderer::Camera& camera)
     v.up = camera.Up();
     v.eye = camera.position;
     v.forward = camera.Forward();
+    v.near_plane = camera.near_plane;
+    v.far_plane = camera.far_plane;
     return v;
 }
 
@@ -154,6 +160,14 @@ void ParticlePass::Release()
                 device_->DestroyPipeline(pipeline_[i]);
             }
         }
+        if (sampler_.IsValid())
+        {
+            device_->DestroySampler(sampler_);
+        }
+        if (white_.IsValid())
+        {
+            device_->DestroyTexture(white_);
+        }
         if (layout_.IsValid())
         {
             device_->DestroyBindGroupLayout(layout_);
@@ -172,6 +186,8 @@ void ParticlePass::Release()
         pipeline_[i] = rhi::PipelineHandle();
     }
     layout_ = rhi::BindGroupLayoutHandle();
+    sampler_ = rhi::SamplerHandle();
+    white_ = rhi::TextureHandle();
     fragment_ = rhi::ShaderHandle();
     vertex_ = rhi::ShaderHandle();
     device_ = nullptr;
@@ -191,11 +207,14 @@ bool ParticlePass::Build(rhi::Device* device)
     fs.SetCode(rhi::SpirvBlob(shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount));
     fs.debug_name = "particle.frag";
     fragment_ = device->CreateShader(fs);
-    rhi::BindingDesc entries[3] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
+    rhi::BindingDesc entries[6] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
                                    {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
-                                   {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1}};
+                                   {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
+                                   {3, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+                                   {4, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1},
+                                   {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1}};
     rhi::BindGroupLayoutDesc ld;
-    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 3);
+    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 6);
     layout_ = device->CreateBindGroupLayout(ld);
     if (vertex_.IsValid() && fragment_.IsValid() && layout_.IsValid())
     {
@@ -208,26 +227,43 @@ bool ParticlePass::Build(rhi::Device* device)
             gp.vertex_shader = vertex_;
             gp.fragment_shader = fragment_;
             gp.cull_mode = rhi::CullMode::None;
-            gp.depth_test = true;
+            gp.depth_test = false;  // the fragment shader tests the sampled depth
             gp.depth_write = false;
-            gp.depth_compare = rhi::CompareOp::LessEqual;
-            gp.depth_format = renderer::kGBufferDepthFormat;
             gp.color_targets[0].format = renderer::kLightAccumFormat;
             gp.color_targets[0].blend = BlendFor(modes[i]);
             gp.color_target_count = 1;
             gp.bind_group_layouts[0] = layout_;
             gp.bind_group_layout_count = 1;
             gp.push_constant_bytes = sizeof(DrawPush);
-            gp.push_constant_stages = rhi::ShaderStage::Vertex;
+            gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
             gp.debug_name = names[i];
             pipeline_[i] = device->CreateGraphicsPipeline(gp);
         }
+    }
+    rhi::SamplerDesc sd;
+    sd.address_u = rhi::AddressMode::ClampToEdge;
+    sd.address_v = rhi::AddressMode::ClampToEdge;
+    sd.address_w = rhi::AddressMode::ClampToEdge;
+    sampler_ = device->CreateSampler(sd);
+    rhi::TextureDesc wd;
+    wd.width = 1;
+    wd.height = 1;
+    wd.format = rhi::Format::RGBA8_UNorm;
+    wd.usage = rhi::TextureUsage::Sampled | rhi::TextureUsage::CopyDst;
+    wd.debug_name = "particle white";
+    white_ = device->CreateTexture(wd);
+    const u32 white_pixel = 0xFFFFFFFFu;
+    if (white_.IsValid() && !device->UploadTexture(white_, 0, 0, &white_pixel, 0).ok)
+    {
+        device->DestroyTexture(white_);
+        white_ = rhi::TextureHandle();
     }
     look_stride_ = Lcm(device->Caps().min_storage_buffer_offset_alignment == 0
                            ? 1
                            : device->Caps().min_storage_buffer_offset_alignment,
                        sizeof(GpuLookParams));
-    bool ok = pipeline_[0].IsValid() && pipeline_[1].IsValid() && pipeline_[2].IsValid();
+    bool ok = pipeline_[0].IsValid() && pipeline_[1].IsValid() && pipeline_[2].IsValid() && sampler_.IsValid() &&
+              white_.IsValid();
     for (u32 f = 0; ok && f < kFrames; ++f)
     {
         rhi::BufferDesc bd;
@@ -340,7 +376,8 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
     {
         const ParticleDraw& d = draws[order[k]];
         const bool one_source = (d.gpu != nullptr) != (d.cpu != nullptr);
-        if (d.desc == nullptr || !one_source || (d.gpu != nullptr && (!d.gpu->Live() || d.record.window_count == 0)))
+        if (d.desc == nullptr || !one_source || d.look.Validate() != particles::Status::Ok ||
+            (d.gpu != nullptr && (!d.gpu->Live() || d.record.window_count == 0)))
         {
             ++stats_.skipped;
             continue;
@@ -426,7 +463,7 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
             p.stride_words = stride;
         }
         GpuLookParams look;
-        MakeGpuLookParams(*d.desc, &look);
+        MakeGpuLookParams(*d.desc, d.look, &look);
         if (!device_
                  ->UploadBuffer(look_[frame_slot_], static_cast<u64>(p.look_index) * look_stride_, &look, sizeof(look))
                  .ok)
@@ -452,7 +489,7 @@ bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBuf
     targets_ = targets;
     accum_ = accum;
     graph->AddPass("particles", &ParticlePass::Record, this)
-        .ReadWrite(targets.depth, renderer::GraphUsage::DepthAttachment)
+        .Read(targets.depth, renderer::GraphUsage::Sampled)
         .ReadWrite(accum, renderer::GraphUsage::ColorAttachment);
     return true;
 }
@@ -500,9 +537,6 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
     rd.color_count = 1;
     rd.color[0].texture = context.graph->ResolvedTexture(self->accum_);
     rd.color[0].load = rhi::LoadOp::Load;
-    rd.depth.texture = context.graph->ResolvedTexture(self->targets_.depth);
-    rd.depth.load = rhi::LoadOp::Load;
-    rd.depth.store = rhi::StoreOp::Store;
     list->BeginRendering(rd);
     list->SetViewport(
         rhi::Viewport{0.0f, 0.0f, static_cast<f32>(desc.width), static_cast<f32>(desc.height), 0.0f, 1.0f});
@@ -513,7 +547,7 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         const ParticleDraw& d = *p.draw;
         rhi::BufferHandle ring = p.cpu ? self->feed_[self->frame_slot_][p.look_index].buffer : d.gpu->Storage();
         rhi::BufferHandle indices = p.sorted ? d.sorter->Indices() : ring;
-        rhi::BindGroupEntry e[3];
+        rhi::BindGroupEntry e[6];
         e[0].binding = 0;
         e[0].buffer = ring;
         e[1].binding = 1;
@@ -522,9 +556,15 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         e[2].buffer = self->look_[self->frame_slot_];
         e[2].offset = static_cast<u64>(p.look_index) * self->look_stride_;
         e[2].size = sizeof(GpuLookParams);
+        e[3].binding = 3;
+        e[3].texture = d.texture && d.texture->Valid() ? d.texture->Handle() : self->white_;
+        e[4].binding = 4;
+        e[4].sampler = self->sampler_;
+        e[5].binding = 5;
+        e[5].texture = context.graph->ResolvedTexture(self->targets_.depth);
         rhi::BindGroupDesc gd;
         gd.layout = self->layout_;
-        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, 3);
+        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, 6);
         gd.transient = true;
         const rhi::BindGroupHandle group = self->device_->CreateBindGroup(gd);
         if (!group.IsValid())
@@ -539,6 +579,12 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         push.up[0] = self->view_.up.x;
         push.up[1] = self->view_.up.y;
         push.up[2] = self->view_.up.z;
+        push.right[3] = self->view_.eye.x;
+        push.up[3] = self->view_.eye.y;
+        push.eye_z = self->view_.eye.z;
+        push.near_plane = self->view_.near_plane;
+        push.far_plane = self->view_.far_plane;
+        push.unused = 0.0f;
         push.stride = p.stride_words;
         push.capacity = p.capacity;
         push.window_first = p.window_first;
