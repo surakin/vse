@@ -8,7 +8,7 @@ Where and when particles are born.
 ## Tasks
 
 - [x] The shapes of Day 570 (point, sphere, hemisphere, box, disc, cone, edge) sample a position and a direction from `Random` streams, with the surface-only and the volume variants, a spread angle for the cone and the arc of the disc; every sampling uses `+ - * /` and `Sqrt` only (no trigonometry in the reference step: the unit-circle and cone samples use the exact rational-and-`Sqrt` constructions the physics module's samplers use, or a pinned lookup table; the spike of Day 569 names which).
-- [x] The mesh-surface shape: an emitter reads a minted mesh (`MeshData`) and picks a triangle by an area-weighted cumulative table built at load (deterministic, binary search by the random value) and a point in it; a skinned mesh is out (a bone-attached emitter is a transform follow, Day 587).
+- [x] The mesh-surface shape: an emitter reads a minted mesh (`MeshData`) and picks a triangle by an area-weighted cumulative table built at load (deterministic, binary search by the random value) and a point in it; a skinned mesh is out (a bone-attached emitter is a transform follow, Day 588).
 - [x] The spawn schedule: a rate accumulator that carries the fractional particle across steps (so 10 per second at 60 Hz spawns on every sixth step, exactly), bursts at times (with a count and an optional repeat interval), looping with a duration, a start delay, and prewarm (the emitter starts as if it had run for its lifetime: the reference runs the steps at load, with a bound).
 - [x] Local and world simulation space: a local emitter's particles move with it (the emitter's matrix is applied when drawn and when sampling directions), a world emitter's particles stay where they were born when it moves; the inherited velocity factor.
 - [x] Tests: the number of particles spawned over 10 s equals the integral of the rate to within one particle, a burst spawns its count in one step, a loop repeats at its period, prewarm equals running the steps, the shapes' samples lie on or in the shape (a million samples) and their mean and spread are right.
@@ -29,7 +29,7 @@ Where and when particles are born.
 `/code-review high`: 8 findings (2 important, 6 nits); 7 fixed, 1 documented.
 
 - Fixed (important): a burst whose time was at or past the loop's duration never fired and `Validate` accepted it (now refused; a time that rounds up to the loop's end fires on its last step; tests). 
-- Documented (important): a frame longer than `max_steps_per_update` drops steps and with them their bursts, so the result then depends on the frame cut. Below the cap it does not. The header and guide say so; making skipped steps spawn their bursts would need the spawn times the replay day defines (Day 586), so it waits there.
+- Documented (important): a frame longer than `max_steps_per_update` drops steps and with them their bursts, so the result then depends on the frame cut. Below the cap it does not. The header and guide say so; making skipped steps spawn their bursts would need the spawn times the replay day defines (Day 587), so it waits there.
 - Fixed (nits): `SinCosTurn` mapped negatives to 0 while documenting wrapping (now wraps, tested); `PrewarmEmitter` asserts `steps_per_second` before returning early, skips the delay only when steps run, and no longer moves the clock back; no test that shape byte 7 loads (added); the inherited velocity goes through the speed curve (documented); the silent origin fallback of a surface emitter without a table (documented in the guide; the host builds the table); STATUS.md (this commit).
 - I did not run the new regression tests against the unfixed code, except that the burst test fails by construction without the `Validate` change.
 
@@ -40,6 +40,6 @@ Plain `ran 801 of 5436 tests (phases: 3 22 31; flavors: plain; display: excluded
 ## Deviations
 
 - The mesh-surface shape is `ShapeKind::Surface` (`shape mesh` in a source), sampled from a `SurfaceSampler` over positions and indices the host gives the state: `particles` is below the renderer and cannot read `MeshData`, and the blob has no second mesh id. The host builds the table from the mesh it loaded.
-- Local-space particles are stored in the emitter's frame; the matrix applies at draw (Day 575) and a rotation of the emitter's frame for directions is not applied yet (translation only), to come with the transform follow of Day 587.
+- Local-space particles are stored in the emitter's frame; the matrix applies at draw (Day 575) and a rotation of the emitter's frame for directions is not applied yet (translation only), to come with the transform follow of Day 588.
 - Times in the schedule are rounded to whole steps.
 - The pinned scenes of Day 572's list that were left for here (a burst, a loop with prewarm) are added.

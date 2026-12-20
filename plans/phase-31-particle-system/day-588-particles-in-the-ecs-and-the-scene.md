@@ -1,7 +1,7 @@
-# Phase 31 / Day 587 — Particles in the ECS and the Scene
+# Phase 31 / Day 588 — Particles in the ECS and the Scene
 
 **Phase:** [Phase 31 — Particle System](../phase-31-particle-system.md)
-**Depends on:** Days 576, 586, Phase 17 (ECS), Phase 18 (spatial).
+**Depends on:** Days 576, 587, Phase 17 (ECS), Phase 18 (spatial).
 
 An entity can be an emitter; the engine plays it without more code.
 

@@ -30,6 +30,6 @@ What the GPU path can collide with, since it cannot ask the physics world.
 
 - Fixed: the guide edit had dropped the paragraph on the CPU-fed schedule, the parameter buffer and the reset tier (restored), and the table of what each mode can hit was missing (added); the shader now kills a particle on an answer that is not a number, as `ParticleHitValid` does, and skips a segment that is not finite; the snapshot semantics of the analytic set are documented (header, guide).
 - Declined: no regression test for the not-a-number kill (the analytic set cannot produce one; the physics world is CPU-only); the shader's array sizes are tied to `kGpuMaxSolids` by a comment and by the `static_assert` on the whole block's size, which fails if either side changes.
-- Deviation: the day's guide task asks for the rule of choosing the simulator (`auto`); there is no simulator choice in code yet (Day 586), so the guide states what each mode can hit and the fallback rule is written there.
+- Deviation: the day's guide task asks for the rule of choosing the simulator (`auto`); there is no simulator choice in code yet (Day 587), so the guide states what each mode can hit and the fallback rule is written there.
 
 Runs: plain `ran 785 of 5499 tests (phases: 3 4 5 31; flavors: plain; ...)`, asan `ran 719 of 4556`, tsan `ran 434 of 4176`, `-L docs` 13 of 13; 0 failed (reduced); GCC non-unity clean.
