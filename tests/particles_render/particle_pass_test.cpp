@@ -1224,3 +1224,283 @@ TEST_CASE("Particle pass: a premultiplied particle fades with its alpha curve, a
     CHECK(shared.stats.sorted_draws == 1);
     pd.device->WaitIdle();
 }
+
+namespace
+{
+
+// A cube of `edge` metres as a mesh on the device, ready to draw.
+renderer::GpuMeshPtr CubeMesh(rhi::Device* device, f32 edge)
+{
+    renderer::MeshData data;
+    REQUIRE(renderer::MakeCubeMesh(edge, &data) == nullptr);
+    renderer::GpuMeshPtr mesh = MakeShared<renderer::GpuMesh>();
+    REQUIRE(mesh->Create(device, data, "particle cube"));
+    // The host's part: the prepare barriers in a list of their own, then MarkReady after the submit.
+    device->BeginFrame();
+    rhi::CommandList* list = device->CreateCommandList();
+    list->Begin();
+    mesh->RecordPrepare(list);
+    list->End();
+    rhi::CommandList* lists[] = {list};
+    REQUIRE(device->Submit(lists, 1) != 0);
+    device->EndFrame();
+    device->WaitIdle();
+    mesh->MarkReady();
+    return mesh;
+}
+
+// Draws hand-made particles as meshes over a black empty scene; the host's MarkReady follows the submit.
+PassFrame DrawMeshes(Rig& rig, ParticlePass& pass, const Camera& cam, const HandParticle* hand, u32 n,
+                     const particles::LookDesc& look, particles::BlendMode blend, const renderer::GpuMeshPtr& mesh,
+                     const renderer::GpuTexturePtr& texture = renderer::GpuTexturePtr(), bool through_ring = false)
+{
+    RenderScene scene(RenderSceneDesc{});
+    const particles::ParticleBuffer buffer = HandBuffer(hand, n);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = blend;
+    draw.look = look;
+    draw.texture = texture;
+    draw.mesh = mesh;
+    GpuParticleBuffer ring;
+    rhi::ResourceState ring_state = rhi::ResourceState::CopyDst;
+    if (through_ring)
+    {
+        GpuParticleBufferConfig config;
+        config.capacity = 16;
+        REQUIRE(ring.Init(nullptr, rig.device, config) == particles::Status::Ok);
+        REQUIRE(FillRing(rig.device, ring, buffer, &draw.record));
+        draw.gpu = &ring;
+        draw.ring_state = &ring_state;
+    }
+    else
+    {
+        draw.cpu = &buffer;
+    }
+    PassFrame frame = RenderParticles(rig, scene, cam, pass, &draw, 1);
+    REQUIRE(frame.added);
+    return Move(frame);
+}
+
+// The pixel extent of a cube of half-extents `half` (x, y, z in the mesh's own axes), turned by the axes ax, ay, az and
+// placed at `position`.
+LitBox ModelCube(const Camera& cam, const Vec3& position, const Vec3& half, const Vec3& ax, const Vec3& ay,
+                 const Vec3& az)
+{
+    LitBox box;
+    for (int i = 0; i < 8; ++i)
+    {
+        const Vec3 local((i & 1) ? half.x : -half.x, (i & 2) ? half.y : -half.y, (i & 4) ? half.z : -half.z);
+        const Vec3 w = position + ax * local.x + ay * local.y + az * local.z;
+        const Vec4 c = cam.ViewProjection() * Vec4(w.x, w.y, w.z, 1.0f);
+        const u32 px = static_cast<u32>((c.x / c.w * 0.5f + 0.5f) * static_cast<f32>(kW));
+        const u32 py = static_cast<u32>((c.y / c.w * 0.5f + 0.5f) * static_cast<f32>(kH));
+        box.x0 = px < box.x0 ? px : box.x0;
+        box.y0 = py < box.y0 ? py : box.y0;
+        box.x1 = px > box.x1 ? px : box.x1;
+        box.y1 = py > box.y1 ? py : box.y1;
+        box.count = 1;
+    }
+    return box;
+}
+
+u32 Diff(u32 a, u32 b)
+{
+    return a > b ? a - b : b - a;
+}
+
+}  // namespace
+
+TEST_CASE("Particle pass: a mesh particle is placed, turned and stretched like the model says",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const Camera front = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    const renderer::GpuMeshPtr cube = CubeMesh(pd.device.Get(), 1.0f);
+    const Vec3 X(1, 0, 0);
+    const Vec3 Y(0, 1, 0);
+    const Vec3 Z(0, 0, 1);
+
+    SECTION("a cube of size two fills the box the projection of its corners gives, in the particle's colour")
+    {
+        const HandParticle hand[1] = {{Vec3(0.5f, -0.25f, 0), 2.0f, 0.0f, {1, 0.5f, 0.25f, 1}}};
+        const PassFrame frame = DrawMeshes(rig, pass, front, hand, 1, particles::LookDesc(),
+                                           particles::BlendMode::Additive, cube);
+        CHECK(frame.stats.mesh_draws == 1);
+        const LitBox box = LitBoxOf(frame);
+        const LitBox model = ModelCube(front, hand[0].position, Vec3(1, 1, 1), X, Y, Z);
+        INFO("box " << box.x0 << "," << box.y0 << " - " << box.x1 << "," << box.y1 << " model " << model.x0 << ","
+                    << model.y0 << " - " << model.x1 << "," << model.y1);
+        REQUIRE(box.count > 100);
+        CHECK(Diff(box.x0, model.x0) <= 2);
+        CHECK(Diff(box.x1, model.x1) <= 2);
+        CHECK(Diff(box.y0, model.y0) <= 2);
+        CHECK(Diff(box.y1, model.y1) <= 2);
+        const Pixel p = Project(front, hand[0].position);
+        CHECK(Abs(frame.At(p.x, p.y, 0) - 1.0f) < 0.02f);
+        CHECK(Abs(frame.At(p.x, p.y, 1) - 0.5f) < 0.02f);
+        CHECK(Abs(frame.At(p.x, p.y, 2) - 0.25f) < 0.02f);
+    }
+
+    SECTION("the rotation turns the cube about the world's Y axis")
+    {
+        const f32 angle = 0.6f;
+        const HandParticle hand[1] = {{Vec3(0, 0, 0), 2.0f, angle, {1, 1, 1, 1}}};
+        const PassFrame frame = DrawMeshes(rig, pass, front, hand, 1, particles::LookDesc(),
+                                           particles::BlendMode::Additive, cube);
+        const LitBox box = LitBoxOf(frame);
+        const LitBox model = ModelCube(front, hand[0].position, Vec3(1, 1, 1), Vec3(Cos(angle), 0, -Sin(angle)), Y,
+                                       Vec3(Sin(angle), 0, Cos(angle)));
+        const LitBox unturned = ModelCube(front, hand[0].position, Vec3(1, 1, 1), X, Y, Z);
+        INFO("box " << box.x0 << "-" << box.x1 << " model " << model.x0 << "-" << model.x1);
+        REQUIRE(box.count > 100);
+        CHECK(Diff(box.x0, model.x0) <= 2);
+        CHECK(Diff(box.x1, model.x1) <= 2);
+        CHECK(Diff(box.y0, model.y0) <= 2);
+        CHECK(Diff(box.y1, model.y1) <= 2);
+        CHECK(model.Width() > unturned.Width() + 2);  // the model really is wider: the check is not vacuous
+    }
+
+    SECTION("the velocity alignment points +Z along the velocity and stretches it")
+    {
+        particles::LookDesc look;
+        look.alignment = particles::ParticleAlignment::Velocity;
+        look.stretch = 0.5f;
+        look.stretch_limit = 3.0f;
+        const HandParticle hand[1] = {{Vec3(0, 0, 0), 1.0f, 0.0f, {1, 1, 1, 1}, Vec3(4, 0, 0)}};
+        const PassFrame frame = DrawMeshes(rig, pass, front, hand, 1, look, particles::BlendMode::Additive, cube);
+        const LitBox box = LitBoxOf(frame);
+        // z along +x (x0 = reference y cross z = (0,0,-1)... the basis of the shader), grown threefold along it.
+        const Vec3 z(1, 0, 0);
+        const Vec3 x0 = Vec3(0, 0, -1);  // normalize(cross((0,1,0), (1,0,0)))
+        const Vec3 y0 = Vec3(0, 1, 0);   // cross(z, x0)
+        const LitBox model = ModelCube(front, hand[0].position, Vec3(0.5f, 0.5f, 1.5f), x0, y0, z);
+        INFO("box " << box.x0 << "-" << box.x1 << " model " << model.x0 << "-" << model.x1);
+        REQUIRE(box.count > 50);
+        CHECK(Diff(box.x0, model.x0) <= 2);
+        CHECK(Diff(box.x1, model.x1) <= 2);
+        CHECK(Diff(box.y0, model.y0) <= 2);
+        CHECK(Diff(box.y1, model.y1) <= 2);
+        CHECK(box.Width() > box.Height() * 2);
+    }
+
+    SECTION("back faces are culled: a half-transparent cube shows its front face once")
+    {
+        const HandParticle hand[1] = {{Vec3(0, 0, 0), 2.0f, 0.0f, {1, 1, 1, 0.5f}}};
+        const PassFrame frame = DrawMeshes(rig, pass, front, hand, 1, particles::LookDesc(),
+                                           particles::BlendMode::Alpha, cube);
+        CHECK(Abs(frame.At(32, 32, 0) - 0.5f) < 0.02f);  // 0.75 if the back face were drawn too
+    }
+
+    SECTION("the GPU ring and the CPU feed draw the same cube")
+    {
+        const HandParticle hand[2] = {{Vec3(-0.6f, 0, 0), 1.0f, 0.3f, {1, 0.2f, 0.2f, 1}},
+                                      {Vec3(0.6f, 0.2f, -1.0f), 1.2f, 1.0f, {0.2f, 0.4f, 1, 1}}};
+        const PassFrame cpu = DrawMeshes(rig, pass, front, hand, 2, particles::LookDesc(),
+                                         particles::BlendMode::Additive, cube);
+        const PassFrame gpu = DrawMeshes(rig, pass, front, hand, 2, particles::LookDesc(),
+                                         particles::BlendMode::Additive, cube, renderer::GpuTexturePtr(), true);
+        REQUIRE(cpu.accum.Size() == gpu.accum.Size());
+        u32 differing = 0;
+        for (u32 i = 0; i < kW * kH * 4; ++i)
+        {
+            differing += cpu.accum[i] != gpu.accum[i] ? 1 : 0;
+        }
+        CHECK(differing == 0);
+        CHECK(LitBoxOf(cpu).count > 100);
+    }
+
+    SECTION("two emitters share one mesh, and a mesh that was never prepared is not drawn")
+    {
+        const HandParticle left[1] = {{Vec3(-1.0f, 0, 0), 1.0f, 0.0f, {1, 0, 0, 1}}};
+        const HandParticle right[1] = {{Vec3(1.0f, 0, 0), 1.0f, 0.0f, {0, 0, 1, 1}}};
+        RenderScene scene(RenderSceneDesc{});
+        const particles::ParticleBuffer a = HandBuffer(left, 1);
+        const particles::ParticleBuffer b = HandBuffer(right, 1);
+        particles::EmitterDesc d;
+        d.capacity = 16;
+        ParticleDraw draws[2];
+        for (ParticleDraw& draw : draws)
+        {
+            draw.desc = &d;
+            draw.blend = particles::BlendMode::Additive;
+            draw.mesh = cube;
+        }
+        draws[0].cpu = &a;
+        draws[1].cpu = &b;
+        PassFrame frame = RenderParticles(rig, scene, front, pass, draws, 2);
+        CHECK(frame.stats.mesh_draws == 2);
+        CHECK(frame.At(Project(front, left[0].position).x, 32, 0) > 0.9f);
+        CHECK(frame.At(Project(front, right[0].position).x, 32, 2) > 0.9f);
+        renderer::MeshData data;
+        REQUIRE(renderer::MakeCubeMesh(1.0f, &data) == nullptr);
+        renderer::GpuMeshPtr unprepared = MakeShared<renderer::GpuMesh>();
+        REQUIRE(unprepared->Create(pd.device.Get(), data, "unprepared cube"));
+        draws[0].mesh = unprepared;
+        frame = RenderParticles(rig, scene, front, pass, draws, 2);
+        CHECK(frame.stats.mesh_draws == 1);
+        CHECK(frame.stats.skipped == 1);
+        draws[1].mesh = unprepared;
+        draws[0].mesh = cube;
+        pd.device->WaitIdle();
+    }
+
+    SECTION("a mesh that cannot be drawn skips the draw, and a quad draw still works after it")
+    {
+        const HandParticle hand[1] = {{Vec3(0, 0, 0), 2.0f, 0.0f, {1, 1, 1, 1}}};
+        RenderScene scene(RenderSceneDesc{});
+        const particles::ParticleBuffer buffer = HandBuffer(hand, 1);
+        particles::EmitterDesc d;
+        d.capacity = 16;
+        ParticleDraw draw;
+        draw.desc = &d;
+        draw.blend = particles::BlendMode::Additive;
+        draw.cpu = &buffer;
+        draw.mesh = MakeShared<renderer::GpuMesh>();  // empty: not valid
+        PassFrame frame = RenderParticles(rig, scene, front, pass, &draw, 1);
+        CHECK(!frame.added);
+        CHECK(frame.stats.skipped == 1);
+        CHECK(frame.stats.draws == 0);
+        draw.mesh = renderer::GpuMeshPtr();
+        frame = RenderParticles(rig, scene, front, pass, &draw, 1);
+        CHECK(frame.added);
+        CHECK(LitBoxOf(frame).count > 100);
+    }
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a mesh reads the sprite texture through its uv, and a reset rebuilds the mesh pipelines",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const Camera front = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    const renderer::GpuMeshPtr cube = CubeMesh(pd.device.Get(), 1.0f);
+    const renderer::GpuTexturePtr tiles = FourTileTexture(pd.device.Get());
+    REQUIRE(tiles);
+    // A 2 x 2 flipbook with one cycle, at age 0: the first tile (red) covers the whole face of the cube.
+    particles::LookDesc look;
+    look.flipbook.columns = 2;
+    look.flipbook.rows = 2;
+    const HandParticle hand[1] = {{Vec3(0, 0, 0), 2.0f, 0.0f, {1, 1, 1, 1}}};
+    PassFrame frame = DrawMeshes(rig, pass, front, hand, 1, look, particles::BlendMode::Additive, cube, tiles);
+    CHECK(Abs(frame.At(32, 32, 0) - 1.0f) < 0.1f);
+    CHECK(frame.At(32, 32, 1) < 0.1f);
+    CHECK(frame.At(32, 32, 2) < 0.1f);
+
+    // The pass released and rebuilt (as a reset does): the mesh pipelines come back on the next draw.
+    pass.Release();
+    REQUIRE(pass.Recreate(pd.device.Get()));
+    frame = DrawMeshes(rig, pass, front, hand, 1, look, particles::BlendMode::Additive, cube, tiles);
+    CHECK(Abs(frame.At(32, 32, 0) - 1.0f) < 0.1f);
+    pd.device->WaitIdle();
+}

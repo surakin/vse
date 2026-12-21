@@ -9,6 +9,12 @@
 //! simulator, a per-frame upload of its live particles in the same layout, already in drawing order. The fragment
 //! shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth
 //! attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
+//!
+//! An emitter with a mesh draws that mesh for every particle in one instanced indexed draw (`particle_mesh.vert`): the
+//! particle's position, size, rotation and colour place and tint it, unlit, through the same fragment shader and blend
+//! modes. The mesh is turned about the world's Y axis by the particle's rotation, or, for the velocity alignment,
+//! points its +Z along the velocity. There is no depth buffer of the pass's own: the meshes of an emitter are drawn in
+//! the sort order with back faces culled, which is right for convex shapes that do not interpenetrate.
 
 #include "containers/vector.h"
 #include "math/matrix.h"
@@ -25,6 +31,7 @@
 #include "renderer/camera.h"
 #include "renderer/device_resources.h"
 #include "renderer/gbuffer.h"
+#include "renderer/mesh.h"
 #include "renderer/render_graph.h"
 #include "renderer/texture.h"
 #include "rhi/device.h"
@@ -75,7 +82,12 @@ struct ParticleDraw
 
     particles::LookDesc look;         ///< The flipbook, the soft fade, the alignment and the tint.
     renderer::GpuTexturePtr texture;  ///< The sprite texture (read through its current handle), or null for plain
-                                      ///< white; a texture that is not loaded draws white too.
+                                      ///< white; a texture that is not loaded draws white too. A mesh's uv samples it.
+    renderer::GpuMeshPtr mesh;        ///< The mesh drawn for each particle instead of a quad, or null. Triangle list,
+                                      ///< the standard vertex layout (position and uv are read), not skinned. The host
+                                      ///< prepares it like any drawn mesh (`GpuMesh::RecordPrepare` in a list, then
+                                      ///< `MarkReady` after the submit); a mesh that is not valid, not ready or of
+                                      ///< another kind skips the draw.
 
     const GpuParticleBuffer* gpu = nullptr;  ///< The GPU simulator's ring, or null.
     SpawnRecord record;                      ///< The latest step's record of the GPU emitter (the window to draw).
@@ -97,6 +109,7 @@ struct ParticleFrameStats
     u32 sorted_draws = 0;  ///< Emitters whose order was made this frame.
     u64 bytes_uploaded = 0;  ///< Bytes the CPU wrote for the GPU: the CPU emitters' particles and the look blocks.
     u32 skipped = 0;         ///< Draws left out (a bad source, a full pass, no particles).
+    u32 mesh_draws = 0;      ///< Of the emitters drawn, the ones drawn as meshes.
 };
 
 /// Draws the particles of the frame's emitters.
@@ -165,6 +178,13 @@ public:
     const char* RecreatableName() const override { return "particle pass"; }
 
 private:
+    struct MeshPipelineSet
+    {
+        u32 stride = 0;  // 0: unused
+        u32 position_offset = 0;
+        u32 uv_offset = 0;
+        rhi::PipelineHandle pipeline[3];
+    };
     struct Prepared
     {
         const ParticleDraw* draw = nullptr;
@@ -172,6 +192,7 @@ private:
         particles::BlendMode blend = particles::BlendMode::Alpha;
         bool sorted = false;
         bool cpu = false;
+        const MeshPipelineSet* mesh_set = nullptr;  // the three blend variants for the mesh's layout
         u32 feed_slot = 0;
         u32 stride_words = 0;
         u32 capacity = 0;
@@ -187,6 +208,9 @@ private:
 
     bool Build(rhi::Device* device);
     bool EnsureFeed(Feed* feed, u64 bytes);
+    const MeshPipelineSet* MeshPipelines(const renderer::GpuMesh& mesh);
+    static bool MeshAttributes(const renderer::GpuMesh& mesh, const rhi::VertexAttributeDesc** position,
+                               const rhi::VertexAttributeDesc** uv);
     static void Record(const renderer::PassExecuteContext& context, void* user);
     void ReleaseBuffers();
 
@@ -197,6 +221,10 @@ private:
     rhi::SamplerHandle sampler_;
     rhi::TextureHandle white_;  // the sprite of a draw without a texture
     rhi::PipelineHandle pipeline_[3];
+    static constexpr u32 kMeshStrides = 8;
+    rhi::ShaderHandle mesh_vertex_;
+    MeshPipelineSet mesh_set_[kMeshStrides];
+    bool mesh_trouble_logged_ = false;
     rhi::BufferHandle look_[kFrames];
     u64 look_stride_ = 0;
     Feed feed_[kFrames][kMaxDraws];

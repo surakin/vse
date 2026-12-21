@@ -179,6 +179,16 @@ The sprite texture is a `GpuTexture` the draw holds a shared pointer to; the pas
 
 Refraction and distortion are not part of the look.
 
+## Mesh particles
+
+An emitter whose draw carries a `mesh` (`ParticleDraw::mesh`, a `GpuMeshPtr`; the effect blob names it as the emitter's mesh asset) draws that mesh for every particle instead of a square, in one instanced indexed draw of `particle_mesh.vert`. It is the same pass, the same two simulators, the same look, blend modes, order and priority: the vertex shader reads the particle from the same storage buffer and takes the mesh's position and uv from its own vertex buffer.
+
+- **Placement.** The mesh is scaled by the particle's size times the size curve (its height also by the aspect curve) and moved to the particle's position. The rotation turns it about the world's vertical axis, for the `Camera`, `Horizontal` and `Vertical` alignments alike: a mesh is not a billboard, so it stands upright. With the `Velocity` alignment its +Z axis points along the velocity (along +Z when the particle is at rest) and the rotation spins it about that axis; `stretch` and `stretch_limit` grow it along that axis as they grow a square's long side.
+- **Colour and texture.** The mesh is unlit: its colour is the particle's colour through the look (gradient, alpha curve, tint, intensity) and the blend mode, multiplied by the sprite texture sampled at the mesh's uv inside the flipbook frame. A mesh without a texture draws in the particle's colour alone. Soft particles fade a mesh against the scene behind it, as they fade a square.
+- **Order.** The pass has no depth buffer of its own (the scene's depth is only read), so the meshes of one emitter are drawn in the order of the sort with back faces culled. That is right for convex shapes that do not pass through each other (cubes, spheres, rocks, shards); a concave mesh, or meshes that interpenetrate, show the order's errors. Additive meshes need no order.
+- **What a mesh must be.** A triangle list in a vertex layout with a position (`Float3`, location 0) and a uv (`Float2`, location 3) in binding 0, as the standard layout and the colour layout have; not skinned. A mesh that is not valid, not ready, a strip or skinned skips the draw and is counted in `skipped`. The host prepares the mesh as it does for the G-buffer (`GpuMesh::RecordPrepare` in a list before the pass, `MarkReady` after the submit); a mesh that is not ready is skipped, so two emitters may share one mesh and the barriers are recorded once.
+- **Cost.** One draw per emitter, as for squares; the pass builds three pipelines (the blend modes) for each distinct vertex stride and attribute offsets of the meshes it is given, at most eight such layouts, and builds them again after a reset. `ParticleFrameStats::mesh_draws` counts the emitters drawn as meshes.
+
 ## Collision
 
 An emitter's `collision` says what its particles hit (`off`, `planes` for the host's analytic set, `world` for that set and the physics world), what happens (`kill`, `bounce` with a restitution and a friction, `stick`), the particle's radius for the test and the share of the lifetime a hit uses up. In a source file: `collide world bounce 0.6 0.1 0.05 0.2`. Only a world-space emitter may collide.

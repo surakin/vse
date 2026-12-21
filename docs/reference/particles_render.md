@@ -24,6 +24,8 @@ Drawing the particles: one billboard per particle, blended into the light accumu
 
 [`particles_render::ParticlePass`](#particles-render-particlepass) draws after the lighting and the sky and before the tone map, testing against the G-buffer's depth without writing it. An emitter is drawn from either simulator through one vertex shader that pulls the particle out of a storage buffer in the `GpuParticleArray` layout: the GPU simulator's ring directly (through the sorted indices of [`particles_render::GpuParticleSort`](#particles-render-gpuparticlesort) when the look wants an order), or, for the CPU simulator, a per-frame upload of its live particles in the same layout, already in drawing order. The fragment shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
 
+An emitter with a mesh draws that mesh for every particle in one instanced indexed draw (`particle_mesh.vert`): the particle's position, size, rotation and colour place and tint it, unlit, through the same fragment shader and blend modes. The mesh is turned about the world's Y axis by the particle's rotation, or, for the velocity alignment, points its +Z along the velocity. There is no depth buffer of the pass's own: the meshes of an emitter are drawn in the sort order with back faces culled, which is right for convex shapes that do not interpenetrate.
+
 A height field a particle can hit: the terrain's own height texture, read the same way on the CPU and in the GPU simulation shader.
 
 The surface is the bilinear interpolation of the 16-bit samples, `origin.y + range_min + h * range_span` with `h` in `[0, 1]`; the normal comes from four height taps one cell away. A segment hits the surface where it goes from above it to below it (the heights of its two ends decide; a segment with an end outside the map hits nothing), and a segment that starts below the surface starts inside. [`particles_render::TerrainCollision`](#particles-render-terraincollision) is the [`particles::CollisionWorld`](particles.md#particles-collisionworld) of the CPU simulator; the GPU simulator takes the numbers of [`particles_render::GpuTerrainCollider`](#particles-render-gputerraincollider) and the texture itself.
@@ -2429,7 +2431,17 @@ The flipbook, the soft fade, the alignment and the tint.
 renderer::GpuTexturePtr texture;
 ```
 
-The sprite texture (read through its current handle), or null for plain white; a texture that is not loaded draws white too.
+The sprite texture (read through its current handle), or null for plain white; a texture that is not loaded draws white too. A mesh's uv samples it.
+
+### `mesh` {#particles-render-particledraw-mesh}
+
+`variable particles_render::ParticleDraw::mesh` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+renderer::GpuMeshPtr mesh;
+```
+
+The mesh drawn for each particle instead of a quad, or null. Triangle list, the standard vertex layout (position and uv are read), not skinned. The host prepares it like any drawn mesh (`GpuMesh::RecordPrepare` in a list, then `MarkReady` after the submit); a mesh that is not valid, not ready or of another kind skips the draw.
 
 ### `gpu` {#particles-render-particledraw-gpu}
 
@@ -2544,6 +2556,16 @@ u32 skipped;
 ```
 
 Draws left out (a bad source, a full pass, no particles).
+
+### `mesh_draws` {#particles-render-particleframestats-mesh-draws}
+
+`variable particles_render::ParticleFrameStats::mesh_draws` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+u32 mesh_draws;
+```
+
+Of the emitters drawn, the ones drawn as meshes.
 
 ## `ParticlePass` {#particles-render-particlepass}
 

@@ -5,7 +5,10 @@
 #include "particle.frag.spv.inc"
 #include "particle.vert.refl.inc"
 #include "particle.vert.spv.inc"
+#include "particle_mesh.vert.refl.inc"
+#include "particle_mesh.vert.spv.inc"
 #include "renderer/lighting.h"
+#include "renderer/renderer_log.h"
 
 namespace vse::particles_render
 {
@@ -29,6 +32,7 @@ struct DrawPush
 };
 
 static_assert(sizeof(DrawPush) == shaders::kParticleVertPushSize, "the push block of particle.vert");
+static_assert(sizeof(DrawPush) == shaders::kParticleMeshVertPushSize, "the push block of particle_mesh.vert");
 static_assert(sizeof(Mat4) == 64, "a matrix is sixteen floats");
 
 constexpr u32 kModeSorted = 256;
@@ -160,6 +164,20 @@ void ParticlePass::Release()
                 device_->DestroyPipeline(pipeline_[i]);
             }
         }
+        for (MeshPipelineSet& set : mesh_set_)
+        {
+            for (u32 i = 0; i < 3; ++i)
+            {
+                if (set.pipeline[i].IsValid())
+                {
+                    device_->DestroyPipeline(set.pipeline[i]);
+                }
+            }
+        }
+        if (mesh_vertex_.IsValid())
+        {
+            device_->DestroyShader(mesh_vertex_);
+        }
         if (sampler_.IsValid())
         {
             device_->DestroySampler(sampler_);
@@ -185,6 +203,11 @@ void ParticlePass::Release()
     {
         pipeline_[i] = rhi::PipelineHandle();
     }
+    for (MeshPipelineSet& set : mesh_set_)
+    {
+        set = MeshPipelineSet();
+    }
+    mesh_vertex_ = rhi::ShaderHandle();
     layout_ = rhi::BindGroupLayoutHandle();
     sampler_ = rhi::SamplerHandle();
     white_ = rhi::TextureHandle();
@@ -202,6 +225,11 @@ bool ParticlePass::Build(rhi::Device* device)
     vs.SetCode(rhi::SpirvBlob(shaders::kParticleVertSpv, shaders::kParticleVertSpvWordCount));
     vs.debug_name = "particle.vert";
     vertex_ = device->CreateShader(vs);
+    rhi::ShaderDesc mvs;
+    mvs.stage = rhi::ShaderStage::Vertex;
+    mvs.SetCode(rhi::SpirvBlob(shaders::kParticleMeshVertSpv, shaders::kParticleMeshVertSpvWordCount));
+    mvs.debug_name = "particle_mesh.vert";
+    mesh_vertex_ = device->CreateShader(mvs);
     rhi::ShaderDesc fs;
     fs.stage = rhi::ShaderStage::Fragment;
     fs.SetCode(rhi::SpirvBlob(shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount));
@@ -263,7 +291,7 @@ bool ParticlePass::Build(rhi::Device* device)
                            : device->Caps().min_storage_buffer_offset_alignment,
                        sizeof(GpuLookParams));
     bool ok = pipeline_[0].IsValid() && pipeline_[1].IsValid() && pipeline_[2].IsValid() && sampler_.IsValid() &&
-              white_.IsValid();
+              white_.IsValid() && mesh_vertex_.IsValid();
     for (u32 f = 0; ok && f < kFrames; ++f)
     {
         rhi::BufferDesc bd;
@@ -341,6 +369,114 @@ bool ParticlePass::EnsureFeed(Feed* feed, u64 bytes)
     return feed->buffer.IsValid();
 }
 
+bool ParticlePass::MeshAttributes(const renderer::GpuMesh& mesh, const rhi::VertexAttributeDesc** position,
+                                  const rhi::VertexAttributeDesc** uv)
+{
+    const renderer::VertexLayoutData& layout = mesh.Layout();
+    if (!mesh.Valid() || mesh.Topology() != rhi::PrimitiveTopology::TriangleList || mesh.Skinned() ||
+        layout.stride < 48)
+    {
+        return false;
+    }
+    // The shader reads the position (location 0) and the uv (location 3) at the offsets the mesh says.
+    *position = nullptr;
+    *uv = nullptr;
+    for (u32 i = 0; i < layout.attribute_count; ++i)
+    {
+        if (layout.attributes[i].location == 0 && layout.attributes[i].binding == 0)
+        {
+            *position = &layout.attributes[i];
+        }
+        else if (layout.attributes[i].location == 3 && layout.attributes[i].binding == 0)
+        {
+            *uv = &layout.attributes[i];
+        }
+    }
+    return *position != nullptr && *uv != nullptr && (*position)->format == rhi::VertexFormat::Float3 &&
+           (*uv)->format == rhi::VertexFormat::Float2;
+}
+
+const ParticlePass::MeshPipelineSet* ParticlePass::MeshPipelines(const renderer::GpuMesh& mesh)
+{
+    const rhi::VertexAttributeDesc* position = nullptr;
+    const rhi::VertexAttributeDesc* uv = nullptr;
+    if (!MeshAttributes(mesh, &position, &uv))
+    {
+        return nullptr;
+    }
+    const renderer::VertexLayoutData& layout = mesh.Layout();
+    // One pipeline set per stride and attribute offsets (the standard layout and the colour layout share the first 48).
+    MeshPipelineSet* free_set = nullptr;
+    for (MeshPipelineSet& set : mesh_set_)
+    {
+        if (set.stride == layout.stride && set.position_offset == position->offset && set.uv_offset == uv->offset)
+        {
+            return &set;
+        }
+        if (set.stride == 0 && free_set == nullptr)
+        {
+            free_set = &set;
+        }
+    }
+    if (free_set == nullptr)
+    {
+        if (!mesh_trouble_logged_)
+        {
+            mesh_trouble_logged_ = true;
+            RenderLog(LogVerbosity::Error, "ParticlePass: more than %u mesh vertex layouts: the mesh is not drawn",
+                      kMeshStrides);
+        }
+        return nullptr;
+    }
+    rhi::VertexBindingDesc binding = {layout.stride, false};
+    rhi::VertexAttributeDesc attributes[2] = {*position, *uv};
+    const particles::BlendMode modes[3] = {particles::BlendMode::Alpha, particles::BlendMode::Additive,
+                                           particles::BlendMode::Premultiplied};
+    const char* names[3] = {"particle meshes alpha", "particle meshes additive", "particle meshes premultiplied"};
+    for (u32 i = 0; i < 3; ++i)
+    {
+        rhi::GraphicsPipelineDesc gp;
+        gp.vertex_shader = mesh_vertex_;
+        gp.fragment_shader = fragment_;
+        gp.vertex_bindings = rhi::Span<rhi::VertexBindingDesc>(&binding, 1);
+        gp.vertex_attributes = rhi::Span<rhi::VertexAttributeDesc>(attributes, 2);
+        gp.cull_mode = rhi::CullMode::Back;
+        gp.depth_test = false;
+        gp.depth_write = false;
+        gp.color_targets[0].format = renderer::kLightAccumFormat;
+        gp.color_targets[0].blend = BlendFor(modes[i]);
+        gp.color_target_count = 1;
+        gp.bind_group_layouts[0] = layout_;
+        gp.bind_group_layout_count = 1;
+        gp.push_constant_bytes = sizeof(DrawPush);
+        gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
+        gp.debug_name = names[i];
+        free_set->pipeline[i] = device_->CreateGraphicsPipeline(gp);
+        if (!free_set->pipeline[i].IsValid())
+        {
+            for (u32 k = 0; k < 3; ++k)
+            {
+                if (free_set->pipeline[k].IsValid())
+                {
+                    device_->DestroyPipeline(free_set->pipeline[k]);
+                }
+                free_set->pipeline[k] = rhi::PipelineHandle();
+            }
+            if (!mesh_trouble_logged_)
+            {
+                mesh_trouble_logged_ = true;
+                RenderLog(LogVerbosity::Error,
+                          "ParticlePass: a mesh pipeline could not be created: the mesh is not drawn");
+            }
+            return nullptr;
+        }
+    }
+    free_set->stride = layout.stride;
+    free_set->position_offset = position->offset;
+    free_set->uv_offset = uv->offset;
+    return free_set;
+}
+
 void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, u32 draw_count, u64 frame_index)
 {
     stats_ = ParticleFrameStats();
@@ -386,6 +522,15 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         p.draw = &d;
         p.look_index = prepared_count_;
         p.blend = d.blend;
+        if (d.mesh)
+        {
+            p.mesh_set = d.mesh->Ready() ? MeshPipelines(*d.mesh) : nullptr;  // an unprepared mesh is not drawn
+            if (p.mesh_set == nullptr)
+            {
+                ++stats_.skipped;
+                continue;
+            }
+        }
         const particles::SortMode mode = d.sort_by_blend ? DefaultSortMode(d.blend) : d.sort;
         if (d.gpu != nullptr)
         {
@@ -473,6 +618,7 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         }
         stats_.bytes_uploaded += sizeof(look);
         stats_.draws += 1;
+        stats_.mesh_draws += d.mesh ? 1 : 0;
         stats_.instances += p.instances;
         prepared_[prepared_count_++] = p;
     }
@@ -589,6 +735,23 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         push.capacity = p.capacity;
         push.window_first = p.window_first;
         push.mode = BlendIndex(p.blend) | (p.sorted ? kModeSorted : 0u);
+        if (d.mesh)
+        {
+            const rhi::VertexAttributeDesc* position = nullptr;
+            const rhi::VertexAttributeDesc* uv = nullptr;
+            if (!MeshAttributes(*d.mesh, &position, &uv) || p.mesh_set->stride != d.mesh->Layout().stride ||
+                p.mesh_set->position_offset != position->offset || p.mesh_set->uv_offset != uv->offset)
+            {
+                continue;  // released or made again with another layout since Prepare
+            }
+            list->SetPipeline(p.mesh_set->pipeline[BlendIndex(p.blend)]);
+            list->SetBindGroup(0, group);
+            list->SetPushConstants(0, &push, sizeof(push));
+            list->SetVertexBuffer(0, d.mesh->VertexBuffer(), 0);
+            list->SetIndexBuffer(d.mesh->IndexBuffer(), 0, d.mesh->IndexFormat());
+            list->DrawIndexed(d.mesh->IndexCount(), p.instances, 0, 0, 0);
+            continue;
+        }
         list->SetPipeline(self->pipeline_[BlendIndex(p.blend)]);
         list->SetBindGroup(0, group);
         list->SetPushConstants(0, &push, sizeof(push));
