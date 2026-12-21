@@ -1,7 +1,7 @@
-# Phase 31 / Day 592 — Debug Draw, Statistics and the Tools
+# Phase 31 / Day 593 — Debug Draw, Statistics and the Tools
 
 **Phase:** [Phase 31 — Particle System](../phase-31-particle-system.md)
-**Depends on:** Days 576, 582, 587.
+**Depends on:** Days 576, 582, 588.
 
 See what the system is doing and check an asset before it ships.
 

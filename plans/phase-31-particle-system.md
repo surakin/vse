@@ -1,6 +1,6 @@
 # Phase 31 — Particle System
 
-**Status: planned (added 2026-12-19, the user's request: "the engine lacks a particle system"; the 27 day files written the same day, a 28th added 2026-12-20 by splitting Day 582, Days 569-596). Day 569 done 2026-12-19 (the design spec and spikes; `CURRENT_PHASE` is 31). Next: Day 570.**
+**Status: planned (added 2026-12-19, the user's request: "the engine lacks a particle system"; the 27 day files written the same day, a 28th added 2026-12-20 by splitting Day 582 and a 29th on 2026-12-21 by splitting Day 585, Days 569-597). Day 569 done 2026-12-19 (the design spec and spikes; `CURRENT_PHASE` is 31). Next: Day 570.**
 
 **Depends on:** Phase 5 (the renderer core: the G-buffer, the lighting pass and the forward pass after the tonemap, `docs/superpowers/specs/2026-11-04-renderer-design.md`), Phase 8 (the RHI reset: every new GPU owner keeps its CPU source and rebuilds), Phase 2 (the job scheduler), Phase 17 (ECS components), Phase 18 (spatial: culling, the hash grid), Phase 22 (the asset pipeline: minted blobs for emitter assets), Phase 24 (the C API), Phase 25 (physics: collision queries), Phase 26 (audio: optional sound on events), Phase 27 (scripting), Phase 28 (the sky and instancing: the draw-path conventions to follow). Phase 30 (navigation) is not a dependency.
 **Goal:** effects that are many small short-lived things: smoke, fire, sparks, dust, rain, magic and impacts. An emitter makes particles under rules that are data, the simulation runs on the job scheduler, and the renderer draws the whole set as a few instanced billboard, mesh or ribbon draws.
@@ -26,18 +26,19 @@ Design and setup (569), the vocabulary, the asset and the CPU reference simulato
 582. [The Particle Pass: Billboards in the HDR Target](phase-31-particle-system/day-582-the-particle-pass-billboards-in-the-hdr-target.md)
 583. [GPU Collision II: the Terrain Height Field and the Depth Buffer](phase-31-particle-system/day-583-gpu-collision-ii-height-field-and-depth-buffer.md)
 584. [Sprite Looks: Flipbooks, Soft Particles and Velocity Stretch](phase-31-particle-system/day-584-sprite-looks-flipbooks-soft-particles-and-stretch.md)
-585. [Mesh Particles and Ribbon Trails](phase-31-particle-system/day-585-mesh-particles-and-ribbon-trails.md)
-586. [Lighting Particles: Emissive and Lit Sprites](phase-31-particle-system/day-586-lighting-particles-emissive-and-lit-sprites.md)
-587. [One Emitter, Two Simulators: Selection, Fallback, Switching and Reset](phase-31-particle-system/day-587-one-emitter-two-simulators.md)
-588. [Particles in the ECS and the Scene](phase-31-particle-system/day-588-particles-in-the-ecs-and-the-scene.md)
-589. [Sub-Emitters and Events](phase-31-particle-system/day-589-sub-emitters-and-events.md)
-590. [Particles from Scripts](phase-31-particle-system/day-590-scripts.md)
-591. [Particles in the C API](phase-31-particle-system/day-591-the-c-api.md)
-592. [Debug Draw, Statistics and the Tools](phase-31-particle-system/day-592-debug-draw-statistics-and-tools.md)
-593. [Windows: Direct3D 12 for the Phase's Features (the user's day)](phase-31-particle-system/day-593-windows-direct3d-12.md)
-594. [macOS: Metal for the Phase's Features (the user's day)](phase-31-particle-system/day-594-macos-metal.md)
-595. [The Demo Scene and the Benchmarks](phase-31-particle-system/day-595-demo-and-benchmarks.md)
-596. [Docs, Tutorials, Closing Runs and the Phase Review](phase-31-particle-system/day-596-docs-tutorials-closing-runs-and-review.md)
+585. [Mesh Particles](phase-31-particle-system/day-585-mesh-particles.md)
+586. [Ribbon Trails](phase-31-particle-system/day-586-ribbon-trails.md)
+587. [Lighting Particles: Emissive and Lit Sprites](phase-31-particle-system/day-587-lighting-particles-emissive-and-lit-sprites.md)
+588. [One Emitter, Two Simulators: Selection, Fallback, Switching and Reset](phase-31-particle-system/day-588-one-emitter-two-simulators.md)
+589. [Particles in the ECS and the Scene](phase-31-particle-system/day-589-particles-in-the-ecs-and-the-scene.md)
+590. [Sub-Emitters and Events](phase-31-particle-system/day-590-sub-emitters-and-events.md)
+591. [Particles from Scripts](phase-31-particle-system/day-591-scripts.md)
+592. [Particles in the C API](phase-31-particle-system/day-592-the-c-api.md)
+593. [Debug Draw, Statistics and the Tools](phase-31-particle-system/day-593-debug-draw-statistics-and-tools.md)
+594. [Windows: Direct3D 12 for the Phase's Features (the user's day)](phase-31-particle-system/day-594-windows-direct3d-12.md)
+595. [macOS: Metal for the Phase's Features (the user's day)](phase-31-particle-system/day-595-macos-metal.md)
+596. [The Demo Scene and the Benchmarks](phase-31-particle-system/day-596-demo-and-benchmarks.md)
+597. [Docs, Tutorials, Closing Runs and the Phase Review](phase-31-particle-system/day-597-docs-tutorials-closing-runs-and-review.md)
 
 ## Key deliverables
 
@@ -59,9 +60,9 @@ Design and setup (569), the vocabulary, the asset and the CPU reference simulato
 
 ## Decisions
 
-- **The GPU simulation is preferred, with a CPU fallback (the user, 2026-12-19).** One emitter description and two simulators behind it. `particles.simulation = auto` runs the GPU simulator whenever the device can (compute and storage buffers in the vertex and compute stages) and the emitter's features exist on the GPU, and the CPU simulator otherwise (the null device, a headless run, a device without compute, an emitter that needs the physics world, a failed GPU allocation); `gpu` and `cpu` force one (Day 587).
-- **The CPU simulator is the reference.** It is the fallback, the oracle the GPU is tested against and the only one with a state hash; a particle is a pure function of the emitter's description, its seed, its spawn index and the time (a counter-based random source on 32-bit integers, written in C++ and Slang with equal bits), so the integer-derived fields (ages, lifetimes, spawn parameters) are equal on both simulators and the float fields agree within a tolerance fixed by Day 569's spike. The GPU path gives the same bytes run to run on one device (no atomics on the particle data) and is compared across machines within a tolerance, like audio; sub-emitters on the GPU are a set, not an order (Day 589).
-- **No particle state is kept for a reset or a switch: it is replayed** from the CPU-kept description, seed, age and schedule (Days 578 and 587), the rule every GPU owner of the engine follows.
+- **The GPU simulation is preferred, with a CPU fallback (the user, 2026-12-19).** One emitter description and two simulators behind it. `particles.simulation = auto` runs the GPU simulator whenever the device can (compute and storage buffers in the vertex and compute stages) and the emitter's features exist on the GPU, and the CPU simulator otherwise (the null device, a headless run, a device without compute, an emitter that needs the physics world, a failed GPU allocation); `gpu` and `cpu` force one (Day 588).
+- **The CPU simulator is the reference.** It is the fallback, the oracle the GPU is tested against and the only one with a state hash; a particle is a pure function of the emitter's description, its seed, its spawn index and the time (a counter-based random source on 32-bit integers, written in C++ and Slang with equal bits), so the integer-derived fields (ages, lifetimes, spawn parameters) are equal on both simulators and the float fields agree within a tolerance fixed by Day 569's spike. The GPU path gives the same bytes run to run on one device (no atomics on the particle data) and is compared across machines within a tolerance, like audio; sub-emitters on the GPU are a set, not an order (Day 590).
+- **No particle state is kept for a reset or a switch: it is replayed** from the CPU-kept description, seed, age and schedule (Days 578 and 588), the rule every GPU owner of the engine follows.
 - **The GPU path needs no read-back for its ordinary work** (the CPU knows how many it spawned and the live window of the ring); indirect draws and dispatches are added to the RHI (Day 577) for what the GPU alone knows: the sub-emitters' counts and the sorted lists. Direct3D 12 and Metal get them on the user's days (593, 594).
 - **The GPU path does not collide with the physics world** (it cannot ask it); it collides with planes, the terrain's height texture and the visible depth buffer (Day 580); an emitter that needs the physics world runs on the CPU simulator.
 - **Rendering joins the existing frame:** one pass between the lighting and the tonemap, depth read-only, one vertex shader for both simulators (the CPU path uploads its live particles in the GPU's layout).

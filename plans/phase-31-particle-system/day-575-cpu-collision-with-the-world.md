@@ -8,7 +8,7 @@ On the CPU a particle may hit the same world a body hits. The module `particles_
 ## Tasks
 
 - [x] `engine/particles_physics` registered (layer above `physics`; nothing below includes it): `PhysicsCollision` implements the interface `particles::CollisionWorld` (`particles/collision.h`, in the core module so the simulator names no physics type): `bool Raycast(from, to, CollisionHit*)` and a batched form for a span of segments, plus analytic planes, spheres and boxes (no world needed).
-- [x] Per-emitter collision settings: off, planes only, or the world; the response (kill, bounce with restitution and friction, stick), a radius for the particle, a lifetime loss, and the events a collision raises (Day 589).
+- [x] Per-emitter collision settings: off, planes only, or the world; the response (kill, bounce with restitution and friction, stick), a radius for the particle, a lifetime loss, and the events a collision raises (Day 590).
 - [x] The step moves each colliding particle by its segment per step, casts it (the batched query keeps the cost to one query call per emitter per step, on the scheduler), and applies the response at the hit point with the normal; a particle that starts inside a solid is killed, never stuck.
 - [x] Determinism: the query results of the physics world are deterministic, the responses use `+ - * /` and `Sqrt` only, the batch is processed in particle order; the state hash with collision equals at 1 to 16 threads.
 - [x] Tests: a ball of particles bouncing on a plane returns to the closed-form height within a tolerance; sticking and killing; a ramp of box colliders; the world query counts (one batch per emitter per step); a terrain (height-field) hit; a hostile world that answers NaN is handled (the particle is killed and counted).
@@ -31,6 +31,6 @@ On the CPU a particle may hit the same world a body hits. The module `particles_
 
 - Fixed: the `docs/reference/modules.txt` entry had split `audio_physics` from its `strict` lines (restored); `StepEmitter` now asserts the state was made for a collision description; a segment starting on a box face now hits at fraction 0 (test); `StateHash` folds in the stuck flag (test); `asset_mint info` prints the mode by name; STATUS.md and this file.
 - Declined: a physics hit from below a height field or mesh cannot be told from above (the world turns the normal towards the segment; checked by a test), so world collision expects particles to start above surfaces (guide); the swept-sphere refinement (centre backed off along the segment, the speed-over-life factor in the reflection) is an accepted approximation of a radius test.
-- Not done in this day: the box-ramp scene (the analytic box is tested), equality at 1 to 16 threads (the step is one thread per emitter until Day 576's scheduler) and the collision events (Day 589).
+- Not done in this day: the box-ramp scene (the analytic box is tested), equality at 1 to 16 threads (the step is one thread per emitter until Day 576's scheduler) and the collision events (Day 590).
 
 Runs: plain `ran 1078 of 5469 tests (phases: 3 6 12 22 29 31; flavors: plain; ...)`, asan `ran 970 of 4526`, tsan `ran 785 of 4153` (before the review fixes), `-L docs` 13 of 13; 0 failed (reduced); GCC non-unity clean.

@@ -1,7 +1,7 @@
-# Phase 31 / Day 593 — Windows: Direct3D 12 for the Phase's Features (the user's day)
+# Phase 31 / Day 594 — Windows: Direct3D 12 for the Phase's Features (the user's day)
 
 **Phase:** [Phase 31 — Particle System](../phase-31-particle-system.md)
-**Depends on:** Days 569-592.
+**Depends on:** Days 569-593.
 
 The compute simulation, the draw pass and the indirect commands on the PC: the shaders' DXIL, the D3D12 indirect implementation, the oracle tolerance and the closing set.
 

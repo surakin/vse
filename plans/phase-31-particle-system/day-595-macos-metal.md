@@ -1,7 +1,7 @@
-# Phase 31 / Day 594 — macOS: Metal for the Phase's Features (the user's day)
+# Phase 31 / Day 595 — macOS: Metal for the Phase's Features (the user's day)
 
 **Phase:** [Phase 31 — Particle System](../phase-31-particle-system.md)
-**Depends on:** Days 569-592.
+**Depends on:** Days 569-593.
 
 As the Windows day, on the Mac: the Metal shaders, the indirect commands on Metal, the arm64 and x86-64 trees.
 

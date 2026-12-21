@@ -31,6 +31,6 @@ A world of emitters, stepped on the job scheduler.
 
 - Fixed: `SetParameter` could leave the collision arrays half-sized after a failed allocation (the guard tests all four now); a stopped emitter's schedule clock runs on, so `Restart` was added to fire a pooled one-shot again (test), and `Stop`/`Play` are documented; the determinism test compared an empty world with itself (now the null-scheduler path and a throttled scene at 0, 1, 2, 4 and 16 threads are compared); the include order; the `Hash` comment; STATUS.md and this file.
 - Documented, not changed: a throttled emitter drops a manual `Burst` and counts it in `throttled` (the `Burst` comment says so).
-- Deviations from the plan: the priority is a field of `EmitterOptions`, not of the description (no third change of the blob); emitters are not split into ring slices (one job per emitter gives equal hashes already); there are no events to merge before Day 589.
+- Deviations from the plan: the priority is a field of `EmitterOptions`, not of the description (no third change of the blob); emitters are not split into ring slices (one job per emitter gives equal hashes already); there are no events to merge before Day 590.
 
 Runs: plain `ran 299 of 5477 tests (phases: 3 31; flavors: plain; ...)`, asan `ran 286 of 4534`, tsan `ran 109 of 4163`, `-L docs` 13 of 13; 0 failed (reduced); GCC non-unity clean.

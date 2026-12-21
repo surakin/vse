@@ -30,7 +30,7 @@ The reference simulator: the one the hash, the fallback and the GPU oracle are d
 `/code-review high`: 5 findings, all nits, 4 fixed and 1 declined in part.
 
 - Fixed: the rate was truncated to 1/65536 of a particle per second while the guide said "exactly" (now rounded to nearest, the guide states the quantum, a test with 0.5/s); `max_steps_per_update = 0` silently froze the emitter (asserted, documented); the dead-particle hash test could pass without finding a dead slot (it now requires one, and checks that a live particle's change alters the hash); the day file ticked STATUS.md before it was written (done in this commit).
-- Declined in part: `StateHash` leaves out `next_index` and `spawn_carry`. The design defines it as the hash of the live particles' bits (what is drawn, what the GPU is compared on); the header now says so. Folding the counters in is a choice for the replay day (Day 587), which will compare them directly.
+- Declined in part: `StateHash` leaves out `next_index` and `spawn_carry`. The design defines it as the hash of the live particles' bits (what is drawn, what the GPU is compared on); the header now says so. Folding the counters in is a choice for the replay day (Day 588), which will compare them directly.
 - I did not run the new tests against the unfixed code.
 
 ## Runs and results

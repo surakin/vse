@@ -1,7 +1,7 @@
-# Phase 31 / Day 590 — Particles from Scripts
+# Phase 31 / Day 591 — Particles from Scripts
 
 **Phase:** [Phase 31 — Particle System](../phase-31-particle-system.md)
-**Depends on:** Days 576, 588-589, Phase 27 (scripting).
+**Depends on:** Days 576, 589-590, Phase 27 (scripting).
 
 Game code plays effects from Lua without touching the simulation.
 

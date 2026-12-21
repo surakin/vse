@@ -1,7 +1,7 @@
-# Phase 31 / Day 587 — One Emitter, Two Simulators: Selection, Fallback, Switching and Reset
+# Phase 31 / Day 588 — One Emitter, Two Simulators: Selection, Fallback, Switching and Reset
 
 **Phase:** [Phase 31 — Particle System](../phase-31-particle-system.md)
-**Depends on:** Days 572-586.
+**Depends on:** Days 572-587.
 
 The user's decision made real: the GPU by default, the CPU as the fallback, and no emitter lost when one gives way to the other.
 
