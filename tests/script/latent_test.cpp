@@ -117,6 +117,12 @@ behavior('forger', {
     event.emit_to(self.entity, '__spawn', forge_task)
   end,
 })
+behavior('long_waiter', {
+  on_create = function(self)
+    put(self, pcall(wait_event, string.rep('x', 65)) and 'taken|' or 'refused|')
+    put(self, pcall(wait_event, '') and 'taken' or 'refused')
+  end,
+})
 behavior('yielder_in_destroy', {
   on_destroy = function(self) wait(1) end,
 })
@@ -206,6 +212,15 @@ TEST_CASE("Latent waits: wait_event resumes with the payload when the event arri
     rig.runtime->Events().Emit("go", Value::FromInt(5));
     rig.Tick(1);
     CHECK(rig.Text(e).View() == StringView("g5"));
+    CHECK(rig.runtime->Stats().coroutines_waiting == 0);
+}
+
+TEST_CASE("Latent waits: wait_event refuses a name that is empty or longer than an event's", "[script][latent]")
+{
+    LatentRig rig;
+    const ecs::Entity e = rig.Make("long_waiter");
+    rig.Tick(2);
+    CHECK(rig.Text(e).View() == StringView("refused|refused"));
     CHECK(rig.runtime->Stats().coroutines_waiting == 0);
 }
 

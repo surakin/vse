@@ -100,6 +100,8 @@ behavior('definer', {
     local e1 = wait_task(task.run('random.float = function() return 42 end return 1'))
     local e2 = wait_task(task.run('return random.float()'))
     put(self, (e2 ~= 42 and 'fresh|' or 'stale|') .. tostring(d) .. ':' .. tostring(ed) .. '|')
+    local f, ef = wait_task(task.run('return 5 end) __task_forget() local _ = (function()'))
+    put(self, '|F' .. tostring(f) .. ':' .. (string.find(tostring(ef), 'not available') and 'refused' or 'ran') .. 'F|')
     put(self, tostring(a) .. ':' .. tostring(ea) .. '|' .. tostring(b) .. ':' .. tostring(eb) .. '|' .. tostring(c) .. ':' .. tostring(ec))
   end,
 })
@@ -321,6 +323,7 @@ TEST_CASE("Tasks: a task's source cannot define another task's function", "[scri
     CHECK(text.View().Contains(StringView("nil:")));
     CHECK(text.View().Contains(StringView("unexpected task definition")));
     CHECK(text.View().Contains(StringView("not available in a task")));
+    CHECK(text.View().Contains(StringView("|Fnil:refusedF|")));  // forgetting while a definition is open is refused
     CHECK_FALSE(text.View().Contains(StringView("99")));
 }
 

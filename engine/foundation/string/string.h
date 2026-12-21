@@ -2,7 +2,6 @@
 
 #include "containers/hash.h"
 #include "containers/vector.h"
-#include "lang/scalar.h"
 #include "string_view.h"
 #include "types.h"
 #include "string/utf8_codec.h"
@@ -308,30 +307,20 @@ public:
 
     /// Appends a number in fixed-point notation, rounding half up.
     ///
-    /// Not a general shortest-round-trip formatter: use it for values that are
-    /// exactly or nearly representable at the requested precision. The scaled
-    /// value is held in a `u64`, so very large magnitudes, NaN, infinities and
-    /// a `precision` above 18 give unspecified output.
+    /// Not a general shortest-round-trip formatter: use it for values that are exactly or nearly representable at the
+    /// requested precision. NaN appends `nan` and the infinities `inf` and `-inf`. A magnitude of 2^64 or more does not
+    /// fit a `u64`: its first 19 digits or so are printed, followed by zeros.
     ///
     /// - Param value: number to format.
-    /// - Param precision: digits after the decimal point; 0 omits the point.
-    ///   Clamped to 0..18 (10^18 fits in u64; more digits would overflow
-    ///   the scale computation and the u64 cast).
+    /// - Param precision: digits after the decimal point, clamped to 0..18; 0 omits the point.
     /// - Returns: this builder.
     /// - Aborts: growth is needed and the allocator is out of memory.
     StringBuilder& AppendFloat(f64 value, int precision = 6)
     {
-        if (precision < 0)
+        precision = precision < 0 ? 0 : (precision > 18 ? 18 : precision);
+        if (value != value)
         {
-            precision = 0;
-        }
-        else if (precision > 18)
-        {
-            precision = 18;
-        }
-        if (!IsFinite(value))
-        {
-            Append(value < 0 ? "-inf" : (IsNaN(value) ? "nan" : "inf"));
+            Append("nan");
             return *this;
         }
         if (value < 0)
@@ -339,29 +328,53 @@ public:
             Append('-');
             value = -value;
         }
+        if (value - value != 0)  // only an infinity is left that does this
+        {
+            Append("inf");
+            return *this;
+        }
         f64 scale = 1.0;
         for (int i = 0; i < precision; ++i)
         {
             scale *= 10.0;
         }
-        // Guard against overflow: value * scale must fit in u64.
-        const f64 max_u64_as_f64 = 18446744073709551615.0;  // 2^64 - 1
-        if (value * scale >= max_u64_as_f64)
+        constexpr f64 kU64Limit = 18446744073709551616.0;  // 2^64
+        u64 int_part = 0;
+        u64 frac_part = 0;
+        u32 zeros = 0;  // trailing zeros of an integer part too large for a u64
+        if (value * scale < kU64Limit)
         {
-            // Too large to represent with this precision: fall back to
-            // fewer digits.
-            while (precision > 0 && value * scale >= max_u64_as_f64)
+            const u64 scaled = static_cast<u64>(value * scale + 0.5);
+            const u64 divisor = static_cast<u64>(scale);
+            int_part = scaled / divisor;
+            frac_part = scaled % divisor;
+        }
+        else if (value < kU64Limit)
+        {
+            // The scaled value does not fit but the number does: round the fraction on its own.
+            int_part = static_cast<u64>(value);
+            frac_part = static_cast<u64>((value - static_cast<f64>(int_part)) * scale + 0.5);
+            if (frac_part >= static_cast<u64>(scale))
             {
-                --precision;
-                scale /= 10.0;
+                frac_part = 0;
+                ++int_part;
             }
         }
-        u64 scaled = static_cast<u64>(value * scale + 0.5);
-        u64 divisor = static_cast<u64>(scale);
-        u64 int_part = divisor > 0 ? scaled / divisor : scaled;
-        u64 frac_part = divisor > 0 ? scaled % divisor : 0;
+        else
+        {
+            while (value >= kU64Limit)
+            {
+                value /= 10.0;
+                ++zeros;
+            }
+            int_part = static_cast<u64>(value);
+        }
 
         AppendUInt(int_part);
+        for (u32 i = 0; i < zeros; ++i)
+        {
+            Append('0');
+        }
         if (precision > 0)
         {
             Append('.');
@@ -391,20 +404,10 @@ private:
         }
     }
 
-    // Appends exactly `precision` digits, zero-padded on the left.
-    // Precision is clamped to the digit buffer size (20, the most decimal
-    // digits a u64 needs).
+    // Appends exactly `precision` digits (at most 18), zero-padded on the left.
     void AppendFracDigits(u64 value, int precision)
     {
         char digits[20];
-        if (precision > 20)
-        {
-            precision = 20;
-        }
-        if (precision < 0)
-        {
-            precision = 0;
-        }
         int n = 0;
         if (value == 0)
         {

@@ -12,12 +12,12 @@ HeapAllocator::Default()	function	foundation/memory	heapallocator-default	founda
 HeapAllocator::Alloc(usize,usize)	function	foundation/memory	heapallocator-alloc-usize-usize	foundation-memory.md	engine/foundation/mem/heap_allocator.h:35
 HeapAllocator::Free(void*,usize,usize)	function	foundation/memory	heapallocator-free-void-star-usize-usize	foundation-memory.md	engine/foundation/mem/heap_allocator.h:45
 PoolAllocator	class	foundation/memory	poolallocator	foundation-memory.md	engine/foundation/mem/pool_allocator.h:20
-PoolAllocator::PoolAllocator(usize,usize)	function	foundation/memory	poolallocator-poolallocator-usize-usize	foundation-memory.md	engine/foundation/mem/pool_allocator.h:30
-PoolAllocator::~PoolAllocator()	function	foundation/memory	poolallocator-tilde-poolallocator	foundation-memory.md	engine/foundation/mem/pool_allocator.h:32
-PoolAllocator::PoolAllocator(const PoolAllocator&)	function	foundation/memory	poolallocator-poolallocator-const-poolallocator-amp	foundation-memory.md	engine/foundation/mem/pool_allocator.h:34
-PoolAllocator::operator=(const PoolAllocator&)	function	foundation/memory	poolallocator-operator-eq-const-poolallocator-amp	foundation-memory.md	engine/foundation/mem/pool_allocator.h:35
-PoolAllocator::Alloc()	function	foundation/memory	poolallocator-alloc	foundation-memory.md	engine/foundation/mem/pool_allocator.h:41
-PoolAllocator::Free(void*)	function	foundation/memory	poolallocator-free-void-star	foundation-memory.md	engine/foundation/mem/pool_allocator.h:47
+PoolAllocator::PoolAllocator(usize,usize)	function	foundation/memory	poolallocator-poolallocator-usize-usize	foundation-memory.md	engine/foundation/mem/pool_allocator.h:32
+PoolAllocator::~PoolAllocator()	function	foundation/memory	poolallocator-tilde-poolallocator	foundation-memory.md	engine/foundation/mem/pool_allocator.h:34
+PoolAllocator::PoolAllocator(const PoolAllocator&)	function	foundation/memory	poolallocator-poolallocator-const-poolallocator-amp	foundation-memory.md	engine/foundation/mem/pool_allocator.h:36
+PoolAllocator::operator=(const PoolAllocator&)	function	foundation/memory	poolallocator-operator-eq-const-poolallocator-amp	foundation-memory.md	engine/foundation/mem/pool_allocator.h:37
+PoolAllocator::Alloc()	function	foundation/memory	poolallocator-alloc	foundation-memory.md	engine/foundation/mem/pool_allocator.h:43
+PoolAllocator::Free(void*)	function	foundation/memory	poolallocator-free-void-star	foundation-memory.md	engine/foundation/mem/pool_allocator.h:49
 StackAllocator	class	foundation/memory	stackallocator	foundation-memory.md	engine/foundation/mem/stack_allocator.h:21
 StackAllocator::Marker	alias	foundation/memory	stackallocator-marker	foundation-memory.md	engine/foundation/mem/stack_allocator.h:25
 StackAllocator::StackAllocator(usize)	function	foundation/memory	stackallocator-stackallocator-usize	foundation-memory.md	engine/foundation/mem/stack_allocator.h:32
@@ -708,9 +708,9 @@ StringBuilder::AppendCodepoint(u32)	function	foundation/strings	stringbuilder-ap
 StringBuilder::AppendInt(i64)	function	foundation/strings	stringbuilder-appendint-i64	foundation-strings.md	engine/foundation/string/string.h:242
 StringBuilder::AppendUInt(u64)	function	foundation/strings	stringbuilder-appenduint-u64	foundation-strings.md	engine/foundation/string/string.h:264
 StringBuilder::AppendHex(u64,int)	function	foundation/strings	stringbuilder-appendhex-u64-int	foundation-strings.md	engine/foundation/string/string.h:283
-StringBuilder::AppendFloat(f64,int)	function	foundation/strings	stringbuilder-appendfloat-f64-int	foundation-strings.md	engine/foundation/string/string.h:319
-StringBuilder::View() const	function	foundation/strings	stringbuilder-view-const	foundation-strings.md	engine/foundation/string/string.h:346
-StringBuilder::CStr() const	function	foundation/strings	stringbuilder-cstr-const	foundation-strings.md	engine/foundation/string/string.h:348
+StringBuilder::AppendFloat(f64,int)	function	foundation/strings	stringbuilder-appendfloat-f64-int	foundation-strings.md	engine/foundation/string/string.h:318
+StringBuilder::View() const	function	foundation/strings	stringbuilder-view-const	foundation-strings.md	engine/foundation/string/string.h:387
+StringBuilder::CStr() const	function	foundation/strings	stringbuilder-cstr-const	foundation-strings.md	engine/foundation/string/string.h:389
 CodepointCount(StringView)	function	foundation/strings	codepointcount-stringview	foundation-strings.md	engine/foundation/string/utf8.h:18
 IsValidUtf8(StringView)	function	foundation/strings	isvalidutf8-stringview	foundation-strings.md	engine/foundation/string/utf8.h:36
 Utf8CodepointIterator	class	foundation/strings	utf8codepointiterator	foundation-strings.md	engine/foundation/string/utf8.h:59
@@ -4430,32 +4430,32 @@ ecs::ChunkPool::Trim()	function	ecs	ecs-chunkpool-trim	ecs.md	engine/ecs/chunk.h
 ecs::ChunkPool::CountRefusedLayout()	function	ecs	ecs-chunkpool-countrefusedlayout	ecs.md	engine/ecs/chunk.h:112
 ecs::ChunkPool::Stats() const	function	ecs	ecs-chunkpool-stats-const	ecs.md	engine/ecs/chunk.h:115
 ecs::ChunkPool::Budget() const	function	ecs	ecs-chunkpool-budget-const	ecs.md	engine/ecs/chunk.h:118
-ecs::CommandBuffer	class	ecs	ecs-commandbuffer	ecs.md	engine/ecs/command_buffer.h:73
-ecs::CommandBuffer::kBlockBytes	variable	ecs	ecs-commandbuffer-kblockbytes	ecs.md	engine/ecs/command_buffer.h:78
-ecs::CommandBuffer::kMaxAlign	variable	ecs	ecs-commandbuffer-kmaxalign	ecs.md	engine/ecs/command_buffer.h:80
-ecs::CommandBuffer::CommandBuffer()	function	ecs	ecs-commandbuffer-commandbuffer	ecs.md	engine/ecs/command_buffer.h:83
-ecs::CommandBuffer::CommandBuffer(const CommandBuffer&)	function	ecs	ecs-commandbuffer-commandbuffer-const-commandbuffer-amp	ecs.md	engine/ecs/command_buffer.h:84
-ecs::CommandBuffer::operator=(const CommandBuffer&)	function	ecs	ecs-commandbuffer-operator-eq-const-commandbuffer-amp	ecs.md	engine/ecs/command_buffer.h:85
-ecs::CommandBuffer::~CommandBuffer()	function	ecs	ecs-commandbuffer-tilde-commandbuffer	ecs.md	engine/ecs/command_buffer.h:87
-ecs::CommandBuffer::Create()	function	ecs	ecs-commandbuffer-create	ecs.md	engine/ecs/command_buffer.h:92
-ecs::CommandBuffer::Create(Ts...)	function	ecs	ecs-commandbuffer-create-ts	ecs.md	engine/ecs/command_buffer.h:98
-ecs::CommandBuffer::Destroy(Entity)	function	ecs	ecs-commandbuffer-destroy-entity	ecs.md	engine/ecs/command_buffer.h:101
-ecs::CommandBuffer::Add(Entity,T)	function	ecs	ecs-commandbuffer-add-entity-t	ecs.md	engine/ecs/command_buffer.h:106
-ecs::CommandBuffer::Remove(Entity)	function	ecs	ecs-commandbuffer-remove-entity	ecs.md	engine/ecs/command_buffer.h:109
-ecs::CommandBuffer::Set(Entity,T)	function	ecs	ecs-commandbuffer-set-entity-t	ecs.md	engine/ecs/command_buffer.h:114
-ecs::CommandBuffer::Resolve(Entity) const	function	ecs	ecs-commandbuffer-resolve-entity-const	ecs.md	engine/ecs/command_buffer.h:123
-ecs::CommandBuffer::Size() const	function	ecs	ecs-commandbuffer-size-const	ecs.md	engine/ecs/command_buffer.h:127
-ecs::CommandBuffer::IsEmpty() const	function	ecs	ecs-commandbuffer-isempty-const	ecs.md	engine/ecs/command_buffer.h:130
-ecs::CommandBuffer::Refused() const	function	ecs	ecs-commandbuffer-refused-const	ecs.md	engine/ecs/command_buffer.h:133
-ecs::CommandBuffer::BytesReserved() const	function	ecs	ecs-commandbuffer-bytesreserved-const	ecs.md	engine/ecs/command_buffer.h:136
-ecs::CommandBuffer::Clear()	function	ecs	ecs-commandbuffer-clear	ecs.md	engine/ecs/command_buffer.h:141
-ecs::CommandBufferPool	class	ecs	ecs-commandbufferpool	ecs.md	engine/ecs/command_buffer.h:195
-ecs::CommandBufferPool::CommandBufferPool(u32)	function	ecs	ecs-commandbufferpool-commandbufferpool-u32	ecs.md	engine/ecs/command_buffer.h:200
-ecs::CommandBufferPool::EnsureCount(u32)	function	ecs	ecs-commandbufferpool-ensurecount-u32	ecs.md	engine/ecs/command_buffer.h:203
-ecs::CommandBufferPool::Count() const	function	ecs	ecs-commandbufferpool-count-const	ecs.md	engine/ecs/command_buffer.h:206
-ecs::CommandBufferPool::At(u32)	function	ecs	ecs-commandbufferpool-at-u32	ecs.md	engine/ecs/command_buffer.h:209
-ecs::CommandBufferPool::ApplyAll(World&)	function	ecs	ecs-commandbufferpool-applyall-world-amp	ecs.md	engine/ecs/command_buffer.h:213
-ecs::CommandBufferPool::ClearAll()	function	ecs	ecs-commandbufferpool-clearall	ecs.md	engine/ecs/command_buffer.h:216
+ecs::CommandBuffer	class	ecs	ecs-commandbuffer	ecs.md	engine/ecs/command_buffer.h:74
+ecs::CommandBuffer::kBlockBytes	variable	ecs	ecs-commandbuffer-kblockbytes	ecs.md	engine/ecs/command_buffer.h:79
+ecs::CommandBuffer::kMaxAlign	variable	ecs	ecs-commandbuffer-kmaxalign	ecs.md	engine/ecs/command_buffer.h:81
+ecs::CommandBuffer::CommandBuffer()	function	ecs	ecs-commandbuffer-commandbuffer	ecs.md	engine/ecs/command_buffer.h:84
+ecs::CommandBuffer::CommandBuffer(const CommandBuffer&)	function	ecs	ecs-commandbuffer-commandbuffer-const-commandbuffer-amp	ecs.md	engine/ecs/command_buffer.h:85
+ecs::CommandBuffer::operator=(const CommandBuffer&)	function	ecs	ecs-commandbuffer-operator-eq-const-commandbuffer-amp	ecs.md	engine/ecs/command_buffer.h:86
+ecs::CommandBuffer::~CommandBuffer()	function	ecs	ecs-commandbuffer-tilde-commandbuffer	ecs.md	engine/ecs/command_buffer.h:88
+ecs::CommandBuffer::Create()	function	ecs	ecs-commandbuffer-create	ecs.md	engine/ecs/command_buffer.h:93
+ecs::CommandBuffer::Create(Ts...)	function	ecs	ecs-commandbuffer-create-ts	ecs.md	engine/ecs/command_buffer.h:99
+ecs::CommandBuffer::Destroy(Entity)	function	ecs	ecs-commandbuffer-destroy-entity	ecs.md	engine/ecs/command_buffer.h:102
+ecs::CommandBuffer::Add(Entity,T)	function	ecs	ecs-commandbuffer-add-entity-t	ecs.md	engine/ecs/command_buffer.h:107
+ecs::CommandBuffer::Remove(Entity)	function	ecs	ecs-commandbuffer-remove-entity	ecs.md	engine/ecs/command_buffer.h:110
+ecs::CommandBuffer::Set(Entity,T)	function	ecs	ecs-commandbuffer-set-entity-t	ecs.md	engine/ecs/command_buffer.h:115
+ecs::CommandBuffer::Resolve(Entity) const	function	ecs	ecs-commandbuffer-resolve-entity-const	ecs.md	engine/ecs/command_buffer.h:124
+ecs::CommandBuffer::Size() const	function	ecs	ecs-commandbuffer-size-const	ecs.md	engine/ecs/command_buffer.h:128
+ecs::CommandBuffer::IsEmpty() const	function	ecs	ecs-commandbuffer-isempty-const	ecs.md	engine/ecs/command_buffer.h:131
+ecs::CommandBuffer::Refused() const	function	ecs	ecs-commandbuffer-refused-const	ecs.md	engine/ecs/command_buffer.h:134
+ecs::CommandBuffer::BytesReserved() const	function	ecs	ecs-commandbuffer-bytesreserved-const	ecs.md	engine/ecs/command_buffer.h:137
+ecs::CommandBuffer::Clear()	function	ecs	ecs-commandbuffer-clear	ecs.md	engine/ecs/command_buffer.h:142
+ecs::CommandBufferPool	class	ecs	ecs-commandbufferpool	ecs.md	engine/ecs/command_buffer.h:199
+ecs::CommandBufferPool::CommandBufferPool(u32)	function	ecs	ecs-commandbufferpool-commandbufferpool-u32	ecs.md	engine/ecs/command_buffer.h:204
+ecs::CommandBufferPool::EnsureCount(u32)	function	ecs	ecs-commandbufferpool-ensurecount-u32	ecs.md	engine/ecs/command_buffer.h:207
+ecs::CommandBufferPool::Count() const	function	ecs	ecs-commandbufferpool-count-const	ecs.md	engine/ecs/command_buffer.h:210
+ecs::CommandBufferPool::At(u32)	function	ecs	ecs-commandbufferpool-at-u32	ecs.md	engine/ecs/command_buffer.h:213
+ecs::CommandBufferPool::ApplyAll(World&)	function	ecs	ecs-commandbufferpool-applyall-world-amp	ecs.md	engine/ecs/command_buffer.h:217
+ecs::CommandBufferPool::ClearAll()	function	ecs	ecs-commandbufferpool-clearall	ecs.md	engine/ecs/command_buffer.h:220
 ecs::ComponentId	alias	ecs	ecs-componentid	ecs.md	engine/ecs/component.h:16
 ecs::kInvalidComponent	variable	ecs	ecs-kinvalidcomponent	ecs.md	engine/ecs/component.h:19
 ecs::kMaxComponentTypes	variable	ecs	ecs-kmaxcomponenttypes	ecs.md	engine/ecs/component.h:22
@@ -8373,16 +8373,17 @@ particles_render::GpuParticleSort::~GpuParticleSort()	function	particles_render	
 particles_render::GpuParticleSort::GpuParticleSort(const GpuParticleSort&)	function	particles_render	particles-render-gpuparticlesort-gpuparticlesort-const-gpuparticlesort-amp	particles_render.md	engine/particles_render/gpu_particle_sort.h:34
 particles_render::GpuParticleSort::operator=(const GpuParticleSort&)	function	particles_render	particles-render-gpuparticlesort-operator-eq-const-gpuparticlesort-amp	particles_render.md	engine/particles_render/gpu_particle_sort.h:35
 particles_render::GpuParticleSort::Init(renderer::DeviceResources*,rhi::Device*,const GpuParticleBuffer*)	function	particles_render	particles-render-gpuparticlesort-init-renderer-deviceresources-star-rhi-device-star-const-gpuparticlebuffer-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:46
-particles_render::GpuParticleSort::Record(rhi::CommandList*,const SpawnRecord&,const particles::SortView&,rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-record-rhi-commandlist-star-const-spawnrecord-amp-const-particles-sortview-amp-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:62
-particles_render::GpuParticleSort::NoteIndicesState(rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-noteindicesstate-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:70
-particles_render::GpuParticleSort::IndicesToRead(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestoread-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:78
-particles_render::GpuParticleSort::IndicesToWrite(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestowrite-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:86
-particles_render::GpuParticleSort::Indices() const	function	particles_render	particles-render-gpuparticlesort-indices-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:91
-particles_render::GpuParticleSort::Keys() const	function	particles_render	particles-render-gpuparticlesort-keys-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:96
-particles_render::GpuParticleSort::Release()	function	particles_render	particles-render-gpuparticlesort-release	particles_render.md	engine/particles_render/gpu_particle_sort.h:98
-particles_render::GpuParticleSort::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesort-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:99
-particles_render::GpuParticleSort::Live() const	function	particles_render	particles-render-gpuparticlesort-live-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:100
-particles_render::GpuParticleSort::RecreatableName() const	function	particles_render	particles-render-gpuparticlesort-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:101
+particles_render::GpuParticleSort::Record(rhi::CommandList*,const SpawnRecord&,const particles::SortView&,rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-record-rhi-commandlist-star-const-spawnrecord-amp-const-particles-sortview-amp-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:64
+particles_render::GpuParticleSort::NoteIndicesState(rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-noteindicesstate-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:72
+particles_render::GpuParticleSort::IndicesToRead(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestoread-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:80
+particles_render::GpuParticleSort::IndicesToWrite(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestowrite-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:88
+particles_render::GpuParticleSort::Indices() const	function	particles_render	particles-render-gpuparticlesort-indices-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:93
+particles_render::GpuParticleSort::Keys() const	function	particles_render	particles-render-gpuparticlesort-keys-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:98
+particles_render::GpuParticleSort::Release()	function	particles_render	particles-render-gpuparticlesort-release	particles_render.md	engine/particles_render/gpu_particle_sort.h:100
+particles_render::GpuParticleSort::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesort-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:101
+particles_render::GpuParticleSort::Live() const	function	particles_render	particles-render-gpuparticlesort-live-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:102
+particles_render::GpuParticleSort::Usable() const	function	particles_render	particles-render-gpuparticlesort-usable-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:107
+particles_render::GpuParticleSort::RecreatableName() const	function	particles_render	particles-render-gpuparticlesort-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:108
 particles_render::kGpuMaxSolids	variable	particles_render	particles-render-kgpumaxsolids	particles_render.md	engine/particles_render/gpu_sim_params.h:15
 particles_render::GpuSimCurve	struct	particles_render	particles-render-gpusimcurve	particles_render.md	engine/particles_render/gpu_sim_params.h:20
 particles_render::GpuSimCurve::count	variable	particles_render	particles-render-gpusimcurve-count	particles_render.md	engine/particles_render/gpu_sim_params.h:22

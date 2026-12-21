@@ -1211,3 +1211,33 @@ TEST_CASE("TerrainCollision: heights, hits and what it refuses", "[particles_ren
 }
 
 #endif  // ENGINE_RHI_HAVE_VULKAN
+
+TEST_CASE("GPU sort: a sorter whose buffer was initialised again refuses to record", "[particles_render][gpu]")
+{
+    OracleDevice od;
+    rhi::Device* device = od.device.Get();
+    GpuParticleBufferConfig config;
+    config.capacity = 16;
+    GpuParticleBuffer buffer;
+    REQUIRE(buffer.Init(nullptr, device, config) == Status::Ok);
+    GpuParticleSort sorter;
+    REQUIRE(sorter.Init(nullptr, device, &buffer) == Status::Ok);
+    CHECK(sorter.Usable());
+    config.capacity = 4096;
+    REQUIRE(buffer.Init(nullptr, device, config) == Status::Ok);
+    CHECK(sorter.Live());
+    CHECK_FALSE(sorter.Usable());
+    SpawnRecord record;
+    record.capacity = 4096;
+    record.window_count = 4096;
+    device->BeginFrame();
+    rhi::CommandList* list = device->CreateCommandList();
+    list->Begin();
+    CHECK_FALSE(
+        sorter.Record(list, record, particles::SortView{Vec3(0, 0, 0), Vec3(0, 0, -1)}, rhi::ResourceState::CopyDst));
+    list->End();
+    device->EndFrame();
+    device->WaitIdle();
+    REQUIRE(sorter.Init(nullptr, device, &buffer) == Status::Ok);
+    CHECK(sorter.Usable());
+}

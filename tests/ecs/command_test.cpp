@@ -495,3 +495,18 @@ TEST_CASE(
     CHECK(world.Resource<CPos>().y == 2.0f);
     CHECK(world.Validate().Ok());
 }
+
+TEST_CASE("CommandBuffer: a placeholder of one buffer does not resolve in another", "[ecs][command]")
+{
+    World world;
+    CommandBuffer first;
+    CommandBuffer second;
+    const Entity a = first.Create(CHealth{1});
+    const Entity b = second.Create(CHealth{2});
+    world.Apply(first);
+    world.Apply(second);
+    CHECK(first.Resolve(a).IsValid());
+    CHECK(second.Resolve(b).IsValid());
+    CHECK_FALSE(second.Resolve(a).IsValid());
+    CHECK_FALSE(first.Resolve(b).IsValid());
+}

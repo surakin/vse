@@ -55,7 +55,9 @@ public:
     /// - Param record: the latest step's record (the window to sort).
     /// - Param view: the camera.
     /// - Param ring_from: the state the particle ring is in now.
-    /// - Returns: false when released or when the window is empty; nothing is recorded then.
+    /// - Returns: false when released, when the window is empty, or when the buffer was initialised again since the
+    /// sorter
+    ///   was (see [[particles_render::GpuParticleSort::Usable]]); nothing is recorded then.
     /// - Ownership: borrowed for the call.
     /// - Aborts: `list` is null.
     /// - Fails: as returned.
@@ -98,6 +100,11 @@ public:
     void Release() override;
     bool Recreate(rhi::Device* device) override;
     bool Live() const override { return group_.IsValid(); }
+
+    /// Returns whether a `Record` can sort: the sorter is live and its buffer still has the storage it was built for.
+    ///
+    /// - Fails: false while released, or after the buffer was initialised again without initialising the sorter.
+    bool Usable() const { return group_.IsValid() && buffer_->Storage() == buffer_storage_at_build_; }
     const char* RecreatableName() const override { return "particle sort"; }
 
 private:

@@ -490,3 +490,28 @@ TEST_CASE("World: randomized structural changes agree with a model", "[ecs][worl
         CHECK(WCounted::live == 0);
     }
 }
+
+TEST_CASE("World: a tracked tag's version moves when it is added, dropped or destroyed",
+          "[ecs][world][component_version]")
+{
+    World world;
+    world.TrackComponentVersion<WFrozen>();
+    u64 last = world.ComponentVersion<WFrozen>();
+    const auto moved = [&]
+    {
+        const u64 now = world.ComponentVersion<WFrozen>();
+        const bool grew = now > last;
+        last = now;
+        return grew;
+    };
+    const Entity a = world.Create(WPos{1, 2});
+    CHECK(!moved());
+    REQUIRE(world.Add<WFrozen>(a, WFrozen{}) == Status::Ok);
+    CHECK(moved());
+    REQUIRE(world.Remove<WFrozen>(a) == Status::Ok);
+    CHECK(moved());
+    const Entity b = world.Create(WFrozen{});
+    CHECK(moved());
+    world.Destroy(b);
+    CHECK(moved());
+}

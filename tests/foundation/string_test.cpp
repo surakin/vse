@@ -163,3 +163,25 @@ TEST_CASE("String: bulk append, Reserve, Clear and range-for", "[string]")
     b.Reserve(64).Append(StringView("n=")).AppendInt(42);
     CHECK(b.View() == StringView("n=42"));
 }
+
+TEST_CASE("StringBuilder: AppendFloat handles what a u64 cannot hold", "[string][string_builder]")
+{
+    ArenaAllocator arena(64 * 1024);
+    const auto text = [&](vse::f64 value, int precision)
+    {
+        StringBuilder<ArenaAllocator> sb(arena);
+        sb.AppendFloat(value, precision);
+        return String<ArenaAllocator>(arena, sb.View());
+    };
+    CHECK(text(1e20, 6).View() == StringView("100000000000000000000.000000"));
+    CHECK(text(-1e20, 0).View() == StringView("-100000000000000000000"));
+    CHECK(text(1e16, 6).View() == StringView("10000000000000000.000000"));  // the precision is kept
+    CHECK(text(20.5, 18).View() == StringView("20.500000000000000000"));
+    CHECK(text(1.5, 99).View() == StringView("1.500000000000000000"));
+    CHECK(text(2.75, -3).View() == StringView("3"));
+    const vse::f64 huge = 1e308;
+    const vse::f64 infinity = huge * 10.0;
+    CHECK(text(infinity, 2).View() == StringView("inf"));
+    CHECK(text(-infinity, 2).View() == StringView("-inf"));
+    CHECK(text(infinity - infinity, 2).View() == StringView("nan"));
+}

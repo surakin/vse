@@ -62,3 +62,15 @@ TEST_CASE("PoolAllocator: random alloc/free churn never aliases two live allocat
     }
     REQUIRE(no_alias);
 }
+
+TEST_CASE("PoolAllocator: a slot size that is no multiple of the pointer alignment still gives aligned slots",
+          "[mem][pool]")
+{
+    PoolAllocator pool(sizeof(void*) + 1, 8);
+    for (int i = 0; i < 8; ++i)
+    {
+        void* slot = pool.Alloc();
+        REQUIRE(slot != nullptr);
+        CHECK(reinterpret_cast<usize>(slot) % alignof(void*) == 0);
+    }
+}

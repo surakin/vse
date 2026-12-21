@@ -732,12 +732,12 @@ StringBuilder& AppendFloat(f64 value, int precision = 6);
 
 Appends a number in fixed-point notation, rounding half up.
 
-Not a general shortest-round-trip formatter: use it for values that are exactly or nearly representable at the requested precision. The scaled value is held in a `u64`, so very large magnitudes, NaN, infinities and a `precision` above 18 give unspecified output.
+Not a general shortest-round-trip formatter: use it for values that are exactly or nearly representable at the requested precision. NaN appends `nan` and the infinities `inf` and `-inf`. A magnitude of 2^64 or more does not fit a `u64`: its first 19 digits or so are printed, followed by zeros.
 
 | Field | Value |
 |---|---|
 | Parameter `value` | number to format. |
-| Parameter `precision` | digits after the decimal point; 0 omits the point. |
+| Parameter `precision` | digits after the decimal point, clamped to 0..18; 0 omits the point. |
 | Returns | this builder. |
 | Aborts | growth is needed and the allocator is out of memory. |
 

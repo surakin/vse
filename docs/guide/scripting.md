@@ -758,7 +758,7 @@ What is capped, and what happens at the cap. Nothing here aborts the process; a 
 | Waiting coroutines | 65,536 per partition | the new wait is an error of the callback |
 | Tasks queued or held | 1,024 per partition (`script.task_queue_limit`); 16 MiB of source and arguments per tick | `task.run` returns `nil` and the reason |
 | Instructions of one task chunk | 500 million | the task fails; its owner gets the message |
-| Event name | 64 bytes | the emit is refused |
+| Event name | 64 bytes | the emit is refused; `wait_event` with an empty or longer name is an error of the call |
 | Events one partition emits in a tick | 65,536, with a payload weight of 4,194,304 | the rest are dropped and counted |
 | Event chain (a handler's emit that causes another) | 8 hops (`script.event_chain_limit`) | the event is dropped and counted |
 | Value nesting and container size | 16 levels, 65,536 items | the value is refused with a message |

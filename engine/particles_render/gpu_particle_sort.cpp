@@ -198,14 +198,9 @@ bool GpuParticleSort::Record(rhi::CommandList* list, const SpawnRecord& record, 
                              rhi::ResourceState ring_from)
 {
     ENGINE_ASSERT(list != nullptr, "GpuParticleSort::Record: null list");
-    if (!group_.IsValid() || record.window_count == 0)
-    {
-        return false;
-    }
-    // The bind group caches the buffer's storage handle. If the buffer was
-    // re-Init'ed since Build(), the handle is stale and the sort buffers may
-    // be too small for the new capacity: refuse rather than write out of bounds.
-    if (buffer_->Storage() != buffer_storage_at_build_)
+    // Usable: the bind group holds the buffer's storage as it was at Build, so after a re-Init of the buffer the sort
+    // would write out of bounds.
+    if (!Usable() || record.window_count == 0)
     {
         return false;
     }

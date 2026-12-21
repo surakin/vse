@@ -1437,7 +1437,7 @@ Leaves the key and index buffers in `ShaderWrite` and the ring in `ShaderRead`. 
 | Parameter `record` | the latest step's record (the window to sort). |
 | Parameter `view` | the camera. |
 | Parameter `ring_from` | the state the particle ring is in now. |
-| Returns | false when released or when the window is empty; nothing is recorded then. |
+| Returns | false when released, when the window is empty, or when the buffer was initialised again since the sorter was (see [`particles_render::GpuParticleSort::Usable`](#particles-render-gpuparticlesort-usable-const)); nothing is recorded then. |
 | Fails | as returned. |
 | Aborts | `list` is null. |
 | Ownership | borrowed for the call. |
@@ -1554,6 +1554,20 @@ bool Live() const override;
 Returns whether the owner currently holds its device objects. The registry asks when the owner registers, so an owner that registers after it made its objects is released at the next reset.
 
 _Inherited from [`renderer::Recreatable::Live() const`](renderer.md#renderer-recreatable-live-const)._
+
+### `Usable()` {#particles-render-gpuparticlesort-usable-const}
+
+`method particles_render::GpuParticleSort::Usable` — defined in `engine/particles_render/gpu_particle_sort.h`
+
+```cpp
+bool Usable() const;
+```
+
+Returns whether a `Record` can sort: the sorter is live and its buffer still has the storage it was built for.
+
+| Field | Value |
+|---|---|
+| Fails | false while released, or after the buffer was initialised again without initialising the sorter. |
 
 ### `RecreatableName()` {#particles-render-gpuparticlesort-recreatablename-const}
 

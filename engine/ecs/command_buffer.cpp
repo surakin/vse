@@ -8,8 +8,9 @@ namespace vse::ecs
 namespace
 {
 // Process-wide source of placeholder indices, so a placeholder from one
-// command buffer never collides with one from another. Wraps at 2^32;
-// at 60 fps and 10000 placeholders per frame that takes ~800 days.
+// command buffer does not resolve in another. Wraps after 2^32 placeholders
+// (two hours at 10000 a frame and 60 fps): harmless, because a buffer forgets
+// its placeholders on Clear, so only one held across a whole wrap could alias.
 Atomic<u32> g_next_placeholder_index{0};
 }  // namespace
 

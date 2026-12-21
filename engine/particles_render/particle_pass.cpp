@@ -538,7 +538,7 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
             p.window_first = d.record.window_first_index;
             p.instances = d.record.window_count;
             p.stride_words = static_cast<u32>(d.gpu->Layout().array_bytes / 4);
-            p.sorted = mode == particles::SortMode::Distance && d.sorter != nullptr && d.sorter->Live();
+            p.sorted = mode == particles::SortMode::Distance && d.sorter != nullptr && d.sorter->Usable();
             for (u32 q = 0; p.sorted && q < prepared_count_; ++q)
             {
                 if (prepared_[q].sorted && prepared_[q].draw->sorter == d.sorter)
