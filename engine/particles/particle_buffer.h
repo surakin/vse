@@ -6,6 +6,7 @@
 //! `[first, first + count)` modulo the capacity, in spawn order (the oldest at the front).
 
 #include "containers/vector.h"
+#include "particles/emitter_desc.h"
 #include "particles/particle_types.h"
 #include "types.h"
 
@@ -47,6 +48,13 @@ struct ParticleBuffer
     Vector<f32> colour_a;          ///< The start alpha.
     Vector<u32> spawn_index;       ///< The index the particle was born with (the key of its random draws).
     Vector<u8> flags;              ///< `ParticleFlag` bits.
+    Vector<u32> ticks;             ///< With a trail: the steps each particle has run since birth.
+    Vector<f32> trail_x;           ///< With a trail: the sampled positions; sample `k` of slot `s` is at
+                                   ///< `(k % trail_points) * capacity + s`.
+    Vector<f32> trail_y;           ///< The sampled positions.
+    Vector<f32> trail_z;           ///< The sampled positions.
+    u32 trail_points = 0;          ///< Samples per particle; 0 for no trail.
+    u32 trail_stride = 0;          ///< Steps between two samples; set by the step.
     u32 capacity = 0;              ///< The ring's size.
     u32 first = 0;                 ///< The slot of the oldest particle of the window.
     u32 count = 0;                 ///< How many slots the window holds, dead ones included.
@@ -55,12 +63,14 @@ struct ParticleBuffer
     ///
     /// - Param capacity: 1 to `kMaxEmitterParticles`.
     /// - Param out: the buffer to fill; not null; replaced.
-    /// - Returns: `Ok`, `InvalidParam` for a capacity out of range, or `Budget` when the memory is not there; `out`
+    /// - Param trail_points: the samples each particle's trail keeps, 0 to `kMaxTrailPoints`.
+    /// - Returns: `Ok`, `InvalidParam` for a capacity or a sample count out of range, or `Budget` when the memory is
+    /// not there; `out`
     ///   is empty on a failure.
     /// - Ownership: `out` takes the arrays; nothing is borrowed after the call.
     /// - Aborts: `out` is null.
     /// - Fails: as returned.
-    static Status Create(u32 capacity, ParticleBuffer* out);
+    static Status Create(u32 capacity, ParticleBuffer* out, u32 trail_points = 0);
 
     /// Returns the slot of the particle `i` places from the front of the window.
     ///

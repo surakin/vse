@@ -22,6 +22,15 @@ u32 ParticleBits(f32 value)
     return bits;
 }
 
+// Remembers where a particle is as sample `k` of its trail.
+void ParticleTrailSample(ParticleBuffer* b, u32 slot, u32 k)
+{
+    const u32 at = (k % b->trail_points) * b->capacity + slot;
+    b->trail_x[at] = b->position_x[slot];
+    b->trail_y[at] = b->position_y[slot];
+    b->trail_z[at] = b->position_z[slot];
+}
+
 void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params)
 {
     ParticleBuffer& b = state->buffer;
@@ -55,6 +64,11 @@ void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepPa
     b.colour_a[slot] = Random::Range(seed, index, kStreamColourA, desc.colour_min.a, desc.colour_max.a);
     b.spawn_index[slot] = index;
     b.flags[slot] = 0;
+    if (b.trail_points > 0)
+    {
+        b.ticks[slot] = 0;
+        ParticleTrailSample(&b, slot, 0);
+    }
     ++b.count;
     ++state->next_index;
     ++state->stats.spawned;
@@ -246,7 +260,7 @@ Status CpuEmitterState::Create(const EmitterDesc& desc, CpuEmitterState* out)
     {
         return valid;
     }
-    const Status made = ParticleBuffer::Create(desc.capacity, &out->buffer);
+    const Status made = ParticleBuffer::Create(desc.capacity, &out->buffer, desc.trail.points);
     if (made != Status::Ok || desc.collision.mode == CollisionMode::Off)
     {
         return made;
@@ -361,6 +375,26 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
     if (collide)
     {
         ParticleCollide(state, desc, params);
+    }
+
+    // The trail: every particle still alive counts the step and, on a multiple of the stride, remembers where it is
+    // (after the collision, so the trail follows a bounce). A stuck one goes on, so its tail catches up with it.
+    if (b.trail_points > 0)
+    {
+        b.trail_stride = TrailStride(desc.trail, params.steps_per_second);
+        for (u32 i = 0; i < b.count; ++i)
+        {
+            const u32 s = b.Slot(i);
+            if ((flag[s] & kParticleDead) != 0)
+            {
+                continue;
+            }
+            const u32 ticks = ++b.ticks[s];
+            if (ticks % b.trail_stride == 0)
+            {
+                ParticleTrailSample(&b, s, ticks / b.trail_stride);
+            }
+        }
     }
 
     // Retire from the front: the ring is in spawn order, so only the oldest can leave.
@@ -512,6 +546,20 @@ u64 StateHash(const CpuEmitterState& state)
         h.AddU64Bytes(static_cast<u64>(ParticleBits(b.colour_g[s])) |
                       (static_cast<u64>(ParticleBits(b.colour_b[s])) << 32));
         h.AddU64Bytes(static_cast<u64>(ParticleBits(b.colour_a[s])) | (static_cast<u64>(b.spawn_index[s]) << 32));
+        if (b.trail_points > 0 && b.trail_stride > 0)
+        {
+            // The samples that exist: the newest `trail_points` of birth plus one per stride.
+            const u32 newest = b.ticks[s] / b.trail_stride;
+            const u32 kept = newest < b.trail_points ? newest + 1 : b.trail_points;
+            h.AddU64Bytes(b.ticks[s]);
+            for (u32 k = newest + 1 - kept; k <= newest; ++k)
+            {
+                const u32 at = (k % b.trail_points) * b.capacity + s;
+                h.AddU64Bytes(static_cast<u64>(ParticleBits(b.trail_x[at])) |
+                              (static_cast<u64>(ParticleBits(b.trail_y[at])) << 32));
+                h.AddU64Bytes(ParticleBits(b.trail_z[at]));
+            }
+        }
     }
     h.AddU64Bytes(alive);
     return h.Value();

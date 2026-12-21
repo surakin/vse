@@ -16,11 +16,11 @@ template <typename T> bool ParticleSizeArray(Vector<T>* array, u32 capacity)
 
 }  // namespace
 
-Status ParticleBuffer::Create(u32 capacity, ParticleBuffer* out)
+Status ParticleBuffer::Create(u32 capacity, ParticleBuffer* out, u32 trail_points)
 {
     ENGINE_ASSERT(out != nullptr, "ParticleBuffer::Create: null out");
     *out = ParticleBuffer();
-    if (capacity == 0 || capacity > kMaxEmitterParticles)
+    if (capacity == 0 || capacity > kMaxEmitterParticles || trail_points > kMaxTrailPoints)
     {
         return Status::InvalidParam;
     }
@@ -34,10 +34,14 @@ Status ParticleBuffer::Create(u32 capacity, ParticleBuffer* out)
                     ParticleSizeArray(&b.colour_r, capacity) && ParticleSizeArray(&b.colour_g, capacity) &&
                     ParticleSizeArray(&b.colour_b, capacity) && ParticleSizeArray(&b.colour_a, capacity) &&
                     ParticleSizeArray(&b.spawn_index, capacity) && ParticleSizeArray(&b.flags, capacity);
-    if (!ok)
+    const u32 samples = capacity * trail_points;  // at most 2^20 * 32
+    if (!ok ||
+        (trail_points > 0 && !(ParticleSizeArray(&b.ticks, capacity) && ParticleSizeArray(&b.trail_x, samples) &&
+                               ParticleSizeArray(&b.trail_y, samples) && ParticleSizeArray(&b.trail_z, samples))))
     {
         return Status::Budget;
     }
+    b.trail_points = trail_points;
     b.capacity = capacity;
     *out = Move(b);
     return Status::Ok;

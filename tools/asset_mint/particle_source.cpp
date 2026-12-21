@@ -49,6 +49,7 @@ enum ParticleKey : u32
     kStretch,
     kTint,
     kIntensity,
+    kTrail,
 };
 
 struct ParticleKeyName
@@ -65,6 +66,7 @@ constexpr ParticleKeyName kParticleKeys[] = {
     {"inherit", kInherit},   {"offset", kOffset},     {"texture", kTexture},   {"mesh", kMesh},
     {"blend", kBlend},       {"collide", kCollide},   {"flipbook", kFlipbook}, {"soft", kSoft},
     {"align", kAlign},       {"stretch", kStretch},   {"tint", kTint},         {"intensity", kIntensity},
+    {"trail", kTrail},
 };
 
 bool ParticleNum(StringView t, f32* out)
@@ -533,6 +535,16 @@ const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEn
     {
         return (t.count == 2 && ParticleNum(t.tokens[1], &e->look.intensity)) ? nullptr : "needs one number";
     }
+    else if (kind == StringView("trail"))
+    {
+        if ((t.count != 3 && t.count != 5) || !srctext::ParseUnsigned(t.tokens[1], &e->desc.trail.points) ||
+            !ParticleNum(t.tokens[2], &e->desc.trail.step) ||
+            (t.count == 5 && (!ParticleNum(t.tokens[3], &e->look.trail_tail_width) ||
+                              !ParticleNum(t.tokens[4], &e->look.trail_tail_alpha))))
+        {
+            return "trail needs points and seconds, then optionally the tail's width and alpha";
+        }
+    }
     else if (kind == StringView("align"))
     {
         if (t.count != 2)
@@ -609,6 +621,10 @@ Status ParseParticleSource(StringView text, ParticleSource* out, ParticleSourceE
         if (e.desc.Validate() != particles::Status::Ok)
         {
             return ParticleFail(error, block_line, "the emitter's values are outside their limits");
+        }
+        if (e.desc.trail.points != 0 && !e.mesh.IsNone())
+        {
+            return ParticleFail(error, block_line, "an emitter has a trail or a mesh, not both");
         }
         if (e.look.Validate() != particles::Status::Ok)
         {

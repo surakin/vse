@@ -71,7 +71,8 @@ public:
     /// - Param options: the priority and the start position.
     /// - Param out: receives the handle; not null.
     /// - Returns: `Ok`, `InvalidParam`, or `Budget` (the capacity is above `particles.max_per_emitter`, the capacities
-    ///   add up to more than the world allows, or the world is full).
+    ///   add up to more than the world allows, the trails to more than `particles.max_trail_points`, or the world
+    ///   is full).
     /// - Ownership: the description is copied.
     /// - Aborts: `out` is null.
     /// - Fails: as returned; nothing is allocated before the checks pass.
@@ -128,7 +129,7 @@ public:
     /// Replaces an emitter's description while it plays; the particles stay.
     ///
     /// - Param handle: the emitter.
-    /// - Param desc: checked with `Validate`; its capacity must equal the emitter's.
+    /// - Param desc: checked with `Validate`; its capacity and its trail must equal the emitter's.
     /// - Returns: `Ok`, `Stale`, `InvalidParam`, or `Budget` when collision needs memory that cannot be had.
     /// - Fails: as returned; the old description stays.
     Status SetParameter(ParticleHandle handle, const EmitterDesc& desc);
@@ -216,6 +217,7 @@ private:
     u32 live_ = 0;
     u64 next_order_ = 0;
     u64 capacity_total_ = 0;
+    u64 trail_total_ = 0;  ///< Trail samples of all emitters.
     Vec3 gravity_ = Vec3(0.0f, 0.0f, 0.0f);
     const CollisionWorld* planes_ = nullptr;
     const CollisionWorld* world_ = nullptr;

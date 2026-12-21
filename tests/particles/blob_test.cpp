@@ -19,8 +19,8 @@ constexpr u64 kEffectId = 0x5af1000000000001ull;
 constexpr u64 kTextureId = 0x7e00000000000002ull;
 constexpr u64 kMeshId = 0x7e00000000000003ull;
 
-// Byte offsets inside one 924-byte emitter record (the layout of particle_blob.h).
-constexpr usize kRecord = 924;
+// Byte offsets inside one 940-byte emitter record (the layout of particle_blob.h).
+constexpr usize kRecord = 940;
 constexpr usize kAtSizeYCurve = 456;
 constexpr usize kAtRotationCurve = 460;
 constexpr usize kAtForceCount = 464;
@@ -310,7 +310,7 @@ TEST_CASE("ParticleBlob: the same emitters give the same bytes, and equal curves
     {
         first |= static_cast<u64>(hash.bytes[i]) << (8 * i);
     }
-    CHECK(first == 0x01ba4744d30099a9ull);
+    CHECK(first == 0x863bc99a67367186ull);
 }
 
 TEST_CASE("ParticleBlob: the writer refuses what the reader would", "[particles][blob]")

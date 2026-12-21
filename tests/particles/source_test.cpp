@@ -307,4 +307,21 @@ TEST_CASE("ParticleSource: a source mints to a blob that opens, deterministicall
     CHECK(reader.Target() == 3);
 }
 
+TEST_CASE("ParticleSource: a trail line sets the positions, the step and the tail", "[particles][source]")
+{
+    const char text[] = "id 5af10000000000a1\nemitter a\n  trail 8 0.1 0.5 0.25\nemitter b\n  trail 4 0.2\n";
+    ParticleSource source;
+    ParticleSourceError error;
+    REQUIRE(ParseParticleSource(StringView(text, CStrLength(text)), &source, &error).Ok());
+    CHECK(source.emitters[0].desc.trail.points == 8);
+    CHECK(source.emitters[0].desc.trail.step == 0.1f);
+    CHECK(source.emitters[0].look.trail_tail_width == 0.5f);
+    CHECK(source.emitters[0].look.trail_tail_alpha == 0.25f);
+    CHECK(source.emitters[1].desc.trail.points == 4);
+    CHECK(source.emitters[1].look.trail_tail_width == 0.0f);
+    CHECK(RefusedAt("emitter a\n  trail 8\n") != 0);
+    CHECK(RefusedAt("emitter a\n  trail 1000000 0.1\n") != 0);
+    CHECK(RefusedAt("emitter a\n  trail 8 0.1\n  mesh 7e00000000000001\n", "trail or a mesh") == 2);
+}
+
 }  // namespace vse::asset

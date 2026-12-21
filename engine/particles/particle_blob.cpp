@@ -19,8 +19,9 @@ constexpr u32 kSectionCurves = 18;
 constexpr u32 kSectionGradients = 19;
 constexpr usize kHeaderBytes = 32;
 constexpr usize kForceBytes = 48;
-constexpr usize kLookBytes = 48;
-constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24 + kLookBytes;
+constexpr usize kLookBytes = 56;
+constexpr usize kTrailBytes = 8;
+constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24 + kLookBytes + kTrailBytes;
 constexpr usize kCurveBytes = 4 + kMaxCurvePoints * 8;
 constexpr usize kGradientBytes = 4 + kMaxGradientStops * 20;
 constexpr u8 kFlagLooping = 1;
@@ -261,7 +262,8 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
     {
         const EmitterEntry& e = emitters[i];
         if (!NameOk(e.name) || !OffsetOk(e.offset) || static_cast<u32>(e.blend) > 2 || e.sub_emitter != kNoSubEmitter ||
-            e.look.Validate() != Status::Ok || e.texture == id || e.mesh == id || e.desc.Validate() != Status::Ok)
+            e.look.Validate() != Status::Ok || (e.desc.trail.points != 0 && !e.mesh.IsNone()) || e.texture == id ||
+            e.mesh == id || e.desc.Validate() != Status::Ok)
         {
             return Status::InvalidParam;
         }
@@ -393,6 +395,10 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
         PutF(&table, e.look.tint.y);
         PutF(&table, e.look.tint.z);
         PutF(&table, e.look.intensity);
+        PutF(&table, e.look.trail_tail_width);
+        PutF(&table, e.look.trail_tail_alpha);
+        Put32(&table, d.trail.points);
+        PutF(&table, d.trail.step);
     }
     ENGINE_ASSERT(table.Size() == kEmitterBytes * emitters.Size(), "an emitter record has the size the layout says");
     Vector<byte> header;
@@ -762,6 +768,14 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         e.look.tint.y = c.F();
         e.look.tint.z = c.F();
         e.look.intensity = c.F();
+        e.look.trail_tail_width = c.F();
+        e.look.trail_tail_alpha = c.F();
+        d.trail.points = c.U32();
+        d.trail.step = c.F();
+        if (d.trail.points != 0 && !e.mesh.IsNone())
+        {
+            return Status::Corrupt;  // a trail replaces the quad: there is no mesh to draw with it
+        }
         if (flip_blend > 1 || alignment > static_cast<u32>(ParticleAlignment::Velocity))
         {
             return Status::Corrupt;

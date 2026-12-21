@@ -41,6 +41,8 @@ void MakeGpuLookParams(const particles::EmitterDesc& desc, const particles::Look
     s.tint[1] = look.tint.y;
     s.tint[2] = look.tint.z;
     s.intensity = look.intensity;
+    s.trail_tail_width = look.trail_tail_width;
+    s.trail_tail_alpha = look.trail_tail_alpha;
     const particles::Gradient& g = desc.colour_over_life;
     out->colour.count = g.count;
     for (u32 i = 0; i < g.count && i < 8; ++i)

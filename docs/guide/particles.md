@@ -35,6 +35,7 @@ replayed from its description.
 | `particles.enabled` | true | false plays nothing |
 | `particles.max_particles` | 1,000,000 | live particles of a world on the GPU simulator |
 | `particles.max_particles_cpu` | 100,000 | the same on the CPU simulator |
+| `particles.max_trail_points` | 1,000,000 | the most remembered trail positions of a world's emitters (capacity times points, summed) |
 | `particles.max_per_emitter` | 100,000 | the most capacity one emitter may have (the particle world enforces it when it creates the emitter) |
 | `particles.quality` | `medium` | `low` halves the spawn rates |
 | `particles.steps_per_second` | 60 | the fixed step is its inverse |
@@ -60,12 +61,13 @@ The source is line oriented: `#` starts a comment, fields are separated by blank
 | `space world\|local`, `inherit F`, `offset X Y Z` | whether particles follow the emitter, the share of its velocity they take, where the emitter sits in the effect |
 | `size_curve T V`, `speed_curve T V`, `alpha_curve T V` | repeats: one point of a factor over the normalised age; ages increase, at most 16 points |
 | `stop T R G B A` | repeats: one stop of the colour factor over the normalised age, not negative, at most 8 |
+| `trail POINTS SECONDS [WIDTH ALPHA]` | a ribbon behind each particle instead of its square: how many positions (2 to 32), the seconds between them, and the tail's width and alpha as factors (both 0 if left out) |
 | `texture ID`, `mesh ID` | the 16-digit hex id of a texture or mesh asset; left out means a plain square or quad |
 | `blend alpha\|additive\|premultiplied` | how the particles are drawn over the picture |
 
 A line the parser does not know, a number that is not finite, a repeated line, a point out of order, or a value outside the limits stops the bake with the file name and the line (a value outside the limits is reported at the emitter's line). `sub` (links between emitters) is refused: this version has none.
 
-The blob holds a header, the emitter table (924 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
+The blob holds a header, the emitter table (940 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
 
 The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by every build and verified by the tests.
 
@@ -188,6 +190,15 @@ An emitter whose draw carries a `mesh` (`ParticleDraw::mesh`, a `GpuMeshPtr`; th
 - **Order.** The pass has no depth buffer of its own (the scene's depth is only read), so the meshes of one emitter are drawn in the order of the sort with back faces culled. That is right for convex shapes that do not pass through each other (cubes, spheres, rocks, shards); a concave mesh, or meshes that interpenetrate, show the order's errors. Additive meshes need no order.
 - **What a mesh must be.** A triangle list in a vertex layout with a position (`Float3`, location 0) and a uv (`Float2`, location 3) in binding 0, as the standard layout and the colour layout have; not skinned. A mesh that is not valid, not ready, a strip or skinned skips the draw and is counted in `skipped`. The host prepares the mesh as it does for the G-buffer (`GpuMesh::RecordPrepare` in a list before the pass, `MarkReady` after the submit); a mesh that is not ready is skipped, so two emitters may share one mesh and the barriers are recorded once.
 - **Cost.** One draw per emitter, as for squares; the pass builds three pipelines (the blend modes) for each distinct vertex stride and attribute offsets of the meshes it is given, at most eight such layouts, and builds them again after a reset. `ParticleFrameStats::mesh_draws` counts the emitters drawn as meshes.
+
+## Ribbon trails
+
+An emitter with `EmitterDesc::trail.points` above 0 (2 to 32; `trail 16 0.05` in a source) draws a ribbon behind each particle instead of its square.
+
+- **History.** Each particle counts the steps it has run and, every `trail.step` seconds of them (a whole number of simulation steps, at least one), remembers its position in a ring of `points` entries, beginning with where it was born. Both simulators keep it, after the collision, so a ribbon follows a bounce; a stuck particle goes on sampling, so its tail closes up on it. The history is replayed with the particles after a device reset or a switch of simulator, and the state hash covers it. A GPU buffer takes the trail in `GpuParticleBufferConfig::trail`; a draw whose buffer holds another number of positions than the description is skipped.
+- **Shape.** The ribbon runs from the particle back through the positions, turned to face the camera about its own direction. Its width is the particle's size through the size curve, scaled towards the oldest end by the look's `trail_tail_width`, and its alpha is scaled by `trail_tail_alpha` (both default 0: it tapers and fades out). The texture's u runs across and v from the particle to the tail, inside the flipbook frame of the particle's age. The alignment, the stretch, the rotation and the aspect curve do not apply.
+- **Limits.** A trail cannot be combined with a mesh. A world allows `particles.max_trail_points` remembered positions (capacity times points, summed over its emitters); `SetParameter` cannot change an emitter's trail.
+- **Cost.** `points` segments (6 vertices each) per particle, and `1 + 3 * points` further 32-bit values per slot of storage. `ParticleFrameStats::trail_draws` counts the emitters drawn as ribbons.
 
 ## Collision
 

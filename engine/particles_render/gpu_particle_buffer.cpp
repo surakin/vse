@@ -9,11 +9,12 @@
 namespace vse::particles_render
 {
 
-particles::Status GpuParticleLayout::Make(u32 capacity, u32 alignment, GpuParticleLayout* out)
+particles::Status GpuParticleLayout::Make(u32 capacity, u32 alignment, GpuParticleLayout* out, u32 trail_points)
 {
     ENGINE_ASSERT(out != nullptr, "GpuParticleLayout::Make: null out");
     *out = GpuParticleLayout();
-    if (capacity == 0 || capacity > particles::kMaxEmitterParticles || (alignment & (alignment - 1)) != 0)
+    if (capacity == 0 || capacity > particles::kMaxEmitterParticles || (alignment & (alignment - 1)) != 0 ||
+        trail_points > particles::kMaxTrailPoints)
     {
         return particles::Status::InvalidParam;
     }
@@ -26,7 +27,8 @@ particles::Status GpuParticleLayout::Make(u32 capacity, u32 alignment, GpuPartic
     {
         out->offset[i] = out->array_bytes * i;
     }
-    out->total_bytes = out->array_bytes * kGpuParticleArrays;
+    out->trail_points = trail_points;
+    out->total_bytes = out->array_bytes * (kGpuParticleArrays + (trail_points > 0 ? 1 + 3 * trail_points : 0));
     return particles::Status::Ok;
 }
 
@@ -134,21 +136,26 @@ particles::Status GpuParticleBuffer::Init(renderer::DeviceResources* registry, r
     made_ = false;
     if (config.capacity == 0 || config.capacity > particles::kMaxEmitterParticles || config.steps_per_second < 10 ||
         config.steps_per_second > 240 || !IsFinite(config.lifetime_max) || !(config.lifetime_max > 0.0f) ||
-        config.lifetime_max > particles::kMaxSeconds)
+        config.lifetime_max > particles::kMaxSeconds ||
+        (config.trail.points != 0 &&
+         (config.trail.points < 2 || config.trail.points > particles::kMaxTrailPoints || !IsFinite(config.trail.step) ||
+          !(config.trail.step >= particles::kMinSeconds) || config.trail.step > particles::kMaxSeconds)))
     {
         return particles::Status::InvalidParam;
     }
-    if (config.capacity > config.max_per_emitter)
+    if (config.capacity > config.max_per_emitter ||
+        static_cast<u64>(config.capacity) * config.trail.points > config.max_trail_points)
     {
         return particles::Status::Budget;
     }
     const particles::Status laid = GpuParticleLayout::Make(
-        config.capacity, device->Caps().min_storage_buffer_offset_alignment, &layout_);
+        config.capacity, device->Caps().min_storage_buffer_offset_alignment, &layout_, config.trail.points);
     if (laid != particles::Status::Ok)
     {
         return laid;
     }
     config_ = config;
+    trail_stride_ = config.trail.points > 0 ? particles::TrailStride(config.trail, config.steps_per_second) : 0;
     // A particle born anywhere in step s lives until (s + 1) * dt + L at the latest, so its group leaves the window
     // after floor(L * sps) + 2 steps (f64, so a product just under an integer does not round down a step).
     lifetime_steps_ = static_cast<u32>(static_cast<f64>(config.lifetime_max) *
@@ -193,8 +200,8 @@ bool GpuParticleBuffer::Recreate(rhi::Device* device)
     }
     Release();
     // The device may differ: lay the arrays out for its alignment (the schedule is unchanged).
-    if (GpuParticleLayout::Make(config_.capacity, device->Caps().min_storage_buffer_offset_alignment, &layout_) !=
-            particles::Status::Ok ||
+    if (GpuParticleLayout::Make(config_.capacity, device->Caps().min_storage_buffer_offset_alignment, &layout_,
+                                config_.trail.points) != particles::Status::Ok ||
         !Allocate(device))
     {
         Release();
@@ -240,6 +247,8 @@ u32 GpuParticleBuffer::PlanStep(u32 want, SpawnRecord* out)
     r.start_time = static_cast<f32>(step_) * r.dt;
     r.step = static_cast<u32>(step_);
     r.steps_per_second = config_.steps_per_second;
+    r.trail_points = config_.trail.points;
+    r.trail_stride = trail_stride_;
     if (accepted > 0)
     {
         Group g;

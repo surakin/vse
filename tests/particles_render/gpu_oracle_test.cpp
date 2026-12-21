@@ -170,6 +170,7 @@ bool OracleRunScene(rhi::Device* device, const particles::EmitterDesc& desc, u32
     config.steps_per_second = sp.steps_per_second;
     config.lifetime_max = desc.lifetime.max;
     config.max_per_emitter = particles::kMaxEmitterParticles;
+    config.trail = desc.trail;
     GpuParticleBuffer buffer;
     if (buffer.Init(nullptr, device, config) != Status::Ok ||
         buffer.SetSimulation(&sim, params, terrain != nullptr ? terrain->Texture() : renderer::GpuTexturePtr()) !=
@@ -377,6 +378,56 @@ TEST_CASE("GPU step: the exact scene is the CPU's bits", "[particles_render][gpu
     CHECK(diff.max_position == 0.0f);
     CHECK(diff.max_velocity == 0.0f);
     CHECK(diff.bit_equal);
+}
+
+TEST_CASE("GPU step: a trail's counters and positions are the CPU's bits", "[particles_render][gpu]")
+{
+    OracleDevice od;
+    particles::EmitterDesc d = OracleBase();
+    d.shape.kind = particles::ShapeKind::Edge;
+    d.shape.extent = Vec3(1.5f, 0.0f, 0.0f);
+    d.speed = {0.0f, 0.0f};
+    d.inherit_velocity = 1.0f;
+    d.force_count = 1;
+    d.forces[0] = OracleForce(particles::ForceKind::Gravity);
+    d.trail.points = 6;
+    d.trail.step = 0.05f;
+    REQUIRE(d.Validate() == Status::Ok);
+    OracleRun run;
+    REQUIRE(OracleRunScene(od.device.Get(), d, kOracleSteps, &run));
+    const particles::ParticleBuffer& b = run.cpu.buffer;
+    const u32 stride = static_cast<u32>(run.layout.array_bytes / 4);
+    u32 compared = 0;
+    u32 wrong = 0;
+    u32 wrapped = 0;
+    for (u32 i = 0; i < b.count; ++i)
+    {
+        const u32 s = b.Slot(i);
+        if ((b.flags[s] & particles::kParticleDead) != 0)
+        {
+            continue;
+        }
+        const u32 g = b.spawn_index[s] % run.capacity;
+        const u32 newest = b.ticks[s] / b.trail_stride;
+        const u32 kept = newest < 6 ? newest + 1 : 6;
+        wrapped += newest >= 6 ? 1 : 0;
+        ++compared;
+        wrong += run.words[static_cast<usize>(kGpuTrailTicks) * stride + g] != b.ticks[s] ? 1 : 0;
+        for (u32 k = newest + 1 - kept; k <= newest; ++k)
+        {
+            const f32* samples[3] = {b.trail_x.Data(), b.trail_y.Data(), b.trail_z.Data()};
+            for (u32 c = 0; c < 3; ++c)
+            {
+                const u32 word = run.words[static_cast<usize>(kGpuTrailFirst + 3 * (k % 6) + c) * stride + g];
+                u32 cpu_word = 0;
+                MemCopy(&cpu_word, &samples[c][static_cast<usize>(k % 6) * b.capacity + s], 4);
+                wrong += word != cpu_word ? 1 : 0;
+            }
+        }
+    }
+    CHECK(compared > 100);
+    CHECK(wrapped > 50);
+    CHECK(wrong == 0);
 }
 
 TEST_CASE("GPU step: the scenes with roots and divisions agree within the tolerance", "[particles_render][gpu]")

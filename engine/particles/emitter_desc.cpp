@@ -112,6 +112,11 @@ Status EmitterDesc::Validate() const
     {
         return Status::InvalidParam;
     }
+    if ((trail.points != 0 && (trail.points < 2 || trail.points > kMaxTrailPoints)) ||
+        !In(trail.step, kMinSeconds, kMaxSeconds))
+    {
+        return Status::InvalidParam;
+    }
     if (force_count > kMaxForces)
     {
         return Status::InvalidParam;

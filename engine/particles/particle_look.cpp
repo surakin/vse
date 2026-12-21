@@ -23,7 +23,8 @@ Status LookDesc::Validate() const
         !LookIn(soft_distance, 0.0f, 1000.0f) || !LookIn(stretch, 0.0f, 1000.0f) ||
         !LookIn(stretch_limit, 1.0f, 1000.0f) || !LookIn(tint.x, 0.0f, 1000.0f) || !LookIn(tint.y, 0.0f, 1000.0f) ||
         !LookIn(tint.z, 0.0f, 1000.0f) || !LookIn(intensity, 0.0f, 1000.0f) || !(tint.x * intensity <= 60000.0f) ||
-        !(tint.y * intensity <= 60000.0f) || !(tint.z * intensity <= 60000.0f))
+        !(tint.y * intensity <= 60000.0f) || !(tint.z * intensity <= 60000.0f) ||
+        !LookIn(trail_tail_width, 0.0f, 1000.0f) || !LookIn(trail_tail_alpha, 0.0f, 1.0f))
     {
         return Status::InvalidParam;
     }

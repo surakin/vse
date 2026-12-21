@@ -97,8 +97,8 @@ struct Record {
     uint window_count;
     uint step;
     uint steps_per_second;
-    uint reserved0;
-    uint reserved1;
+    uint trail_points;
+    uint trail_stride;
 };
 
 struct V3 {
@@ -138,6 +138,8 @@ static const uint kColourB = 14;
 static const uint kColourA = 15;
 static const uint kSpawnIndex = 16;
 static const uint kFlags = 17;
+static const uint kTrailTicks = 18;
+static const uint kTrailFirst = 19;
 
 static const uint kDead = 1;
 static const uint kStuck = 2;
@@ -402,6 +404,26 @@ void SampleShape(SimParams p, uint index, out float3 position, out float3 direct
     }
 }
 
+// Remembers where a particle is as sample k of its trail (the CPU's ParticleTrailSample).
+void TrailSample(uint slot, uint k) {
+    const uint at = kTrailFirst + 3 * (k % push.rec.trail_points);
+    Store(at, slot, Load(kPositionX, slot));
+    Store(at + 1, slot, Load(kPositionY, slot));
+    Store(at + 2, slot, Load(kPositionZ, slot));
+}
+
+// One more step of a living particle's trail: a sample on each multiple of the stride.
+void TrailStep(uint slot) {
+    if (push.rec.trail_points == 0 || (ring[kFlags * push.stride + slot] & kDead) != 0) {
+        return;
+    }
+    const uint ticks = ring[kTrailTicks * push.stride + slot] + 1;
+    ring[kTrailTicks * push.stride + slot] = ticks;
+    if (ticks % push.rec.trail_stride == 0) {
+        TrailSample(slot, ticks / push.rec.trail_stride);
+    }
+}
+
 void Spawn(SimParams p, uint slot, uint index) {
     const uint seed = p.seed;
     const float life = RandomRange(seed, index, 0, p.life_min, p.life_max);
@@ -431,6 +453,10 @@ void Spawn(SimParams p, uint slot, uint index) {
     Store(kColourA, slot, RandomRange(seed, index, 8, p.cmin_a, p.cmax_a));
     ring[kSpawnIndex * push.stride + slot] = index;
     ring[kFlags * push.stride + slot] = 0;
+    if (push.rec.trail_points != 0) {
+        ring[kTrailTicks * push.stride + slot] = 0;
+        TrailSample(slot, 0);
+    }
 }
 
 void ApplyForce(Force f, uint seed, float dt, float time, float3 offset, uint slot, inout float3 pos, inout float3 vel) {
@@ -962,5 +988,6 @@ void main(uint3 id : SV_DispatchThreadID) {
         Spawn(p, slot, index);
     } else {
         Update(p, slot);
+        TrailStep(slot);
     }
 }

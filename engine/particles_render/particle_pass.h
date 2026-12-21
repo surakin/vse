@@ -10,6 +10,11 @@
 //! shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth
 //! attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
 //!
+//! An emitter with a trail (`EmitterDesc::trail`) draws a ribbon through each particle's sampled positions instead of
+//! its quad (`particle_trail.vert`): it faces the camera about its own direction, narrows and fades towards the tail by
+//! the look's tail factors, and runs the texture's v along its length. A trail with a mesh, or a simulator's buffer
+//! made for another number of samples, skips the draw.
+//!
 //! An emitter with a mesh draws that mesh for every particle in one instanced indexed draw (`particle_mesh.vert`): the
 //! particle's position, size, rotation and colour place and tint it, unlit, through the same fragment shader and blend
 //! modes. The mesh is turned about the world's Y axis by the particle's rotation, or, for the velocity alignment,
@@ -110,6 +115,7 @@ struct ParticleFrameStats
     u64 bytes_uploaded = 0;  ///< Bytes the CPU wrote for the GPU: the CPU emitters' particles and the look blocks.
     u32 skipped = 0;         ///< Draws left out (a bad source, a full pass, no particles).
     u32 mesh_draws = 0;      ///< Of the emitters drawn, the ones drawn as meshes.
+    u32 trail_draws = 0;     ///< Of the emitters drawn, the ones drawn as ribbons.
 };
 
 /// Draws the particles of the frame's emitters.
@@ -198,6 +204,7 @@ private:
         u32 capacity = 0;
         u32 window_first = 0;
         u32 instances = 0;
+        u32 trail_points = 0;  // above 0: ribbons, not quads
     };
     struct Feed
     {
@@ -221,6 +228,8 @@ private:
     rhi::SamplerHandle sampler_;
     rhi::TextureHandle white_;  // the sprite of a draw without a texture
     rhi::PipelineHandle pipeline_[3];
+    rhi::ShaderHandle trail_vertex_;
+    rhi::PipelineHandle trail_pipeline_[3];
     static constexpr u32 kMeshStrides = 8;
     rhi::ShaderHandle mesh_vertex_;
     MeshPipelineSet mesh_set_[kMeshStrides];

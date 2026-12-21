@@ -144,6 +144,31 @@ struct CollisionDesc
     f32 lifetime_loss = 0.0f;  ///< The share of the lifetime a hit uses up, 0 to 1.
 };
 
+/// The most positions a particle's trail remembers.
+inline constexpr u32 kMaxTrailPoints = 32;
+
+/// The ribbon a particle leaves behind: the positions it had, sampled at a fixed interval of its age.
+///
+/// - Thread-safety: thread-compatible plain value.
+struct TrailDesc
+{
+    u32 points = 0;    ///< How many positions are remembered: 0 for no trail, else 2 to `kMaxTrailPoints`.
+    f32 step = 0.05f;  ///< Seconds between two positions, `kMinSeconds` to `kMaxSeconds`; rounded to a whole number
+                       ///< of simulation steps, at least one.
+};
+
+/// Returns how many simulation steps lie between two positions of a trail.
+///
+/// - Param trail: a trail with a `step` within its limits.
+/// - Param steps_per_second: the simulation's rate.
+/// - Returns: the steps, at least 1.
+/// - Fails: never.
+inline u32 TrailStride(const TrailDesc& trail, u32 steps_per_second)
+{
+    const u32 stride = static_cast<u32>(trail.step * static_cast<f32>(steps_per_second) + 0.5f);
+    return stride < 1 ? 1 : stride;
+}
+
 /// One stream of particles.
 ///
 /// A loader that fills it from bytes reads `looping`, `prewarm` and `surface_only` as bytes and refuses any other value
@@ -174,6 +199,7 @@ struct EmitterDesc
     ForceDesc forces[kMaxForces];  ///< The forces, the first `force_count` of them.
     u32 force_count = 0;           ///< How many forces.
     CollisionDesc collision;       ///< How the particles collide.
+    TrailDesc trail;               ///< The ribbon behind each particle, if any.
     Gradient colour_over_life;     ///< A factor on the colour over the normalised age.
 
     /// Checks every field.

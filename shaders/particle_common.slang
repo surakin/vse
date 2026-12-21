@@ -28,6 +28,10 @@ struct Style {
     float stretch_limit;
     float tint_r, tint_g, tint_b;
     float intensity;
+    uint trail_points;
+    uint trail_stride;
+    float trail_tail_width;
+    float trail_tail_alpha;
 };
 
 struct Look {
@@ -66,6 +70,8 @@ static const uint kSize = 9;
 static const uint kRotation = 10;
 static const uint kColourR = 12;
 static const uint kFlags = 17;
+static const uint kTrailTicks = 18;
+static const uint kTrailFirst = 19;
 
 float Load(uint array, uint slot) { return asfloat(ring[array * push.stride + slot]); }
 

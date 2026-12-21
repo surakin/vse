@@ -73,8 +73,9 @@ Status ParticleWorld::Create(const EmitterDesc& desc, const EmitterOptions& opti
         return Status::InvalidParam;
     }
     const u64 limit = static_cast<u64>(config_.max_particles_cpu) * kCapacityBudgetFactor;
+    const u64 samples = static_cast<u64>(desc.capacity) * desc.trail.points;
     if (desc.capacity > config_.max_per_emitter || capacity_total_ + desc.capacity > limit ||
-        live_ >= kMaxWorldEmitters)
+        trail_total_ + samples > config_.max_trail_points || live_ >= kMaxWorldEmitters)
     {
         return Status::Budget;
     }
@@ -111,6 +112,7 @@ Status ParticleWorld::Create(const EmitterDesc& desc, const EmitterOptions& opti
     }
     ++next_order_;
     capacity_total_ += desc.capacity;
+    trail_total_ += samples;
     ++live_;
     slots_[index].emitter = Move(emitter);
     out->index = index;
@@ -127,6 +129,7 @@ Status ParticleWorld::Destroy(ParticleHandle handle)
     }
     Slot& slot = slots_[handle.index];
     capacity_total_ -= e->desc.capacity;
+    trail_total_ -= static_cast<u64>(e->desc.capacity) * e->desc.trail.points;
     slot.emitter.Reset();
     ++slot.generation;
     if (slot.generation == 0)
@@ -214,7 +217,8 @@ Status ParticleWorld::SetParameter(ParticleHandle handle, const EmitterDesc& des
     {
         return Status::Stale;
     }
-    if (desc.Validate() != Status::Ok || desc.capacity != e->desc.capacity)
+    if (desc.Validate() != Status::Ok || desc.capacity != e->desc.capacity ||
+        desc.trail.points != e->desc.trail.points || desc.trail.step != e->desc.trail.step)
     {
         return Status::InvalidParam;
     }

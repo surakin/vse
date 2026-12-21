@@ -5,6 +5,8 @@
 #include "particle.frag.spv.inc"
 #include "particle.vert.refl.inc"
 #include "particle.vert.spv.inc"
+#include "particle_trail.vert.refl.inc"
+#include "particle_trail.vert.spv.inc"
 #include "particle_mesh.vert.refl.inc"
 #include "particle_mesh.vert.spv.inc"
 #include "renderer/lighting.h"
@@ -33,6 +35,7 @@ struct DrawPush
 
 static_assert(sizeof(DrawPush) == shaders::kParticleVertPushSize, "the push block of particle.vert");
 static_assert(sizeof(DrawPush) == shaders::kParticleMeshVertPushSize, "the push block of particle_mesh.vert");
+static_assert(sizeof(DrawPush) == shaders::kParticleTrailVertPushSize, "the push block of particle_trail.vert");
 static_assert(sizeof(Mat4) == 64, "a matrix is sixteen floats");
 
 constexpr u32 kModeSorted = 256;
@@ -164,6 +167,17 @@ void ParticlePass::Release()
                 device_->DestroyPipeline(pipeline_[i]);
             }
         }
+        for (u32 i = 0; i < 3; ++i)
+        {
+            if (trail_pipeline_[i].IsValid())
+            {
+                device_->DestroyPipeline(trail_pipeline_[i]);
+            }
+        }
+        if (trail_vertex_.IsValid())
+        {
+            device_->DestroyShader(trail_vertex_);
+        }
         for (MeshPipelineSet& set : mesh_set_)
         {
             for (u32 i = 0; i < 3; ++i)
@@ -202,7 +216,9 @@ void ParticlePass::Release()
     for (u32 i = 0; i < 3; ++i)
     {
         pipeline_[i] = rhi::PipelineHandle();
+        trail_pipeline_[i] = rhi::PipelineHandle();
     }
+    trail_vertex_ = rhi::ShaderHandle();
     for (MeshPipelineSet& set : mesh_set_)
     {
         set = MeshPipelineSet();
@@ -230,6 +246,11 @@ bool ParticlePass::Build(rhi::Device* device)
     mvs.SetCode(rhi::SpirvBlob(shaders::kParticleMeshVertSpv, shaders::kParticleMeshVertSpvWordCount));
     mvs.debug_name = "particle_mesh.vert";
     mesh_vertex_ = device->CreateShader(mvs);
+    rhi::ShaderDesc tvs;
+    tvs.stage = rhi::ShaderStage::Vertex;
+    tvs.SetCode(rhi::SpirvBlob(shaders::kParticleTrailVertSpv, shaders::kParticleTrailVertSpvWordCount));
+    tvs.debug_name = "particle_trail.vert";
+    trail_vertex_ = device->CreateShader(tvs);
     rhi::ShaderDesc fs;
     fs.stage = rhi::ShaderStage::Fragment;
     fs.SetCode(rhi::SpirvBlob(shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount));
@@ -266,6 +287,12 @@ bool ParticlePass::Build(rhi::Device* device)
             gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
             gp.debug_name = names[i];
             pipeline_[i] = device->CreateGraphicsPipeline(gp);
+            if (trail_vertex_.IsValid())
+            {
+                gp.vertex_shader = trail_vertex_;
+                gp.debug_name = "particle trails";
+                trail_pipeline_[i] = device->CreateGraphicsPipeline(gp);
+            }
         }
     }
     rhi::SamplerDesc sd;
@@ -291,7 +318,8 @@ bool ParticlePass::Build(rhi::Device* device)
                            : device->Caps().min_storage_buffer_offset_alignment,
                        sizeof(GpuLookParams));
     bool ok = pipeline_[0].IsValid() && pipeline_[1].IsValid() && pipeline_[2].IsValid() && sampler_.IsValid() &&
-              white_.IsValid() && mesh_vertex_.IsValid();
+              white_.IsValid() && mesh_vertex_.IsValid() && trail_pipeline_[0].IsValid() &&
+              trail_pipeline_[1].IsValid() && trail_pipeline_[2].IsValid();
     for (u32 f = 0; ok && f < kFrames; ++f)
     {
         rhi::BufferDesc bd;
@@ -518,8 +546,17 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
             ++stats_.skipped;
             continue;
         }
+        // A GPU buffer's trail is the one it was made with: another would read past its arrays or draw nothing.
+        if (d.desc->trail.points != 0 &&
+            (d.mesh || (d.gpu != nullptr && d.gpu->Layout().trail_points != d.desc->trail.points) ||
+             (d.cpu != nullptr && d.cpu->trail_points != d.desc->trail.points)))
+        {
+            ++stats_.skipped;
+            continue;
+        }
         Prepared p;
         p.draw = &d;
+        p.trail_points = d.desc->trail.points;
         p.look_index = prepared_count_;
         p.blend = d.blend;
         if (d.mesh)
@@ -561,8 +598,8 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
                 continue;
             }
             GpuParticleLayout layout;
-            if (GpuParticleLayout::Make(count, device_->Caps().min_storage_buffer_offset_alignment, &layout) !=
-                particles::Status::Ok)
+            if (GpuParticleLayout::Make(count, device_->Caps().min_storage_buffer_offset_alignment, &layout,
+                                        p.trail_points) != particles::Status::Ok)
             {
                 ++stats_.skipped;
                 continue;
@@ -593,6 +630,27 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
             {
                 spawn[i] = b.spawn_index[order_[i]];
             }
+            if (p.trail_points > 0)
+            {
+                u32* ticks = words_.Data() + static_cast<usize>(kGpuTrailTicks) * stride;
+                for (u32 i = 0; i < count; ++i)
+                {
+                    ticks[i] = b.ticks[order_[i]];
+                }
+                const f32* samples[3] = {b.trail_x.Data(), b.trail_y.Data(), b.trail_z.Data()};
+                for (u32 k = 0; k < p.trail_points; ++k)
+                {
+                    for (u32 c = 0; c < 3; ++c)
+                    {
+                        u32* out = words_.Data() + static_cast<usize>(kGpuTrailFirst + 3 * k + c) * stride;
+                        const f32* from = samples[c] + static_cast<usize>(k) * b.capacity;
+                        for (u32 i = 0; i < count; ++i)
+                        {
+                            out[i] = BitsOf(from[order_[i]]);
+                        }
+                    }
+                }
+            }
             Feed* feed = &feed_[frame_slot_][p.look_index];
             const u64 bytes = layout.total_bytes;
             if (!EnsureFeed(feed, bytes) || !device_->UploadBuffer(feed->buffer, 0, words_.Data(), bytes).ok)
@@ -609,6 +667,12 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         }
         GpuLookParams look;
         MakeGpuLookParams(*d.desc, d.look, &look);
+        look.style.trail_points = p.trail_points;
+        if (p.trail_points > 0)
+        {
+            const u32 steps = d.gpu != nullptr ? d.gpu->TrailStride() : d.cpu->trail_stride;
+            look.style.trail_stride = steps < 1 ? 1 : steps;
+        }
         if (!device_
                  ->UploadBuffer(look_[frame_slot_], static_cast<u64>(p.look_index) * look_stride_, &look, sizeof(look))
                  .ok)
@@ -619,6 +683,7 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         stats_.bytes_uploaded += sizeof(look);
         stats_.draws += 1;
         stats_.mesh_draws += d.mesh ? 1 : 0;
+        stats_.trail_draws += p.trail_points > 0 ? 1 : 0;
         stats_.instances += p.instances;
         prepared_[prepared_count_++] = p;
     }
@@ -752,10 +817,11 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
             list->DrawIndexed(d.mesh->IndexCount(), p.instances, 0, 0, 0);
             continue;
         }
-        list->SetPipeline(self->pipeline_[BlendIndex(p.blend)]);
+        const bool trail = p.trail_points > 0;  // two triangles per sample, else one quad
+        list->SetPipeline((trail ? self->trail_pipeline_ : self->pipeline_)[BlendIndex(p.blend)]);
         list->SetBindGroup(0, group);
         list->SetPushConstants(0, &push, sizeof(push));
-        list->Draw(6, p.instances, 0, 0);
+        list->Draw(trail ? 6 * p.trail_points : 6, p.instances, 0, 0);
     }
     list->EndRendering();
     for (u32 i = 0; i < self->prepared_count_; ++i)

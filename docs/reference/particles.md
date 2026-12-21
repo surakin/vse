@@ -566,6 +566,67 @@ f32 lifetime_loss;
 
 The share of the lifetime a hit uses up, 0 to 1.
 
+## `kMaxTrailPoints` {#particles-kmaxtrailpoints}
+
+`variable particles::kMaxTrailPoints` — defined in `engine/particles/emitter_desc.h`
+
+```cpp
+inline constexpr u32 kMaxTrailPoints;
+```
+
+The most positions a particle's trail remembers.
+
+## `TrailDesc` {#particles-traildesc}
+
+`struct particles::TrailDesc` — defined in `engine/particles/emitter_desc.h`
+
+```cpp
+struct TrailDesc { ... }
+```
+
+The ribbon a particle leaves behind: the positions it had, sampled at a fixed interval of its age.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain value. |
+
+### `points` {#particles-traildesc-points}
+
+`variable particles::TrailDesc::points` — defined in `engine/particles/emitter_desc.h`
+
+```cpp
+u32 points;
+```
+
+How many positions are remembered: 0 for no trail, else 2 to `kMaxTrailPoints`.
+
+### `step` {#particles-traildesc-step}
+
+`variable particles::TrailDesc::step` — defined in `engine/particles/emitter_desc.h`
+
+```cpp
+f32 step;
+```
+
+Seconds between two positions, `kMinSeconds` to `kMaxSeconds`; rounded to a whole number of simulation steps, at least one.
+
+## `TrailStride(const TrailDesc&,u32)` {#particles-trailstride-const-traildesc-amp-u32}
+
+`function particles::TrailStride` — defined in `engine/particles/emitter_desc.h`
+
+```cpp
+inline u32 TrailStride(const TrailDesc& trail, u32 steps_per_second);
+```
+
+Returns how many simulation steps lie between two positions of a trail.
+
+| Field | Value |
+|---|---|
+| Parameter `trail` | a trail with a `step` within its limits. |
+| Parameter `steps_per_second` | the simulation's rate. |
+| Returns | the steps, at least 1. |
+| Fails | never. |
+
 ## `EmitterDesc` {#particles-emitterdesc}
 
 `struct particles::EmitterDesc` — defined in `engine/particles/emitter_desc.h`
@@ -801,6 +862,16 @@ CollisionDesc collision;
 ```
 
 How the particles collide.
+
+### `trail` {#particles-emitterdesc-trail}
+
+`variable particles::EmitterDesc::trail` — defined in `engine/particles/emitter_desc.h`
+
+```cpp
+TrailDesc trail;
+```
+
+The ribbon behind each particle, if any.
 
 ### `colour_over_life` {#particles-emitterdesc-colour-over-life}
 
@@ -1359,6 +1430,66 @@ Vector<u8> flags;
 
 `ParticleFlag` bits.
 
+### `ticks` {#particles-particlebuffer-ticks}
+
+`variable particles::ParticleBuffer::ticks` — defined in `engine/particles/particle_buffer.h`
+
+```cpp
+Vector<u32> ticks;
+```
+
+With a trail: the steps each particle has run since birth.
+
+### `trail_x` {#particles-particlebuffer-trail-x}
+
+`variable particles::ParticleBuffer::trail_x` — defined in `engine/particles/particle_buffer.h`
+
+```cpp
+Vector<f32> trail_x;
+```
+
+With a trail: the sampled positions; sample `k` of slot `s` is at `(k % trail_points) * capacity + s`.
+
+### `trail_y` {#particles-particlebuffer-trail-y}
+
+`variable particles::ParticleBuffer::trail_y` — defined in `engine/particles/particle_buffer.h`
+
+```cpp
+Vector<f32> trail_y;
+```
+
+The sampled positions.
+
+### `trail_z` {#particles-particlebuffer-trail-z}
+
+`variable particles::ParticleBuffer::trail_z` — defined in `engine/particles/particle_buffer.h`
+
+```cpp
+Vector<f32> trail_z;
+```
+
+The sampled positions.
+
+### `trail_points` {#particles-particlebuffer-trail-points}
+
+`variable particles::ParticleBuffer::trail_points` — defined in `engine/particles/particle_buffer.h`
+
+```cpp
+u32 trail_points;
+```
+
+Samples per particle; 0 for no trail.
+
+### `trail_stride` {#particles-particlebuffer-trail-stride}
+
+`variable particles::ParticleBuffer::trail_stride` — defined in `engine/particles/particle_buffer.h`
+
+```cpp
+u32 trail_stride;
+```
+
+Steps between two samples; set by the step.
+
 ### `capacity` {#particles-particlebuffer-capacity}
 
 `variable particles::ParticleBuffer::capacity` — defined in `engine/particles/particle_buffer.h`
@@ -1389,12 +1520,12 @@ u32 count;
 
 How many slots the window holds, dead ones included.
 
-### `Create(u32,ParticleBuffer*)` {#particles-particlebuffer-create-u32-particlebuffer-star}
+### `Create(u32,ParticleBuffer*,u32)` {#particles-particlebuffer-create-u32-particlebuffer-star-u32}
 
 `method particles::ParticleBuffer::Create` — defined in `engine/particles/particle_buffer.h`
 
 ```cpp
-static Status Create(u32 capacity, ParticleBuffer* out);
+static Status Create(u32 capacity, ParticleBuffer* out, u32 trail_points = 0);
 ```
 
 Allocates a buffer of `capacity` slots, all empty.
@@ -1403,7 +1534,8 @@ Allocates a buffer of `capacity` slots, all empty.
 |---|---|
 | Parameter `capacity` | 1 to `kMaxEmitterParticles`. |
 | Parameter `out` | the buffer to fill; not null; replaced. |
-| Returns | `Ok`, `InvalidParam` for a capacity out of range, or `Budget` when the memory is not there; `out` is empty on a failure. |
+| Parameter `trail_points` | the samples each particle's trail keeps, 0 to `kMaxTrailPoints`. |
+| Returns | `Ok`, `InvalidParam` for a capacity or a sample count out of range, or `Budget` when the memory is not there; `out` is empty on a failure. |
 | Fails | as returned. |
 | Aborts | `out` is null. |
 | Ownership | `out` takes the arrays; nothing is borrowed after the call. |
@@ -2920,6 +3052,26 @@ f32 intensity;
 
 Multiplies the colour again, 0 to 1000; above 1 is brighter than white; a tint component times it is at most 60000 (the half-float range).
 
+### `trail_tail_width` {#particles-lookdesc-trail-tail-width}
+
+`variable particles::LookDesc::trail_tail_width` — defined in `engine/particles/particle_look.h`
+
+```cpp
+f32 trail_tail_width;
+```
+
+For a trail: the ribbon's width at its oldest end as a factor on the width at the particle, 0 to 1000.
+
+### `trail_tail_alpha` {#particles-lookdesc-trail-tail-alpha}
+
+`variable particles::LookDesc::trail_tail_alpha` — defined in `engine/particles/particle_look.h`
+
+```cpp
+f32 trail_tail_alpha;
+```
+
+For a trail: the alpha at its oldest end as a factor, 0 to 1.
+
 ### `Validate()` {#particles-lookdesc-validate-const}
 
 `method particles::LookDesc::Validate` — defined in `engine/particles/particle_look.h`
@@ -3203,6 +3355,16 @@ u32 max_per_emitter;
 ```
 
 `particles.max_per_emitter`: the most capacity one emitter may have (the world enforces it).
+
+### `max_trail_points` {#particles-particleconfig-max-trail-points}
+
+`variable particles::ParticleConfig::max_trail_points` — defined in `engine/particles/particle_settings.h`
+
+```cpp
+u32 max_trail_points;
+```
+
+`particles.max_trail_points`: the trail samples of all emitters of a world (capacity times points, summed).
 
 ### `quality` {#particles-particleconfig-quality}
 
@@ -4049,7 +4211,7 @@ Adds an emitter and plays it (a prewarmed one runs its replay first, bounded by 
 | Parameter `desc` | the description; checked with `Validate`. |
 | Parameter `options` | the priority and the start position. |
 | Parameter `out` | receives the handle; not null. |
-| Returns | `Ok`, `InvalidParam`, or `Budget` (the capacity is above `particles.max_per_emitter`, the capacities add up to more than the world allows, or the world is full). |
+| Returns | `Ok`, `InvalidParam`, or `Budget` (the capacity is above `particles.max_per_emitter`, the capacities add up to more than the world allows, the trails to more than `particles.max_trail_points`, or the world is full). |
 | Fails | as returned; nothing is allocated before the checks pass. |
 | Aborts | `out` is null. |
 | Ownership | the description is copied. |
@@ -4166,7 +4328,7 @@ Replaces an emitter's description while it plays; the particles stay.
 | Field | Value |
 |---|---|
 | Parameter `handle` | the emitter. |
-| Parameter `desc` | checked with `Validate`; its capacity must equal the emitter's. |
+| Parameter `desc` | checked with `Validate`; its capacity and its trail must equal the emitter's. |
 | Returns | `Ok`, `Stale`, `InvalidParam`, or `Budget` when collision needs memory that cannot be had. |
 | Fails | as returned; the old description stays. |
 

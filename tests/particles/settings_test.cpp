@@ -25,7 +25,7 @@ TEST_CASE("Settings: the particle settings are declared and read back", "[partic
     CHECK(c.max_replay_steps == 600);
     for (const char* name :
          {"particles.simulation", "particles.enabled", "particles.max_particles", "particles.max_particles_cpu",
-          "particles.max_per_emitter", "particles.quality", "particles.steps_per_second",
+          "particles.max_per_emitter", "particles.max_trail_points", "particles.quality", "particles.steps_per_second",
           "particles.max_steps_per_update", "particles.max_replay_steps"})
     {
         CHECK(registry.Find(StringView(name)).IsValid());

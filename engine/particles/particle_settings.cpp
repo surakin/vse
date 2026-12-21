@@ -51,6 +51,9 @@ void RegisterParticleSettings(settings::Registry* registry)
         "ENGINE_PARTICLES_MAX_PER_EMITTER", "particles-max-per-emitter", "Particles per emitter",
         "the most capacity one emitter may have; the particle world refuses a larger one when it creates the emitter",
         true);
+    Declare(registry, settings::MakeInt("particles.max_trail_points", 1000000, 0, 33554432),
+            "ENGINE_PARTICLES_MAX_TRAIL_POINTS", "particles-max-trail-points", "Particle trail budget",
+            "the most remembered trail positions of all emitters of a world (capacity times points of each)", true);
     Declare(registry, settings::MakeEnum("particles.quality", kQualityNames, 3, 1), "ENGINE_PARTICLES_QUALITY",
             "particles-quality", "Particle quality",
             "low halves the spawn rates; medium and high play them as authored", false);
@@ -80,6 +83,7 @@ ParticleConfig ParticleConfigFromSettings(const settings::Registry& registry)
         c.max_particles = static_cast<u32>(Int(registry, "particles.max_particles"));
         c.max_particles_cpu = static_cast<u32>(Int(registry, "particles.max_particles_cpu"));
         c.max_per_emitter = static_cast<u32>(Int(registry, "particles.max_per_emitter"));
+        c.max_trail_points = static_cast<u32>(Int(registry, "particles.max_trail_points"));
         c.steps_per_second = static_cast<u32>(Int(registry, "particles.steps_per_second"));
         c.max_steps_per_update = static_cast<u32>(Int(registry, "particles.max_steps_per_update"));
         c.max_replay_steps = static_cast<u32>(Int(registry, "particles.max_replay_steps"));

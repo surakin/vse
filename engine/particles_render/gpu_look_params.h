@@ -38,6 +38,10 @@ struct GpuLookStyle
     f32 stretch_limit = 4.0f;          ///< The longest the long side gets, in sizes.
     f32 tint[3] = {1.0f, 1.0f, 1.0f};  ///< Multiplies the colour.
     f32 intensity = 1.0f;              ///< Multiplies it again.
+    u32 trail_points = 0;              ///< Trail samples per particle, 0 for no trail (set by the pass).
+    u32 trail_stride = 1;              ///< Steps between two samples (set by the pass).
+    f32 trail_tail_width = 0.0f;       ///< The ribbon's width at its oldest end, as a factor.
+    f32 trail_tail_alpha = 0.0f;       ///< The alpha at its oldest end, as a factor.
 };
 
 /// What the draw shader needs of an emitter's description: the factors on the size, its aspect, the alpha and the
@@ -54,8 +58,8 @@ struct GpuLookParams
 };
 
 static_assert(sizeof(GpuLookGradient) == 4 * (1 + 8 * 5), "the shader's gradient is 41 words");
-static_assert(sizeof(GpuLookStyle) == 48, "the shader's style is twelve words");
-static_assert(sizeof(GpuLookParams) == 3 * 132 + 164 + 48, "the shader's look block");
+static_assert(sizeof(GpuLookStyle) == 64, "the shader's style is sixteen words");
+static_assert(sizeof(GpuLookParams) == 3 * 132 + 164 + 64, "the shader's look block");
 
 /// Copies the look curves of a description and the look into the shader's layout.
 ///

@@ -49,6 +49,9 @@ struct LookDesc
     Vec3 tint = Vec3(1.0f, 1.0f, 1.0f);  ///< Multiplies the colour after the gradient; each component 0 to 1000.
     f32 intensity = 1.0f;                ///< Multiplies the colour again, 0 to 1000; above 1 is brighter than white;
                                          ///< a tint component times it is at most 60000 (the half-float range).
+    f32 trail_tail_width = 0.0f;  ///< For a trail: the ribbon's width at its oldest end as a factor on the width at the
+                                  ///< particle, 0 to 1000.
+    f32 trail_tail_alpha = 0.0f;  ///< For a trail: the alpha at its oldest end as a factor, 0 to 1.
 
     /// Checks every field.
     ///

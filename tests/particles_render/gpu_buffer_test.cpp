@@ -307,3 +307,31 @@ TEST_CASE("GpuParticleBuffer: a pending replay survives another reset", "[partic
     REQUIRE(rig.Reset());
     CHECK(b.NeedsReplay());  // not cleared by anyone but the replay
 }
+
+TEST_CASE("GpuParticleBuffer: a trail has its own arrays and budget, and keeps them over a reset", "[particles_render]")
+{
+    GpuBufferRig rig;
+    REQUIRE(rig.Create());
+    GpuParticleBuffer b;
+    GpuParticleBufferConfig c = GpuBufferConfig(100);
+    c.trail.points = 8;
+    c.trail.step = 0.05f;
+    c.max_trail_points = 799;
+    CHECK(b.Init(&rig.registry, rig.host.GetDevice(), c) == Status::Budget);
+    c.max_trail_points = 800;
+    REQUIRE(b.Init(&rig.registry, rig.host.GetDevice(), c) == Status::Ok);
+    CHECK(b.Layout().trail_points == 8);
+    CHECK(b.Layout().total_bytes == b.Layout().array_bytes * (kGpuParticleArrays + 1 + 3 * 8));
+    CHECK(b.TrailStride() == 3);
+    SpawnRecord record;
+    b.PlanStep(1, &record);
+    CHECK(record.trail_points == 8);
+    CHECK(record.trail_stride == 3);
+    const u64 total = b.Layout().total_bytes;
+    REQUIRE(rig.Reset());
+    CHECK(b.Live());
+    CHECK(b.Layout().total_bytes == total);
+    CHECK(b.NeedsReplay());
+    c.trail.points = 33;
+    CHECK(b.Init(&rig.registry, rig.host.GetDevice(), c) == Status::InvalidParam);
+}

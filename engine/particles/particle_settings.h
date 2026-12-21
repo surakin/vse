@@ -36,6 +36,8 @@ struct ParticleConfig
     u32 max_particles_cpu = 100000;  ///< `particles.max_particles_cpu`: the same on the CPU simulator.
     u32 max_per_emitter = 100000;    ///< `particles.max_per_emitter`: the most capacity one emitter may have (the world
                                      ///< enforces it).
+    u32 max_trail_points = 1000000;  ///< `particles.max_trail_points`: the trail samples of all emitters of a world
+                                     ///< (capacity times points, summed).
     ParticleQuality quality = ParticleQuality::Medium;  ///< `particles.quality`.
     u32 steps_per_second = 60;     ///< `particles.steps_per_second`: the fixed step is its inverse.
     u32 max_steps_per_update = 4;  ///< `particles.max_steps_per_update`: a longer frame drops the rest.

@@ -205,6 +205,19 @@ bool FillRing(rhi::Device* device, GpuParticleBuffer& buffer, const particles::P
         MemCopy(words.Data() + static_cast<usize>(a) * stride, arrays[a], b.count * 4);
     }
     MemCopy(words.Data() + static_cast<usize>(16) * stride, b.spawn_index.Data(), b.count * 4);
+    if (b.trail_points > 0 && layout.trail_points == b.trail_points)
+    {
+        MemCopy(words.Data() + static_cast<usize>(kGpuTrailTicks) * stride, b.ticks.Data(), b.count * 4);
+        const f32* samples[3] = {b.trail_x.Data(), b.trail_y.Data(), b.trail_z.Data()};
+        for (u32 k = 0; k < b.trail_points; ++k)
+        {
+            for (u32 c = 0; c < 3; ++c)
+            {
+                MemCopy(words.Data() + static_cast<usize>(kGpuTrailFirst + 3 * k + c) * stride,
+                        samples[c] + static_cast<usize>(k) * b.capacity, b.count * 4);
+            }
+        }
+    }
     *record = SpawnRecord();
     record->capacity = layout.capacity;
     record->window_first_index = 0;
@@ -1502,5 +1515,180 @@ TEST_CASE("Particle pass: a mesh reads the sprite texture through its uv, and a 
     REQUIRE(pass.Recreate(pd.device.Get()));
     frame = DrawMeshes(rig, pass, front, hand, 1, look, particles::BlendMode::Additive, cube, tiles);
     CHECK(Abs(frame.At(32, 32, 0) - 1.0f) < 0.1f);
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a ribbon follows a circling particle without a gap, from either simulator",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    // One particle pulled towards a point 1 m to its side at speed squared over radius: a circle facing the camera.
+    particles::EmitterDesc d;
+    d.capacity = 4;
+    d.lifetime = {10.0f, 10.0f};
+    d.spawn.rate = 0.0f;
+    d.spawn.bursts[0].count = 1;
+    d.spawn.burst_count = 1;
+    d.spawn.looping = false;
+    d.shape.kind = particles::ShapeKind::Edge;
+    d.shape.extent = Vec3(0.0f, 0.0f, 0.0f);
+    d.speed = {3.0f, 3.0f};
+    d.size = {0.25f, 0.25f};
+    d.force_count = 1;
+    d.forces[0].kind = particles::ForceKind::Attractor;
+    d.forces[0].origin = Vec3(0.0f, -1.0f, 0.0f);
+    d.forces[0].strength = 9.0f;
+    d.forces[0].radius = 100.0f;
+    d.trail.points = 16;
+    d.trail.step = 0.05f;
+    REQUIRE(d.Validate() == particles::Status::Ok);
+    particles::CpuEmitterState cpu;
+    REQUIRE(particles::CpuEmitterState::Create(d, &cpu) == particles::Status::Ok);
+    particles::StepParams sp;
+    sp.emitter_position = Vec3(0.0f, 1.0f, 0.0f);
+    particles::StepEmitter(&cpu, d, sp);  // the spawn
+    cpu.buffer.velocity_x[0] = 3.0f;      // sideways, so the pull turns it into a circle
+    cpu.buffer.velocity_y[0] = 0.0f;
+    cpu.buffer.velocity_z[0] = 0.0f;
+    for (u32 k = 0; k < 40; ++k)
+    {
+        particles::StepEmitter(&cpu, d, sp);
+    }
+    const particles::ParticleBuffer& b = cpu.buffer;
+    REQUIRE(b.count == 1);
+    REQUIRE(Abs(b.position_x[0]) > 0.5f);
+    REQUIRE(b.position_y[0] < 0.5f);
+
+    const Camera front = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    RenderScene scene(RenderSceneDesc{});
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Additive;
+    draw.cpu = &cpu.buffer;
+    draw.look.trail_tail_width = 1.0f;
+    draw.look.trail_tail_alpha = 1.0f;
+    const PassFrame frame = RenderParticles(rig, scene, front, pass, &draw, 1);
+    REQUIRE(frame.added);
+    CHECK(frame.stats.trail_draws == 1);
+
+    // Every point of the path between two remembered positions is covered: the samples and the midpoints between them.
+    const u32 newest = b.ticks[0] / b.trail_stride;
+    REQUIRE(newest == 13);  // 40 updates, 3 a sample: all of samples 0 to 13 are kept
+    Vec3 previous(b.position_x[0], b.position_y[0], b.position_z[0]);
+    u32 checked = 0;
+    for (u32 k = newest + 1; k-- > 0;)
+    {
+        const u32 at = (k % b.trail_points) * b.capacity;
+        const Vec3 sample(b.trail_x[at], b.trail_y[at], b.trail_z[at]);
+        for (const Vec3& point : {(previous + sample) * 0.5f, (previous * 3.0f + sample) * 0.25f})
+        {
+            const Vec4 c = front.ViewProjection() * Vec4(point.x, point.y, point.z, 1.0f);
+            const u32 x = static_cast<u32>((c.x / c.w * 0.5f + 0.5f) * static_cast<f32>(kW));
+            const u32 y = static_cast<u32>((c.y / c.w * 0.5f + 0.5f) * static_cast<f32>(kH));
+            INFO("sample " << k << " pixel " << x << " " << y);
+            CHECK(frame.At(x, y, 0) > 0.5f);
+            ++checked;
+        }
+        previous = sample;
+    }
+    CHECK(checked == 28);
+    const LitBox box = LitBoxOf(frame);
+    CHECK(box.count < kW * kH / 3);  // a ribbon, not a filled disc
+
+    // The same history in a GPU buffer draws the same picture.
+    GpuParticleBufferConfig config;
+    config.capacity = d.capacity;
+    config.lifetime_max = 10.0f;
+    config.trail = d.trail;
+    GpuParticleBuffer buffer;
+    REQUIRE(buffer.Init(nullptr, pd.device.Get(), config) == particles::Status::Ok);
+    SpawnRecord record;
+    REQUIRE(FillRing(pd.device.Get(), buffer, b, &record));
+    ParticleDraw gpu = draw;
+    gpu.cpu = nullptr;
+    gpu.gpu = &buffer;
+    gpu.record = record;
+    const PassFrame other = RenderParticles(rig, scene, front, pass, &gpu, 1);
+    REQUIRE(other.added);
+    u32 different = 0;
+    for (u32 i = 0; i < kW * kH * 4; i += 4)
+    {
+        different += Abs(HalfToFloat(other.accum[i]) - HalfToFloat(frame.accum[i])) > 0.01f ? 1 : 0;
+    }
+    CHECK(different == 0);
+
+    // A buffer made without the trail is not read as one with it.
+    config.trail = particles::TrailDesc();
+    REQUIRE(buffer.Init(nullptr, pd.device.Get(), config) == particles::Status::Ok);
+    const PassFrame skipped = RenderParticles(rig, scene, front, pass, &gpu, 1);
+    CHECK(!skipped.added);
+    CHECK(skipped.stats.skipped == 1);
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a full ribbon keeps its length, and a standing piece of one has no area",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const Camera front = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    RenderScene scene(RenderSceneDesc{});
+    auto pixel = [&front](const PassFrame& f, const Vec3& point)
+    {
+        const Vec4 c = front.ViewProjection() * Vec4(point.x, point.y, point.z, 1.0f);
+        return f.At(static_cast<u32>((c.x / c.w * 0.5f + 0.5f) * static_cast<f32>(kW)),
+                    static_cast<u32>((c.y / c.w * 0.5f + 0.5f) * static_cast<f32>(kH)), 0);
+    };
+    // Draws one particle at `head` whose trail took `samples` and has run `ticks` steps, three steps a sample.
+    auto draw_trail = [&](u32 points, u32 ticks, const Vec3& head, const Vec3* samples, u32 count, f32 size)
+    {
+        particles::ParticleBuffer b;
+        REQUIRE(particles::ParticleBuffer::Create(1, &b, points) == particles::Status::Ok);
+        b.position_x[0] = head.x;
+        b.position_y[0] = head.y;
+        b.lifetime[0] = 10.0f;
+        b.inv_lifetime[0] = 0.1f;
+        b.size[0] = size;
+        b.colour_r[0] = 1.0f;
+        b.colour_a[0] = 1.0f;
+        b.ticks[0] = ticks;
+        b.trail_stride = 3;
+        for (u32 k = 0; k < count; ++k)
+        {
+            b.trail_x[k % points] = samples[k].x;
+            b.trail_y[k % points] = samples[k].y;
+        }
+        b.count = 1;
+        particles::EmitterDesc d;
+        d.capacity = 1;
+        d.trail.points = points;
+        ParticleDraw draw;
+        draw.desc = &d;
+        draw.blend = particles::BlendMode::Additive;
+        draw.cpu = &b;
+        draw.look.trail_tail_width = 1.0f;
+        draw.look.trail_tail_alpha = 1.0f;
+        return RenderParticles(rig, scene, front, pass, &draw, 1);
+    };
+
+    // Two positions kept, two steps after the second sample: the tail has moved two thirds of the way up.
+    const Vec3 moving[2] = {Vec3(-1.5f, 0, 0), Vec3(0, 0, 0)};
+    const PassFrame slid = draw_trail(2, 5, Vec3(1.0f, 0, 0), moving, 2, 0.3f);
+    CHECK(pixel(slid, Vec3(-0.25f, 0, 0)) > 0.5f);
+    CHECK(pixel(slid, Vec3(-1.0f, 0, 0)) < 0.1f);
+
+    // A particle that came from the left and has stood at the origin for two samples: nothing to its right.
+    const Vec3 stuck[4] = {Vec3(-1.5f, 0, 0), Vec3(0, 0, 0), Vec3(0, 0, 0), Vec3(0, 0, 0)};
+    const PassFrame standing = draw_trail(8, 9, Vec3(0, 0, 0), stuck, 4, 1.0f);
+    CHECK(pixel(standing, Vec3(-0.75f, 0, 0)) > 0.5f);
+    CHECK(pixel(standing, Vec3(0.2f, 0.1f, 0)) < 0.1f);
+    CHECK(pixel(standing, Vec3(0.2f, -0.1f, 0)) < 0.1f);
     pd.device->WaitIdle();
 }

@@ -24,6 +24,8 @@ Drawing the particles: one billboard per particle, blended into the light accumu
 
 [`particles_render::ParticlePass`](#particles-render-particlepass) draws after the lighting and the sky and before the tone map, testing against the G-buffer's depth without writing it. An emitter is drawn from either simulator through one vertex shader that pulls the particle out of a storage buffer in the `GpuParticleArray` layout: the GPU simulator's ring directly (through the sorted indices of [`particles_render::GpuParticleSort`](#particles-render-gpuparticlesort) when the look wants an order), or, for the CPU simulator, a per-frame upload of its live particles in the same layout, already in drawing order. The fragment shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
 
+An emitter with a trail (`EmitterDesc::trail`) draws a ribbon through each particle's sampled positions instead of its quad (`particle_trail.vert`): it faces the camera about its own direction, narrows and fades towards the tail by the look's tail factors, and runs the texture's v along its length. A trail with a mesh, or a simulator's buffer made for another number of samples, skips the draw.
+
 An emitter with a mesh draws that mesh for every particle in one instanced indexed draw (`particle_mesh.vert`): the particle's position, size, rotation and colour place and tint it, unlit, through the same fragment shader and blend modes. The mesh is turned about the world's Y axis by the particle's rotation, or, for the velocity alignment, points its +Z along the velocity. There is no depth buffer of the pass's own: the meshes of an emitter are drawn in the sort order with back faces culled, which is right for convex shapes that do not interpenetrate.
 
 A height field a particle can hit: the terrain's own height texture, read the same way on the CPU and in the GPU simulation shader.
@@ -218,6 +220,46 @@ f32 intensity;
 
 Multiplies it again.
 
+### `trail_points` {#particles-render-gpulookstyle-trail-points}
+
+`variable particles_render::GpuLookStyle::trail_points` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+u32 trail_points;
+```
+
+Trail samples per particle, 0 for no trail (set by the pass).
+
+### `trail_stride` {#particles-render-gpulookstyle-trail-stride}
+
+`variable particles_render::GpuLookStyle::trail_stride` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+u32 trail_stride;
+```
+
+Steps between two samples (set by the pass).
+
+### `trail_tail_width` {#particles-render-gpulookstyle-trail-tail-width}
+
+`variable particles_render::GpuLookStyle::trail_tail_width` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+f32 trail_tail_width;
+```
+
+The ribbon's width at its oldest end, as a factor.
+
+### `trail_tail_alpha` {#particles-render-gpulookstyle-trail-tail-alpha}
+
+`variable particles_render::GpuLookStyle::trail_tail_alpha` — defined in `engine/particles_render/gpu_look_params.h`
+
+```cpp
+f32 trail_tail_alpha;
+```
+
+The alpha at its oldest end, as a factor.
+
 ## `GpuLookParams` {#particles-render-gpulookparams}
 
 `struct particles_render::GpuLookParams` — defined in `engine/particles_render/gpu_look_params.h`
@@ -333,6 +375,26 @@ The arrays of the ring, in the order they sit in the storage buffer. Every one h
 | <a id="particles-render-gpuparticlearray-flags"></a>`Flags` |  | `particles::ParticleFlag` bits (dead, stuck), one 32-bit word. |
 | <a id="particles-render-gpuparticlearray-count"></a>`Count` |  | The number of arrays; not an array. |
 
+## `kGpuTrailTicks` {#particles-render-kgputrailticks}
+
+`variable particles_render::kGpuTrailTicks` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+inline constexpr u32 kGpuTrailTicks;
+```
+
+The arrays of a trail, after the ones of `GpuParticleArray`: the step counter of each slot, then per sample three arrays (x, y, z), sample `k` of a slot at array `kGpuTrailFirst + 3 * (k % points)`.
+
+## `kGpuTrailFirst` {#particles-render-kgputrailfirst}
+
+`variable particles_render::kGpuTrailFirst` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+inline constexpr u32 kGpuTrailFirst;
+```
+
+The first array of the trail's samples.
+
 ## `kGpuParticleArrays` {#particles-render-kgpuparticlearrays}
 
 `variable particles_render::kGpuParticleArrays` — defined in `engine/particles_render/gpu_particle_buffer.h`
@@ -407,12 +469,22 @@ u64 total_bytes;
 
 The size of the buffer.
 
-### `Make(u32,u32,GpuParticleLayout*)` {#particles-render-gpuparticlelayout-make-u32-u32-gpuparticlelayout-star}
+### `trail_points` {#particles-render-gpuparticlelayout-trail-points}
+
+`variable particles_render::GpuParticleLayout::trail_points` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+u32 trail_points;
+```
+
+Trail samples per slot, 0 for no trail.
+
+### `Make(u32,u32,GpuParticleLayout*,u32)` {#particles-render-gpuparticlelayout-make-u32-u32-gpuparticlelayout-star-u32}
 
 `method particles_render::GpuParticleLayout::Make` — defined in `engine/particles_render/gpu_particle_buffer.h`
 
 ```cpp
-static particles::Status Make(u32 capacity, u32 alignment, GpuParticleLayout* out);
+static particles::Status Make(u32 capacity, u32 alignment, GpuParticleLayout* out, u32 trail_points = 0);
 ```
 
 Computes the layout.
@@ -422,10 +494,26 @@ Computes the layout.
 | Parameter `capacity` | 1 to `particles::kMaxEmitterParticles`. |
 | Parameter `alignment` | the device's storage offset alignment, a power of two (0 counts as 1). |
 | Parameter `out` | receives the layout; not null. |
-| Returns | `Ok`, or `InvalidParam` for a capacity or alignment out of range. |
+| Parameter `trail_points` | trail samples per slot, 0 to `particles::kMaxTrailPoints`. |
+| Returns | `Ok`, or `InvalidParam` for a capacity, an alignment or a sample count out of range. |
 | Fails | as returned; `out` is left empty. |
 | Aborts | `out` is null. |
 | Ownership | `out` is the caller's. |
+
+### `ArrayOffset(u32)` {#particles-render-gpuparticlelayout-arrayoffset-u32-const}
+
+`method particles_render::GpuParticleLayout::ArrayOffset` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+u64 ArrayOffset(u32 array) const;
+```
+
+Returns the byte offset of an array by number, the trail's arrays included.
+
+| Field | Value |
+|---|---|
+| Parameter `array` | below the number of arrays of this layout. |
+| Fails | never. |
 
 ## `SpawnRecord` {#particles-render-spawnrecord}
 
@@ -543,25 +631,25 @@ u32 steps_per_second;
 
 The fixed step rate.
 
-### `reserved0` {#particles-render-spawnrecord-reserved0}
+### `trail_points` {#particles-render-spawnrecord-trail-points}
 
-`variable particles_render::SpawnRecord::reserved0` — defined in `engine/particles_render/gpu_particle_buffer.h`
-
-```cpp
-u32 reserved0;
-```
-
-Zero.
-
-### `reserved1` {#particles-render-spawnrecord-reserved1}
-
-`variable particles_render::SpawnRecord::reserved1` — defined in `engine/particles_render/gpu_particle_buffer.h`
+`variable particles_render::SpawnRecord::trail_points` — defined in `engine/particles_render/gpu_particle_buffer.h`
 
 ```cpp
-u32 reserved1;
+u32 trail_points;
 ```
 
-Zero.
+Trail samples per particle, 0 for no trail.
+
+### `trail_stride` {#particles-render-spawnrecord-trail-stride}
+
+`variable particles_render::SpawnRecord::trail_stride` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+u32 trail_stride;
+```
+
+Steps between two samples.
 
 ## `GpuParticleBufferConfig` {#particles-render-gpuparticlebufferconfig}
 
@@ -626,6 +714,26 @@ u32 max_per_emitter;
 ```
 
 The most capacity the settings allow one emitter.
+
+### `trail` {#particles-render-gpuparticlebufferconfig-trail}
+
+`variable particles_render::GpuParticleBufferConfig::trail` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+particles::TrailDesc trail;
+```
+
+The emitter's trail; `points` 0 for none.
+
+### `max_trail_points` {#particles-render-gpuparticlebufferconfig-max-trail-points}
+
+`variable particles_render::GpuParticleBufferConfig::max_trail_points` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+u32 max_trail_points;
+```
+
+The most `capacity * trail.points` the settings allow.
 
 ## `GpuParticleBuffer` {#particles-render-gpuparticlebuffer}
 
@@ -701,7 +809,7 @@ Allocates the buffer and registers the owner.
 | Parameter `registry` | the reset registry; null for an owner that does not survive a reset. |
 | Parameter `device` | the device the buffer lives on. |
 | Parameter `config` | the sizes and the schedule's constants. |
-| Returns | `Ok`, `InvalidParam` for a number out of range, or `Budget` when the capacity is above `max_per_emitter` or the device refuses the allocation. |
+| Returns | `Ok`, `InvalidParam` for a number out of range, or `Budget` when the capacity is above `max_per_emitter`, the trail samples are above `max_trail_points` or the device refuses the allocation. |
 | Fails | as returned; nothing stays allocated or registered. |
 | Aborts | `device` is null. |
 | Ownership | the registry and the device are borrowed. |
@@ -848,6 +956,20 @@ const GpuParticleLayout& Layout() const;
 ```
 
 Returns the layout of the storage buffer.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `TrailStride()` {#particles-render-gpuparticlebuffer-trailstride-const}
+
+`method particles_render::GpuParticleBuffer::TrailStride` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+u32 TrailStride() const;
+```
+
+Returns the steps between two trail samples, 0 for a buffer without a trail.
 
 | Field | Value |
 |---|---|
@@ -2580,6 +2702,16 @@ u32 mesh_draws;
 ```
 
 Of the emitters drawn, the ones drawn as meshes.
+
+### `trail_draws` {#particles-render-particleframestats-trail-draws}
+
+`variable particles_render::ParticleFrameStats::trail_draws` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+u32 trail_draws;
+```
+
+Of the emitters drawn, the ones drawn as ribbons.
 
 ## `ParticlePass` {#particles-render-particlepass}
 

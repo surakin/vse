@@ -46,6 +46,12 @@ enum class GpuParticleArray : u32
     Count,            ///< The number of arrays; not an array.
 };
 
+/// The arrays of a trail, after the ones of `GpuParticleArray`: the step counter of each slot, then per sample three
+/// arrays (x, y, z), sample `k` of a slot at array `kGpuTrailFirst + 3 * (k % points)`.
+inline constexpr u32 kGpuTrailTicks = static_cast<u32>(GpuParticleArray::Count);
+/// The first array of the trail's samples.
+inline constexpr u32 kGpuTrailFirst = kGpuTrailTicks + 1;
+
 /// The number of arrays in the buffer.
 inline constexpr u32 kGpuParticleArrays = static_cast<u32>(GpuParticleArray::Count);
 
@@ -60,17 +66,25 @@ struct GpuParticleLayout
     u64 array_bytes = 0;                  ///< The distance between two arrays: `capacity * 4` rounded up.
     u64 offset[kGpuParticleArrays] = {};  ///< The byte offset of each array.
     u64 total_bytes = 0;                  ///< The size of the buffer.
+    u32 trail_points = 0;                 ///< Trail samples per slot, 0 for no trail.
 
     /// Computes the layout.
     ///
     /// - Param capacity: 1 to `particles::kMaxEmitterParticles`.
     /// - Param alignment: the device's storage offset alignment, a power of two (0 counts as 1).
     /// - Param out: receives the layout; not null.
-    /// - Returns: `Ok`, or `InvalidParam` for a capacity or alignment out of range.
+    /// - Param trail_points: trail samples per slot, 0 to `particles::kMaxTrailPoints`.
+    /// - Returns: `Ok`, or `InvalidParam` for a capacity, an alignment or a sample count out of range.
     /// - Ownership: `out` is the caller's.
     /// - Aborts: `out` is null.
     /// - Fails: as returned; `out` is left empty.
-    static particles::Status Make(u32 capacity, u32 alignment, GpuParticleLayout* out);
+    static particles::Status Make(u32 capacity, u32 alignment, GpuParticleLayout* out, u32 trail_points = 0);
+
+    /// Returns the byte offset of an array by number, the trail's arrays included.
+    ///
+    /// - Param array: below the number of arrays of this layout.
+    /// - Fails: never.
+    u64 ArrayOffset(u32 array) const { return array_bytes * array; }
 };
 
 /// What the compute shader is told each step: the spawn indices to make and the live window.
@@ -90,8 +104,8 @@ struct SpawnRecord
     u32 window_count = 0;        ///< How many indices the window holds (dead ones included), this step's spawns too.
     u32 step = 0;                ///< The step number (the low 32 bits).
     u32 steps_per_second = 0;    ///< The fixed step rate.
-    u32 reserved0 = 0;           ///< Zero.
-    u32 reserved1 = 0;           ///< Zero.
+    u32 trail_points = 0;        ///< Trail samples per particle, 0 for no trail.
+    u32 trail_stride = 0;        ///< Steps between two samples.
 };
 
 static_assert(sizeof(SpawnRecord) == 48, "the record is twelve words");
@@ -101,11 +115,13 @@ static_assert(sizeof(SpawnRecord) == 48, "the record is twelve words");
 /// - Thread-safety: thread-compatible plain data.
 struct GpuParticleBufferConfig
 {
-    u32 capacity = 1000;           ///< Slots in the ring, 1 to `particles::kMaxEmitterParticles`.
-    u32 seed = 0;                  ///< The emitter's seed.
-    u32 steps_per_second = 60;     ///< The fixed step rate, 10 to 240.
-    f32 lifetime_max = 1.0f;       ///< The longest lifetime of a particle, seconds, above 0 (it bounds the window).
-    u32 max_per_emitter = 100000;  ///< The most capacity the settings allow one emitter.
+    u32 capacity = 1000;             ///< Slots in the ring, 1 to `particles::kMaxEmitterParticles`.
+    u32 seed = 0;                    ///< The emitter's seed.
+    u32 steps_per_second = 60;       ///< The fixed step rate, 10 to 240.
+    f32 lifetime_max = 1.0f;         ///< The longest lifetime of a particle, seconds, above 0 (it bounds the window).
+    u32 max_per_emitter = 100000;    ///< The most capacity the settings allow one emitter.
+    particles::TrailDesc trail;      ///< The emitter's trail; `points` 0 for none.
+    u32 max_trail_points = 1000000;  ///< The most `capacity * trail.points` the settings allow.
 };
 
 /// One emitter's particle storage on the GPU, rebuilt on a device reset.
@@ -136,7 +152,7 @@ public:
     /// - Param device: the device the buffer lives on.
     /// - Param config: the sizes and the schedule's constants.
     /// - Returns: `Ok`, `InvalidParam` for a number out of range, or `Budget` when the capacity is above
-    ///   `max_per_emitter` or the device refuses the allocation.
+    ///   `max_per_emitter`, the trail samples are above `max_trail_points` or the device refuses the allocation.
     /// - Ownership: the registry and the device are borrowed.
     /// - Aborts: `device` is null.
     /// - Fails: as returned; nothing stays allocated or registered.
@@ -213,6 +229,11 @@ public:
     /// - Fails: never.
     const GpuParticleLayout& Layout() const { return layout_; }
 
+    /// Returns the steps between two trail samples, 0 for a buffer without a trail.
+    ///
+    /// - Fails: never.
+    u32 TrailStride() const { return trail_stride_; }
+
     /// Returns whether the particles were lost with the device and must be regenerated from the schedule.
     ///
     /// - Fails: never.
@@ -271,6 +292,7 @@ private:
     GpuParticleLayout layout_;
     GpuParticleBufferConfig config_;
     u32 lifetime_steps_ = 1;
+    u32 trail_stride_ = 0;
     Vector<Group> groups_;
     usize head_ = 0;
     u32 window_count_ = 0;
