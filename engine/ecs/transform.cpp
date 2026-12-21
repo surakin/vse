@@ -339,8 +339,10 @@ HierarchyStatus SetParent(World& world, Entity child, Entity parent)
         }
         else
         {
-            RemoveChild(index, old_parent, child);
-            AddChild(index, parent, child);
+            // Roll back the Parent change: restore the old parent. The
+            // children index was not touched (RemoveChild/AddChild only
+            // run on the success path below), so the world is unchanged.
+            world.Set<Parent>(child, Parent{old_parent});
         }
         index.version = world.ComponentVersion<Parent>();  // its own writes; the index follows them
         return HierarchyStatus::Refused;

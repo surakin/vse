@@ -58,7 +58,7 @@ function __task_define(key, mode, fn)
 end
 
 function __task_forget()
-  if running then
+  if running or not sealed then
     error('not available in a task', 2)
   end
   cache = {}

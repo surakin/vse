@@ -311,10 +311,14 @@ void World::BumpAll(const Archetype& a)
     {
         return;
     }
-    const ArchetypeLayout& layout = a.Layout();
-    for (u32 c = 1; c < layout.column_count; ++c)
+    // Iterate the full component set (including tags), not just the
+    // column-bearing components: a tracked tag's version must move when
+    // an entity gains or loses it.
+    const ComponentSet& components = a.Components();
+    for (ComponentId id = components.NextFrom(0); id != kInvalidComponent;
+         id = components.NextFrom(static_cast<u32>(id) + 1))
     {
-        Bump(layout.component[c]);
+        Bump(id);
     }
 }
 
@@ -377,17 +381,34 @@ bool World::Migrate(Entity entity, u32 target, RowRef* new_row)
     }
     dest.MarkArrived(new_row->chunk, tick_);
     {
-        const ArchetypeLayout& added = dest.Layout();
-        for (u32 c = 1; c < added.column_count; ++c)
+        // Bump versions for all added components, including tags (which have
+        // no columns and would be missed by a column-based loop).
+        const ComponentSet& dest_components = dest.Components();
+        for (ComponentId id = dest_components.NextFrom(0); id != kInvalidComponent;
+             id = dest_components.NextFrom(static_cast<u32>(id) + 1))
         {
-            if (!source.Has(added.component[c]))
+            if (!source.Has(id))
             {
-                Bump(added.component[c]);  // added
+                Bump(id);  // added
             }
         }
     }
     Chunk* source_chunk = source.ChunkAt(from.chunk);
     const ArchetypeLayout& layout = source.Layout();
+    // Bump versions for dropped tags (tags have no columns, so the column
+    // loop below misses them). A component of the source with no column is
+    // a tag; if the destination does not have it, it was dropped.
+    {
+        const ComponentSet& source_components = source.Components();
+        for (ComponentId id = source_components.NextFrom(0); id != kInvalidComponent;
+             id = source_components.NextFrom(static_cast<u32>(id) + 1))
+        {
+            if (layout.column_of[id] == kNoColumn && !dest.Has(id))
+            {
+                Bump(id);  // dropped tag
+            }
+        }
+    }
     for (u32 c = 1; c < layout.column_count; ++c)
     {
         const ComponentId id = layout.component[c];

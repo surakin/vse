@@ -112,6 +112,10 @@ private:
     rhi::BufferHandle indices_;
     rhi::BindGroupHandle group_;
     u32 padded_capacity_ = 0;
+    // The buffer's storage handle when Build() ran. Record() checks it: a
+    // re-Init of the buffer replaces the storage and invalidates the bind
+    // group, so the sorter must be rebuilt too.
+    rhi::BufferHandle buffer_storage_at_build_;
     rhi::ResourceState indices_state_ = rhi::ResourceState::Undefined;
     rhi::ResourceState keys_state_ = rhi::ResourceState::Undefined;
     bool made_ = false;

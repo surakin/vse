@@ -1,7 +1,17 @@
 #include "ecs/command_buffer.h"
 
+#include "sync/atomic.h"
+
 namespace vse::ecs
 {
+
+namespace
+{
+// Process-wide source of placeholder indices, so a placeholder from one
+// command buffer never collides with one from another. Wraps at 2^32;
+// at 60 fps and 10000 placeholders per frame that takes ~800 days.
+Atomic<u32> g_next_placeholder_index{0};
+}  // namespace
 
 CommandBuffer::~CommandBuffer()
 {
@@ -44,8 +54,9 @@ byte* CommandBuffer::Reserve(usize size, usize align, u32* block, u32* offset)
 
 Entity CommandBuffer::NewPlaceholder()
 {
-    const Entity placeholder{static_cast<u32>(created_.Size()), Entity::kPlaceholderGeneration};
-    created_.Push(Entity{});
+    const u32 index = g_next_placeholder_index.FetchAdd(1, MemoryOrder::Relaxed);
+    const Entity placeholder{index, Entity::kPlaceholderGeneration};
+    created_.Insert(index, Entity{});
     return placeholder;
 }
 
@@ -80,7 +91,8 @@ Entity CommandBuffer::Resolve(Entity entity) const
     {
         return entity;
     }
-    return entity.index < created_.Size() ? created_[entity.index] : Entity{};
+    const Entity* resolved = created_.Find(entity.index);
+    return resolved != nullptr ? *resolved : Entity{};
 }
 
 PlaybackReport CommandBuffer::Play(World& world)

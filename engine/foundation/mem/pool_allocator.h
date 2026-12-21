@@ -23,7 +23,9 @@ public:
     /// Reserves a block holding `slot_count` slots of `slot_size` bytes.
     ///
     /// - Param slot_size: bytes per slot; values below `sizeof(void*)` are
-    ///   rounded up to it.
+    ///   rounded up to it, and the result is rounded up to a multiple of
+    ///   `alignof(void*)` so every slot is aligned for the intrusive
+    ///   free-list pointer.
     /// - Param slot_count: number of slots.
     /// - Fails: if the OS refuses the reservation the pool has no slots and
     ///   every `Alloc` returns nullptr.

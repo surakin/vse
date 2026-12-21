@@ -2,6 +2,7 @@
 
 #include "containers/hash.h"
 #include "containers/vector.h"
+#include "lang/scalar.h"
 #include "string_view.h"
 #include "types.h"
 #include "string/utf8_codec.h"
@@ -314,10 +315,25 @@ public:
     ///
     /// - Param value: number to format.
     /// - Param precision: digits after the decimal point; 0 omits the point.
+    ///   Clamped to 0..18 (10^18 fits in u64; more digits would overflow
+    ///   the scale computation and the u64 cast).
     /// - Returns: this builder.
     /// - Aborts: growth is needed and the allocator is out of memory.
     StringBuilder& AppendFloat(f64 value, int precision = 6)
     {
+        if (precision < 0)
+        {
+            precision = 0;
+        }
+        else if (precision > 18)
+        {
+            precision = 18;
+        }
+        if (!IsFinite(value))
+        {
+            Append(value < 0 ? "-inf" : (IsNaN(value) ? "nan" : "inf"));
+            return *this;
+        }
         if (value < 0)
         {
             Append('-');
@@ -327,6 +343,18 @@ public:
         for (int i = 0; i < precision; ++i)
         {
             scale *= 10.0;
+        }
+        // Guard against overflow: value * scale must fit in u64.
+        const f64 max_u64_as_f64 = 18446744073709551615.0;  // 2^64 - 1
+        if (value * scale >= max_u64_as_f64)
+        {
+            // Too large to represent with this precision: fall back to
+            // fewer digits.
+            while (precision > 0 && value * scale >= max_u64_as_f64)
+            {
+                --precision;
+                scale /= 10.0;
+            }
         }
         u64 scaled = static_cast<u64>(value * scale + 0.5);
         u64 divisor = static_cast<u64>(scale);
@@ -364,9 +392,19 @@ private:
     }
 
     // Appends exactly `precision` digits, zero-padded on the left.
+    // Precision is clamped to the digit buffer size (20, the most decimal
+    // digits a u64 needs).
     void AppendFracDigits(u64 value, int precision)
     {
         char digits[20];
+        if (precision > 20)
+        {
+            precision = 20;
+        }
+        if (precision < 0)
+        {
+            precision = 0;
+        }
         int n = 0;
         if (value == 0)
         {

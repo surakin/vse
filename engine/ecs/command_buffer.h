@@ -3,6 +3,7 @@
 //! Deferred structural changes: record creates, destroys, adds, removes and sets while a query runs, apply them at a
 //! sync point.
 
+#include "containers/hash_map.h"
 #include "containers/unique_ptr.h"
 #include "containers/vector.h"
 #include "ecs/component.h"
@@ -183,7 +184,10 @@ private:
     Vector<byte*> blocks_;
     u32 current_block_ = 0;
     usize used_ = 0;
-    Vector<Entity> created_;
+    // Maps a placeholder's globally unique index to the real entity it became.
+    // Indices come from a process-wide counter so a placeholder from one
+    // buffer never collides with one from another.
+    HashMap<u32, Entity, HeapAllocator> created_{HeapAllocator::Default()};
     u64 refused_ = 0;
 };
 
@@ -358,7 +362,7 @@ Status CommandBuffer::ApplyCreate(Context& context, const Command& command, byte
     {
         return Status::Refused;
     }
-    context.buffer->created_[command.target.index] = made;
+    context.buffer->created_.Insert(command.target.index, made);
     return Status::Ok;
 }
 

@@ -67,6 +67,7 @@ bool GpuParticleSort::Build(rhi::Device* device)
         pipeline_ = device->CreateComputePipeline(cp);
     }
     padded_capacity_ = SortPowerOfTwo(buffer_->Layout().capacity);
+    buffer_storage_at_build_ = buffer_->Storage();
     rhi::BufferDesc bd;
     bd.size = static_cast<u64>(padded_capacity_) * 4;
     bd.usage = rhi::BufferUsage::Storage | rhi::BufferUsage::CopySrc | rhi::BufferUsage::CopyDst;
@@ -157,6 +158,7 @@ void GpuParticleSort::Release()
     pipeline_ = rhi::PipelineHandle();
     layout_ = rhi::BindGroupLayoutHandle();
     shader_ = rhi::ShaderHandle();
+    buffer_storage_at_build_ = rhi::BufferHandle();
     device_ = nullptr;
     indices_state_ = rhi::ResourceState::Undefined;
     keys_state_ = rhi::ResourceState::Undefined;
@@ -197,6 +199,13 @@ bool GpuParticleSort::Record(rhi::CommandList* list, const SpawnRecord& record, 
 {
     ENGINE_ASSERT(list != nullptr, "GpuParticleSort::Record: null list");
     if (!group_.IsValid() || record.window_count == 0)
+    {
+        return false;
+    }
+    // The bind group caches the buffer's storage handle. If the buffer was
+    // re-Init'ed since Build(), the handle is stale and the sort buffers may
+    // be too small for the new capacity: refuse rather than write out of bounds.
+    if (buffer_->Storage() != buffer_storage_at_build_)
     {
         return false;
     }

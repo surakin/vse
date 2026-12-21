@@ -11,8 +11,13 @@ namespace
 usize RoundUpSlotSize(usize slot_size)
 {
     // Every free slot stores a `void*` (the next-free-slot pointer) in
-    // its first bytes, so slots must be at least pointer-sized.
-    return slot_size < sizeof(void*) ? sizeof(void*) : slot_size;
+    // its first bytes, so slots must be at least pointer-sized and
+    // pointer-aligned: round up to a multiple of alignof(void*) so every
+    // slot address is aligned for the intrusive pointer write.
+    constexpr usize kAlign = alignof(void*);
+    const usize minimum = sizeof(void*);
+    const usize size = slot_size < minimum ? minimum : slot_size;
+    return (size + kAlign - 1) / kAlign * kAlign;
 }
 
 }  // namespace

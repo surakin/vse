@@ -11,6 +11,7 @@
 #include "os/os.h"
 #include "script/luajit/lua_patterns.h"
 #include "script/backend_registry.h"
+#include "script/event_bus.h"
 #include "script/log_buffer.h"
 
 #include <lua.hpp>
@@ -694,6 +695,12 @@ int WaitFunction(lua_State* L)
         if (lua_type(L, 1) != LUA_TSTRING)
         {
             return luaL_error(L, "wait_event needs an event name");
+        }
+        usize len = 0;
+        lua_tolstring(L, 1, &len);
+        if (len == 0 || len > kMaxEventNameBytes)
+        {
+            return luaL_error(L, "wait_event name is empty or too long (max 64 bytes)");
         }
     }
     else
@@ -2081,6 +2088,12 @@ void RunCoroutine(lua_State* L, Request* r)
         {
             usize len = 0;
             const char* ev = lua_tolstring(L, top, &len);
+            if (len == 0 || len > kMaxEventNameBytes)
+            {
+                r->failure = "a wait_event name is empty or too long";
+                r->status = Status::RuntimeError;
+                return;
+            }
             r->event = MakeText(StringView(ev, len));
         }
         else
