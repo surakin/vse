@@ -39,7 +39,10 @@
 //!       trail POINTS SECONDS [WIDTH ALPHA]   (a ribbon behind each particle, drawn instead of its quad: how many
 //!                                     positions, the seconds between them, and the tail's width and alpha as factors)
 //!
-//! A line for a feature this version lacks (`sub`, the sub-emitter link) is refused with its line number.
+//!       events birth|death|collision|finished ...   (the events the host is told of)
+//!       sub death|collision CHILD COUNT [PROBABILITY [INHERIT [colour]]]
+//!                     (spawn COUNT particles of the emitter CHILD where a particle dies or hits; CHILD has no rate or
+//!                     burst of its own; at most 2 per emitter, one parent per child, chains of at most 3)
 
 #include "asset/resource_id.h"
 #include "asset/resource_type.h"

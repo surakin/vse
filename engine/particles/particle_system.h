@@ -19,7 +19,7 @@ namespace vse::particles
 {
 
 /// What happened to an emitter entity, told at the end of an update.
-enum class ParticleEventKind : u8
+enum class ParticleSystemEventKind : u8
 {
     LoadFailed = 0,  ///< Its effect could not be loaded.
     Refused = 1,     ///< The world refused an emitter.
@@ -29,10 +29,10 @@ enum class ParticleEventKind : u8
 /// An event of an emitter entity.
 ///
 /// - Thread-safety: thread-compatible plain data.
-struct ParticleEvent
+struct ParticleSystemEvent
 {
-    ParticleEventKind kind = ParticleEventKind::LoadFailed;  ///< What happened.
-    ecs::Entity entity;                                      ///< The entity.
+    ParticleSystemEventKind kind = ParticleSystemEventKind::LoadFailed;  ///< What happened.
+    ecs::Entity entity;                                                  ///< The entity.
 };
 
 /// One emitter to draw.
@@ -97,7 +97,10 @@ public:
     ///
     /// - Ownership: borrowed until the next update.
     /// - Fails: never.
-    Span<const ParticleEvent> Events() const { return Span<const ParticleEvent>(events_.Data(), events_.Size()); }
+    Span<const ParticleSystemEvent> Events() const
+    {
+        return Span<const ParticleSystemEvent>(events_.Data(), events_.Size());
+    }
 
     /// Returns the emitters in sight after the last update, in entity order.
     ///
@@ -139,7 +142,7 @@ private:
     Vector<Tracked> tracked_;  // sorted by entity
     Vector<Tracked> draining_;
     Vector<ParticleInstance> visible_;
-    Vector<ParticleEvent> events_;
+    Vector<ParticleSystemEvent> events_;
     Frustum frustum_;
     Vec3 eye_ = Vec3(0.0f, 0.0f, 0.0f);
     bool has_view_ = false;

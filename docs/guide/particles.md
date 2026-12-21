@@ -65,10 +65,12 @@ The source is line oriented: `#` starts a comment, fields are separated by blank
 | `trail POINTS SECONDS [WIDTH ALPHA]` | a ribbon behind each particle instead of its square: how many positions (2 to 32), the seconds between them, and the tail's width and alpha as factors (both 0 if left out) |
 | `texture ID`, `mesh ID` | the 16-digit hex id of a texture or mesh asset; left out means a plain square or quad |
 | `blend alpha\|additive\|premultiplied` | how the particles are drawn over the picture |
+| `events birth death collision finished` | the events the emitter raises for the game, any of the four |
+| `sub death\|collision CHILD COUNT [PROBABILITY [INHERIT [colour]]]` | where a particle dies or hits, spawn COUNT particles of the emitter CHILD; INHERIT is the part of the particle's velocity they take, `colour` gives them its colour |
 
-A line the parser does not know, a number that is not finite, a repeated line, a point out of order, or a value outside the limits stops the bake with the file name and the line (a value outside the limits is reported at the emitter's line). `sub` (links between emitters) is refused: this version has none.
+A line the parser does not know, a number that is not finite, a repeated line, a point out of order, or a value outside the limits stops the bake with the file name and the line (a value outside the limits is reported at the emitter's line). A link that breaks a rule of sub-emitters (below) stops the bake at its `sub` line.
 
-The blob holds a header, the emitter table (940 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
+The blob holds a header, the emitter table (988 bytes each, every size and index checked on open), pools of the distinct curves and gradients (equal ones are stored once) and a checksum of those sections. The textures and meshes an emitter names are the container's dependencies, so a manager loads them with the effect and fails the whole load when one is missing: there is no fallback. Opening a blob never aborts and never sizes an allocation by a number the blob holds; a truncated, flipped or oversized blob is refused by value (`Corrupt`, or `Unsupported` for a type or version this build does not read).
 
 The samples `assets/particles/fire`, `smoke`, `sparks` and `rain` are minted by every build and verified by the tests.
 
@@ -227,6 +229,27 @@ Give a world a GPU simulator (`particles_render::GpuWorldBackend`, set with `Par
 The GPU simulator collides with the set given to `ParticleWorld::SetCollision`, and solids added to it are seen at the next update. `SetParameter` changes a GPU emitter where it is, without a replay. Each simulator has its own budget (`particles.max_particles`, `particles.max_particles_cpu`).
 
 **Switching and reset.** The world keeps each emitter's recent steps (spawn counts, gravity, position and velocity), as many as the longest lifetime needs and at most `particles.max_replay_steps` (600, ten seconds at 60 steps a second). `ParticleWorld::ApplyConfig` moves the emitters to the simulator the new settings choose by running those steps again, and the same happens after a device reset: the particles continue where they were, with the same spawn indices. A particle older than the history is lost, and if no `Record` takes the planned steps for longer than the history, the particles are replayed from it. Moving to the CPU replays on the calling thread, so with many particles it is a visible pause. The step rate and the replay bound are fixed when the world is made. A GPU emitter's particles are not read back: `State` gives its schedule and counters only, and `Hash` covers no more for it. The depth image is not used by emitters run this way.
+
+## Sub-emitters and events
+
+An effect is made of emitters that cause emitters: a spark that lands makes a splash, a shell bursts where it dies.
+
+```
+emitter drops
+  rate 100
+  collide planes kill
+  sub collision splash 3 1 0.2 colour
+emitter splash
+  rate 0
+  speed 1 2
+  events birth
+```
+
+A child has no schedule (no rate, no bursts), one parent, and the links form no cycle and no chain of more than three emitters. It steps with its parent, so its own time scale is not used. In code the same is `ParticleWorld::Link`; `ParticleSystem` links the emitters of an effect itself.
+
+On the CPU the parent's deaths and hits of a step spawn in the child in the same step, in the parent's order, and a full ring drops the newest. On the GPU the parent notes them in a list that a second pass reads with an indirect dispatch: the counts match, but which slot a particle takes depends on the order the GPU appended, and a full ring overwrites the oldest. A child has no bursts of its own either (`Burst` refuses it), and when its parent is destroyed its particles live out their time. A child is not replayed: after a device reset or a change of simulator it starts empty. A GPU child counts as its whole capacity against the budget while its parent holds particles.
+
+`ParticleWorld::SetEvents` (or the `events` line) chooses what an emitter reports: `Birth`, `Death`, `Collision`, `Finished` (a one-shot that has spawned all it will and emptied). `ParticleWorld::Events` returns them one update later, in emitter order, at most 4096 per update (the oldest are dropped and counted). An emitter that reports events runs on the CPU (`SimulatorReason::Events`), and so do the emitters linked to it (`Linked`).
 
 ## Emitters in a world of entities
 

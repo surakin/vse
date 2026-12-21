@@ -66,17 +66,39 @@ bool GpuParticleBuffer::AllocateSim()
     {
         return false;
     }
-    rhi::BindGroupEntry entries[3];
-    entries[0].binding = 0;
-    entries[0].buffer = storage_;
-    entries[1].binding = 1;
-    entries[1].buffer = params_buffer_;
-    entries[2].binding = 2;
-    // Read now: a reset may have made the texture again.
-    entries[2].texture = terrain_ && terrain_->Valid() ? terrain_->Handle() : sim_->PlaceholderHeight();
+    if (emits_ && !events_.IsValid())
+    {
+        rhi::BufferDesc ed;
+        ed.size = (8 + 20ull * config_.capacity) * 4;
+        ed.usage = rhi::BufferUsage::Storage | rhi::BufferUsage::CopySrc;
+        ed.location = rhi::MemoryLocation::GpuOnly;
+        ed.debug_name = "particle events";
+        events_ = device_->CreateBuffer(ed);
+        if (!events_.IsValid())
+        {
+            return false;
+        }
+        events_pending_ = true;
+    }
+    if (child_ && !args_.IsValid())
+    {
+        rhi::BufferDesc ad;
+        ad.size = 16;
+        ad.usage = rhi::BufferUsage::Storage | rhi::BufferUsage::Indirect | rhi::BufferUsage::CopySrc;
+        ad.location = rhi::MemoryLocation::GpuOnly;
+        ad.debug_name = "particle spawn arguments";
+        args_ = device_->CreateBuffer(ad);
+        if (!args_.IsValid())
+        {
+            return false;
+        }
+        args_pending_ = true;
+    }
+    rhi::BindGroupEntry entries[6];
+    FillSimEntries(entries);
     rhi::BindGroupDesc gd;
     gd.layout = sim_->Layout();
-    gd.entries = rhi::Span<rhi::BindGroupEntry>(entries, 3);
+    gd.entries = rhi::Span<rhi::BindGroupEntry>(entries, 6);
     sim_group_ = device_->CreateBindGroup(gd);
     params_pending_ = true;  // the upload left the parameters in CopyDst: the first pass moves them on
     return sim_group_.IsValid();
@@ -97,6 +119,73 @@ void GpuParticleBuffer::ReleaseSim()
     }
     sim_group_ = rhi::BindGroupHandle();
     params_buffer_ = rhi::BufferHandle();
+}
+
+void GpuParticleBuffer::DropLinkBuffers(bool events, bool args)
+{
+    if (device_ != nullptr && events && events_.IsValid())
+    {
+        device_->DestroyBuffer(events_);
+    }
+    if (device_ != nullptr && args && args_.IsValid())
+    {
+        device_->DestroyBuffer(args_);
+    }
+    events_ = events ? rhi::BufferHandle() : events_;
+    args_ = args ? rhi::BufferHandle() : args_;
+}
+
+void GpuParticleBuffer::FillSimEntries(rhi::BindGroupEntry (&entries)[6]) const
+{
+    for (u32 i = 0; i < 6; ++i)
+    {
+        entries[i] = rhi::BindGroupEntry();
+        entries[i].binding = i;
+    }
+    entries[0].buffer = storage_;
+    entries[1].buffer = params_buffer_;
+    // Read now: a reset may have made the texture again.
+    entries[2].texture = terrain_ && terrain_->Valid() ? terrain_->Handle() : sim_->PlaceholderHeight();
+    entries[3].buffer = events_.IsValid() ? events_ : sim_->PlaceholderEvents();
+    entries[4].buffer = sim_->PlaceholderEvents();
+    entries[5].buffer = args_.IsValid() ? args_ : sim_->PlaceholderEvents();
+}
+
+void GpuParticleBuffer::PrepareLinks(rhi::CommandList* list)
+{
+    if (events_pending_ && events_.IsValid())
+    {
+        list->Barrier(events_, rhi::ResourceState::Undefined, rhi::ResourceState::ShaderWrite);
+        events_pending_ = false;
+    }
+    if (args_pending_ && args_.IsValid())
+    {
+        list->Barrier(args_, rhi::ResourceState::Undefined, rhi::ResourceState::ShaderWrite);
+        args_pending_ = false;
+    }
+}
+
+bool GpuParticleBuffer::SetLinks(bool emits, bool child)
+{
+    if (emits == emits_ && child == child_)
+    {
+        return true;
+    }
+    emits_ = emits;
+    child_ = child;
+    if (sim_ == nullptr || !storage_.IsValid())
+    {
+        return true;  // made with the simulation
+    }
+    ReleaseSim();
+    DropLinkBuffers(!emits, !child);
+    if (!AllocateSim())
+    {
+        ReleaseSim();
+        sim_ = nullptr;
+        return false;
+    }
+    return true;
 }
 
 particles::Status GpuParticleBuffer::SetSimulation(const GpuParticleSimulator* sim, const GpuSimParams& params,
@@ -185,6 +274,7 @@ particles::Status GpuParticleBuffer::Init(renderer::DeviceResources* registry, r
 void GpuParticleBuffer::Release()
 {
     ReleaseSim();
+    DropLinkBuffers(true, true);
     if (device_ != nullptr && storage_.IsValid())
     {
         device_->DestroyBuffer(storage_);

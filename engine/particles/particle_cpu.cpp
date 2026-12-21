@@ -31,7 +31,23 @@ void ParticleTrailSample(ParticleBuffer* b, u32 slot, u32 k)
     b->trail_z[at] = b->position_z[slot];
 }
 
-void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params)
+void ParticleRaise(const ParticleBuffer& b, const StepParams& params, ParticleEventKind kind, u32 s)
+{
+    if (params.events == nullptr || (params.event_mask & ParticleEventBit(kind)) == 0)
+    {
+        return;
+    }
+    ParticleStepEvent e;
+    e.kind = kind;
+    e.position = Vec3(b.position_x[s], b.position_y[s], b.position_z[s]);
+    e.velocity = Vec3(b.velocity_x[s], b.velocity_y[s], b.velocity_z[s]);
+    e.colour = {b.colour_r[s], b.colour_g[s], b.colour_b[s], b.colour_a[s]};
+    e.spawn_index = b.spawn_index[s];
+    params.events->Push(e);
+}
+
+void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params,
+                   const SpawnTrigger* trigger = nullptr)
 {
     ParticleBuffer& b = state->buffer;
     const u32 slot = b.Slot(b.count);
@@ -43,8 +59,13 @@ void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepPa
     // A world-space particle starts where the emitter is and takes a share of its velocity; a local one starts in the
     // emitter's frame and moves with it.
     const bool world = desc.space == SimulationSpace::World;
-    const Vec3 origin = world ? params.emitter_position : Vec3(0.0f, 0.0f, 0.0f);
-    const Vec3 inherited = world ? params.emitter_velocity * desc.inherit_velocity : Vec3(0.0f, 0.0f, 0.0f);
+    Vec3 origin = world ? params.emitter_position : Vec3(0.0f, 0.0f, 0.0f);
+    Vec3 inherited = world ? params.emitter_velocity * desc.inherit_velocity : Vec3(0.0f, 0.0f, 0.0f);
+    if (trigger != nullptr)
+    {
+        origin = trigger->position;
+        inherited = trigger->velocity;
+    }
     b.position_x[slot] = origin.x + shape.position.x;
     b.position_y[slot] = origin.y + shape.position.y;
     b.position_z[slot] = origin.z + shape.position.z;
@@ -62,6 +83,13 @@ void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepPa
     b.colour_g[slot] = Random::Range(seed, index, kStreamColourG, desc.colour_min.g, desc.colour_max.g);
     b.colour_b[slot] = Random::Range(seed, index, kStreamColourB, desc.colour_min.b, desc.colour_max.b);
     b.colour_a[slot] = Random::Range(seed, index, kStreamColourA, desc.colour_min.a, desc.colour_max.a);
+    if (trigger != nullptr && trigger->use_colour)
+    {
+        b.colour_r[slot] = trigger->colour.r;
+        b.colour_g[slot] = trigger->colour.g;
+        b.colour_b[slot] = trigger->colour.b;
+        b.colour_a[slot] = trigger->colour.a;
+    }
     b.spawn_index[slot] = index;
     b.flags[slot] = 0;
     if (b.trail_points > 0)
@@ -72,6 +100,7 @@ void ParticleSpawn(CpuEmitterState* state, const EmitterDesc& desc, const StepPa
     ++b.count;
     ++state->next_index;
     ++state->stats.spawned;
+    ParticleRaise(b, params, ParticleEventKind::Birth, slot);
 }
 
 // Notes the segment a particle moved along, for the collision query: from where it was to where it is, lengthened by
@@ -146,12 +175,20 @@ void ParticleCollide(CpuEmitterState* state, const EmitterDesc& desc, const Step
             continue;
         }
         const CollisionHit& h = (a_ok && (!w_ok || a.fraction <= w.fraction)) ? a : w;
+        // The event is where it touched, with the velocity it arrived with.
+        if (params.events != nullptr && (params.event_mask & ParticleEventBit(ParticleEventKind::Collision)) != 0)
+        {
+            ParticleRaise(b, params, ParticleEventKind::Collision, s);
+            ParticleStepEvent& noted = (*params.events)[params.events->Size() - 1];
+            noted.position = h.inside ? noted.position : h.point;
+        }
         // A hit uses up some of the lifetime, whatever the response.
         b.age[s] += c.lifetime_loss * b.lifetime[s];
         if (h.inside || c.response == CollisionResponse::Kill || b.age[s] >= b.lifetime[s])
         {
             b.flags[s] = static_cast<u8>(b.flags[s] | kParticleDead);
             ++state->stats.collision_kills;
+            ParticleRaise(b, params, ParticleEventKind::Death, s);
             continue;
         }
         const f32 nl = Sqrt(h.normal.x * h.normal.x + h.normal.y * h.normal.y + h.normal.z * h.normal.z);
@@ -345,6 +382,7 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
             if (age >= life[s])
             {
                 flag[s] = static_cast<u8>(flag[s] | kParticleDead);
+                ParticleRaise(b, params, ParticleEventKind::Death, s);
                 continue;
             }
             if ((flag[s] & kParticleStuck) != 0)
@@ -449,6 +487,30 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
         ParticleSpawn(state, desc, params);
     }
     state->stats.dropped += due - made;
+    // What a parent's events ask for, in their order.
+    for (const SpawnTrigger& trigger : params.triggers)
+    {
+        for (u32 k = 0; k < trigger.count; ++k)
+        {
+            if (b.count >= b.capacity)
+            {
+                ++state->stats.dropped;
+                continue;
+            }
+            if (params.throttled)
+            {
+                ++state->stats.throttled;
+                continue;
+            }
+            // Each particle asked for has an index of its own, born or not: the draw is keyed on it.
+            if (Random::Unit(desc.seed, state->next_index, kStreamSubEmitter) >= trigger.probability)
+            {
+                ++state->next_index;
+                continue;
+            }
+            ParticleSpawn(state, desc, params, &trigger);
+        }
+    }
     ++state->step;
 }
 

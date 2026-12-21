@@ -21,7 +21,9 @@ constexpr usize kHeaderBytes = 32;
 constexpr usize kForceBytes = 48;
 constexpr usize kLookBytes = 56;
 constexpr usize kTrailBytes = 8;
-constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24 + kLookBytes + kTrailBytes;
+constexpr usize kLinkBytes = 24;
+constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24 + kLookBytes + kTrailBytes +
+                                kLinkBytes * kMaxSubEmitterLinks;
 constexpr usize kCurveBytes = 4 + kMaxCurvePoints * 8;
 constexpr usize kGradientBytes = 4 + kMaxGradientStops * 20;
 constexpr u8 kFlagLooping = 1;
@@ -62,6 +64,13 @@ u32 Checksum(ByteSpan a, ByteSpan b, ByteSpan c)
         }
     }
     return h;
+}
+
+bool NegativeZero(f32 f)
+{
+    u32 bits = 0;
+    MemCopy(&bits, &f, sizeof(bits));
+    return bits == 0x80000000u;
 }
 
 f32 BitsToFloat(u32 bits)
@@ -262,7 +271,7 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
     for (usize i = 0; i < emitters.Size(); ++i)
     {
         const EmitterEntry& e = emitters[i];
-        if (!NameOk(e.name) || !OffsetOk(e.offset) || static_cast<u32>(e.blend) > 2 || e.sub_emitter != kNoSubEmitter ||
+        if (!NameOk(e.name) || !OffsetOk(e.offset) || static_cast<u32>(e.blend) > 2 ||
             e.look.Validate() != Status::Ok || (e.desc.trail.points != 0 && !e.mesh.IsNone()) || e.texture == id ||
             e.mesh == id || e.desc.Validate() != Status::Ok)
         {
@@ -275,6 +284,10 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
                 return Status::InvalidParam;
             }
         }
+    }
+    if (!ValidateSubEmitters(emitters))
+    {
+        return Status::InvalidParam;
     }
     asset::BlobWriter writer(types, asset::types::kParticles, id, target);
     Vector<asset::Dependency> seen;
@@ -351,8 +364,8 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
         Vector<byte> grad;
         EncodeGradient(d.colour_over_life, &grad);
         Put32(&table, PoolIndex(&gradients, kGradientBytes, grad));
-        Put32(&table, e.sub_emitter);
-        Put32(&table, 0);
+        Put32(&table, e.events);
+        Put32(&table, e.link_count);
         // The two later curves, then the forces; the unused force records are zero.
         for (const Curve* c : {&d.size_y_over_life, &d.rotation_over_life})
         {
@@ -400,6 +413,17 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
         PutF(&table, e.look.trail_tail_alpha);
         Put32(&table, d.trail.points);
         PutF(&table, d.trail.step);
+        for (u32 k = 0; k < kMaxSubEmitterLinks; ++k)
+        {
+            const bool used = k < e.link_count;
+            const SubEmitterLink& link = e.links[k];
+            Put32(&table, used ? static_cast<u32>(link.kind) : 0);
+            Put32(&table, used ? link.emitter : 0);
+            Put32(&table, used ? link.count : 0);
+            PutF(&table, used ? link.probability : 0.0f);
+            PutF(&table, used ? link.inherit : 0.0f);
+            Put32(&table, used && link.inherit_colour ? 1 : 0);
+        }
     }
     ENGINE_ASSERT(table.Size() == kEmitterBytes * emitters.Size(), "an emitter record has the size the layout says");
     Vector<byte> header;
@@ -689,12 +713,13 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         }
         gradients_used += gradient == gradients_used ? 1 : 0;
         d.colour_over_life = gradients[gradient];
-        e.sub_emitter = c.U32();
-        const u32 reserved = c.U32();
-        if (c.Bad() || reserved != 0)
+        const u32 events = c.U32();
+        e.link_count = c.U32();
+        if (c.Bad() || events > kAllParticleEvents || e.link_count > kMaxSubEmitterLinks)
         {
             return Status::Corrupt;
         }
+        e.events = static_cast<u8>(events);
         Curve* later[2] = {&d.size_y_over_life, &d.rotation_over_life};
         for (Curve* target : later)
         {
@@ -774,6 +799,28 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         e.look.trail_tail_alpha = c.F();
         d.trail.points = c.U32();
         d.trail.step = c.F();
+        for (u32 k = 0; k < kMaxSubEmitterLinks; ++k)
+        {
+            const u32 kind = c.U32();
+            const u32 child = c.U32();
+            const u32 count = c.U32();
+            const f32 probability = c.F();
+            const f32 inherit = c.F();
+            const u32 colour = c.U32();
+            if (k < e.link_count)
+            {
+                if (kind > static_cast<u32>(ParticleEventKind::Finished) || colour > 1)
+                {
+                    return Status::Corrupt;
+                }
+                e.links[k] = {static_cast<ParticleEventKind>(kind), child, count, probability, inherit, colour == 1};
+            }
+            else if (kind != 0 || child != 0 || count != 0 || probability != 0.0f || inherit != 0.0f || colour != 0 ||
+                     NegativeZero(probability) || NegativeZero(inherit))
+            {
+                return Status::Corrupt;  // another encoding of the same effect
+            }
+        }
         if (d.trail.points != 0 && !e.mesh.IsNone())
         {
             return Status::Corrupt;  // a trail replaces the quad: there is no mesh to draw with it
@@ -788,17 +835,14 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         {
             return Status::Corrupt;
         }
-        if (e.sub_emitter != kNoSubEmitter)
-        {
-            return Status::Unsupported;
-        }
         if (d.Validate() != Status::Ok)
         {
             return Status::Corrupt;
         }
         entries.Push(e);
     }
-    if (curves_used != curve_count || gradients_used != gradient_count)
+    if (curves_used != curve_count || gradients_used != gradient_count ||
+        !ValidateSubEmitters(Span<const EmitterEntry>(entries.Data(), entries.Size())))
     {
         return Status::Corrupt;
     }
@@ -865,6 +909,51 @@ u32 ParticleBlobView::FindEmitter(StringView name) const
         }
     }
     return kMaxSystemEmitters;
+}
+
+bool ValidateSubEmitters(Span<const EmitterEntry> emitters)
+{
+    const usize n = emitters.Size();
+    Vector<u32> parent;
+    for (usize i = 0; i < n; ++i)
+    {
+        parent.Push(0xFFFFFFFFu);
+    }
+    for (usize i = 0; i < n; ++i)
+    {
+        const EmitterEntry& e = emitters[i];
+        if (e.events > kAllParticleEvents || e.link_count > kMaxSubEmitterLinks)
+        {
+            return false;
+        }
+        for (u32 k = 0; k < e.link_count; ++k)
+        {
+            const SubEmitterLink& link = e.links[k];
+            if (!link.Valid() || link.emitter >= n || link.emitter == i || parent[link.emitter] != 0xFFFFFFFFu)
+            {
+                return false;
+            }
+            const SpawnDesc& spawn = emitters[link.emitter].desc.spawn;
+            if (spawn.rate > 0.0f || spawn.burst_count != 0)
+            {
+                return false;
+            }
+            parent[link.emitter] = static_cast<u32>(i);
+        }
+    }
+    // Walking up from any emitter ends within the depth; a cycle never does.
+    for (usize i = 0; i < n; ++i)
+    {
+        u32 depth = 1;
+        for (u32 at = parent[i]; at != 0xFFFFFFFFu; at = parent[at])
+        {
+            if (++depth > kMaxSubEmitterDepth)
+            {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 }  // namespace vse::particles

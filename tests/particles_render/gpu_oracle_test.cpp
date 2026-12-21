@@ -1370,3 +1370,182 @@ TEST_CASE("GPU sort: a sorter whose buffer was initialised again refuses to reco
     REQUIRE(sorter.Init(nullptr, device, &buffer) == Status::Ok);
     CHECK(sorter.Usable());
 }
+
+TEST_CASE("GPU world: sub-emitters spawn where the CPU's do, as many of them", "[particles_render][gpu]")
+{
+    OracleDevice od;
+    rhi::Device* device = od.device.Get();
+    particles::EmitterDesc drops;
+    drops.capacity = 1000;
+    drops.spawn.rate = 200.0f;
+    drops.lifetime = {5.0f, 5.0f};
+    drops.speed = {0.0f, 0.0f};
+    drops.collision.mode = particles::CollisionMode::Planes;
+    drops.collision.response = particles::CollisionResponse::Kill;
+    particles::EmitterDesc splash;
+    splash.capacity = 4000;
+    splash.spawn.rate = 0.0f;
+    splash.lifetime = {10.0f, 10.0f};
+    splash.speed = {0.0f, 0.0f};
+    particles::AnalyticCollision ground;
+    ground.AddPlane(Vec3(0.0f, 1.0f, 0.0f), 0.0f);
+    constexpr u64 kFrame = 16666667;
+
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(nullptr, device) == Status::Ok);
+    particles::ParticleConfig cfg;
+    particles::ParticleWorld reference(cfg, nullptr);
+    particles::ParticleWorld world(cfg, nullptr);
+    world.SetGpuBackend(&backend);
+    particles::ParticleWorld* worlds[2] = {&reference, &world};
+    particles::ParticleHandle h[2][3];
+    for (u32 w = 0; w < 2; ++w)
+    {
+        worlds[w]->SetCollision(&ground, nullptr);
+        worlds[w]->SetGravity(Vec3(0.0f, -9.8f, 0.0f));
+        particles::EmitterOptions options;
+        options.position = Vec3(0.0f, 1.0f, 0.0f);
+        REQUIRE(worlds[w]->Create(drops, options, &h[w][0]) == Status::Ok);
+        REQUIRE(worlds[w]->Create(splash, particles::EmitterOptions(), &h[w][1]) == Status::Ok);
+        REQUIRE(worlds[w]->Create(splash, particles::EmitterOptions(), &h[w][2]) == Status::Ok);
+        particles::SubEmitterLink hit;
+        hit.kind = particles::ParticleEventKind::Collision;
+        hit.count = 3;
+        REQUIRE(worlds[w]->Link(h[w][0], hit, h[w][1]) == Status::Ok);
+        particles::SubEmitterLink death;
+        death.count = 2;
+        REQUIRE(worlds[w]->Link(h[w][0], death, h[w][2]) == Status::Ok);
+    }
+    for (u32 i = 0; i < 3; ++i)
+    {
+        REQUIRE(world.Simulator(h[1][i]) == particles::SimulatorKind::Gpu);
+    }
+    for (u32 frame = 0; frame < 120; ++frame)
+    {
+        reference.Update(kFrame);
+        world.Update(kFrame);
+        device->BeginFrame();
+        rhi::CommandList* list = device->CreateCommandList();
+        list->Begin();
+        backend.Record(list);
+        list->End();
+        rhi::CommandList* lists[] = {list};
+        REQUIRE(device->Submit(lists, 1) != 0);
+        device->EndFrame();
+    }
+    device->WaitIdle();
+    const u64 landed = reference.State(h[0][0])->stats.collisions;
+    REQUIRE(landed > 200);
+    for (u32 child = 1; child < 3; ++child)
+    {
+        const u32 per = child == 1 ? 3 : 2;
+        const GpuParticleBuffer* buffer = backend.Buffer(child);
+        REQUIRE(buffer != nullptr);
+        REQUIRE(buffer->Args().IsValid());
+        u32 args[4] = {};
+        REQUIRE(device->ReadbackBuffer(buffer->Args(), 0, args, sizeof(args)));
+        CHECK(reference.State(h[0][child])->stats.spawned == per * landed);
+        // What the parent's lists asked for, within one percent of the CPU.
+        CHECK(Abs(static_cast<f32>(args[3]) - static_cast<f32>(per * landed)) <=
+              0.01f * static_cast<f32>(per * landed));
+        Vector<u32> words;
+        words.Resize(static_cast<usize>(buffer->Layout().total_bytes / 4));
+        REQUIRE(device->ReadbackBuffer(buffer->Storage(), 0, words.Data(), words.Size() * 4));
+        const u32 stride = static_cast<u32>(buffer->Layout().array_bytes / 4);
+        u32 alive = 0;
+        for (u32 s = 0; s < splash.capacity; ++s)
+        {
+            if ((words[static_cast<u32>(GpuParticleArray::Flags) * stride + s] & particles::kParticleDead) != 0)
+            {
+                continue;
+            }
+            ++alive;
+            f32 y = 0.0f;
+            MemCopy(&y, &words[static_cast<u32>(GpuParticleArray::PositionY) * stride + s], sizeof(y));
+        }
+        CHECK(alive == args[3]);
+    }
+}
+
+TEST_CASE("GPU world: a child's list is read once, its ring is its limit, and it outlives its parent",
+          "[particles_render][gpu]")
+{
+    OracleDevice od;
+    rhi::Device* device = od.device.Get();
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(nullptr, device) == Status::Ok);
+    particles::ParticleWorld world(particles::ParticleConfig(), nullptr);
+    world.SetGpuBackend(&backend);
+    // Ten particles, late, once: they die of age on the last step the ring holds them.
+    particles::EmitterDesc once;
+    once.capacity = 100;
+    once.spawn.rate = 0.0f;
+    once.spawn.looping = false;
+    once.spawn.start_delay = 0.2f;
+    once.spawn.burst_count = 1;
+    once.spawn.bursts[0] = {0.0f, 10, 0.0f, 0};
+    once.lifetime = {0.2f, 0.2f};
+    particles::EmitterDesc spark;
+    spark.capacity = 32;  // less than one event list asks for
+    spark.spawn.rate = 0.0f;
+    spark.lifetime = {30.0f, 30.0f};
+    particles::ParticleHandle p;
+    particles::ParticleHandle c;
+    REQUIRE(world.Create(once, particles::EmitterOptions(), &p) == Status::Ok);
+    REQUIRE(world.Create(spark, particles::EmitterOptions(), &c) == Status::Ok);
+    particles::SubEmitterLink link;
+    link.count = 64;
+    REQUIRE(world.Link(p, link, c) == Status::Ok);
+    REQUIRE(world.Simulator(c) == particles::SimulatorKind::Gpu);
+    const auto frames = [&](u32 count)
+    {
+        for (u32 i = 0; i < count; ++i)
+        {
+            world.Update(16666667);
+            device->BeginFrame();
+            rhi::CommandList* list = device->CreateCommandList();
+            list->Begin();
+            backend.Record(list);
+            list->End();
+            rhi::CommandList* lists[] = {list};
+            REQUIRE(device->Submit(lists, 1) != 0);
+            device->EndFrame();
+        }
+        device->WaitIdle();
+    };
+    const auto alive = [&]()
+    {
+        const GpuParticleBuffer* buffer = backend.Buffer(1);
+        Vector<u32> words;
+        words.Resize(static_cast<usize>(buffer->Layout().total_bytes / 4));
+        REQUIRE(device->ReadbackBuffer(buffer->Storage(), 0, words.Data(), words.Size() * 4));
+        const u32 stride = static_cast<u32>(buffer->Layout().array_bytes / 4);
+        u32 n = 0;
+        for (u32 s = 0; s < spark.capacity; ++s)
+        {
+            n += (words[static_cast<u32>(GpuParticleArray::Flags) * stride + s] & particles::kParticleDead) == 0 ? 1
+                                                                                                                 : 0;
+        }
+        return n;
+    };
+    const auto asked = [&]()
+    {
+        u32 args[4] = {};
+        REQUIRE(device->ReadbackBuffer(backend.Buffer(1)->Args(), 0, args, sizeof(args)));
+        return args[3];
+    };
+    frames(60);
+    CHECK(asked() == 32);
+    CHECK(alive() == 32);
+    // A changed parameter keeps the count of what was asked.
+    particles::EmitterDesc changed = spark;
+    changed.speed = {2.0f, 2.0f};
+    REQUIRE(world.SetParameter(c, changed) == Status::Ok);
+    frames(2);
+    CHECK(asked() == 32);
+    CHECK(alive() == 32);
+    REQUIRE(world.Destroy(p) == Status::Ok);
+    frames(30);
+    CHECK(alive() == 32);
+    CHECK(world.Count(c) == spark.capacity);
+}

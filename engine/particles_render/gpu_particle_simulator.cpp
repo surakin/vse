@@ -19,6 +19,12 @@ struct SimPush
     f32 gravity[3];
     f32 position[3];
     f32 velocity[3];
+    u32 mode;
+    u32 link_kind;
+    u32 link_count;
+    f32 probability;
+    f32 inherit_part;
+    u32 inherit_colour;
 };
 
 static_assert(sizeof(SimPush) == shaders::kParticlesSimCompPushSize, "the push block of particles_sim.comp");
@@ -121,11 +127,14 @@ bool GpuParticleSimulator::Build(rhi::Device* device)
     sd.SetCode(rhi::SpirvBlob(shaders::kParticlesSimCompSpv, shaders::kParticlesSimCompSpvWordCount));
     sd.debug_name = "particles_sim";
     shader_ = device->CreateShader(sd);
-    rhi::BindingDesc entries[3] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
+    rhi::BindingDesc entries[6] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
                                    {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
-                                   {2, rhi::BindingType::SampledTexture, rhi::ShaderStage::Compute, 1}};
+                                   {2, rhi::BindingType::SampledTexture, rhi::ShaderStage::Compute, 1},
+                                   {3, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
+                                   {4, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
+                                   {5, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1}};
     rhi::BindGroupLayoutDesc ld;
-    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 3);
+    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 6);
     layout_ = device->CreateBindGroupLayout(ld);
     rhi::BindingDesc depth_entries[2] = {{0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Compute, 1},
                                          {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1}};
@@ -157,6 +166,14 @@ bool GpuParticleSimulator::Build(rhi::Device* device)
         device->DestroyTexture(dummy_height_);
         dummy_height_ = rhi::TextureHandle();
     }
+    // What the event bindings of an emitter without links point at; no pass of such an emitter touches it.
+    rhi::BufferDesc dbd;
+    dbd.size = 64;
+    dbd.usage = rhi::BufferUsage::Storage;
+    dbd.location = rhi::MemoryLocation::GpuOnly;
+    dbd.debug_name = "particle event placeholder";
+    dummy_events_ = device->CreateBuffer(dbd);
+    dummy_pending_ = true;
     // The depth image of a step without one: a sky pixel (depth 1), and a view buffer for each of three frames.
     rhi::TextureDesc dd;
     dd.width = 1;
@@ -204,7 +221,7 @@ bool GpuParticleSimulator::Build(rhi::Device* device)
         empty_group_ = device->CreateBindGroup(eg);
         views_ok = empty_group_.IsValid();
     }
-    if (!pipeline_.IsValid() || !dummy_height_.IsValid() || !views_ok)
+    if (!pipeline_.IsValid() || !dummy_height_.IsValid() || !dummy_events_.IsValid() || !views_ok)
     {
         Release();
         return false;
@@ -242,6 +259,10 @@ void GpuParticleSimulator::Release()
         if (dummy_height_.IsValid())
         {
             device_->DestroyTexture(dummy_height_);
+        }
+        if (dummy_events_.IsValid())
+        {
+            device_->DestroyBuffer(dummy_events_);
         }
         if (empty_group_.IsValid())
         {
@@ -283,6 +304,7 @@ void GpuParticleSimulator::Release()
     layout_ = rhi::BindGroupLayoutHandle();
     shader_ = rhi::ShaderHandle();
     dummy_height_ = rhi::TextureHandle();
+    dummy_events_ = rhi::BufferHandle();
     dummy_depth_ = rhi::TextureHandle();
     empty_view_ = rhi::BufferHandle();
     empty_group_ = rhi::BindGroupHandle();
@@ -304,15 +326,25 @@ bool GpuParticleSimulator::Recreate(rhi::Device* device)
     return Build(device);
 }
 
+void GpuParticleSimulator::PrepareDummy(rhi::CommandList* list) const
+{
+    if (dummy_pending_)
+    {
+        list->Barrier(dummy_events_, rhi::ResourceState::Undefined, rhi::ResourceState::ShaderWrite);
+        dummy_pending_ = false;
+    }
+}
+
 bool GpuParticleSimulator::Record(rhi::CommandList* list, GpuParticleBuffer& buffer, const SpawnRecord& record,
                                   const GpuStepInputs& inputs, rhi::ResourceState from) const
 {
     ENGINE_ASSERT(list != nullptr, "GpuParticleSimulator::Record: null list");
-    if (!pipeline_.IsValid() || !buffer.SimGroup().IsValid() || record.window_count == 0)
+    if (!pipeline_.IsValid() || !buffer.SimGroup().IsValid() ||
+        (record.window_count == 0 && !buffer.Events().IsValid()))
     {
         return false;
     }
-    SimPush push;
+    SimPush push = {};
     push.record = record;
     push.stride_words = static_cast<u32>(buffer.Layout().array_bytes / 4);
     for (u32 i = 0; i < 3; ++i)
@@ -363,12 +395,110 @@ bool GpuParticleSimulator::Record(rhi::CommandList* list, GpuParticleBuffer& buf
         list->Barrier(buffer.ParamsBuffer(), rhi::ResourceState::CopyDst, rhi::ResourceState::ShaderRead);
         buffer.ClearParamsPending();
     }
+    PrepareDummy(list);
+    buffer.PrepareLinks(list);
     list->Barrier(buffer.Storage(), from, rhi::ResourceState::ShaderWrite);
     list->SetPipeline(pipeline_);
     list->SetBindGroup(0, buffer.SimGroup());
     list->SetBindGroup(1, depth_group);
+    if (buffer.Events().IsValid())
+    {
+        // The list is emptied before the step fills it; whoever read the last one is done.
+        list->Barrier(buffer.Events(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::ShaderWrite);
+        push.mode = 2;
+        list->SetPushConstants(0, &push, sizeof(push));
+        list->Dispatch(1, 1, 1);
+        list->Barrier(buffer.Events(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::ShaderWrite);
+        push.mode = 1;
+    }
+    if (record.window_count != 0)
+    {
+        list->SetPushConstants(0, &push, sizeof(push));
+        list->Dispatch((record.window_count + 63) / 64, 1, 1);
+    }
+    return true;
+}
+
+void GpuParticleSimulator::RecordInit(rhi::CommandList* list, GpuParticleBuffer& child, rhi::ResourceState from) const
+{
+    ENGINE_ASSERT(list != nullptr, "GpuParticleSimulator::RecordInit: null list");
+    ENGINE_ASSERT(pipeline_.IsValid() && child.Args().IsValid(), "GpuParticleSimulator::RecordInit: not a child");
+    SimPush push = {};
+    push.record.capacity = child.Layout().capacity;
+    push.stride_words = static_cast<u32>(child.Layout().array_bytes / 4);
+    push.mode = 5;
+    PrepareDummy(list);
+    child.PrepareLinks(list);
+    if (child.ParamsPending())
+    {
+        list->Barrier(child.ParamsBuffer(), rhi::ResourceState::CopyDst, rhi::ResourceState::ShaderRead);
+        child.ClearParamsPending();
+    }
+    list->Barrier(child.Storage(), from, rhi::ResourceState::ShaderWrite);
+    list->Barrier(child.Args(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::ShaderWrite);
+    list->SetPipeline(pipeline_);
+    list->SetBindGroup(0, child.SimGroup());
+    list->SetBindGroup(1, empty_group_);
     list->SetPushConstants(0, &push, sizeof(push));
-    list->Dispatch((record.window_count + 63) / 64, 1, 1);
+    list->Dispatch((push.record.capacity + 63) / 64, 1, 1);
+}
+
+bool GpuParticleSimulator::RecordSpawn(rhi::CommandList* list, GpuParticleBuffer& parent, GpuParticleBuffer& child,
+                                       const SpawnRecord& record, const GpuSpawnLink& link,
+                                       rhi::ResourceState from) const
+{
+    ENGINE_ASSERT(list != nullptr, "GpuParticleSimulator::RecordSpawn: null list");
+    if (!pipeline_.IsValid() || !parent.Events().IsValid() || !child.Args().IsValid())
+    {
+        return false;
+    }
+    // The child's own group with the parent's list in place of the placeholder; a second one for the indirect
+    // dispatch, which may not have its arguments bound as storage too.
+    rhi::BindGroupEntry entries[6];
+    child.FillSimEntries(entries);
+    entries[4].buffer = parent.Events();
+    rhi::BindGroupDesc gd;
+    gd.layout = layout_;
+    gd.entries = rhi::Span<rhi::BindGroupEntry>(entries, 6);
+    gd.transient = true;
+    const rhi::BindGroupHandle sizing = device_->CreateBindGroup(gd);
+    entries[5].buffer = dummy_events_;
+    const rhi::BindGroupHandle spawning = device_->CreateBindGroup(gd);
+    if (!sizing.IsValid() || !spawning.IsValid())
+    {
+        return false;
+    }
+    SimPush push = {};
+    push.record = record;
+    push.stride_words = static_cast<u32>(child.Layout().array_bytes / 4);
+    push.link_kind = link.collision ? 1 : 0;
+    push.link_count = link.count;
+    push.probability = link.probability;
+    push.inherit_part = link.inherit;
+    push.inherit_colour = link.inherit_colour ? 1 : 0;
+    for (u32 i = 0; i < 3; ++i)
+    {
+        push.position[i] = link.offset[i];
+    }
+    PrepareDummy(list);
+    parent.PrepareLinks(list);
+    child.PrepareLinks(list);
+    list->Barrier(child.Storage(), from, rhi::ResourceState::ShaderWrite);
+    list->Barrier(parent.Events(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::ShaderWrite);
+    list->Barrier(child.Args(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::ShaderWrite);
+    list->SetPipeline(pipeline_);
+    list->SetBindGroup(0, sizing);
+    list->SetBindGroup(1, empty_group_);
+    push.mode = 3;
+    list->SetPushConstants(0, &push, sizeof(push));
+    list->Dispatch(1, 1, 1);
+    list->Barrier(parent.Events(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::ShaderWrite);
+    list->Barrier(child.Args(), rhi::ResourceState::ShaderWrite, rhi::ResourceState::IndirectArgument);
+    push.mode = 4;
+    list->SetBindGroup(0, spawning);
+    list->SetPushConstants(0, &push, sizeof(push));
+    list->DispatchIndirect(child.Args(), 0);
+    list->Barrier(child.Args(), rhi::ResourceState::IndirectArgument, rhi::ResourceState::ShaderWrite);
     return true;
 }
 

@@ -83,6 +83,11 @@ public:
     void Destroy(u32 slot) override;
     void Restart(u32 slot, u32 next_index) override;
     u32 Step(u32 slot, const particles::GpuStepRequest& request) override;
+
+    /// As the base says. Needs indirect dispatch.
+    ///
+    /// - Fails: as returned.
+    bool SetLinks(u32 slot, Span<const particles::GpuSubEmitter> links, bool child) override;
     u32 WindowCount(u32 slot) const override;
     bool Alive(u32 slot) const override;
     bool TakeReplayRequest(u32 slot) override;
@@ -90,27 +95,46 @@ public:
 private:
     struct Planned
     {
+        u32 slot = 0;
+        u32 serial = 0;  // of the emitter the step was planned for
         SpawnRecord record;
         GpuStepInputs inputs;
+        f32 offset[3] = {0.0f, 0.0f, 0.0f};  // of a child: from its parent's space to its own
+        bool throttled = false;
     };
     struct Emitter
     {
         GpuParticleBuffer buffer;
-        Vector<Planned> pending;
+        u32 serial = 0;
+        usize pending = 0;  // its steps in `queue_`
         usize most_pending = 1;
         SpawnRecord drawn;
         GpuSimParams params;
         u32 generation = 0;  // of the buffer `state` is about
         bool lost = false;   // steps were thrown away: the ring is to be replayed
         rhi::ResourceState state = rhi::ResourceState::Undefined;
+        particles::GpuSubEmitter links[particles::kMaxSubEmitterLinks];
+        u32 link_count = 0;
+        bool child = false;
+        bool needs_init = false;       // a child's ring is to be emptied first
+        u32 idle_steps = 0xFFFFFFFFu;  // of a child: steps since its parent last held a particle
+        u32 lifetime_steps = 0;
+        bool orphan = false;  // was a child: its particles live on
+        u64 list_stamp = 0;   // of its event list, a new one at every recording; 0 for none
+        u64 read_stamp = 0;   // of the parent's list a child last spawned from
     };
     Emitter* Find(u32 slot) const;
     static void NoticeNewRing(Emitter* e);
+    void Forget(u32 slot);
+    void SpawnInto(rhi::CommandList* list, const Planned& step, Emitter* child);
 
     rhi::Device* device_ = nullptr;
     renderer::DeviceResources* registry_ = nullptr;
     GpuParticleSimulator sim_;  // before the rings, which hold groups made with its layout
     Vector<UniquePtr<Emitter>> emitters_;
+    Vector<Planned> queue_;  // the steps to record, in the order the world took them: a parent's before its child's
+    u32 next_serial_ = 1;
+    u64 stamps_ = 0;
 };
 
 }  // namespace vse::particles_render

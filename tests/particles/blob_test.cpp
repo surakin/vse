@@ -20,7 +20,7 @@ constexpr u64 kTextureId = 0x7e00000000000002ull;
 constexpr u64 kMeshId = 0x7e00000000000003ull;
 
 // Byte offsets inside one 940-byte emitter record (the layout of particle_blob.h).
-constexpr usize kRecord = 940;
+constexpr usize kRecord = 988;
 constexpr usize kAtSizeYCurve = 456;
 constexpr usize kAtRotationCurve = 460;
 constexpr usize kAtForceCount = 464;
@@ -38,8 +38,8 @@ constexpr usize kAtBurstCount = 148;
 constexpr usize kAtBurst0 = 152;
 constexpr usize kAtCurveIndex = 432;
 constexpr usize kAtGradientIndex = 444;
-constexpr usize kAtSub = 448;
-constexpr usize kAtReserved = 452;
+constexpr usize kAtSub = 448;       // the event mask
+constexpr usize kAtReserved = 452;  // the link count
 
 EmitterEntry Flame()
 {
@@ -310,7 +310,7 @@ TEST_CASE("ParticleBlob: the same emitters give the same bytes, and equal curves
     {
         first |= static_cast<u64>(hash.bytes[i]) << (8 * i);
     }
-    CHECK(first == 0x863bc99a67367186ull);
+    CHECK(first == 0xb592f0bf6a97816eull);
 }
 
 TEST_CASE("ParticleBlob: the writer refuses what the reader would", "[particles][blob]")
@@ -354,8 +354,8 @@ TEST_CASE("ParticleBlob: the writer refuses what the reader would", "[particles]
     one[0].desc.lifetime = {-1.0f, 1.0f};
     CHECK(write(one, id) == Status::InvalidParam);  // Validate refuses it
     one[0] = Flame();
-    one[0].sub_emitter = 0;
-    CHECK(write(one, id) == Status::InvalidParam);  // the reserved link
+    one[0].link_count = 1;  // to itself
+    CHECK(write(one, id) == Status::InvalidParam);
     one[0] = Flame();
     one[0].offset.x = Limits<f32>::Infinity();
     CHECK(write(one, id) == Status::InvalidParam);
@@ -518,9 +518,9 @@ TEST_CASE("ParticleBlob: a record that breaks a rule behind the checksum is refu
                   PutAt32(&s->emitters, kAtForce0 + kForceRecord * 2 + 8, 0);
                   PutAt32(&s->emitters, kAtForce0 + kForceRecord * 2 + 12, 0);
               }) == Status::Corrupt);
-    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtSub, 0); }) == Status::Unsupported);  // a sub-emitter link
-    CHECK(with([](Sections* s) { PutAt32(&s->curves, 0, 17); }) == Status::Corrupt);            // 17 points
-    CHECK(with([](Sections* s) { PutAt32(&s->curves, 4 + 8 * 15, 1); }) == Status::Corrupt);    // an unused point set
+    CHECK(with([](Sections* s) { PutAt32(&s->emitters, kAtSub, 0x10); }) == Status::Corrupt);  // no such event kind
+    CHECK(with([](Sections* s) { PutAt32(&s->curves, 0, 17); }) == Status::Corrupt);           // 17 points
+    CHECK(with([](Sections* s) { PutAt32(&s->curves, 4 + 8 * 15, 1); }) == Status::Corrupt);   // an unused point set
     CHECK(with([](Sections* s) { PutAt32(&s->gradients, 0, 9); }) == Status::Corrupt);
     // A texture that is not a dependency of the right id.
     CHECK(with([](Sections* s) { s->emitters[kRecord + kAtTexture] = byte{0x77}; }) == Status::Corrupt);

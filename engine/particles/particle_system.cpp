@@ -110,6 +110,13 @@ f32 PsReach(const EmitterDesc& d)
     return speed * life + 0.5f * pull * life * life + d.shape.radius + d.shape.extent.Length() + size;
 }
 
+// The fastest a particle of the description can go.
+f32 PsSpeed(const EmitterDesc& d)
+{
+    const f32 speed = Abs(d.speed.max) > Abs(d.speed.min) ? Abs(d.speed.max) : Abs(d.speed.min);
+    return speed * PsPeak(d.speed_over_life) + 2.0f * PsReach(d) / d.lifetime.max;
+}
+
 // The longest axis of the entity's matrix: how much it stretches the offsets.
 f32 PsStretch(const Mat4& m)
 {
@@ -205,7 +212,7 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
     if (!manager_->Load<ParticleBlobView>(asset::ResourceId::FromValue(component.asset), &t->effect).Ok() ||
         !t->effect.IsValid())
     {
-        events_.Push({ParticleEventKind::LoadFailed, t->entity});
+        events_.Push({ParticleSystemEventKind::LoadFailed, t->entity});
         return;
     }
     const ecs::WorldTransform& at = *static_cast<const ecs::World&>(world).Get<ecs::WorldTransform>(t->entity);
@@ -231,16 +238,65 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
         {
             DestroyEmitters(t);
             t->status = ParticleEntityStatus::Refused;
-            events_.Push({ParticleEventKind::Refused, t->entity});
+            events_.Push({ParticleSystemEventKind::Refused, t->entity});
             return;
         }
         t->emitters.Push(handle);
-        t->looping = t->looping || desc.spawn.looping;
+        bool child = false;
+        for (u32 parent = 0; parent < view.EmitterCount(); ++parent)
+        {
+            for (u32 k = 0; k < view.Emitter(parent).link_count; ++k)
+            {
+                child = child || view.Emitter(parent).links[k].emitter == i;
+            }
+        }
+        t->looping = t->looping || (desc.spawn.looping && !child);  // a child has no schedule of its own
         const f32 r = PsReach(desc) + entry.offset.Length() * scale * stretch;
         reach = r > reach ? r : reach;
         // A moving emitter gives its velocity to births and leaves world-space particles behind.
         const f32 behind = (Abs(desc.inherit_velocity) + 1.0f) * desc.lifetime.max;
         t->reach_speed = behind > t->reach_speed ? behind : t->reach_speed;
+    }
+    // The links and events, once every emitter exists. The blob was checked: a link cannot be refused.
+    for (u32 i = 0; i < t->emitters.Size(); ++i)
+    {
+        const EmitterEntry& entry = view.Emitter(i);
+        world_->SetEvents(t->emitters[i], entry.events);
+        for (u32 k = 0; k < entry.link_count; ++k)
+        {
+            world_->Link(t->emitters[i], entry.links[k], t->emitters[entry.links[k].emitter]);
+        }
+    }
+    // A child starts where its parent's particle was and may take its velocity: the box follows each chain up.
+    for (u32 i = 0; i < t->emitters.Size(); ++i)
+    {
+        f32 chain = 0.0f;
+        u32 at = i;
+        for (u32 step = 1; step < kMaxSubEmitterDepth; ++step)
+        {
+            bool found = false;
+            for (u32 p = 0; p < view.EmitterCount() && !found; ++p)
+            {
+                for (u32 k = 0; k < view.Emitter(p).link_count && !found; ++k)
+                {
+                    const SubEmitterLink& link = view.Emitter(p).links[k];
+                    if (link.emitter == at)
+                    {
+                        const EmitterDesc parent = PsDesc(view.Emitter(p), component);
+                        const EmitterDesc child = PsDesc(view.Emitter(at), component);
+                        chain += PsReach(parent) + view.Emitter(p).offset.Length() * scale * stretch +
+                                 Abs(link.inherit) * PsSpeed(parent) * child.lifetime.max;
+                        at = p;
+                        found = true;
+                    }
+                }
+            }
+        }
+        if (at != i)
+        {
+            const f32 own = PsReach(PsDesc(view.Emitter(i), component));
+            reach = chain + own > reach ? chain + own : reach;
+        }
     }
     t->low = Vec3(-reach, -reach, -reach);
     t->high = Vec3(reach, reach, reach);
@@ -328,7 +384,7 @@ void ParticleSystem::Drive(ecs::World& world, Tracked* t, f32 dt)
     {
         DestroyEmitters(t);
         t->status = ParticleEntityStatus::Ended;
-        events_.Push({ParticleEventKind::Ended, t->entity});
+        events_.Push({ParticleSystemEventKind::Ended, t->entity});
         return;
     }
     const bool sleep = !seen && mode == ParticleOffscreen::Sleep;

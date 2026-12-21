@@ -204,7 +204,7 @@ TEST_CASE("Particle system: distance lowers the rate, commands act, and failures
     const ecs::Entity missing = Place(world, 999, Vec3d(0.0, 0.0, 0.0));
     Run(player, world, 1);
     REQUIRE(player.Events().Size() == 1);
-    CHECK(player.Events()[0].kind == ParticleEventKind::LoadFailed);
+    CHECK(player.Events()[0].kind == ParticleSystemEventKind::LoadFailed);
     CHECK(world.Get<ParticleState>(missing)->status == ParticleEntityStatus::NoAsset);
     Run(player, world, 1);
     CHECK(player.Events().Empty());  // said once
@@ -384,4 +384,31 @@ TEST_CASE("Particle system: an effect minted again with fewer emitters is played
     CHECK(particles.EmitterCount() == 1);
     CHECK(player.Visible().Size() == 1);
     CHECK(world.Get<ParticleState>(e)->status == ParticleEntityStatus::Playing);
+}
+
+TEST_CASE("Particle system: the culling box reaches along a chain of sub-emitters", "[particles][system]")
+{
+    SystemRig rig;
+    EmitterEntry chain[3];
+    for (u32 i = 0; i < 3; ++i)
+    {
+        chain[i].name[0] = static_cast<char>('a' + i);
+        chain[i].desc.capacity = 100;
+        chain[i].desc.spawn.rate = i == 0 ? 10.0f : 0.0f;
+        chain[i].desc.lifetime = {1.0f, 1.0f};
+        chain[i].desc.speed = {10.0f, 10.0f};
+    }
+    for (u32 i = 0; i < 2; ++i)
+    {
+        chain[i].link_count = 1;
+        chain[i].links[0].emitter = i + 1;
+    }
+    rig.Add(5, Span<const EmitterEntry>(chain, 3));
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    const ecs::Entity e = Place(world, 5, Vec3d(0.0, 0.0, 0.0));
+    Run(player, world, 1);
+    // Three flights of at least 10 m each.
+    CHECK(world.Get<ParticleBounds>(e)->max.x >= 30.0f);
 }

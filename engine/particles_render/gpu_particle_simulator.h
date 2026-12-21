@@ -62,6 +62,19 @@ struct GpuStepInputs
     u64 frame_index = 0;  ///< The frame number; it must rise from one frame to the next (the views rotate over three).
 };
 
+/// What a child's spawn takes from a link.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct GpuSpawnLink
+{
+    bool collision = false;              ///< The parent's collisions; false is its deaths.
+    u32 count = 1;                       ///< Particles per event.
+    f32 probability = 1.0f;              ///< The chance of each.
+    f32 inherit = 0.0f;                  ///< The part of the event's velocity added.
+    bool inherit_colour = false;         ///< Takes the event's colour.
+    f32 offset[3] = {0.0f, 0.0f, 0.0f};  ///< From the parent's space to the child's.
+};
+
 /// The shader, the layout and the pipeline of the particle step, rebuilt on a device reset.
 ///
 /// It sits at the lowest tier, so that on a reset the buffers that hold bind groups made with its layout are released
@@ -118,6 +131,38 @@ public:
     bool Record(rhi::CommandList* list, GpuParticleBuffer& buffer, const SpawnRecord& record,
                 const GpuStepInputs& inputs, rhi::ResourceState from) const;
 
+    /// Records the emptying of a child's ring, which holds nothing of its own until its parent's events spawn there.
+    ///
+    /// - Param list: the list, outside a rendering pass.
+    /// - Param child: a buffer with `SetLinks(.., true)`.
+    /// - Param from: the ring's state; it is left in `ShaderWrite`.
+    /// - Aborts: `list` is null, or the simulator or buffer is not made for it.
+    /// - Ownership: borrows its arguments; the buffers are the emitters'.
+    /// - Thread-safety: owner-thread-only.
+    void RecordInit(rhi::CommandList* list, GpuParticleBuffer& child, rhi::ResourceState from) const;
+
+    /// Records the spawn of a child's particles from the events of its parent's last step: a pass that sizes it and an
+    /// indirect dispatch that makes them.
+    ///
+    /// - Param list: the list, outside a rendering pass.
+    /// - Param parent: the buffer whose events are read.
+    /// - Param child: the buffer that spawns.
+    /// - Param record: the child's step (its capacity and seed are used).
+    /// - Param link: what an event spawns.
+    /// - Param from: the child ring's state; it is left in `ShaderWrite`.
+    /// - Returns: false when nothing was recorded.
+    /// - Aborts: `list` is null.
+    /// - Fails: as returned.
+    /// - Ownership: borrows its arguments; the buffers are the emitters'.
+    /// - Thread-safety: owner-thread-only.
+    bool RecordSpawn(rhi::CommandList* list, GpuParticleBuffer& parent, GpuParticleBuffer& child,
+                     const SpawnRecord& record, const GpuSpawnLink& link, rhi::ResourceState from) const;
+
+    /// Returns the buffer the event bindings of an emitter without links point at.
+    ///
+    /// - Fails: never.
+    rhi::BufferHandle PlaceholderEvents() const { return dummy_events_; }
+
     void Release() override;
     bool Recreate(rhi::Device* device) override;
     bool Live() const override { return pipeline_.IsValid(); }
@@ -130,6 +175,10 @@ private:
     rhi::ShaderHandle shader_;
     rhi::BindGroupLayoutHandle layout_;
     rhi::TextureHandle dummy_height_;
+    rhi::BufferHandle dummy_events_;
+    mutable bool dummy_pending_ = false;  // not yet moved to a shader state
+
+    void PrepareDummy(rhi::CommandList* list) const;
     rhi::TextureHandle dummy_depth_;
     rhi::BindGroupLayoutHandle depth_layout_;
     rhi::BufferHandle depth_view_[3];  // kViewsPerFrame views each, one region per Record that uses depth

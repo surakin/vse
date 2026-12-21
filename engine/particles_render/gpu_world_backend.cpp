@@ -31,6 +31,8 @@ void GpuWorldBackend::NoticeNewRing(Emitter* e)
         e->generation = e->buffer.Generation();
         e->state = rhi::ResourceState::Undefined;
         e->drawn = SpawnRecord();
+        e->needs_init = e->child;
+        e->list_stamp = 0;
     }
 }
 
@@ -79,6 +81,8 @@ bool GpuWorldBackend::Create(u32 slot, const particles::EmitterDesc& desc, const
         return false;
     }
     e->params = params;
+    e->serial = next_serial_++;
+    e->lifetime_steps = static_cast<u32>(desc.lifetime.max * static_cast<f32>(config.steps_per_second)) + 2;
     e->generation = e->buffer.Generation();
     // A list that is never recorded (no frame is drawn) must not collect steps for ever.
     e->most_pending = static_cast<usize>(config.max_replay_steps) + config.max_steps_per_update;
@@ -113,8 +117,27 @@ bool GpuWorldBackend::Update(u32 slot, const particles::EmitterDesc& desc, const
     return true;
 }
 
+void GpuWorldBackend::Forget(u32 slot)
+{
+    usize kept = 0;
+    for (usize i = 0; i < queue_.Size(); ++i)
+    {
+        if (queue_[i].slot != slot)
+        {
+            queue_[kept++] = queue_[i];
+        }
+    }
+    queue_.Resize(kept);
+    Emitter* e = Find(slot);
+    if (e != nullptr)
+    {
+        e->pending = 0;
+    }
+}
+
 void GpuWorldBackend::Destroy(u32 slot)
 {
+    Forget(slot);
     if (slot < emitters_.Size())
     {
         emitters_[slot].Reset();
@@ -129,7 +152,9 @@ void GpuWorldBackend::Restart(u32 slot, u32 next_index)
         return;
     }
     e->buffer.Restart(next_index);
-    e->pending.Clear();
+    Forget(slot);
+    e->needs_init = e->child;
+    e->idle_steps = 0xFFFFFFFFu;
     e->drawn = SpawnRecord();
     e->lost = false;
     NoticeNewRing(e);
@@ -142,10 +167,55 @@ u32 GpuWorldBackend::Step(u32 slot, const particles::GpuStepRequest& request)
     {
         return 0;
     }
+    // A child's particles come from its parent's events; a replay has none to give it.
+    if (e->child && request.replay)
+    {
+        return 0;
+    }
+    // A child whose parent went keeps its particles: it is stepped as a whole ring until they are dead.
+    if (e->orphan && (e->idle_steps > e->lifetime_steps || request.spawn > 0))
+    {
+        e->orphan = false;
+        e->child = false;
+        e->buffer.SetLinks(e->link_count > 0, false);
+    }
     Planned p;
+    p.throttled = request.throttled;
+    p.slot = slot;
+    p.serial = e->serial;
     const u32 accepted = e->buffer.PlanStep(request.spawn, &p.record, request.replay);
     // The window is counted in the steps this ring has run (a particle ages only in those, as on the CPU); the time the
     // forces see is the schedule's.
+    if (e->child)
+    {
+        // The whole ring is stepped: which slots live is the GPU's knowledge.
+        p.record.first_index = 0;
+        p.record.count = 0;
+        p.record.window_first_index = 0;
+        p.record.window_count = p.record.capacity;
+        p.offset[0] = request.trigger_offset.x;
+        p.offset[1] = request.trigger_offset.y;
+        p.offset[2] = request.trigger_offset.z;
+        bool parent_lives = false;
+        for (u32 i = 0; i < emitters_.Size(); ++i)
+        {
+            const Emitter* other = emitters_[i].Get();
+            for (u32 k = 0; other != nullptr && k < other->link_count; ++k)
+            {
+                parent_lives = parent_lives || (other->links[k].child_slot == slot &&
+                                                (other->child ? other->idle_steps <= other->lifetime_steps
+                                                              : other->buffer.WindowCount() > 0));
+            }
+        }
+        if (parent_lives)
+        {
+            e->idle_steps = 0;
+        }
+        else if (e->idle_steps != 0xFFFFFFFFu)
+        {
+            ++e->idle_steps;
+        }
+    }
     p.record.step = static_cast<u32>(request.step);
     p.record.start_time = static_cast<f32>(request.step) * p.record.dt;
     p.inputs.gravity[0] = request.gravity.x;
@@ -157,14 +227,38 @@ u32 GpuWorldBackend::Step(u32 slot, const particles::GpuStepRequest& request)
     p.inputs.emitter_velocity[0] = request.velocity.x;
     p.inputs.emitter_velocity[1] = request.velocity.y;
     p.inputs.emitter_velocity[2] = request.velocity.z;
-    if (e->pending.Size() >= e->most_pending)
+    if (e->pending >= e->most_pending)
     {
         // Nothing has recorded for a long time: a step cannot be left out, so the queue goes and the world replays.
-        e->pending.Clear();
+        Forget(slot);
         e->lost = true;
     }
-    e->pending.Push(p);
+    queue_.Push(p);
+    ++e->pending;
     return accepted;
+}
+
+bool GpuWorldBackend::SetLinks(u32 slot, Span<const particles::GpuSubEmitter> links, bool child)
+{
+    Emitter* e = Find(slot);
+    if (e == nullptr || links.Size() > particles::kMaxSubEmitterLinks ||
+        ((links.Size() > 0 || child) && !device_->Caps().indirect_dispatch))
+    {
+        return links.Size() == 0 && !child;
+    }
+    e->link_count = static_cast<u32>(links.Size());
+    for (u32 i = 0; i < e->link_count; ++i)
+    {
+        e->links[i] = links[i];
+    }
+    if (child && !e->child)
+    {
+        e->needs_init = true;
+        e->idle_steps = 0xFFFFFFFFu;
+    }
+    e->orphan = !child && e->child;
+    e->child = child || e->orphan;
+    return e->buffer.SetLinks(e->link_count > 0, e->child);
 }
 
 u32 GpuWorldBackend::Record(rhi::CommandList* list)
@@ -174,41 +268,94 @@ u32 GpuWorldBackend::Record(rhi::CommandList* list)
     for (u32 i = 0; i < emitters_.Size(); ++i)
     {
         Emitter* e = emitters_[i].Get();
-        if (e == nullptr || !e->buffer.Live() || !e->buffer.SimGroup().IsValid())
+        if (e != nullptr && e->buffer.Live())
+        {
+            NoticeNewRing(e);
+        }
+    }
+    // In the world's order: a child's step follows the parent's step whose events it spawns from.
+    usize kept = 0;
+    for (usize n = 0; n < queue_.Size(); ++n)
+    {
+        const Planned p = queue_[n];
+        Emitter* e = Find(p.slot);
+        if (e == nullptr || e->serial != p.serial)
         {
             continue;
         }
-        NoticeNewRing(e);
-        // A ring that waits for its replay holds nothing the queued steps could go on from.
-        if (e->pending.Empty() || e->lost || e->buffer.NeedsReplay())
+        // A ring that waits for its replay holds nothing the queued steps could go on from; one that cannot be
+        // recorded yet keeps them.
+        if (e->lost || e->buffer.NeedsReplay() || !e->buffer.Live() || !e->buffer.SimGroup().IsValid())
         {
+            queue_[kept++] = p;
             continue;
         }
-        usize done = 0;
-        for (; done < e->pending.Size(); ++done)
+        if (p.record.window_count == 0 && !e->buffer.Events().IsValid())
         {
-            const Planned& p = e->pending[done];
-            if (p.record.window_count == 0)
-            {
-                e->drawn = p.record;
-                continue;  // nothing lives: there is nothing to step
-            }
-            if (!sim_.Record(list, e->buffer, p.record, p.inputs, e->state))
-            {
-                break;
-            }
             e->drawn = p.record;
-            e->state = rhi::ResourceState::ShaderWrite;
-            ++recorded;
+            --e->pending;
+            continue;  // nothing lives: there is nothing to step
         }
-        e->pending.RemoveRange(0, done);
-        if (e->state == rhi::ResourceState::ShaderWrite)
+        if (e->child && e->needs_init)
+        {
+            sim_.RecordInit(list, e->buffer, e->state);
+            e->state = rhi::ResourceState::ShaderWrite;
+            e->needs_init = false;
+        }
+        if (!sim_.Record(list, e->buffer, p.record, p.inputs, e->state))
+        {
+            queue_[kept++] = p;
+            continue;
+        }
+        e->state = rhi::ResourceState::ShaderWrite;
+        e->list_stamp = ++stamps_;
+        ++recorded;
+        --e->pending;
+        e->drawn = p.record;
+        if (e->child && !p.throttled)
+        {
+            SpawnInto(list, p, e);
+        }
+    }
+    queue_.Resize(kept);
+    for (u32 i = 0; i < emitters_.Size(); ++i)
+    {
+        Emitter* e = emitters_[i].Get();
+        if (e != nullptr && e->state == rhi::ResourceState::ShaderWrite)
         {
             list->Barrier(e->buffer.Storage(), e->state, rhi::ResourceState::ShaderRead);
             e->state = rhi::ResourceState::ShaderRead;
         }
     }
     return recorded;
+}
+
+// The particles the parent's events of its last recorded step ask of the child.
+void GpuWorldBackend::SpawnInto(rhi::CommandList* list, const Planned& step, Emitter* child)
+{
+    for (u32 i = 0; i < emitters_.Size(); ++i)
+    {
+        Emitter* parent = emitters_[i].Get();
+        for (u32 k = 0; parent != nullptr && k < parent->link_count; ++k)
+        {
+            // Only a list made since the child last read it: a step the parent could not record gives nothing.
+            if (parent->links[k].child_slot != step.slot || !parent->buffer.Live() || parent->list_stamp == 0 ||
+                parent->list_stamp == child->read_stamp)
+            {
+                continue;
+            }
+            const particles::SubEmitterLink& link = parent->links[k].link;
+            GpuSpawnLink spawn;
+            spawn.collision = link.kind == particles::ParticleEventKind::Collision;
+            spawn.count = link.count;
+            spawn.probability = link.probability;
+            spawn.inherit = link.inherit;
+            spawn.inherit_colour = link.inherit_colour;
+            MemCopy(spawn.offset, step.offset, sizeof(spawn.offset));
+            sim_.RecordSpawn(list, parent->buffer, child->buffer, step.record, spawn, child->state);
+            child->read_stamp = parent->list_stamp;
+        }
+    }
 }
 
 const GpuParticleBuffer* GpuWorldBackend::Buffer(u32 slot) const
@@ -231,18 +378,22 @@ rhi::ResourceState* GpuWorldBackend::RingState(u32 slot)
 
 u32 GpuWorldBackend::PendingSteps() const
 {
-    usize total = 0;
-    for (u32 i = 0; i < emitters_.Size(); ++i)
-    {
-        total += emitters_[i] ? emitters_[i]->pending.Size() : 0;
-    }
-    return static_cast<u32>(total);
+    return static_cast<u32>(queue_.Size());
 }
 
 u32 GpuWorldBackend::WindowCount(u32 slot) const
 {
     const Emitter* e = Find(slot);
-    return e != nullptr ? e->buffer.WindowCount() : 0;
+    if (e == nullptr)
+    {
+        return 0;
+    }
+    if (e->child)
+    {
+        // An upper bound: the ring, until the parent has been empty for a child's longest life.
+        return e->idle_steps <= e->lifetime_steps ? e->buffer.Layout().capacity : 0;
+    }
+    return e->buffer.WindowCount();
 }
 
 bool GpuWorldBackend::Alive(u32 slot) const

@@ -34,6 +34,7 @@ enum SpawnStream : u32
     kStreamSpreadCos = 14,   ///< The cosine of the deviation of the direction.
     kStreamSpreadTurn = 15,  ///< The angle around the direction of that deviation.
     kStreamSurfaceTriangle = 16,  ///< The triangle picked on a mesh surface.
+    kStreamSubEmitter = 40,       ///< Whether a particle a parent's event asks for is born.
 };
 
 /// Counter-based random numbers. The integer draw is exact everywhere; `Unit` is `(hash >> 8) / 2^24`, which is exact

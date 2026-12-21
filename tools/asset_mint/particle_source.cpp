@@ -224,8 +224,18 @@ const char* ParticleForceLine(const srctext::LineTokens& t, particles::EmitterDe
     return nullptr;
 }
 
+// A `sub` line's child, named before it may have been read.
+struct ParticleSubRef
+{
+    StringView child;
+    u32 line;
+    u32 parent;
+    u32 link;
+};
+
 // Applies one line of a block to an emitter; returns the message of a refusal or null.
-const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEntry* e, u32* seen)
+const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEntry* e, u32* seen,
+                              Vector<ParticleSubRef>* children, u32 line, u32 emitter_index)
 {
     const StringView kind = t.tokens[0];
     particles::EmitterDesc& d = e->desc;
@@ -593,9 +603,73 @@ const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEn
             return "tint needs three numbers";
         }
     }
+    else if (kind == StringView("events"))
+    {
+        if (t.count < 2)
+        {
+            return "events lists birth, death, collision or finished";
+        }
+        for (u32 i = 1; i < t.count; ++i)
+        {
+            u8 bit = 0;
+            if (t.tokens[i] == StringView("birth"))
+            {
+                bit = particles::ParticleEventBit(particles::ParticleEventKind::Birth);
+            }
+            else if (t.tokens[i] == StringView("death"))
+            {
+                bit = particles::ParticleEventBit(particles::ParticleEventKind::Death);
+            }
+            else if (t.tokens[i] == StringView("collision"))
+            {
+                bit = particles::ParticleEventBit(particles::ParticleEventKind::Collision);
+            }
+            else if (t.tokens[i] == StringView("finished"))
+            {
+                bit = particles::ParticleEventBit(particles::ParticleEventKind::Finished);
+            }
+            if (bit == 0 || (e->events & bit) != 0)
+            {
+                return "events lists birth, death, collision or finished, each once";
+            }
+            e->events = static_cast<u8>(e->events | bit);
+        }
+    }
     else if (kind == StringView("sub"))
     {
-        return "sub-emitters are not supported by this version";
+        particles::SubEmitterLink link;
+        if (t.count < 4 || t.count > 7 || !ParticleNameChars(t.tokens[2]) ||
+            !srctext::ParseUnsigned(t.tokens[3], &link.count) ||
+            (t.count > 4 && !ParticleNum(t.tokens[4], &link.probability)) ||
+            (t.count > 5 && !ParticleNum(t.tokens[5], &link.inherit)) ||
+            (t.count > 6 && t.tokens[6] != StringView("colour")))
+        {
+            return "sub is: death or collision, the child's name, a count, then a probability, inherit and colour";
+        }
+        if (t.tokens[1] == StringView("death"))
+        {
+            link.kind = particles::ParticleEventKind::Death;
+        }
+        else if (t.tokens[1] == StringView("collision"))
+        {
+            link.kind = particles::ParticleEventKind::Collision;
+        }
+        else
+        {
+            return "sub links a death or a collision";
+        }
+        link.inherit_colour = t.count > 6;
+        if (!link.Valid())
+        {
+            return "sub's count, probability or inherit is outside its limits";
+        }
+        if (e->link_count == particles::kMaxSubEmitterLinks)
+        {
+            return "an emitter has at most 2 sub lines";
+        }
+        // The child may come later in the file: its name is kept and resolved at the end.
+        children->Push({t.tokens[2], line, emitter_index, e->link_count});
+        e->links[e->link_count++] = link;
     }
     else
     {
@@ -615,6 +689,7 @@ Status ParseParticleSource(StringView text, ParticleSource* out, ParticleSourceE
     u32 block_line = 0;
     u32 line_number = 0;
     usize pos = 0;
+    Vector<ParticleSubRef> children;
     // Checks the block just finished.
     auto finish = [&]() -> Status
     {
@@ -711,13 +786,50 @@ Status ParseParticleSource(StringView text, ParticleSource* out, ParticleSourceE
         {
             return ParticleFail(error, line_number, "a line before the first emitter line");
         }
-        const char* why = ApplyParticleLine(t, &out->emitters[out->emitters.Size() - 1], &seen);
+        const u32 index = static_cast<u32>(out->emitters.Size() - 1);
+        const char* why = ApplyParticleLine(t, &out->emitters[index], &seen, &children, line_number, index);
         if (why != nullptr)
         {
             return ParticleFail(error, line_number, why);
         }
     }
     ENGINE_TRY(finish());
+    for (const ParticleSubRef& ref : children)
+    {
+        bool found = false;
+        for (usize k = 0; k < out->emitters.Size() && !found; ++k)
+        {
+            const char* name = out->emitters[k].name;
+            if (StringView(name, CStrLength(name)) == ref.child)
+            {
+                out->emitters[ref.parent].links[ref.link].emitter = static_cast<u32>(k);
+                found = true;
+            }
+        }
+        if (!found)
+        {
+            return ParticleFail(error, ref.line, "sub names an emitter the file does not have");
+        }
+        // Checked link by link, so the line that breaks a rule is the one named.
+        Vector<particles::EmitterEntry> upto;
+        for (const particles::EmitterEntry& e : out->emitters)
+        {
+            upto.Push(e);
+        }
+        for (const ParticleSubRef& later : children)
+        {
+            if (later.line > ref.line && upto[later.parent].link_count > later.link)
+            {
+                upto[later.parent].link_count = later.link;
+            }
+        }
+        if (!particles::ValidateSubEmitters(Span<const particles::EmitterEntry>(upto.Data(), upto.Size())))
+        {
+            return ParticleFail(error, ref.line,
+                                "sub breaks a rule: a child with a rate or bursts, a second parent, a cycle or a chain "
+                                "of more than 3");
+        }
+    }
     if (!have_id)
     {
         return ParticleFail(error, 0, "the source has no id line");

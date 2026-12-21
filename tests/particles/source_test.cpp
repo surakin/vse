@@ -230,7 +230,18 @@ TEST_CASE("ParticleSource: every refusal names its line", "[particles][source]")
     CHECK(RefusedAt("emitter a\n texture 0000000000000000\n") == 3);  // none is spelled by leaving the line out
     CHECK(RefusedAt("emitter a\n texture zz\n") == 3);
     CHECK(RefusedAt("emitter a\n bogus 1\n", "unknown") == 3);
-    CHECK(RefusedAt("emitter a\n sub b\n", "sub-emitters") == 3);
+    CHECK(RefusedAt("emitter a\n sub b\n", "sub is") == 3);
+    CHECK(RefusedAt("emitter a\n sub birth b 2\n", "death or a collision") == 3);
+    CHECK(RefusedAt("emitter a\n sub death b 2\n", "does not have") == 3);
+    CHECK(RefusedAt("emitter a\n sub death b 0\nemitter b\n rate 0\n", "limits") == 3);
+    CHECK(RefusedAt("emitter a\n sub death a 1\n", "rule") == 3);
+    CHECK(RefusedAt("emitter a\n sub death b 1\nemitter b\n rate 1\n", "rule") == 3);
+    // a -> b -> c -> d is one emitter too long, and c -> a closes a cycle.
+    CHECK(RefusedAt("emitter a\n rate 0\n sub death b 1\nemitter b\n rate 0\n sub death c 1\nemitter c\n rate 0\n"
+                    " sub death d 1\nemitter d\n rate 0\n",
+                    "rule") == 10);
+    CHECK(RefusedAt("emitter a\n rate 0\n sub death b 1\nemitter b\n rate 0\n sub death a 1\n", "rule") == 7);
+    CHECK(RefusedAt("emitter a\n events birth birth\n", "each once") == 3);
     CHECK(RefusedAt("emitter a\n size_curve 0.5 1\n size_curve 0.2 1\n") == 4);  // out of order
     CHECK(RefusedAt("emitter a\n stop 0 1 -1 1 1\n") == 3);                      // a negative component
     // A value outside the limits is found when the emitter ends, and named by the emitter's line.

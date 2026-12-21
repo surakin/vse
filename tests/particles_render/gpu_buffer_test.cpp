@@ -563,3 +563,73 @@ TEST_CASE("Particle draws: one per emitter with particles, from the simulator th
     collect();
     CHECK(draws[0].origin.x == 3.0f);
 }
+
+TEST_CASE("GPU world backend: linked emitters record cleanly, through a reset and a split",
+          "[particles_render][simulator]")
+{
+    rhi::NullDeviceOptions options;
+    options.caps = rhi::CreateNullDevice()->Caps();
+    options.caps.compute = true;
+    options.caps.shader_format = rhi::ShaderFormat::Spirv;
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(options);
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(nullptr, device.Get()) == Status::Ok);
+    particles::ParticleConfig cfg;
+    particles::ParticleWorld world(cfg, nullptr);
+    world.SetGpuBackend(&backend);
+    particles::EmitterDesc parent;
+    parent.capacity = 100;
+    parent.spawn.rate = 120.0f;
+    parent.lifetime = {0.2f, 0.2f};
+    particles::EmitterDesc child;
+    child.capacity = 200;
+    child.spawn.rate = 0.0f;
+    child.lifetime = {0.2f, 0.2f};
+    particles::ParticleHandle p;
+    particles::ParticleHandle c;
+    REQUIRE(world.Create(parent, particles::EmitterOptions(), &p) == Status::Ok);
+    REQUIRE(world.Create(child, particles::EmitterOptions(), &c) == Status::Ok);
+    particles::SubEmitterLink link;
+    REQUIRE(world.Link(p, link, c) == Status::Ok);
+    REQUIRE(world.Simulator(p) == particles::SimulatorKind::Gpu);
+    REQUIRE(world.Simulator(c) == particles::SimulatorKind::Gpu);
+    const auto frame = [&]()
+    {
+        world.Update(33333334);
+        device->BeginFrame();
+        rhi::CommandList* list = device->CreateCommandList();
+        list->Begin();
+        backend.Record(list);
+        list->End();
+        rhi::CommandList* lists[] = {list};
+        REQUIRE(device->Submit(lists, 1) != 0);
+        device->EndFrame();
+    };
+    for (u32 i = 0; i < 20; ++i)
+    {
+        frame();
+    }
+    CHECK(device->ErrorCount() == 0);
+    CHECK(world.Count(c) == child.capacity);
+    // Reading its events takes the parent off the GPU, and the child goes with it.
+    REQUIRE(world.SetEvents(p, particles::ParticleEventBit(particles::ParticleEventKind::Death)) == Status::Ok);
+    CHECK(world.Reason(p) == particles::SimulatorReason::Events);
+    CHECK(world.Reason(c) == particles::SimulatorReason::Linked);
+    frame();
+    REQUIRE(world.SetEvents(p, 0) == Status::Ok);
+    CHECK(world.Simulator(c) == particles::SimulatorKind::Gpu);
+    for (u32 i = 0; i < 5; ++i)
+    {
+        frame();
+    }
+    // The parent gone, the child keeps what it has for its lifetime, then counts as empty.
+    REQUIRE(world.Destroy(p) == Status::Ok);
+    frame();
+    CHECK(world.Count(c) == child.capacity);
+    for (u32 i = 0; i < 30; ++i)
+    {
+        frame();
+    }
+    CHECK(world.Count(c) == 0);
+    CHECK(device->ErrorCount() == 0);
+}

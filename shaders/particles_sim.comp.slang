@@ -111,11 +111,25 @@ struct Push {
     V3 gravity;
     V3 epos;
     V3 evel;
+    // What the dispatch does (engine/particles_render/gpu_particle_simulator.cpp): 0 a step, 1 a step that notes its
+    // events, 2 empties the event list, 3 sizes a child's spawn, 4 spawns it (indirect), 5 empties a child's ring.
+    uint mode;
+    uint link_kind;  // 0 deaths, 1 collisions
+    uint link_count;
+    float probability;
+    float inherit_part;
+    uint inherit_colour;
 };
 
 [[vk::binding(0, 0)]] RWStructuredBuffer<uint> ring ENGINE_REGISTER(u0, space0);
 [[vk::binding(1, 0)]] StructuredBuffer<SimParams> params_buf ENGINE_REGISTER(t1, space0);
 [[vk::binding(2, 0)]] Texture2D<float> terrain_tex ENGINE_REGISTER(t2, space0);
+// The event list of an emitter with links: an 8-word header (deaths, collisions, the spawn's total and base, the
+// capacity), then `capacity` records of 10 words (position, velocity, colour) for each of the two kinds.
+[[vk::binding(3, 0)]] RWStructuredBuffer<uint> own_events ENGINE_REGISTER(u3, space0);
+[[vk::binding(4, 0)]] RWStructuredBuffer<uint> parent_events ENGINE_REGISTER(u4, space0);
+// A child's indirect arguments (3 words) and the running count of the particles its parent's events asked for.
+[[vk::binding(5, 0)]] RWStructuredBuffer<uint> args ENGINE_REGISTER(u5, space0);
 [[vk::binding(0, 1)]] Texture2D<float> depth_tex ENGINE_REGISTER(t0, space1);
 [[vk::binding(1, 1)]] StructuredBuffer<DepthView> depth_view ENGINE_REGISTER(t1, space1);
 [[vk::push_constant]] ConstantBuffer<Push> push ENGINE_REGISTER(b0, space15);
@@ -424,17 +438,13 @@ void TrailStep(uint slot) {
     }
 }
 
-void Spawn(SimParams p, uint slot, uint index) {
+void Spawn(SimParams p, uint slot, uint index, float3 origin, float3 inherited) {
     const uint seed = p.seed;
     const float life = RandomRange(seed, index, 0, p.life_min, p.life_max);
     const float speed = RandomRange(seed, index, 1, p.speed_min, p.speed_max);
     float3 position;
     float3 direction;
     SampleShape(p, index, position, direction);
-    const bool world = p.world_space != 0;
-    const float3 origin = world ? float3(push.epos.x, push.epos.y, push.epos.z) : float3(0.0f, 0.0f, 0.0f);
-    const float3 inherited = world ? float3(push.evel.x * p.inherit, push.evel.y * p.inherit, push.evel.z * p.inherit)
-                                   : float3(0.0f, 0.0f, 0.0f);
     Store(kPositionX, slot, origin.x + position.x);
     Store(kPositionY, slot, origin.y + position.y);
     Store(kPositionZ, slot, origin.z + position.z);
@@ -856,7 +866,32 @@ bool HitValid(Hit h) {
 }
 
 // What a hit does to the particle: the age it costs, then kill, stick or bounce (the CPU's ParticleCollide).
+// Appends one record to the kind's list; the list takes one per particle and step, so it never overflows in a run that
+// follows the rules, and a record past it is dropped.
+void Emit(uint kind, float3 at, uint slot) {
+    uint n;
+    InterlockedAdd(own_events[kind], 1, n);
+    if (n >= push.rec.capacity) {
+        return;
+    }
+    const uint base = 8 + (kind * push.rec.capacity + n) * 10;
+    own_events[base + 0] = asuint(at.x);
+    own_events[base + 1] = asuint(at.y);
+    own_events[base + 2] = asuint(at.z);
+    own_events[base + 3] = ring[kVelocityX * push.stride + slot];
+    own_events[base + 4] = ring[kVelocityY * push.stride + slot];
+    own_events[base + 5] = ring[kVelocityZ * push.stride + slot];
+    own_events[base + 6] = ring[kColourR * push.stride + slot];
+    own_events[base + 7] = ring[kColourG * push.stride + slot];
+    own_events[base + 8] = ring[kColourB * push.stride + slot];
+    own_events[base + 9] = ring[kColourA * push.stride + slot];
+}
+
 void ApplyHit(SimParams p, uint slot, Hit h) {
+    if (push.mode == 1u) {
+        const float3 here = float3(Load(kPositionX, slot), Load(kPositionY, slot), Load(kPositionZ, slot));
+        Emit(1, h.inside ? here : float3(h.point.x, h.point.y, h.point.z), slot);
+    }
     const float lifetime = Load(kLifetime, slot);
     const float age = Load(kAge, slot) + p.loss * lifetime;
     Store(kAge, slot, age);
@@ -975,19 +1010,96 @@ void Update(SimParams p, uint slot) {
     }
 }
 
+// Spawns the particle `i` of a child's share of its parent's events. The arithmetic of the CPU's trigger spawn.
+void SpawnFromEvent(SimParams p, uint i) {
+    const uint total = parent_events[2];
+    if (i >= total) {
+        return;
+    }
+    const uint parent_capacity = parent_events[4];
+    const uint e = i / push.link_count;
+    const uint base = 8 + (push.link_kind * parent_capacity + e) * 10;
+    const uint index = parent_events[3] + i;
+    const uint slot = index % push.rec.capacity;
+    if (RandomUnit(p.seed, index, 40) >= push.probability) {
+        ring[kFlags * push.stride + slot] = kDead;
+        return;
+    }
+    // `epos` is the step from the parent's space to the child's.
+    const float3 origin = float3(asfloat(parent_events[base + 0]) + push.epos.x,
+                                 asfloat(parent_events[base + 1]) + push.epos.y,
+                                 asfloat(parent_events[base + 2]) + push.epos.z);
+    const float3 inherited = float3(asfloat(parent_events[base + 3]) * push.inherit_part,
+                                    asfloat(parent_events[base + 4]) * push.inherit_part,
+                                    asfloat(parent_events[base + 5]) * push.inherit_part);
+    Spawn(p, slot, index, origin, inherited);
+    if (push.inherit_colour != 0) {
+        ring[kColourR * push.stride + slot] = parent_events[base + 6];
+        ring[kColourG * push.stride + slot] = parent_events[base + 7];
+        ring[kColourB * push.stride + slot] = parent_events[base + 8];
+        ring[kColourA * push.stride + slot] = parent_events[base + 9];
+    }
+}
+
 [shader("compute")]
 [numthreads(64, 1, 1)]
 void main(uint3 id : SV_DispatchThreadID) {
+    if (push.mode == 2u) {
+        own_events[0] = 0;
+        own_events[1] = 0;
+        own_events[4] = push.rec.capacity;
+        return;
+    }
+    if (push.mode == 3u) {
+        uint count = parent_events[push.link_kind];
+        if (count > parent_events[4]) {
+            count = parent_events[4];
+        }
+        // No more than the ring holds: two particles of one dispatch never share a slot.
+        uint total = count * push.link_count;
+        if (total > push.rec.capacity) {
+            total = push.rec.capacity;
+        }
+        parent_events[2] = total;
+        parent_events[3] = args[3];
+        args[0] = (total + 63) / 64;
+        args[1] = 1;
+        args[2] = 1;
+        args[3] = args[3] + total;
+        return;
+    }
+    if (push.mode == 5u) {
+        if (id.x == 0) {
+            args[3] = 0;
+        }
+        if (id.x < push.rec.capacity) {
+            ring[kFlags * push.stride + id.x] = kDead;
+        }
+        return;
+    }
+    SimParams p = params_buf[0];
+    if (push.mode == 4u) {
+        SpawnFromEvent(p, id.x);
+        return;
+    }
     if (id.x >= push.rec.window_count) {
         return;
     }
     const uint index = push.rec.window_first_index + id.x;
     const uint slot = index % push.rec.capacity;
-    SimParams p = params_buf[0];
     if (index - push.rec.first_index < push.rec.count) {
-        Spawn(p, slot, index);
+        const bool world = p.world_space != 0;
+        const float3 origin = world ? float3(push.epos.x, push.epos.y, push.epos.z) : float3(0.0f, 0.0f, 0.0f);
+        const float3 inherited = world
+                                     ? float3(push.evel.x * p.inherit, push.evel.y * p.inherit, push.evel.z * p.inherit)
+                                     : float3(0.0f, 0.0f, 0.0f);
+        Spawn(p, slot, index, origin, inherited);
     } else {
+        const bool alive = (ring[kFlags * push.stride + slot] & kDead) == 0;
         Update(p, slot);
+        if (push.mode == 1u && alive && (ring[kFlags * push.stride + slot] & kDead) != 0) {
+            Emit(0, float3(Load(kPositionX, slot), Load(kPositionY, slot), Load(kPositionZ, slot)), slot);
+        }
         TrailStep(slot);
     }
 }

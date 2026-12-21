@@ -985,6 +985,85 @@ Returns a number that changes whenever the storage is made anew (its contents an
 |---|---|
 | Fails | never. |
 
+### `SetLinks(bool,bool)` {#particles-render-gpuparticlebuffer-setlinks-bool-bool}
+
+`method particles_render::GpuParticleBuffer::SetLinks` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+bool SetLinks(bool emits, bool child);
+```
+
+Makes the buffers of an emitter with links, or takes them away: the event list of one whose particles spawn others, and the indirect arguments of one they spawn in.
+
+| Field | Value |
+|---|---|
+| Parameter `emits` | it notes its deaths and collisions. |
+| Parameter `child` | it spawns from a parent's events. |
+| Returns | false when an allocation failed; the buffer then has no simulation. |
+| Fails | as returned. |
+| Thread-safety | owner-thread-only. |
+
+### `Events()` {#particles-render-gpuparticlebuffer-events-const}
+
+`method particles_render::GpuParticleBuffer::Events` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+rhi::BufferHandle Events() const;
+```
+
+Returns the event list, or an invalid handle for an emitter that spawns nothing in others.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `Args()` {#particles-render-gpuparticlebuffer-args-const}
+
+`method particles_render::GpuParticleBuffer::Args` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+rhi::BufferHandle Args() const;
+```
+
+Returns the indirect arguments, or an invalid handle for an emitter that is nobody's child.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `FillSimEntries(rhi::BindGroupEntry(&)[6])` {#particles-render-gpuparticlebuffer-fillsimentries-rhi-bindgroupentry-amp-6-const}
+
+`method particles_render::GpuParticleBuffer::FillSimEntries` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+void FillSimEntries(rhi::BindGroupEntry (&entries)[6]) const;
+```
+
+Fills the entries of the emitter's simulation bind group (the event bindings with its own list and placeholders).
+
+| Field | Value |
+|---|---|
+| Parameter `entries` | the six to fill. |
+| Aborts | never; the simulation must be set. |
+| Thread-safety | owner-thread-only. |
+
+### `PrepareLinks(rhi::CommandList*)` {#particles-render-gpuparticlebuffer-preparelinks-rhi-commandlist-star}
+
+`method particles_render::GpuParticleBuffer::PrepareLinks` — defined in `engine/particles_render/gpu_particle_buffer.h`
+
+```cpp
+void PrepareLinks(rhi::CommandList* list);
+```
+
+Records the first transition of the new event and argument buffers, once.
+
+| Field | Value |
+|---|---|
+| Parameter `list` | the list the next dispatch is recorded in. |
+| Fails | never. |
+| Thread-safety | owner-thread-only. |
+| Ownership | borrows its arguments; the buffers are the emitters'. |
+
 ### `WriteRecord(rhi::UniformRing*,const SpawnRecord&,rhi::UniformAllocation*)` {#particles-render-gpuparticlebuffer-writerecord-rhi-uniformring-star-const-spawnrecord-amp-rhi-uniformallocation-star}
 
 `method particles_render::GpuParticleBuffer::WriteRecord` — defined in `engine/particles_render/gpu_particle_buffer.h`
@@ -1360,6 +1439,80 @@ u64 frame_index;
 
 The frame number; it must rise from one frame to the next (the views rotate over three).
 
+## `GpuSpawnLink` {#particles-render-gpuspawnlink}
+
+`struct particles_render::GpuSpawnLink` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+struct GpuSpawnLink { ... }
+```
+
+What a child's spawn takes from a link.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `collision` {#particles-render-gpuspawnlink-collision}
+
+`variable particles_render::GpuSpawnLink::collision` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+bool collision;
+```
+
+The parent's collisions; false is its deaths.
+
+### `count` {#particles-render-gpuspawnlink-count}
+
+`variable particles_render::GpuSpawnLink::count` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+u32 count;
+```
+
+Particles per event.
+
+### `probability` {#particles-render-gpuspawnlink-probability}
+
+`variable particles_render::GpuSpawnLink::probability` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+f32 probability;
+```
+
+The chance of each.
+
+### `inherit` {#particles-render-gpuspawnlink-inherit}
+
+`variable particles_render::GpuSpawnLink::inherit` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+f32 inherit;
+```
+
+The part of the event's velocity added.
+
+### `inherit_colour` {#particles-render-gpuspawnlink-inherit-colour}
+
+`variable particles_render::GpuSpawnLink::inherit_colour` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+bool inherit_colour;
+```
+
+Takes the event's colour.
+
+### `offset` {#particles-render-gpuspawnlink-offset}
+
+`variable particles_render::GpuSpawnLink::offset` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+f32 offset[3];
+```
+
+From the parent's space to the child's.
+
 ## `GpuParticleSimulator` {#particles-render-gpuparticlesimulator}
 
 `class particles_render::GpuParticleSimulator` — defined in `engine/particles_render/gpu_particle_simulator.h`
@@ -1487,6 +1640,63 @@ Leaves the ring in `ShaderWrite`; a following step passes `ShaderWrite` as `from
 | Fails | as returned. |
 | Aborts | `list` is null. |
 | Ownership | borrowed for the call. |
+
+### `RecordInit(rhi::CommandList*,GpuParticleBuffer&,rhi::ResourceState)` {#particles-render-gpuparticlesimulator-recordinit-rhi-commandlist-star-gpuparticlebuffer-amp-rhi-resourcestate-const}
+
+`method particles_render::GpuParticleSimulator::RecordInit` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+void RecordInit(rhi::CommandList* list, GpuParticleBuffer& child, rhi::ResourceState from) const;
+```
+
+Records the emptying of a child's ring, which holds nothing of its own until its parent's events spawn there.
+
+| Field | Value |
+|---|---|
+| Parameter `list` | the list, outside a rendering pass. |
+| Parameter `child` | a buffer with `SetLinks(.., true)`. |
+| Parameter `from` | the ring's state; it is left in `ShaderWrite`. |
+| Aborts | `list` is null, or the simulator or buffer is not made for it. |
+| Thread-safety | owner-thread-only. |
+| Ownership | borrows its arguments; the buffers are the emitters'. |
+
+### `RecordSpawn(rhi::CommandList*,GpuParticleBuffer&,GpuParticleBuffer&,const SpawnRecord&,const GpuSpawnLink&,rhi::ResourceState)` {#particles-render-gpuparticlesimulator-recordspawn-rhi-commandlist-star-gpuparticlebuffer-amp-gpuparticlebuffer-amp-const-spawnrecord-amp-const-gpuspawnlink-amp-rhi-resourcestate-const}
+
+`method particles_render::GpuParticleSimulator::RecordSpawn` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+bool RecordSpawn(rhi::CommandList* list, GpuParticleBuffer& parent, GpuParticleBuffer& child, const SpawnRecord& record, const GpuSpawnLink& link, rhi::ResourceState from) const;
+```
+
+Records the spawn of a child's particles from the events of its parent's last step: a pass that sizes it and an indirect dispatch that makes them.
+
+| Field | Value |
+|---|---|
+| Parameter `list` | the list, outside a rendering pass. |
+| Parameter `parent` | the buffer whose events are read. |
+| Parameter `child` | the buffer that spawns. |
+| Parameter `record` | the child's step (its capacity and seed are used). |
+| Parameter `link` | what an event spawns. |
+| Parameter `from` | the child ring's state; it is left in `ShaderWrite`. |
+| Returns | false when nothing was recorded. |
+| Fails | as returned. |
+| Aborts | `list` is null. |
+| Thread-safety | owner-thread-only. |
+| Ownership | borrows its arguments; the buffers are the emitters'. |
+
+### `PlaceholderEvents()` {#particles-render-gpuparticlesimulator-placeholderevents-const}
+
+`method particles_render::GpuParticleSimulator::PlaceholderEvents` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+rhi::BufferHandle PlaceholderEvents() const;
+```
+
+Returns the buffer the event bindings of an emitter without links point at.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
 
 ### `Release()` {#particles-render-gpuparticlesimulator-release}
 
@@ -2663,6 +2873,20 @@ u32 Step(u32 slot, const particles::GpuStepRequest& request) override;
 Plans one step and returns how many spawns it accepted.
 
 _Inherited from [`particles::ParticleGpuBackend::Step(u32,const GpuStepRequest&)`](particles.md#particles-particlegpubackend-step-u32-const-gpusteprequest-amp)._
+
+### `SetLinks(u32,Span<const particles::GpuSubEmitter>,bool)` {#particles-render-gpuworldbackend-setlinks-u32-span-lt-const-particles-gpusubemitter-gt-bool}
+
+`method particles_render::GpuWorldBackend::SetLinks` — defined in `engine/particles_render/gpu_world_backend.h`
+
+```cpp
+bool SetLinks(u32 slot, Span<const particles::GpuSubEmitter> links, bool child) override;
+```
+
+As the base says. Needs indirect dispatch.
+
+| Field | Value |
+|---|---|
+| Fails | as returned. |
 
 ### `WindowCount(u32)` {#particles-render-gpuworldbackend-windowcount-u32-const}
 

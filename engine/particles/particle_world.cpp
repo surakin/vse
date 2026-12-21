@@ -134,6 +134,274 @@ void ParticleWorld::LogFallback(SimulatorReason reason) const
     }
 }
 
+void ParticleWorld::StepGroup(u32 slot, Emitter* e, const StepParams& params)
+{
+    u8 mask = e->events_mask;
+    for (u32 i = 0; i < e->link_count; ++i)
+    {
+        mask = static_cast<u8>(mask | ParticleEventBit(e->links[i].kind));
+    }
+    StepParams p = params;
+    e->step_events.Clear();
+    if (mask != 0)
+    {
+        p.events = &e->step_events;
+        p.event_mask = mask;
+    }
+    RunStep(slot, e, p);
+    const ParticleHandle self = {slot, slots_[slot].generation};
+    for (const ParticleStepEvent& event : e->step_events)
+    {
+        if ((e->events_mask & ParticleEventBit(event.kind)) != 0)
+        {
+            Raise(e, {self, event});
+        }
+    }
+    // A one-shot with no parent is finished once its time to spawn is over and nothing of it is left.
+    const u32 left = e->simulator == SimulatorKind::Gpu ? backend_->WindowCount(slot) : e->state.buffer.count;
+    const f64 time = static_cast<f64>(e->state.step) / static_cast<f64>(config_.steps_per_second);
+    if (!e->finished && !e->desc.spawn.looping && Find(e->parent) == nullptr && left == 0 &&
+        e->state.pending_burst == 0 &&
+        time >= static_cast<f64>(e->desc.spawn.start_delay) + static_cast<f64>(e->desc.spawn.duration))
+    {
+        e->finished = true;
+        if ((e->events_mask & ParticleEventBit(ParticleEventKind::Finished)) != 0)
+        {
+            ParticleStepEvent done;
+            done.kind = ParticleEventKind::Finished;
+            done.position = e->position;
+            Raise(e, {self, done});
+        }
+    }
+    for (u32 i = 0; i < e->link_count; ++i)
+    {
+        Emitter* child = Find(e->children[i]);
+        if (child == nullptr)
+        {
+            continue;
+        }
+        const SubEmitterLink& link = e->links[i];
+        const Vec3 from = e->desc.space == SimulationSpace::Local ? e->position : Vec3(0.0f, 0.0f, 0.0f);
+        const Vec3 to = child->desc.space == SimulationSpace::Local ? child->position : Vec3(0.0f, 0.0f, 0.0f);
+        child->triggers.Clear();
+        for (const ParticleStepEvent& event : e->step_events)
+        {
+            if (event.kind == link.kind)
+            {
+                child->triggers.Push({event.position + (from - to), event.velocity * link.inherit, event.colour,
+                                      link.inherit_colour, link.count, link.probability});
+            }
+        }
+        StepParams cp = ParamsOf(*child);
+        cp.forced_spawn = 0;  // no schedule of its own
+        cp.triggers = Span<const SpawnTrigger>(child->triggers.Data(), child->triggers.Size());
+        StepGroup(e->children[i].index, child, cp);
+    }
+}
+
+// Keeps the newest: the list is cut back now and then, not at every push.
+void ParticleWorld::Raise(Emitter* e, const ParticleEvent& event)
+{
+    if (e->raised.Size() == 2 * static_cast<usize>(kMaxWorldEvents))
+    {
+        e->raised.RemoveRange(0, kMaxWorldEvents);
+        e->raised_dropped += kMaxWorldEvents;
+    }
+    e->raised.Push(event);
+}
+
+SimulatorReason ParticleWorld::OwnReason(const Emitter& e) const
+{
+    const SimulatorReason reason = Decide(e.desc);
+    return reason == SimulatorReason::None && e.events_mask != 0 ? SimulatorReason::Events : reason;
+}
+
+ParticleWorld::Emitter* ParticleWorld::Root(Emitter* e)
+{
+    Emitter* parent = Find(e->parent);
+    return parent != nullptr ? Root(parent) : e;
+}
+
+void ParticleWorld::Tree(u32 slot, Vector<u32>* out)
+{
+    // The root's slot, then every child below it, breadth first.
+    u32 root = slot;
+    while (Find(slots_[root].emitter->parent) != nullptr)
+    {
+        root = slots_[root].emitter->parent.index;
+    }
+    out->Clear();
+    out->Push(root);
+    for (u32 n = 0; n < out->Size(); ++n)
+    {
+        const Emitter& e = *slots_[(*out)[n]].emitter;
+        for (u32 i = 0; i < e.link_count; ++i)
+        {
+            if (Find(e.children[i]) != nullptr)
+            {
+                out->Push(e.children[i].index);
+            }
+        }
+    }
+}
+
+SimulatorReason ParticleWorld::TreeReason(Emitter* e)
+{
+    const SimulatorReason own = OwnReason(*e);
+    if (own != SimulatorReason::None || (e->link_count == 0 && Find(e->parent) == nullptr))
+    {
+        return own;
+    }
+    Vector<Emitter*> group;
+    group.Push(Root(e));
+    for (u32 n = 0; n < group.Size(); ++n)
+    {
+        if (OwnReason(*group[n]) != SimulatorReason::None)
+        {
+            return SimulatorReason::Linked;
+        }
+        for (u32 i = 0; i < group[n]->link_count; ++i)
+        {
+            Emitter* child = Find(group[n]->children[i]);
+            if (child != nullptr)
+            {
+                group.Push(child);
+            }
+        }
+    }
+    return SimulatorReason::None;
+}
+
+void ParticleWorld::SendLinks(u32 slot)
+{
+    Emitter& e = *slots_[slot].emitter;
+    if (e.simulator != SimulatorKind::Gpu)
+    {
+        return;
+    }
+    GpuSubEmitter out[kMaxSubEmitterLinks];
+    u32 count = 0;
+    for (u32 i = 0; i < e.link_count; ++i)
+    {
+        if (Find(e.children[i]) != nullptr)
+        {
+            out[count++] = {e.children[i].index, e.links[i]};
+        }
+    }
+    if (!backend_->SetLinks(slot, Span<const GpuSubEmitter>(out, count), Find(e.parent) != nullptr))
+    {
+        Vector<u32> group;
+        Tree(slot, &group);
+        for (const u32 member : group)
+        {
+            MoveToCpu(member, slots_[member].emitter.Get(), SimulatorReason::AllocationFailed);
+        }
+    }
+}
+
+// A group runs on one simulator: when the GPU took only part of it, all of it goes to the CPU.
+void ParticleWorld::Unify(u32 slot)
+{
+    Vector<u32> group;
+    Tree(slot, &group);
+    bool cpu = false;
+    for (const u32 member : group)
+    {
+        cpu = cpu || slots_[member].emitter->simulator == SimulatorKind::Cpu;
+    }
+    for (const u32 member : group)
+    {
+        Emitter* e = slots_[member].emitter.Get();
+        if (cpu && e->simulator == SimulatorKind::Gpu)
+        {
+            MoveToCpu(member, e, SimulatorReason::Linked);
+        }
+    }
+}
+
+void ParticleWorld::PlaceTree(u32 slot)
+{
+    Vector<u32> group;
+    Tree(slot, &group);
+    for (const u32 member : group)
+    {
+        Place(member, slots_[member].emitter.Get());
+    }
+    Unify(slot);
+    for (const u32 member : group)
+    {
+        SendLinks(member);
+    }
+}
+
+Status ParticleWorld::SetEvents(ParticleHandle handle, u8 mask)
+{
+    Emitter* e = Find(handle);
+    if (e == nullptr)
+    {
+        return Status::Stale;
+    }
+    if ((mask & ~kAllParticleEvents) != 0)
+    {
+        return Status::InvalidParam;
+    }
+    e->events_mask = mask;
+    if (backend_ != nullptr)
+    {
+        PlaceTree(handle.index);
+    }
+    return Status::Ok;
+}
+
+Status ParticleWorld::Link(ParticleHandle parent, const SubEmitterLink& link, ParticleHandle child)
+{
+    Emitter* p = Find(parent);
+    Emitter* c = Find(child);
+    if (p == nullptr || c == nullptr)
+    {
+        return Status::Stale;
+    }
+    if (!link.Valid() || p->link_count == kMaxSubEmitterLinks || Find(c->parent) != nullptr ||
+        c->desc.spawn.rate > 0.0f || c->desc.spawn.burst_count != 0)
+    {
+        return Status::InvalidParam;
+    }
+    // The chain above the parent must not hold the child, and the whole chain must stay short.
+    u32 above = 0;
+    for (Emitter* a = p; a != nullptr; a = Find(a->parent))
+    {
+        if (a == c)
+        {
+            return Status::InvalidParam;
+        }
+        ++above;
+    }
+    u32 below = 1;
+    for (u32 i = 0; i < c->link_count; ++i)
+    {
+        Emitter* g = Find(c->children[i]);
+        u32 height = 2;
+        for (u32 k = 0; g != nullptr && k < g->link_count; ++k)
+        {
+            height = Find(g->children[k]) != nullptr ? 3 : height;
+        }
+        below = g != nullptr && height > below ? height : below;
+    }
+    if (above + below > kMaxSubEmitterDepth)
+    {
+        return Status::InvalidParam;
+    }
+    p->links[p->link_count] = link;
+    p->children[p->link_count++] = child;
+    c->parent = parent;
+    c->state.pending_burst = 0;  // a child has no spawns of its own
+    if (backend_ != nullptr)
+    {
+        PlaceTree(parent.index);
+    }
+    return Status::Ok;
+}
+
 StepParams ParticleWorld::ParamsOf(const Emitter& e) const
 {
     StepParams p;
@@ -197,17 +465,27 @@ void ParticleWorld::RunStep(u32 slot, Emitter* e, const StepParams& params)
     {
         const u64 before = e->state.stats.spawned;
         StepEmitter(&e->state, e->desc, params);
-        h.spawned = static_cast<u32>(e->state.stats.spawned - before);
+        // A child's particles come from its parent's events, which a replay does not have.
+        h.spawned = Find(e->parent) != nullptr ? 0 : static_cast<u32>(e->state.stats.spawned - before);
     }
     else
     {
-        const u64 due = ScheduleSpawns(&e->state, e->desc, params);
+        const u64 due = params.forced_spawn != kScheduleSpawns ? params.forced_spawn
+                                                               : ScheduleSpawns(&e->state, e->desc, params);
         GpuStepRequest request;
         request.spawn = due < kMaxEmitterParticles ? static_cast<u32>(due) : kMaxEmitterParticles;
         request.step = e->state.step;
         request.gravity = params.gravity;
         request.position = params.emitter_position;
         request.velocity = params.emitter_velocity;
+        request.throttled = params.throttled;
+        const Emitter* parent = Find(e->parent);
+        if (parent != nullptr)
+        {
+            const Vec3 from = parent->desc.space == SimulationSpace::Local ? parent->position : Vec3(0.0f, 0.0f, 0.0f);
+            const Vec3 to = e->desc.space == SimulationSpace::Local ? e->position : Vec3(0.0f, 0.0f, 0.0f);
+            request.trigger_offset = from - to;
+        }
         h.spawned = backend_->Step(slot, request);
         e->state.next_index += h.spawned;
         e->state.stats.spawned += h.spawned;
@@ -294,7 +572,7 @@ void ParticleWorld::MoveToCpu(u32 slot, Emitter* e, SimulatorReason reason)
 // Puts an emitter on the simulator the settings and its description now choose, carrying its particles over.
 void ParticleWorld::Place(u32 slot, Emitter* e)
 {
-    const SimulatorReason reason = Decide(e->desc);
+    const SimulatorReason reason = TreeReason(e);
     if (reason != SimulatorReason::None)
     {
         if (e->reason != reason)
@@ -357,6 +635,14 @@ void ParticleWorld::PlaceAll()
             Place(i, slots_[i].emitter.Get());
         }
     }
+    for (u32 i = 0; i < slots_.Size(); ++i)
+    {
+        if (slots_[i].emitter)
+        {
+            Unify(i);
+            SendLinks(i);
+        }
+    }
 }
 
 namespace
@@ -406,13 +692,23 @@ Status ParticleWorld::CatchUp(ParticleHandle handle, u64 nanos)
     {
         return Status::Stale;
     }
+    if (Find(e->parent) != nullptr)
+    {
+        return Status::Ok;  // its root's catch-up steps it
+    }
     const f64 steps = static_cast<f64>(nanos) * static_cast<f64>(config_.steps_per_second) / 1.0e9 + 0.001;
     const u32 count = steps < static_cast<f64>(config_.max_replay_steps) ? static_cast<u32>(steps)
                                                                          : config_.max_replay_steps;
     const StepParams p = ParamsOf(*e);
     for (u32 k = 0; k < count; ++k)
     {
-        RunStep(handle.index, e, p);
+        StepGroup(handle.index, e, p);
+    }
+    Vector<u32> group;
+    Tree(handle.index, &group);
+    for (const u32 member : group)
+    {
+        slots_[member].emitter->raised.Clear();  // what happened in the time made up is not news
     }
     EndPrewarm(&e->state, config_.steps_per_second);
     return Status::Ok;
@@ -532,6 +828,35 @@ Status ParticleWorld::Destroy(ParticleHandle handle)
         return Status::Stale;
     }
     Slot& slot = slots_[handle.index];
+    // The links to and from it go; what it leaves behind may run elsewhere now.
+    Vector<u32> relatives;
+    Emitter* parent = Find(e->parent);
+    if (parent != nullptr)
+    {
+        u32 kept = 0;
+        for (u32 i = 0; i < parent->link_count; ++i)
+        {
+            if (parent->children[i] != handle)
+            {
+                parent->children[kept] = parent->children[i];
+                parent->links[kept++] = parent->links[i];
+            }
+        }
+        parent->link_count = kept;
+        relatives.Push(e->parent.index);
+    }
+    for (u32 i = 0; i < e->link_count; ++i)
+    {
+        Emitter* child = Find(e->children[i]);
+        if (child != nullptr)
+        {
+            child->parent = ParticleHandle();
+            // It counted its parent's steps: its own clock goes on from there.
+            const u64 sps = config_.steps_per_second;
+            child->state.clock_nanos = (child->state.step * 1000000000ull + sps - 1) / sps;
+            relatives.Push(e->children[i].index);
+        }
+    }
     if (e->simulator == SimulatorKind::Gpu)
     {
         backend_->Destroy(handle.index);
@@ -544,6 +869,13 @@ Status ParticleWorld::Destroy(ParticleHandle handle)
         slot.generation = 1;  // 0 is never a generation
     }
     --live_;
+    for (const u32 index : relatives)
+    {
+        if (backend_ != nullptr)
+        {
+            PlaceTree(index);
+        }
+    }
     return Status::Ok;
 }
 
@@ -570,6 +902,7 @@ Status ParticleWorld::Restart(ParticleHandle handle)
     s.clock_nanos = 0;
     s.spawn_carry = 0;
     s.delay_skipped = false;
+    e->finished = false;
     e->spawning = true;
     return Status::Ok;
 }
@@ -592,7 +925,7 @@ Status ParticleWorld::Burst(ParticleHandle handle, u32 count)
     {
         return Status::Stale;
     }
-    if (count > kMaxEmitterParticles)
+    if (count > kMaxEmitterParticles || Find(e->parent) != nullptr)
     {
         return Status::InvalidParam;
     }
@@ -647,7 +980,7 @@ Status ParticleWorld::SetParameter(ParticleHandle handle, const EmitterDesc& des
     e->desc = desc;
     if (backend_ != nullptr)
     {
-        Place(handle.index, e);
+        PlaceTree(handle.index);
     }
     return Status::Ok;
 }
@@ -679,21 +1012,23 @@ void ParticleWorld::StepRange(void* user, usize begin, usize end)
     {
         const u32 slot = w->live_slots_[static_cast<u32>(i)];
         Emitter& e = *w->slots_[slot].emitter;
-        if (e.simulator != SimulatorKind::Cpu)
+        if (e.simulator != SimulatorKind::Cpu || w->Find(e.parent) != nullptr)
         {
-            continue;
+            continue;  // a child steps with its root
         }
         const StepParams p = w->ParamsOf(e);
         const u32 due = TakeDueSteps(&e.state, p, WorldScaled(job->frame_nanos, e.time_scale));
         for (u32 k = 0; k < due; ++k)
         {
-            w->RunStep(slot, &e, p);
+            w->StepGroup(slot, &e, p);
         }
     }
 }
 
 void ParticleWorld::Update(u64 frame_nanos)
 {
+    delivered_ = Move(pending_);
+    pending_ = Vector<ParticleEvent>();
     if (!config_.enabled || live_ == 0)
     {
         return;
@@ -719,7 +1054,12 @@ void ParticleWorld::Update(u64 frame_nanos)
         }
         if (!backend_->Alive(i))
         {
-            MoveToCpu(i, &e, SimulatorReason::AllocationFailed);
+            Vector<u32> group;
+            Tree(i, &group);
+            for (const u32 member : group)
+            {
+                MoveToCpu(member, slots_[member].emitter.Get(), SimulatorReason::AllocationFailed);
+            }
         }
         else if (backend_->TakeReplayRequest(i))
         {
@@ -770,7 +1110,7 @@ void ParticleWorld::Update(u64 frame_nanos)
     {
         const u32 slot = live_slots_[i];
         Emitter& e = *slots_[slot].emitter;
-        if (e.simulator != SimulatorKind::Gpu)
+        if (e.simulator != SimulatorKind::Gpu || Find(e.parent) != nullptr)
         {
             continue;
         }
@@ -778,8 +1118,26 @@ void ParticleWorld::Update(u64 frame_nanos)
         const u32 due = TakeDueSteps(&e.state, p, WorldScaled(frame_nanos, e.time_scale));
         for (u32 k = 0; k < due; ++k)
         {
-            RunStep(slot, &e, p);
+            StepGroup(slot, &e, p);
         }
+    }
+    // Emitter order, then each emitter's own: the same at any thread count.
+    for (u32 i = 0; i < live_slots_.Size(); ++i)
+    {
+        Emitter& e = *slots_[live_slots_[i]].emitter;
+        for (const ParticleEvent& event : e.raised)
+        {
+            pending_.Push(event);
+        }
+        e.raised.Clear();
+        events_dropped_ += e.raised_dropped;
+        e.raised_dropped = 0;
+    }
+    if (pending_.Size() > kMaxWorldEvents)
+    {
+        const usize over = pending_.Size() - kMaxWorldEvents;
+        events_dropped_ += over;
+        pending_.RemoveRange(0, over);
     }
 }
 

@@ -10,8 +10,10 @@
 #include "containers/vector.h"
 #include "jobs/scheduler.h"
 #include "math/vector.h"
+#include "containers/span.h"
 #include "particles/emitter_desc.h"
 #include "particles/particle_cpu.h"
+#include "particles/particle_events.h"
 #include "particles/particle_gpu_backend.h"
 #include "particles/particle_settings.h"
 #include "particles/particle_status.h"
@@ -52,6 +54,15 @@ struct WorldStats
     u64 bad_hits = 0;       ///< Collision answers that were refused.
     u32 gpu_emitters = 0;   ///< Emitters on the GPU simulator.
     u32 cpu_emitters = 0;   ///< Emitters on the CPU simulator.
+};
+
+/// An event an emitter of the world raised, in the emitter's own space (world coordinates for a world-space one).
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ParticleEvent
+{
+    ParticleHandle emitter;   ///< Who raised it.
+    ParticleStepEvent event;  ///< What happened.
 };
 
 /// The emitters of a scene, on the GPU simulator where a backend allows it and on the CPU simulator otherwise.
@@ -142,6 +153,39 @@ public:
     /// - Fails: as returned.
     Vec3 Position(ParticleHandle handle) const;
 
+    /// Chooses the kinds of event an emitter raises for `Events`; none by default. An emitter that raises any runs
+    /// on the CPU (`SimulatorReason::Events`).
+    ///
+    /// - Param handle: the emitter.
+    /// - Param mask: `ParticleEventBit` values, at most `kAllParticleEvents`.
+    /// - Returns: `Ok`, `Stale` or `InvalidParam`.
+    /// - Fails: as returned.
+    Status SetEvents(ParticleHandle handle, u8 mask);
+
+    /// Makes `child` a sub-emitter of `parent`: from now on the parent's events of `link.kind` spawn in the child, and
+    /// the child steps with the parent (its own time scale is not used). The child must have no schedule (no rate and
+    /// no bursts) and no other parent, the links must stay acyclic and a chain at most `kMaxSubEmitterDepth` emitters.
+    /// A linked child is not replayed: after a change of simulator it starts empty.
+    ///
+    /// - Param parent: the emitter whose particles raise the events.
+    /// - Param link: the kind, count, probability and what is inherited; `emitter` is not used.
+    /// - Param child: the emitter that spawns.
+    /// - Returns: `Ok`, `Stale`, or `InvalidParam` for a link that breaks a rule above.
+    /// - Ownership: copies `link`.
+    /// - Fails: as returned.
+    Status Link(ParticleHandle parent, const SubEmitterLink& link, ParticleHandle child);
+
+    /// Returns the events raised in the update before the last one, in emitter order (they arrive one update later).
+    ///
+    /// - Ownership: borrows the world's list until the next `Update`.
+    /// - Fails: never.
+    Span<const ParticleEvent> Events() const { return Span<const ParticleEvent>(delivered_.Data(), delivered_.Size()); }
+
+    /// Returns how many events were dropped because an update raised more than `kMaxWorldEvents`.
+    ///
+    /// - Fails: never.
+    u64 DroppedEvents() const { return events_dropped_; }
+
     /// Adds an emitter and plays it (a prewarmed one runs its replay first, bounded by `max_replay_steps`).
     ///
     /// - Param desc: the description; checked with `Validate`.
@@ -190,7 +234,7 @@ public:
     ///
     /// - Param handle: the emitter.
     /// - Param count: at most `kMaxEmitterParticles`.
-    /// - Returns: `Ok`, `Stale` or `InvalidParam`.
+    /// - Returns: `Ok`, `Stale`, or `InvalidParam` for too many, or for a linked child (it has no spawns of its own).
     /// - Fails: as returned.
     Status Burst(ParticleHandle handle, u32 count);
 
@@ -293,6 +337,16 @@ private:
         Vector<HistoryStep> history;  ///< A ring of the newest steps; empty without a backend.
         u32 history_next = 0;
         u32 history_count = 0;
+        u8 events_mask = 0;  ///< The kinds it raises for the host.
+        bool finished = false;
+        ParticleHandle parent;  ///< The emitter whose events spawn in this one; invalid for a root.
+        ParticleHandle children[kMaxSubEmitterLinks];
+        SubEmitterLink links[kMaxSubEmitterLinks];
+        u32 link_count = 0;
+        Vector<ParticleStepEvent> step_events;  ///< The events of the step being run.
+        Vector<SpawnTrigger> triggers;          ///< What the parent's step asks of this one.
+        Vector<ParticleEvent> raised;           ///< For the host, until the update ends.
+        u64 raised_dropped = 0;
     };
     struct Slot
     {
@@ -302,6 +356,15 @@ private:
     struct StepJob;
 
     Emitter* Find(ParticleHandle handle);
+    void StepGroup(u32 slot, Emitter* e, const StepParams& params);
+    SimulatorReason OwnReason(const Emitter& e) const;
+    SimulatorReason TreeReason(Emitter* e);
+    Emitter* Root(Emitter* e);
+    void Tree(u32 slot, Vector<u32>* out);
+    void PlaceTree(u32 slot);
+    void SendLinks(u32 slot);
+    void Unify(u32 slot);
+    static void Raise(Emitter* e, const ParticleEvent& event);
     static void StepRange(void* user, usize begin, usize end);
     StepParams ParamsOf(const Emitter& e) const;
     static void Remember(Emitter* e, const HistoryStep& step);
@@ -330,6 +393,9 @@ private:
     Vec3 gravity_ = Vec3(0.0f, 0.0f, 0.0f);
     const CollisionWorld* planes_ = nullptr;
     const CollisionWorld* world_ = nullptr;
+    Vector<ParticleEvent> pending_;    ///< Raised in the last update.
+    Vector<ParticleEvent> delivered_;  ///< Raised in the one before: what `Events` returns.
+    u64 events_dropped_ = 0;
 };
 
 }  // namespace vse::particles

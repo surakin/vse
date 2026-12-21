@@ -4,7 +4,9 @@
 //! schedule and a short history of the steps; the backend keeps the particles.
 
 #include "math/vector.h"
+#include "containers/span.h"
 #include "particles/emitter_desc.h"
+#include "particles/particle_events.h"
 #include "particles/particle_collision.h"
 #include "particles/particle_settings.h"
 #include "types.h"
@@ -31,6 +33,8 @@ enum class SimulatorReason : u8
     TooManySolids = 6,     ///< The analytic set holds more solids than the shader does.
     AllocationFailed = 7,  ///< The device refused its buffers, or lost them and could not make them again.
     CollisionSet = 8,      ///< It collides with a set that is not an `AnalyticCollision`.
+    Events,                ///< Its events are read: the GPU keeps them to itself.
+    Linked,                ///< It is linked to an emitter that cannot run on the GPU.
 };
 
 /// Returns a short name of a reason, for a log or an overlay.
@@ -50,6 +54,17 @@ struct GpuStepRequest
     Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  ///< Where the emitter is.
     Vec3 velocity = Vec3(0.0f, 0.0f, 0.0f);  ///< How fast it moves.
     bool replay = false;                     ///< A step run again: every spawn is taken, at the cost of the oldest.
+    Vec3 trigger_offset = Vec3(0.0f, 0.0f, 0.0f);  ///< For a child: from its parent's space to its own.
+    bool throttled = false;                        ///< For a child: the world is over budget, so nothing is spawned.
+};
+
+/// One link of a parent emitter as the backend takes it.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct GpuSubEmitter
+{
+    u32 child_slot = 0;   ///< The child's slot.
+    SubEmitterLink link;  ///< When and how many; its `emitter` is not used.
 };
 
 /// A GPU simulator as the world sees it. An emitter is named by the world's slot number.
@@ -87,6 +102,21 @@ public:
     ///
     /// - Fails: false for a slot without an emitter.
     virtual bool TakeReplayRequest(u32 slot) = 0;
+    /// Says which emitters an emitter's events spawn into, and whether it is such a child itself. A child has no
+    /// schedule: each of its `Step`s spawns what its parents' events of their last `Step` ask, and it must follow them
+    /// in the order of the calls.
+    ///
+    /// - Param slot: a slot `Create` accepted.
+    /// - Param links: at most `kMaxSubEmitterLinks`, each with a child slot `Create` accepted.
+    /// - Param child: whether another emitter's links name this one.
+    /// - Returns: false when the backend cannot; the world then runs the group on the CPU.
+    /// - Ownership: borrows `links` for the call.
+    /// - Fails: as returned.
+    virtual bool SetLinks(u32 slot, Span<const GpuSubEmitter> links, bool child)
+    {
+        (void)slot;
+        return links.Size() == 0 && !child;
+    }
 };
 
 }  // namespace vse::particles

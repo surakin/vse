@@ -229,6 +229,42 @@ public:
     /// - Fails: never.
     u32 Generation() const { return generation_; }
 
+    /// Makes the buffers of an emitter with links, or takes them away: the event list of one whose particles spawn
+    /// others, and the indirect arguments of one they spawn in.
+    ///
+    /// - Param emits: it notes its deaths and collisions.
+    /// - Param child: it spawns from a parent's events.
+    /// - Returns: false when an allocation failed; the buffer then has no simulation.
+    /// - Fails: as returned.
+    /// - Thread-safety: owner-thread-only.
+    bool SetLinks(bool emits, bool child);
+
+    /// Returns the event list, or an invalid handle for an emitter that spawns nothing in others.
+    ///
+    /// - Fails: never.
+    rhi::BufferHandle Events() const { return events_; }
+
+    /// Returns the indirect arguments, or an invalid handle for an emitter that is nobody's child.
+    ///
+    /// - Fails: never.
+    rhi::BufferHandle Args() const { return args_; }
+
+    /// Fills the entries of the emitter's simulation bind group (the event bindings with its own list and
+    /// placeholders).
+    ///
+    /// - Param entries: the six to fill.
+    /// - Aborts: never; the simulation must be set.
+    /// - Thread-safety: owner-thread-only.
+    void FillSimEntries(rhi::BindGroupEntry (&entries)[6]) const;
+
+    /// Records the first transition of the new event and argument buffers, once.
+    ///
+    /// - Param list: the list the next dispatch is recorded in.
+    /// - Fails: never.
+    /// - Ownership: borrows its arguments; the buffers are the emitters'.
+    /// - Thread-safety: owner-thread-only.
+    void PrepareLinks(rhi::CommandList* list);
+
     /// Copies a record into the per-frame ring, where the shader reads it.
     ///
     /// - Param ring: the frame's uniform ring.
@@ -308,6 +344,14 @@ private:
     GpuSimParams sim_params_;
     renderer::GpuTexturePtr terrain_;
     rhi::BufferHandle params_buffer_;
+    rhi::BufferHandle events_;
+    rhi::BufferHandle args_;
+    bool emits_ = false;
+    bool events_pending_ = false;  // a new buffer is still in no state
+    bool args_pending_ = false;
+
+    void DropLinkBuffers(bool events, bool args);
+    bool child_ = false;
     bool params_pending_ = false;
     rhi::BindGroupHandle sim_group_;
     GpuParticleLayout layout_;

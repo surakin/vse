@@ -16,6 +16,8 @@ const char* SimulatorReasonName(SimulatorReason reason)
     case SimulatorReason::TooManySolids: return "too many collision solids";
     case SimulatorReason::AllocationFailed: return "gpu allocation failed";
     case SimulatorReason::CollisionSet: return "a collision set the gpu cannot read";
+    case SimulatorReason::Events: return "its events are read on the cpu";
+    case SimulatorReason::Linked: return "linked to an emitter that cannot run on the gpu";
     }
     return "?";
 }

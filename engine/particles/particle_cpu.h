@@ -8,9 +8,11 @@
 //! count. The step uses `+ - * /` only.
 
 #include "math/vector.h"
+#include "containers/span.h"
 #include "particles/emitter_desc.h"
 #include "particles/particle_buffer.h"
 #include "particles/particle_collision.h"
+#include "particles/particle_events.h"
 #include "particles/particle_shape.h"
 #include "types.h"
 
@@ -38,6 +40,9 @@ struct StepParams
     u32 max_steps_per_update = 4;  ///< The most steps one `AdvanceEmitter` call runs, at least 1; the rest is dropped.
     u32 forced_spawn = kScheduleSpawns;  ///< For a replay: spawn exactly this many and leave the schedule's carried
                                          ///< fraction and pending burst alone.
+    Vector<ParticleStepEvent>* events = nullptr;  ///< Where the step's events are appended; not cleared.
+    u8 event_mask = 0;                            ///< The kinds appended (`ParticleEventBit`).
+    Span<const SpawnTrigger> triggers;            ///< Spawns asked by a parent's events, made after the schedule's.
 };
 
 /// What an emitter has done.
