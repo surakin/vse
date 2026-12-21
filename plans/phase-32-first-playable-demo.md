@@ -15,11 +15,24 @@ Windows.
 ## Key deliverables (to be expanded into day-by-day tasks when started)
 
 - Game design scope kept deliberately small — this is a dogfooding
-  exercise, not a product. Concrete scope (genre, mechanics) to be decided
-  when this phase starts, informed by what the engine can actually do at
+  exercise, not a product. The direction below is the user's (2026-12-21);
+  the concrete scope (levels, weapons, enemy types, the day files) is still
+  decided when this phase starts, informed by what the engine can actually do at
   that point.
 - Fixes/refinements to every touched system, tracked as they're found
   rather than speculated now.
+
+## Design direction (the user's ideas, 2026-12-21)
+
+Recorded as ideas, not yet as decisions or tasks: the day files are written when the phase starts (CLAUDE.md, "Planning policy").
+
+- **Genre:** a shooter with AI enemies.
+- **Two views, switchable at run time:** the same game plays top-down or first-person, and the player changes between them while playing (a key, no restart, no reload of the level). The two views are two cameras and two control schemes over one simulation, so the world, the enemies, the weapons and the save state never know which one is active. What this asks of the engine, to be checked when the days are written: a camera switch that keeps the scene, physics and audio listener consistent (the listener follows the active camera); aiming that works in both views (a mouse ray onto the ground plane from above, the view direction from the first-person camera) feeding one `fire` action through the input system's action maps; the player's own body hidden or shown by view (a first-person weapon model against the full character from above); and per-view UI (a crosshair against a reticle on the ground). A view change is a game setting changed at run time, so it goes through the settings system and the rule that anything configurable is a setting.
+- **Art and sound from Kenney's game asset library** (kenney.nl; its assets are published under CC0, public domain). Models, textures, sounds and fonts are taken from it, not made, so the pipeline is the thing under test: glTF (or the other formats a pack ships) goes in through `engine/asset_import` and `asset_mint`, PNG textures through the texture minter, sound through the audio clip minter (Ogg Vorbis or WAV), so every asset is minted, deterministic and loaded through the manager like any other. Open questions for when the days are written: which packs (a character or soldier pack, a level and props kit, a weapons or blaster kit, an effects or UI pack, a sound pack); whether the packs are vendored under `assets/` or fetched by a script (the repository keeps their licence text either way, and the user fetches them: the agent does not download them unasked); and what the importer cannot yet read in those files (animation, vertex colours, unusual material features), which becomes a task of this phase or a known issue of the importer.
+- **Enemies with AI:** they find their way with `engine/navigation` (baked level, agents, tile cache for doors and crates), sense the player (sight with a physics ray, hearing from gunshots through events), and run a small behaviour (patrol, notice, chase, attack, take cover or retreat when hurt) as Lua scripts on the scripting module, with the state machine or behaviour tree a script library, not engine code. Their count is the stress test: many agents on the job system with the navigation avoidance, and the scripts' partition model (`script.partitions`) at the thread counts the engine tests.
+- **Systems the game touches** (so the day files can name each one's entry point): physics for the character, bullets (rays or small bodies) and hit reactions; audio for gunfire, footsteps and the music with positional 3D; particles for muzzle flashes, impacts, sparks and smoke (`game/particles_demo` is the working example); the UI toolkit for the HUD, menu and pause screen; the renderer for lighting, shadows and the sky; the settings system for the view, the keys and the quality; saving through the storage interface; the C API is not needed by this game (it is a native one).
+- **Platforms:** Linux and Windows, as the definition of done says; macOS joins if its day is cheap.
+- **Out of scope for the first cut (candidates for a later pass):** multiplayer (the networking layer exists, a networked shooter is another project), a level editor (Phase 33), procedural levels, a large campaign, vehicles.
 
 ## Notes / open questions
 
