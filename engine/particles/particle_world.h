@@ -186,6 +186,18 @@ public:
     /// - Fails: never.
     u64 DroppedEvents() const { return events_dropped_; }
 
+    /// Drops the events `Events` returns, so that a frame without an update does not see them again.
+    ///
+    /// - Fails: never.
+    void ClearEvents() { delivered_.Clear(); }
+
+    /// Returns whether an emitter has done all it will: a one-shot that has spawned and emptied; for a linked child,
+    /// which has no schedule, one that is empty now.
+    ///
+    /// - Param handle: the emitter.
+    /// - Fails: returns false for a stale handle.
+    bool Finished(ParticleHandle handle) const;
+
     /// Adds an emitter and plays it (a prewarmed one runs its replay first, bounded by `max_replay_steps`).
     ///
     /// - Param desc: the description; checked with `Validate`.

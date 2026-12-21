@@ -48,15 +48,16 @@ struct ParticleEmitter
     bool play_on_start = true;                              ///< Whether it spawns when first seen.
     ParticleStopMode stop_mode = ParticleStopMode::Drain;   ///< What the entity's end does.
     ParticleOffscreen offscreen = ParticleOffscreen::Auto;  ///< What being out of sight does.
-    f32 scale = 1.0f;            ///< On the offsets, the shape, the speeds and the sizes; 0.01 to 100.
-    f32 time_scale = 1.0f;       ///< 0 to 100.
-    f32 kill_delay = 2.0f;       ///< For `ParticleOffscreen::Kill`, seconds, 0 or more.
-    f32 lod_near = 30.0f;        ///< The full spawn rate up to this distance from the camera.
-    f32 lod_far = 80.0f;         ///< `lod_rate` from this distance on; between, a straight line.
-    f32 lod_rate = 0.25f;        ///< The rate factor far away, 0 to 1.
-    f32 cull_distance = 200.0f;  ///< Beyond it the emitter counts as out of sight.
-    bool playing = true;         ///< Written by the system: whether it spawns (saved).
-    f32 age = 0.0f;              ///< Written by the system: how long it has played, seconds (saved).
+    f32 scale = 1.0f;               ///< On the offsets, the shape, the speeds and the sizes; 0.01 to 100.
+    f32 time_scale = 1.0f;          ///< 0 to 100.
+    f32 kill_delay = 2.0f;          ///< For `ParticleOffscreen::Kill`, seconds, 0 or more.
+    f32 lod_near = 30.0f;           ///< The full spawn rate up to this distance from the camera.
+    f32 lod_far = 80.0f;            ///< `lod_rate` from this distance on; between, a straight line.
+    f32 lod_rate = 0.25f;           ///< The rate factor far away, 0 to 1.
+    f32 cull_distance = 200.0f;     ///< Beyond it the emitter counts as out of sight.
+    bool remove_when_done = false;  ///< The system plays the effect once and then destroys the entity.
+    bool playing = true;            ///< Written by the system: whether it spawns (saved).
+    f32 age = 0.0f;                 ///< Written by the system: how long it has played, seconds (saved).
 };
 
 /// The commands of `ParticleControl`.

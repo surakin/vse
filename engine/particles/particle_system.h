@@ -85,6 +85,19 @@ public:
     /// - Fails: never.
     void ClearView() { has_view_ = false; }
 
+    /// Returns the entity an emitter the system made belongs to, or an invalid one.
+    ///
+    /// - Param handle: the emitter.
+    /// - Fails: as returned.
+    ecs::Entity EntityOf(ParticleHandle handle) const;
+
+    /// Returns what to add to a position of that emitter's particles to have it in the world: where a local-space
+    /// emitter is, else zero.
+    ///
+    /// - Param handle: the emitter.
+    /// - Fails: never.
+    Vec3 OriginOf(ParticleHandle handle) const;
+
     /// Runs one update. `ParticleControl`'s `Play` starts a one-shot effect from its beginning.
     ///
     /// - Param world: the ECS world; not iterated by the caller.
@@ -128,11 +141,20 @@ private:
         f32 unseen = 0.0f;         // seconds out of sight
         f32 slept = 0.0f;
         bool looping = false;
+        bool played = false;  // has spawned or been asked to: a one-shot that never started is not done
+        u32 done_updates = 0;
         bool orphan = false;  // the entity is gone, the particles drain
     };
 
     void Make(ecs::World& world, Tracked* t, const ParticleEmitter& component);
     void DestroyEmitters(Tracked* t);
+    void RemoveFinished(ecs::World& world);
+    struct Owner
+    {
+        u32 generation = 0;
+        ecs::Entity entity;
+    };
+    Vector<Owner> owners_;  // by the emitter's slot
     static bool Reloaded(const Tracked& t);
     static void Forget(ecs::World& world, const Tracked& t);
     void Drive(ecs::World& world, Tracked* t, f32 dt);

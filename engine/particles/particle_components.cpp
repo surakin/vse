@@ -17,6 +17,7 @@ bool RegisterParticleComponents(storage::ComponentRegistry* registry)
                    .fields = {Field<&ParticleEmitter::asset>(
                                   "asset", FieldOptions::Reference(storage::ResourceTag('P', 'R', 'T', 'C'), true)),
                               Field<&ParticleEmitter::seed>("seed"), Field<&ParticleEmitter::priority>("priority"),
+                              Field<&ParticleEmitter::remove_when_done>("remove_when_done"),
                               Field<&ParticleEmitter::play_on_start>("play_on_start"),
                               Field<&ParticleEmitter::stop_mode>("stop_mode", FieldOptions::Enum(0, 1)),
                               Field<&ParticleEmitter::offscreen>("offscreen", FieldOptions::Enum(0, 3)),

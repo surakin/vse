@@ -169,6 +169,23 @@ TEST_CASE("Particle system: out of sight an emitter sleeps and catches up, or is
     CHECK(player.Visible().Size() == 4);
 }
 
+TEST_CASE("Particle system: a one-shot entity killed out of sight goes too", "[particles][system]")
+{
+    SystemRig rig;
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    player.SetView(NearOrigin(), Vec3(0.0f, 0.0f, 0.0f));
+    ParticleEmitter once;
+    once.offscreen = ParticleOffscreen::Kill;
+    once.kill_delay = 0.2f;
+    once.remove_when_done = true;
+    const ecs::Entity e = Place(world, 1, Vec3d(100.0, 0.0, 0.0), &once);
+    Run(player, world, 60);
+    CHECK_FALSE(world.Exists(e));
+    CHECK(particles.EmitterCount() == 0);
+}
+
 TEST_CASE("Particle system: distance lowers the rate, commands act, and failures are events", "[particles][system]")
 {
     SystemRig rig;

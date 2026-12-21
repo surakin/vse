@@ -2187,6 +2187,16 @@ f32 cull_distance;
 
 Beyond it the emitter counts as out of sight.
 
+### `remove_when_done` {#particles-particleemitter-remove-when-done}
+
+`variable particles::ParticleEmitter::remove_when_done` — defined in `engine/particles/particle_components.h`
+
+```cpp
+bool remove_when_done;
+```
+
+The system plays the effect once and then destroys the entity.
+
 ### `playing` {#particles-particleemitter-playing}
 
 `variable particles::ParticleEmitter::playing` — defined in `engine/particles/particle_components.h`
@@ -5252,6 +5262,36 @@ Forgets the camera.
 |---|---|
 | Fails | never. |
 
+### `EntityOf(ParticleHandle)` {#particles-particlesystem-entityof-particlehandle-const}
+
+`method particles::ParticleSystem::EntityOf` — defined in `engine/particles/particle_system.h`
+
+```cpp
+ecs::Entity EntityOf(ParticleHandle handle) const;
+```
+
+Returns the entity an emitter the system made belongs to, or an invalid one.
+
+| Field | Value |
+|---|---|
+| Parameter `handle` | the emitter. |
+| Fails | as returned. |
+
+### `OriginOf(ParticleHandle)` {#particles-particlesystem-originof-particlehandle-const}
+
+`method particles::ParticleSystem::OriginOf` — defined in `engine/particles/particle_system.h`
+
+```cpp
+Vec3 OriginOf(ParticleHandle handle) const;
+```
+
+Returns what to add to a position of that emitter's particles to have it in the world: where a local-space emitter is, else zero.
+
+| Field | Value |
+|---|---|
+| Parameter `handle` | the emitter. |
+| Fails | never. |
+
 ### `Update(ecs::World&,f32)` {#particles-particlesystem-update-ecs-world-amp-f32}
 
 `method particles::ParticleSystem::Update` — defined in `engine/particles/particle_system.h`
@@ -5969,6 +6009,35 @@ Returns how many events were dropped because an update raised more than `kMaxWor
 | Field | Value |
 |---|---|
 | Fails | never. |
+
+### `ClearEvents()` {#particles-particleworld-clearevents}
+
+`method particles::ParticleWorld::ClearEvents` — defined in `engine/particles/particle_world.h`
+
+```cpp
+void ClearEvents();
+```
+
+Drops the events `Events` returns, so that a frame without an update does not see them again.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `Finished(ParticleHandle)` {#particles-particleworld-finished-particlehandle-const}
+
+`method particles::ParticleWorld::Finished` — defined in `engine/particles/particle_world.h`
+
+```cpp
+bool Finished(ParticleHandle handle) const;
+```
+
+Returns whether an emitter has done all it will: a one-shot that has spawned and emptied; for a linked child, which has no schedule, one that is empty now.
+
+| Field | Value |
+|---|---|
+| Parameter `handle` | the emitter. |
+| Fails | returns false for a stale handle. |
 
 ### `Create(const EmitterDesc&,const EmitterOptions&,ParticleHandle*)` {#particles-particleworld-create-const-emitterdesc-amp-const-emitteroptions-amp-particlehandle-star}
 

@@ -13,7 +13,7 @@ module	foundation/log	130	130
 module	foundation/types	97	97
 module	foundation/settings	528	528
 module	foundation/bytes	43	43
-module	script	823	823
+module	script	824	824
 module	script_physics	53	53
 module	script_media	134	134
 module	platform/os	130	130
@@ -23,14 +23,15 @@ module	text	216	216
 module	ecs	400	400
 module	spatial	323	323
 module	navigation	977	977
-module	particles	377	377
+module	particles	601	601
 module	script_navigation	19	19
+module	script_particles	21	21
 module	navigation_physics	11	11
 module	physics	835	835
 module	audio	814	814
 module	audio_physics	9	9
 module	particles_physics	3	3
-module	particles_render	199	199
+module	particles_render	322	322
 module	net	691	691
 module	asset	1441	1441
 module	asset_import	311	311
@@ -41,8 +42,8 @@ module	scene	113	113
 module	ui	1401	1401
 module	ui_window	25	25
 module	jobs	178	178
-module	rhi	840	840
-module	renderer	1735	1735
+module	rhi	841	841
+module	renderer	1736	1736
 module	rhi-vulkan	438	438
 module	rhi-dx12	313	313
 module	rhi-metal	1	1

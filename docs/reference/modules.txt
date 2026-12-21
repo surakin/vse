@@ -138,6 +138,12 @@ module script_navigation "Script: Navigation"
   strict ownership
   strict failure
 
+module script_particles "Script: Particles"
+  header engine/script_particles/*.h
+  strict thread-safety
+  strict ownership
+  strict failure
+
 module navigation_physics "Navigation: Physics Colliders"
   header engine/navigation_physics/*.h
   strict thread-safety

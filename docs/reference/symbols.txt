@@ -2714,6 +2714,7 @@ script::kServiceAudio	enumerator	script	script-kserviceaudio	script.md	engine/sc
 script::kServiceInput	enumerator	script	script-kserviceinput	script.md	engine/script/service_slots.h:22
 script::kServiceScene	enumerator	script	script-kservicescene	script.md	engine/script/service_slots.h:23
 script::kServiceNavigation	enumerator	script	script-kservicenavigation	script.md	engine/script/service_slots.h:24
+script::kServiceParticles	enumerator	script	script-kserviceparticles	script.md	engine/script/service_slots.h:25
 script::kCommandSettingsSet	variable	script	script-kcommandsettingsset	script.md	engine/script/settings_bindings.h:23
 script::kMaxSettingsSubscriptionsPerEntity	variable	script	script-kmaxsettingssubscriptionsperentity	script.md	engine/script/settings_bindings.h:26
 script::kMaxSettingsSubscriptions	variable	script	script-kmaxsettingssubscriptions	script.md	engine/script/settings_bindings.h:28
@@ -6333,30 +6334,31 @@ particles::ParticleEmitter::lod_near	variable	particles	particles-particleemitte
 particles::ParticleEmitter::lod_far	variable	particles	particles-particleemitter-lod-far	particles.md	engine/particles/particle_components.h:55
 particles::ParticleEmitter::lod_rate	variable	particles	particles-particleemitter-lod-rate	particles.md	engine/particles/particle_components.h:56
 particles::ParticleEmitter::cull_distance	variable	particles	particles-particleemitter-cull-distance	particles.md	engine/particles/particle_components.h:57
-particles::ParticleEmitter::playing	variable	particles	particles-particleemitter-playing	particles.md	engine/particles/particle_components.h:58
-particles::ParticleEmitter::age	variable	particles	particles-particleemitter-age	particles.md	engine/particles/particle_components.h:59
-particles::ParticleCommand	enum	particles	particles-particlecommand	particles.md	engine/particles/particle_components.h:63
-particles::ParticleCommand::None	enumerator	particles	particles-particlecommand-none	particles.md	engine/particles/particle_components.h:65
-particles::ParticleCommand::Play	enumerator	particles	particles-particlecommand-play	particles.md	engine/particles/particle_components.h:66
-particles::ParticleCommand::Stop	enumerator	particles	particles-particlecommand-stop	particles.md	engine/particles/particle_components.h:67
-particles::ParticleCommand::Burst	enumerator	particles	particles-particlecommand-burst	particles.md	engine/particles/particle_components.h:68
-particles::ParticleControl	struct	particles	particles-particlecontrol	particles.md	engine/particles/particle_components.h:74
-particles::ParticleControl::command	variable	particles	particles-particlecontrol-command	particles.md	engine/particles/particle_components.h:76
-particles::ParticleControl::count	variable	particles	particles-particlecontrol-count	particles.md	engine/particles/particle_components.h:77
-particles::ParticleEntityStatus	enum	particles	particles-particleentitystatus	particles.md	engine/particles/particle_components.h:81
-particles::ParticleEntityStatus::Playing	enumerator	particles	particles-particleentitystatus-playing	particles.md	engine/particles/particle_components.h:83
-particles::ParticleEntityStatus::Sleeping	enumerator	particles	particles-particleentitystatus-sleeping	particles.md	engine/particles/particle_components.h:84
-particles::ParticleEntityStatus::NoAsset	enumerator	particles	particles-particleentitystatus-noasset	particles.md	engine/particles/particle_components.h:85
-particles::ParticleEntityStatus::Refused	enumerator	particles	particles-particleentitystatus-refused	particles.md	engine/particles/particle_components.h:86
-particles::ParticleEntityStatus::Ended	enumerator	particles	particles-particleentitystatus-ended	particles.md	engine/particles/particle_components.h:87
-particles::ParticleState	struct	particles	particles-particlestate	particles.md	engine/particles/particle_components.h:93
-particles::ParticleState::live	variable	particles	particles-particlestate-live	particles.md	engine/particles/particle_components.h:95
-particles::ParticleState::gpu_emitters	variable	particles	particles-particlestate-gpu-emitters	particles.md	engine/particles/particle_components.h:96
-particles::ParticleState::status	variable	particles	particles-particlestate-status	particles.md	engine/particles/particle_components.h:97
-particles::ParticleBounds	struct	particles	particles-particlebounds	particles.md	engine/particles/particle_components.h:103
-particles::ParticleBounds::min	variable	particles	particles-particlebounds-min	particles.md	engine/particles/particle_components.h:105
-particles::ParticleBounds::max	variable	particles	particles-particlebounds-max	particles.md	engine/particles/particle_components.h:106
-particles::RegisterParticleComponents(storage::ComponentRegistry*)	function	particles	particles-registerparticlecomponents-storage-componentregistry-star	particles.md	engine/particles/particle_components.h:115
+particles::ParticleEmitter::remove_when_done	variable	particles	particles-particleemitter-remove-when-done	particles.md	engine/particles/particle_components.h:58
+particles::ParticleEmitter::playing	variable	particles	particles-particleemitter-playing	particles.md	engine/particles/particle_components.h:59
+particles::ParticleEmitter::age	variable	particles	particles-particleemitter-age	particles.md	engine/particles/particle_components.h:60
+particles::ParticleCommand	enum	particles	particles-particlecommand	particles.md	engine/particles/particle_components.h:64
+particles::ParticleCommand::None	enumerator	particles	particles-particlecommand-none	particles.md	engine/particles/particle_components.h:66
+particles::ParticleCommand::Play	enumerator	particles	particles-particlecommand-play	particles.md	engine/particles/particle_components.h:67
+particles::ParticleCommand::Stop	enumerator	particles	particles-particlecommand-stop	particles.md	engine/particles/particle_components.h:68
+particles::ParticleCommand::Burst	enumerator	particles	particles-particlecommand-burst	particles.md	engine/particles/particle_components.h:69
+particles::ParticleControl	struct	particles	particles-particlecontrol	particles.md	engine/particles/particle_components.h:75
+particles::ParticleControl::command	variable	particles	particles-particlecontrol-command	particles.md	engine/particles/particle_components.h:77
+particles::ParticleControl::count	variable	particles	particles-particlecontrol-count	particles.md	engine/particles/particle_components.h:78
+particles::ParticleEntityStatus	enum	particles	particles-particleentitystatus	particles.md	engine/particles/particle_components.h:82
+particles::ParticleEntityStatus::Playing	enumerator	particles	particles-particleentitystatus-playing	particles.md	engine/particles/particle_components.h:84
+particles::ParticleEntityStatus::Sleeping	enumerator	particles	particles-particleentitystatus-sleeping	particles.md	engine/particles/particle_components.h:85
+particles::ParticleEntityStatus::NoAsset	enumerator	particles	particles-particleentitystatus-noasset	particles.md	engine/particles/particle_components.h:86
+particles::ParticleEntityStatus::Refused	enumerator	particles	particles-particleentitystatus-refused	particles.md	engine/particles/particle_components.h:87
+particles::ParticleEntityStatus::Ended	enumerator	particles	particles-particleentitystatus-ended	particles.md	engine/particles/particle_components.h:88
+particles::ParticleState	struct	particles	particles-particlestate	particles.md	engine/particles/particle_components.h:94
+particles::ParticleState::live	variable	particles	particles-particlestate-live	particles.md	engine/particles/particle_components.h:96
+particles::ParticleState::gpu_emitters	variable	particles	particles-particlestate-gpu-emitters	particles.md	engine/particles/particle_components.h:97
+particles::ParticleState::status	variable	particles	particles-particlestate-status	particles.md	engine/particles/particle_components.h:98
+particles::ParticleBounds	struct	particles	particles-particlebounds	particles.md	engine/particles/particle_components.h:104
+particles::ParticleBounds::min	variable	particles	particles-particlebounds-min	particles.md	engine/particles/particle_components.h:106
+particles::ParticleBounds::max	variable	particles	particles-particlebounds-max	particles.md	engine/particles/particle_components.h:107
+particles::RegisterParticleComponents(storage::ComponentRegistry*)	function	particles	particles-registerparticlecomponents-storage-componentregistry-star	particles.md	engine/particles/particle_components.h:116
 particles::kScheduleSpawns	variable	particles	particles-kschedulespawns	particles.md	engine/particles/particle_cpu.h:23
 particles::StepParams	struct	particles	particles-stepparams	particles.md	engine/particles/particle_cpu.h:28
 particles::StepParams::gravity	variable	particles	particles-stepparams-gravity	particles.md	engine/particles/particle_cpu.h:30
@@ -6645,9 +6647,11 @@ particles::ParticleSystem::ParticleSystem(const ParticleSystem&)	function	partic
 particles::ParticleSystem::operator=(const ParticleSystem&)	function	particles	particles-particlesystem-operator-eq-const-particlesystem-amp	particles.md	engine/particles/particle_system.h:74
 particles::ParticleSystem::SetView(const Frustum&,const Vec3&)	function	particles	particles-particlesystem-setview-const-frustum-amp-const-vec3-amp	particles.md	engine/particles/particle_system.h:81
 particles::ParticleSystem::ClearView()	function	particles	particles-particlesystem-clearview	particles.md	engine/particles/particle_system.h:86
-particles::ParticleSystem::Update(ecs::World&,f32)	function	particles	particles-particlesystem-update-ecs-world-amp-f32	particles.md	engine/particles/particle_system.h:94
-particles::ParticleSystem::Events() const	function	particles	particles-particlesystem-events-const	particles.md	engine/particles/particle_system.h:100
-particles::ParticleSystem::Visible() const	function	particles	particles-particlesystem-visible-const	particles.md	engine/particles/particle_system.h:109
+particles::ParticleSystem::EntityOf(ParticleHandle) const	function	particles	particles-particlesystem-entityof-particlehandle-const	particles.md	engine/particles/particle_system.h:92
+particles::ParticleSystem::OriginOf(ParticleHandle) const	function	particles	particles-particlesystem-originof-particlehandle-const	particles.md	engine/particles/particle_system.h:99
+particles::ParticleSystem::Update(ecs::World&,f32)	function	particles	particles-particlesystem-update-ecs-world-amp-f32	particles.md	engine/particles/particle_system.h:107
+particles::ParticleSystem::Events() const	function	particles	particles-particlesystem-events-const	particles.md	engine/particles/particle_system.h:113
+particles::ParticleSystem::Visible() const	function	particles	particles-particlesystem-visible-const	particles.md	engine/particles/particle_system.h:122
 particles::kMaxEmitterParticles	variable	particles	particles-kmaxemitterparticles	particles.md	engine/particles/particle_types.h:15
 particles::kMaxCurvePoints	variable	particles	particles-kmaxcurvepoints	particles.md	engine/particles/particle_types.h:18
 particles::kMaxGradientStops	variable	particles	particles-kmaxgradientstops	particles.md	engine/particles/particle_types.h:21
@@ -6702,22 +6706,24 @@ particles::ParticleWorld::SetEvents(ParticleHandle,u8)	function	particles	partic
 particles::ParticleWorld::Link(ParticleHandle,const SubEmitterLink&,ParticleHandle)	function	particles	particles-particleworld-link-particlehandle-const-subemitterlink-amp-particlehandle	particles.md	engine/particles/particle_world.h:176
 particles::ParticleWorld::Events() const	function	particles	particles-particleworld-events-const	particles.md	engine/particles/particle_world.h:182
 particles::ParticleWorld::DroppedEvents() const	function	particles	particles-particleworld-droppedevents-const	particles.md	engine/particles/particle_world.h:187
-particles::ParticleWorld::Create(const EmitterDesc&,const EmitterOptions&,ParticleHandle*)	function	particles	particles-particleworld-create-const-emitterdesc-amp-const-emitteroptions-amp-particlehandle-star	particles.md	engine/particles/particle_world.h:200
-particles::ParticleWorld::Destroy(ParticleHandle)	function	particles	particles-particleworld-destroy-particlehandle	particles.md	engine/particles/particle_world.h:207
-particles::ParticleWorld::Play(ParticleHandle)	function	particles	particles-particleworld-play-particlehandle	particles.md	engine/particles/particle_world.h:214
-particles::ParticleWorld::Restart(ParticleHandle)	function	particles	particles-particleworld-restart-particlehandle	particles.md	engine/particles/particle_world.h:222
-particles::ParticleWorld::Stop(ParticleHandle)	function	particles	particles-particleworld-stop-particlehandle	particles.md	engine/particles/particle_world.h:230
-particles::ParticleWorld::Burst(ParticleHandle,u32)	function	particles	particles-particleworld-burst-particlehandle-u32	particles.md	engine/particles/particle_world.h:239
-particles::ParticleWorld::SetTransform(ParticleHandle,const Vec3&,const Vec3&)	function	particles	particles-particleworld-settransform-particlehandle-const-vec3-amp-const-vec3-amp	particles.md	engine/particles/particle_world.h:248
-particles::ParticleWorld::SetParameter(ParticleHandle,const EmitterDesc&)	function	particles	particles-particleworld-setparameter-particlehandle-const-emitterdesc-amp	particles.md	engine/particles/particle_world.h:256
-particles::ParticleWorld::SetGravity(const Vec3&)	function	particles	particles-particleworld-setgravity-const-vec3-amp	particles.md	engine/particles/particle_world.h:262
-particles::ParticleWorld::SetCollision(const CollisionWorld*,const CollisionWorld*)	function	particles	particles-particleworld-setcollision-const-collisionworld-star-const-collisionworld-star	particles.md	engine/particles/particle_world.h:270
-particles::ParticleWorld::Update(u64)	function	particles	particles-particleworld-update-u64	particles.md	engine/particles/particle_world.h:281
-particles::ParticleWorld::EmitterCount() const	function	particles	particles-particleworld-emittercount-const	particles.md	engine/particles/particle_world.h:286
-particles::ParticleWorld::LiveParticles() const	function	particles	particles-particleworld-liveparticles-const	particles.md	engine/particles/particle_world.h:291
-particles::ParticleWorld::State(ParticleHandle) const	function	particles	particles-particleworld-state-particlehandle-const	particles.md	engine/particles/particle_world.h:300
-particles::ParticleWorld::Hash() const	function	particles	particles-particleworld-hash-const	particles.md	engine/particles/particle_world.h:307
-particles::ParticleWorld::Stats() const	function	particles	particles-particleworld-stats-const	particles.md	engine/particles/particle_world.h:312
+particles::ParticleWorld::ClearEvents()	function	particles	particles-particleworld-clearevents	particles.md	engine/particles/particle_world.h:192
+particles::ParticleWorld::Finished(ParticleHandle) const	function	particles	particles-particleworld-finished-particlehandle-const	particles.md	engine/particles/particle_world.h:199
+particles::ParticleWorld::Create(const EmitterDesc&,const EmitterOptions&,ParticleHandle*)	function	particles	particles-particleworld-create-const-emitterdesc-amp-const-emitteroptions-amp-particlehandle-star	particles.md	engine/particles/particle_world.h:212
+particles::ParticleWorld::Destroy(ParticleHandle)	function	particles	particles-particleworld-destroy-particlehandle	particles.md	engine/particles/particle_world.h:219
+particles::ParticleWorld::Play(ParticleHandle)	function	particles	particles-particleworld-play-particlehandle	particles.md	engine/particles/particle_world.h:226
+particles::ParticleWorld::Restart(ParticleHandle)	function	particles	particles-particleworld-restart-particlehandle	particles.md	engine/particles/particle_world.h:234
+particles::ParticleWorld::Stop(ParticleHandle)	function	particles	particles-particleworld-stop-particlehandle	particles.md	engine/particles/particle_world.h:242
+particles::ParticleWorld::Burst(ParticleHandle,u32)	function	particles	particles-particleworld-burst-particlehandle-u32	particles.md	engine/particles/particle_world.h:251
+particles::ParticleWorld::SetTransform(ParticleHandle,const Vec3&,const Vec3&)	function	particles	particles-particleworld-settransform-particlehandle-const-vec3-amp-const-vec3-amp	particles.md	engine/particles/particle_world.h:260
+particles::ParticleWorld::SetParameter(ParticleHandle,const EmitterDesc&)	function	particles	particles-particleworld-setparameter-particlehandle-const-emitterdesc-amp	particles.md	engine/particles/particle_world.h:268
+particles::ParticleWorld::SetGravity(const Vec3&)	function	particles	particles-particleworld-setgravity-const-vec3-amp	particles.md	engine/particles/particle_world.h:274
+particles::ParticleWorld::SetCollision(const CollisionWorld*,const CollisionWorld*)	function	particles	particles-particleworld-setcollision-const-collisionworld-star-const-collisionworld-star	particles.md	engine/particles/particle_world.h:282
+particles::ParticleWorld::Update(u64)	function	particles	particles-particleworld-update-u64	particles.md	engine/particles/particle_world.h:293
+particles::ParticleWorld::EmitterCount() const	function	particles	particles-particleworld-emittercount-const	particles.md	engine/particles/particle_world.h:298
+particles::ParticleWorld::LiveParticles() const	function	particles	particles-particleworld-liveparticles-const	particles.md	engine/particles/particle_world.h:303
+particles::ParticleWorld::State(ParticleHandle) const	function	particles	particles-particleworld-state-particlehandle-const	particles.md	engine/particles/particle_world.h:312
+particles::ParticleWorld::Hash() const	function	particles	particles-particleworld-hash-const	particles.md	engine/particles/particle_world.h:319
+particles::ParticleWorld::Stats() const	function	particles	particles-particleworld-stats-const	particles.md	engine/particles/particle_world.h:324
 script_navigation::NavCommandKind	enum	script_navigation	script-navigation-navcommandkind	script_navigation.md	engine/script_navigation/nav_script.h:33
 script_navigation::kCommandNavSetGoal	enumerator	script_navigation	script-navigation-kcommandnavsetgoal	script_navigation.md	engine/script_navigation/nav_script.h:35
 script_navigation::kCommandNavStop	enumerator	script_navigation	script-navigation-kcommandnavstop	script_navigation.md	engine/script_navigation/nav_script.h:36
@@ -6737,6 +6743,27 @@ script_navigation::NavEventReport	struct	script_navigation	script-navigation-nav
 script_navigation::NavEventReport::emitted	variable	script_navigation	script-navigation-naveventreport-emitted	script_navigation.md	engine/script_navigation/nav_script.h:93
 script_navigation::NavEventReport::unhandled	variable	script_navigation	script-navigation-naveventreport-unhandled	script_navigation.md	engine/script_navigation/nav_script.h:94
 script_navigation::EmitNavEvents(const nav::NavSystem&,script::ScriptRuntime*)	function	script_navigation	script-navigation-emitnavevents-const-nav-navsystem-amp-script-scriptruntime-star	script_navigation.md	engine/script_navigation/nav_script.h:108
+script_particles::ParticleCommandKind	enum	script_particles	script-particles-particlecommandkind	script_particles.md	engine/script_particles/particle_script.h:29
+script_particles::kCommandParticlePlay	enumerator	script_particles	script-particles-kcommandparticleplay	script_particles.md	engine/script_particles/particle_script.h:31
+script_particles::kCommandParticleStop	enumerator	script_particles	script-particles-kcommandparticlestop	script_particles.md	engine/script_particles/particle_script.h:32
+script_particles::kCommandParticleBurst	enumerator	script_particles	script-particles-kcommandparticleburst	script_particles.md	engine/script_particles/particle_script.h:33
+script_particles::kCommandParticleSpawnAt	enumerator	script_particles	script-particles-kcommandparticlespawnat	script_particles.md	engine/script_particles/particle_script.h:34
+script_particles::kCommandParticleSetParameter	enumerator	script_particles	script-particles-kcommandparticlesetparameter	script_particles.md	engine/script_particles/particle_script.h:35
+script_particles::ParticleScriptServices	struct	script_particles	script-particles-particlescriptservices	script_particles.md	engine/script_particles/particle_script.h:42
+script_particles::ParticleScriptServices::resolve	variable	script_particles	script-particles-particlescriptservices-resolve	script_particles.md	engine/script_particles/particle_script.h:45
+script_particles::ParticleScriptServices::user	variable	script_particles	script-particles-particlescriptservices-user	script_particles.md	engine/script_particles/particle_script.h:46
+script_particles::ParticleScriptServices::max_spawns_per_entity	variable	script_particles	script-particles-particlescriptservices-max-spawns-per-entity	script_particles.md	engine/script_particles/particle_script.h:47
+script_particles::kMaxScriptBurst	variable	script_particles	script-particles-kmaxscriptburst	script_particles.md	engine/script_particles/particle_script.h:51
+script_particles::RegisterParticleCommandKinds(script::CommandKindTable*)	function	script_particles	script-particles-registerparticlecommandkinds-script-commandkindtable-star	script_particles.md	engine/script_particles/particle_script.h:59
+script_particles::RegisterParticleBindings(script::BindingRegistry*)	function	script_particles	script-particles-registerparticlebindings-script-bindingregistry-star	script_particles.md	engine/script_particles/particle_script.h:68
+script_particles::kEventParticleCollision	variable	script_particles	script-particles-keventparticlecollision	script_particles.md	engine/script_particles/particle_script.h:71
+script_particles::kEventParticleDeath	variable	script_particles	script-particles-keventparticledeath	script_particles.md	engine/script_particles/particle_script.h:72
+script_particles::kEventParticleFinished	variable	script_particles	script-particles-keventparticlefinished	script_particles.md	engine/script_particles/particle_script.h:73
+script_particles::ParticleEventReport	struct	script_particles	script-particles-particleeventreport	script_particles.md	engine/script_particles/particle_script.h:78
+script_particles::ParticleEventReport::emitted	variable	script_particles	script-particles-particleeventreport-emitted	script_particles.md	engine/script_particles/particle_script.h:80
+script_particles::ParticleEventReport::unhandled	variable	script_particles	script-particles-particleeventreport-unhandled	script_particles.md	engine/script_particles/particle_script.h:81
+script_particles::ParticleEventReport::throttled	variable	script_particles	script-particles-particleeventreport-throttled	script_particles.md	engine/script_particles/particle_script.h:82
+script_particles::EmitParticleEvents(const particles::ParticleSystem&,const particles::ParticleWorld&,script::ScriptRuntime*,u32)	function	script_particles	script-particles-emitparticleevents-const-particles-particlesystem-amp-const-particles-particleworld-amp-script-scriptruntime-star-u32	script_particles.md	engine/script_particles/particle_script.h:99
 nav_physics::PlacedCollider	struct	navigation_physics	nav-physics-placedcollider	navigation_physics.md	engine/navigation_physics/collider_source.h:23
 nav_physics::PlacedCollider::shape	variable	navigation_physics	nav-physics-placedcollider-shape	navigation_physics.md	engine/navigation_physics/collider_source.h:25
 nav_physics::PlacedCollider::placement	variable	navigation_physics	nav-physics-placedcollider-placement	navigation_physics.md	engine/navigation_physics/collider_source.h:26

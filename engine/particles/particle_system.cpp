@@ -46,7 +46,8 @@ f32 PsScaleOf(const ParticleEmitter& c)
 // The values that need the emitters made again.
 bool PsSameEmitters(const ParticleEmitter& a, const ParticleEmitter& b)
 {
-    return a.asset == b.asset && a.seed == b.seed && a.priority == b.priority && PsScaleOf(a) == PsScaleOf(b);
+    return a.asset == b.asset && a.seed == b.seed && a.priority == b.priority && PsScaleOf(a) == PsScaleOf(b) &&
+           a.remove_when_done == b.remove_when_done;
 }
 
 void PsScale(RangeF* r, f32 s)
@@ -61,6 +62,12 @@ EmitterDesc PsDesc(const EmitterEntry& entry, const ParticleEmitter& c)
     EmitterDesc d = entry.desc;
     const f32 s = PsScaleOf(c);
     d.seed += c.seed;
+    if (c.remove_when_done)
+    {
+        // Played once, or the entity would never be done.
+        d.spawn.looping = false;
+        d.spawn.prewarm = false;
+    }
     if (s != 1.0f)
     {
         d.shape.extent = d.shape.extent * s;
@@ -192,6 +199,44 @@ void ParticleSystem::Forget(ecs::World& world, const Tracked& t)
     }
 }
 
+ecs::Entity ParticleSystem::EntityOf(ParticleHandle handle) const
+{
+    return handle.index < owners_.Size() && owners_[handle.index].generation == handle.generation
+               ? owners_[handle.index].entity
+               : ecs::Entity();
+}
+
+Vec3 ParticleSystem::OriginOf(ParticleHandle handle) const
+{
+    const EmitterDesc* desc = world_->Description(handle);
+    return desc != nullptr && desc->space == SimulationSpace::Local ? world_->Position(handle) : Vec3(0.0f, 0.0f, 0.0f);
+}
+
+// The entities of one-shots that have nothing left to do (or never could) go. Not at once: the events of the last
+// step are read after the next update and handled before the one after that, and the entity must still be there.
+void ParticleSystem::RemoveFinished(ecs::World& world)
+{
+    for (Tracked& t : tracked_)
+    {
+        const ParticleEmitter* c = static_cast<const ecs::World&>(world).Get<ParticleEmitter>(t.entity);
+        if (c == nullptr || !c->remove_when_done)
+        {
+            continue;
+        }
+        bool done = t.status == ParticleEntityStatus::NoAsset || t.status == ParticleEntityStatus::Refused ||
+                    t.status == ParticleEntityStatus::Ended || (t.status == ParticleEntityStatus::Playing && t.played);
+        for (const ParticleHandle handle : t.emitters)
+        {
+            done = done && world_->Finished(handle);
+        }
+        t.done_updates = done ? t.done_updates + 1 : 0;
+        if (t.done_updates >= 3)
+        {
+            world.Destroy(t.entity);  // the next update drops what was tracked for it
+        }
+    }
+}
+
 void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& component)
 {
     DestroyEmitters(t);
@@ -242,6 +287,11 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
             return;
         }
         t->emitters.Push(handle);
+        while (owners_.Size() <= handle.index)
+        {
+            owners_.Push(Owner());
+        }
+        owners_[handle.index] = {handle.generation, t->entity};
         bool child = false;
         for (u32 parent = 0; parent < view.EmitterCount(); ++parent)
         {
@@ -301,11 +351,12 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
     t->low = Vec3(-reach, -reach, -reach);
     t->high = Vec3(reach, reach, reach);
     t->status = ParticleEntityStatus::Playing;
+    t->played = t->played || playing || component.age > 0.0f;
     for (u32 i = 0; i < t->emitters.Size() && playing && component.age > 0.0f; ++i)
     {
         const SpawnDesc& spawn = view.Emitter(i).desc.spawn;
         // A loaded emitter runs the time it had played again (bounded).
-        if (!(spawn.prewarm && spawn.looping))
+        if (component.remove_when_done || !(spawn.prewarm && spawn.looping))
         {
             world_->CatchUp(t->emitters[i], static_cast<u64>(static_cast<f64>(component.age) * 1.0e9));
         }
@@ -348,7 +399,7 @@ void ParticleSystem::Drive(ecs::World& world, Tracked* t, f32 dt)
             {
                 world_->Stop(t->emitters[i]);
             }
-            else if (control->command == ParticleCommand::Burst)
+            if (control->count > 0)  // a burst, alone or with a play or stop of the same tick
             {
                 world_->Burst(t->emitters[i], control->count);
             }
@@ -358,6 +409,7 @@ void ParticleSystem::Drive(ecs::World& world, Tracked* t, f32 dt)
             c.playing = control->command == ParticleCommand::Play;
             world.Get<ParticleEmitter>(t->entity)->playing = c.playing;
         }
+        t->played = t->played || control->command == ParticleCommand::Play || control->count > 0;
         *control = ParticleControl();
     }
     if (t->status != ParticleEntityStatus::Playing && t->status != ParticleEntityStatus::Sleeping)
@@ -495,11 +547,15 @@ void ParticleSystem::Update(ecs::World& world, f32 dt)
             }
             else if (!PsSameEmitters(t.made, component))
             {
-                // Another effect starts from its beginning.
+                // Another effect starts from its beginning; other changes keep its age and whether it plays.
                 ParticleEmitter fresh = component;
-                fresh.age = 0.0f;
-                fresh.playing = true;
-                *world.Get<ParticleEmitter>(e) = fresh;
+                if (t.made.asset != component.asset)
+                {
+                    fresh.age = 0.0f;
+                    fresh.playing = true;
+                    *world.Get<ParticleEmitter>(e) = fresh;
+                    t.played = false;
+                }
                 Make(world, &t, fresh);
             }
             t.made.stop_mode = component.stop_mode;
@@ -520,6 +576,10 @@ void ParticleSystem::Update(ecs::World& world, f32 dt)
     if (stepping)
     {
         world_->Update(static_cast<u64>(static_cast<f64>(dt) * 1.0e9 + 0.5));
+    }
+    else
+    {
+        world_->ClearEvents();
     }
     // Drained emitters go once empty.
     Vector<Tracked> still;
@@ -592,6 +652,10 @@ void ParticleSystem::Update(ecs::World& world, f32 dt)
             bounds->min = t.low;
             bounds->max = t.high;
         }
+    }
+    if (stepping)
+    {
+        RemoveFinished(world);
     }
 }
 

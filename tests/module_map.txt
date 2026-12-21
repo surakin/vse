@@ -40,6 +40,7 @@ engine/particles_render 31
 engine/script        27
 engine/script_physics 27
 engine/script_navigation 30
+engine/script_particles 31
 engine/script_media 27
 engine/scene        3,5,17,18
 engine/text         3,5,14,15
@@ -161,6 +162,7 @@ tests/particles_render 31
 tests/script 27
 tests/script_physics 27
 tests/script_navigation 30
+tests/script_particles 31
 tests/script_demo 27
 game/script_demo 27
 game/script_bench 27

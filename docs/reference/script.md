@@ -7825,6 +7825,7 @@ The slots. The numbers are fixed: a target owns its slot for good.
 | <a id="script-kserviceinput"></a>`kServiceInput` | `2` | The input bindings' services (`script_media`: `InputScriptServices`). |
 | <a id="script-kservicescene"></a>`kServiceScene` | `3` | The scene bindings' services (`engine_c`: `SceneScriptServices`): environment and lights. |
 | <a id="script-kservicenavigation"></a>`kServiceNavigation` | `4` | The navigation bindings' services (`script_navigation`: `NavScriptServices`). |
+| <a id="script-kserviceparticles"></a>`kServiceParticles` | `5` | The particle bindings' services (`script_particles`: `ParticleScriptServices`). |
 
 ## `kCommandSettingsSet` {#script-kcommandsettingsset}
 

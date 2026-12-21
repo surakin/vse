@@ -722,6 +722,64 @@ Thread rule: **pure**. Id: `0x5dbb00f1`.
 
 Returns the square root of `x`, or 0 for a negative `x`.
 
+## particles
+
+### `particles.burst`
+
+`(Entity e, i64 count) -> void`
+
+Thread rule: **world-write**. Id: `0xafcabe3c`.
+
+Spawns `count` (1 to 10000) more particles in every emitter of the effect of `e` that has a schedule; the bursts of one tick add up.
+
+### `particles.live_count`
+
+`(Entity e) -> Value`
+
+Thread rule: **world-read**. Id: `0x1e6029f0`.
+
+Returns how many particles the effect of `e` had at the last update (an upper bound on the GPU), or nil.
+
+### `particles.play`
+
+`(Entity e) -> void`
+
+Thread rule: **world-write**. Id: `0xdcbf3c10`.
+
+Plays the effect of `e` (a one-shot from its beginning).
+
+### `particles.set_parameter`
+
+`(Entity e, StringView name, f64 value) -> void`
+
+Thread rule: **world-write**. Id: `0x13c4cc62`.
+
+Sets a parameter of the effect of `e`: scale, time_scale, kill_delay, lod_near, lod_far, lod_rate or cull_distance, within its range. A new scale rebuilds the particles, keeping the age and whether it plays.
+
+### `particles.simulator`
+
+`(Entity e) -> Value`
+
+Thread rule: **world-read**. Id: `0x42dc7378`.
+
+Returns 'gpu' or 'cpu', whichever the effect of `e` ran on at the last update, or nil.
+
+### `particles.spawn_at`
+
+`(StringView name, Vec3 position, Value rotation) -> Entity`
+
+Thread rule: **world-write**. Id: `0xc9632c03`.
+
+Spawns the effect called `name` at `position` with `rotation` (nil or a quaternion) and returns its entity, which plays the effect once (a looping one runs a single cycle) and is destroyed when it has finished. One entity may spawn a limited number per tick.
+
+### `particles.stop`
+
+`(Entity e) -> void`
+
+Thread rule: **world-write**. Id: `0x882c8a16`.
+
+Stops the effect of `e` spawning; its particles live out their time.
+
 ## physics
 
 ### `physics.add_force`

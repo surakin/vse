@@ -726,6 +726,17 @@ Vec3 ParticleWorld::Position(ParticleHandle handle) const
     return e != nullptr ? e->position : Vec3(0.0f, 0.0f, 0.0f);
 }
 
+bool ParticleWorld::Finished(ParticleHandle handle) const
+{
+    ParticleWorld* self = const_cast<ParticleWorld*>(this);
+    const Emitter* e = self->Find(handle);
+    if (e == nullptr)
+    {
+        return false;
+    }
+    return self->Find(e->parent) != nullptr ? Count(handle) == 0 : e->finished && Count(handle) == 0;
+}
+
 u32 ParticleWorld::Count(ParticleHandle handle) const
 {
     const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);

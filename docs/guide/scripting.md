@@ -580,6 +580,23 @@ Reads are `world-read` and see the tick start: `nav.find_path(from, to, filter)`
 
 Writes are `world-write` commands applied at the merge: `nav.set_goal(e, point, stop_distance)` and `nav.walk_to(e, point)` put a point goal on the agent, `nav.stop(e)` takes it away, `nav.set_obstacle_enabled(e, on)` and `nav.set_link_enabled(e, on)` switch an obstacle or a door. Making an obstacle or a link, or giving an agent an entity to follow, is done with `component.add` and `component.set` (a goal that names an entity needs the entity's stored key). `on_nav_arrived`, `on_nav_blocked` and `on_nav_path_failed` reach the agent's own script at the start of the next tick, like every event, so a script that sends an agent and waits is `nav.walk_to(self.entity, p)` followed by `wait_event('on_nav_arrived')`; an event is built only for an entity that listens.
 
+## Effects from scripts
+
+`script_particles` adds the `particles.*` functions over the particle components. The host registers the bindings and the command kinds (`RegisterParticleBindings`, `RegisterParticleCommandKinds`), gives the runtime a `ParticleScriptServices` in the slot `kServiceParticles` (its `resolve` turns an effect's name into a resource id) and calls `EmitParticleEvents` after each `ParticleSystem::Update`.
+
+| Function | Rule | What it does |
+|---|---|---|
+| `particles.play(e)`, `stop(e)` | `world-write` | play (a one-shot from its beginning) or stop the effect of `e` |
+| `particles.burst(e, count)` | `world-write` | 1 to 10000 more particles; the bursts of one tick add up |
+| `particles.spawn_at(name, position, rotation)` | `world-write` | a new entity that plays the effect once and is destroyed when it has finished; returns the entity |
+| `particles.set_parameter(e, name, value)` | `world-write` | `scale`, `time_scale`, `kill_delay`, `lod_near`, `lod_far`, `lod_rate` or `cull_distance`, within its range (a new scale rebuilds the particles) |
+| `particles.live_count(e)` | `world-read` | particles at the last update (an upper bound on the GPU), or nil |
+| `particles.simulator(e)` | `world-read` | `'gpu'` or `'cpu'`, or nil |
+
+`on_particle_collision`, `on_particle_death` and `on_particle_finished` reach the script of the effect's entity at the start of a later tick, with `{position=, velocity=, index=}` in world coordinates. An effect raises only the events its source lists (`events collision death`), and one that does runs on the CPU. One partition is sent at most 64 in a call; the rest are dropped and counted in the report.
+
+A position that is not finite or beyond 1e7 metres, a rotation that is not a unit quaternion, a name no effect has, a parameter out of range, an entity without a `particle_emitter` and a fifth `spawn_at` of one entity in a tick (`max_spawns_per_entity`, 4) are errors the script can `pcall`.
+
 ## The sky and the lights
 
 `environment.set(fields)`, `light.set(entity, fields)` and `light.create(entity, kind, fields)` change what a surface draws; `environment.get()` reads the sky. They exist in a C API world (they are bound by `engine_c`, not by the script module, and are `world-write` / `world-read` like the other scene calls).
