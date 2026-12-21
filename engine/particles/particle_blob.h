@@ -7,11 +7,11 @@
 //   16 header    32 bytes: emitter count, curve count, gradient count, a checksum of sections 17 to 19 (u32 each) and
 //                16 reserved bytes (zero).
 //   17 emitters  940 bytes each: the name (16 bytes, NUL padded), the offset (3 f32), the texture and mesh ids (u64
-//                each), blend, flags (bit 0 looping, 1 prewarm, 2 surface only), space and shape (u8 each), then every
-//                field of the description in the order of `EmitterDesc`, the pool indices of the size, speed and alpha
-//                curves and of the gradient, the sub-emitter link (always none in this version) and 4 reserved bytes,
-//                then the pool indices of the height and rotation curves, the force count and 8 force records of 48
-//                bytes (a kind and 11 f32; the unused records are zero), then the collision mode and response (u32
+//                each), blend, flags (bit 0 looping, 1 prewarm, 2 surface only, 3 lit), space and shape (u8 each), then
+//                every field of the description in the order of `EmitterDesc`, the pool indices of the size, speed and
+//                alpha curves and of the gradient, the sub-emitter link (always none in this version) and 4 reserved
+//                bytes, then the pool indices of the height and rotation curves, the force count and 8 force records of
+//                48 bytes (a kind and 11 f32; the unused records are zero), then the collision mode and response (u32
 //                each) and the restitution, friction, radius and lifetime loss (f32), then the look: the flipbook's
 //                columns, rows and cycles (u32 each), its blend flag (u32), the soft distance (f32), the alignment
 //                (u32), the stretch and its limit, the tint (3 f32), the intensity (f32), the trail's tail

@@ -50,6 +50,7 @@ enum ParticleKey : u32
     kTint,
     kIntensity,
     kTrail,
+    kLit,
 };
 
 struct ParticleKeyName
@@ -66,7 +67,7 @@ constexpr ParticleKeyName kParticleKeys[] = {
     {"inherit", kInherit},   {"offset", kOffset},     {"texture", kTexture},   {"mesh", kMesh},
     {"blend", kBlend},       {"collide", kCollide},   {"flipbook", kFlipbook}, {"soft", kSoft},
     {"align", kAlign},       {"stretch", kStretch},   {"tint", kTint},         {"intensity", kIntensity},
-    {"trail", kTrail},
+    {"trail", kTrail},       {"lit", kLit},
 };
 
 bool ParticleNum(StringView t, f32* out)
@@ -534,6 +535,10 @@ const char* ApplyParticleLine(const srctext::LineTokens& t, particles::EmitterEn
     else if (kind == StringView("intensity"))
     {
         return (t.count == 2 && ParticleNum(t.tokens[1], &e->look.intensity)) ? nullptr : "needs one number";
+    }
+    else if (kind == StringView("lit"))
+    {
+        return (t.count == 2 && ParticleOnOff(t.tokens[1], &e->look.lit)) ? nullptr : "lit is on or off";
     }
     else if (kind == StringView("trail"))
     {

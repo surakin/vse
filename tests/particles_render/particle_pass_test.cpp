@@ -82,8 +82,8 @@ Camera FrontCamera(const Vec3& eye, const Vec3& target)
 }
 
 // Renders the scene (G-buffer and lighting, black background) and the particles over it; reads the accumulation back.
-PassFrame RenderParticles(Rig& rig, const RenderScene& scene, const Camera& camera, ParticlePass& pass,
-                          const ParticleDraw* draws, u32 count, bool* dump_has_pass = nullptr)
+PassFrame RenderParticlesView(Rig& rig, const RenderScene& scene, const Camera& camera, const ParticleView& view,
+                              ParticlePass& pass, const ParticleDraw* draws, u32 count, bool* dump_has_pass = nullptr)
 {
     PassFrame out;
     GBufferPass gbuffer(rig.device, rig.sys, rig.frame);
@@ -99,7 +99,7 @@ PassFrame RenderParticles(Rig& rig, const RenderScene& scene, const Camera& came
     REQUIRE(gbuffer.Prepare(scene, Frustum::FromViewProjection(camera.ViewProjection())));
     lighting.Prepare(scene, frame_data);
     rig.frame->Flush();
-    pass.Prepare(MakeParticleView(camera), draws, count, f);
+    pass.Prepare(view, draws, count, f);
     out.stats = pass.Stats();
 
     rhi::BufferDesc bd;
@@ -145,6 +145,12 @@ PassFrame RenderParticles(Rig& rig, const RenderScene& scene, const Camera& came
     REQUIRE(rig.device->ReadbackBuffer(accum_buf, 0, out.accum.Data(), kW * kH * 8));
     rig.device->DestroyBuffer(accum_buf);
     return out;
+}
+
+PassFrame RenderParticles(Rig& rig, const RenderScene& scene, const Camera& camera, ParticlePass& pass,
+                          const ParticleDraw* draws, u32 count, bool* dump_has_pass = nullptr)
+{
+    return RenderParticlesView(rig, scene, camera, MakeParticleView(camera), pass, draws, count, dump_has_pass);
 }
 
 // A CPU buffer holding the given particles: a square of `size` metres at `position`, a colour, and a spawn index.
@@ -1691,4 +1697,109 @@ TEST_CASE("Particle pass: a full ribbon keeps its length, and a standing piece o
     CHECK(pixel(standing, Vec3(0.2f, 0.1f, 0)) < 0.1f);
     CHECK(pixel(standing, Vec3(0.2f, -0.1f, 0)) < 0.1f);
     pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: a lit particle is a ball in the frame's lights, and an unlit one ignores them",
+          "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const Camera front = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    RenderScene scene(RenderSceneDesc{});
+    const HandParticle hand[1] = {{Vec3(0, 0, 0), 3.0f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 1);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Additive;
+    draw.cpu = &buffer;
+    auto render = [&](const ParticleLighting& lighting)
+    {
+        ParticleView view = MakeParticleView(front);
+        view.lighting = lighting;
+        return RenderParticlesView(rig, scene, front, view, pass, &draw, 1);
+    };
+    // A sun from the right.
+    ParticleLighting sun;
+    sun.ambient = Vec3(0, 0, 0);
+    sun.sun_direction = Vec3(1, 0, 0);
+    sun.sun_radiance = Vec3(1, 1, 1);
+
+    PassFrame frame = render(sun);
+    CHECK(frame.stats.lit_draws == 0);
+    CHECK(Abs(frame.At(22, 32, 0) - 1.0f) < 0.01f);
+    CHECK(Abs(frame.At(42, 32, 0) - 1.0f) < 0.01f);
+
+    draw.look.lit = true;
+    frame = render(sun);
+    CHECK(frame.stats.lit_draws == 1);
+    CHECK(frame.At(42, 32, 0) > 0.7f);                        // toward the sun
+    CHECK(frame.At(22, 32, 0) < 0.25f);                       // away from it
+    CHECK(frame.At(32, 32, 0) > frame.At(22, 32, 0) + 0.1f);  // the wrap: the middle is between
+    CHECK(Abs(frame.At(32, 32, 0) - 1.0f / 3.0f) < 0.08f);    // (0 + 0.5) / 1.5
+
+    frame = render(ParticleLighting());  // white ambient: as unlit
+    CHECK(Abs(frame.At(22, 32, 0) - 1.0f) < 0.01f);
+
+    // A green point light to the left of the ball and no other light.
+    ParticleLighting lamp;
+    lamp.ambient = Vec3(0, 0, 0);
+    lamp.point_count = 1;
+    lamp.points[0] = {Vec3(-3, 0, 0), 20.0f, Vec3(0, 20, 0)};
+    frame = render(lamp);
+    CHECK(frame.At(22, 32, 1) > frame.At(42, 32, 1) + 0.5f);
+    CHECK(frame.At(22, 32, 0) < 0.01f);
+
+    // Emissive: intensity 4 is over white in the light target, and the tone map clips the strong channel while the
+    // weak one keeps the hue.
+    draw.look.lit = false;
+    draw.look.intensity = 4.0f;
+    draw.look.tint = Vec3(1.0f, 0.3f, 0.05f);
+    frame = render(sun);
+    CHECK(Abs(frame.At(32, 32, 0) - 4.0f) < 0.05f);
+    CHECK(renderer::TonemapAces(frame.At(32, 32, 0)) > 0.97f);
+    CHECK(renderer::TonemapAces(frame.At(32, 32, 2)) < 0.35f);
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle lighting: the scene's ambient, sun and nearest point lights", "[particles_render]")
+{
+    RenderScene scene(RenderSceneDesc{});
+    Light light;
+    light.type = LightType::Ambient;
+    light.color = Vec3(0.1f, 0.2f, 0.3f);
+    scene.AddLight(light);
+    scene.AddLight(light);
+    light.type = LightType::Directional;
+    light.color = Vec3(1, 1, 1);
+    light.intensity = 0.0f;  // switched off: not the sun
+    light.direction = Vec3(1, 0, 0);
+    scene.AddLight(light);
+    light.type = LightType::Point;
+    light.position = Vec3(0.5f, 0, 0);  // switched off and nearest: takes no slot
+    scene.AddLight(light);
+    light.type = LightType::Directional;
+    light.intensity = 2.0f;
+    light.direction = Vec3(0, 3, 0);
+    scene.AddLight(light);
+    light.type = LightType::Point;
+    light.intensity = 1.0f;
+    for (const f32 x : {9.0f, 2.0f, 7.0f, 1.0f, 5.0f, 3.0f})
+    {
+        light.position = Vec3(x, 0, 0);
+        scene.AddLight(light);
+    }
+    const ParticleLighting out = MakeParticleLighting(scene, Vec3(0, 0, 0));
+    CHECK(Abs(out.ambient.y - 0.4f) < 1.0e-6f);
+    CHECK(out.sun_direction.y == 1.0f);
+    CHECK(out.sun_radiance.x == 2.0f);
+    REQUIRE(out.point_count == 4);
+    CHECK(out.points[0].position.x == 1.0f);
+    CHECK(out.points[1].position.x == 2.0f);
+    CHECK(out.points[2].position.x == 3.0f);
+    CHECK(out.points[3].position.x == 5.0f);
 }

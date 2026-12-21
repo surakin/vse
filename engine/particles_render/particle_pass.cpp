@@ -3,6 +3,9 @@
 #include "cstr/mem_ops.h"
 #include "log/assert.h"
 #include "particle.frag.spv.inc"
+#include "particle_lit.frag.spv.inc"
+#include "particle_lit.vert.refl.inc"
+#include "particle_lit.vert.spv.inc"
 #include "particle.vert.refl.inc"
 #include "particle.vert.spv.inc"
 #include "particle_trail.vert.refl.inc"
@@ -39,6 +42,27 @@ static_assert(sizeof(DrawPush) == shaders::kParticleTrailVertPushSize, "the push
 static_assert(sizeof(Mat4) == 64, "a matrix is sixteen floats");
 
 constexpr u32 kModeSorted = 256;
+
+// particle.frag's Lighting block.
+struct LightingBlock
+{
+    f32 ambient[4];  // w: the number of point lights
+    f32 sun_direction[4];
+    f32 sun_radiance[4];
+    struct
+    {
+        f32 position_radius[4];
+        f32 radiance[4];
+    } points[kParticlePointLights];
+};
+static_assert(sizeof(LightingBlock) == 48 + 32 * kParticlePointLights, "the shader's lighting block");
+
+void Put3(f32 (&out)[4], const Vec3& v)
+{
+    out[0] = v.x;
+    out[1] = v.y;
+    out[2] = v.z;
+}
 
 u64 Gcd(u64 a, u64 b)
 {
@@ -120,6 +144,64 @@ ParticleView MakeParticleView(const renderer::Camera& camera)
     return v;
 }
 
+ParticleLighting MakeParticleLighting(const renderer::RenderScene& scene, const Vec3& eye)
+{
+    ParticleLighting out;
+    out.ambient = Vec3(0.0f, 0.0f, 0.0f);
+    bool sun = false;
+    f32 distance[kParticlePointLights] = {};
+    for (u32 slot = 0; slot < scene.LightSlotCount(); ++slot)
+    {
+        if (!scene.LightSlotAlive(slot))
+        {
+            continue;
+        }
+        const renderer::Light& light = scene.LightAt(slot);
+        const Vec3 radiance = light.color * light.intensity;
+        if (!(radiance.x > 0.0f || radiance.y > 0.0f || radiance.z > 0.0f))
+        {
+            continue;  // switched off: it must not take the sun's place or one of the few point lights'
+        }
+        if (light.type == renderer::LightType::Ambient)
+        {
+            out.ambient = out.ambient + radiance;
+        }
+        else if (light.type == renderer::LightType::Directional && !sun)
+        {
+            const f32 length = light.direction.Length();
+            sun = length > 0.0f;
+            if (sun)
+            {
+                out.sun_direction = light.direction * (1.0f / length);
+                out.sun_radiance = radiance;
+            }
+        }
+        else if (light.type == renderer::LightType::Point)
+        {
+            const f32 d = (light.position - eye).Length();
+            u32 at = out.point_count;
+            while (at > 0 && distance[at - 1] > d)
+            {
+                --at;
+            }
+            if (at >= kParticlePointLights)
+            {
+                continue;
+            }
+            const u32 last = out.point_count < kParticlePointLights ? out.point_count : kParticlePointLights - 1;
+            for (u32 k = last; k > at; --k)
+            {
+                out.points[k] = out.points[k - 1];
+                distance[k] = distance[k - 1];
+            }
+            out.points[at] = {light.position, light.radius, radiance};
+            distance[at] = d;
+            out.point_count = last + 1;
+        }
+    }
+    return out;
+}
+
 particles::SortMode DefaultSortMode(particles::BlendMode blend)
 {
     return blend == particles::BlendMode::Additive ? particles::SortMode::None : particles::SortMode::Distance;
@@ -144,6 +226,11 @@ void ParticlePass::ReleaseBuffers()
             device_->DestroyBuffer(look_[f]);
         }
         look_[f] = rhi::BufferHandle();
+        if (lights_[f].IsValid())
+        {
+            device_->DestroyBuffer(lights_[f]);
+        }
+        lights_[f] = rhi::BufferHandle();
         for (u32 i = 0; i < kMaxDraws; ++i)
         {
             if (feed_[f][i].buffer.IsValid())
@@ -173,6 +260,21 @@ void ParticlePass::Release()
             {
                 device_->DestroyPipeline(trail_pipeline_[i]);
             }
+        }
+        for (u32 i = 0; i < 3; ++i)
+        {
+            if (lit_pipeline_[i].IsValid())
+            {
+                device_->DestroyPipeline(lit_pipeline_[i]);
+            }
+        }
+        if (lit_vertex_.IsValid())
+        {
+            device_->DestroyShader(lit_vertex_);
+        }
+        if (lit_fragment_.IsValid())
+        {
+            device_->DestroyShader(lit_fragment_);
         }
         if (trail_vertex_.IsValid())
         {
@@ -217,7 +319,10 @@ void ParticlePass::Release()
     {
         pipeline_[i] = rhi::PipelineHandle();
         trail_pipeline_[i] = rhi::PipelineHandle();
+        lit_pipeline_[i] = rhi::PipelineHandle();
     }
+    lit_vertex_ = rhi::ShaderHandle();
+    lit_fragment_ = rhi::ShaderHandle();
     trail_vertex_ = rhi::ShaderHandle();
     for (MeshPipelineSet& set : mesh_set_)
     {
@@ -251,19 +356,30 @@ bool ParticlePass::Build(rhi::Device* device)
     tvs.SetCode(rhi::SpirvBlob(shaders::kParticleTrailVertSpv, shaders::kParticleTrailVertSpvWordCount));
     tvs.debug_name = "particle_trail.vert";
     trail_vertex_ = device->CreateShader(tvs);
+    rhi::ShaderDesc lvs;
+    lvs.stage = rhi::ShaderStage::Vertex;
+    lvs.SetCode(rhi::SpirvBlob(shaders::kParticleLitVertSpv, shaders::kParticleLitVertSpvWordCount));
+    lvs.debug_name = "particle_lit.vert";
+    lit_vertex_ = device->CreateShader(lvs);
+    rhi::ShaderDesc lfs;
+    lfs.stage = rhi::ShaderStage::Fragment;
+    lfs.SetCode(rhi::SpirvBlob(shaders::kParticleLitFragSpv, shaders::kParticleLitFragSpvWordCount));
+    lfs.debug_name = "particle_lit.frag";
+    lit_fragment_ = device->CreateShader(lfs);
     rhi::ShaderDesc fs;
     fs.stage = rhi::ShaderStage::Fragment;
     fs.SetCode(rhi::SpirvBlob(shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount));
     fs.debug_name = "particle.frag";
     fragment_ = device->CreateShader(fs);
-    rhi::BindingDesc entries[6] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
+    rhi::BindingDesc entries[7] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
                                    {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
                                    {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
                                    {3, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
                                    {4, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1},
-                                   {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1}};
+                                   {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+                                   {6, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Fragment, 1}};
     rhi::BindGroupLayoutDesc ld;
-    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 6);
+    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 7);
     layout_ = device->CreateBindGroupLayout(ld);
     if (vertex_.IsValid() && fragment_.IsValid() && layout_.IsValid())
     {
@@ -293,6 +409,13 @@ bool ParticlePass::Build(rhi::Device* device)
                 gp.debug_name = "particle trails";
                 trail_pipeline_[i] = device->CreateGraphicsPipeline(gp);
             }
+            if (lit_vertex_.IsValid() && lit_fragment_.IsValid())
+            {
+                gp.vertex_shader = lit_vertex_;
+                gp.fragment_shader = lit_fragment_;
+                gp.debug_name = "particles lit";
+                lit_pipeline_[i] = device->CreateGraphicsPipeline(gp);
+            }
         }
     }
     rhi::SamplerDesc sd;
@@ -319,7 +442,8 @@ bool ParticlePass::Build(rhi::Device* device)
                        sizeof(GpuLookParams));
     bool ok = pipeline_[0].IsValid() && pipeline_[1].IsValid() && pipeline_[2].IsValid() && sampler_.IsValid() &&
               white_.IsValid() && mesh_vertex_.IsValid() && trail_pipeline_[0].IsValid() &&
-              trail_pipeline_[1].IsValid() && trail_pipeline_[2].IsValid();
+              trail_pipeline_[1].IsValid() && trail_pipeline_[2].IsValid() && lit_pipeline_[0].IsValid() &&
+              lit_pipeline_[1].IsValid() && lit_pipeline_[2].IsValid();
     for (u32 f = 0; ok && f < kFrames; ++f)
     {
         rhi::BufferDesc bd;
@@ -328,7 +452,10 @@ bool ParticlePass::Build(rhi::Device* device)
         bd.location = rhi::MemoryLocation::CpuToGpu;
         bd.debug_name = "particle looks";
         look_[f] = device->CreateBuffer(bd);
-        ok = look_[f].IsValid();
+        bd.size = sizeof(LightingBlock);
+        bd.debug_name = "particle lights";
+        lights_[f] = device->CreateBuffer(bd);
+        ok = look_[f].IsValid() && lights_[f].IsValid();
     }
     if (!ok)
     {
@@ -516,6 +643,26 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         return;
     }
     frame_slot_ = static_cast<u32>(frame_index % kFrames);
+    LightingBlock lights = {};
+    Put3(lights.ambient, view.lighting.ambient);
+    Put3(lights.sun_direction, view.lighting.sun_direction);
+    Put3(lights.sun_radiance, view.lighting.sun_radiance);
+    u32 point_count = 0;
+    for (u32 i = 0; i < view.lighting.point_count && i < kParticlePointLights; ++i)
+    {
+        const ParticlePointLight& light = view.lighting.points[i];
+        if (!(light.radius > 0.0f))
+        {
+            continue;  // the shader divides by it
+        }
+        Put3(lights.points[point_count].position_radius, light.position);
+        lights.points[point_count].position_radius[3] = light.radius;
+        Put3(lights.points[point_count].radiance, light.radiance);
+        ++point_count;
+    }
+    lights.ambient[3] = static_cast<f32>(point_count);
+    // Without the block, lit emitters are drawn unlit; nothing else reads it.
+    const bool lights_ready = device_->UploadBuffer(lights_[frame_slot_], 0, &lights, sizeof(lights)).ok;
     // The order of drawing: priority, then the order given (a stable insertion into the list of indices).
     u32 order[kMaxDraws];
     u32 n = 0;
@@ -557,6 +704,7 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         Prepared p;
         p.draw = &d;
         p.trail_points = d.desc->trail.points;
+        p.lit = lights_ready && d.look.lit && !d.mesh && p.trail_points == 0;
         p.look_index = prepared_count_;
         p.blend = d.blend;
         if (d.mesh)
@@ -684,6 +832,7 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         stats_.draws += 1;
         stats_.mesh_draws += d.mesh ? 1 : 0;
         stats_.trail_draws += p.trail_points > 0 ? 1 : 0;
+        stats_.lit_draws += p.lit ? 1 : 0;
         stats_.instances += p.instances;
         prepared_[prepared_count_++] = p;
     }
@@ -758,7 +907,7 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         const ParticleDraw& d = *p.draw;
         rhi::BufferHandle ring = p.cpu ? self->feed_[self->frame_slot_][p.look_index].buffer : d.gpu->Storage();
         rhi::BufferHandle indices = p.sorted ? d.sorter->Indices() : ring;
-        rhi::BindGroupEntry e[6];
+        rhi::BindGroupEntry e[7];
         e[0].binding = 0;
         e[0].buffer = ring;
         e[1].binding = 1;
@@ -773,9 +922,11 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         e[4].sampler = self->sampler_;
         e[5].binding = 5;
         e[5].texture = context.graph->ResolvedTexture(self->targets_.depth);
+        e[6].binding = 6;
+        e[6].buffer = self->lights_[self->frame_slot_];
         rhi::BindGroupDesc gd;
         gd.layout = self->layout_;
-        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, 6);
+        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, 7);
         gd.transient = true;
         const rhi::BindGroupHandle group = self->device_->CreateBindGroup(gd);
         if (!group.IsValid())
@@ -818,7 +969,9 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
             continue;
         }
         const bool trail = p.trail_points > 0;  // two triangles per sample, else one quad
-        list->SetPipeline((trail ? self->trail_pipeline_ : self->pipeline_)[BlendIndex(p.blend)]);
+        const rhi::PipelineHandle* set = trail ? self->trail_pipeline_
+                                               : (p.lit ? self->lit_pipeline_ : self->pipeline_);
+        list->SetPipeline(set[BlendIndex(p.blend)]);
         list->SetBindGroup(0, group);
         list->SetPushConstants(0, &push, sizeof(push));
         list->Draw(trail ? 6 * p.trail_points : 6, p.instances, 0, 0);

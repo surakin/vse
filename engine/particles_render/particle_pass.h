@@ -10,6 +10,10 @@
 //! shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth
 //! attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
 //!
+//! An emitter whose look is `lit` is drawn by the lit variants (`particle_lit.vert`/`.frag`): each pixel of the quad
+//! takes the normal of a ball of its size and is lit by `ParticleView::lighting`, with the light wrapped past the
+//! terminator. Meshes and trails are unlit.
+//!
 //! An emitter with a trail (`EmitterDesc::trail`) draws a ribbon through each particle's sampled positions instead of
 //! its quad (`particle_trail.vert`): it faces the camera about its own direction, narrows and fades towards the tail by
 //! the look's tail factors, and runs the texture's v along its length. A trail with a mesh, or a simulator's buffer
@@ -34,6 +38,7 @@
 #include "particles_render/gpu_particle_buffer.h"
 #include "particles_render/gpu_particle_sort.h"
 #include "renderer/camera.h"
+#include "renderer/render_scene.h"
 #include "renderer/device_resources.h"
 #include "renderer/gbuffer.h"
 #include "renderer/mesh.h"
@@ -45,6 +50,41 @@
 namespace vse::particles_render
 {
 
+/// The most point lights a lit particle reads.
+inline constexpr u32 kParticlePointLights = 4;
+
+/// One point light of a `ParticleLighting`.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ParticlePointLight
+{
+    Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  ///< Where it is.
+    f32 radius = 1.0f;                       ///< Where its light reaches zero, above 0.
+    Vec3 radiance = Vec3(0.0f, 0.0f, 0.0f);  ///< Its colour times its intensity (linear).
+};
+
+/// The frame's lights as a lit particle sees them. The default is white ambient light alone, under which a lit particle
+/// looks like an unlit one.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ParticleLighting
+{
+    Vec3 ambient = Vec3(1.0f, 1.0f, 1.0f);            ///< Light from every direction (linear).
+    Vec3 sun_direction = Vec3(0.0f, 1.0f, 0.0f);      ///< Unit, from the surface toward the directional light.
+    Vec3 sun_radiance = Vec3(0.0f, 0.0f, 0.0f);       ///< Its colour times its intensity; zero for none.
+    ParticlePointLight points[kParticlePointLights];  ///< The first `point_count` are used.
+    u32 point_count = 0;                              ///< At most `kParticlePointLights`.
+};
+
+/// Takes the lights of a scene: the ambient lights summed, the first directional light, and the point lights nearest to
+/// `eye` (at most `kParticlePointLights`). A light that gives nothing is skipped. Spot lights are left out, and so is a
+/// sky's ambient light: a host that draws a sky sets `ambient` itself. No shadows.
+///
+/// - Param scene: the scene.
+/// - Param eye: the camera's position.
+/// - Fails: never.
+ParticleLighting MakeParticleLighting(const renderer::RenderScene& scene, const Vec3& eye);
+
 /// The camera as the pass needs it.
 ///
 /// - Thread-safety: thread-compatible plain data.
@@ -55,8 +95,9 @@ struct ParticleView
     Vec3 up = Vec3(0.0f, 1.0f, 0.0f);         ///< The camera's up direction (unit).
     Vec3 eye = Vec3(0.0f, 0.0f, 0.0f);        ///< The camera's position.
     Vec3 forward = Vec3(0.0f, 0.0f, -1.0f);   ///< The direction it looks along (unit).
-    f32 near_plane = 0.1f;    ///< The projection's near plane (a perspective camera: the soft fade needs it).
-    f32 far_plane = 1000.0f;  ///< The projection's far plane.
+    f32 near_plane = 0.1f;      ///< The projection's near plane (a perspective camera: the soft fade needs it).
+    f32 far_plane = 1000.0f;    ///< The projection's far plane.
+    ParticleLighting lighting;  ///< What lit emitters are lit by.
 };
 
 /// Takes the view of a camera.
@@ -115,6 +156,7 @@ struct ParticleFrameStats
     u64 bytes_uploaded = 0;  ///< Bytes the CPU wrote for the GPU: the CPU emitters' particles and the look blocks.
     u32 skipped = 0;         ///< Draws left out (a bad source, a full pass, no particles).
     u32 mesh_draws = 0;      ///< Of the emitters drawn, the ones drawn as meshes.
+    u32 lit_draws = 0;       ///< Of the emitters drawn, the ones drawn lit.
     u32 trail_draws = 0;     ///< Of the emitters drawn, the ones drawn as ribbons.
 };
 
@@ -205,6 +247,7 @@ private:
         u32 window_first = 0;
         u32 instances = 0;
         u32 trail_points = 0;  // above 0: ribbons, not quads
+        bool lit = false;
     };
     struct Feed
     {
@@ -230,6 +273,10 @@ private:
     rhi::PipelineHandle pipeline_[3];
     rhi::ShaderHandle trail_vertex_;
     rhi::PipelineHandle trail_pipeline_[3];
+    rhi::ShaderHandle lit_vertex_;
+    rhi::ShaderHandle lit_fragment_;
+    rhi::PipelineHandle lit_pipeline_[3];
+    rhi::BufferHandle lights_[kFrames];
     static constexpr u32 kMeshStrides = 8;
     rhi::ShaderHandle mesh_vertex_;
     MeshPipelineSet mesh_set_[kMeshStrides];

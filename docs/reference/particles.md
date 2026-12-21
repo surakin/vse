@@ -3072,6 +3072,16 @@ f32 trail_tail_alpha;
 
 For a trail: the alpha at its oldest end as a factor, 0 to 1.
 
+### `lit` {#particles-lookdesc-lit}
+
+`variable particles::LookDesc::lit` — defined in `engine/particles/particle_look.h`
+
+```cpp
+bool lit;
+```
+
+Whether the particles are lit by the frame's lights (their quads only: a mesh and a trail are drawn unlit).
+
 ### `Validate()` {#particles-lookdesc-validate-const}
 
 `method particles::LookDesc::Validate` — defined in `engine/particles/particle_look.h`

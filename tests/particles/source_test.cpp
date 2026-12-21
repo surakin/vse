@@ -309,7 +309,7 @@ TEST_CASE("ParticleSource: a source mints to a blob that opens, deterministicall
 
 TEST_CASE("ParticleSource: a trail line sets the positions, the step and the tail", "[particles][source]")
 {
-    const char text[] = "id 5af10000000000a1\nemitter a\n  trail 8 0.1 0.5 0.25\nemitter b\n  trail 4 0.2\n";
+    const char text[] = "id 5af10000000000a1\nemitter a\n  trail 8 0.1 0.5 0.25\n  lit on\nemitter b\n  trail 4 0.2\n";
     ParticleSource source;
     ParticleSourceError error;
     REQUIRE(ParseParticleSource(StringView(text, CStrLength(text)), &source, &error).Ok());
@@ -318,6 +318,9 @@ TEST_CASE("ParticleSource: a trail line sets the positions, the step and the tai
     CHECK(source.emitters[0].look.trail_tail_width == 0.5f);
     CHECK(source.emitters[0].look.trail_tail_alpha == 0.25f);
     CHECK(source.emitters[1].desc.trail.points == 4);
+    CHECK(source.emitters[0].look.lit);
+    CHECK(!source.emitters[1].look.lit);
+    CHECK(RefusedAt("emitter a\n  lit yes\n") == 3);
     CHECK(source.emitters[1].look.trail_tail_width == 0.0f);
     CHECK(RefusedAt("emitter a\n  trail 8\n") != 0);
     CHECK(RefusedAt("emitter a\n  trail 1000000 0.1\n") != 0);

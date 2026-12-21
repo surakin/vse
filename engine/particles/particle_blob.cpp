@@ -27,6 +27,7 @@ constexpr usize kGradientBytes = 4 + kMaxGradientStops * 20;
 constexpr u8 kFlagLooping = 1;
 constexpr u8 kFlagPrewarm = 2;
 constexpr u8 kFlagSurface = 4;
+constexpr u8 kFlagLit = 8;
 
 void Put32(Vector<byte>* v, u32 x)
 {
@@ -299,7 +300,7 @@ Status WriteBlob(const asset::TypeRegistry& types, asset::ResourceId id, Span<co
         Put64(&table, e.mesh.Value());
         table.Push(static_cast<byte>(e.blend));
         table.Push(static_cast<byte>((d.spawn.looping ? kFlagLooping : 0) | (d.spawn.prewarm ? kFlagPrewarm : 0) |
-                                     (d.shape.surface_only ? kFlagSurface : 0)));
+                                     (d.shape.surface_only ? kFlagSurface : 0) | (e.look.lit ? kFlagLit : 0)));
         table.Push(static_cast<byte>(d.space));
         table.Push(static_cast<byte>(d.shape.kind));
         Put32(&table, d.capacity);
@@ -604,8 +605,8 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         const u8 flags = c.U8();
         const u8 space = c.U8();
         const u8 shape = c.U8();
-        if (blend > 2 || (flags & ~(kFlagLooping | kFlagPrewarm | kFlagSurface)) != 0 || space > 1 || shape > 7 ||
-            !OffsetOk(e.offset) || e.texture == blob.Id() || e.mesh == blob.Id())
+        if (blend > 2 || (flags & ~(kFlagLooping | kFlagPrewarm | kFlagSurface | kFlagLit)) != 0 || space > 1 ||
+            shape > 7 || !OffsetOk(e.offset) || e.texture == blob.Id() || e.mesh == blob.Id())
         {
             return Status::Corrupt;
         }
@@ -614,6 +615,7 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         d.spawn.looping = (flags & kFlagLooping) != 0;
         d.spawn.prewarm = (flags & kFlagPrewarm) != 0;
         d.shape.surface_only = (flags & kFlagSurface) != 0;
+        e.look.lit = (flags & kFlagLit) != 0;
         d.space = static_cast<SimulationSpace>(space);
         d.shape.kind = static_cast<ShapeKind>(shape);
         d.capacity = c.U32();

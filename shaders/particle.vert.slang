@@ -46,6 +46,11 @@ struct VertexOutput {
     [[vk::location(0)]] float4 colour : TEXCOORD0;
     [[vk::location(1)]] float4 uv : TEXCOORD1;
     [[vk::location(2)]] float4 soft : TEXCOORD2;
+#ifdef ENGINE_PARTICLE_LIT
+    [[vk::location(3)]] float3 world : TEXCOORD3;    // the corner's position, for the point lights
+    [[vk::location(4)]] float3 radial : TEXCOORD4;   // in the quad's plane, from its centre, in half sizes
+    [[vk::location(5)]] float3 to_eye : TEXCOORD5;   // unit, from the particle's centre
+#endif
     float4 position : SV_Position;
 };
 
@@ -54,6 +59,11 @@ VertexOutput main(VertexInput input) {
     VertexOutput output;
     output.colour = float4(0.0f, 0.0f, 0.0f, 0.0f);
     output.position = float4(2.0f, 2.0f, 2.0f, 1.0f);  // outside the view: the degenerate quad
+#ifdef ENGINE_PARTICLE_LIT
+    output.world = float3(0.0f, 0.0f, 0.0f);
+    output.radial = float3(0.0f, 0.0f, 0.0f);
+    output.to_eye = float3(0.0f, 0.0f, 1.0f);
+#endif
     const uint slot = ParticleSlot(input.instance);
     if (ParticleDead(slot)) {
         return output;
@@ -103,6 +113,27 @@ VertexOutput main(VertexInput input) {
         r = float2(dir.x * c.x * grow - dir.y * c.y, dir.y * c.x * grow + dir.x * c.y);
     }
     const float3 world = position + axis_x * r.x + axis_y * r.y;
+#ifdef ENGINE_PARTICLE_LIT
+    {
+        // The corner in half sizes, turned as the quad is, but without its width, height or stretch.
+        const float2 h = corner * 2.0f;
+        float2 q = float2(h.x * cs - h.y * sn, h.x * sn + h.y * cs);
+        if (style.alignment == 2u) {
+            q = h;
+        } else if (style.alignment == 3u) {
+            const float3 vel = float3(Load(kVelocityX, slot), Load(kVelocityX + 1, slot), Load(kVelocityX + 2, slot));
+            const float2 sv = float2(dot(vel, push.right.xyz), dot(vel, push.up.xyz));
+            const float sl = sqrt(sv.x * sv.x + sv.y * sv.y);
+            const float2 dir = sl > 1.0e-6f ? float2(sv.x / sl, sv.y / sl) : float2(0.0f, 1.0f);
+            q = float2(dir.x * h.x - dir.y * h.y, dir.y * h.x + dir.x * h.y);
+        }
+        output.world = world;
+        output.radial = axis_x * q.x + axis_y * q.y;
+        const float3 e = eye - position;
+        const float el = sqrt(dot(e, e));
+        output.to_eye = el > 1.0e-6f ? e / el : float3(0.0f, 0.0f, 1.0f);
+    }
+#endif
     output.position = ENGINE_CLIP(mul(push.view_projection, float4(world, 1.0f)));
     const float2 uv = float2(corner.x + 0.5f, 0.5f - corner.y);
     uint f0;

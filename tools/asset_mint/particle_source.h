@@ -35,6 +35,7 @@
 //!       align camera|horizontal|vertical|velocity
 //!       stretch FACTOR [LIMIT]       (with align velocity: the long side grows by FACTOR of the size per m/s, up to
 //!       LIMIT) tint R G B                   intensity X      (multiply the colour; above 1 is brighter than white)
+//!       lit on|off                           (lit by the frame's lights; quads only)
 //!       trail POINTS SECONDS [WIDTH ALPHA]   (a ribbon behind each particle, drawn instead of its quad: how many
 //!                                     positions, the seconds between them, and the tail's width and alpha as factors)
 //!

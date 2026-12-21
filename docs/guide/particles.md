@@ -61,6 +61,7 @@ The source is line oriented: `#` starts a comment, fields are separated by blank
 | `space world\|local`, `inherit F`, `offset X Y Z` | whether particles follow the emitter, the share of its velocity they take, where the emitter sits in the effect |
 | `size_curve T V`, `speed_curve T V`, `alpha_curve T V` | repeats: one point of a factor over the normalised age; ages increase, at most 16 points |
 | `stop T R G B A` | repeats: one stop of the colour factor over the normalised age, not negative, at most 8 |
+| `lit on\|off` | lit by the frame's lights (quads only) |
 | `trail POINTS SECONDS [WIDTH ALPHA]` | a ribbon behind each particle instead of its square: how many positions (2 to 32), the seconds between them, and the tail's width and alpha as factors (both 0 if left out) |
 | `texture ID`, `mesh ID` | the 16-digit hex id of a texture or mesh asset; left out means a plain square or quad |
 | `blend alpha\|additive\|premultiplied` | how the particles are drawn over the picture |
@@ -199,6 +200,12 @@ An emitter with `EmitterDesc::trail.points` above 0 (2 to 32; `trail 16 0.05` in
 - **Shape.** The ribbon runs from the particle back through the positions, turned to face the camera about its own direction. Its width is the particle's size through the size curve, scaled towards the oldest end by the look's `trail_tail_width`, and its alpha is scaled by `trail_tail_alpha` (both default 0: it tapers and fades out). The texture's u runs across and v from the particle to the tail, inside the flipbook frame of the particle's age. The alignment, the stretch, the rotation and the aspect curve do not apply.
 - **Limits.** A trail cannot be combined with a mesh. A world allows `particles.max_trail_points` remembered positions (capacity times points, summed over its emitters); `SetParameter` cannot change an emitter's trail.
 - **Cost.** `points` segments (6 vertices each) per particle, and `1 + 3 * points` further 32-bit values per slot of storage. `ParticleFrameStats::trail_draws` counts the emitters drawn as ribbons.
+
+## Lit and emissive particles
+
+**Emissive** needs no switch: `intensity` above 1 (with `tint`) writes light brighter than white into the frame's light target, and the tone map clips the strong channels and keeps the weaker ones, so a flame's middle is white-hot and its edge keeps its hue.
+
+**Lit** (`LookDesc::lit`, `lit on`) makes each square behave as a ball of its size: every pixel takes that ball's normal and is lit by `ParticleView::lighting`, an ambient colour, one directional light and up to four point lights, with the light wrapped a little past the terminator so that thin smoke is not black. The default lighting is white ambient alone, under which a lit particle looks like an unlit one. `MakeParticleLighting(scene, eye)` takes the scene's summed ambient lights, its first directional light and the point lights nearest the eye; it leaves out spot lights and a sky's ambient light (a host with a sky sets `ambient` itself). There are no shadows. Meshes and trails are drawn unlit. The lit variant is its own pair of shaders, so unlit particles pay nothing; `ParticleFrameStats::lit_draws` counts the emitters drawn lit.
 
 ## Collision
 

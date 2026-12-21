@@ -6400,12 +6400,13 @@ particles::LookDesc::tint	variable	particles	particles-lookdesc-tint	particles.m
 particles::LookDesc::intensity	variable	particles	particles-lookdesc-intensity	particles.md	engine/particles/particle_look.h:50
 particles::LookDesc::trail_tail_width	variable	particles	particles-lookdesc-trail-tail-width	particles.md	engine/particles/particle_look.h:52
 particles::LookDesc::trail_tail_alpha	variable	particles	particles-lookdesc-trail-tail-alpha	particles.md	engine/particles/particle_look.h:54
-particles::LookDesc::Validate() const	function	particles	particles-lookdesc-validate-const	particles.md	engine/particles/particle_look.h:60
-particles::FlipbookFrames	struct	particles	particles-flipbookframes	particles.md	engine/particles/particle_look.h:66
-particles::FlipbookFrames::first	variable	particles	particles-flipbookframes-first	particles.md	engine/particles/particle_look.h:68
-particles::FlipbookFrames::second	variable	particles	particles-flipbookframes-second	particles.md	engine/particles/particle_look.h:69
-particles::FlipbookFrames::mix	variable	particles	particles-flipbookframes-mix	particles.md	engine/particles/particle_look.h:70
-particles::FlipbookAt(const FlipbookDesc&,f32)	function	particles	particles-flipbookat-const-flipbookdesc-amp-f32	particles.md	engine/particles/particle_look.h:82
+particles::LookDesc::lit	variable	particles	particles-lookdesc-lit	particles.md	engine/particles/particle_look.h:55
+particles::LookDesc::Validate() const	function	particles	particles-lookdesc-validate-const	particles.md	engine/particles/particle_look.h:62
+particles::FlipbookFrames	struct	particles	particles-flipbookframes	particles.md	engine/particles/particle_look.h:68
+particles::FlipbookFrames::first	variable	particles	particles-flipbookframes-first	particles.md	engine/particles/particle_look.h:70
+particles::FlipbookFrames::second	variable	particles	particles-flipbookframes-second	particles.md	engine/particles/particle_look.h:71
+particles::FlipbookFrames::mix	variable	particles	particles-flipbookframes-mix	particles.md	engine/particles/particle_look.h:72
+particles::FlipbookAt(const FlipbookDesc&,f32)	function	particles	particles-flipbookat-const-flipbookdesc-amp-f32	particles.md	engine/particles/particle_look.h:84
 particles::SpawnStream	enum	particles	particles-spawnstream	particles.md	engine/particles/particle_random.h:18
 particles::kStreamLifetime	enumerator	particles	particles-kstreamlifetime	particles.md	engine/particles/particle_random.h:20
 particles::kStreamSpeed	enumerator	particles	particles-kstreamspeed	particles.md	engine/particles/particle_random.h:21
@@ -8474,53 +8475,67 @@ particles_render::GpuSimParams::terrain_range_span	variable	particles_render	par
 particles_render::GpuSimParams::depth	variable	particles_render	particles-render-gpusimparams-depth	particles_render.md	engine/particles_render/gpu_sim_params.h:94
 particles_render::GpuSimParams::depth_thickness	variable	particles_render	particles-render-gpusimparams-depth-thickness	particles_render.md	engine/particles_render/gpu_sim_params.h:95
 particles_render::MakeGpuSimParams(const particles::EmitterDesc&,const particles::AnalyticCollision*,const GpuTerrainCollider*,GpuSimParams*)	function	particles_render	particles-render-makegpusimparams-const-particles-emitterdesc-amp-const-particles-analyticcollision-star-const-gputerraincollider-star-gpusimparams-star	particles_render.md	engine/particles_render/gpu_sim_params.h:121
-particles_render::ParticleView	struct	particles_render	particles-render-particleview	particles_render.md	engine/particles_render/particle_pass.h:51
-particles_render::ParticleView::view_projection	variable	particles_render	particles-render-particleview-view-projection	particles_render.md	engine/particles_render/particle_pass.h:53
-particles_render::ParticleView::right	variable	particles_render	particles-render-particleview-right	particles_render.md	engine/particles_render/particle_pass.h:54
-particles_render::ParticleView::up	variable	particles_render	particles-render-particleview-up	particles_render.md	engine/particles_render/particle_pass.h:55
-particles_render::ParticleView::eye	variable	particles_render	particles-render-particleview-eye	particles_render.md	engine/particles_render/particle_pass.h:56
-particles_render::ParticleView::forward	variable	particles_render	particles-render-particleview-forward	particles_render.md	engine/particles_render/particle_pass.h:57
-particles_render::ParticleView::near_plane	variable	particles_render	particles-render-particleview-near-plane	particles_render.md	engine/particles_render/particle_pass.h:58
-particles_render::ParticleView::far_plane	variable	particles_render	particles-render-particleview-far-plane	particles_render.md	engine/particles_render/particle_pass.h:59
-particles_render::MakeParticleView(const renderer::Camera&)	function	particles_render	particles-render-makeparticleview-const-renderer-camera-amp	particles_render.md	engine/particles_render/particle_pass.h:67
-particles_render::DefaultSortMode(particles::BlendMode)	function	particles_render	particles-render-defaultsortmode-particles-blendmode	particles_render.md	engine/particles_render/particle_pass.h:74
-particles_render::ParticleDraw	struct	particles_render	particles-render-particledraw	particles_render.md	engine/particles_render/particle_pass.h:80
-particles_render::ParticleDraw::desc	variable	particles_render	particles-render-particledraw-desc	particles_render.md	engine/particles_render/particle_pass.h:82
-particles_render::ParticleDraw::blend	variable	particles_render	particles-render-particledraw-blend	particles_render.md	engine/particles_render/particle_pass.h:83
-particles_render::ParticleDraw::sort	variable	particles_render	particles-render-particledraw-sort	particles_render.md	engine/particles_render/particle_pass.h:84
-particles_render::ParticleDraw::sort_by_blend	variable	particles_render	particles-render-particledraw-sort-by-blend	particles_render.md	engine/particles_render/particle_pass.h:85
-particles_render::ParticleDraw::priority	variable	particles_render	particles-render-particledraw-priority	particles_render.md	engine/particles_render/particle_pass.h:86
-particles_render::ParticleDraw::look	variable	particles_render	particles-render-particledraw-look	particles_render.md	engine/particles_render/particle_pass.h:88
-particles_render::ParticleDraw::texture	variable	particles_render	particles-render-particledraw-texture	particles_render.md	engine/particles_render/particle_pass.h:89
-particles_render::ParticleDraw::mesh	variable	particles_render	particles-render-particledraw-mesh	particles_render.md	engine/particles_render/particle_pass.h:91
-particles_render::ParticleDraw::gpu	variable	particles_render	particles-render-particledraw-gpu	particles_render.md	engine/particles_render/particle_pass.h:97
-particles_render::ParticleDraw::record	variable	particles_render	particles-render-particledraw-record	particles_render.md	engine/particles_render/particle_pass.h:98
-particles_render::ParticleDraw::sorter	variable	particles_render	particles-render-particledraw-sorter	particles_render.md	engine/particles_render/particle_pass.h:99
-particles_render::ParticleDraw::ring_state	variable	particles_render	particles-render-particledraw-ring-state	particles_render.md	engine/particles_render/particle_pass.h:101
-particles_render::ParticleDraw::cpu	variable	particles_render	particles-render-particledraw-cpu	particles_render.md	engine/particles_render/particle_pass.h:104
-particles_render::ParticleFrameStats	struct	particles_render	particles-render-particleframestats	particles_render.md	engine/particles_render/particle_pass.h:110
-particles_render::ParticleFrameStats::draws	variable	particles_render	particles-render-particleframestats-draws	particles_render.md	engine/particles_render/particle_pass.h:112
-particles_render::ParticleFrameStats::instances	variable	particles_render	particles-render-particleframestats-instances	particles_render.md	engine/particles_render/particle_pass.h:113
-particles_render::ParticleFrameStats::sorted_draws	variable	particles_render	particles-render-particleframestats-sorted-draws	particles_render.md	engine/particles_render/particle_pass.h:114
-particles_render::ParticleFrameStats::bytes_uploaded	variable	particles_render	particles-render-particleframestats-bytes-uploaded	particles_render.md	engine/particles_render/particle_pass.h:115
-particles_render::ParticleFrameStats::skipped	variable	particles_render	particles-render-particleframestats-skipped	particles_render.md	engine/particles_render/particle_pass.h:116
-particles_render::ParticleFrameStats::mesh_draws	variable	particles_render	particles-render-particleframestats-mesh-draws	particles_render.md	engine/particles_render/particle_pass.h:117
-particles_render::ParticleFrameStats::trail_draws	variable	particles_render	particles-render-particleframestats-trail-draws	particles_render.md	engine/particles_render/particle_pass.h:118
-particles_render::ParticlePass	class	particles_render	particles-render-particlepass	particles_render.md	engine/particles_render/particle_pass.h:126
-particles_render::ParticlePass::kMaxDraws	variable	particles_render	particles-render-particlepass-kmaxdraws	particles_render.md	engine/particles_render/particle_pass.h:130
-particles_render::ParticlePass::ParticlePass()	function	particles_render	particles-render-particlepass-particlepass	particles_render.md	engine/particles_render/particle_pass.h:132
-particles_render::ParticlePass::~ParticlePass()	function	particles_render	particles-render-particlepass-tilde-particlepass	particles_render.md	engine/particles_render/particle_pass.h:134
-particles_render::ParticlePass::ParticlePass(const ParticlePass&)	function	particles_render	particles-render-particlepass-particlepass-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:135
-particles_render::ParticlePass::operator=(const ParticlePass&)	function	particles_render	particles-render-particlepass-operator-eq-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:136
-particles_render::ParticlePass::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-particlepass-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:146
-particles_render::ParticlePass::Prepare(const ParticleView&,const ParticleDraw*,u32,u64)	function	particles_render	particles-render-particlepass-prepare-const-particleview-amp-const-particledraw-star-u32-u64	particles_render.md	engine/particles_render/particle_pass.h:157
-particles_render::ParticlePass::AddToGraph(renderer::RenderGraph*,const renderer::GBufferTargets&,renderer::GraphResource)	function	particles_render	particles-render-particlepass-addtograph-renderer-rendergraph-star-const-renderer-gbuffertargets-amp-renderer-graphresource	particles_render.md	engine/particles_render/particle_pass.h:168
-particles_render::ParticlePass::Stats() const	function	particles_render	particles-render-particlepass-stats-const	particles_render.md	engine/particles_render/particle_pass.h:174
-particles_render::ParticlePass::Valid() const	function	particles_render	particles-render-particlepass-valid-const	particles_render.md	engine/particles_render/particle_pass.h:179
-particles_render::ParticlePass::Release()	function	particles_render	particles-render-particlepass-release	particles_render.md	engine/particles_render/particle_pass.h:181
-particles_render::ParticlePass::Recreate(rhi::Device*)	function	particles_render	particles-render-particlepass-recreate-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:182
-particles_render::ParticlePass::Live() const	function	particles_render	particles-render-particlepass-live-const	particles_render.md	engine/particles_render/particle_pass.h:183
-particles_render::ParticlePass::RecreatableName() const	function	particles_render	particles-render-particlepass-recreatablename-const	particles_render.md	engine/particles_render/particle_pass.h:184
+particles_render::kParticlePointLights	variable	particles_render	particles-render-kparticlepointlights	particles_render.md	engine/particles_render/particle_pass.h:54
+particles_render::ParticlePointLight	struct	particles_render	particles-render-particlepointlight	particles_render.md	engine/particles_render/particle_pass.h:59
+particles_render::ParticlePointLight::position	variable	particles_render	particles-render-particlepointlight-position	particles_render.md	engine/particles_render/particle_pass.h:61
+particles_render::ParticlePointLight::radius	variable	particles_render	particles-render-particlepointlight-radius	particles_render.md	engine/particles_render/particle_pass.h:62
+particles_render::ParticlePointLight::radiance	variable	particles_render	particles-render-particlepointlight-radiance	particles_render.md	engine/particles_render/particle_pass.h:63
+particles_render::ParticleLighting	struct	particles_render	particles-render-particlelighting	particles_render.md	engine/particles_render/particle_pass.h:70
+particles_render::ParticleLighting::ambient	variable	particles_render	particles-render-particlelighting-ambient	particles_render.md	engine/particles_render/particle_pass.h:72
+particles_render::ParticleLighting::sun_direction	variable	particles_render	particles-render-particlelighting-sun-direction	particles_render.md	engine/particles_render/particle_pass.h:73
+particles_render::ParticleLighting::sun_radiance	variable	particles_render	particles-render-particlelighting-sun-radiance	particles_render.md	engine/particles_render/particle_pass.h:74
+particles_render::ParticleLighting::points	variable	particles_render	particles-render-particlelighting-points	particles_render.md	engine/particles_render/particle_pass.h:75
+particles_render::ParticleLighting::point_count	variable	particles_render	particles-render-particlelighting-point-count	particles_render.md	engine/particles_render/particle_pass.h:76
+particles_render::MakeParticleLighting(const renderer::RenderScene&,const Vec3&)	function	particles_render	particles-render-makeparticlelighting-const-renderer-renderscene-amp-const-vec3-amp	particles_render.md	engine/particles_render/particle_pass.h:86
+particles_render::ParticleView	struct	particles_render	particles-render-particleview	particles_render.md	engine/particles_render/particle_pass.h:91
+particles_render::ParticleView::view_projection	variable	particles_render	particles-render-particleview-view-projection	particles_render.md	engine/particles_render/particle_pass.h:93
+particles_render::ParticleView::right	variable	particles_render	particles-render-particleview-right	particles_render.md	engine/particles_render/particle_pass.h:94
+particles_render::ParticleView::up	variable	particles_render	particles-render-particleview-up	particles_render.md	engine/particles_render/particle_pass.h:95
+particles_render::ParticleView::eye	variable	particles_render	particles-render-particleview-eye	particles_render.md	engine/particles_render/particle_pass.h:96
+particles_render::ParticleView::forward	variable	particles_render	particles-render-particleview-forward	particles_render.md	engine/particles_render/particle_pass.h:97
+particles_render::ParticleView::near_plane	variable	particles_render	particles-render-particleview-near-plane	particles_render.md	engine/particles_render/particle_pass.h:98
+particles_render::ParticleView::far_plane	variable	particles_render	particles-render-particleview-far-plane	particles_render.md	engine/particles_render/particle_pass.h:99
+particles_render::ParticleView::lighting	variable	particles_render	particles-render-particleview-lighting	particles_render.md	engine/particles_render/particle_pass.h:100
+particles_render::MakeParticleView(const renderer::Camera&)	function	particles_render	particles-render-makeparticleview-const-renderer-camera-amp	particles_render.md	engine/particles_render/particle_pass.h:108
+particles_render::DefaultSortMode(particles::BlendMode)	function	particles_render	particles-render-defaultsortmode-particles-blendmode	particles_render.md	engine/particles_render/particle_pass.h:115
+particles_render::ParticleDraw	struct	particles_render	particles-render-particledraw	particles_render.md	engine/particles_render/particle_pass.h:121
+particles_render::ParticleDraw::desc	variable	particles_render	particles-render-particledraw-desc	particles_render.md	engine/particles_render/particle_pass.h:123
+particles_render::ParticleDraw::blend	variable	particles_render	particles-render-particledraw-blend	particles_render.md	engine/particles_render/particle_pass.h:124
+particles_render::ParticleDraw::sort	variable	particles_render	particles-render-particledraw-sort	particles_render.md	engine/particles_render/particle_pass.h:125
+particles_render::ParticleDraw::sort_by_blend	variable	particles_render	particles-render-particledraw-sort-by-blend	particles_render.md	engine/particles_render/particle_pass.h:126
+particles_render::ParticleDraw::priority	variable	particles_render	particles-render-particledraw-priority	particles_render.md	engine/particles_render/particle_pass.h:127
+particles_render::ParticleDraw::look	variable	particles_render	particles-render-particledraw-look	particles_render.md	engine/particles_render/particle_pass.h:129
+particles_render::ParticleDraw::texture	variable	particles_render	particles-render-particledraw-texture	particles_render.md	engine/particles_render/particle_pass.h:130
+particles_render::ParticleDraw::mesh	variable	particles_render	particles-render-particledraw-mesh	particles_render.md	engine/particles_render/particle_pass.h:132
+particles_render::ParticleDraw::gpu	variable	particles_render	particles-render-particledraw-gpu	particles_render.md	engine/particles_render/particle_pass.h:138
+particles_render::ParticleDraw::record	variable	particles_render	particles-render-particledraw-record	particles_render.md	engine/particles_render/particle_pass.h:139
+particles_render::ParticleDraw::sorter	variable	particles_render	particles-render-particledraw-sorter	particles_render.md	engine/particles_render/particle_pass.h:140
+particles_render::ParticleDraw::ring_state	variable	particles_render	particles-render-particledraw-ring-state	particles_render.md	engine/particles_render/particle_pass.h:142
+particles_render::ParticleDraw::cpu	variable	particles_render	particles-render-particledraw-cpu	particles_render.md	engine/particles_render/particle_pass.h:145
+particles_render::ParticleFrameStats	struct	particles_render	particles-render-particleframestats	particles_render.md	engine/particles_render/particle_pass.h:151
+particles_render::ParticleFrameStats::draws	variable	particles_render	particles-render-particleframestats-draws	particles_render.md	engine/particles_render/particle_pass.h:153
+particles_render::ParticleFrameStats::instances	variable	particles_render	particles-render-particleframestats-instances	particles_render.md	engine/particles_render/particle_pass.h:154
+particles_render::ParticleFrameStats::sorted_draws	variable	particles_render	particles-render-particleframestats-sorted-draws	particles_render.md	engine/particles_render/particle_pass.h:155
+particles_render::ParticleFrameStats::bytes_uploaded	variable	particles_render	particles-render-particleframestats-bytes-uploaded	particles_render.md	engine/particles_render/particle_pass.h:156
+particles_render::ParticleFrameStats::skipped	variable	particles_render	particles-render-particleframestats-skipped	particles_render.md	engine/particles_render/particle_pass.h:157
+particles_render::ParticleFrameStats::mesh_draws	variable	particles_render	particles-render-particleframestats-mesh-draws	particles_render.md	engine/particles_render/particle_pass.h:158
+particles_render::ParticleFrameStats::lit_draws	variable	particles_render	particles-render-particleframestats-lit-draws	particles_render.md	engine/particles_render/particle_pass.h:159
+particles_render::ParticleFrameStats::trail_draws	variable	particles_render	particles-render-particleframestats-trail-draws	particles_render.md	engine/particles_render/particle_pass.h:160
+particles_render::ParticlePass	class	particles_render	particles-render-particlepass	particles_render.md	engine/particles_render/particle_pass.h:168
+particles_render::ParticlePass::kMaxDraws	variable	particles_render	particles-render-particlepass-kmaxdraws	particles_render.md	engine/particles_render/particle_pass.h:172
+particles_render::ParticlePass::ParticlePass()	function	particles_render	particles-render-particlepass-particlepass	particles_render.md	engine/particles_render/particle_pass.h:174
+particles_render::ParticlePass::~ParticlePass()	function	particles_render	particles-render-particlepass-tilde-particlepass	particles_render.md	engine/particles_render/particle_pass.h:176
+particles_render::ParticlePass::ParticlePass(const ParticlePass&)	function	particles_render	particles-render-particlepass-particlepass-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:177
+particles_render::ParticlePass::operator=(const ParticlePass&)	function	particles_render	particles-render-particlepass-operator-eq-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:178
+particles_render::ParticlePass::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-particlepass-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:188
+particles_render::ParticlePass::Prepare(const ParticleView&,const ParticleDraw*,u32,u64)	function	particles_render	particles-render-particlepass-prepare-const-particleview-amp-const-particledraw-star-u32-u64	particles_render.md	engine/particles_render/particle_pass.h:199
+particles_render::ParticlePass::AddToGraph(renderer::RenderGraph*,const renderer::GBufferTargets&,renderer::GraphResource)	function	particles_render	particles-render-particlepass-addtograph-renderer-rendergraph-star-const-renderer-gbuffertargets-amp-renderer-graphresource	particles_render.md	engine/particles_render/particle_pass.h:210
+particles_render::ParticlePass::Stats() const	function	particles_render	particles-render-particlepass-stats-const	particles_render.md	engine/particles_render/particle_pass.h:216
+particles_render::ParticlePass::Valid() const	function	particles_render	particles-render-particlepass-valid-const	particles_render.md	engine/particles_render/particle_pass.h:221
+particles_render::ParticlePass::Release()	function	particles_render	particles-render-particlepass-release	particles_render.md	engine/particles_render/particle_pass.h:223
+particles_render::ParticlePass::Recreate(rhi::Device*)	function	particles_render	particles-render-particlepass-recreate-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:224
+particles_render::ParticlePass::Live() const	function	particles_render	particles-render-particlepass-live-const	particles_render.md	engine/particles_render/particle_pass.h:225
+particles_render::ParticlePass::RecreatableName() const	function	particles_render	particles-render-particlepass-recreatablename-const	particles_render.md	engine/particles_render/particle_pass.h:226
 particles_render::GpuTerrainCollider	struct	particles_render	particles-render-gputerraincollider	particles_render.md	engine/particles_render/terrain_collision.h:26
 particles_render::GpuTerrainCollider::origin	variable	particles_render	particles-render-gputerraincollider-origin	particles_render.md	engine/particles_render/terrain_collision.h:28
 particles_render::GpuTerrainCollider::cell	variable	particles_render	particles-render-gputerraincollider-cell	particles_render.md	engine/particles_render/terrain_collision.h:29

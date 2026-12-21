@@ -24,6 +24,8 @@ Drawing the particles: one billboard per particle, blended into the light accumu
 
 [`particles_render::ParticlePass`](#particles-render-particlepass) draws after the lighting and the sky and before the tone map, testing against the G-buffer's depth without writing it. An emitter is drawn from either simulator through one vertex shader that pulls the particle out of a storage buffer in the `GpuParticleArray` layout: the GPU simulator's ring directly (through the sorted indices of [`particles_render::GpuParticleSort`](#particles-render-gpuparticlesort) when the look wants an order), or, for the CPU simulator, a per-frame upload of its live particles in the same layout, already in drawing order. The fragment shader tests each pixel against the G-buffer's depth (sampled, because the graph has no read-only depth attachment), fades a particle out near the surface behind it, and samples the sprite texture's flipbook frame.
 
+An emitter whose look is `lit` is drawn by the lit variants (`particle_lit.vert`/`.frag`): each pixel of the quad takes the normal of a ball of its size and is lit by `ParticleView::lighting`, with the light wrapped past the terminator. Meshes and trails are unlit.
+
 An emitter with a trail (`EmitterDesc::trail`) draws a ribbon through each particle's sampled positions instead of its quad (`particle_trail.vert`): it faces the camera about its own direction, narrows and fades towards the tail by the look's tail factors, and runs the texture's v along its length. A trail with a mesh, or a simulator's buffer made for another number of samples, skips the draw.
 
 An emitter with a mesh draws that mesh for every particle in one instanced indexed draw (`particle_mesh.vert`): the particle's position, size, rotation and colour place and tint it, unlit, through the same fragment shader and blend modes. The mesh is turned about the world's Y axis by the particle's rotation, or, for the velocity alignment, points its +Z along the velocity. There is no depth buffer of the pass's own: the meshes of an emitter are drawn in the sort order with back faces culled, which is right for convex shapes that do not interpenetrate.
@@ -2368,6 +2370,140 @@ A mesh-surface shape is not simulated on the GPU: the emitter stays on the CPU. 
 | Aborts | `out` is null. |
 | Ownership | `out` is the caller's; the set is only read. |
 
+## `kParticlePointLights` {#particles-render-kparticlepointlights}
+
+`variable particles_render::kParticlePointLights` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+inline constexpr u32 kParticlePointLights;
+```
+
+The most point lights a lit particle reads.
+
+## `ParticlePointLight` {#particles-render-particlepointlight}
+
+`struct particles_render::ParticlePointLight` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+struct ParticlePointLight { ... }
+```
+
+One point light of a `ParticleLighting`.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `position` {#particles-render-particlepointlight-position}
+
+`variable particles_render::ParticlePointLight::position` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+Vec3 position;
+```
+
+Where it is.
+
+### `radius` {#particles-render-particlepointlight-radius}
+
+`variable particles_render::ParticlePointLight::radius` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+f32 radius;
+```
+
+Where its light reaches zero, above 0.
+
+### `radiance` {#particles-render-particlepointlight-radiance}
+
+`variable particles_render::ParticlePointLight::radiance` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+Vec3 radiance;
+```
+
+Its colour times its intensity (linear).
+
+## `ParticleLighting` {#particles-render-particlelighting}
+
+`struct particles_render::ParticleLighting` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+struct ParticleLighting { ... }
+```
+
+The frame's lights as a lit particle sees them. The default is white ambient light alone, under which a lit particle looks like an unlit one.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `ambient` {#particles-render-particlelighting-ambient}
+
+`variable particles_render::ParticleLighting::ambient` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+Vec3 ambient;
+```
+
+Light from every direction (linear).
+
+### `sun_direction` {#particles-render-particlelighting-sun-direction}
+
+`variable particles_render::ParticleLighting::sun_direction` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+Vec3 sun_direction;
+```
+
+Unit, from the surface toward the directional light.
+
+### `sun_radiance` {#particles-render-particlelighting-sun-radiance}
+
+`variable particles_render::ParticleLighting::sun_radiance` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+Vec3 sun_radiance;
+```
+
+Its colour times its intensity; zero for none.
+
+### `points` {#particles-render-particlelighting-points}
+
+`variable particles_render::ParticleLighting::points` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+ParticlePointLight points[kParticlePointLights];
+```
+
+The first `point_count` are used.
+
+### `point_count` {#particles-render-particlelighting-point-count}
+
+`variable particles_render::ParticleLighting::point_count` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+u32 point_count;
+```
+
+At most `kParticlePointLights`.
+
+## `MakeParticleLighting(const renderer::RenderScene&,const Vec3&)` {#particles-render-makeparticlelighting-const-renderer-renderscene-amp-const-vec3-amp}
+
+`function particles_render::MakeParticleLighting` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+ParticleLighting MakeParticleLighting(const renderer::RenderScene& scene, const Vec3& eye);
+```
+
+Takes the lights of a scene: the ambient lights summed, the first directional light, and the point lights nearest to `eye` (at most `kParticlePointLights`). A light that gives nothing is skipped. Spot lights are left out, and so is a sky's ambient light: a host that draws a sky sets `ambient` itself. No shadows.
+
+| Field | Value |
+|---|---|
+| Parameter `scene` | the scene. |
+| Parameter `eye` | the camera's position. |
+| Fails | never. |
+
 ## `ParticleView` {#particles-render-particleview}
 
 `struct particles_render::ParticleView` — defined in `engine/particles_render/particle_pass.h`
@@ -2451,6 +2587,16 @@ f32 far_plane;
 ```
 
 The projection's far plane.
+
+### `lighting` {#particles-render-particleview-lighting}
+
+`variable particles_render::ParticleView::lighting` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+ParticleLighting lighting;
+```
+
+What lit emitters are lit by.
 
 ## `MakeParticleView(const renderer::Camera&)` {#particles-render-makeparticleview-const-renderer-camera-amp}
 
@@ -2702,6 +2848,16 @@ u32 mesh_draws;
 ```
 
 Of the emitters drawn, the ones drawn as meshes.
+
+### `lit_draws` {#particles-render-particleframestats-lit-draws}
+
+`variable particles_render::ParticleFrameStats::lit_draws` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+u32 lit_draws;
+```
+
+Of the emitters drawn, the ones drawn lit.
 
 ### `trail_draws` {#particles-render-particleframestats-trail-draws}
 

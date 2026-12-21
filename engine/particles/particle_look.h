@@ -52,6 +52,8 @@ struct LookDesc
     f32 trail_tail_width = 0.0f;  ///< For a trail: the ribbon's width at its oldest end as a factor on the width at the
                                   ///< particle, 0 to 1000.
     f32 trail_tail_alpha = 0.0f;  ///< For a trail: the alpha at its oldest end as a factor, 0 to 1.
+    bool lit = false;             ///< Whether the particles are lit by the frame's lights (their quads only: a mesh
+                                  ///< and a trail are drawn unlit).
 
     /// Checks every field.
     ///

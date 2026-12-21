@@ -39,8 +39,56 @@ struct FragmentInput {
     [[vk::location(0)]] float4 colour : TEXCOORD0;
     [[vk::location(1)]] float4 uv : TEXCOORD1;
     [[vk::location(2)]] float4 soft : TEXCOORD2;
+#ifdef ENGINE_PARTICLE_LIT
+    [[vk::location(3)]] float3 world : TEXCOORD3;
+    [[vk::location(4)]] float3 radial : TEXCOORD4;
+    [[vk::location(5)]] float3 to_eye : TEXCOORD5;
+#endif
     float4 position : SV_Position;
 };
+
+#ifdef ENGINE_PARTICLE_LIT
+// The frame's lights as the pass wrote them (particles_render::ParticleLighting).
+static const uint kParticlePointLights = 4;
+struct PointLight {
+    float4 position_radius;
+    float4 radiance;
+};
+struct Lighting {
+    float4 ambient;        // w: the number of point lights
+    float4 sun_direction;  // from the surface to the light
+    float4 sun_radiance;
+    PointLight points[kParticlePointLights];
+};
+[[vk::binding(6, 0)]] StructuredBuffer<Lighting> lighting_buf ENGINE_REGISTER(t6, space0);
+
+// Light wraps a little past the terminator, so that thin smoke is not black on the far side.
+static const float kWrap = 0.5f;
+float Wrapped(float3 n, float3 l) { return saturate((dot(n, l) + kWrap) / (1.0f + kWrap)); }
+
+// The light that reaches a sphere impostor at a pixel: the normal of a ball of the quad's size.
+float3 ParticleLight(FragmentInput input) {
+    const Lighting light = lighting_buf[0];
+    // A quad that does not face the eye (lying flat, standing upright) would skew the ball: take the offset across the
+    // line of sight only.
+    const float3 across = input.radial - input.to_eye * dot(input.radial, input.to_eye);
+    const float r2 = dot(across, across);
+    const float3 n = normalize(across + input.to_eye * sqrt(max(1.0f - r2, 0.0f)));
+    float3 sum = light.ambient.xyz + light.sun_radiance.xyz * Wrapped(n, light.sun_direction.xyz);
+    const uint count = min(uint(light.ambient.w), kParticlePointLights);
+    for (uint i = 0; i < count; ++i) {
+        const float3 d = light.points[i].position_radius.xyz - input.world;
+        const float distance_to_light = sqrt(dot(d, d));
+        const float q = distance_to_light / light.points[i].position_radius.w;
+        const float window = saturate(1.0f - q * q * q * q);
+        if (window > 0.0f && distance_to_light > 1.0e-6f) {
+            const float attenuation = window * window / (distance_to_light * distance_to_light + 1.0f);
+            sum += light.points[i].radiance.xyz * attenuation * Wrapped(n, d / distance_to_light);
+        }
+    }
+    return sum;
+}
+#endif
 
 struct FragmentOutput {
     [[vk::location(0)]] float4 colour : SV_Target0;
@@ -65,11 +113,15 @@ FragmentOutput main(FragmentInput input) {
         const float linear_scene = n * f / (f - scene * (f - n));
         fade = saturate((linear_scene - input.soft.z) / soft_distance);
     }
+    float3 rgb = input.colour.rgb;
+#ifdef ENGINE_PARTICLE_LIT
+    rgb *= ParticleLight(input);
+#endif
     FragmentOutput output;
     if (input.soft.w < 0.5f) {
-        output.colour = float4(input.colour.rgb * tex.rgb, input.colour.a * tex.a * fade);
+        output.colour = float4(rgb * tex.rgb, input.colour.a * tex.a * fade);
     } else {
-        output.colour = float4(input.colour.rgb * tex.rgb * (tex.a * fade), input.colour.a * tex.a * fade);
+        output.colour = float4(rgb * tex.rgb * (tex.a * fade), input.colour.a * tex.a * fade);
     }
     return output;
 }
