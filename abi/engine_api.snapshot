@@ -1,4 +1,4 @@
-version 1.0
+version 1.1
 status ENGINE_OK 0
 status ENGINE_ERROR_INVALID_ARGUMENT 1
 status ENGINE_ERROR_STRUCT_SIZE 2
@@ -189,6 +189,61 @@ value ENGINE_NAV_FAILED 5
 value ENGINE_NAV_EVENT_ARRIVED 0
 value ENGINE_NAV_EVENT_BLOCKED 1
 value ENGINE_NAV_EVENT_PATH_FAILED 2
+value ENGINE_PARTICLE_ONCE 1
+value ENGINE_PARTICLE_PAUSED 2
+value ENGINE_PARTICLE_SCALE 0
+value ENGINE_PARTICLE_TIME_SCALE 1
+value ENGINE_PARTICLE_KILL_DELAY 2
+value ENGINE_PARTICLE_LOD_NEAR 3
+value ENGINE_PARTICLE_LOD_FAR 4
+value ENGINE_PARTICLE_LOD_RATE 5
+value ENGINE_PARTICLE_CULL_DISTANCE 6
+value ENGINE_PARTICLES_AUTO 0
+value ENGINE_PARTICLES_GPU 1
+value ENGINE_PARTICLES_CPU 2
+value ENGINE_PARTICLE_PLAYING 0
+value ENGINE_PARTICLE_SLEEPING 1
+value ENGINE_PARTICLE_NO_EFFECT 2
+value ENGINE_PARTICLE_REFUSED 3
+value ENGINE_PARTICLE_ENDED 4
+value ENGINE_PARTICLE_EVENT_DEATH 0
+value ENGINE_PARTICLE_EVENT_COLLISION 1
+value ENGINE_PARTICLE_EVENT_FINISHED 2
+value ENGINE_PARTICLE_EVENT_LOAD_FAILED 3
+value ENGINE_PARTICLE_EVENT_REFUSED 4
+struct engine_particle_effect size=72
+field engine_particle_effect.struct_size offset=0 size=4
+field engine_particle_effect.flags offset=4 size=4
+field engine_particle_effect.resource offset=8 size=8
+field engine_particle_effect.entity offset=16 size=8
+field engine_particle_effect.position offset=24 size=24
+field engine_particle_effect.rotation offset=48 size=16
+field engine_particle_effect.scale offset=64 size=4
+field engine_particle_effect.seed offset=68 size=4
+struct engine_particle_state size=28
+field engine_particle_state.struct_size offset=0 size=4
+field engine_particle_state.status offset=4 size=4
+field engine_particle_state.live offset=8 size=4
+field engine_particle_state.emitters offset=12 size=4
+field engine_particle_state.gpu_emitters offset=16 size=4
+field engine_particle_state.playing offset=20 size=4
+field engine_particle_state.age offset=24 size=4
+struct engine_particle size=60
+field engine_particle.position offset=0 size=12
+field engine_particle.velocity offset=12 size=12
+field engine_particle.color offset=24 size=16
+field engine_particle.size offset=40 size=4
+field engine_particle.rotation offset=44 size=4
+field engine_particle.age offset=48 size=4
+field engine_particle.lifetime offset=52 size=4
+field engine_particle.emitter offset=56 size=4
+struct engine_particle_event size=48
+field engine_particle_event.struct_size offset=0 size=4
+field engine_particle_event.kind offset=4 size=4
+field engine_particle_event.entity offset=8 size=8
+field engine_particle_event.position offset=16 size=12
+field engine_particle_event.velocity offset=28 size=12
+field engine_particle_event.index offset=40 size=4
 struct engine_nav_query size=40
 field engine_nav_query.struct_size offset=0 size=4
 field engine_nav_query.agent_type offset=4 size=4
@@ -372,7 +427,7 @@ field engine_pixels.width offset=4 size=4
 field engine_pixels.height offset=8 size=4
 field engine_pixels.stride offset=12 size=4
 field engine_pixels.data offset=16 size=32
-struct engine_api size=1448
+struct engine_api size=1544
 field engine_api.struct_size offset=0 size=4
 field engine_api.abi_major offset=4 size=4
 field engine_api.abi_minor offset=8 size=4
@@ -542,6 +597,18 @@ field engine_api.nav_clear_goal offset=1416 size=8
 field engine_api.nav_get_agent offset=1424 size=8
 field engine_api.nav_poll_events offset=1432 size=8
 field engine_api.nav_state_hash offset=1440 size=8
+field engine_api.particles_load offset=1448 size=8
+field engine_api.particles_unload offset=1456 size=8
+field engine_api.particles_play offset=1464 size=8
+field engine_api.particles_stop offset=1472 size=8
+field engine_api.particles_burst offset=1480 size=8
+field engine_api.particles_set_transform offset=1488 size=8
+field engine_api.particles_set_parameter offset=1496 size=8
+field engine_api.particles_get_state offset=1504 size=8
+field engine_api.particles_get_particles offset=1512 size=8
+field engine_api.particles_poll_events offset=1520 size=8
+field engine_api.particles_set_simulation offset=1528 size=8
+field engine_api.particles_state_hash offset=1536 size=8
 struct engine_audio_info size=24
 field engine_audio_info.struct_size offset=0 size=4
 field engine_audio_info.sample_rate offset=4 size=4

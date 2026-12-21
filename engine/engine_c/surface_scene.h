@@ -14,6 +14,8 @@
 #include "containers/vector.h"
 #include "engine/engine_c.h"
 #include "engine_c/live_textures.h"
+#include "engine_c/particles_api.h"
+#include "particles_render/particle_pass.h"
 #include "engine_c/runtime.h"
 #include "renderer/camera.h"
 #include "renderer/render_scene.h"
@@ -60,6 +62,10 @@ public:
 
     /// Whether the scene was made.
     bool Valid() const { return valid_; }
+
+    /// Says whether this surface is the only one that shows its world: then, and only then, the world's effects may be
+    /// simulated on its device. Call before each `Render`.
+    void SetSoleViewer(bool sole) { sole_viewer_ = sole; }
 
     /// Mirrors the world's entities that have a mesh reference and a world matrix into the render scene, resolving
     /// what they name, then renders and presents one frame.
@@ -157,6 +163,12 @@ private:
     };
 
     void SyncLights(WorldObject& world, SceneFrameReport* report);
+    // Puts the world's effects on this device or takes them off it, and remembers them for the frame's graph.
+    void SyncParticles(WorldObject& world, const renderer::Camera& camera);
+    static void DrawParticles(const renderer::FrameContext& context, void* user,
+                              const renderer::GBufferTargets& targets, renderer::GraphResource accum);
+    static void ResolveParticleAssets(void* user, const particles::EmitterEntry& entry,
+                                      renderer::GpuTexturePtr* texture, renderer::GpuMeshPtr* mesh);
     // Mirrors the world's terrain components into the render scene (adds, updates and removes).
     void SyncTerrains(WorldObject& world, SceneFrameReport* report);
     // The world's instanced sets and trees (the C API's instance_* functions) as the render scene's instanced objects.
@@ -172,6 +184,7 @@ private:
     u32 MaterialFor(const SlotOverrides& overrides, u64 entity, u32 part, u32 base_index, SceneFrameReport* report);
     void DestroyInstance(usize index);
     const renderer::GpuMesh* ResolveMesh(u64 id);
+    renderer::GpuMeshPtr ResolveMeshOwner(u64 id);
     bool ResolveMaterial(u64 id, bool skinned, u32* index);
 
     bool valid_ = false;
@@ -212,6 +225,10 @@ private:
     scene::SceneLink link_;                            // the render origin (the scene pointer stays null)
     u32 last_width_ = 0;
     u32 last_height_ = 0;
+    ParticleHostPtr particles_;  // the effects of the world this surface showed last
+    UniquePtr<particles_render::ParticlePass> particle_pass_;
+    Vector<particles_render::ParticleDraw> particle_draws_;
+    bool sole_viewer_ = false;
 };
 
 }  // namespace vse::engine_c

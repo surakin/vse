@@ -95,6 +95,21 @@ public:
     /// - Fails: never.
     void SetGpuBackend(ParticleGpuBackend* backend);
 
+    /// Keeps each emitter's step history without a simulator, so that one given later can take the particles over.
+    /// Call before the first `Create`.
+    ///
+    /// - Fails: never.
+    void KeepHistory() { keep_history_ = true; }
+
+    /// Changes the GPU simulator of a world that may hold emitters: those on the old one move to the CPU with their
+    /// particles replayed, then every emitter is put where the settings choose. Needs `KeepHistory` for emitters made
+    /// without a simulator to keep their particles.
+    ///
+    /// - Param backend: the new simulator, or null for none; the old one must still be usable during the call.
+    /// - Ownership: borrowed; it must outlive the world's emitters or be replaced first.
+    /// - Fails: an emitter the new one cannot take stays on the CPU (see `Reason`).
+    void ReplaceGpuBackend(ParticleGpuBackend* backend);
+
     /// Takes new settings: every emitter is put on the simulator they now choose, its particles replayed there. The
     /// step rate and the replay bound stay what the world was made with.
     ///
@@ -407,6 +422,7 @@ private:
     const CollisionWorld* world_ = nullptr;
     Vector<ParticleEvent> pending_;    ///< Raised in the last update.
     Vector<ParticleEvent> delivered_;  ///< Raised in the one before: what `Events` returns.
+    bool keep_history_ = false;
     u64 events_dropped_ = 0;
 };
 

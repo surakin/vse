@@ -3,6 +3,7 @@
 // an `engine_status`; nothing of the engine's C++ types, allocations or exceptions crosses the boundary.
 #include "engine_c/runtime.h"
 #include "engine_c/nav_api.h"
+#include "engine_c/particles_api.h"
 
 #include "engine_c/audio_api.h"
 #include "engine_c/collider_meshes.h"
@@ -268,6 +269,11 @@ void UpdateWorldAudio(Runtime& runtime, WorldObject& object, f32 dt)
 WorldObject::~WorldObject()
 {
     nav = nullptr;
+    if (particles)
+    {
+        particles->Shutdown();  // a surface may still hold the host; its effects go with the world
+        particles.Reset();
+    }
     ReleaseWorldAudio(*this);
     scripts = nullptr;     // the scripts' services name the character set
     characters = nullptr;  // before the physics world it hooks into
@@ -624,6 +630,7 @@ engine_status FrameFn(engine_handle engine, const engine_frame_info* info, engin
             result.physics_us += (os::MonotonicTimeNanos() - physics_start) / 1000;
         }
         object->schedule.Run(object->world, static_cast<f32>(info->delta_seconds));
+        ParticleTickWorld(*object, info->delta_seconds);  // after the transforms: effects start where entities are
         {  // glTF colliders Day 5: the transforms are propagated now, so the waiting colliders can be scaled
             ColliderResolveCounts colliders;
             ResolveColliderSources(*object, resources, &colliders);

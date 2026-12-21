@@ -1667,6 +1667,14 @@ void SurfaceHost::RenderAll(Runtime& runtime, f32 delta_seconds)
                 s->frame_by_slot = &by_slot;
                 const u32 width = s->offscreen ? s->target_width : s->swapchain->Width();
                 const u32 height = s->offscreen ? s->target_height : s->swapchain->Height();
+                u32 viewers = 0;
+                for (usize i = 0; i < surfaces_.Size(); ++i)
+                {
+                    const SurfaceObject* other = surfaces_[i].object.Get();
+                    viewers += other != nullptr && other->scene != nullptr && other->world.value == s->world.value ? 1
+                                                                                                                   : 0;
+                }
+                s->scene->SetSoleViewer(viewers == 1);
                 const SceneFrameReport report = s->scene->Render(*world, s->camera_entity, width, height, 0.0f,
                                                                  delta_seconds, s->offscreen ? &frame_target : nullptr);
                 s->camera_status = static_cast<engine_status>(report.camera_status);

@@ -1,5 +1,7 @@
 #include "animation/components.h"
 #include "engine_c/surface_scene.h"
+#include "particles_render/particle_draws.h"
+#include "rhi/rhi_log.h"
 
 #include "algorithm.h"
 #include "cstr/mem_ops.h"
@@ -40,6 +42,10 @@ SurfaceScene::SurfaceScene(rhi::Device* device, rhi::Swapchain* swapchain, Resou
     {
         return;
     }
+    renderer::SceneFrameCompose compose;
+    compose.after_lighting = &SurfaceScene::DrawParticles;
+    compose.user = this;
+    frame_.SetCompose(compose);
     renderer::RenderSceneDesc desc;
     desc.max_objects = kMaxObjects;
     desc.max_lights = kMaxLights;
@@ -87,6 +93,12 @@ SurfaceScene::~SurfaceScene()
     {
         device_->WaitIdle();  // frames may still be in flight
     }
+    if (particles_)
+    {
+        particles_->ClearView();
+        particles_->Detach(device_);  // before the device goes: the effects carry on on the CPU
+    }
+    particle_pass_.Reset();
     // Reverse order of creation: what the scene points at (meshes), then the frame, then the manager's backend mount.
     entries_.Clear();
     light_entries_.Clear();
@@ -904,6 +916,114 @@ bool CameraOfEntity(const ecs::World& world, u64 key, f32 aspect_of_surface, con
 
 }  // namespace
 
+renderer::GpuMeshPtr SurfaceScene::ResolveMeshOwner(u64 id)
+{
+    if (ResolveMesh(id) == nullptr)
+    {
+        return renderer::GpuMeshPtr();
+    }
+    return meshes_.Find(id)->handle.Get()->mesh;
+}
+
+void SurfaceScene::SyncParticles(WorldObject& world, const renderer::Camera& camera)
+{
+    if (particles_ && particles_.Get() != world.particles.Get())
+    {
+        particles_->Detach(device_);  // another world now
+    }
+    particles_ = world.particles;
+    if (particles_)
+    {
+        if (sole_viewer_)
+        {
+            particles_->Attach(device_);
+            renderer::Camera in_world = camera;  // the frame's camera is about the render origin
+            in_world.position = camera.position + link_.origin.Narrow();
+            particles_->SetView(Frustum::FromViewProjection(in_world.ViewProjection()), in_world.position);
+        }
+        else
+        {
+            particles_->Detach(nullptr);  // several surfaces show it: the CPU, which every one can draw
+            particles_->ClearView();
+        }
+        // The assets are made resident here, outside the frame (a mesh is prepared in a frame of its own).
+        for (const particles::ParticleInstance& instance : particles_->Visible())
+        {
+            renderer::GpuTexturePtr texture;
+            renderer::GpuMeshPtr mesh;
+            ResolveParticleAssets(this, *instance.entry, &texture, &mesh);
+        }
+    }
+}
+
+void SurfaceScene::ResolveParticleAssets(void* user, const particles::EmitterEntry& entry,
+                                         renderer::GpuTexturePtr* texture, renderer::GpuMeshPtr* mesh)
+{
+    SurfaceScene* self = static_cast<SurfaceScene*>(user);
+    if (entry.texture.Value() != 0)
+    {
+        *texture = self->ResolveTexture(entry.texture.Value());
+    }
+    if (entry.mesh.Value() != 0)
+    {
+        *mesh = self->ResolveMeshOwner(entry.mesh.Value());
+    }
+}
+
+void SurfaceScene::DrawParticles(const renderer::FrameContext& context, void* user,
+                                 const renderer::GBufferTargets& targets, renderer::GraphResource accum)
+{
+    SurfaceScene* self = static_cast<SurfaceScene*>(user);
+    ParticleHost* host = self->particles_.Get();
+    if (host == nullptr || host->Effects() == nullptr)
+    {
+        return;
+    }
+    particles_render::GpuWorldBackend* gpu = host->Backend(self->device_);
+    if (gpu != nullptr && gpu->PendingSteps() != 0)
+    {
+        // Its own list, submitted before the frame's: the rings are ready when the particle pass reads them.
+        rhi::CommandList* list = self->device_->CreateCommandList();
+        if (list != nullptr)
+        {
+            list->Begin();
+            gpu->Record(list);
+            list->End();
+            rhi::CommandList* lists[] = {list};
+            self->device_->Submit(lists, 1);
+        }
+    }
+    self->particle_draws_.Clear();
+    particles_render::CollectParticleDraws(*host->Effects(), gpu, host->Visible(), &SurfaceScene::ResolveParticleAssets,
+                                           self, &self->particle_draws_);
+    if (self->particle_draws_.Empty())
+    {
+        return;
+    }
+    if (!self->particle_pass_)
+    {
+        self->particle_pass_ = MakeUnique<particles_render::ParticlePass>();
+        if (self->particle_pass_->Init(nullptr, self->device_) != particles::Status::Ok)
+        {
+            rhi::RhiLogV(LogVerbosity::Warn, "engine_c: this device draws no particles");
+        }
+    }
+    if (!self->particle_pass_->Valid())
+    {
+        return;
+    }
+    const Vec3 shift = self->link_.origin.Narrow();
+    for (particles_render::ParticleDraw& draw : self->particle_draws_)
+    {
+        draw.origin = draw.origin - shift;  // the frame draws about the render origin
+    }
+    particles_render::ParticleView view = particles_render::MakeParticleView(*context.camera);
+    view.lighting = particles_render::MakeParticleLighting(*context.scene, context.camera->position);
+    self->particle_pass_->Prepare(view, self->particle_draws_.Data(), static_cast<u32>(self->particle_draws_.Size()),
+                                  context.frame_index);
+    self->particle_pass_->AddToGraph(context.graph, targets, accum);
+}
+
 SceneFrameReport SurfaceScene::Render(WorldObject& world, u64 camera_entity, u32 width, u32 height, f32 seconds,
                                       f32 delta_seconds, const renderer::FrameTarget* target)
 {
@@ -1174,6 +1294,7 @@ SceneFrameReport SurfaceScene::Render(WorldObject& world, u64 camera_entity, u32
         report.camera_status = ENGINE_ERROR_NOT_FOUND;  // the default camera stays
     }
     SyncLabels(world, camera, width, height, &report);
+    SyncParticles(world, camera);
     last_camera_ = camera;
     last_camera_world_ = (have_camera_world && report.camera_status == ENGINE_OK) ? camera_world : Vec3d(0.0, 1.5, 5.0);
     last_origin_ = link_.origin;

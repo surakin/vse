@@ -429,3 +429,35 @@ TEST_CASE("Particle system: the culling box reaches along a chain of sub-emitter
     // Three flights of at least 10 m each.
     CHECK(world.Get<ParticleBounds>(e)->max.x >= 30.0f);
 }
+
+TEST_CASE("Particle system: a local emitter's last events still know where it was", "[particles][system]")
+{
+    SystemRig rig;
+    EmitterEntry entry;
+    entry.name[0] = 'l';
+    entry.desc.capacity = 100;
+    entry.desc.space = SimulationSpace::Local;
+    entry.desc.spawn.rate = 60.0f;
+    entry.desc.lifetime = {0.5f, 0.5f};
+    entry.events = ParticleEventBit(ParticleEventKind::Death);
+    rig.Add(3, Span<const EmitterEntry>(&entry, 1));
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    const ecs::Entity e = Place(world, 3, Vec3d(10.0, 0.0, 0.0));
+    Run(player, world, 20);
+    world.Destroy(e);
+    u32 late = 0;
+    for (u32 i = 0; i < 90; ++i)
+    {
+        particles.ClearEvents();
+        player.Update(world, kStep);
+        for (const auto& event : particles.Events())
+        {
+            CHECK(player.OriginOf(event.emitter).x == 10.0f);
+            ++late;
+        }
+    }
+    CHECK(particles.EmitterCount() == 0);
+    CHECK(late > 0);
+}

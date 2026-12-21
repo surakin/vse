@@ -1048,6 +1048,89 @@ extern "C"
         uint64_t entity;
     } engine_nav_event;
 
+    /* ---- Particles ---- */
+
+    /* engine_particle_effect.flags */
+#define ENGINE_PARTICLE_ONCE 0x1u   /* play one cycle, then the entity is destroyed */
+#define ENGINE_PARTICLE_PAUSED 0x2u /* do not spawn until particles_play */
+
+    /* The parameters of particles_set_parameter. */
+#define ENGINE_PARTICLE_SCALE 0u         /* 0.01..100 */
+#define ENGINE_PARTICLE_TIME_SCALE 1u    /* 0..100 */
+#define ENGINE_PARTICLE_KILL_DELAY 2u    /* 0..3600 seconds */
+#define ENGINE_PARTICLE_LOD_NEAR 3u      /* 0..100000 metres */
+#define ENGINE_PARTICLE_LOD_FAR 4u       /* 0..100000 metres */
+#define ENGINE_PARTICLE_LOD_RATE 5u      /* 0..1 */
+#define ENGINE_PARTICLE_CULL_DISTANCE 6u /* 0..100000 metres */
+
+    /* The values of particles_set_simulation. */
+#define ENGINE_PARTICLES_AUTO 0u /* the GPU when it can, else the CPU */
+#define ENGINE_PARTICLES_GPU 1u  /* as AUTO: an effect the GPU cannot run still runs on the CPU */
+#define ENGINE_PARTICLES_CPU 2u
+
+    /* The states of engine_particle_state.status. */
+#define ENGINE_PARTICLE_PLAYING 0u
+#define ENGINE_PARTICLE_SLEEPING 1u  /* out of sight and frozen */
+#define ENGINE_PARTICLE_NO_EFFECT 2u /* the resource could not be loaded */
+#define ENGINE_PARTICLE_REFUSED 3u   /* the world's particle limits refused it */
+#define ENGINE_PARTICLE_ENDED 4u     /* killed out of sight */
+
+    /* The kinds of engine_particle_event.kind. */
+#define ENGINE_PARTICLE_EVENT_DEATH 0u
+#define ENGINE_PARTICLE_EVENT_COLLISION 1u
+#define ENGINE_PARTICLE_EVENT_FINISHED 2u
+#define ENGINE_PARTICLE_EVENT_LOAD_FAILED 3u
+#define ENGINE_PARTICLE_EVENT_REFUSED 4u
+
+    /* An effect to play: a particle resource (added with resource_add). */
+    typedef struct engine_particle_effect
+    {
+        uint32_t struct_size;
+        uint32_t flags;    /* ENGINE_PARTICLE_ONCE, ENGINE_PARTICLE_PAUSED */
+        uint64_t resource; /* the particle resource's id */
+        uint64_t entity;   /* 0: a new entity is made at `position`; else the effect is put on this one */
+        double position[3];
+        float rotation[4]; /* x, y, z, w; all zero is no rotation */
+        float scale;       /* 0 is 1 */
+        uint32_t seed;     /* added to the effect's own */
+    } engine_particle_effect;
+
+    /* What an effect does now. */
+    typedef struct engine_particle_state
+    {
+        uint32_t struct_size;
+        uint32_t status;       /* ENGINE_PARTICLE_* */
+        uint32_t live;         /* particles; an upper bound for emitters on the GPU */
+        uint32_t emitters;     /* of the effect */
+        uint32_t gpu_emitters; /* of those, simulated on the GPU */
+        uint32_t playing;
+        float age; /* seconds */
+    } engine_particle_state;
+
+    /* One particle of an emitter simulated on the CPU. */
+    typedef struct engine_particle
+    {
+        float position[3]; /* world space */
+        float velocity[3];
+        float color[4]; /* at birth, before the effect's gradient */
+        float size;     /* at birth, metres, before the effect's size curve */
+        float rotation; /* radians */
+        float age;      /* seconds */
+        float lifetime; /* seconds */
+        uint32_t emitter;
+    } engine_particle;
+
+    /* An event of an effect. */
+    typedef struct engine_particle_event
+    {
+        uint32_t struct_size;
+        uint32_t kind; /* ENGINE_PARTICLE_EVENT_* */
+        uint64_t entity;
+        float position[3]; /* world space; zero for the last two kinds */
+        float velocity[3];
+        uint32_t index; /* the particle's spawn index */
+    } engine_particle_event;
+
     /* The kinds of engine_joint.kind. */
 #define ENGINE_JOINT_BALL 0u /* the anchors stay together; the bodies turn freely */
 #define ENGINE_JOINT_DISTANCE                                                                                          \
@@ -2948,6 +3031,60 @@ extern "C"
          * any thread count (for a test or a replay check). Fails with: STALE_HANDLE, INVALID_ARGUMENT, NOT_FOUND (no
          * mesh is loaded). */
         engine_status (*nav_state_hash)(engine_handle world, uint64_t* out_hash);
+
+        /* ---- Particles ---- */
+
+        /* Plays a particle effect in the world, on a new entity or on `effect->entity`; `*out_key` is the entity. The
+         * effect advances in every frame. A world without a surface simulates on the CPU; a world shown by exactly one
+         * surface whose device runs compute shaders simulates on its GPU. Fails with: STALE_HANDLE, INVALID_ARGUMENT
+         * (NULL, resource 0, a value not finite or out of range, an unknown flag), STRUCT_SIZE, NOT_FOUND (no such
+         * resource, or not a particle effect), LIMIT_EXCEEDED. Main thread. */
+        engine_status (*particles_load)(engine_handle world, const engine_particle_effect* effect, uint64_t* out_key);
+
+        /* Takes the effect off the entity (the entity stays; its particles live out their time). Fails with:
+         * STALE_HANDLE, NOT_FOUND (the entity has no effect). */
+        engine_status (*particles_unload)(engine_handle world, uint64_t key);
+
+        /* Plays (an effect that plays once starts again) or stops spawning, from the next frame. Fails with:
+         * STALE_HANDLE, NOT_FOUND. */
+        engine_status (*particles_play)(engine_handle world, uint64_t key);
+        engine_status (*particles_stop)(engine_handle world, uint64_t key);
+
+        /* Spawns `count` (1 to 10000) more particles in every emitter at the next frame. Fails with: STALE_HANDLE,
+         * INVALID_ARGUMENT, NOT_FOUND. */
+        engine_status (*particles_burst)(engine_handle world, uint64_t key, uint32_t count);
+
+        /* Moves the entity of an effect: `position` (3 doubles) and, if not NULL, `rotation` (x, y, z, w). Fails with:
+         * STALE_HANDLE, INVALID_ARGUMENT (NULL, not finite), NOT_FOUND. */
+        engine_status (*particles_set_transform)(engine_handle world, uint64_t key, const double* position,
+                                                 const float* rotation);
+
+        /* Sets an ENGINE_PARTICLE_* parameter. Fails with: STALE_HANDLE, INVALID_ARGUMENT (an unknown parameter, a
+         * value outside its range), NOT_FOUND. */
+        engine_status (*particles_set_parameter)(engine_handle world, uint64_t key, uint32_t parameter, float value);
+
+        /* Reads an effect as of the last frame. Fails with: STALE_HANDLE, INVALID_ARGUMENT, STRUCT_SIZE, NOT_FOUND. */
+        engine_status (*particles_get_state)(engine_handle world, uint64_t key, engine_particle_state* out);
+
+        /* Copies up to `capacity` live particles of the effect's CPU emitters into `out`; `*out_count` is how many
+         * there are. Fails with: STALE_HANDLE, INVALID_ARGUMENT, NOT_FOUND, UNSUPPORTED (an emitter of it is on the
+         * GPU), TOO_LARGE (`capacity` is smaller than the count and `out` is not NULL: the first are written). */
+        engine_status (*particles_get_particles)(engine_handle world, uint64_t key, engine_particle* out,
+                                                 uint32_t capacity, uint32_t* out_count);
+
+        /* Takes the events the frames made since the last poll, oldest first, as nav_poll_events does; the world keeps
+         * at most 4096. An effect reports deaths, collisions and its end only if its source lists them, and simulates
+         * on the CPU when it does. Fails with: STALE_HANDLE, INVALID_ARGUMENT, STRUCT_SIZE. */
+        engine_status (*particles_poll_events)(engine_handle world, engine_particle_event* out, uint32_t capacity,
+                                               uint32_t* out_count, uint32_t* out_remaining);
+
+        /* Chooses where the world's effects are simulated (ENGINE_PARTICLES_*); they keep their particles. Fails with:
+         * STALE_HANDLE, INVALID_ARGUMENT. */
+        engine_status (*particles_set_simulation)(engine_handle world, uint32_t simulation);
+
+        /* Reads a 64-bit hash of the particles simulated on the CPU, the same for the same frames at any thread count.
+         * Fails with: STALE_HANDLE, INVALID_ARGUMENT. */
+        engine_status (*particles_state_hash)(engine_handle world, uint64_t* out_hash);
 
     } engine_api;
 

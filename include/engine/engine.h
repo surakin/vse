@@ -548,6 +548,41 @@ public:
         return Api()->nav_poll_events(Get(), out, capacity, out_count, out_remaining);
     }
     Status NavStateHash(uint64_t* out_hash) const { return Api()->nav_state_hash(Get(), out_hash); }
+    /// Particles (`particles_*`): effects played on entities, their control, state and events.
+    Status ParticlesLoad(const engine_particle_effect& effect, uint64_t* out_key) const
+    {
+        return Api()->particles_load(Get(), &effect, out_key);
+    }
+    Status ParticlesUnload(uint64_t key) const { return Api()->particles_unload(Get(), key); }
+    Status ParticlesPlay(uint64_t key) const { return Api()->particles_play(Get(), key); }
+    Status ParticlesStop(uint64_t key) const { return Api()->particles_stop(Get(), key); }
+    Status ParticlesBurst(uint64_t key, uint32_t count) const { return Api()->particles_burst(Get(), key, count); }
+    Status ParticlesSetTransform(uint64_t key, const double position[3], const float* rotation) const
+    {
+        return Api()->particles_set_transform(Get(), key, position, rotation);
+    }
+    Status ParticlesSetParameter(uint64_t key, uint32_t parameter, float value) const
+    {
+        return Api()->particles_set_parameter(Get(), key, parameter, value);
+    }
+    Status ParticlesGetState(uint64_t key, engine_particle_state* out) const
+    {
+        return Api()->particles_get_state(Get(), key, out);
+    }
+    Status ParticlesGetParticles(uint64_t key, engine_particle* out, uint32_t capacity, uint32_t* out_count) const
+    {
+        return Api()->particles_get_particles(Get(), key, out, capacity, out_count);
+    }
+    Status ParticlesPollEvents(engine_particle_event* out, uint32_t capacity, uint32_t* out_count,
+                               uint32_t* out_remaining) const
+    {
+        return Api()->particles_poll_events(Get(), out, capacity, out_count, out_remaining);
+    }
+    Status ParticlesSetSimulation(uint32_t simulation) const
+    {
+        return Api()->particles_set_simulation(Get(), simulation);
+    }
+    Status ParticlesStateHash(uint64_t* out_hash) const { return Api()->particles_state_hash(Get(), out_hash); }
     /// Makes a set of instances of a mesh (engine_api.instance_set_create).
     Status InstanceSetCreate(const engine_instance_placement& placement, uint64_t mesh, uint32_t max_instances,
                              uint64_t* out_set) const

@@ -1,0 +1,9 @@
+# The looping spray of the C API's particle sample: simulated on the GPU where a surface allows it.
+id 9a7100000000ac01
+emitter spray
+  capacity 400
+  rate 120
+  lifetime 1 1
+  speed 0.5 1
+  size 0.4 0.4
+  colour 1 0 0 1

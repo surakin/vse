@@ -251,6 +251,7 @@ module engine/script_media/ script_media 14
 allow script asset   # Phase 27 Day 463: scripts are minted assets, loaded through the resource manager (script_assets.h); the one same-layer edge of the spec
 module engine/engine_c/ engine_c 14
 module include/engine/ engine_c 14
+allow engine_c particles_render   # Phase 31 Day 592: the C API's surfaces draw and simulate the world's effects; same layer
 # 14 programs: demos, benchmarks, tools
 module game/hello_window/ game/hello_window 14
 module game/input_probe/ game/input_probe 14

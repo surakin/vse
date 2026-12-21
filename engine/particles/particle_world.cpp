@@ -612,6 +612,24 @@ void ParticleWorld::Place(u32 slot, Emitter* e)
     e->simulator = SimulatorKind::Gpu;
 }
 
+void ParticleWorld::ReplaceGpuBackend(ParticleGpuBackend* backend)
+{
+    for (u32 i = 0; i < slots_.Size(); ++i)
+    {
+        Emitter* e = slots_[i].emitter.Get();
+        if (e != nullptr && e->simulator == SimulatorKind::Gpu)
+        {
+            MoveToCpu(i, e, SimulatorReason::NoBackend);
+            if (e->simulator == SimulatorKind::Gpu)
+            {
+                Destroy({i, slots_[i].generation});  // no memory for it: it cannot stay on a simulator that goes
+            }
+        }
+    }
+    backend_ = backend;
+    PlaceAll();
+}
+
 void ParticleWorld::ApplyConfig(const ParticleConfig& config)
 {
     const u32 rate = config_.steps_per_second;
@@ -781,7 +799,7 @@ Status ParticleWorld::Create(const EmitterDesc& desc, const EmitterOptions& opti
     }
     Emitter* e = emitter.Get();
     e->spawning = options.playing;
-    if (backend_ != nullptr && !SizeHistory(e, desc))
+    if ((backend_ != nullptr || keep_history_) && !SizeHistory(e, desc))
     {
         return Status::Budget;
     }
@@ -984,7 +1002,7 @@ Status ParticleWorld::SetParameter(ParticleHandle handle, const EmitterDesc& des
             return Status::Budget;
         }
     }
-    if (backend_ != nullptr && !SizeHistory(e, desc))
+    if ((backend_ != nullptr || keep_history_) && !SizeHistory(e, desc))
     {
         return Status::Budget;
     }

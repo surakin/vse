@@ -48,4 +48,59 @@ bool RegisterParticleComponents(storage::ComponentRegistry* registry)
     return ok;
 }
 
+namespace
+{
+
+struct PcParameter
+{
+    const char* name;
+    f32 ParticleEmitter::* field;
+    f32 low;
+    f32 high;
+};
+
+constexpr PcParameter kPcParameters[kParticleParameterCount] = {
+    {"scale", &ParticleEmitter::scale, 0.01f, 100.0f},
+    {"time_scale", &ParticleEmitter::time_scale, 0.0f, 100.0f},
+    {"kill_delay", &ParticleEmitter::kill_delay, 0.0f, 3600.0f},
+    {"lod_near", &ParticleEmitter::lod_near, 0.0f, 100000.0f},
+    {"lod_far", &ParticleEmitter::lod_far, 0.0f, 100000.0f},
+    {"lod_rate", &ParticleEmitter::lod_rate, 0.0f, 1.0f},
+    {"cull_distance", &ParticleEmitter::cull_distance, 0.0f, 100000.0f},
+};
+
+}  // namespace
+
+const char* ParticleParameterName(u32 parameter)
+{
+    return parameter < kParticleParameterCount ? kPcParameters[parameter].name : nullptr;
+}
+
+bool SetParticleParameter(ParticleEmitter* emitter, u32 parameter, f64 value)
+{
+    if (parameter >= kParticleParameterCount)
+    {
+        return false;
+    }
+    const PcParameter& p = kPcParameters[parameter];
+    if (!(value >= static_cast<f64>(p.low) && value <= static_cast<f64>(p.high)))
+    {
+        return false;
+    }
+    emitter->*p.field = static_cast<f32>(value);
+    return true;
+}
+
+void AddParticleCommand(ParticleControl* control, ParticleCommand command, u32 count, u32 limit)
+{
+    if (command == ParticleCommand::Burst)
+    {
+        control->count = control->count > limit || count > limit - control->count ? limit : control->count + count;
+    }
+    if (command != ParticleCommand::Burst || control->command == ParticleCommand::None)
+    {
+        control->command = command;
+    }
+}
+
 }  // namespace vse::particles

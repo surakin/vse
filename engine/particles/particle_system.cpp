@@ -208,8 +208,31 @@ ecs::Entity ParticleSystem::EntityOf(ParticleHandle handle) const
 
 Vec3 ParticleSystem::OriginOf(ParticleHandle handle) const
 {
-    const EmitterDesc* desc = world_->Description(handle);
-    return desc != nullptr && desc->space == SimulationSpace::Local ? world_->Position(handle) : Vec3(0.0f, 0.0f, 0.0f);
+    return handle.index < owners_.Size() && owners_[handle.index].generation == handle.generation
+               ? owners_[handle.index].origin
+               : Vec3(0.0f, 0.0f, 0.0f);
+}
+
+void ParticleSystem::Remake(ecs::Entity entity)
+{
+    for (u32 i = 0; i < tracked_.Size(); ++i)
+    {
+        if (tracked_[i].entity == entity)
+        {
+            DestroyEmitters(&tracked_[i]);
+            Vector<Tracked> rest;
+            for (u32 k = 0; k < tracked_.Size(); ++k)
+            {
+                if (k != i)
+                {
+                    rest.Push(Move(tracked_[k]));
+                }
+            }
+            tracked_ = Move(rest);
+            visible_.Clear();
+            return;
+        }
+    }
 }
 
 // The entities of one-shots that have nothing left to do (or never could) go. Not at once: the events of the last
@@ -291,7 +314,8 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
         {
             owners_.Push(Owner());
         }
-        owners_[handle.index] = {handle.generation, t->entity};
+        owners_[handle.index] = {handle.generation, t->entity,
+                                 desc.space == SimulationSpace::Local ? options.position : Vec3(0.0f, 0.0f, 0.0f)};
         bool child = false;
         for (u32 parent = 0; parent < view.EmitterCount(); ++parent)
         {
@@ -453,6 +477,11 @@ void ParticleSystem::Drive(ecs::World& world, Tracked* t, f32 dt)
         const ParticleHandle handle = t->emitters[i];
         const Vec3 offset = PsTurn(at.matrix, t->effect.Get()->Emitter(i).offset * PsScaleOf(c));
         world_->SetTransform(handle, position + offset, velocity);
+        if (handle.index < owners_.Size() && owners_[handle.index].generation == handle.generation &&
+            world_->Description(handle) != nullptr && world_->Description(handle)->space == SimulationSpace::Local)
+        {
+            owners_[handle.index].origin = position + offset;
+        }
         world_->SetSpawnScale(handle, rate);
         world_->SetTimeScale(handle, sleep ? 0.0f : time_scale);
         if (!sleep && t->slept > 0.0f)

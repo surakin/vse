@@ -9,6 +9,7 @@
 #include "ecs/schedule.h"
 #include "ecs/world.h"
 #include "engine/engine_c.h"
+#include "particles/particle_settings.h"
 #include "engine_c/host_texture.h"
 #include "engine_c/instances.h"
 #include "engine_c/script_api.h"
@@ -277,6 +278,7 @@ struct ColliderFieldEntry
 };
 
 struct NavWorld;
+class ParticleHost;
 
 /// A world and the systems that run on it.
 ///
@@ -307,6 +309,7 @@ struct WorldObject
     bool collider_sources = false;  ///< Whether a collider source was added: the frame resolves them only then.
     WorldInstances instances;       ///< The instanced sets and trees of the world (the C API's instance_* functions).
     UniquePtr<NavWorld> nav;        ///< The world's navigation mesh and agents (the C API's nav_* functions).
+    SharedPtr<ParticleHost> particles;  ///< The world's effects (the C API's particles_* functions); made on first use.
 };
 
 /// A count of jobs not yet finished.
@@ -463,6 +466,7 @@ public:
 
     /// The step configuration every new world's physics starts with (`physics.*` settings, read when the engine is
     /// created).
+    particles::ParticleConfig particle_config;  ///< The `particles.*` settings, for every world's effects.
     physics::StepConfig physics_config;
 
 private:

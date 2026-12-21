@@ -24,6 +24,8 @@
 #include "engine_c/resources.h"
 #include "engine_c/audio_api.h"
 #include "engine_c/nav_api.h"
+#include "engine_c/particles_api.h"
+#include "particles/particle_settings.h"
 #include "engine_c/runtime.h"
 #include "engine_c/status_map.h"
 #include "engine_c/surface.h"
@@ -303,6 +305,7 @@ engine_status CreateFn(const engine_create_info* info, engine_handle* out)
     engine_c::RegisterImporterSettings(&engine->registry);
     engine_c::RegisterHostTextureSettings(&engine->registry);
     physics::RegisterPhysicsSettings(&engine->registry);
+    particles::RegisterParticleSettings(&engine->registry);
     engine_c::RegisterScriptSettingsInEngine(&engine->registry);
     {
         settings::SettingDesc dump = settings::MakeText("crash.dump_directory", "");
@@ -391,6 +394,7 @@ engine_status CreateFn(const engine_create_info* info, engine_handle* out)
         engine_c::ReadImporterSettings(engine->registry, &config);
         engine->runtime->textures.Configure(engine_c::ReadHostTextureSettings(engine->registry));
         engine->runtime->physics_config = physics::StepConfigFromSettings(engine->registry);
+        engine->runtime->particle_config = particles::ParticleConfigFromSettings(engine->registry);
         engine->runtime->script_settings = engine_c::ReadScriptSettings(engine->registry);
     }
     for (LogChannel* channel = LogChannel::First(); channel != nullptr; channel = channel->Next())
@@ -934,6 +938,18 @@ extern "C"
             &engine_c::NavGetAgentFn,
             &engine_c::NavPollEventsFn,
             &engine_c::NavStateHashFn,
+            &engine_c::ParticlesLoadFn,
+            &engine_c::ParticlesUnloadFn,
+            &engine_c::ParticlesPlayFn,
+            &engine_c::ParticlesStopFn,
+            &engine_c::ParticlesBurstFn,
+            &engine_c::ParticlesSetTransformFn,
+            &engine_c::ParticlesSetParameterFn,
+            &engine_c::ParticlesGetStateFn,
+            &engine_c::ParticlesGetParticlesFn,
+            &engine_c::ParticlesPollEventsFn,
+            &engine_c::ParticlesSetSimulationFn,
+            &engine_c::ParticlesStateHashFn,
         };
         *out = &table;
         return ENGINE_OK;

@@ -1,0 +1,10 @@
+# A short burst that reports deaths and its end: an effect with events runs on the CPU.
+id 9a7100000000ac02
+emitter pop
+  capacity 50
+  rate 0
+  burst 0 20
+  loop off
+  duration 0.1
+  lifetime 0.25 0.25
+  events death finished

@@ -488,6 +488,7 @@ test:engine_c_terrain*                           28   # a C host makes a height 
 test:navigation_demo_blob                        30   # the minted sample blob of the demonstration level verifies (Phase 30 Day 565)
 testopt:navigation_bench_check                  30   # only in a Release or RelWithDebInfo build: the regression bounds of the navigation benchmark (Phase 30 Day 565)
 test:engine_c_navigation*                        30   # a C host loads a navigation blob, asks for a path, a point and a ray, walks twelve agents through a gap and reads every refusal (Phase 30 Day 563)
+test:engine_c_particles*                         31   # a C host loads, plays, controls and polls particle effects, headless and on an off-screen surface
 test:engine_c_instances*                         28   # a C host makes a set of 10,000 instances and a tree, edits them, draws them and reads every refusal (Phase 28 Day 501)
 test:engine_c_audio*                            26   # a C program plays host-supplied clips through the host-driven audio of the table and renders the mix itself (Phase 26 Day 438)
 testopt:script_bench_check                     27   # only in a Release or RelWithDebInfo build: the regression bounds of the script benchmark (Phase 27 Day 476)
@@ -519,6 +520,7 @@ test:engine_destroy_waits_for_callback*         23   # destroy waits for a host 
 test:engine_load_runs_nothing*                  23   # loading the library starts no thread and runs nothing of the engine; the workers start with create (Day 354)
 test:engine_other_crt                           23   # a host built with another C runtime (Windows /MT against /MD) runs frames, memory and resources through the loader (Day 354)
 tests/engine_library/status_map_test.cpp        23   # the engine's result types map onto the C statuses (Day 346)
+tests/engine_library/particles_api_test.cpp 31   # the C API's particle frames give the module's hash, and the fixtures are their sources' blobs
 tests/engine_library/nav_api_test.cpp 30   # the C API's navigation walks agents as the module does, and the sample's fixture is its source's blob
 tests/engine_library/height_map_pins_test.cpp 23   # a replaced height map keeps one earlier pin
 tests/engine_library/environment_usable_test.cpp 23   # the rules of a stored environment

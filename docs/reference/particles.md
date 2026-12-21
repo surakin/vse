@@ -2381,6 +2381,70 @@ Registers the four components with a registry (for storage and scripts).
 | Fails | as returned. |
 | Ownership | borrowed for the call. |
 
+## `kParticleParameterCount` {#particles-kparticleparametercount}
+
+`variable particles::kParticleParameterCount` — defined in `engine/particles/particle_components.h`
+
+```cpp
+inline constexpr u32 kParticleParameterCount;
+```
+
+The parameters of an effect a game or a host sets by number, in the order of their names: scale, time_scale, kill_delay, lod_near, lod_far, lod_rate, cull_distance.
+
+## `ParticleParameterName(u32)` {#particles-particleparametername-u32}
+
+`function particles::ParticleParameterName` — defined in `engine/particles/particle_components.h`
+
+```cpp
+const char* ParticleParameterName(u32 parameter);
+```
+
+Returns the name of a parameter, or null past the last.
+
+| Field | Value |
+|---|---|
+| Parameter `parameter` | below `kParticleParameterCount`. |
+| Fails | null for another number. |
+| Ownership | a static string. |
+
+## `SetParticleParameter(ParticleEmitter*,u32,f64)` {#particles-setparticleparameter-particleemitter-star-u32-f64}
+
+`function particles::SetParticleParameter` — defined in `engine/particles/particle_components.h`
+
+```cpp
+bool SetParticleParameter(ParticleEmitter* emitter, u32 parameter, f64 value);
+```
+
+Sets a parameter of an emitter component.
+
+| Field | Value |
+|---|---|
+| Parameter `emitter` | the component to write; not null. |
+| Parameter `parameter` | below `kParticleParameterCount`. |
+| Parameter `value` | within the parameter's range (scale 0.01 to 100, time_scale 0 to 100, kill_delay 0 to 3600, lod_near, lod_far and cull_distance 0 to 100000, lod_rate 0 to 1). |
+| Returns | false, with nothing written, for another parameter or a value outside the range (NaN too). |
+| Fails | as returned. |
+| Ownership | borrowed for the call. |
+
+## `AddParticleCommand(ParticleControl*,ParticleCommand,u32,u32)` {#particles-addparticlecommand-particlecontrol-star-particlecommand-u32-u32}
+
+`function particles::AddParticleCommand` — defined in `engine/particles/particle_components.h`
+
+```cpp
+void AddParticleCommand(ParticleControl* control, ParticleCommand command, u32 count, u32 limit);
+```
+
+Adds a command to a control, as the commands of one tick merge: bursts add up beside a play or a stop, and of those the last one stands.
+
+| Field | Value |
+|---|---|
+| Parameter `control` | the control to merge into; not null. |
+| Parameter `command` | the command. |
+| Parameter `count` | for `Burst`, the particles; the sum stops at `limit`. |
+| Parameter `limit` | the most one control asks for. |
+| Fails | never. |
+| Ownership | borrowed for the call. |
+
 ## `kScheduleSpawns` {#particles-kschedulespawns}
 
 `variable particles::kScheduleSpawns` — defined in `engine/particles/particle_cpu.h`
@@ -5292,6 +5356,21 @@ Returns what to add to a position of that emitter's particles to have it in the 
 | Parameter `handle` | the emitter. |
 | Fails | never. |
 
+### `Remake(ecs::Entity)` {#particles-particlesystem-remake-ecs-entity}
+
+`method particles::ParticleSystem::Remake` — defined in `engine/particles/particle_system.h`
+
+```cpp
+void Remake(ecs::Entity entity);
+```
+
+Drops an entity's emitters and their particles, so that the next update makes its effect anew from the component as it then is.
+
+| Field | Value |
+|---|---|
+| Parameter `entity` | the entity; one the system does not know is ignored. |
+| Fails | never. |
+
 ### `Update(ecs::World&,f32)` {#particles-particlesystem-update-ecs-world-amp-f32}
 
 `method particles::ParticleSystem::Update` — defined in `engine/particles/particle_system.h`
@@ -5807,6 +5886,36 @@ Gives the world a GPU simulator. Call before the first `Create`.
 | Fails | never. |
 | Aborts | the world holds emitters. |
 | Ownership | borrowed; it must outlive the world's emitters. |
+
+### `KeepHistory()` {#particles-particleworld-keephistory}
+
+`method particles::ParticleWorld::KeepHistory` — defined in `engine/particles/particle_world.h`
+
+```cpp
+void KeepHistory();
+```
+
+Keeps each emitter's step history without a simulator, so that one given later can take the particles over. Call before the first `Create`.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `ReplaceGpuBackend(ParticleGpuBackend*)` {#particles-particleworld-replacegpubackend-particlegpubackend-star}
+
+`method particles::ParticleWorld::ReplaceGpuBackend` — defined in `engine/particles/particle_world.h`
+
+```cpp
+void ReplaceGpuBackend(ParticleGpuBackend* backend);
+```
+
+Changes the GPU simulator of a world that may hold emitters: those on the old one move to the CPU with their particles replayed, then every emitter is put where the settings choose. Needs `KeepHistory` for emitters made without a simulator to keep their particles.
+
+| Field | Value |
+|---|---|
+| Parameter `backend` | the new simulator, or null for none; the old one must still be usable during the call. |
+| Fails | an emitter the new one cannot take stays on the CPU (see `Reason`). |
+| Ownership | borrowed; it must outlive the world's emitters or be replaced first. |
 
 ### `ApplyConfig(const ParticleConfig&)` {#particles-particleworld-applyconfig-const-particleconfig-amp}
 

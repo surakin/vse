@@ -98,6 +98,13 @@ public:
     /// - Fails: never.
     Vec3 OriginOf(ParticleHandle handle) const;
 
+    /// Drops an entity's emitters and their particles, so that the next update makes its effect anew from the
+    /// component as it then is.
+    ///
+    /// - Param entity: the entity; one the system does not know is ignored.
+    /// - Fails: never.
+    void Remake(ecs::Entity entity);
+
     /// Runs one update. `ParticleControl`'s `Play` starts a one-shot effect from its beginning.
     ///
     /// - Param world: the ECS world; not iterated by the caller.
@@ -153,6 +160,7 @@ private:
     {
         u32 generation = 0;
         ecs::Entity entity;
+        Vec3 origin = Vec3(0.0f, 0.0f, 0.0f);  // of a local-space emitter, kept after it is gone for its last events
     };
     Vector<Owner> owners_;  // by the emitter's slot
     static bool Reloaded(const Tracked& t);

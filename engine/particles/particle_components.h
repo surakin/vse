@@ -115,4 +115,37 @@ struct ParticleBounds
 /// - Fails: as returned.
 bool RegisterParticleComponents(storage::ComponentRegistry* registry);
 
+/// The parameters of an effect a game or a host sets by number, in the order of their names: scale, time_scale,
+/// kill_delay, lod_near, lod_far, lod_rate, cull_distance.
+inline constexpr u32 kParticleParameterCount = 7;
+
+/// Returns the name of a parameter, or null past the last.
+///
+/// - Param parameter: below `kParticleParameterCount`.
+/// - Ownership: a static string.
+/// - Fails: null for another number.
+const char* ParticleParameterName(u32 parameter);
+
+/// Sets a parameter of an emitter component.
+///
+/// - Param emitter: the component to write; not null.
+/// - Param parameter: below `kParticleParameterCount`.
+/// - Param value: within the parameter's range (scale 0.01 to 100, time_scale 0 to 100, kill_delay 0 to 3600, lod_near,
+///   lod_far and cull_distance 0 to 100000, lod_rate 0 to 1).
+/// - Returns: false, with nothing written, for another parameter or a value outside the range (NaN too).
+/// - Ownership: borrowed for the call.
+/// - Fails: as returned.
+bool SetParticleParameter(ParticleEmitter* emitter, u32 parameter, f64 value);
+
+/// Adds a command to a control, as the commands of one tick merge: bursts add up beside a play or a stop, and of those
+/// the last one stands.
+///
+/// - Param control: the control to merge into; not null.
+/// - Param command: the command.
+/// - Param count: for `Burst`, the particles; the sum stops at `limit`.
+/// - Param limit: the most one control asks for.
+/// - Ownership: borrowed for the call.
+/// - Fails: never.
+void AddParticleCommand(ParticleControl* control, ParticleCommand command, u32 count, u32 limit);
+
 }  // namespace vse::particles

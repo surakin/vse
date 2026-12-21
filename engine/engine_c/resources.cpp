@@ -1,4 +1,5 @@
 #include "engine_c/resources.h"
+#include "particles/particle_loader.h"
 #include "containers/hash.h"
 
 #include "asset/asset_module.h"
@@ -145,6 +146,7 @@ ResourceHost::ResourceHost(Runtime& runtime) : runtime_(&runtime)
     manager_config.max_queued = config.max_queued;
     manager_ = MakeUnique<asset::ResourceManager>(types_, manager_config);
     asset::RegisterCpuLoaders(manager_.Get());
+    particles::RegisterParticleLoader(manager_.Get());
     const asset::Status mounted = manager_->Mount(StringView("/"), memory_.Get(), config.priority);
     ENGINE_VERIFY(mounted.Ok(), "mounting the memory backend cannot fail");
     memory_->SetInUseQuery(manager_->InUseQuery());

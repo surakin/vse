@@ -1035,3 +1035,17 @@ A host loads a navigation mesh into a world from the bytes of a minted navigatio
 An entity becomes an agent with `nav_add_agent` (an `engine_nav_agent`; a field of 0 takes its default) and walks to the point `nav_set_goal` gives it; the agent moves the entity's transform, so the entity needs one. `nav_clear_goal` stops it and `nav_remove_agent` takes the agent away. Agents are driven by the frame of a world that has a mesh and run on the calling thread, one fixed step of 1/60 second at a time (up to four a frame); the result is the same whatever the number of engine threads. `nav_get_agent` reads the state (`ENGINE_NAV_IDLE` to `ENGINE_NAV_FAILED`), the position and the velocity as of the last frame; `nav_poll_events` takes the arrived, blocked and path-failed events the frames made (at most 4096 are kept, the newest beyond that are dropped); `nav_state_hash` is a 64-bit hash of every agent's entity, state, position and velocity, for a test or a replay check.
 
 A mesh loaded from a blob has no geometry to rebuild tiles from, so the C API has no obstacles (the `NavObstacle` component and its tile cache need the geometry the mesh was baked from); doors and other changes to the mesh are made by loading another blob. The C++ layer (`engine.h`) has a method for each call, and `tests/engine_library/host_navigation.c` is a C host that loads the minted arena of `tests/engine_library/fixtures/arena.nav`, walks twelve agents through the gap of its wall and prints the hash.
+
+## Particles
+
+A world plays particle effects through the `particles_*` functions. An effect is a particle resource (added with `resource_add` like any other); `particles_load` plays it on a new entity, or on one the host names, and returns the entity. The effect advances with the engine's frames, and the host plays, stops, bursts, moves and tunes it, reads its state and polls its events (`ENGINE_PARTICLE_EVENT_*`; an effect reports deaths, collisions and its end only when its source lists them). `ENGINE_PARTICLE_ONCE` plays one cycle and destroys the entity.
+
+Where a world's effects are simulated:
+
+| The world is shown by | Simulation |
+|---|---|
+| no surface | the CPU: the same particles at any thread count, readable with `particles_get_particles`, hashed by `particles_state_hash` |
+| one surface whose device runs compute shaders | that device's GPU; `particles_get_particles` answers `UNSUPPORTED` |
+| two or more surfaces | the CPU, which every surface can draw |
+
+The particles carry over when the simulation moves, when a surface is rebound and when it is destroyed. `particles_set_simulation` with `ENGINE_PARTICLES_CPU` keeps a world on the CPU. Surfaces on the Vulkan backend draw the particles after lighting and before the tone map; on Direct3D 12 and Metal they draw none. While one surface shows a world, its camera is the one `ENGINE_PARTICLE_CULL_DISTANCE` and the level of detail are about, and an effect out of its sight sleeps; with no surface, or several, every effect is in sight. The engine's `particles.*` settings apply to every world. `tests/engine_library/host_particles.c` shows all of it in plain C.

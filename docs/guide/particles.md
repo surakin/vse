@@ -291,3 +291,5 @@ The rule for choosing the simulator: an emitter that must hit physics bodies is 
 ## Units
 
 Lengths are metres, times are seconds, angles are radians. A colour is linear RGBA and its components may exceed 1 (HDR), which is how an effect glows.
+
+A host of the engine library plays effects through the C API (`particles_*`; [Particles in the engine library](engine-library.md#particles)).

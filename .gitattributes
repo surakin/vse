@@ -16,3 +16,4 @@
 tests/docgen/fixtures/good/crlf.h -text
 # Vendored third-party sources stay exactly as upstream shipped them.
 third_party/** -text
+*.blob     binary

@@ -97,6 +97,8 @@ public:
     ///
     /// - Thread-safety: thread-safe (set at construction).
     asset::TypeRegistry& Types() { return types_; }
+    /// The CPU resource manager over the memory backend.
+    asset::ResourceManager& Manager() { return *manager_; }
     /// See `Types`.
     asset::HostMemoryBackend& Memory() { return *memory_; }
 

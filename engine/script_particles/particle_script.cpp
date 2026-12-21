@@ -170,24 +170,6 @@ ecs::Entity ParticlesSpawnAt(StringView name, Vec3d position, Value rotation)
     return placeholder;
 }
 
-struct Parameter
-{
-    const char* name;
-    f32 particles::ParticleEmitter::* field;
-    f32 low;
-    f32 high;
-};
-
-constexpr Parameter kParameters[] = {
-    {"scale", &particles::ParticleEmitter::scale, 0.01f, 100.0f},
-    {"time_scale", &particles::ParticleEmitter::time_scale, 0.0f, 100.0f},
-    {"kill_delay", &particles::ParticleEmitter::kill_delay, 0.0f, 3600.0f},
-    {"lod_near", &particles::ParticleEmitter::lod_near, 0.0f, 100000.0f},
-    {"lod_far", &particles::ParticleEmitter::lod_far, 0.0f, 100000.0f},
-    {"lod_rate", &particles::ParticleEmitter::lod_rate, 0.0f, 1.0f},
-    {"cull_distance", &particles::ParticleEmitter::cull_distance, 0.0f, 100000.0f},
-};
-
 struct ParameterPayload
 {
     u32 parameter;
@@ -201,14 +183,14 @@ void ParticlesSetParameter(ecs::Entity e, StringView name, f64 value)
     {
         return;
     }
-    for (u32 i = 0; i < sizeof(kParameters) / sizeof(kParameters[0]); ++i)
+    for (u32 i = 0; i < particles::kParticleParameterCount; ++i)
     {
-        const Parameter& p = kParameters[i];
-        if (name != StringView(p.name))
+        if (name != StringView(particles::ParticleParameterName(i)))
         {
             continue;
         }
-        if (!(value >= static_cast<f64>(p.low) && value <= static_cast<f64>(p.high)))
+        particles::ParticleEmitter probe;
+        if (!particles::SetParticleParameter(&probe, i, value))
         {
             script::RaiseScriptError("the value is outside the parameter's range");
             return;
@@ -262,15 +244,7 @@ bool PcControl(MergeContext& context, ecs::Entity target, particles::ParticleCom
     {
         control = *had;
     }
-    // Bursts of one tick add up, beside a play or a stop; of those the last in the merge order stands.
-    if (command == particles::ParticleCommand::Burst)
-    {
-        control.count = control.count > kMaxScriptBurst - count ? kMaxScriptBurst : control.count + count;
-    }
-    if (command != particles::ParticleCommand::Burst || control.command == particles::ParticleCommand::None)
-    {
-        control.command = command;
-    }
+    particles::AddParticleCommand(&control, command, count, kMaxScriptBurst);
     if (had == nullptr)
     {
         return context.World()->Add(target, control) == ecs::Status::Ok;
@@ -326,12 +300,7 @@ bool ApplySetParameter(MergeContext& context, ecs::Entity target, Span<const u8>
     ParameterPayload p;
     particles::ParticleEmitter* e = PcRead(payload, &p) ? context.World()->Get<particles::ParticleEmitter>(target)
                                                         : nullptr;
-    if (e == nullptr || p.parameter >= sizeof(kParameters) / sizeof(kParameters[0]))
-    {
-        return false;
-    }
-    e->*kParameters[p.parameter].field = p.value;
-    return true;
+    return e != nullptr && particles::SetParticleParameter(e, p.parameter, static_cast<f64>(p.value));
 }
 
 u32 ParameterKey(Span<const u8> payload)
