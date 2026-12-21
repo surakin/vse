@@ -80,7 +80,8 @@ VertexOutput main(VertexInput input) {
                                float2(-0.5f, -0.5f), float2(0.5f, 0.5f),  float2(-0.5f, 0.5f)};
     const float2 corner = kCorner[input.vertex];
     float2 c = corner * float2(width, height);
-    const float3 position = float3(Load(kPositionX, slot), Load(kPositionX + 1, slot), Load(kPositionX + 2, slot));
+    const float3 position = float3(Load(kPositionX, slot), Load(kPositionX + 1, slot), Load(kPositionX + 2, slot)) +
+                             float3(style.origin_x, style.origin_y, style.origin_z);
     const float3 eye = float3(push.right.w, push.up.w, push.eye_z);
     const float rot = Load(kRotation, slot);
     const float cs = cos(rot);

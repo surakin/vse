@@ -126,14 +126,15 @@ struct ParticleDraw
     bool sort_by_blend = true;  ///< Take the order from `DefaultSortMode(blend)` rather than `sort`.
     u32 priority = 0;           ///< Emitters are drawn by priority (lowest first), then in the order they are given.
 
-    particles::LookDesc look;         ///< The flipbook, the soft fade, the alignment and the tint.
-    renderer::GpuTexturePtr texture;  ///< The sprite texture (read through its current handle), or null for plain
+    Vec3 origin = Vec3(0.0f, 0.0f, 0.0f);  ///< Added to every position: where a local-space emitter is, else zero.
+    particles::LookDesc look;              ///< The flipbook, the soft fade, the alignment and the tint.
+    renderer::GpuTexturePtr texture;       ///< The sprite texture (read through its current handle), or null for plain
                                       ///< white; a texture that is not loaded draws white too. A mesh's uv samples it.
-    renderer::GpuMeshPtr mesh;        ///< The mesh drawn for each particle instead of a quad, or null. Triangle list,
-                                      ///< the standard vertex layout (position and uv are read), not skinned. The host
-                                      ///< prepares it like any drawn mesh (`GpuMesh::RecordPrepare` in a list, then
-                                      ///< `MarkReady` after the submit); a mesh that is not valid, not ready or of
-                                      ///< another kind skips the draw.
+    renderer::GpuMeshPtr mesh;  ///< The mesh drawn for each particle instead of a quad, or null. Triangle list,
+                                ///< the standard vertex layout (position and uv are read), not skinned. The host
+                                ///< prepares it like any drawn mesh (`GpuMesh::RecordPrepare` in a list, then
+                                ///< `MarkReady` after the submit); a mesh that is not valid, not ready or of
+                                ///< another kind skips the draw.
 
     const GpuParticleBuffer* gpu = nullptr;  ///< The GPU simulator's ring, or null.
     SpawnRecord record;                      ///< The latest step's record of the GPU emitter (the window to draw).

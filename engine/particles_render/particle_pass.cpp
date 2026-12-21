@@ -682,7 +682,6 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         order[at] = i;
         ++n;
     }
-    const particles::SortView sort_view = {view.eye, view.forward};
     for (u32 k = 0; k < n; ++k)
     {
         const ParticleDraw& d = draws[order[k]];
@@ -738,7 +737,8 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         }
         else
         {
-            particles::Status st = particles::SortParticles(*d.cpu, mode, sort_view, &sort_scratch_, &order_);
+            particles::Status st = particles::SortParticles(*d.cpu, mode, {view.eye - d.origin, view.forward},
+                                                            &sort_scratch_, &order_);
             const u32 count = static_cast<u32>(order_.Size());
             if (st != particles::Status::Ok || count == 0)
             {
@@ -816,6 +816,9 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         GpuLookParams look;
         MakeGpuLookParams(*d.desc, d.look, &look);
         look.style.trail_points = p.trail_points;
+        look.style.origin[0] = d.origin.x;
+        look.style.origin[1] = d.origin.y;
+        look.style.origin[2] = d.origin.z;
         if (p.trail_points > 0)
         {
             const u32 steps = d.gpu != nullptr ? d.gpu->TrailStride() : d.cpu->trail_stride;
@@ -858,7 +861,6 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
 {
     ParticlePass* self = static_cast<ParticlePass*>(user);
     rhi::CommandList* list = context.list;
-    const particles::SortView sort_view = {self->view_.eye, self->view_.forward};
     // The sorts first (compute work cannot sit inside the rendering pass), and the ring in the state the vertex shader
     // reads.
     for (u32 i = 0; i < self->prepared_count_; ++i)
@@ -872,7 +874,8 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         rhi::ResourceState ring = d.ring_state != nullptr ? *d.ring_state : rhi::ResourceState::ShaderRead;
         if (p.sorted)
         {
-            if (d.sorter->Record(list, d.record, sort_view, ring))
+            // The sort sees the particles where they are kept: a local-space emitter's eye is moved instead.
+            if (d.sorter->Record(list, d.record, {self->view_.eye - d.origin, self->view_.forward}, ring))
             {
                 d.sorter->IndicesToRead(list);
                 ring = rhi::ResourceState::ShaderRead;

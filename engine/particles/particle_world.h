@@ -35,6 +35,8 @@ struct EmitterOptions
 {
     u8 priority = 0;                         ///< Higher is kept longer when the world is over budget.
     Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  ///< Where the emitter starts.
+    bool playing = true;  ///< False makes it stopped: nothing is born and nothing is prewarmed until `Play`.
+    bool prewarm = true;  ///< False skips the description's prewarm.
 };
 
 /// What a world has done, summed over its live emitters in slot order.
@@ -98,6 +100,47 @@ public:
     ///
     /// - Fails: never.
     SimulatorReason Reason(ParticleHandle handle) const;
+
+    /// Sets how fast an emitter's time runs against the frame's: 0 freezes it, 1 is real time.
+    ///
+    /// - Param handle: the emitter.
+    /// - Param scale: 0 to 100.
+    /// - Returns: `Ok`, `Stale`, or `InvalidParam` for a scale out of range.
+    /// - Fails: as returned.
+    Status SetTimeScale(ParticleHandle handle, f32 scale);
+
+    /// Sets a factor on an emitter's spawn rate (level of detail), on top of the quality setting.
+    ///
+    /// - Param handle: the emitter.
+    /// - Param scale: 0 to 1.
+    /// - Returns: `Ok`, `Stale`, or `InvalidParam` for a scale out of range.
+    /// - Fails: as returned.
+    Status SetSpawnScale(ParticleHandle handle, f32 scale);
+
+    /// Runs an emitter forward by a time it slept through, in fixed steps, at most `particles.max_replay_steps` of them
+    /// (the rest is forgotten).
+    ///
+    /// - Param handle: the emitter.
+    /// - Param nanos: the time.
+    /// - Returns: `Ok` or `Stale`.
+    /// - Fails: as returned.
+    Status CatchUp(ParticleHandle handle, u64 nanos);
+
+    /// Returns how many particles an emitter holds (on the GPU: the window, dead ones included); 0 for a stale handle.
+    ///
+    /// - Fails: never.
+    u32 Count(ParticleHandle handle) const;
+
+    /// Returns an emitter's description, or null for a stale handle.
+    ///
+    /// - Ownership: borrowed; valid until the emitter is changed or destroyed.
+    /// - Fails: as returned.
+    const EmitterDesc* Description(ParticleHandle handle) const;
+
+    /// Returns where an emitter is (the origin of a local-space emitter's particles); zero for a stale handle.
+    ///
+    /// - Fails: as returned.
+    Vec3 Position(ParticleHandle handle) const;
 
     /// Adds an emitter and plays it (a prewarmed one runs its replay first, bounded by `max_replay_steps`).
     ///
@@ -243,6 +286,8 @@ private:
         u8 priority = 0;
         bool spawning = true;
         bool throttled = false;
+        f32 time_scale = 1.0f;
+        f32 spawn_scale = 1.0f;
         SimulatorKind simulator = SimulatorKind::Cpu;
         SimulatorReason reason = SimulatorReason::NoBackend;
         Vector<HistoryStep> history;  ///< A ring of the newest steps; empty without a backend.

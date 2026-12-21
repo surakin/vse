@@ -48,6 +48,8 @@ The user's decision made real: the GPU by default, the CPU as the fallback, and 
 - A fallback at creation under `gpu` logged nothing (no test: log output).
 - `Drawn` could name a window that was never recorded (no test: the record cannot be made to fail from a test).
 
+The new tests were written with the fixes and were not run against the unfixed code.
+
 Also found before the review and fixed: `Restart` on a GPU emitter would have emptied its ring, and a longer lifetime set at run time did not lengthen the history. The backend's unused terrain argument was removed (`collide world` always runs on the CPU).
 
 **Runs.** `--affected` cannot be used (two untracked local files are in no line of `tests/module_map.txt`), so phases 4, 13, 21 and 31 were named: `ran 437 of 5550` (plain), `ran 415 of 4605` (asan), `ran 307 of 4202` (tsan), no failures; `shaders_check` and `-L docs` (`ran 13 of 5550`) pass; GCC with unity off builds the particle test targets. Direct3D 12 and Metal were only given the `compute` flag and have not been built.

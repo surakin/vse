@@ -57,7 +57,8 @@ VertexOutput main(VertexInput input) {
     const Style style = look.style;
     const float scale = Load(kSize, slot) * CurveEval(look.size, t);
     float3 s = float3(scale, scale * CurveEval(look.size_y, t), scale);
-    const float3 position = float3(Load(kPositionX, slot), Load(kPositionX + 1, slot), Load(kPositionX + 2, slot));
+    const float3 position = float3(Load(kPositionX, slot), Load(kPositionX + 1, slot), Load(kPositionX + 2, slot)) +
+                             float3(style.origin_x, style.origin_y, style.origin_z);
     const float rot = Load(kRotation, slot);
     const float cs = cos(rot);
     const float sn = sin(rot);

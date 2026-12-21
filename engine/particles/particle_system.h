@@ -1,0 +1,148 @@
+#pragma once
+
+//! The particle system of an ECS world: it gives every entity with a `ParticleEmitter` the emitters of its effect in a
+//! `ParticleWorld`, moves them with the entity, puts them to sleep out of sight and steps the world.
+
+#include "asset/resource_manager.h"
+#include "containers/span.h"
+#include "containers/vector.h"
+#include "ecs/entity.h"
+#include "ecs/world.h"
+#include "math/geometry.h"
+#include "math/vector.h"
+#include "particles/particle_components.h"
+#include "particles/particle_loader.h"
+#include "particles/particle_world.h"
+#include "types.h"
+
+namespace vse::particles
+{
+
+/// What happened to an emitter entity, told at the end of an update.
+enum class ParticleEventKind : u8
+{
+    LoadFailed = 0,  ///< Its effect could not be loaded.
+    Refused = 1,     ///< The world refused an emitter.
+    Ended = 2,       ///< It was killed out of sight.
+};
+
+/// An event of an emitter entity.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ParticleEvent
+{
+    ParticleEventKind kind = ParticleEventKind::LoadFailed;  ///< What happened.
+    ecs::Entity entity;                                      ///< The entity.
+};
+
+/// One emitter to draw.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: `entry` is borrowed from the system, valid until the next `Update`.
+struct ParticleInstance
+{
+    ecs::Entity entity;                   ///< The entity.
+    ParticleHandle handle;                ///< The emitter in the particle world.
+    const EmitterEntry* entry = nullptr;  ///< Its look, blend and assets; the description as scaled is in the world.
+};
+
+/// Drives particle emitters from components.
+///
+/// An `Update` does, with entities in id order: it picks up the entities that carry a `ParticleEmitter` and a
+/// `WorldTransform` (loading the effect, making its emitters; making them again when the asset, seed or scale changed),
+/// drops the ones that are gone (killing or draining them), runs their commands, moves them, decides by the view which
+/// sleep, sets their rate by distance, steps the particle world, and writes `ParticleState`, `ParticleBounds` and the
+/// emitter's `playing` and `age`. Loading an effect is synchronous.
+///
+/// - Thread-safety: thread-compatible; owner thread only, and not from a job.
+/// - Ownership: borrows the particle world and the resource manager, which must outlive it; it destroys the emitters it
+///   made when it is destroyed.
+class ParticleSystem
+{
+public:
+    /// Makes the system.
+    ///
+    /// - Param world: the particle world it fills and steps; not null.
+    /// - Param manager: loads effects (with `RegisterParticleLoader` done); not null.
+    /// - Ownership: both are borrowed.
+    /// - Aborts: a null argument.
+    /// - Fails: never.
+    ParticleSystem(ParticleWorld* world, asset::ResourceManager* manager);
+    /// Destroys the emitters it made.
+    ~ParticleSystem();
+    ParticleSystem(const ParticleSystem&) = delete;
+    ParticleSystem& operator=(const ParticleSystem&) = delete;
+
+    /// Gives the camera that culling and level of detail are about. Without one everything is in sight and near.
+    ///
+    /// - Param frustum: the view volume in world space.
+    /// - Param eye: the camera's position.
+    /// - Fails: never.
+    void SetView(const Frustum& frustum, const Vec3& eye);
+
+    /// Forgets the camera.
+    ///
+    /// - Fails: never.
+    void ClearView() { has_view_ = false; }
+
+    /// Runs one update. `ParticleControl`'s `Play` starts a one-shot effect from its beginning.
+    ///
+    /// - Param world: the ECS world; not iterated by the caller.
+    /// - Param dt: the time since the last update, in seconds; finite and not negative.
+    /// - Aborts: called while the world is being iterated.
+    /// - Fails: a `dt` that is not finite or is negative steps nothing.
+    void Update(ecs::World& world, f32 dt);
+
+    /// Returns the events of the last update.
+    ///
+    /// - Ownership: borrowed until the next update.
+    /// - Fails: never.
+    Span<const ParticleEvent> Events() const { return Span<const ParticleEvent>(events_.Data(), events_.Size()); }
+
+    /// Returns the emitters in sight after the last update, in entity order.
+    ///
+    /// - Ownership: borrowed until the next update.
+    /// - Fails: never.
+    Span<const ParticleInstance> Visible() const
+    {
+        return Span<const ParticleInstance>(visible_.Data(), visible_.Size());
+    }
+
+private:
+    struct Tracked
+    {
+        ecs::Entity entity;
+        ParticleEmitter made;  // the values the emitters were made with
+        asset::Handle<ParticleBlobView> effect;
+        Vector<ParticleHandle> emitters;
+        ParticleEntityStatus status = ParticleEntityStatus::NoAsset;
+        Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
+        Vec3 low = Vec3(0.0f, 0.0f, 0.0f);
+        Vec3 high = Vec3(0.0f, 0.0f, 0.0f);
+        SharedBytesPtr bytes;      // the effect's blob as the emitters were made from it (a reload brings another)
+        f32 reach_speed = 0.0f;    // how much the emitter's own velocity can widen the box, seconds
+        bool owns_bounds = false;  // the system added the entity's SpatialBounds
+        f32 unseen = 0.0f;         // seconds out of sight
+        f32 slept = 0.0f;
+        bool looping = false;
+        bool orphan = false;  // the entity is gone, the particles drain
+    };
+
+    void Make(ecs::World& world, Tracked* t, const ParticleEmitter& component);
+    void DestroyEmitters(Tracked* t);
+    static bool Reloaded(const Tracked& t);
+    static void Forget(ecs::World& world, const Tracked& t);
+    void Drive(ecs::World& world, Tracked* t, f32 dt);
+
+    ParticleWorld* world_;
+    asset::ResourceManager* manager_;
+    Vector<Tracked> tracked_;  // sorted by entity
+    Vector<Tracked> draining_;
+    Vector<ParticleInstance> visible_;
+    Vector<ParticleEvent> events_;
+    Frustum frustum_;
+    Vec3 eye_ = Vec3(0.0f, 0.0f, 0.0f);
+    bool has_view_ = false;
+};
+
+}  // namespace vse::particles

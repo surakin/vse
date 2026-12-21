@@ -7,6 +7,7 @@
 
 #include "particles/emitter_desc.h"
 #include "particles/particle_blob.h"
+#include "particles/particle_components.h"
 #include "particles/particle_buffer.h"
 #include "particles/particle_cpu.h"
 #include "particles/particle_collision.h"
@@ -20,4 +21,5 @@
 #include "particles/particle_sort.h"
 #include "particles/particle_status.h"
 #include "particles/particle_types.h"
+#include "particles/particle_system.h"
 #include "particles/particle_world.h"

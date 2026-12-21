@@ -37,7 +37,7 @@ float3 Sample(Style style, uint slot, uint k) {
 // The position of a node; `newest` is the number of the newest sample that is not the particle itself, `last` the
 // highest node that exists. With a full ring the oldest node slides towards the next one by `slide` (the share of a
 // stride since the last sample), so the ribbon keeps its length instead of jumping when the oldest sample is replaced.
-float3 Node(Style style, uint slot, uint node, uint newest, uint last, float slide) {
+float3 LocalNode(Style style, uint slot, uint node, uint newest, uint last, float slide) {
     const uint n = node > last ? last : node;
     if (n == 0) {
         return float3(Load(kPositionX, slot), Load(kPositionX + 1, slot), Load(kPositionX + 2, slot));
@@ -47,6 +47,11 @@ float3 Node(Style style, uint slot, uint node, uint newest, uint last, float sli
         return lerp(at, Sample(style, slot, newest - (n - 1) + 1), slide);
     }
     return at;
+}
+
+// The same in the world (a local-space emitter's positions are relative to its place).
+float3 Node(Style style, uint slot, uint node, uint newest, uint last, float slide) {
+    return LocalNode(style, slot, node, newest, last, slide) + float3(style.origin_x, style.origin_y, style.origin_z);
 }
 
 [shader("vertex")]

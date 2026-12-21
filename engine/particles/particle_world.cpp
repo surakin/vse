@@ -143,7 +143,7 @@ StepParams ParticleWorld::ParamsOf(const Emitter& e) const
     p.emitter_velocity = e.velocity;
     p.planes = planes_;
     p.world = world_;
-    p.spawn_scale = config_.quality == ParticleQuality::Low ? 0.5f : 1.0f;
+    p.spawn_scale = (config_.quality == ParticleQuality::Low ? 0.5f : 1.0f) * e.spawn_scale;
     p.spawn_enabled = e.spawning;
     p.throttled = e.throttled;
     p.max_steps_per_update = config_.max_steps_per_update;
@@ -359,6 +359,87 @@ void ParticleWorld::PlaceAll()
     }
 }
 
+namespace
+{
+
+u64 WorldScaled(u64 nanos, f32 scale)
+{
+    return scale == 1.0f ? nanos : static_cast<u64>(static_cast<f64>(nanos) * static_cast<f64>(scale));
+}
+
+}  // namespace
+
+Status ParticleWorld::SetTimeScale(ParticleHandle handle, f32 scale)
+{
+    Emitter* e = Find(handle);
+    if (e == nullptr)
+    {
+        return Status::Stale;
+    }
+    if (!(scale >= 0.0f && scale <= 100.0f))
+    {
+        return Status::InvalidParam;
+    }
+    e->time_scale = scale;
+    return Status::Ok;
+}
+
+Status ParticleWorld::SetSpawnScale(ParticleHandle handle, f32 scale)
+{
+    Emitter* e = Find(handle);
+    if (e == nullptr)
+    {
+        return Status::Stale;
+    }
+    if (!(scale >= 0.0f && scale <= 1.0f))
+    {
+        return Status::InvalidParam;
+    }
+    e->spawn_scale = scale;
+    return Status::Ok;
+}
+
+Status ParticleWorld::CatchUp(ParticleHandle handle, u64 nanos)
+{
+    Emitter* e = Find(handle);
+    if (e == nullptr)
+    {
+        return Status::Stale;
+    }
+    const f64 steps = static_cast<f64>(nanos) * static_cast<f64>(config_.steps_per_second) / 1.0e9 + 0.001;
+    const u32 count = steps < static_cast<f64>(config_.max_replay_steps) ? static_cast<u32>(steps)
+                                                                         : config_.max_replay_steps;
+    const StepParams p = ParamsOf(*e);
+    for (u32 k = 0; k < count; ++k)
+    {
+        RunStep(handle.index, e, p);
+    }
+    EndPrewarm(&e->state, config_.steps_per_second);
+    return Status::Ok;
+}
+
+const EmitterDesc* ParticleWorld::Description(ParticleHandle handle) const
+{
+    const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
+    return e != nullptr ? &e->desc : nullptr;
+}
+
+Vec3 ParticleWorld::Position(ParticleHandle handle) const
+{
+    const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
+    return e != nullptr ? e->position : Vec3(0.0f, 0.0f, 0.0f);
+}
+
+u32 ParticleWorld::Count(ParticleHandle handle) const
+{
+    const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
+    if (e == nullptr)
+    {
+        return 0;
+    }
+    return e->simulator == SimulatorKind::Gpu ? backend_->WindowCount(handle.index) : e->state.buffer.count;
+}
+
 Status ParticleWorld::Create(const EmitterDesc& desc, const EmitterOptions& options, ParticleHandle* out)
 {
     ENGINE_ASSERT(out != nullptr, "ParticleWorld::Create: null out");
@@ -392,6 +473,7 @@ Status ParticleWorld::Create(const EmitterDesc& desc, const EmitterOptions& opti
         ++index;
     }
     Emitter* e = emitter.Get();
+    e->spawning = options.playing;
     if (backend_ != nullptr && !SizeHistory(e, desc))
     {
         return Status::Budget;
@@ -423,7 +505,7 @@ Status ParticleWorld::Create(const EmitterDesc& desc, const EmitterOptions& opti
     {
         slots_.Push(Slot());
     }
-    if (desc.spawn.prewarm)
+    if (desc.spawn.prewarm && options.playing && options.prewarm)
     {
         const StepParams p = ParamsOf(*e);
         const u32 steps = BeginPrewarm(&e->state, e->desc, p, config_.max_replay_steps);
@@ -602,7 +684,7 @@ void ParticleWorld::StepRange(void* user, usize begin, usize end)
             continue;
         }
         const StepParams p = w->ParamsOf(e);
-        const u32 due = TakeDueSteps(&e.state, p, job->frame_nanos);
+        const u32 due = TakeDueSteps(&e.state, p, WorldScaled(job->frame_nanos, e.time_scale));
         for (u32 k = 0; k < due; ++k)
         {
             w->RunStep(slot, &e, p);
@@ -693,7 +775,7 @@ void ParticleWorld::Update(u64 frame_nanos)
             continue;
         }
         const StepParams p = ParamsOf(e);
-        const u32 due = TakeDueSteps(&e.state, p, frame_nanos);
+        const u32 due = TakeDueSteps(&e.state, p, WorldScaled(frame_nanos, e.time_scale));
         for (u32 k = 0; k < due; ++k)
         {
             RunStep(slot, &e, p);

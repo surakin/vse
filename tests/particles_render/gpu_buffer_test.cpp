@@ -5,6 +5,7 @@
 #include "particles/particle_world.h"
 #include "particles_render/gpu_world_backend.h"
 #include "particles_render/gpu_particle_buffer.h"
+#include "particles_render/particle_draws.h"
 #include "renderer/device_resources.h"
 #include "rhi/backends/backends.h"
 #include "rhi/device_host.h"
@@ -499,4 +500,66 @@ TEST_CASE("GPU world backend: a full ring keeps the CPU's indices through a swit
     record();
     CHECK(device->ErrorCount() == 0);
     CHECK(backend.Drawn(0).window_count >= 10);
+}
+
+TEST_CASE("Particle draws: one per emitter with particles, from the simulator that holds them",
+          "[particles_render][simulator]")
+{
+    rhi::NullDeviceOptions options;
+    options.caps.compute = true;
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(options);
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(nullptr, device.Get()) == Status::Ok);
+    particles::ParticleWorld world(particles::ParticleConfig(), nullptr);
+    world.SetGpuBackend(&backend);
+    particles::EmitterEntry entry;
+    entry.blend = particles::BlendMode::Additive;
+    particles::EmitterDesc d;
+    d.spawn.rate = 600.0f;
+    particles::ParticleHandle gpu;
+    particles::ParticleHandle cpu;
+    particles::ParticleHandle empty;
+    REQUIRE(world.Create(d, particles::EmitterOptions(), &gpu) == Status::Ok);
+    d.collision.mode = particles::CollisionMode::World;  // stays on the CPU
+    REQUIRE(world.Create(d, particles::EmitterOptions(), &cpu) == Status::Ok);
+    d.spawn.rate = 0.0f;
+    REQUIRE(world.Create(d, particles::EmitterOptions(), &empty) == Status::Ok);
+    world.Update(16666667);
+    world.Update(16666667);
+    const particles::ParticleInstance visible[] = {{ecs::Entity(), gpu, &entry},
+                                                   {ecs::Entity(), cpu, &entry},
+                                                   {ecs::Entity(), empty, &entry},
+                                                   {ecs::Entity(), particles::ParticleHandle(), &entry}};
+    Vector<ParticleDraw> draws;
+    auto collect = [&]
+    {
+        draws.Clear();
+        CollectParticleDraws(world, &backend, Span<const particles::ParticleInstance>(visible, 4), nullptr, nullptr,
+                             &draws);
+    };
+    collect();
+    REQUIRE(draws.Size() == 1);  // the GPU ring has nothing recorded yet
+    CHECK(draws[0].cpu == &world.State(cpu)->buffer);
+    device->BeginFrame();
+    rhi::CommandList* list = device->CreateCommandList();
+    list->Begin();
+    backend.Record(list);
+    list->End();
+    rhi::CommandList* lists[] = {list};
+    REQUIRE(device->Submit(lists, 1) != 0);
+    device->EndFrame();
+    collect();
+    REQUIRE(draws.Size() == 2);
+    CHECK(draws[0].gpu == backend.Buffer(gpu.index));
+    CHECK(draws[0].record.window_count == backend.Drawn(gpu.index).window_count);
+    CHECK(draws[0].ring_state == backend.RingState(gpu.index));
+    CHECK(draws[0].blend == particles::BlendMode::Additive);
+    CHECK(draws[0].desc == world.Description(gpu));
+    CHECK(draws[0].origin.x == 0.0f);  // a world-space emitter's particles are where they say
+    particles::EmitterDesc local = *world.Description(gpu);
+    local.space = particles::SimulationSpace::Local;
+    REQUIRE(world.SetParameter(gpu, local) == Status::Ok);
+    REQUIRE(world.SetTransform(gpu, Vec3(3.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, 0.0f)) == Status::Ok);
+    collect();
+    CHECK(draws[0].origin.x == 3.0f);
 }

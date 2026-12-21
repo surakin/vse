@@ -1803,3 +1803,30 @@ TEST_CASE("Particle lighting: the scene's ambient, sun and nearest point lights"
     CHECK(out.points[2].position.x == 3.0f);
     CHECK(out.points[3].position.x == 5.0f);
 }
+
+TEST_CASE("Particle pass: a local-space emitter's particles are drawn where the emitter is", "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    const Camera front = FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0));
+    RenderScene scene(RenderSceneDesc{});
+    const HandParticle hand[1] = {{Vec3(0, 0, 0), 0.6f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 1);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Additive;
+    draw.cpu = &buffer;
+    PassFrame frame = RenderParticles(rig, scene, front, pass, &draw, 1);
+    CHECK(frame.At(32, 32, 0) > 0.9f);
+    CHECK(frame.At(45, 32, 0) < 0.01f);
+    draw.origin = Vec3(1.2f, 0.0f, 0.0f);
+    frame = RenderParticles(rig, scene, front, pass, &draw, 1);
+    CHECK(frame.At(32, 32, 0) < 0.01f);
+    CHECK(frame.At(45, 32, 0) > 0.9f);
+    pd.device->WaitIdle();
+}

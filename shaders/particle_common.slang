@@ -32,6 +32,8 @@ struct Style {
     uint trail_stride;
     float trail_tail_width;
     float trail_tail_alpha;
+    float origin_x, origin_y, origin_z;  // added to every position: a local-space emitter's place
+    float origin_pad;
 };
 
 struct Look {

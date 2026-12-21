@@ -228,6 +228,20 @@ The GPU simulator collides with the set given to `ParticleWorld::SetCollision`, 
 
 **Switching and reset.** The world keeps each emitter's recent steps (spawn counts, gravity, position and velocity), as many as the longest lifetime needs and at most `particles.max_replay_steps` (600, ten seconds at 60 steps a second). `ParticleWorld::ApplyConfig` moves the emitters to the simulator the new settings choose by running those steps again, and the same happens after a device reset: the particles continue where they were, with the same spawn indices. A particle older than the history is lost, and if no `Record` takes the planned steps for longer than the history, the particles are replayed from it. Moving to the CPU replays on the calling thread, so with many particles it is a visible pause. The step rate and the replay bound are fixed when the world is made. A GPU emitter's particles are not read back: `State` gives its schedule and counters only, and `Hash` covers no more for it. The depth image is not used by emitters run this way.
 
+## Emitters in a world of entities
+
+`ParticleSystem` plays an effect for every entity with a `ParticleEmitter` component and a `WorldTransform`: every emitter of the effect, at its offset, moving with the entity. Make it with the particle world and the resource manager (with `RegisterParticleLoader` done) and call `Update(world, dt)` once a frame; it steps the particle world, so nothing else should. Register the components with `RegisterParticleComponents` to save them.
+
+- `ParticleEmitter`: the effect's asset id, `seed`, `priority`, `scale` (offsets, shape, speed and size), `time_scale`, `play_on_start`, what the entity's end does (`stop_mode`: `Drain` lets the last particles finish, `Kill` does not), what being out of sight does (`offscreen`), and the distance settings. The system writes `playing` and `age`; both are saved, and a loaded emitter runs its age again (bounded by `particles.max_replay_steps`), so the particles are not stored.
+- `ParticleControl`: `Play`, `Stop` or `Burst` once; the system sets it back to `None`. `Play` starts a one-shot from its beginning.
+- `ParticleState` and `ParticleBounds` are written by the system. The entity also gets `spatial::SpatialBounds` (unless it has one) in the gameplay set.
+
+A local-space emitter's particles are drawn around where the emitter is (`ParticleDraw::origin`). An effect minted again and reloaded makes its emitters anew. A missing or refused effect is a status and an event (`Events()`), never a failure of the update. Loading is synchronous. Changing `asset`, `seed`, `scale` or `priority` makes the emitters anew.
+
+**Sight and distance.** `SetView(frustum, eye)` gives the camera; without it everything is in sight and near. An emitter whose box is outside the frustum, or beyond `cull_distance`, is out of sight: it is not listed for drawing, and by `offscreen` it keeps running, sleeps (frozen, then caught up on waking), or is killed after `kill_delay`. `Auto` sleeps a looping effect and keeps a one-shot running. Between `lod_near` and `lod_far` the spawn rate falls to `lod_rate`.
+
+**Drawing.** `Visible()` lists the emitters in sight; `particles_render::CollectParticleDraws` turns them into the particle pass's draws, asking the caller for each emitter's texture and mesh. An entity's rotation turns the emitters' offsets, not their shapes or directions, and GPU emitters drawn this way are not depth sorted.
+
 ## Collision
 
 An emitter's `collision` says what its particles hit (`off`, `planes` for the host's analytic set, `world` for that set and the physics world), what happens (`kill`, `bounce` with a restitution and a friction, `stick`), the particle's radius for the test and the share of the lifetime a hit uses up. In a source file: `collide world bounce 0.6 0.1 0.05 0.2`. Only a world-space emitter may collide.
