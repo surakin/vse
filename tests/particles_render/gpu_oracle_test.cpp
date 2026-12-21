@@ -18,6 +18,8 @@
 #include "particles/particle_sort.h"
 #include "particles_render/gpu_particle_simulator.h"
 #include "particles_render/gpu_particle_sort.h"
+#include "particles_render/gpu_world_backend.h"
+#include "particles/particle_world.h"
 #include "particles_render/particle_pass.h"
 #include "particles_render/terrain_collision.h"
 #include "renderer/device_resources.h"
@@ -378,6 +380,82 @@ TEST_CASE("GPU step: the exact scene is the CPU's bits", "[particles_render][gpu
     CHECK(diff.max_position == 0.0f);
     CHECK(diff.max_velocity == 0.0f);
     CHECK(diff.bit_equal);
+}
+
+TEST_CASE("GPU world: an emitter moved to the GPU mid-run holds the CPU world's particles", "[particles_render][gpu]")
+{
+    OracleDevice od;
+    rhi::Device* device = od.device.Get();
+    particles::EmitterDesc d = OracleBase();
+    d.force_count = 1;
+    d.forces[0] = OracleForce(particles::ForceKind::Gravity);
+    particles::ParticleConfig cfg;
+    constexpr u64 kFrame = 16666667;
+    particles::ParticleWorld reference(cfg, nullptr);
+    particles::ParticleHandle r;
+    REQUIRE(reference.Create(d, particles::EmitterOptions(), &r) == Status::Ok);
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(nullptr, device) == Status::Ok);
+    cfg.simulation = particles::SimulationChoice::Cpu;
+    particles::ParticleWorld world(cfg, nullptr);
+    world.SetGpuBackend(&backend);
+    particles::ParticleHandle h;
+    REQUIRE(world.Create(d, particles::EmitterOptions(), &h) == Status::Ok);
+    for (u32 frame = 0; frame < 120; ++frame)
+    {
+        if (frame == 60)
+        {
+            cfg.simulation = particles::SimulationChoice::Auto;
+            world.ApplyConfig(cfg);
+            REQUIRE(world.Simulator(h) == particles::SimulatorKind::Gpu);
+        }
+        const Vec3 at(static_cast<f32>(frame) * 0.05f, 0.0f, 0.0f);
+        REQUIRE(world.SetTransform(h, at, Vec3(3.0f, 0.0f, 0.0f)) == Status::Ok);
+        REQUIRE(reference.SetTransform(r, at, Vec3(3.0f, 0.0f, 0.0f)) == Status::Ok);
+        world.Update(kFrame);
+        reference.Update(kFrame);
+    }
+    const GpuParticleBuffer* buffer = backend.Buffer(0);
+    REQUIRE(buffer != nullptr);
+    device->BeginFrame();
+    rhi::CommandList* list = device->CreateCommandList();
+    list->Begin();
+    CHECK(backend.Record(list) > 60);
+    list->Barrier(buffer->Storage(), *backend.RingState(0), rhi::ResourceState::CopySrc);
+    list->End();
+    rhi::CommandList* lists[] = {list};
+    REQUIRE(device->Submit(lists, 1) != 0);
+    device->EndFrame();
+    device->WaitIdle();
+    OracleRun run;
+    run.layout = buffer->Layout();
+    run.capacity = d.capacity;
+    run.words.Resize(static_cast<usize>(run.layout.total_bytes / 4));
+    REQUIRE(device->ReadbackBuffer(buffer->Storage(), 0, run.words.Data(), run.words.Size() * 4));
+    const particles::ParticleBuffer& b = reference.State(r)->buffer;
+    u32 compared = 0;
+    u32 wrong = 0;
+    for (u32 i = 0; i < b.count; ++i)
+    {
+        const u32 s = b.Slot(i);
+        if ((b.flags[s] & particles::kParticleDead) != 0)
+        {
+            continue;
+        }
+        const u32 g = b.spawn_index[s] % d.capacity;
+        ++compared;
+        const f32 dx = OracleFloat(run, GpuParticleArray::PositionX, g) - b.position_x[s];
+        const f32 dy = OracleFloat(run, GpuParticleArray::PositionY, g) - b.position_y[s];
+        const f32 dz = OracleFloat(run, GpuParticleArray::PositionZ, g) - b.position_z[s];
+        wrong += (Abs(dx) > 1.0e-3f || Abs(dy) > 1.0e-3f || Abs(dz) > 1.0e-3f ||
+                  Abs(OracleFloat(run, GpuParticleArray::Age, g) - b.age[s]) > 1.0e-5f ||
+                  (OracleWord(run, GpuParticleArray::Flags, g) & particles::kParticleDead) != 0)
+                     ? 1
+                     : 0;
+    }
+    CHECK(compared > 100);
+    CHECK(wrong == 0);
+    CHECK(buffer->NextIndex() == reference.State(r)->next_index);
 }
 
 TEST_CASE("GPU step: a trail's counters and positions are the CPU's bits", "[particles_render][gpu]")

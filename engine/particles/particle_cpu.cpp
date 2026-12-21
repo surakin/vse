@@ -275,6 +275,41 @@ Status CpuEmitterState::Create(const EmitterDesc& desc, CpuEmitterState* out)
     return Status::Ok;
 }
 
+u64 ScheduleSpawns(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params)
+{
+    ENGINE_ASSERT(state != nullptr, "ScheduleSpawns: null state");
+    // The schedule says which bursts fire and whether the rate runs; the rate is carried in 1/65536 of a particle per
+    // second, exactly across steps.
+    bool active = false;
+    u64 due = ParticleBurstCount(*state, desc, params.steps_per_second, &active);
+    if (!params.spawn_enabled)
+    {
+        due = 0;
+        active = false;
+    }
+    if (active)
+    {
+        u64 rate = 0;
+        if (desc.spawn.rate > 0.0f)
+        {
+            rate = static_cast<u64>(desc.spawn.rate * params.spawn_scale * static_cast<f32>(kParticleRateOne) + 0.5f);
+        }
+        const u64 unit = kParticleRateOne * params.steps_per_second;
+        state->spawn_carry += rate;
+        const u64 whole = state->spawn_carry / unit;
+        state->spawn_carry -= whole * unit;
+        due += whole;
+    }
+    due += state->pending_burst;
+    state->pending_burst = 0;
+    if (params.throttled)
+    {
+        state->stats.throttled += due;
+        due = 0;
+    }
+    return due;
+}
+
 void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params)
 {
     ENGINE_ASSERT(state != nullptr, "StepEmitter: null state");
@@ -405,35 +440,8 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
         ++state->stats.retired;
     }
 
-    // Spawn: the schedule says which bursts fire and whether the rate runs; the rate is carried in 1/65536 of a
-    // particle per second, exactly across steps.
-    bool active = false;
-    u64 due = ParticleBurstCount(*state, desc, params.steps_per_second, &active);
-    if (!params.spawn_enabled)
-    {
-        due = 0;
-        active = false;
-    }
-    if (active)
-    {
-        u64 rate = 0;
-        if (desc.spawn.rate > 0.0f)
-        {
-            rate = static_cast<u64>(desc.spawn.rate * params.spawn_scale * static_cast<f32>(kParticleRateOne) + 0.5f);
-        }
-        const u64 unit = kParticleRateOne * params.steps_per_second;
-        state->spawn_carry += rate;
-        const u64 whole = state->spawn_carry / unit;
-        state->spawn_carry -= whole * unit;
-        due += whole;
-    }
-    due += state->pending_burst;
-    state->pending_burst = 0;
-    if (params.throttled)
-    {
-        state->stats.throttled += due;
-        due = 0;
-    }
+    // Spawn: what the schedule asks for, or what a replay says.
+    const u64 due = params.forced_spawn != kScheduleSpawns ? params.forced_spawn : ScheduleSpawns(state, desc, params);
     const u64 room = b.capacity - b.count;
     const u64 made = due < room ? due : room;
     for (u64 k = 0; k < made; ++k)
@@ -444,42 +452,52 @@ void StepEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPara
     ++state->step;
 }
 
-u32 PrewarmEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u32 max_steps)
+u32 BeginPrewarm(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u32 max_steps)
 {
-    ENGINE_ASSERT(state != nullptr, "PrewarmEmitter: null state");
+    ENGINE_ASSERT(state != nullptr, "BeginPrewarm: null state");
     ENGINE_ASSERT(params.steps_per_second >= 10 && params.steps_per_second <= 240,
-                  "PrewarmEmitter: steps_per_second out of range");
-    ENGINE_ASSERT(state->step == 0, "PrewarmEmitter: the emitter has run already");
+                  "BeginPrewarm: steps_per_second out of range");
+    ENGINE_ASSERT(state->step == 0, "BeginPrewarm: the emitter has run already");
     if (!desc.spawn.prewarm || max_steps == 0)
     {
         return 0;
     }
     state->delay_skipped = true;
-    u64 steps = ParticleSteps(desc.lifetime.max, params.steps_per_second) + 1;
-    if (steps > max_steps)
-    {
-        steps = max_steps;
-    }
-    for (u64 k = 0; k < steps; ++k)
-    {
-        StepEmitter(state, desc, params);
-    }
-    // The clock covers the steps just run, so the next frame continues from there.
-    const u64 sps = params.steps_per_second;
+    const u64 steps = ParticleSteps(desc.lifetime.max, params.steps_per_second) + 1;
+    return steps > max_steps ? max_steps : static_cast<u32>(steps);
+}
+
+void EndPrewarm(CpuEmitterState* state, u32 steps_per_second)
+{
+    ENGINE_ASSERT(state != nullptr && steps_per_second > 0, "EndPrewarm: bad arguments");
+    const u64 sps = steps_per_second;
     const u64 covered = (state->step * kParticleNanosPerSecond + sps - 1) / sps;
     if (state->clock_nanos < covered)
     {
         state->clock_nanos = covered;
     }
-    return static_cast<u32>(steps);
 }
 
-u32 AdvanceEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u64 frame_nanos)
+u32 PrewarmEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u32 max_steps)
 {
-    ENGINE_ASSERT(state != nullptr, "AdvanceEmitter: null state");
-    ENGINE_ASSERT(params.max_steps_per_update >= 1, "AdvanceEmitter: max_steps_per_update is 0");
+    const u32 steps = BeginPrewarm(state, desc, params, max_steps);
+    for (u32 k = 0; k < steps; ++k)
+    {
+        StepEmitter(state, desc, params);
+    }
+    if (steps > 0)
+    {
+        EndPrewarm(state, params.steps_per_second);
+    }
+    return steps;
+}
+
+u32 TakeDueSteps(CpuEmitterState* state, const StepParams& params, u64 frame_nanos)
+{
+    ENGINE_ASSERT(state != nullptr, "TakeDueSteps: null state");
+    ENGINE_ASSERT(params.max_steps_per_update >= 1, "TakeDueSteps: max_steps_per_update is 0");
     ENGINE_ASSERT(params.steps_per_second >= 10 && params.steps_per_second <= 240,
-                  "AdvanceEmitter: steps_per_second out of range");
+                  "TakeDueSteps: steps_per_second out of range");
     const u64 sps = params.steps_per_second;
     const u64 limit = 0xFFFFFFFFFFFFFFFFull - state->clock_nanos;
     state->clock_nanos += frame_nanos < limit ? frame_nanos : limit;
@@ -495,11 +513,17 @@ u32 AdvanceEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepPa
         state->stats.skipped_steps += skip;
         due = params.max_steps_per_update;
     }
-    for (u64 k = 0; k < due; ++k)
+    return static_cast<u32>(due);
+}
+
+u32 AdvanceEmitter(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u64 frame_nanos)
+{
+    const u32 due = TakeDueSteps(state, params, frame_nanos);
+    for (u32 k = 0; k < due; ++k)
     {
         StepEmitter(state, desc, params);
     }
-    return static_cast<u32>(due);
+    return due;
 }
 
 ParticleLook EvaluateLook(const EmitterDesc& desc, const ParticleBuffer& buffer, u32 slot)

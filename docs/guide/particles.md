@@ -207,6 +207,27 @@ An emitter with `EmitterDesc::trail.points` above 0 (2 to 32; `trail 16 0.05` in
 
 **Lit** (`LookDesc::lit`, `lit on`) makes each square behave as a ball of its size: every pixel takes that ball's normal and is lit by `ParticleView::lighting`, an ambient colour, one directional light and up to four point lights, with the light wrapped a little past the terminator so that thin smoke is not black. The default lighting is white ambient alone, under which a lit particle looks like an unlit one. `MakeParticleLighting(scene, eye)` takes the scene's summed ambient lights, its first directional light and the point lights nearest the eye; it leaves out spot lights and a sky's ambient light (a host with a sky sets `ambient` itself). There are no shadows. Meshes and trails are drawn unlit. The lit variant is its own pair of shaders, so unlit particles pay nothing; `ParticleFrameStats::lit_draws` counts the emitters drawn lit.
 
+## Which simulator runs
+
+Give a world a GPU simulator (`particles_render::GpuWorldBackend`, set with `ParticleWorld::SetGpuBackend` before the first emitter) and record its steps once a frame with `Record`, in the command list submitted before the particles are drawn. Each emitter then runs on the GPU when it can and on the CPU when it must. `ParticleWorld::Simulator` and `Reason` say which and why, and `Stats` counts both.
+
+| `SimulatorReason` | The emitter runs on the CPU because |
+|---|---|
+| `Setting` | `particles.simulation` is `cpu` |
+| `NoBackend` | the world was given no GPU simulator |
+| `NoCompute` | the device runs no compute shaders (`DeviceCaps::compute`), or takes none of the engine's |
+| `SurfaceShape` | it emits from a mesh's surface |
+| `WorldCollision` | it collides with the physics world |
+| `TooManySolids` | the analytic set holds more solids than the shader takes |
+| `AllocationFailed` | the device refused its buffers, or could not make them again after a reset |
+| `CollisionSet` | it collides with a set of the world's own making, not an `AnalyticCollision` |
+
+`auto` and `gpu` choose alike; `gpu` also logs each emitter it could not place. The CPU simulator is the reference; the GPU one follows it to the bit in scenes of additions and multiplications and within a small tolerance otherwise.
+
+The GPU simulator collides with the set given to `ParticleWorld::SetCollision`, and solids added to it are seen at the next update. `SetParameter` changes a GPU emitter where it is, without a replay. Each simulator has its own budget (`particles.max_particles`, `particles.max_particles_cpu`).
+
+**Switching and reset.** The world keeps each emitter's recent steps (spawn counts, gravity, position and velocity), as many as the longest lifetime needs and at most `particles.max_replay_steps` (600, ten seconds at 60 steps a second). `ParticleWorld::ApplyConfig` moves the emitters to the simulator the new settings choose by running those steps again, and the same happens after a device reset: the particles continue where they were, with the same spawn indices. A particle older than the history is lost, and if no `Record` takes the planned steps for longer than the history, the particles are replayed from it. Moving to the CPU replays on the calling thread, so with many particles it is a visible pause. The step rate and the replay bound are fixed when the world is made. A GPU emitter's particles are not read back: `State` gives its schedule and counters only, and `Hash` covers no more for it. The depth image is not used by emitters run this way.
+
 ## Collision
 
 An emitter's `collision` says what its particles hit (`off`, `planes` for the host's analytic set, `world` for that set and the physics world), what happens (`kill`, `bounce` with a restitution and a friction, `stick`), the particle's radius for the test and the share of the lifetime a hit uses up. In a source file: `collide world bounce 0.6 0.1 0.05 0.2`. Only a world-space emitter may collide.

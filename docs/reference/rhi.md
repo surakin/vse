@@ -780,6 +780,16 @@ bool indirect_draw;
 
 Whether `DrawIndirect` and `DrawIndexedIndirect` work.
 
+### `compute` {#rhi-devicecaps-compute}
+
+`variable rhi::DeviceCaps::compute` — defined in `engine/rhi/caps.h`
+
+```cpp
+bool compute;
+```
+
+Whether compute shaders run: true on the Vulkan, Direct3D 12 and Metal backends; false on the null device, which records a dispatch and executes nothing. What needs a compute shader's results asks this.
+
 ### `indirect_dispatch` {#rhi-devicecaps-indirect-dispatch}
 
 `variable rhi::DeviceCaps::indirect_dispatch` — defined in `engine/rhi/caps.h`

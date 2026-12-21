@@ -50,6 +50,7 @@ bool GpuParticleBuffer::Allocate(rhi::Device* device)
         return false;
     }
     device_ = device;
+    ++generation_;
     return sim_ == nullptr || AllocateSim();
 }
 
@@ -211,7 +212,7 @@ bool GpuParticleBuffer::Recreate(rhi::Device* device)
     return true;
 }
 
-u32 GpuParticleBuffer::PlanStep(u32 want, SpawnRecord* out)
+u32 GpuParticleBuffer::PlanStep(u32 want, SpawnRecord* out, bool evict)
 {
     ENGINE_ASSERT(out != nullptr, "GpuParticleBuffer::PlanStep: null out");
     ENGINE_ASSERT(made_, "GpuParticleBuffer::PlanStep: not made with Init");
@@ -231,6 +232,19 @@ u32 GpuParticleBuffer::PlanStep(u32 want, SpawnRecord* out)
         }
         groups_.Resize(n);
         head_ = 0;
+    }
+    if (evict)
+    {
+        const u32 need = want < config_.capacity ? want : config_.capacity;
+        while (head_ < groups_.Size() && config_.capacity - window_count_ < need)
+        {
+            const u32 short_by = need - (config_.capacity - window_count_);
+            const u32 cut = groups_[head_].count < short_by ? groups_[head_].count : short_by;
+            groups_[head_].first_index += cut;
+            groups_[head_].count -= cut;
+            window_count_ -= cut;
+            head_ += groups_[head_].count == 0 ? 1 : 0;
+        }
     }
     const u32 room = config_.capacity - window_count_;
     // The 32-bit index space is the CPU simulator's too (it keys every random draw): never wrap it.
@@ -264,6 +278,27 @@ u32 GpuParticleBuffer::PlanStep(u32 want, SpawnRecord* out)
     ++step_;
     *out = r;
     return accepted;
+}
+
+void GpuParticleBuffer::SetSchedule(u32 seed, f32 lifetime_max)
+{
+    config_.seed = seed;
+    if (lifetime_max > config_.lifetime_max)
+    {
+        config_.lifetime_max = lifetime_max;
+        lifetime_steps_ = static_cast<u32>(static_cast<f64>(lifetime_max) *
+                                           static_cast<f64>(config_.steps_per_second)) +
+                          2;
+    }
+}
+
+void GpuParticleBuffer::Restart(u32 next_index)
+{
+    groups_.Clear();
+    head_ = 0;
+    window_count_ = 0;
+    next_index_ = next_index;
+    needs_replay_ = false;
 }
 
 bool GpuParticleBuffer::WriteRecord(rhi::UniformRing* ring, const SpawnRecord& record, rhi::UniformAllocation* out)

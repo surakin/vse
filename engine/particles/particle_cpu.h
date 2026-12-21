@@ -17,6 +17,9 @@
 namespace vse::particles
 {
 
+/// The value of `StepParams::forced_spawn` that lets the schedule decide.
+inline constexpr u32 kScheduleSpawns = 0xFFFFFFFFu;
+
 /// What a step needs besides the description.
 ///
 /// - Thread-safety: thread-compatible plain data.
@@ -33,6 +36,8 @@ struct StepParams
     bool spawn_enabled = true;  ///< Whether the schedule spawns (false: a stopped emitter; manual bursts still fire).
     bool throttled = false;     ///< Whether this step's spawns are dropped and counted in `stats.throttled`.
     u32 max_steps_per_update = 4;  ///< The most steps one `AdvanceEmitter` call runs, at least 1; the rest is dropped.
+    u32 forced_spawn = kScheduleSpawns;  ///< For a replay: spawn exactly this many and leave the schedule's carried
+                                         ///< fraction and pending burst alone.
 };
 
 /// What an emitter has done.
@@ -82,6 +87,52 @@ struct CpuEmitterState
     /// - Fails: as returned.
     static Status Create(const EmitterDesc& desc, CpuEmitterState* out);
 };
+
+/// Returns how many particles the schedule asks for at the emitter's current step, without stepping.
+///
+/// It consumes the pending burst, carries the fraction of the rate and counts a throttled step's spawns in
+/// `stats.throttled`; `state->step` is left as it is. `StepEmitter` calls it; a simulator that keeps the particles
+/// elsewhere calls it and advances `step` itself.
+///
+/// - Param state: the emitter's schedule; not null. Its buffer is not read.
+/// - Param desc: the description.
+/// - Param params: the step's inputs.
+/// - Ownership: borrowed for the call.
+/// - Aborts: `state` is null.
+/// - Fails: never.
+u64 ScheduleSpawns(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params);
+
+/// Takes a frame's time: returns how many steps are due, having skipped (in `step` and `stats.skipped_steps`) the ones
+/// above `max_steps_per_update`. The caller runs the returned steps, as `AdvanceEmitter` does.
+///
+/// - Param state: the emitter; not null.
+/// - Param params: `steps_per_second` and `max_steps_per_update`.
+/// - Param frame_nanos: the frame's length.
+/// - Ownership: borrowed for the call.
+/// - Aborts: `state` is null or a parameter is out of range.
+/// - Fails: never.
+u32 TakeDueSteps(CpuEmitterState* state, const StepParams& params, u64 frame_nanos);
+
+/// Starts a prewarm: skips the start delay and returns how many steps to run (0 for a description without
+/// `spawn.prewarm` or a zero bound). `EndPrewarm` follows the steps.
+///
+/// - Param state: a fresh emitter; not null.
+/// - Param desc: the description.
+/// - Param params: `steps_per_second`.
+/// - Param max_steps: the replay bound.
+/// - Ownership: borrowed for the call.
+/// - Aborts: `state` is null or has run a step, or `steps_per_second` is out of range.
+/// - Fails: never.
+u32 BeginPrewarm(CpuEmitterState* state, const EmitterDesc& desc, const StepParams& params, u32 max_steps);
+
+/// Ends a prewarm: moves the emitter's clock over the steps run, so the next frame continues from there.
+///
+/// - Param state: the emitter; not null.
+/// - Param steps_per_second: the step rate.
+/// - Ownership: borrowed for the call.
+/// - Aborts: `state` is null or the rate is 0.
+/// - Fails: never.
+void EndPrewarm(CpuEmitterState* state, u32 steps_per_second);
 
 /// Runs one fixed step.
 ///

@@ -328,6 +328,7 @@ void MetalDevice::FillCaps()
         .supports_bindless = false;  // argument-buffer tier 1 on this Mac (decision 9): bind groups are direct bindings
     caps_.shader_format = ShaderFormat::MetalLib;
     caps_.object_index_stream = true;  // [[instance_id]] excludes the base instance: the renderer's index stream
+    caps_.compute = true;
     for (usize f = 1; f < static_cast<usize>(Format::Count); ++f)
     {
         // Metal generates mips with a blit (Day 304) for a color format that can be rendered and filtered.

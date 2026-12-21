@@ -12,6 +12,7 @@
 #include "math/vector.h"
 #include "particles/emitter_desc.h"
 #include "particles/particle_cpu.h"
+#include "particles/particle_gpu_backend.h"
 #include "particles/particle_settings.h"
 #include "particles/particle_status.h"
 #include "particles/particle_types.h"
@@ -47,9 +48,17 @@ struct WorldStats
     u64 skipped_steps = 0;  ///< Steps dropped because a frame was too long.
     u64 collisions = 0;     ///< Collision hits answered.
     u64 bad_hits = 0;       ///< Collision answers that were refused.
+    u32 gpu_emitters = 0;   ///< Emitters on the GPU simulator.
+    u32 cpu_emitters = 0;   ///< Emitters on the CPU simulator.
 };
 
-/// Emitters on the CPU simulator, stepped as jobs.
+/// The emitters of a scene, on the GPU simulator where a backend allows it and on the CPU simulator otherwise.
+///
+/// The world keeps each emitter's schedule and, when it has a GPU backend, a short history of its steps (the spawns,
+/// the gravity, the position and velocity; at most `particles.max_replay_steps`), so that either simulator can rebuild
+/// the particles by replaying it: on a change of simulator, after a device reset, or when the GPU cannot go on. A
+/// particle older than the history is lost by a replay. CPU emitters step as jobs; GPU emitters are planned one after
+/// another.
 ///
 /// - Thread-safety: owner-thread-only: every call, `Update` included, comes from the scheduler's main thread.
 /// - Ownership: owns its emitters; borrows the scheduler and the collision worlds, which must outlive it (or be
@@ -64,6 +73,31 @@ public:
     /// - Ownership: the scheduler is borrowed.
     /// - Fails: never.
     ParticleWorld(const ParticleConfig& config, jobs::Scheduler* scheduler);
+
+    /// Gives the world a GPU simulator. Call before the first `Create`.
+    ///
+    /// - Param backend: the simulator, or null for none.
+    /// - Ownership: borrowed; it must outlive the world's emitters.
+    /// - Aborts: the world holds emitters.
+    /// - Fails: never.
+    void SetGpuBackend(ParticleGpuBackend* backend);
+
+    /// Takes new settings: every emitter is put on the simulator they now choose, its particles replayed there. The
+    /// step rate and the replay bound stay what the world was made with.
+    ///
+    /// - Param config: the settings.
+    /// - Fails: an emitter the GPU cannot take stays on the CPU (see `Reason`).
+    void ApplyConfig(const ParticleConfig& config);
+
+    /// Returns the simulator an emitter runs on (`Cpu` for a stale handle).
+    ///
+    /// - Fails: never.
+    SimulatorKind Simulator(ParticleHandle handle) const;
+
+    /// Returns why an emitter runs on the CPU, `None` for one on the GPU (and for a stale handle).
+    ///
+    /// - Fails: never.
+    SimulatorReason Reason(ParticleHandle handle) const;
 
     /// Adds an emitter and plays it (a prewarmed one runs its replay first, bounded by `max_replay_steps`).
     ///
@@ -171,13 +205,16 @@ public:
 
     /// Returns the emitter's state for reading, or null for a stale handle.
     ///
+    /// The buffer of an emitter on the GPU holds no particles; its schedule and counters are kept.
+    ///
     /// - Param handle: the emitter.
-    /// - Ownership: borrowed; valid until the emitter is destroyed or the world is.
+    /// - Ownership: borrowed; valid until the emitter is destroyed, changes simulator, or the world is.
     /// - Fails: a stale handle gives null.
     const CpuEmitterState* State(ParticleHandle handle) const;
 
     /// Returns one hash of the slots, the handles' generations and every emitter's particles, in slot order (the
-    /// emitters' own settings, such as position or a pending burst, show in the particles they make).
+    /// emitters' own settings, such as position or a pending burst, show in the particles they make). A GPU emitter's
+    /// particles are not read back: it adds its step and spawn counters.
     ///
     /// - Fails: never.
     u64 Hash() const;
@@ -188,6 +225,14 @@ public:
     WorldStats Stats() const;
 
 private:
+    struct HistoryStep
+    {
+        u64 step;
+        u32 spawned;
+        Vec3 gravity;
+        Vec3 position;
+        Vec3 velocity;
+    };
     struct Emitter
     {
         EmitterDesc desc;
@@ -198,6 +243,11 @@ private:
         u8 priority = 0;
         bool spawning = true;
         bool throttled = false;
+        SimulatorKind simulator = SimulatorKind::Cpu;
+        SimulatorReason reason = SimulatorReason::NoBackend;
+        Vector<HistoryStep> history;  ///< A ring of the newest steps; empty without a backend.
+        u32 history_next = 0;
+        u32 history_count = 0;
     };
     struct Slot
     {
@@ -208,15 +258,29 @@ private:
 
     Emitter* Find(ParticleHandle handle);
     static void StepRange(void* user, usize begin, usize end);
+    StepParams ParamsOf(const Emitter& e) const;
+    static void Remember(Emitter* e, const HistoryStep& step);
+    bool SizeHistory(Emitter* e, const EmitterDesc& desc) const;
+    void RunStep(u32 slot, Emitter* e, const StepParams& params);
+    SimulatorReason Decide(const EmitterDesc& desc) const;
+    const AnalyticCollision* Planes() const;
+    u64 CapacityOn(SimulatorKind kind) const;
+    void LogFallback(SimulatorReason reason) const;
+    void PlaceAll();
+    bool MakeCpuState(const Emitter& e, CpuEmitterState* out) const;
+    void Replay(u32 slot, Emitter* e, CpuEmitterState* target);
+    void MoveToCpu(u32 slot, Emitter* e, SimulatorReason reason);
+    void Place(u32 slot, Emitter* e);
 
     ParticleConfig config_;
+    ParticleGpuBackend* backend_ = nullptr;
+    u32 planes_revision_ = 0;
     jobs::Scheduler* scheduler_;
     Vector<Slot> slots_;
     Vector<u32> live_slots_;  ///< The occupied slots in slot order, rebuilt each update.
     Vector<u32> ranked_;      ///< The same slots in throttle order, rebuilt each update.
     u32 live_ = 0;
     u64 next_order_ = 0;
-    u64 capacity_total_ = 0;
     u64 trail_total_ = 0;  ///< Trail samples of all emitters.
     Vec3 gravity_ = Vec3(0.0f, 0.0f, 0.0f);
     const CollisionWorld* planes_ = nullptr;

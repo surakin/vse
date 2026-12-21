@@ -48,6 +48,12 @@ class CollisionWorld
 public:
     virtual ~CollisionWorld() = default;
 
+    /// Returns this as the analytic set, or null: what a simulator that needs the solids themselves asks.
+    ///
+    /// - Ownership: borrowed.
+    /// - Fails: null for every other kind of world.
+    virtual const class AnalyticCollision* AsAnalytic() const { return nullptr; }
+
     /// Tests one segment.
     ///
     /// - Param segment: the segment.
@@ -107,6 +113,13 @@ public:
     Status AddBox(const Vec3& centre, const Vec3& half_extent);
 
     void Raycast(const CollisionSegment& segment, CollisionHit* hit) const override;
+
+    const AnalyticCollision* AsAnalytic() const override { return this; }
+
+    /// Returns a number that changes whenever a solid is added.
+    ///
+    /// - Fails: never.
+    u32 Revision() const { return PlaneCount() + SphereCount() + BoxCount(); }
 
     /// Returns how many half spaces the set holds.
     ///

@@ -55,6 +55,9 @@ struct DeviceCaps
     f32 timestamp_period_ns = 0.0f;
     /// Whether `DrawIndirect` and `DrawIndexedIndirect` work.
     bool indirect_draw = false;
+    /// Whether compute shaders run: true on the Vulkan, Direct3D 12 and Metal backends; false on the null device,
+    /// which records a dispatch and executes nothing. What needs a compute shader's results asks this.
+    bool compute = false;
     /// Whether `DispatchIndirect` works.
     bool indirect_dispatch = false;
     /// Whether one indirect draw call may read more than one draw (`draw_count` above 1).

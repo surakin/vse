@@ -412,3 +412,301 @@ TEST_CASE("World: a seeded stress of creating, playing and destroying", "[partic
         REQUIRE(w.EmitterCount() == live.Size());
     }
 }
+
+namespace
+{
+
+// A backend that keeps no particles: it records what the world asks of it.
+class FakeBackend final : public ParticleGpuBackend
+{
+public:
+    SimulatorReason supports = SimulatorReason::None;
+    bool create_fails = false;
+    bool alive = true;
+    bool replay = false;
+    u32 created = 0;
+    u32 destroyed = 0;
+    u32 restarts = 0;
+    u32 next_index = 0;
+    Vector<GpuStepRequest> steps;  // since the last Restart
+
+    u32 updates = 0;
+    const AnalyticCollision* set = nullptr;  // the newest given
+
+    SimulatorReason Supports(const EmitterDesc&, const AnalyticCollision*) const override { return supports; }
+    bool Update(u32, const EmitterDesc&, const AnalyticCollision* planes) override
+    {
+        ++updates;
+        set = planes;
+        return true;
+    }
+    bool Create(u32, const EmitterDesc&, const ParticleConfig&, const AnalyticCollision*) override
+    {
+        created += create_fails ? 0 : 1;
+        return !create_fails;
+    }
+    void Destroy(u32) override { ++destroyed; }
+    void Restart(u32, u32 next) override
+    {
+        ++restarts;
+        next_index = next;
+        steps.Clear();
+    }
+    u32 Step(u32, const GpuStepRequest& request) override
+    {
+        steps.Push(request);
+        return request.spawn;
+    }
+    u32 WindowCount(u32) const override { return 0; }
+    bool Alive(u32) const override { return alive; }
+    bool TakeReplayRequest(u32) override
+    {
+        const bool was = replay;
+        replay = false;
+        return was;
+    }
+};
+
+EmitterDesc Switching()
+{
+    EmitterDesc d = WorldDesc(7, 600, 180.0f);
+    d.forces[0].kind = ForceKind::Noise;
+    d.forces[0].strength = 2.0f;
+    d.force_count = 1;
+    return d;
+}
+
+void Move(ParticleWorld& w, ParticleHandle h, u32 frame)
+{
+    const f32 t = static_cast<f32>(frame);
+    REQUIRE(w.SetTransform(h, Vec3(t * 0.1f, 0.0f, 0.0f), Vec3(6.0f, 0.0f, 0.0f)) == Status::Ok);
+    w.Update(kWorldFrame);
+}
+
+}  // namespace
+
+TEST_CASE("Simulator: the choice and its reasons", "[particles][simulator]")
+{
+    FakeBackend backend;
+    ParticleConfig cfg;
+    EmitterDesc d = Switching();
+    ParticleWorld plain(cfg, nullptr);
+    CHECK(plain.Reason(MakeOne(plain, d)) == SimulatorReason::NoBackend);
+
+    ParticleWorld w(cfg, nullptr);
+    w.SetGpuBackend(&backend);
+    const ParticleHandle gpu = MakeOne(w, d);
+    CHECK(w.Simulator(gpu) == SimulatorKind::Gpu);
+    CHECK(w.Reason(gpu) == SimulatorReason::None);
+
+    d.collision.mode = CollisionMode::World;
+    CHECK(w.Reason(MakeOne(w, d)) == SimulatorReason::WorldCollision);
+    d.collision.mode = CollisionMode::Off;
+    backend.supports = SimulatorReason::TooManySolids;
+    CHECK(w.Reason(MakeOne(w, d)) == SimulatorReason::TooManySolids);
+    backend.supports = SimulatorReason::None;
+    backend.create_fails = true;
+    const ParticleHandle refused = MakeOne(w, d);
+    CHECK(w.Reason(refused) == SimulatorReason::AllocationFailed);
+    CHECK(w.Simulator(refused) == SimulatorKind::Cpu);
+    CHECK(w.Stats().gpu_emitters == 1);
+    CHECK(w.Stats().cpu_emitters == 3);
+
+    cfg.simulation = SimulationChoice::Cpu;
+    ParticleWorld forced(cfg, nullptr);
+    forced.SetGpuBackend(&backend);
+    CHECK(forced.Reason(MakeOne(forced, Switching())) == SimulatorReason::Setting);
+}
+
+TEST_CASE("Simulator: switching to the GPU and back keeps the particles to the bit", "[particles][simulator]")
+{
+    const EmitterDesc d = Switching();
+    ParticleConfig cfg;
+    ParticleWorld reference(cfg, nullptr);
+    reference.SetGravity(Vec3(0.0f, -9.8f, 0.0f));
+    const ParticleHandle r = MakeOne(reference, d);
+
+    FakeBackend backend;
+    cfg.simulation = SimulationChoice::Cpu;
+    ParticleWorld w(cfg, nullptr);
+    w.SetGpuBackend(&backend);
+    w.SetGravity(Vec3(0.0f, -9.8f, 0.0f));
+    const ParticleHandle h = MakeOne(w, d);
+    for (u32 frame = 0; frame < 200; ++frame)
+    {
+        if (frame == 70)
+        {
+            cfg.simulation = SimulationChoice::Gpu;
+            w.ApplyConfig(cfg);
+            REQUIRE(w.Simulator(h) == SimulatorKind::Gpu);
+            REQUIRE(backend.steps.Size() == 70);  // the whole history, shorter than the longest lifetime
+            CHECK(backend.next_index == 0);
+        }
+        if (frame == 150)
+        {
+            cfg.simulation = SimulationChoice::Cpu;
+            w.ApplyConfig(cfg);
+            REQUIRE(w.Simulator(h) == SimulatorKind::Cpu);
+            CHECK(backend.destroyed == 1);
+        }
+        Move(w, h, frame);
+        Move(reference, r, frame);
+    }
+    // The CPU rebuilt the particles from the history: every one the reference holds, with its values.
+    const ParticleBuffer& a = reference.State(r)->buffer;
+    const ParticleBuffer& b = w.State(h)->buffer;
+    REQUIRE(a.count > 100);
+    u32 wrong = 0;
+    u32 found = 0;
+    for (u32 i = 0; i < b.count; ++i)
+    {
+        const u32 s = b.Slot(i);
+        for (u32 j = 0; j < a.count; ++j)
+        {
+            const u32 t = a.Slot(j);
+            if (a.spawn_index[t] == b.spawn_index[s])
+            {
+                ++found;
+                wrong += (a.position_x[t] != b.position_x[s] || a.position_y[t] != b.position_y[s] ||
+                          a.velocity_y[t] != b.velocity_y[s] || a.age[t] != b.age[s])
+                             ? 1
+                             : 0;
+                break;
+            }
+        }
+    }
+    CHECK(wrong == 0);
+    CHECK(found == b.count);
+    u32 alive_a = 0;
+    u32 alive_b = 0;
+    for (u32 i = 0; i < a.count; ++i)
+    {
+        alive_a += (a.flags[a.Slot(i)] & kParticleDead) == 0 ? 1 : 0;
+    }
+    for (u32 i = 0; i < b.count; ++i)
+    {
+        alive_b += (b.flags[b.Slot(i)] & kParticleDead) == 0 ? 1 : 0;
+    }
+    CHECK(alive_a == alive_b);
+    CHECK(reference.State(r)->next_index == w.State(h)->next_index);
+    CHECK(reference.State(r)->stats.spawned == w.State(h)->stats.spawned);
+}
+
+TEST_CASE("Simulator: a lost ring is replayed, a dead one moves to the CPU", "[particles][simulator]")
+{
+    FakeBackend backend;
+    ParticleConfig cfg;
+    ParticleWorld w(cfg, nullptr);
+    w.SetGpuBackend(&backend);
+    const ParticleHandle h = MakeOne(w, Switching());
+    for (u32 frame = 0; frame < 30; ++frame)
+    {
+        Move(w, h, frame);
+    }
+    const u32 next = w.State(h)->next_index;
+    backend.replay = true;
+    const u32 restarts = backend.restarts;
+    Move(w, h, 30);
+    CHECK(backend.restarts == restarts + 1);
+    CHECK(backend.steps.Size() == 31);
+    u32 spawned = 0;
+    for (u32 i = 0; i < 30; ++i)
+    {
+        spawned += backend.steps[i].spawn;
+    }
+    CHECK(spawned == next);
+
+    backend.alive = false;
+    Move(w, h, 31);
+    CHECK(w.Simulator(h) == SimulatorKind::Cpu);
+    CHECK(w.Reason(h) == SimulatorReason::AllocationFailed);
+    CHECK(w.State(h)->buffer.count > 50);
+    CHECK(w.State(h)->step == 32);
+}
+
+TEST_CASE("Simulator: the replay is bounded for a hostile lifetime", "[particles][simulator]")
+{
+    FakeBackend backend;
+    ParticleConfig cfg;
+    cfg.max_replay_steps = 40;
+    ParticleWorld w(cfg, nullptr);
+    w.SetGpuBackend(&backend);
+    EmitterDesc d = Switching();
+    d.lifetime = {3600.0f, 3600.0f};
+    REQUIRE(d.Validate() == Status::Ok);
+    const ParticleHandle h = MakeOne(w, d);
+    for (u32 frame = 0; frame < 100; ++frame)
+    {
+        Move(w, h, frame);
+    }
+    backend.replay = true;
+    Move(w, h, 100);
+    CHECK(backend.steps.Size() == 41);  // 40 replayed and this frame's
+    CHECK(backend.next_index > 0);      // the older particles are gone, the newer keep their indices
+}
+
+TEST_CASE("Simulator: a longer lifetime set at run time lengthens the history", "[particles][simulator]")
+{
+    FakeBackend backend;
+    ParticleConfig cfg;
+    ParticleWorld w(cfg, nullptr);
+    w.SetGpuBackend(&backend);
+    EmitterDesc d = Switching();
+    d.lifetime = {1.0f, 1.0f};
+    const ParticleHandle h = MakeOne(w, d);
+    for (u32 frame = 0; frame < 100; ++frame)
+    {
+        Move(w, h, frame);
+    }
+    d.lifetime = {3.0f, 3.0f};
+    REQUIRE(w.SetParameter(h, d) == Status::Ok);
+    CHECK(backend.updates == 1);    // changed where it is:
+    CHECK(backend.destroyed == 0);  // no round trip through the CPU
+    for (u32 frame = 100; frame < 300; ++frame)
+    {
+        Move(w, h, frame);
+    }
+    backend.replay = true;
+    Move(w, h, 300);
+    CHECK(backend.steps.Size() == 182 + 1);  // three seconds, not one
+}
+
+TEST_CASE("Simulator: the world's collision set reaches the GPU, and solids added later do", "[particles][simulator]")
+{
+    FakeBackend backend;
+    ParticleConfig cfg;
+    AnalyticCollision floor;
+    ParticleWorld w(cfg, nullptr);
+    w.SetGpuBackend(&backend);
+    EmitterDesc d = Switching();
+    d.collision.mode = CollisionMode::Planes;
+    REQUIRE(d.Validate() == Status::Ok);
+    const ParticleHandle h = MakeOne(w, d);
+    w.SetCollision(&floor, nullptr);
+    CHECK(backend.set == &floor);
+    const u32 before = backend.updates;
+    w.Update(kWorldFrame);
+    CHECK(backend.updates == before);  // nothing changed
+    REQUIRE(floor.AddPlane(Vec3(0.0f, 1.0f, 0.0f), 0.0f) == Status::Ok);
+    w.Update(kWorldFrame);
+    CHECK(backend.updates == before + 1);
+    CHECK(w.Simulator(h) == SimulatorKind::Gpu);
+}
+
+TEST_CASE("Simulator: capacity held on the GPU does not count against the CPU's budget", "[particles][simulator]")
+{
+    FakeBackend backend;
+    ParticleConfig cfg;
+    cfg.max_particles_cpu = 1000;
+    cfg.max_particles = 1000000;
+    ParticleWorld w(cfg, nullptr);
+    w.SetGpuBackend(&backend);
+    EmitterDesc d = Switching();
+    d.capacity = 2000;
+    for (u32 i = 0; i < 40; ++i)
+    {
+        MakeOne(w, d);
+    }
+    d.collision.mode = CollisionMode::World;  // stays on the CPU
+    CHECK(w.Reason(MakeOne(w, d)) == SimulatorReason::WorldCollision);
+}

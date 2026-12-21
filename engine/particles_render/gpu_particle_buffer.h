@@ -202,11 +202,32 @@ public:
     ///
     /// - Param want: the particles the schedule asks for this step.
     /// - Param out: receives the record for the step; not null.
+    /// - Param evict: for a replay: make room by forgetting the oldest particles, so that every spawn (up to the
+    ///   capacity) takes its index.
     /// - Returns: how many particles were accepted.
     /// - Ownership: `out` is the caller's.
     /// - Aborts: `out` is null, or the buffer was not made with `Init`.
     /// - Fails: never; a full ring accepts fewer.
-    u32 PlanStep(u32 want, SpawnRecord* out);
+    u32 PlanStep(u32 want, SpawnRecord* out, bool evict = false);
+
+    /// Empties the window and sets the spawn index the next particle gets, for a replay; the storage is not touched.
+    ///
+    /// - Param next_index: the index.
+    /// - Fails: never.
+    void Restart(u32 next_index);
+
+    /// Takes a changed seed and longest lifetime. The window only ever grows longer: particles already flying keep
+    /// theirs.
+    ///
+    /// - Param seed: the emitter's seed.
+    /// - Param lifetime_max: the longest lifetime of a new particle, seconds, above 0.
+    /// - Fails: never.
+    void SetSchedule(u32 seed, f32 lifetime_max);
+
+    /// Returns a number that changes whenever the storage is made anew (its contents and state start over).
+    ///
+    /// - Fails: never.
+    u32 Generation() const { return generation_; }
 
     /// Copies a record into the per-frame ring, where the shader reads it.
     ///
@@ -293,6 +314,7 @@ private:
     GpuParticleBufferConfig config_;
     u32 lifetime_steps_ = 1;
     u32 trail_stride_ = 0;
+    u32 generation_ = 0;
     Vector<Group> groups_;
     usize head_ = 0;
     u32 window_count_ = 0;

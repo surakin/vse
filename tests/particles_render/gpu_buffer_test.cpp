@@ -2,6 +2,8 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "particles/particle_types.h"
+#include "particles/particle_world.h"
+#include "particles_render/gpu_world_backend.h"
 #include "particles_render/gpu_particle_buffer.h"
 #include "renderer/device_resources.h"
 #include "rhi/backends/backends.h"
@@ -334,4 +336,167 @@ TEST_CASE("GpuParticleBuffer: a trail has its own arrays and budget, and keeps t
     CHECK(b.NeedsReplay());
     c.trail.points = 33;
     CHECK(b.Init(&rig.registry, rig.host.GetDevice(), c) == Status::InvalidParam);
+}
+
+TEST_CASE("GPU world backend: the null device runs on the CPU, a compute device takes emitters and rebuilds them",
+          "[particles_render][simulator]")
+{
+    particles::EmitterDesc d;
+    d.capacity = 500;
+    d.lifetime = {1.0f, 1.0f};
+    d.spawn.rate = 120.0f;
+    particles::ParticleConfig cfg;
+    constexpr u64 kFrame = 16666667;
+
+    // The null device reports no compute.
+    rhi::NullDevicePtr plain = rhi::CreateNullDevice();
+    {
+        GpuWorldBackend backend;
+        REQUIRE(backend.Init(nullptr, plain.Get()) == Status::Ok);
+        particles::ParticleWorld world(cfg, nullptr);
+        world.SetGpuBackend(&backend);
+        particles::ParticleHandle h;
+        REQUIRE(world.Create(d, particles::EmitterOptions(), &h) == Status::Ok);
+        CHECK(world.Reason(h) == particles::SimulatorReason::NoCompute);
+        CHECK(world.Simulator(h) == particles::SimulatorKind::Cpu);
+    }
+
+    rhi::NullDeviceOptions options;
+    options.caps.compute = true;
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(options);
+    renderer::DeviceResources registry;
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(&registry, device.Get()) == Status::Ok);
+    particles::ParticleWorld world(cfg, nullptr);
+    world.SetGpuBackend(&backend);
+    particles::ParticleHandle h;
+    REQUIRE(world.Create(d, particles::EmitterOptions(), &h) == Status::Ok);
+    REQUIRE(world.Simulator(h) == particles::SimulatorKind::Gpu);
+    for (u32 k = 0; k < 30; ++k)
+    {
+        world.Update(kFrame);
+    }
+    CHECK(backend.PendingSteps() == 30);
+    CHECK(backend.Drawn(0).window_count == 0);  // nothing is drawn before it is recorded
+    auto record = [&]() -> u32
+    {
+        device->BeginFrame();
+        rhi::CommandList* list = device->CreateCommandList();
+        list->Begin();
+        const u32 n = backend.Record(list);
+        list->End();
+        rhi::CommandList* lists[] = {list};
+        CHECK(device->Submit(lists, 1) != 0);
+        device->EndFrame();
+        return n;
+    };
+    CHECK(record() >= 29);  // the first step may spawn nothing
+    CHECK(backend.PendingSteps() == 0);
+    const u32 window = backend.Drawn(0).window_count;
+    CHECK(window >= 57);
+    CHECK(*backend.RingState(0) == rhi::ResourceState::ShaderRead);
+
+    // A list that is never recorded does not grow the queue without end.
+    for (u32 k = 0; k < 2000; ++k)
+    {
+        world.Update(kFrame);
+    }
+    CHECK(backend.PendingSteps() <= cfg.max_replay_steps + cfg.max_steps_per_update);
+    record();
+
+    // Restarting the schedule keeps the particles already flying, as on the CPU.
+    const u32 flying = backend.Drawn(0).window_count;
+    REQUIRE(world.Restart(h) == Status::Ok);
+    world.Update(kFrame);
+    record();
+    CHECK(backend.Drawn(0).window_count + 3 >= flying);
+
+    registry.OnDeviceReleasing(1);
+    REQUIRE(registry.OnDeviceCreated(device.Get(), 2));
+    const u64 spawned = world.State(h)->stats.spawned;
+    world.Update(kFrame);
+    CHECK(backend.PendingSteps() == 62 + 1);  // the history (the longest lifetime) replayed, and this frame's step
+    record();
+    CHECK(backend.Drawn(0).window_first_index + backend.Drawn(0).window_count == world.State(h)->next_index);
+    CHECK(backend.Drawn(0).window_count >= 115);
+    CHECK(world.State(h)->stats.spawned - spawned <= 3);
+
+    cfg.simulation = particles::SimulationChoice::Cpu;
+    world.ApplyConfig(cfg);
+    CHECK(world.Simulator(h) == particles::SimulatorKind::Cpu);
+    CHECK(backend.Buffer(0) == nullptr);
+    CHECK(world.State(h)->buffer.count >= 115);
+    REQUIRE(world.Destroy(h) == Status::Ok);
+    CHECK(registry.Count() == 1);  // the simulator alone
+    CHECK(device->ErrorCount() == 0);
+}
+
+TEST_CASE("GPU world backend: a full ring keeps the CPU's indices through a switch, and a long silence is replayed",
+          "[particles_render][simulator]")
+{
+    rhi::NullDeviceOptions options;
+    options.caps.compute = true;
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(options);
+    renderer::DeviceResources registry;
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(&registry, device.Get()) == Status::Ok);
+    particles::ParticleConfig cfg;
+    cfg.simulation = particles::SimulationChoice::Cpu;
+    particles::ParticleWorld world(cfg, nullptr);
+    world.SetGpuBackend(&backend);
+    particles::EmitterDesc d;
+    d.capacity = 100;  // full all the time: more are asked for than fit
+    d.lifetime = {0.3f, 1.0f};
+    d.spawn.rate = 400.0f;
+    particles::ParticleHandle h;
+    REQUIRE(world.Create(d, particles::EmitterOptions(), &h) == Status::Ok);
+    constexpr u64 kFrame = 16666667;
+    for (u32 k = 0; k < 200; ++k)
+    {
+        world.Update(kFrame);
+    }
+    cfg.simulation = particles::SimulationChoice::Auto;
+    world.ApplyConfig(cfg);
+    REQUIRE(world.Simulator(h) == particles::SimulatorKind::Gpu);
+    CHECK(backend.Buffer(0)->NextIndex() == world.State(h)->next_index);
+
+    auto record = [&]
+    {
+        device->BeginFrame();
+        rhi::CommandList* list = device->CreateCommandList();
+        list->Begin();
+        backend.Record(list);
+        list->End();
+        rhi::CommandList* lists[] = {list};
+        CHECK(device->Submit(lists, 1) != 0);
+        device->EndFrame();
+    };
+    record();
+    // More steps than are kept: the queue goes, nothing is recorded from the gap, and the next update replays.
+    for (u32 k = 0; k < cfg.max_replay_steps + cfg.max_steps_per_update + 1; ++k)  // one too many
+    {
+        world.Update(kFrame);
+    }
+    const u32 drawn = backend.Drawn(0).first_index;
+    record();
+    CHECK(backend.Drawn(0).first_index == drawn);
+    world.Update(kFrame);
+    CHECK(backend.PendingSteps() == 62 + 1);
+    record();
+    CHECK(backend.Buffer(0)->NextIndex() == world.State(h)->next_index);
+
+    // A reset while the window is empty: the new ring starts in no state.
+    REQUIRE(world.Stop(h) == Status::Ok);
+    for (u32 k = 0; k < 100; ++k)
+    {
+        world.Update(kFrame);
+    }
+    record();
+    registry.OnDeviceReleasing(1);
+    REQUIRE(registry.OnDeviceCreated(device.Get(), 2));
+    REQUIRE(world.Burst(h, 10) == Status::Ok);
+    world.Update(kFrame);
+    record();
+    CHECK(device->ErrorCount() == 0);
+    CHECK(backend.Drawn(0).window_count >= 10);
 }

@@ -431,6 +431,7 @@ void VulkanDevice::FillCaps()
     }
     caps_.indirect_draw = true;
     caps_.indirect_dispatch = true;
+    caps_.compute = true;
     caps_.multi_draw_indirect = gpu_info_.multi_draw_indirect;
     caps_.draw_indirect_first_instance = gpu_info_.draw_indirect_first_instance;
     caps_.max_draw_indirect_count = gpu_info_.multi_draw_indirect ? limits.maxDrawIndirectCount : 1;
