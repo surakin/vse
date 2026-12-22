@@ -291,11 +291,15 @@ TEST_CASE("shader_mint refuses a DXIL build that lays a block out differently", 
     // A struct the D3D12 build spells as scalars is still compared, field by field.
     const char* nested = R"({"parameters": [{"name": "push", "type": {"kind": "constantBuffer", "elementType":
         {"kind": "struct", "fields": [{"name": "eye", "binding": {"kind": "uniform", "offset": 4},
-        "type": {"kind": "struct", "fields": [{"name": "x", "binding": {"kind": "uniform", "offset": 4},
+        "type": {"kind": "struct", "fields": [{"name": "x", "binding": {"kind": "uniform", "offset": 0},
         "type": {"kind": "scalar"}}]}}]}}}]})";
     const char* scalar = R"({"parameters": [{"name": "push", "type": {"kind": "constantBuffer", "elementType":
         {"kind": "struct", "fields": [{"name": "eye_x", "binding": {"kind": "uniform", "offset": 16},
         "type": {"kind": "scalar"}}]}}}]})";
     CHECK_FALSE(CheckD3D12Layout(StringView(nested), StringView(scalar), &error));
     CHECK(error.View().Contains("push.eye.x"));
+    const char* placed = R"({"parameters": [{"name": "push", "type": {"kind": "constantBuffer", "elementType":
+        {"kind": "struct", "fields": [{"name": "eye_x", "binding": {"kind": "uniform", "offset": 4},
+        "type": {"kind": "scalar"}}]}}}]})";
+    CHECK(CheckD3D12Layout(StringView(nested), StringView(placed), &error));
 }

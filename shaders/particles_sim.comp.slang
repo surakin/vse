@@ -1075,21 +1075,24 @@ void main(uint3 id : SV_DispatchThreadID) {
         return;
     }
     if (push.mode == 3u) {
-        uint count = parent_events[push.link_kind];
-        if (count > parent_events[4]) {
-            count = parent_events[4];
+        // One thread: the running count is read and added to once, whatever the group size.
+        if (id.x == 0) {
+            uint count = parent_events[push.link_kind];
+            if (count > parent_events[4]) {
+                count = parent_events[4];
+            }
+            // No more than the ring holds: two particles of one dispatch never share a slot.
+            uint total = count * push.link_count;
+            if (total > push.rec.capacity) {
+                total = push.rec.capacity;
+            }
+            parent_events[2] = total;
+            parent_events[3] = args[3];
+            args[0] = (total + 63) / 64;
+            args[1] = 1;
+            args[2] = 1;
+            args[3] = args[3] + total;
         }
-        // No more than the ring holds: two particles of one dispatch never share a slot.
-        uint total = count * push.link_count;
-        if (total > push.rec.capacity) {
-            total = push.rec.capacity;
-        }
-        parent_events[2] = total;
-        parent_events[3] = args[3];
-        args[0] = (total + 63) / 64;
-        args[1] = 1;
-        args[2] = 1;
-        args[3] = args[3] + total;
         return;
     }
     if (push.mode == 5u) {

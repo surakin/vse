@@ -893,6 +893,24 @@ static std::string ScalarName(std::string path)
     return path;
 }
 
+// A field of a nested struct is reflected from its struct's start: adds the enclosing fields' offsets.
+static std::vector<std::pair<std::string, u32>> AbsoluteOffsets(const std::vector<std::pair<std::string, u32>>& fields)
+{
+    std::vector<std::pair<std::string, u32>> out = fields;
+    for (auto& field : out)
+    {
+        for (const auto& outer : fields)
+        {
+            if (field.first.size() > outer.first.size() && field.first[outer.first.size()] == '.' &&
+                field.first.compare(0, outer.first.size(), outer.first) == 0)
+            {
+                field.second += outer.second;
+            }
+        }
+    }
+    return out;
+}
+
 static bool CheckD3D12LayoutImpl(const std::string& spirv_json, const std::string& dxil_json, std::string* error)
 {
     const json spirv = json::parse(spirv_json, nullptr, /*allow_exceptions=*/false);
@@ -924,9 +942,10 @@ static bool CheckD3D12LayoutImpl(const std::string& spirv_json, const std::strin
         std::vector<std::pair<std::string, u32>> dxil_offsets;
         CollectUniformOffsets(*spirv_type, JsonText(q, "name"), &spirv_offsets);
         CollectUniformOffsets(*dxil_type, JsonText(q, "name"), &dxil_offsets);
-        for (const auto& a : spirv_offsets)
+        const std::vector<std::pair<std::string, u32>> dxil_absolute = AbsoluteOffsets(dxil_offsets);
+        for (const auto& a : AbsoluteOffsets(spirv_offsets))
         {
-            for (const auto& b : dxil_offsets)
+            for (const auto& b : dxil_absolute)
             {
                 if (ScalarName(a.first) == ScalarName(b.first) && a.second != b.second)
                 {
