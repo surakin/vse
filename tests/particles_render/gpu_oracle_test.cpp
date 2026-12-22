@@ -9,6 +9,7 @@
 #include "backend_fixture.h"
 #include "lang/scalar.h"
 #include "lang/utility.h"
+#include "os/os.h"
 #include "particles/particle_cpu.h"
 #include "particles/particle_types.h"
 #include "os/os.h"
@@ -648,6 +649,7 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
     {
         gpu_test::BackendValidation validation(api);
         renderer::DeviceResources registry;
+        char adapter[rhi::kAdapterIdBytes] = {};  // outlives the host, which is given it again
         rhi::DeviceHost host;
         host.AddObserver(&registry, 0);
         rhi::DeviceCreateInfo info;
@@ -658,6 +660,10 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
         {
             SKIP("no suitable device");
         }
+        // Bytes are compared between devices of one adapter only: when the GPU cannot be opened for a moment the choice
+        // falls back to another (WARP on Windows), whose rounding differs.
+        MemCopy(adapter, host.GetDevice()->Adapter().id, sizeof(adapter));
+        info.adapter = adapter;
         particles::EmitterDesc d = OracleBase();
         d.shape.kind = particles::ShapeKind::Sphere;
         d.force_count = 1;
@@ -695,7 +701,15 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
 
         for (u32 round = 0; round < 2; ++round)
         {
-            REQUIRE(host.Recreate(info, rhi::SwapchainDesc{}));
+            // With the adapter pinned there is no fallback, and a loaded machine can refuse the GPU for a moment.
+            bool recreated = host.Recreate(info, rhi::SwapchainDesc{});
+            for (u32 attempt = 0; !recreated && attempt < 50; ++attempt)
+            {
+                os::SleepNanos(100000000);
+                recreated = host.Recreate(info, rhi::SwapchainDesc{});
+            }
+            REQUIRE(recreated);
+            REQUIRE(MemCompare(host.GetDevice()->Adapter().id, adapter, sizeof(adapter)) == 0);
             CHECK(sim.Live());
             CHECK(buffer.Live());
             CHECK(sorter.Live());
