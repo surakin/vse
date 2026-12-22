@@ -178,7 +178,7 @@ private:
     u32 multi_samples_ = 0;
     rhi::ShaderHandle motion_vertex_;
     rhi::ShaderHandle motion_fragment_;
-    rhi::PipelineHandle motion_pipeline_;  // with the motion target; SPIR-V and DXIL so far
+    rhi::PipelineHandle motion_pipeline_;  // with the motion target
     rhi::SamplerHandle sampler_;
     rhi::SamplerHandle repeat_sampler_;
     rhi::SamplerHandle clamp_sampler_;

@@ -13,7 +13,7 @@
 // The CPU twin is renderer::LightVolumeVertex.
 //
 // Interface
-//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 304 bytes)
+//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 448 bytes)
 //   set 1, binding 4: storage buffer of LightData (48 bytes each); the other set 1 bindings belong to the fragment shader
 //   vertex output location 0: flat uint light index
 

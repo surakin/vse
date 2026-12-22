@@ -7779,7 +7779,7 @@ True for a template whose vertex shader draws instances: it reads its instance r
 PermutationModule motion_vertex;
 ```
 
-The vertex and fragment modules used instead for a target with motion (`PipelineTarget::motion`), with the same inputs and bind groups; empty when the template has none. Their keys are those of the modules above.
+The vertex and fragment modules used instead for a target with motion (`PipelineTarget::motion`), with the same inputs and bind groups; empty when the template has none. Their keys are those of the modules above. A template without them still draws into a target with motion, leaving that target alone: the temporal filter takes its surfaces not to have moved.
 
 ### `motion_fragment_permutations` {#renderer-materialtemplatedesc-motion-fragment-permutations}
 

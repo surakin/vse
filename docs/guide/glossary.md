@@ -2,6 +2,8 @@
 
 Status: written. Terms are in alphabetical order; each points to the page that explains it.
 
+**Aliasing.** The staircases, broken thin lines and crawling that come from drawing each pixel from what its centre sees. See [Anti-aliasing](antialiasing.md).
+
 **Alpha.** How far through the last tick a frame draws, from 0 to 1: drawing blends the last two ticks by it. See [Main loop](main-loop.md).
 
 **Allocator.** An object that hands out memory; the engine's containers take one as an argument instead of using a global heap. See [Memory](foundation-memory.md).
@@ -92,6 +94,10 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Module.** One directory under `engine/` with its own target and namespace. See `ARCHITECTURE.md`.
 
+**Motion vector.** For each pixel, how far the surface it shows has moved on screen since the last frame; the temporal filter uses it to find that surface in the history. See [The Renderer](renderer.md), "Anti-aliasing".
+
+**Multisampling (MSAA).** Drawing the geometry with several samples a pixel and averaging them, which smooths geometry edges. See [Anti-aliasing](antialiasing.md).
+
 **Navigation mesh.** The ground an agent of a given size can stand on, as convex *polygons* joined edge to edge, baked from a level's triangles. See [Navigation](navigation.md).
 
 **Off-mesh link.** A connection between two points of a navigation mesh that is not a polygon edge: a jump across a gap, a ladder, a door. It can be switched on and off. See [Navigation](navigation.md).
@@ -146,6 +152,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Subtree.** A node of an instance hierarchy and all its descendants, which sit in one contiguous range of the packed array, so a cull can skip or accept them with one jump. See [Instancing](instancing.md).
 
+**Supersampling.** Drawing the scene larger than the output and filtering it down (a `render_scale` above 1). See [Anti-aliasing](antialiasing.md).
+
 **Surface.** In the C API, a render target that a host binds to its own window or texture. See [Engine as a library](engine-library.md).
 
 **Sync point.** A place where structural changes are applied, between the parallel parts of a frame. See [ECS](ecs.md).
@@ -155,6 +163,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 **System.** A function that the ECS schedule runs over entities, declaring which components it reads and writes so the scheduler can overlap it with others. See [ECS](ecs.md).
 
 **Task (script).** A pure function run over indices on every core (`task.run`, `task.map`, `task.parallel_for`); it sees no world, only its arguments. See [Scripting](scripting.md), "Script tasks".
+
+**Temporal anti-aliasing (TAA).** Shifting each frame by a fraction of a pixel and blending it with the frames before. See [Anti-aliasing](antialiasing.md).
 
 **Tick.** One step of the simulation, always of the same length; a frame runs none, one or several. See [Main loop](main-loop.md).
 

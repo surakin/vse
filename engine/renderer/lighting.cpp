@@ -756,7 +756,8 @@ void TonemapPass::AddToGraph(RenderGraph* graph, GraphResource hdr, GraphResourc
     output_format_ = output_format;
     // The pipeline is built here, on the frame's thread, not inside the recording callback.
     const u32 samples = graph->TextureDescOf(hdr).samples > 1 ? graph->TextureDescOf(hdr).samples : 1;
-    if (samples > 1 && !multi_fragment_.IsValid() && HasAntiAliasingShaders(device_->Caps().shader_format))
+    if (samples > 1 && !multi_fragment_.IsValid() && !multi_layout_.IsValid() &&
+        HasAntiAliasingShaders(device_->Caps().shader_format))
     {
         multi_fragment_ = rhi::CreateShaderFromSet(*device_, shaders::kTonemapMsaaFragShader,
                                                    rhi::ShaderStage::Fragment, "tonemap msaa");

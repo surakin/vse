@@ -1934,12 +1934,17 @@ rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, Variant& v, co
     rhi::GraphicsPipelineDesc pd;
     pd.topology = topology;
     pd.primitive_restart = primitive_restart;
-    if (target.motion && !EnsureMotionShaders(t, v))
+    // A template of a program's own may have no motion modules: it draws with its plain ones and leaves the motion
+    // target alone, so it is drawn and its surfaces count as not having moved.
+    const bool has_motion = !t.desc.motion_vertex.Blob(device_->Caps().shader_format).Empty() &&
+                            t.desc.motion_fragment_permutations != nullptr;
+    const bool motion = target.motion && has_motion;
+    if (motion && !EnsureMotionShaders(t, v))
     {
         return {};
     }
-    pd.vertex_shader = target.motion ? t.motion_vertex : t.vertex;
-    pd.fragment_shader = target.motion ? v.motion_fragment : v.fragment;
+    pd.vertex_shader = motion ? t.motion_vertex : t.vertex;
+    pd.fragment_shader = motion ? v.motion_fragment : v.fragment;
     pd.vertex_bindings = rhi::Span<rhi::VertexBindingDesc>(bindings, binding_count);
     pd.vertex_attributes = rhi::Span<rhi::VertexAttributeDesc>(attributes, attribute_count);
     pd.cull_mode = t.desc.state.cull;
@@ -1952,6 +1957,10 @@ rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, Variant& v, co
     for (u32 i = 0; i < target.color_count; ++i)
     {
         pd.color_targets[i].format = target.color_formats[i];
+        if (target.motion && !has_motion && i + 1 == target.color_count)
+        {
+            pd.color_targets[i].write_mask = rhi::ColorWriteMask::None;
+        }
         if (t.desc.state.alpha_blend)  // the motion target is written with alpha 1: unchanged
         {
             rhi::BlendState& b = pd.color_targets[i].blend;

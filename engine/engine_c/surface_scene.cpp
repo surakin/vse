@@ -1045,6 +1045,7 @@ SceneFrameReport SurfaceScene::Render(WorldObject& world, u64 camera_entity, u32
         have_camera_world = true;
         scene::UpdateRenderOrigin(link_, camera_world);
     }
+    scene_->SetRenderOrigin(link_.origin);  // the motion target allows for a re-based origin
     const f32 aspect = height != 0 ? static_cast<f32>(width) / static_cast<f32>(height) : 1.0f;
     for (auto& [entity, e] : entries_)
     {

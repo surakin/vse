@@ -151,7 +151,9 @@ struct MaterialTemplateDesc
     /// of the object buffer. Its pipelines are built only for rigid mesh layouts.
     bool instanced = false;
     /// The vertex and fragment modules used instead for a target with motion (`PipelineTarget::motion`), with the same
-    /// inputs and bind groups; empty when the template has none. Their keys are those of the modules above.
+    /// inputs and bind groups; empty when the template has none. Their keys are those of the modules above. A template
+    /// without them still draws into a target with motion, leaving that target alone: the temporal filter takes its
+    /// surfaces not to have moved.
     PermutationModule motion_vertex;
     const ShaderPermutations* motion_fragment_permutations = nullptr;  ///< See `motion_vertex`.
 };

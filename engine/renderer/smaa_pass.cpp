@@ -96,10 +96,11 @@ void SmaaPass::Build()
         desc.format = format;
         desc.usage = rhi::TextureUsage::Sampled | rhi::TextureUsage::CopyDst;
         desc.debug_name = name;
-        const rhi::TextureHandle texture = device->CreateTexture(desc);
-        if (texture.IsValid())
+        rhi::TextureHandle texture = device->CreateTexture(desc);
+        if (texture.IsValid() && !device->UploadTexture(texture, 0, 0, data, pitch).ok)
         {
-            device->UploadTexture(texture, 0, 0, data, pitch);
+            device->DestroyTexture(texture);  // no table, no filter: Valid() says so
+            texture = {};
         }
         return texture;
     };

@@ -17,6 +17,7 @@ Status: written. A way into the documentation by what you want to do. Each line 
 | I want to | Read |
 |---|---|
 | write a program or a game on the engine | [Your first application](../tutorials/your-first-application.md), [Application](application.md), [Main loop](main-loop.md) |
+| smooth jagged edges and shimmer | [Smoothing the edges](../tutorials/smoothing-the-edges.md), [Anti-aliasing](antialiasing.md) |
 | open a window | [Open a window](../tutorials/hello-window.md), [Windowing and input](platform-windowing-and-input.md) |
 | react to the keyboard and mouse | [Handle keyboard and mouse input](../tutorials/handling-input.md) |
 | clear the screen with the graphics layer | [Clear a window with the RHI](../tutorials/hello-rhi.md), [RHI](rhi.md) |

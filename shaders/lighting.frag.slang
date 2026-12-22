@@ -15,7 +15,7 @@
 //
 // Interface
 //   fragment input location 0: float2 uv (unused; the pixel comes from SV_Position)
-//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 304 bytes)
+//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 448 bytes)
 //   set 1, binding 0: albedo; 1: normal; 2: material; 3: depth (sampled textures, read with Load); 4: storage buffer of
 //       LightData (48 bytes each, directional lights first); 5: emissive (sampled texture, read with Load)
 //   set 1, binding 6: the environment cube (sampled texture, 1 x 1 black when none is set); 7: its sampler

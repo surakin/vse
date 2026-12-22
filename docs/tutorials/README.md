@@ -3,6 +3,7 @@
 Goal-oriented walkthroughs. Every tutorial is written; each one has a program you can build, and the ones that need no display run in the docs checks.
 
 - [Your First Application](your-first-application.md)
+- [Smoothing the Edges](smoothing-the-edges.md)
 - [Open a Window](hello-window.md)
 - [Handle Keyboard and Mouse Input](handling-input.md)
 - [Clear a Window with the RHI](hello-rhi.md)

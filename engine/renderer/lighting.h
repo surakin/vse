@@ -336,7 +336,7 @@ private:
     rhi::BindGroupHandle frame_group_;
     rhi::BufferHandle object_index_stream_;  // MaterialSystem::ObjectIndexStream of this frame; invalid on Vulkan
     BufferRegion lights_;
-    // The same pass over multisampled targets: made when a frame first asks for it, SPIR-V and DXIL so far.
+    // The same pass over multisampled targets: made when a frame first asks for it.
     struct Multi
     {
         u32 samples = 0;

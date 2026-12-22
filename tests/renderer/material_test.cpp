@@ -703,3 +703,17 @@ TEST_CASE("Two objects drawn through two materials show their own transform and 
         device.Reset();
     }
 }
+
+TEST_CASE("A template without motion modules still draws into a target with motion", "[renderer][material]")
+{
+    Fixture f;
+    MaterialSystem sys(f.device.Get(), MaterialSystemDesc{});
+    const TemplateId t = sys.CreateTemplate(TestTemplate());
+    const MaterialId a = sys.CreateMaterial(t, Key({}), "a");
+    REQUIRE(a.IsValid());
+    PipelineTarget target = ColorTarget();
+    target.color_formats[1] = rhi::Format::RG16_Float;  // the motion target, last
+    target.color_count = 2;
+    target.motion = true;
+    CHECK(sys.GetPipeline(a, target, StandardVertexLayout()).pipeline.IsValid());
+}

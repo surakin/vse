@@ -16,7 +16,7 @@
 //   vertex output location 0: float3 world normal (unnormalized)
 //   vertex output location 1: float2 uv
 //   vertex output location 2: float4 tangent
-//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 304 bytes)
+//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 448 bytes)
 //   set 2, binding 0: storage buffer of ObjectData (renderer::ObjectData, 128 bytes each)
 
 #include "target_common.slang"

@@ -20,7 +20,7 @@
 //                 4: float4 color (only with VERTEX_COLOR); 5: uint4 joints, 6: float4 weights (only with SKINNED)
 //   vertex output location 0: float3 world normal; 1: float2 uv; 2: float4 world tangent;
 //                 3: float4 color (only with VERTEX_COLOR)
-//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 304 bytes)
+//   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 448 bytes)
 //   set 2, binding 0: storage buffer of ObjectData (renderer::ObjectData, 128 bytes each)
 //   set 3, binding 0: storage buffer of JointMatrix, 48 bytes each (only with SKINNED)
 
