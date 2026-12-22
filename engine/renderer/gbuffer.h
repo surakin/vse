@@ -303,6 +303,8 @@ struct GBufferTargets
     /// Coverage of what writes no motion (particles), cleared to 0; the temporal filter trusts its history less there.
     /// No resource unless there is a motion target.
     GraphResource reactive;
+    /// Samples a pixel of the targets; above 1 there is no motion target.
+    u32 samples = 1;
     /// The offset the frame's projection was drawn with, in clip space: what tests against `depth` adds it too.
     Vec2 jitter = Vec2(0.0f, 0.0f);
 };
@@ -452,6 +454,12 @@ public:
         origin_shift_ = origin_shift;
     }
 
+    /// Sets the samples a pixel of the targets `AddToGraph` makes, and of the pipelines drawing into them. Call it
+    /// before `Prepare`.
+    ///
+    /// - Param samples: 1, 2, 4 or 8, one the device has.
+    /// - Fails: never.
+    void SetSamples(u32 samples) { samples_ = samples; }
     /// Adds usage flags to the G-buffer textures that the next `AddToGraph` declares.
     ///
     /// For tools and tests, for example `CopySrc` to read a layer back. The default is none beyond what the pass and
@@ -561,6 +569,7 @@ private:
     u32 height_ = 0;
     Vec3 origin_shift_ = Vec3(0, 0, 0);
     MotionHistory* history_ = nullptr;
+    u32 samples_ = 1;
     u32 moving_sets_ = 0;
     u32 set_record_ = 0;  // the motion record the instances of the set being written name
     GBufferStats stats_;

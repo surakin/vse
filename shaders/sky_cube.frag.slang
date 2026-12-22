@@ -26,7 +26,7 @@ struct FrameData {
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData> frame ENGINE_REGISTER(b0, space0);
-[[vk::binding(0, 1)]] Texture2D<float4> depth_tex ENGINE_REGISTER(t0, space1);
+[[vk::binding(0, 1)]] ENGINE_SCENE_TEXTURE depth_tex ENGINE_REGISTER(t0, space1);
 [[vk::binding(1, 1)]] TextureCube<float4> cube_tex ENGINE_REGISTER(t1, space1);
 [[vk::binding(2, 1)]] SamplerState cube_smp ENGINE_REGISTER(s2, space1);
 
@@ -46,13 +46,22 @@ struct FragmentOutput {
 };
 
 [shader("fragment")]
+#ifdef ENGINE_MSAA
+FragmentOutput main(FragmentInput input, uint sample_index : SV_SampleIndex) {
+#else
 FragmentOutput main(FragmentInput input) {
+#endif
     int2 pixel = int2(input.position.xy);
-    if (depth_tex.Load(int3(pixel, 0)).r < 1.0) {
+    if (ENGINE_SCENE_LOAD(depth_tex, pixel, sample_index).r < 1.0) {
         discard;
     }
     uint width, height;
+#ifdef ENGINE_MSAA
+    uint sample_count;
+    depth_tex.GetDimensions(width, height, sample_count);
+#else
     depth_tex.GetDimensions(width, height);
+#endif
     float2 ndc_xy = input.position.xy / float2(width, height) * 2.0 - 1.0;
     float4 clip = mul(frame.inverse_view_projection, float4(ndc_xy, 1.0, 1.0));
     float3 d = normalize(clip.xyz / clip.w - frame.camera_position.xyz);

@@ -160,7 +160,8 @@ bool SameLayout(const VertexLayoutData& a, const VertexLayoutData& b)
 
 bool SameTarget(const PipelineTarget& a, const PipelineTarget& b)
 {
-    if (a.color_count != b.color_count || a.depth_format != b.depth_format || a.motion != b.motion)
+    if (a.color_count != b.color_count || a.depth_format != b.depth_format || a.motion != b.motion ||
+        a.samples != b.samples)
     {
         return false;
     }
@@ -199,6 +200,7 @@ usize HashPipelineKey(u32 template_index, u32 template_generation, u32 key_bits,
     Fnv1a64Builder h;
     h.AddWord(template_index).AddWord(template_generation).AddWord(key_bits);
     h.AddWord(target.color_count).AddWord(static_cast<u64>(target.depth_format)).AddWord(target.motion ? 1u : 0u);
+    h.AddWord(target.samples);
     for (u32 i = 0; i < target.color_count && i < rhi::kMaxColorAttachments; ++i)
     {
         h.AddWord(static_cast<u64>(target.color_formats[i]));
@@ -1942,6 +1944,7 @@ rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, Variant& v, co
     pd.vertex_attributes = rhi::Span<rhi::VertexAttributeDesc>(attributes, attribute_count);
     pd.cull_mode = t.desc.state.cull;
     pd.depth_format = target.depth_format;
+    pd.samples = target.samples;
     pd.depth_test = t.desc.state.depth_test && target.depth_format != rhi::Format::Undefined;
     pd.depth_write = t.desc.state.depth_write && target.depth_format != rhi::Format::Undefined;
     pd.depth_compare = t.desc.state.depth_compare;

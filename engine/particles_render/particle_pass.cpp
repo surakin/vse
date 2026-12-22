@@ -5,7 +5,9 @@
 #include "particle.frag.dxil.inc"
 #include "particle_debug.frag.dxil.inc"
 #include "particle_debug.vert.dxil.inc"
+#include "particle_lit_msaa.frag.spv.inc"
 #include "particle_lit_reactive.frag.spv.inc"
+#include "particle_msaa.frag.spv.inc"
 #include "particle_reactive.frag.spv.inc"
 #include "particle_lit.frag.dxil.inc"
 #include "particle_lit.vert.refl.inc"
@@ -257,43 +259,99 @@ void ParticlePass::ReleaseBuffers()
     }
 }
 
+void ParticlePass::DestroyPipelines()
+{
+    if (device_ == nullptr)
+    {
+        return;
+    }
+    for (u32 i = 0; i < 3; ++i)
+    {
+        if (pipeline_[i].IsValid())
+        {
+            device_->DestroyPipeline(pipeline_[i]);
+        }
+    }
+    for (u32 i = 0; i < 3; ++i)
+    {
+        if (trail_pipeline_[i].IsValid())
+        {
+            device_->DestroyPipeline(trail_pipeline_[i]);
+        }
+    }
+    for (u32 i = 0; i < 3; ++i)
+    {
+        if (lit_pipeline_[i].IsValid())
+        {
+            device_->DestroyPipeline(lit_pipeline_[i]);
+        }
+    }
+    for (u32 i = 0; i < 3; ++i)
+    {
+        for (const rhi::PipelineHandle pipeline :
+             {reactive_pipeline_[i], reactive_trail_pipeline_[i], reactive_lit_pipeline_[i]})
+        {
+            if (pipeline.IsValid())
+            {
+                device_->DestroyPipeline(pipeline);
+            }
+        }
+    }
+    if (debug_pipeline_.IsValid())
+    {
+        device_->DestroyPipeline(debug_pipeline_);
+    }
+    if (lit_fragment_.IsValid())
+    {
+        device_->DestroyShader(lit_fragment_);
+    }
+    for (MeshPipelineSet& set : mesh_set_)
+    {
+        for (u32 i = 0; i < 3; ++i)
+        {
+            if (set.pipeline[i].IsValid())
+            {
+                device_->DestroyPipeline(set.pipeline[i]);
+            }
+            if (set.reactive[i].IsValid())
+            {
+                device_->DestroyPipeline(set.reactive[i]);
+            }
+        }
+    }
+    if (layout_.IsValid())
+    {
+        device_->DestroyBindGroupLayout(layout_);
+    }
+    if (fragment_.IsValid())
+    {
+        device_->DestroyShader(fragment_);
+    }
+    for (u32 i = 0; i < 3; ++i)
+    {
+        pipeline_[i] = rhi::PipelineHandle();
+        trail_pipeline_[i] = rhi::PipelineHandle();
+        lit_pipeline_[i] = rhi::PipelineHandle();
+        reactive_pipeline_[i] = rhi::PipelineHandle();
+        reactive_trail_pipeline_[i] = rhi::PipelineHandle();
+        reactive_lit_pipeline_[i] = rhi::PipelineHandle();
+    }
+    debug_pipeline_ = rhi::PipelineHandle();
+    lit_fragment_ = rhi::ShaderHandle();
+    fragment_ = rhi::ShaderHandle();
+    layout_ = rhi::BindGroupLayoutHandle();
+    for (MeshPipelineSet& set : mesh_set_)
+    {
+        set = MeshPipelineSet();
+    }
+}
+
 void ParticlePass::Release()
 {
     if (device_ != nullptr)
     {
         ReleaseBuffers();
-        for (u32 i = 0; i < 3; ++i)
-        {
-            if (pipeline_[i].IsValid())
-            {
-                device_->DestroyPipeline(pipeline_[i]);
-            }
-        }
-        for (u32 i = 0; i < 3; ++i)
-        {
-            if (trail_pipeline_[i].IsValid())
-            {
-                device_->DestroyPipeline(trail_pipeline_[i]);
-            }
-        }
-        for (u32 i = 0; i < 3; ++i)
-        {
-            if (lit_pipeline_[i].IsValid())
-            {
-                device_->DestroyPipeline(lit_pipeline_[i]);
-            }
-        }
-        for (u32 i = 0; i < 3; ++i)
-        {
-            for (const rhi::PipelineHandle pipeline :
-                 {reactive_pipeline_[i], reactive_trail_pipeline_[i], reactive_lit_pipeline_[i]})
-            {
-                if (pipeline.IsValid())
-                {
-                    device_->DestroyPipeline(pipeline);
-                }
-            }
-        }
+        DestroyPipelines();
         if (reactive_fragment_.IsValid())
         {
             device_->DestroyShader(reactive_fragment_);
@@ -301,10 +359,6 @@ void ParticlePass::Release()
         if (lit_reactive_fragment_.IsValid())
         {
             device_->DestroyShader(lit_reactive_fragment_);
-        }
-        if (debug_pipeline_.IsValid())
-        {
-            device_->DestroyPipeline(debug_pipeline_);
         }
         if (debug_vertex_.IsValid())
         {
@@ -318,27 +372,9 @@ void ParticlePass::Release()
         {
             device_->DestroyShader(lit_vertex_);
         }
-        if (lit_fragment_.IsValid())
-        {
-            device_->DestroyShader(lit_fragment_);
-        }
         if (trail_vertex_.IsValid())
         {
             device_->DestroyShader(trail_vertex_);
-        }
-        for (MeshPipelineSet& set : mesh_set_)
-        {
-            for (u32 i = 0; i < 3; ++i)
-            {
-                if (set.pipeline[i].IsValid())
-                {
-                    device_->DestroyPipeline(set.pipeline[i]);
-                }
-                if (set.reactive[i].IsValid())
-                {
-                    device_->DestroyPipeline(set.reactive[i]);
-                }
-            }
         }
         if (mesh_vertex_.IsValid())
         {
@@ -351,14 +387,6 @@ void ParticlePass::Release()
         if (white_.IsValid())
         {
             device_->DestroyTexture(white_);
-        }
-        if (layout_.IsValid())
-        {
-            device_->DestroyBindGroupLayout(layout_);
-        }
-        if (fragment_.IsValid())
-        {
-            device_->DestroyShader(fragment_);
         }
         if (vertex_.IsValid())
         {
@@ -421,16 +449,6 @@ bool ParticlePass::Build(rhi::Device* device)
     lvs.SetCode(shaders::kParticleLitVertShader.For(device->Caps().shader_format));
     lvs.debug_name = "particle_lit.vert";
     lit_vertex_ = device->CreateShader(lvs);
-    rhi::ShaderDesc lfs;
-    lfs.stage = rhi::ShaderStage::Fragment;
-    lfs.SetCode(shaders::kParticleLitFragShader.For(device->Caps().shader_format));
-    lfs.debug_name = "particle_lit.frag";
-    lit_fragment_ = device->CreateShader(lfs);
-    rhi::ShaderDesc fs;
-    fs.stage = rhi::ShaderStage::Fragment;
-    fs.SetCode(shaders::kParticleFragShader.For(device->Caps().shader_format));
-    fs.debug_name = "particle.frag";
-    fragment_ = device->CreateShader(fs);
     if (device->Caps().shader_format == rhi::ShaderFormat::Spirv)
     {
         auto reactive = [device](const u32* words, usize count, const char* name)
@@ -457,76 +475,7 @@ bool ParticlePass::Build(rhi::Device* device)
     dfs.SetCode(shaders::kParticleDebugFragShader.For(device->Caps().shader_format));
     dfs.debug_name = "particle_debug.frag";
     debug_fragment_ = device->CreateShader(dfs);
-    rhi::BindingDesc entries[7] = {
-        {0, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
-        {1, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
-        {2, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, sizeof(GpuLookParams)},
-        {3, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
-        {4, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1},
-        {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
-        {6, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Fragment, 1, sizeof(LightingBlock)}};
-    rhi::BindGroupLayoutDesc ld;
-    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 7);
-    layout_ = device->CreateBindGroupLayout(ld);
-    if (vertex_.IsValid() && fragment_.IsValid() && layout_.IsValid())
-    {
-        const particles::BlendMode modes[3] = {particles::BlendMode::Alpha, particles::BlendMode::Additive,
-                                               particles::BlendMode::Premultiplied};
-        const char* names[3] = {"particles alpha", "particles additive", "particles premultiplied"};
-        for (u32 i = 0; i < 3; ++i)
-        {
-            rhi::GraphicsPipelineDesc gp;
-            gp.vertex_shader = vertex_;
-            gp.fragment_shader = fragment_;
-            gp.cull_mode = rhi::CullMode::None;
-            gp.depth_test = false;  // the fragment shader tests the sampled depth
-            gp.depth_write = false;
-            gp.color_targets[0].format = renderer::kLightAccumFormat;
-            gp.color_targets[0].blend = BlendFor(modes[i]);
-            gp.color_target_count = 1;
-            gp.bind_group_layouts[0] = layout_;
-            gp.bind_group_layout_count = 1;
-            gp.push_constant_bytes = sizeof(DrawPush);
-            gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
-            gp.debug_name = names[i];
-            pipeline_[i] = device->CreateGraphicsPipeline(gp);
-            if (reactive_ok_)
-            {
-                reactive_pipeline_[i] = MakeMasked(device, gp, reactive_fragment_);
-                reactive_ok_ = reactive_pipeline_[i].IsValid();
-            }
-            if (trail_vertex_.IsValid())
-            {
-                gp.vertex_shader = trail_vertex_;
-                gp.debug_name = "particle trails";
-                trail_pipeline_[i] = device->CreateGraphicsPipeline(gp);
-                if (reactive_ok_)
-                {
-                    reactive_trail_pipeline_[i] = MakeMasked(device, gp, reactive_fragment_);
-                    reactive_ok_ = reactive_trail_pipeline_[i].IsValid();
-                }
-            }
-            if (lit_vertex_.IsValid() && lit_fragment_.IsValid())
-            {
-                gp.vertex_shader = lit_vertex_;
-                gp.fragment_shader = lit_fragment_;
-                gp.debug_name = "particles lit";
-                lit_pipeline_[i] = device->CreateGraphicsPipeline(gp);
-                if (reactive_ok_)
-                {
-                    reactive_lit_pipeline_[i] = MakeMasked(device, gp, lit_reactive_fragment_);
-                    reactive_ok_ = reactive_lit_pipeline_[i].IsValid();
-                }
-            }
-            if (modes[i] == particles::BlendMode::Additive && debug_vertex_.IsValid() && debug_fragment_.IsValid())
-            {
-                gp.vertex_shader = debug_vertex_;
-                gp.fragment_shader = debug_fragment_;
-                gp.debug_name = "particles debug view";
-                debug_pipeline_ = device->CreateGraphicsPipeline(gp);
-            }
-        }
-    }
+    BuildPipelines();
     rhi::SamplerDesc sd;
     sd.address_u = rhi::AddressMode::ClampToEdge;
     sd.address_v = rhi::AddressMode::ClampToEdge;
@@ -572,6 +521,97 @@ bool ParticlePass::Build(rhi::Device* device)
         return false;
     }
     return true;
+}
+
+void ParticlePass::BuildPipelines()
+{
+    rhi::Device* device = device_;
+    rhi::ShaderDesc lfs;
+    lfs.stage = rhi::ShaderStage::Fragment;
+    lfs.SetCode(samples_ > 1
+                    ? (rhi::SpirvBlob(shaders::kParticleLitMsaaFragSpv, shaders::kParticleLitMsaaFragSpvWordCount))
+                    : rhi::ShaderBlob(shaders::kParticleLitFragShader.For(device->Caps().shader_format)));
+    lfs.debug_name = "particle_lit.frag";
+    lit_fragment_ = device->CreateShader(lfs);
+    rhi::ShaderDesc fs;
+    fs.stage = rhi::ShaderStage::Fragment;
+    fs.SetCode(samples_ > 1 ? rhi::ShaderBlob(
+                                  rhi::SpirvBlob(shaders::kParticleMsaaFragSpv, shaders::kParticleMsaaFragSpvWordCount))
+                            : rhi::ShaderBlob(shaders::kParticleFragShader.For(device->Caps().shader_format)));
+    fs.debug_name = "particle.frag";
+    fragment_ = device->CreateShader(fs);
+    rhi::BindingDesc entries[7] = {
+        {0, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
+        {1, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
+        {2, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, sizeof(GpuLookParams)},
+        {3, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+        {4, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1},
+        {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+        {6, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Fragment, 1, sizeof(LightingBlock)}};
+    entries[5].multisampled = samples_ > 1;  // the scene depth
+    rhi::BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 7);
+    layout_ = device->CreateBindGroupLayout(ld);
+    if (vertex_.IsValid() && fragment_.IsValid() && layout_.IsValid())
+    {
+        const particles::BlendMode modes[3] = {particles::BlendMode::Alpha, particles::BlendMode::Additive,
+                                               particles::BlendMode::Premultiplied};
+        const char* names[3] = {"particles alpha", "particles additive", "particles premultiplied"};
+        for (u32 i = 0; i < 3; ++i)
+        {
+            rhi::GraphicsPipelineDesc gp;
+            gp.vertex_shader = vertex_;
+            gp.fragment_shader = fragment_;
+            gp.cull_mode = rhi::CullMode::None;
+            gp.depth_test = false;  // the fragment shader tests the sampled depth
+            gp.depth_write = false;
+            gp.samples = samples_;
+            gp.color_targets[0].format = renderer::kLightAccumFormat;
+            gp.color_targets[0].blend = BlendFor(modes[i]);
+            gp.color_target_count = 1;
+            gp.bind_group_layouts[0] = layout_;
+            gp.bind_group_layout_count = 1;
+            gp.push_constant_bytes = sizeof(DrawPush);
+            gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
+            gp.debug_name = names[i];
+            pipeline_[i] = device->CreateGraphicsPipeline(gp);
+            if (reactive_ok_ && samples_ == 1)
+            {
+                reactive_pipeline_[i] = MakeMasked(device, gp, reactive_fragment_);
+                reactive_ok_ = reactive_pipeline_[i].IsValid();
+            }
+            if (trail_vertex_.IsValid())
+            {
+                gp.vertex_shader = trail_vertex_;
+                gp.debug_name = "particle trails";
+                trail_pipeline_[i] = device->CreateGraphicsPipeline(gp);
+                if (reactive_ok_ && samples_ == 1)
+                {
+                    reactive_trail_pipeline_[i] = MakeMasked(device, gp, reactive_fragment_);
+                    reactive_ok_ = reactive_trail_pipeline_[i].IsValid();
+                }
+            }
+            if (lit_vertex_.IsValid() && lit_fragment_.IsValid())
+            {
+                gp.vertex_shader = lit_vertex_;
+                gp.fragment_shader = lit_fragment_;
+                gp.debug_name = "particles lit";
+                lit_pipeline_[i] = device->CreateGraphicsPipeline(gp);
+                if (reactive_ok_ && samples_ == 1)
+                {
+                    reactive_lit_pipeline_[i] = MakeMasked(device, gp, lit_reactive_fragment_);
+                    reactive_ok_ = reactive_lit_pipeline_[i].IsValid();
+                }
+            }
+            if (modes[i] == particles::BlendMode::Additive && debug_vertex_.IsValid() && debug_fragment_.IsValid())
+            {
+                gp.vertex_shader = debug_vertex_;
+                gp.fragment_shader = debug_fragment_;
+                gp.debug_name = "particles debug view";
+                debug_pipeline_ = device->CreateGraphicsPipeline(gp);
+            }
+        }
+    }
 }
 
 particles::Status ParticlePass::Init(renderer::DeviceResources* registry, rhi::Device* device)
@@ -703,6 +743,7 @@ const ParticlePass::MeshPipelineSet* ParticlePass::MeshPipelines(const renderer:
         gp.cull_mode = rhi::CullMode::Back;
         gp.depth_test = false;
         gp.depth_write = false;
+        gp.samples = samples_;
         gp.color_targets[0].format = renderer::kLightAccumFormat;
         gp.color_targets[0].blend = BlendFor(modes[i]);
         gp.color_target_count = 1;
@@ -712,11 +753,11 @@ const ParticlePass::MeshPipelineSet* ParticlePass::MeshPipelines(const renderer:
         gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
         gp.debug_name = names[i];
         free_set->pipeline[i] = device_->CreateGraphicsPipeline(gp);
-        if (reactive_ok_)
+        if (reactive_ok_ && samples_ == 1)
         {
             free_set->reactive[i] = MakeMasked(device_, gp, reactive_fragment_);
         }
-        if (reactive_ok_ && !free_set->reactive[i].IsValid())
+        if (reactive_ok_ && samples_ == 1 && !free_set->reactive[i].IsValid())
         {
             reactive_ok_ = false;  // as for the other looks: particles then draw without the mask
         }
@@ -968,12 +1009,26 @@ bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBuf
     {
         return false;
     }
+    if (targets.samples != samples_ && device_->Caps().shader_format == rhi::ShaderFormat::Spirv)
+    {
+        samples_ = targets.samples;
+        DestroyPipelines();
+        BuildPipelines();
+        for (u32 i = 0; i < prepared_count_; ++i)
+        {
+            Prepared& p = prepared_[i];
+            if (p.draw->mesh)
+            {
+                p.mesh_set = p.draw->mesh->Ready() ? MeshPipelines(*p.draw->mesh) : nullptr;
+            }
+        }
+    }
     targets_ = targets;
     accum_ = accum;
     Mat4 offset = Mat4::Identity();
     offset.col[3] = Vec4(targets.jitter.x, targets.jitter.y, 0.0f, 1.0f);
     jitter_ = offset;
-    masked_ = targets.reactive.IsValid() && reactive_ok_ && !debug_view_;
+    masked_ = targets.reactive.IsValid() && reactive_ok_ && !debug_view_ && samples_ == 1;
     renderer::PassBuilder pass = graph->AddPass("particles", &ParticlePass::Record, this);
     pass.Read(targets.depth, renderer::GraphUsage::Sampled).ReadWrite(accum, renderer::GraphUsage::ColorAttachment);
     if (masked_)
@@ -1091,8 +1146,9 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         {
             const rhi::VertexAttributeDesc* position = nullptr;
             const rhi::VertexAttributeDesc* uv = nullptr;
-            if (!MeshAttributes(*d.mesh, &position, &uv) || p.mesh_set->stride != d.mesh->Layout().stride ||
-                p.mesh_set->position_offset != position->offset || p.mesh_set->uv_offset != uv->offset)
+            if (p.mesh_set == nullptr || !MeshAttributes(*d.mesh, &position, &uv) ||
+                p.mesh_set->stride != d.mesh->Layout().stride || p.mesh_set->position_offset != position->offset ||
+                p.mesh_set->uv_offset != uv->offset)
             {
                 continue;  // released or made again with another layout since Prepare
             }

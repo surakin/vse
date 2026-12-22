@@ -683,7 +683,8 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
     constexpr u32 kPaletteCache = 8;
     PaletteShare palette_cache[kPaletteCache];
     u32 palette_next = 0;
-    const PipelineTarget target = GBufferPipelineTarget(history_ != nullptr);
+    PipelineTarget target = GBufferPipelineTarget(history_ != nullptr);
+    target.samples = samples_;
     for (u32 i = 0; i < visible; ++i)
     {
         const u32 slot = visible_slots[i];
@@ -1376,7 +1377,10 @@ GBufferTargets GBufferPass::AddToGraph(RenderGraph* graph, u32 width, u32 height
     rhi::TextureDesc td;
     td.width = width;
     td.height = height;
-    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled | extra_usage_;
+    td.samples = samples_;
+    // A multisampled target cannot be copied.
+    const rhi::TextureUsage extra = samples_ > 1 ? rhi::TextureUsage{} : extra_usage_;
+    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled | extra;
     td.format = kGBufferAlbedoFormat;
     td.debug_name = "gbuffer_albedo";
     targets_.albedo = graph->CreateTexture("gbuffer_albedo", td);
@@ -1390,11 +1394,12 @@ GBufferTargets GBufferPass::AddToGraph(RenderGraph* graph, u32 width, u32 height
     td.debug_name = "gbuffer_emissive";
     targets_.emissive = graph->CreateTexture("gbuffer_emissive", td);
     td.format = kGBufferDepthFormat;
-    td.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | extra_usage_;
+    td.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | extra;
     td.debug_name = "gbuffer_depth";
     targets_.depth = graph->CreateTexture("gbuffer_depth", td);
+    targets_.samples = samples_;
     targets_.motion = GraphResource{};
-    if (history_ != nullptr)
+    if (history_ != nullptr && samples_ == 1)
     {
         td.format = kGBufferMotionFormat;
         td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled | extra_usage_;

@@ -336,6 +336,23 @@ private:
     rhi::BindGroupHandle frame_group_;
     rhi::BufferHandle object_index_stream_;  // MaterialSystem::ObjectIndexStream of this frame; invalid on Vulkan
     BufferRegion lights_;
+    // The same pass over multisampled targets: made when a frame first asks for it, SPIR-V only so far.
+    struct Multi
+    {
+        u32 samples = 0;
+        rhi::ShaderHandle fragment;
+        rhi::ShaderHandle volume_fragment;
+        rhi::BindGroupLayoutHandle layout;
+        rhi::PipelineHandle pipeline;
+        rhi::PipelineHandle volume_pipeline;
+    };
+    void CreatePipelines(u32 samples, rhi::ShaderHandle fragment, rhi::ShaderHandle volume_fragment,
+                         rhi::BindGroupLayoutHandle layout, rhi::PipelineHandle* pipeline,
+                         rhi::PipelineHandle* volume_pipeline);
+    rhi::BindGroupLayoutHandle CreateLayout(bool multisampled);
+    void BuildMulti(u32 samples);
+    void ReleaseMulti();
+    Multi multi_;
     Vector<PointDraw> point_draws_;
     Vec3 background_ = Vec3(0.0f, 0.0f, 0.0f);
     Vec3 reflected_sky_ = Vec3(0.0f, 0.0f, 0.0f);
@@ -431,6 +448,9 @@ private:
     rhi::ShaderHandle fragment_;
     rhi::BindGroupLayoutHandle layout_;
     rhi::PipelineHandle pipeline_;
+    rhi::ShaderHandle multi_fragment_;  // for a multisampled input; made when first asked for
+    rhi::BindGroupLayoutHandle multi_layout_;
+    bool multisampled_ = false;  // what `pipeline_` was made for
     rhi::Format pipeline_format_ = rhi::Format::Undefined;
     GraphResource hdr_;
     GraphResource output_;

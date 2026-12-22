@@ -195,7 +195,7 @@ TextureHandle VulkanDevice::CreateTexture(const TextureDesc& desc)
             ToVkImageUsage(desc.usage), is_cube ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0, &limits);
         if (q != VK_SUCCESS || desc.width > limits.maxExtent.width || desc.height > limits.maxExtent.height ||
             (is3d && desc.depth > limits.maxExtent.depth) || desc.mip_levels > limits.maxMipLevels ||
-            desc.array_layers > limits.maxArrayLayers)
+            desc.array_layers > limits.maxArrayLayers || (limits.sampleCounts & desc.samples) == 0)
         {
             RhiLog(LogVerbosity::Error,
                    "CreateTexture: format %s with this usage and size is beyond what the device supports",

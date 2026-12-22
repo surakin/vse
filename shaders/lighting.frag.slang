@@ -43,12 +43,12 @@ struct LightData {
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData> frame ENGINE_REGISTER(b0, space0);
-[[vk::binding(0, 1)]] Texture2D<float4> albedo_tex ENGINE_REGISTER(t0, space1);
-[[vk::binding(1, 1)]] Texture2D<float4> normal_tex ENGINE_REGISTER(t1, space1);
-[[vk::binding(2, 1)]] Texture2D<float4> material_tex ENGINE_REGISTER(t2, space1);
-[[vk::binding(3, 1)]] Texture2D<float4> depth_tex ENGINE_REGISTER(t3, space1);
+[[vk::binding(0, 1)]] ENGINE_SCENE_TEXTURE albedo_tex ENGINE_REGISTER(t0, space1);
+[[vk::binding(1, 1)]] ENGINE_SCENE_TEXTURE normal_tex ENGINE_REGISTER(t1, space1);
+[[vk::binding(2, 1)]] ENGINE_SCENE_TEXTURE material_tex ENGINE_REGISTER(t2, space1);
+[[vk::binding(3, 1)]] ENGINE_SCENE_TEXTURE depth_tex ENGINE_REGISTER(t3, space1);
 [[vk::binding(4, 1)]] StructuredBuffer<LightData> lights ENGINE_REGISTER(t4, space1);
-[[vk::binding(5, 1)]] Texture2D<float4> emissive_tex ENGINE_REGISTER(t5, space1);
+[[vk::binding(5, 1)]] ENGINE_SCENE_TEXTURE emissive_tex ENGINE_REGISTER(t5, space1);
 [[vk::binding(6, 1)]] TextureCube<float4> env_tex ENGINE_REGISTER(t6, space1);
 [[vk::binding(7, 1)]] SamplerState env_smp ENGINE_REGISTER(s7, space1);
 
@@ -78,20 +78,29 @@ float3 EnvRotate(float3 d) {
 }
 
 [shader("fragment")]
+#ifdef ENGINE_MSAA
+FragmentOutput main(FragmentInput input, uint sample_index : SV_SampleIndex) {
+#else
 FragmentOutput main(FragmentInput input) {
+#endif
     int2 pixel = int2(input.position.xy);
-    float depth = depth_tex.Load(int3(pixel, 0)).r;
+    float depth = ENGINE_SCENE_LOAD(depth_tex, pixel, sample_index).r;
     if (depth >= 1.0) {
         discard;
     }
     uint width, height;
+#ifdef ENGINE_MSAA
+    uint sample_count;
+    depth_tex.GetDimensions(width, height, sample_count);
+#else
     depth_tex.GetDimensions(width, height);
+#endif
     float2 ndc_xy = input.position.xy / float2(width, height) * 2.0 - 1.0;
     float4 clip = mul(frame.inverse_view_projection, float4(ndc_xy, depth, 1.0));
     float3 world = clip.xyz / clip.w;
 
-    float4 albedo_texel = albedo_tex.Load(int3(pixel, 0));
-    float4 material_texel = material_tex.Load(int3(pixel, 0));
+    float4 albedo_texel = ENGINE_SCENE_LOAD(albedo_tex, pixel, sample_index);
+    float4 material_texel = ENGINE_SCENE_LOAD(material_tex, pixel, sample_index);
     FragmentOutput output;
     // An unlit material (flags bit 0, KHR_materials_unlit) is its base colour: no ambient, light or emissive term.
     if ((uint(round(material_texel.a * 255.0)) & 1u) != 0u) {
@@ -102,7 +111,7 @@ FragmentOutput main(FragmentInput input) {
     Surface s;
     s.albedo = albedo_texel.rgb;
     s.occlusion = albedo_texel.a;
-    s.normal = OctDecode(normal_tex.Load(int3(pixel, 0)).rg);
+    s.normal = OctDecode(ENGINE_SCENE_LOAD(normal_tex, pixel, sample_index).rg);
     s.roughness = material.r;
     s.metallic = material.g;
 
@@ -121,7 +130,7 @@ FragmentOutput main(FragmentInput input) {
     } else {
         color += ShadeSkyReflection(s, V, float3(push.sky_r, push.sky_g, push.sky_b), push.ambient.a);
     }
-    color += emissive_tex.Load(int3(pixel, 0)).rgb;
+    color += ENGINE_SCENE_LOAD(emissive_tex, pixel, sample_index).rgb;
     output.color = float4(color, 1.0);
     return output;
 }

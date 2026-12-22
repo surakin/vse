@@ -3,6 +3,9 @@
 #include "lang/scalar.h"
 
 #include "fullscreen.vert.dxil.inc"
+#include "lighting_msaa.frag.spv.inc"
+#include "point_light_msaa.frag.spv.inc"
+#include "tonemap_msaa.frag.spv.inc"
 #include "lighting.frag.dxil.inc"
 #include "point_light.frag.dxil.inc"
 #include "point_light.vert.dxil.inc"
@@ -204,30 +207,12 @@ LightingPass::LightingPass(rhi::Device* device, MaterialSystem* materials, Frame
 void LightingPass::Build()
 {
     rhi::Device* device = device_;
-    MaterialSystem* materials = materials_;
     vertex_ = rhi::CreateShaderFromSet(*device, shaders::kFullscreenVertShader, rhi::ShaderStage::Vertex);
     fragment_ = rhi::CreateShaderFromSet(*device, shaders::kLightingFragShader, rhi::ShaderStage::Fragment);
     volume_vertex_ = rhi::CreateShaderFromSet(*device, shaders::kPointLightVertShader, rhi::ShaderStage::Vertex);
     volume_fragment_ = rhi::CreateShaderFromSet(*device, shaders::kPointLightFragShader, rhi::ShaderStage::Fragment);
-    rhi::BindingDesc bindings[8];
-    for (u32 i = 0; i < 4; ++i)
-    {
-        bindings[i] = {i, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
-    }
-    // StructuredBuffer<LightData> lights; the light volume's vertex shader reads it too.
-    bindings[4] = {4, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::AllGraphics, 1,
-                   static_cast<u32>(sizeof(LightData))};
-    // The G-buffer's emissive target (glTF coverage Day 2): the fullscreen pass adds it; the light volumes do not read
-    // it.
-    bindings[5] = {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
-    // The environment cube and its sampler (the sky's reflection and ambient light), where the device has cube
-    // textures; a device without them keeps the six bindings of the flat-sky shader.
     env_bindings_ = device->Caps().cube_textures;
-    bindings[6] = {6, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
-    bindings[7] = {7, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1};
-    rhi::BindGroupLayoutDesc ld;
-    ld.entries = rhi::Span<rhi::BindingDesc>(bindings, env_bindings_ ? 8 : 6);
-    layout_ = device->CreateBindGroupLayout(ld);
+    layout_ = CreateLayout(false);
     if (env_bindings_)
     {
         rhi::TextureDesc cd;
@@ -264,20 +249,30 @@ void LightingPass::Build()
         RenderLog(LogVerbosity::Error, "LightingPass: creating the shaders or the bind group layout failed");
         return;
     }
+    CreatePipelines(1, fragment_, volume_fragment_, layout_, &pipeline_, &volume_pipeline_);
+}
+
+void LightingPass::CreatePipelines(u32 samples, rhi::ShaderHandle fragment, rhi::ShaderHandle volume_fragment,
+                                   rhi::BindGroupLayoutHandle layout, rhi::PipelineHandle* pipeline,
+                                   rhi::PipelineHandle* volume_pipeline)
+{
+    rhi::Device* device = device_;
+    MaterialSystem* materials = materials_;
     rhi::GraphicsPipelineDesc gp;
     gp.vertex_shader = vertex_;
-    gp.fragment_shader = fragment_;
+    gp.fragment_shader = fragment;
     gp.cull_mode = rhi::CullMode::None;
     gp.color_targets[0].format = kLightAccumFormat;
     gp.color_target_count = 1;
     gp.bind_group_layouts[0] = materials->FrameLayout();
-    gp.bind_group_layouts[1] = layout_;
+    gp.bind_group_layouts[1] = layout;
     gp.bind_group_layout_count = 2;
     gp.push_constant_bytes = sizeof(Push);
     gp.push_constant_stages = rhi::ShaderStage::Fragment;
     gp.debug_name = "lighting";
-    pipeline_ = device->CreateGraphicsPipeline(gp);
-    if (!pipeline_.IsValid())
+    gp.samples = samples;
+    *pipeline = device->CreateGraphicsPipeline(gp);
+    if (!pipeline->IsValid())
     {
         RenderLog(LogVerbosity::Error, "LightingPass: creating the pipeline failed");
     }
@@ -285,7 +280,7 @@ void LightingPass::Build()
     // The light volume: no vertex buffer, additive blending, front faces culled, no depth attachment.
     rhi::GraphicsPipelineDesc vp;
     vp.vertex_shader = volume_vertex_;
-    vp.fragment_shader = volume_fragment_;
+    vp.fragment_shader = volume_fragment;
     vp.cull_mode = rhi::CullMode::Front;
     vp.color_targets[0].format = kLightAccumFormat;
     vp.color_targets[0].blend.enable = true;
@@ -295,7 +290,7 @@ void LightingPass::Build()
     vp.color_targets[0].blend.dst_alpha = rhi::BlendFactor::One;
     vp.color_target_count = 1;
     vp.bind_group_layouts[0] = materials->FrameLayout();
-    vp.bind_group_layouts[1] = layout_;
+    vp.bind_group_layouts[1] = layout;
     vp.bind_group_layout_count = 2;
     // Draw i picks light i with first_instance; on Direct3D 12 the index comes from the object index stream at slot 0.
     rhi::VertexBindingDesc volume_bindings[1];
@@ -311,11 +306,92 @@ void LightingPass::Build()
     vp.vertex_bindings = rhi::Span<rhi::VertexBindingDesc>(volume_bindings, volume_binding_count);
     vp.vertex_attributes = rhi::Span<rhi::VertexAttributeDesc>(volume_attributes, volume_attribute_count);
     vp.debug_name = "point light volume";
-    volume_pipeline_ = device->CreateGraphicsPipeline(vp);
-    if (!volume_pipeline_.IsValid())
+    vp.samples = samples;
+    *volume_pipeline = device->CreateGraphicsPipeline(vp);
+    if (!volume_pipeline->IsValid())
     {
         RenderLog(LogVerbosity::Error, "LightingPass: creating the light volume pipeline failed");
     }
+}
+
+void LightingPass::BuildMulti(u32 samples)
+{
+    ReleaseMulti();
+    multi_.samples = samples;  // tried: a failure is not tried again every frame
+    if (device_->Caps().shader_format != rhi::ShaderFormat::Spirv || !vertex_.IsValid())
+    {
+        return;
+    }
+    auto module = [this](const u32* words, usize count, const char* name)
+    {
+        rhi::ShaderDesc sd;
+        sd.stage = rhi::ShaderStage::Fragment;
+        sd.SetCode(rhi::SpirvBlob(words, count));
+        sd.debug_name = name;
+        return device_->CreateShader(sd);
+    };
+    multi_.fragment = module(shaders::kLightingMsaaFragSpv, shaders::kLightingMsaaFragSpvWordCount, "lighting msaa");
+    multi_.volume_fragment = module(shaders::kPointLightMsaaFragSpv, shaders::kPointLightMsaaFragSpvWordCount,
+                                    "point light msaa");
+    multi_.layout = CreateLayout(true);
+    if (!multi_.fragment.IsValid() || !multi_.volume_fragment.IsValid() || !multi_.layout.IsValid())
+    {
+        RenderLog(LogVerbosity::Error, "LightingPass: creating the multisampled shaders or layout failed");
+        return;
+    }
+    CreatePipelines(samples, multi_.fragment, multi_.volume_fragment, multi_.layout, &multi_.pipeline,
+                    &multi_.volume_pipeline);
+}
+
+void LightingPass::ReleaseMulti()
+{
+    if (multi_.pipeline.IsValid())
+    {
+        device_->DestroyPipeline(multi_.pipeline);
+    }
+    if (multi_.volume_pipeline.IsValid())
+    {
+        device_->DestroyPipeline(multi_.volume_pipeline);
+    }
+    if (multi_.layout.IsValid())
+    {
+        device_->DestroyBindGroupLayout(multi_.layout);
+    }
+    if (multi_.fragment.IsValid())
+    {
+        device_->DestroyShader(multi_.fragment);
+    }
+    if (multi_.volume_fragment.IsValid())
+    {
+        device_->DestroyShader(multi_.volume_fragment);
+    }
+    multi_ = {};
+}
+
+rhi::BindGroupLayoutHandle LightingPass::CreateLayout(bool multisampled)
+{
+    rhi::BindingDesc bindings[8];
+    for (u32 i = 0; i < 4; ++i)
+    {
+        bindings[i] = {i, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
+    }
+    // StructuredBuffer<LightData> lights; the light volume's vertex shader reads it too.
+    bindings[4] = {4, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::AllGraphics, 1,
+                   static_cast<u32>(sizeof(LightData))};
+    // The G-buffer's emissive target (glTF coverage Day 2): the fullscreen pass adds it; the light volumes do not read
+    // it.
+    bindings[5] = {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
+    // The environment cube and its sampler (the sky's reflection and ambient light), where the device has cube
+    // textures; a device without them keeps the six bindings of the flat-sky shader.
+    bindings[6] = {6, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
+    bindings[7] = {7, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1};
+    for (u32 i : {0u, 1u, 2u, 3u, 5u})  // the G-buffer's textures
+    {
+        bindings[i].multisampled = multisampled;
+    }
+    rhi::BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<rhi::BindingDesc>(bindings, env_bindings_ ? 8 : 6);
+    return device_->CreateBindGroupLayout(ld);
 }
 
 LightingPass::~LightingPass()
@@ -330,6 +406,7 @@ void LightingPass::Release()
     {
         return;
     }
+    ReleaseMulti();
     if (volume_pipeline_.IsValid())
     {
         device_->DestroyPipeline(volume_pipeline_);
@@ -473,8 +550,17 @@ GraphResource LightingPass::AddToGraph(RenderGraph* graph, const GBufferTargets&
     td.width = width;
     td.height = height;
     td.format = kLightAccumFormat;
-    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled | rhi::TextureUsage::CopySrc;
+    td.samples = targets.samples;
+    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled;
+    if (targets.samples == 1)
+    {
+        td.usage = td.usage | rhi::TextureUsage::CopySrc;
+    }
     td.debug_name = "light_accum";
+    if (targets.samples > 1 && multi_.samples != targets.samples)
+    {
+        BuildMulti(targets.samples);
+    }
     accum_ = graph->CreateTexture("light_accum", td);
     targets_ = targets;
     width_ = width;
@@ -494,7 +580,10 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
     LightingPass* self = static_cast<LightingPass*>(user);
     rhi::CommandList* list = context.list;
     rhi::BindGroupHandle textures;
-    if (self->pipeline_.IsValid() && self->frame_group_.IsValid())
+    const bool multisampled = self->targets_.samples > 1;
+    const rhi::PipelineHandle pipeline = multisampled ? self->multi_.pipeline : self->pipeline_;
+    const rhi::PipelineHandle volume_pipeline = multisampled ? self->multi_.volume_pipeline : self->volume_pipeline_;
+    if (pipeline.IsValid() && self->frame_group_.IsValid())
     {
         rhi::BindGroupEntry e[8];
         e[0].binding = 0;
@@ -520,7 +609,7 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
             e[7].sampler = self->env_sampler_;
         }
         rhi::BindGroupDesc gd;
-        gd.layout = self->layout_;
+        gd.layout = multisampled ? self->multi_.layout : self->layout_;
         gd.entries = rhi::Span<rhi::BindGroupEntry>(e, self->env_bindings_ ? 8 : 6);
         gd.transient = true;
         textures = self->device_->CreateBindGroup(gd);
@@ -536,7 +625,7 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
     list->BeginRendering(rd);
     if (textures.IsValid())
     {
-        list->SetPipeline(self->pipeline_);
+        list->SetPipeline(pipeline);
         list->SetViewport(
             rhi::Viewport{0.0f, 0.0f, static_cast<f32>(self->width_), static_cast<f32>(self->height_), 0.0f, 1.0f});
         list->SetScissor(rhi::ScissorRect{0, 0, self->width_, self->height_});
@@ -547,9 +636,9 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
         // Point lights: one pipeline, the same bind groups, one draw per light picked by the instance index. The groups
         // are bound again because the pipeline layout differs in its push constant range.
         u32 recorded = 0;
-        if (self->point_draws_.Size() > 0 && self->volume_pipeline_.IsValid())
+        if (self->point_draws_.Size() > 0 && volume_pipeline.IsValid())
         {
-            list->SetPipeline(self->volume_pipeline_);
+            list->SetPipeline(volume_pipeline);
             list->SetBindGroup(kFrameSet, self->frame_group_);
             list->SetBindGroup(1, textures);
             if (self->object_index_stream_.IsValid())
@@ -621,10 +710,21 @@ void TonemapPass::Release()
     {
         device_->DestroyShader(fragment_);
     }
+    if (multi_layout_.IsValid())
+    {
+        device_->DestroyBindGroupLayout(multi_layout_);
+    }
+    if (multi_fragment_.IsValid())
+    {
+        device_->DestroyShader(multi_fragment_);
+    }
     if (vertex_.IsValid())
     {
         device_->DestroyShader(vertex_);
     }
+    multi_layout_ = {};
+    multi_fragment_ = {};
+    multisampled_ = false;
     pipeline_ = {};
     layout_ = {};
     fragment_ = {};
@@ -661,19 +761,34 @@ void TonemapPass::AddToGraph(RenderGraph* graph, GraphResource hdr, GraphResourc
     push_.exposure = exposure;
     output_format_ = output_format;
     // The pipeline is built here, on the frame's thread, not inside the recording callback.
-    if (pipeline_format_ != output_format_)
+    const u32 samples = graph->TextureDescOf(hdr).samples > 1 ? graph->TextureDescOf(hdr).samples : 1;
+    if (samples > 1 && !multi_fragment_.IsValid() && device_->Caps().shader_format == rhi::ShaderFormat::Spirv)
     {
+        rhi::ShaderDesc sd;
+        sd.stage = rhi::ShaderStage::Fragment;
+        sd.SetCode(rhi::SpirvBlob(shaders::kTonemapMsaaFragSpv, shaders::kTonemapMsaaFragSpvWordCount));
+        sd.debug_name = "tonemap msaa";
+        multi_fragment_ = device_->CreateShader(sd);
+        rhi::BindingDesc binding = {0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
+        binding.multisampled = true;
+        rhi::BindGroupLayoutDesc ld;
+        ld.entries = rhi::Span<rhi::BindingDesc>(&binding, 1);
+        multi_layout_ = device_->CreateBindGroupLayout(ld);
+    }
+    if (pipeline_format_ != output_format_ || multisampled_ != (samples > 1))
+    {
+        multisampled_ = samples > 1;
         if (pipeline_.IsValid())
         {
             device_->DestroyPipeline(pipeline_);
         }
         rhi::GraphicsPipelineDesc gp;
         gp.vertex_shader = vertex_;
-        gp.fragment_shader = fragment_;
+        gp.fragment_shader = multisampled_ ? multi_fragment_ : fragment_;
         gp.cull_mode = rhi::CullMode::None;
         gp.color_targets[0].format = output_format_;
         gp.color_target_count = 1;
-        gp.bind_group_layouts[0] = layout_;
+        gp.bind_group_layouts[0] = multisampled_ ? multi_layout_ : layout_;
         gp.bind_group_layout_count = 1;
         gp.push_constant_bytes = sizeof(Push);
         gp.push_constant_stages = rhi::ShaderStage::Fragment;
@@ -701,7 +816,7 @@ void TonemapPass::Record(const PassExecuteContext& context, void* user)
     e.binding = 0;
     e.texture = context.graph->ResolvedTexture(self->hdr_);
     rhi::BindGroupDesc gd;
-    gd.layout = self->layout_;
+    gd.layout = self->multisampled_ ? self->multi_layout_ : self->layout_;
     gd.entries = rhi::Span<rhi::BindGroupEntry>(&e, 1);
     gd.transient = true;
     const rhi::BindGroupHandle group = device->CreateBindGroup(gd);

@@ -49,9 +49,22 @@ AntiAliasing ResolveAntiAliasing(AntiAliasing requested, const rhi::DeviceCaps& 
     case AntiAliasing::Taa:
         // The filters' shaders are SPIR-V only so far.
         return caps.shader_format == rhi::ShaderFormat::Spirv ? requested : AntiAliasing::Off;
-    case AntiAliasing::Msaa2x:  // no multisampled targets yet
+    case AntiAliasing::Msaa2x:
     case AntiAliasing::Msaa4x:
     case AntiAliasing::Msaa8x:
+        if (caps.shader_format != rhi::ShaderFormat::Spirv)
+        {
+            return AntiAliasing::Off;
+        }
+        // The next lower count the device has, else the filter.
+        for (u32 samples = SamplesOf(requested); samples > 1; samples /= 2)
+        {
+            if ((caps.sample_counts & samples) != 0)
+            {
+                return samples == 8 ? AntiAliasing::Msaa8x : samples == 4 ? AntiAliasing::Msaa4x : AntiAliasing::Msaa2x;
+            }
+        }
+        return AntiAliasing::Smaa;
     case AntiAliasing::Off: break;
     }
     return AntiAliasing::Off;

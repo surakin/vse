@@ -59,7 +59,14 @@ TEST_CASE("Multisampling methods have their sample counts, and no method runs be
     rhi::DeviceCaps other;
     other.shader_format = rhi::ShaderFormat::Dxil;
     CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, other) == AntiAliasing::Off);
-    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, caps) == AntiAliasing::Off);
+    // A device without multisampling takes the filter; one with fewer samples takes the next lower count.
+    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, caps) == AntiAliasing::Smaa);
+    rhi::DeviceCaps four = caps;
+    four.sample_counts = 1 | 4;
+    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, four) == AntiAliasing::Msaa4x);
+    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa4x, four) == AntiAliasing::Msaa4x);
+    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa2x, four) == AntiAliasing::Smaa);
+    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa4x, other) == AntiAliasing::Off);
 }
 
 namespace

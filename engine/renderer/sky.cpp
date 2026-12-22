@@ -9,6 +9,8 @@
 #include "renderer/lighting.h"
 #include "renderer/renderer_log.h"
 #include "sky.frag.dxil.inc"
+#include "sky_cube_msaa.frag.spv.inc"
+#include "sky_msaa.frag.spv.inc"
 #include "sky_cube.frag.dxil.inc"
 
 namespace vse::renderer
@@ -282,18 +284,7 @@ void SkyPass::Build()
         RenderLog(LogVerbosity::Warn, "SkyPass: creating the shaders or the bind group layout failed; no sky is drawn");
         return;
     }
-    rhi::GraphicsPipelineDesc gp;
-    gp.vertex_shader = vertex_;
-    gp.fragment_shader = fragment_;
-    gp.cull_mode = rhi::CullMode::None;
-    gp.color_targets[0].format = kLightAccumFormat;
-    gp.color_target_count = 1;
-    gp.bind_group_layouts[0] = materials_->FrameLayout();
-    gp.bind_group_layouts[1] = layout_;
-    gp.bind_group_layout_count = 2;
-    gp.push_constant_bytes = sizeof(Push);
-    gp.push_constant_stages = rhi::ShaderStage::Fragment;
-    gp.debug_name = "sky";
+    rhi::GraphicsPipelineDesc gp = PipelineDesc();
     pipeline_ = device->CreateGraphicsPipeline(gp);
     if (!pipeline_.IsValid())
     {
@@ -331,6 +322,103 @@ void SkyPass::Build()
     }
 }
 
+rhi::GraphicsPipelineDesc SkyPass::PipelineDesc() const
+{
+    rhi::GraphicsPipelineDesc gp;
+    gp.vertex_shader = vertex_;
+    gp.fragment_shader = fragment_;
+    gp.cull_mode = rhi::CullMode::None;
+    gp.color_targets[0].format = kLightAccumFormat;
+    gp.color_target_count = 1;
+    gp.bind_group_layouts[0] = materials_->FrameLayout();
+    gp.bind_group_layouts[1] = layout_;
+    gp.bind_group_layout_count = 2;
+    gp.push_constant_bytes = sizeof(Push);
+    gp.push_constant_stages = rhi::ShaderStage::Fragment;
+    gp.debug_name = "sky";
+    return gp;
+}
+
+void SkyPass::BuildMulti(u32 samples)
+{
+    ReleaseMulti();
+    multi_.samples = samples;  // tried: a failure is not tried again every frame
+    if (device_->Caps().shader_format != rhi::ShaderFormat::Spirv || !pipeline_.IsValid())
+    {
+        return;
+    }
+    auto module = [this](const u32* words, usize count, const char* name)
+    {
+        rhi::ShaderDesc sd;
+        sd.stage = rhi::ShaderStage::Fragment;
+        sd.SetCode(rhi::SpirvBlob(words, count));
+        sd.debug_name = name;
+        return device_->CreateShader(sd);
+    };
+    multi_.fragment = module(shaders::kSkyMsaaFragSpv, shaders::kSkyMsaaFragSpvWordCount, "sky msaa");
+    rhi::BindingDesc bindings[3] = {{0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+                                    {1, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+                                    {2, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1}};
+    bindings[0].multisampled = true;  // the depth
+    rhi::BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<rhi::BindingDesc>(bindings, 1);
+    multi_.layout = device_->CreateBindGroupLayout(ld);
+    if (!multi_.fragment.IsValid() || !multi_.layout.IsValid())
+    {
+        RenderLog(LogVerbosity::Warn, "SkyPass: the multisampled sky could not be made; no sky is drawn");
+        return;
+    }
+    rhi::GraphicsPipelineDesc gp = PipelineDesc();
+    gp.fragment_shader = multi_.fragment;
+    gp.bind_group_layouts[1] = multi_.layout;
+    gp.samples = samples;
+    multi_.pipeline = device_->CreateGraphicsPipeline(gp);
+    if (!cube_pipeline_.IsValid())
+    {
+        return;
+    }
+    multi_.cube_fragment = module(shaders::kSkyCubeMsaaFragSpv, shaders::kSkyCubeMsaaFragSpvWordCount, "sky cube msaa");
+    ld.entries = rhi::Span<rhi::BindingDesc>(bindings, 3);
+    multi_.cube_layout = device_->CreateBindGroupLayout(ld);
+    if (multi_.cube_fragment.IsValid() && multi_.cube_layout.IsValid())
+    {
+        gp.fragment_shader = multi_.cube_fragment;
+        gp.bind_group_layouts[1] = multi_.cube_layout;
+        gp.push_constant_bytes = sizeof(CubePush);
+        gp.debug_name = "sky cube";
+        multi_.cube_pipeline = device_->CreateGraphicsPipeline(gp);
+    }
+}
+
+void SkyPass::ReleaseMulti()
+{
+    if (multi_.pipeline.IsValid())
+    {
+        device_->DestroyPipeline(multi_.pipeline);
+    }
+    if (multi_.cube_pipeline.IsValid())
+    {
+        device_->DestroyPipeline(multi_.cube_pipeline);
+    }
+    if (multi_.layout.IsValid())
+    {
+        device_->DestroyBindGroupLayout(multi_.layout);
+    }
+    if (multi_.cube_layout.IsValid())
+    {
+        device_->DestroyBindGroupLayout(multi_.cube_layout);
+    }
+    if (multi_.fragment.IsValid())
+    {
+        device_->DestroyShader(multi_.fragment);
+    }
+    if (multi_.cube_fragment.IsValid())
+    {
+        device_->DestroyShader(multi_.cube_fragment);
+    }
+    multi_ = {};
+}
+
 SkyPass::~SkyPass()
 {
     registration_.Reset();
@@ -343,6 +431,7 @@ void SkyPass::Release()
     {
         return;
     }
+    ReleaseMulti();
     if (cube_pipeline_.IsValid())
     {
         device_->DestroyPipeline(cube_pipeline_);
@@ -455,6 +544,10 @@ bool SkyPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets, Grap
     }
     targets_ = targets;
     accum_ = accum;
+    if (targets.samples > 1 && multi_.samples != targets.samples)
+    {
+        BuildMulti(targets.samples);
+    }
     graph->AddPass("sky", &SkyPass::Record, this)
         .Read(targets.depth, GraphUsage::Sampled)
         .ReadWrite(accum, GraphUsage::ColorAttachment);
@@ -464,13 +557,16 @@ bool SkyPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets, Grap
 void SkyPass::Record(const PassExecuteContext& context, void* user)
 {
     SkyPass* self = static_cast<SkyPass*>(user);
-    if (!self->pipeline_.IsValid() || !self->frame_group_.IsValid())
+    const bool multisampled = self->targets_.samples > 1;
+    const rhi::PipelineHandle flat_pipeline = multisampled ? self->multi_.pipeline : self->pipeline_;
+    if (!flat_pipeline.IsValid() || !self->frame_group_.IsValid())
     {
         RenderLog(LogVerbosity::Error, "SkyPass: the pipeline or the frame bind group is missing; no sky is drawn");
         return;
     }
     const rhi::TextureDesc& desc = context.graph->TextureDescOf(self->accum_);
-    const bool cube = self->draw_cube_ && self->cube_ && self->cube_->Valid();
+    const rhi::PipelineHandle cube_pipeline = multisampled ? self->multi_.cube_pipeline : self->cube_pipeline_;
+    const bool cube = self->draw_cube_ && self->cube_ && self->cube_->Valid() && cube_pipeline.IsValid();
     rhi::BindGroupEntry e[3];
     e[0].binding = 0;
     e[0].texture = context.graph->ResolvedTexture(self->targets_.depth);
@@ -482,7 +578,8 @@ void SkyPass::Record(const PassExecuteContext& context, void* user)
         e[2].sampler = self->sampler_;
     }
     rhi::BindGroupDesc gd;
-    gd.layout = cube ? self->cube_layout_ : self->layout_;
+    gd.layout = multisampled ? (cube ? self->multi_.cube_layout : self->multi_.layout)
+                             : (cube ? self->cube_layout_ : self->layout_);
     gd.entries = rhi::Span<rhi::BindGroupEntry>(e, cube ? 3 : 1);
     gd.transient = true;
     const rhi::BindGroupHandle group = self->device_->CreateBindGroup(gd);
@@ -492,7 +589,7 @@ void SkyPass::Record(const PassExecuteContext& context, void* user)
     rd.color[0].load = rhi::LoadOp::Load;
     rhi::CommandList* list = context.list;
     list->BeginRendering(rd);
-    list->SetPipeline(cube ? self->cube_pipeline_ : self->pipeline_);
+    list->SetPipeline(cube ? cube_pipeline : flat_pipeline);
     list->SetViewport(
         rhi::Viewport{0.0f, 0.0f, static_cast<f32>(desc.width), static_cast<f32>(desc.height), 0.0f, 1.0f});
     list->SetScissor(rhi::ScissorRect{0, 0, desc.width, desc.height});

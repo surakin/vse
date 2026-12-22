@@ -163,6 +163,7 @@ private:
         f32 spare[4];
     };
     static void Record(const PassExecuteContext& context, void* user);
+    rhi::GraphicsPipelineDesc PipelineDesc(u32 samples) const;
     void Build();
 
     ScopedRegistration registration_;
@@ -173,6 +174,8 @@ private:
     rhi::ShaderHandle fragment_;
     rhi::BindGroupLayoutHandle layout_;
     rhi::PipelineHandle pipeline_;
+    rhi::PipelineHandle multi_pipeline_;  // for `multi_samples_` samples; made when first asked for
+    u32 multi_samples_ = 0;
     rhi::ShaderHandle motion_vertex_;
     rhi::ShaderHandle motion_fragment_;
     rhi::PipelineHandle motion_pipeline_;  // with the motion target; SPIR-V only so far

@@ -32,6 +32,10 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 33 Day 620 implemented (2026-12-22):** sky and particles draw at the targets' sample count; the G-buffer debug view is single-sampled; multisampling tests and an msaa4x reference picture Tests not yet run (after Day 620).
+
+**Phase 33 Day 619 implemented (2026-12-22):** multisampled G-buffer, depth and accumulation; lighting and point lights run once a sample; the tone map averages mapped samples; fallback to a lower count, then SMAA Tests not yet run (after Day 620).
+
 **Phase 33 Day 618 implemented (2026-12-22):** multisampled textures and pipelines in the RHI (Vulkan and null; Direct3D 12 and Metal report 1), built, not yet tested. Tests not yet run (after Day 620).
 
 **Phase 33 Day 617 implemented (2026-12-22):** `renderer.antialiasing` defaults to `taa`; picture tests set `off`; `taa` and `smaa` reference images; the Days 615-616 review (eight findings) fixed. Built and looked at in four demos; tests not yet run (after Day 620).

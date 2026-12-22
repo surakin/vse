@@ -40,3 +40,13 @@
 #else
 #define ENGINE_REGISTER(r, s)
 #endif
+
+// A target of the scene that has several samples a pixel under multisampling (the `_msaa` wrappers define
+// ENGINE_MSAA): the texture's type, and one sample's texel.
+#ifdef ENGINE_MSAA
+#define ENGINE_SCENE_TEXTURE Texture2DMS<float4>
+#define ENGINE_SCENE_LOAD(tex, pixel, index) tex.Load(pixel, index)
+#else
+#define ENGINE_SCENE_TEXTURE Texture2D<float4>
+#define ENGINE_SCENE_LOAD(tex, pixel, index) tex.Load(int3(pixel, 0))
+#endif

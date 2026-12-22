@@ -554,5 +554,6 @@ tests/rhi/scale_gpu_test.cpp                       33
 tests/smaa_mint/smaa_tables_test.cpp              33
 tests/rhi/smaa_gpu_test.cpp                       33
 tests/rhi/motion_gpu_test.cpp                   33
+tests/rhi/msaa_gpu_test.cpp                     33
 tests/rhi/multisample_test.cpp                    33
 tests/rhi/taa_gpu_test.cpp                      33

@@ -131,26 +131,7 @@ void TerrainPass::Build()
     }
     tile_mapped_ = static_cast<byte*>(device->MapBuffer(tile_buffer_));
     params_mapped_ = static_cast<byte*>(device->MapBuffer(params_buffer_));
-    rhi::GraphicsPipelineDesc gp;
-    gp.vertex_shader = vertex_;
-    gp.fragment_shader = fragment_;
-    gp.cull_mode = rhi::CullMode::None;
-    const PipelineTarget target = GBufferPipelineTarget();
-    for (u32 i = 0; i < target.color_count; ++i)
-    {
-        gp.color_targets[i].format = target.color_formats[i];
-    }
-    gp.color_target_count = target.color_count;
-    gp.depth_format = target.depth_format;
-    gp.depth_test = true;
-    gp.depth_write = true;
-    gp.depth_compare = rhi::CompareOp::Less;
-    gp.bind_group_layouts[0] = materials_->FrameLayout();
-    gp.bind_group_layouts[1] = layout_;
-    gp.bind_group_layout_count = 2;
-    gp.push_constant_bytes = sizeof(Push);
-    gp.push_constant_stages = rhi::ShaderStage::Vertex;
-    gp.debug_name = "terrain";
+    rhi::GraphicsPipelineDesc gp = PipelineDesc(1);
     pipeline_ = device->CreateGraphicsPipeline(gp);
     if (!pipeline_.IsValid())
     {
@@ -186,6 +167,32 @@ void TerrainPass::Build()
             motion_pipeline_ = device->CreateGraphicsPipeline(gp);
         }
     }
+}
+
+rhi::GraphicsPipelineDesc TerrainPass::PipelineDesc(u32 samples) const
+{
+    rhi::GraphicsPipelineDesc gp;
+    gp.vertex_shader = vertex_;
+    gp.fragment_shader = fragment_;
+    gp.cull_mode = rhi::CullMode::None;
+    const PipelineTarget target = GBufferPipelineTarget();
+    for (u32 i = 0; i < target.color_count; ++i)
+    {
+        gp.color_targets[i].format = target.color_formats[i];
+    }
+    gp.color_target_count = target.color_count;
+    gp.depth_format = target.depth_format;
+    gp.depth_test = true;
+    gp.depth_write = true;
+    gp.depth_compare = rhi::CompareOp::Less;
+    gp.bind_group_layouts[0] = materials_->FrameLayout();
+    gp.bind_group_layouts[1] = layout_;
+    gp.bind_group_layout_count = 2;
+    gp.push_constant_bytes = sizeof(Push);
+    gp.push_constant_stages = rhi::ShaderStage::Vertex;
+    gp.samples = samples;
+    gp.debug_name = "terrain";
+    return gp;
 }
 
 void TerrainPass::Release()
@@ -229,6 +236,12 @@ void TerrainPass::Release()
     {
         device_->DestroyPipeline(motion_pipeline_);
     }
+    if (multi_pipeline_.IsValid())
+    {
+        device_->DestroyPipeline(multi_pipeline_);
+    }
+    multi_pipeline_ = {};
+    multi_samples_ = 0;
     if (motion_vertex_.IsValid())
     {
         device_->DestroyShader(motion_vertex_);
@@ -432,6 +445,15 @@ bool TerrainPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets)
         return false;
     }
     targets_ = targets;
+    if (targets.samples > 1 && multi_samples_ != targets.samples && pipeline_.IsValid())
+    {
+        if (multi_pipeline_.IsValid())
+        {
+            device_->DestroyPipeline(multi_pipeline_);
+        }
+        multi_pipeline_ = device_->CreateGraphicsPipeline(PipelineDesc(targets.samples));
+        multi_samples_ = targets.samples;
+    }
     PassBuilder pass = graph->AddPass("terrain", &TerrainPass::Record, this);
     pass.ReadWrite(targets.albedo, GraphUsage::ColorAttachment)
         .ReadWrite(targets.normal, GraphUsage::ColorAttachment)
@@ -448,7 +470,8 @@ bool TerrainPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets)
 void TerrainPass::Record(const PassExecuteContext& context, void* user)
 {
     TerrainPass* self = static_cast<TerrainPass*>(user);
-    if (!self->pipeline_.IsValid() || !self->frame_group_.IsValid())
+    const bool multisampled = self->targets_.samples > 1;
+    if (!(multisampled ? self->multi_pipeline_ : self->pipeline_).IsValid() || !self->frame_group_.IsValid())
     {
         RenderLog(LogVerbosity::Error, "TerrainPass: the pipeline or the frame group is missing");
         return;
@@ -480,7 +503,7 @@ void TerrainPass::Record(const PassExecuteContext& context, void* user)
     rd.depth.store = rhi::StoreOp::Store;
     rhi::CommandList* list = context.list;
     list->BeginRendering(rd);
-    list->SetPipeline(moving ? self->motion_pipeline_ : self->pipeline_);
+    list->SetPipeline(multisampled ? self->multi_pipeline_ : (moving ? self->motion_pipeline_ : self->pipeline_));
     list->SetViewport(
         rhi::Viewport{0.0f, 0.0f, static_cast<f32>(desc.width), static_cast<f32>(desc.height), 0.0f, 1.0f});
     list->SetScissor(rhi::ScissorRect{0, 0, desc.width, desc.height});

@@ -2677,6 +2677,16 @@ GraphResource reactive;
 
 Coverage of what writes no motion (particles), cleared to 0; the temporal filter trusts its history less there. No resource unless there is a motion target.
 
+### `samples` {#renderer-gbuffertargets-samples}
+
+`variable renderer::GBufferTargets::samples` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+u32 samples;
+```
+
+Samples a pixel of the targets; above 1 there is no motion target.
+
 ### `jitter` {#renderer-gbuffertargets-jitter}
 
 `variable renderer::GBufferTargets::jitter` — defined in `engine/renderer/gbuffer.h`
@@ -3165,6 +3175,21 @@ Asks for the motion target. What the view's last frame drew is read from `histor
 | Parameter `origin_shift` | how far the scene's render origin moved since the view's previous frame. |
 | Fails | never. |
 | Ownership | the history is the caller's. |
+
+### `SetSamples(u32)` {#renderer-gbufferpass-setsamples-u32}
+
+`method renderer::GBufferPass::SetSamples` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+void SetSamples(u32 samples);
+```
+
+Sets the samples a pixel of the targets `AddToGraph` makes, and of the pipelines drawing into them. Call it before `Prepare`.
+
+| Field | Value |
+|---|---|
+| Parameter `samples` | 1, 2, 4 or 8, one the device has. |
+| Fails | never. |
 
 ### `SetExtraTargetUsage(rhi::TextureUsage)` {#renderer-gbufferpass-setextratargetusage-rhi-textureusage}
 
@@ -7803,6 +7828,16 @@ bool motion;
 ```
 
 The last color target takes motion vectors, from the templates' motion modules.
+
+### `samples` {#renderer-pipelinetarget-samples}
+
+`variable renderer::PipelineTarget::samples` — defined in `engine/renderer/material.h`
+
+```cpp
+u32 samples;
+```
+
+Samples a pixel of the attachments.
 
 ## `PipelineLookup` {#renderer-pipelinelookup}
 

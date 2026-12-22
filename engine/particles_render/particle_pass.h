@@ -268,6 +268,8 @@ private:
     static constexpr u32 kFrames = 3;
 
     bool Build(rhi::Device* device);
+    void BuildPipelines();  // the pipelines, their fragment shaders and layout, for `samples_`
+    void DestroyPipelines();
     bool EnsureFeed(Feed* feed, u64 bytes);
     const MeshPipelineSet* MeshPipelines(const renderer::GpuMesh& mesh);
     static bool MeshAttributes(const renderer::GpuMesh& mesh, const rhi::VertexAttributeDesc** position,
@@ -276,6 +278,7 @@ private:
     void ReleaseBuffers();
 
     rhi::Device* device_ = nullptr;
+    u32 samples_ = 1;  // of the targets the pipelines were made for
     rhi::ShaderHandle vertex_;
     rhi::ShaderHandle fragment_;
     rhi::BindGroupLayoutHandle layout_;

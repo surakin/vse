@@ -168,6 +168,7 @@ struct PipelineTarget
     /// Depth format, or `Undefined` for no depth attachment.
     rhi::Format depth_format = rhi::Format::Undefined;
     bool motion = false;  ///< The last color target takes motion vectors, from the templates' motion modules.
+    u32 samples = 1;      ///< Samples a pixel of the attachments.
 };
 
 /// A pipeline found or created by [[renderer::MaterialSystem::GetPipeline]].

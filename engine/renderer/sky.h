@@ -200,6 +200,21 @@ private:
     rhi::BindGroupLayoutHandle cube_layout_;
     rhi::PipelineHandle cube_pipeline_;
     rhi::SamplerHandle sampler_;
+    // The same pass over multisampled targets: made when a frame first asks for it, SPIR-V only so far.
+    struct Multi
+    {
+        u32 samples = 0;
+        rhi::ShaderHandle fragment;
+        rhi::ShaderHandle cube_fragment;
+        rhi::BindGroupLayoutHandle layout;
+        rhi::BindGroupLayoutHandle cube_layout;
+        rhi::PipelineHandle pipeline;
+        rhi::PipelineHandle cube_pipeline;
+    };
+    rhi::GraphicsPipelineDesc PipelineDesc() const;
+    void BuildMulti(u32 samples);
+    void ReleaseMulti();
+    Multi multi_;
     GpuTexturePtr cube_;  // the texture of the prepared frame; read through Handle() when recording
     CubePush cube_push_ = {};
     bool draw_cube_ = false;

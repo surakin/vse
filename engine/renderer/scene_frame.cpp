@@ -498,16 +498,18 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     u64 view_key = context.view;
     if (scene_target.index != context.target.index)
     {
-        view_key = ~u64{0};  // the compose hook's own picture: one, whatever texture holds it
+        view_key = context.view | (u64{1} << 63);  // the compose hook's own picture, whatever texture holds it
     }
     ViewHistory* view = self->views_->View(view_key, ++self->view_frame_);
     if (view->image_valid && !(view->write && view->write->done))
     {
         view->DropImage();  // the frame that was to write it never ran
     }
+    // The debug view shows the G-buffer as one sample a pixel.
+    const u32 samples = self->gbuffer_layer_ < 0 ? SamplesOf(method) : 1;
     const bool wanted_temporal = method == AntiAliasing::Taa && self->gbuffer_layer_ < 0 && self->temporal_->Valid();
     // Motion is asked for by the temporal filter or by a pass of the program's; the debug view does without.
-    const bool motion = (self->compose_.motion || wanted_temporal) && self->gbuffer_layer_ < 0 &&
+    const bool motion = (self->compose_.motion || wanted_temporal) && self->gbuffer_layer_ < 0 && samples == 1 &&
                         context.device->Caps().max_color_attachments >= 5 && self->motion_background_->Valid() &&
                         (!self->terrain_->Valid() || self->terrain_->CanWriteMotion());
     const bool temporal = wanted_temporal && motion && self->views_->EnsureImages(view, scene_width, scene_height);
@@ -550,6 +552,7 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     }
     view->has_camera = motion;
     self->gbuffer_->SetMotion(motion ? &view->motion : nullptr, origin_shift);
+    self->gbuffer_->SetSamples(samples);
     if (temporal)
     {
         // Each frame samples another place in every pixel. Motion and culling use the camera without the offset.

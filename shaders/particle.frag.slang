@@ -32,7 +32,7 @@ struct Push {
 
 [[vk::binding(3, 0)]] Texture2D<float4> sprite ENGINE_REGISTER(t3, space0);
 [[vk::binding(4, 0)]] SamplerState sprite_sampler ENGINE_REGISTER(s4, space0);
-[[vk::binding(5, 0)]] Texture2D<float4> scene_depth ENGINE_REGISTER(t5, space0);
+[[vk::binding(5, 0)]] ENGINE_SCENE_TEXTURE scene_depth ENGINE_REGISTER(t5, space0);
 [[vk::push_constant]] ConstantBuffer<Push> push ENGINE_REGISTER(b0, space15);
 
 struct FragmentInput {
@@ -104,7 +104,13 @@ FragmentOutput main(FragmentInput input) {
     if (input.soft.x > 0.0f) {
         tex = lerp(tex, sprite.Sample(sprite_sampler, input.uv.zw), input.soft.x);
     }
-    const float scene = scene_depth.Load(int3(int(input.position.x), int(input.position.y), 0)).x;
+    const float scene = 
+#ifdef ENGINE_MSAA
+        scene_depth.Load(int2(int(input.position.x), int(input.position.y)), 0)
+#else
+        scene_depth.Load(int3(int(input.position.x), int(input.position.y), 0))
+#endif
+        .x;
     if (input.position.z > scene) {
         discard;
     }
