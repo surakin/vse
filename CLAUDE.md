@@ -429,10 +429,10 @@ table in `PLAN.md`.
   justified exception to the third-party-dependency line, ships inside
   the runtime engine/game binary — see `PLAN.md` assumption #13. Designed
   with a pluggable language-backend seam so more languages can be added
-  later without a redesign. Phase 35's Blueprint importer targets this
+  later without a redesign. Phase 36's Blueprint importer targets this
   (transpiling to Lua) instead of a custom VM.
 - **Unreal Engine project import is a headline objective**, not a nice-to-
-  have (Phases 34 and 35): loading a real, unmodified UE 5.3+ project's
+  have (Phases 35 and 36): loading a real, unmodified UE 5.3+ project's
   meshes/textures/materials/levels, and eventually Blueprint gameplay
   logic, directly into this engine. Deliberately sequenced *after*
   multiplatform support (Phases 13 and 21 and the future mobile and console ports) rather than right after the asset
@@ -443,7 +443,7 @@ table in `PLAN.md`.
   from-scratch reverse-engineered parser — scoped to the import tool
   only, never linked or shipped in the engine/game runtime (see
   `PLAN.md` assumption #6). **Open risk, unresolved:** Epic's UE EULA
-  terms need review before Phase 34 work starts — flagged in `PLAN.md`,
+  terms need review before Phase 35 work starts — flagged in `PLAN.md`,
   not yet resolved.
 - **The GUI is the engine's own widget toolkit, not a third-party one**
   (Phase 15): a retained-mode widget set (menus, buttons, comboboxes,
@@ -485,7 +485,7 @@ table in `PLAN.md`.
   only when describing Unreal's pipeline. Minting must be deterministic:
   same inputs and tool version give byte-identical outputs, tested for
   every minter (see `PLAN.md`, guiding principles).
-- **Engine core before editor.** The editor (Phase 33) is built after the engine core and the first playable demo (Phase 32),
+- **Engine core before editor.** The editor (Phase 34) is built after the engine core and the first playable demo (Phase 33),
   using the engine's own renderer/ECS and Phase 15 UI system — not a
   separate GUI toolkit.
 

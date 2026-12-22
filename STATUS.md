@@ -32,6 +32,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 32 planned (2026-12-22, planning only): the application loop, Days 598-606, before the first playable demo (now Phase 33; later phases +1).** `MainLoop`, one system tick shared with the C API, `Application`. Not started; Phase 31's closing day (597) comes first.
+
 **Phase 31 Day 596 done (2026-12-22, Linux): the particle demo and benchmarks.** `game/particles_demo` (campfire, impact sparks, rain on planes and on a height field, orb with ribbon; both simulators; headless, screenshot and window modes) and `game/particles_bench`; the costs are in `docs/guide/particles.md`. Fixed an engine bug the demo's reset test found: `GpuWorldBackend` built new emitters on the device of before a reset. New `ParticleWorld::Parent`. Review: 6 findings, all fixed. `--affected` plain `ran 660 of 5606 tests` (1 skipped), asan 590 of 4643, tsan 376 of 4235; demo, bench and gates `ran 197 of 5606` (5 skipped). Not the full suite. **Day 597 (the phase's last day) is next.**
 
 **Phase 31 Day 595 done (2026-12-22, the Mac): particles on Metal.** Metal libraries of the particle shaders (`scripts/mint-metallib.sh`, particles precise), Metal indirect draws and dispatches; `-L phase31` on Metal with validation 216 of 217 passed (1 skipped), oracle scenes bit-equal to the CPU; review in the day file. Next: Day 596.
