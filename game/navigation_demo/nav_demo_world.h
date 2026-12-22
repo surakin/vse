@@ -42,6 +42,12 @@ public:
     /// - Param ring_agents: the agents of the plaza crowd (0 to 1000).
     /// - Fails: aborts when the level does not bake (a defect, not an input).
     DemoWorld(usize threads, u32 ring_agents);
+    /// The same, on a program's scheduler: a program has one job system.
+    ///
+    /// - Param scheduler: borrowed; it outlives the world.
+    /// - Param ring_agents: as above.
+    /// - Fails: as above.
+    DemoWorld(jobs::Scheduler& scheduler, u32 ring_agents);
     DemoWorld(const DemoWorld&) = delete;
     DemoWorld& operator=(const DemoWorld&) = delete;
 
@@ -101,10 +107,12 @@ public:
     f64 BakeSeconds() const { return bake_seconds_; }
 
 private:
+    void Build(u32 ring_agents);
     void AddWalkers();
     void AddRing(u32 count);
 
-    jobs::Scheduler scheduler_;
+    UniquePtr<jobs::Scheduler> own_;  // null when the scheduler is the program's
+    jobs::Scheduler& scheduler_;
     nav::TileGrid grid_;
     nav::TriangleSet set_;
     nav::TileBins bins_;

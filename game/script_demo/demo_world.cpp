@@ -23,6 +23,8 @@
 #include "script_media/audio_bindings.h"
 #include "script_media/input_bindings.h"
 #include "script_physics/physics_events.h"
+#include "simulation/system_stages.h"
+#include "simulation/tick.h"
 #include "storage/builtin_components.h"
 
 namespace script_demo
@@ -119,10 +121,40 @@ audio::AudioClipPtr MakeChime(u32 sample_rate)
     return clip;
 }
 
+// The engine's tick with what the game adds to it: the keys before the scripts, the sounds after them, and the times
+// the overlay shows. It holds the engine's stages and forwards to them.
+template <class Before, class After> class DemoStages final : public sim::TickStages
+{
+public:
+    DemoStages(sim::SystemStages& engine, const Before& before_scripts, const After& after_scripts)
+        : engine_(engine), before_scripts_(before_scripts), after_scripts_(after_scripts)
+    {
+    }
+    void Scripts(const sim::TickTime& time) override
+    {
+        before_scripts_();
+        engine_.Scripts(time);
+        after_scripts_();
+        scripts_done = os::MonotonicTimeNanos();
+    }
+    void PhysicsFollow(const sim::TickTime& time) override { engine_.PhysicsFollow(time); }
+    void Schedule(const sim::TickTime& time) override { engine_.Schedule(time); }
+    void PhysicsSettle(const sim::TickTime& time) override { engine_.PhysicsSettle(time); }
+    void PhysicsEvents(const sim::TickTime& time) override { engine_.PhysicsEvents(time); }
+
+    u64 scripts_done = 0;
+
+private:
+    sim::SystemStages& engine_;
+    const Before& before_scripts_;
+    const After& after_scripts_;
+};
+
 }  // namespace
 
 DemoWorld::DemoWorld(const DemoOptions& options)
-    : options_(options), catalog_(&registry_), backend_(script::luajit::CreateLuaJitBackend())
+    : options_(options), catalog_(&registry_), backend_(script::luajit::CreateLuaJitBackend()),
+      physics_(world_.SetResource(physics::PhysicsWorld()))
 {
     ENGINE_ASSERT(storage::RegisterBuiltinComponents(&registry_).Ok(), "the builtin components did not register");
     ENGINE_ASSERT(script_physics::RegisterPhysicsComponents(&registry_), "the physics components did not register");
@@ -262,6 +294,8 @@ DemoWorld::DemoWorld(const DemoOptions& options)
         world_.Add(e, script::ScriptComponent(StringView("planner"), Move(params)));
     }
     physics::SyncBodies(world_, physics_);
+    schedule_.Add(physics::MakePhysicsStepSystem(physics::StepMode::OnePerRun).InStage(ecs::kUpdate));
+    ENGINE_ASSERT(schedule_.Build().ok, "the schedule did not build");
 }
 
 DemoWorld::~DemoWorld() = default;
@@ -287,24 +321,32 @@ void DemoWorld::Frame(jobs::Scheduler* scheduler, const os::InputState* keys)
         physics_.SetStepConfig(step);
     }
     physics_.SetScheduler(scheduler);  // every frame: the caller may pass another scheduler, or none
+    sim::TickWorld systems;
+    systems.world = &world_;
+    systems.schedule = &schedule_;
+    systems.scripts = runtime_.Get();
+    systems.scheduler = scheduler;
+    sim::SystemStages engine(systems);
+    const auto capture = [this, keys]()
+    {
+        if (options_.input)
+        {
+            snapshot_.Capture(frames_ + 1, keys != nullptr ? *keys : no_keys_, StringView(), input_map_);
+            script_media::EmitInputEvents(snapshot_, runtime_.Get());
+        }
+    };
+    const auto sounds = [this]()
+    {
+        if (options_.mixer != nullptr)
+        {
+            script_media::PumpAudioEvents(options_.mixer, &voices_, runtime_.Get());
+        }
+    };
+    DemoStages stages(engine, capture, sounds);
     const u64 t0 = os::MonotonicTimeNanos();
-    if (options_.input)
-    {
-        snapshot_.Capture(frames_ + 1, keys != nullptr ? *keys : no_keys_, StringView(), input_map_);
-        script_media::EmitInputEvents(snapshot_, runtime_.Get());
-    }
-    runtime_->Tick(&world_, static_cast<f64>(kStep), scheduler);
-    if (options_.mixer != nullptr)
-    {
-        script_media::PumpAudioEvents(options_.mixer, &voices_, runtime_.Get());
-    }
-    const u64 t1 = os::MonotonicTimeNanos();
-    physics::SyncBodies(world_, physics_);
-    physics::SyncJoints(world_, physics_);
-    physics::DriveKinematicBodies(world_, physics_, kStep);
-    physics_.Step();
-    physics::WriteBackTransforms(world_, physics_, 1.0f);
-    script_physics::EmitPhysicsEvents(physics_, runtime_.Get(), script_physics::PhysicsEventOptions());
+    sim::Tick(stages, sim::TickTime{static_cast<f64>(kStep), 1000000000ull / 60, true});
+    world_.EndFrame();
+    const u64 t1 = stages.scripts_done;
     const u64 t2 = os::MonotonicTimeNanos();
     last_script_seconds_ = static_cast<f64>(t1 - t0) * 1.0e-9;
     last_physics_seconds_ = static_cast<f64>(t2 - t1) * 1.0e-9;

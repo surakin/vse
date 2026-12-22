@@ -2,10 +2,11 @@
 
 // The script demo's world (Phase 27 Day 475): a floor, a crowd of dynamic bodies each with a small Lua behavior
 // (wander, flock, flee), a player that walks a square, trigger pickups, and a planner that searches a field with
-// `task.parallel_for`. It is the whole frame of the documented order (scripts and merge, physics sync, kinematic drive,
-// step, write-back, physics events) with no window or renderer, so a test builds the very same world and compares its
-// state hash at any thread count. A window (main.cpp, demo_view.h) adds input, sound, hot reload from an edited file
-// and a picture, through the options below; without them the world is the one the tests compare across machines.
+// `task.parallel_for`. A frame is one tick in the engine's order (`sim::Tick`: scripts and merge, physics sync,
+// kinematic drive, step, write-back, physics events) with no window or renderer, so a test builds the very same world
+// and compares its state hash at any thread count. A window (main.cpp, demo_view.h) adds input, sound, hot reload from
+// an edited file and a picture, through the options below; without them the world is the one the tests compare across
+// machines.
 
 #include "asset/resource_manager.h"
 #include "audio/clip.h"
@@ -14,6 +15,7 @@
 #include "containers/unique_ptr.h"
 #include "containers/vector.h"
 #include "ecs/entity.h"
+#include "ecs/schedule.h"
 #include "ecs/transform.h"
 #include "ecs/world.h"
 #include "jobs/scheduler.h"
@@ -164,7 +166,8 @@ private:
     script::BindingRegistry bindings_;
     UniquePtr<script::Backend> backend_;
     ecs::World world_;
-    physics::PhysicsWorld physics_;
+    physics::PhysicsWorld& physics_;  // the world's resource, where the engine's tick looks for it
+    ecs::Schedule schedule_;
     script_physics::PhysicsLayers layers_;
     script_physics::PhysicsScriptServices services_;
     UniquePtr<script::ScriptRuntime> runtime_;

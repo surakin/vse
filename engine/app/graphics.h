@@ -109,6 +109,22 @@ public:
     ///   writing fails.
     bool SaveScreenshot(StringView path);
 
+    /// Reads the screenshot texture, four bytes a pixel.
+    ///
+    /// - Param rgba: receives the pixels.
+    /// - Returns: false, after logging why.
+    /// - Ownership: borrows `rgba` for the call.
+    /// - Fails: as `SaveScreenshot`.
+    bool ReadScreenshot(Vector<byte>* rgba);
+    /// The width of the screenshot texture.
+    ///
+    /// - Fails: never.
+    u32 TargetWidth() const { return width_; }
+    /// Its height.
+    ///
+    /// - Fails: never.
+    u32 TargetHeight() const { return height_; }
+
     /// Uploads meshes just made: one submission, waited for, after which they can be drawn. A reset uploads them again
     /// by itself (they must be recreatable).
     ///

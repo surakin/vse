@@ -6211,29 +6211,33 @@ app::ApplicationDesc::width	variable	app	app-applicationdesc-width	app.md	engine
 app::ApplicationDesc::height	variable	app	app-applicationdesc-height	app.md	engine/app/application.h:55
 app::ApplicationDesc::window	variable	app	app-applicationdesc-window	app.md	engine/app/application.h:56
 app::ApplicationDesc::tick_rate	variable	app	app-applicationdesc-tick-rate	app.md	engine/app/application.h:57
-app::ApplicationDesc::drawing	variable	app	app-applicationdesc-drawing	app.md	engine/app/application.h:58
-app::ApplicationDesc::screenshot_width	variable	app	app-applicationdesc-screenshot-width	app.md	engine/app/application.h:60
-app::ApplicationDesc::screenshot_height	variable	app	app-applicationdesc-screenshot-height	app.md	engine/app/application.h:61
-app::ApplicationDesc::screenshot_frames	variable	app	app-applicationdesc-screenshot-frames	app.md	engine/app/application.h:62
-app::ApplicationDesc::options	variable	app	app-applicationdesc-options	app.md	engine/app/application.h:64
-app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-register-settings	app.md	engine/app/application.h:66
-app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:67
-app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:68
-app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:69
-app::Application	class	app	app-application	app.md	engine/app/application.h:90
-app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:94
-app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:96
-app::Application::kExitDeviceLost	variable	app	app-application-kexitdevicelost	app.md	engine/app/application.h:98
-app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:104
-app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:110
-app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:120
-app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:126
-app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:131
-app::Application::Gpu()	function	app	app-application-gpu	app.md	engine/app/application.h:136
-app::Application::Screenshot() const	function	app	app-application-screenshot-const	app.md	engine/app/application.h:140
-app::Application::Draw(const renderer::RenderScene&,const renderer::Camera&)	function	app	app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp	app.md	engine/app/application.h:147
-app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:151
-app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:156
+app::ApplicationDesc::fixed_tick_rate	variable	app	app-applicationdesc-fixed-tick-rate	app.md	engine/app/application.h:58
+app::ApplicationDesc::max_ticks_per_frame	variable	app	app-applicationdesc-max-ticks-per-frame	app.md	engine/app/application.h:59
+app::ApplicationDesc::drawing	variable	app	app-applicationdesc-drawing	app.md	engine/app/application.h:61
+app::ApplicationDesc::screenshot_width	variable	app	app-applicationdesc-screenshot-width	app.md	engine/app/application.h:63
+app::ApplicationDesc::screenshot_height	variable	app	app-applicationdesc-screenshot-height	app.md	engine/app/application.h:64
+app::ApplicationDesc::screenshot_frames	variable	app	app-applicationdesc-screenshot-frames	app.md	engine/app/application.h:65
+app::ApplicationDesc::options	variable	app	app-applicationdesc-options	app.md	engine/app/application.h:67
+app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-register-settings	app.md	engine/app/application.h:69
+app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:70
+app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:71
+app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:72
+app::Application	class	app	app-application	app.md	engine/app/application.h:93
+app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:97
+app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:99
+app::Application::kExitDeviceLost	variable	app	app-application-kexitdevicelost	app.md	engine/app/application.h:101
+app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:107
+app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:113
+app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:123
+app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:129
+app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:134
+app::Application::Gpu()	function	app	app-application-gpu	app.md	engine/app/application.h:139
+app::Application::InputNow() const	function	app	app-application-inputnow-const	app.md	engine/app/application.h:144
+app::Application::Screenshot() const	function	app	app-application-screenshot-const	app.md	engine/app/application.h:148
+app::Application::ScreenshotPath() const	function	app	app-application-screenshotpath-const	app.md	engine/app/application.h:153
+app::Application::Draw(const renderer::RenderScene&,const renderer::Camera&)	function	app	app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp	app.md	engine/app/application.h:160
+app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:164
+app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:172
 app::DrawingLevel	enum	app	app-drawinglevel	app.md	engine/app/graphics.h:24
 app::DrawingLevel::None	enumerator	app	app-drawinglevel-none	app.md	engine/app/graphics.h:26
 app::DrawingLevel::Device	enumerator	app	app-drawinglevel-device	app.md	engine/app/graphics.h:27
@@ -6258,15 +6262,18 @@ app::Graphics::Draw(const renderer::RenderScene&,const renderer::Camera&,f32,f32
 app::Graphics::Recover()	function	app	app-graphics-recover	app.md	engine/app/graphics.h:96
 app::Graphics::TargetDrawn()	function	app	app-graphics-targetdrawn	app.md	engine/app/graphics.h:101
 app::Graphics::SaveScreenshot(StringView)	function	app	app-graphics-savescreenshot-stringview	app.md	engine/app/graphics.h:110
-app::Graphics::Upload(Span<const renderer::GpuMeshPtr>)	function	app	app-graphics-upload-span-lt-const-renderer-gpumeshptr-gt	app.md	engine/app/graphics.h:119
-app::Graphics::WaitIdle()	function	app	app-graphics-waitidle	app.md	engine/app/graphics.h:124
-app::Graphics::Device() const	function	app	app-graphics-device-const	app.md	engine/app/graphics.h:130
-app::Graphics::Swapchain() const	function	app	app-graphics-swapchain-const	app.md	engine/app/graphics.h:135
-app::Graphics::Scene()	function	app	app-graphics-scene	app.md	engine/app/graphics.h:140
-app::Graphics::Resources()	function	app	app-graphics-resources	app.md	engine/app/graphics.h:145
-app::Graphics::Settings() const	function	app	app-graphics-settings-const	app.md	engine/app/graphics.h:150
-app::Graphics::Target() const	function	app	app-graphics-target-const	app.md	engine/app/graphics.h:155
-app::Graphics::AspectRatio() const	function	app	app-graphics-aspectratio-const	app.md	engine/app/graphics.h:159
+app::Graphics::ReadScreenshot(Vector<byte>*)	function	app	app-graphics-readscreenshot-vector-lt-byte-gt-star	app.md	engine/app/graphics.h:118
+app::Graphics::TargetWidth() const	function	app	app-graphics-targetwidth-const	app.md	engine/app/graphics.h:122
+app::Graphics::TargetHeight() const	function	app	app-graphics-targetheight-const	app.md	engine/app/graphics.h:126
+app::Graphics::Upload(Span<const renderer::GpuMeshPtr>)	function	app	app-graphics-upload-span-lt-const-renderer-gpumeshptr-gt	app.md	engine/app/graphics.h:135
+app::Graphics::WaitIdle()	function	app	app-graphics-waitidle	app.md	engine/app/graphics.h:140
+app::Graphics::Device() const	function	app	app-graphics-device-const	app.md	engine/app/graphics.h:146
+app::Graphics::Swapchain() const	function	app	app-graphics-swapchain-const	app.md	engine/app/graphics.h:151
+app::Graphics::Scene()	function	app	app-graphics-scene	app.md	engine/app/graphics.h:156
+app::Graphics::Resources()	function	app	app-graphics-resources	app.md	engine/app/graphics.h:161
+app::Graphics::Settings() const	function	app	app-graphics-settings-const	app.md	engine/app/graphics.h:166
+app::Graphics::Target() const	function	app	app-graphics-target-const	app.md	engine/app/graphics.h:171
+app::Graphics::AspectRatio() const	function	app	app-graphics-aspectratio-const	app.md	engine/app/graphics.h:175
 app::InputEdges	class	app	app-inputedges	app.md	engine/app/input.h:18
 app::InputEdges::Pressed(os::Key) const	function	app	app-inputedges-pressed-os-key-const	app.md	engine/app/input.h:25
 app::InputEdges::Released(os::Key) const	function	app	app-inputedges-released-os-key-const	app.md	engine/app/input.h:30

@@ -293,3 +293,78 @@ TEST_CASE("Application: a device-level program draws its own frames and makes a 
     CHECK(picture[picture.Size() - 3] == 0);
     CHECK(picture[picture.Size() - 2] == 255);
 }
+
+namespace
+{
+
+// A program with its own frame count, scheduler size and verdict on the picture.
+struct VerdictProgram : ClearProgram
+{
+    using ClearProgram::ClearProgram;
+    bool accept = true;
+    bool fail_at_shutdown = false;
+    u64 ticks = 0;
+    u32 threads = 0;
+    u32 seen_width = 0;
+    byte green = static_cast<byte>(0);
+
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override
+    {
+        SetFrames(5);
+        return ClearProgram::OnCommandLine(line);
+    }
+    jobs::Scheduler::Config OnSchedulerConfig() override
+    {
+        jobs::Scheduler::Config config;
+        config.participants = 3;
+        return config;
+    }
+    bool OnStart() override
+    {
+        threads = Jobs().ParticipantCount();
+        return true;
+    }
+    void OnTick(const loop::TickInfo&, const app::Input&) override { ++ticks; }
+    bool OnScreenshot(Span<const byte> rgba, u32 width, u32) override
+    {
+        seen_width = width;
+        green = rgba[1];
+        return accept;
+    }
+    void OnShutdown() override
+    {
+        if (fail_at_shutdown)
+        {
+            Fail(7);
+        }
+    }
+};
+
+}  // namespace
+
+TEST_CASE("Application: a program's own frame count, threads and verdict on the run", "[app][gpu]")
+{
+    io_test::TempDir dir;
+    String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
+    arg.Append(dir.Path().Join("a.ppm").View());
+    app::ApplicationDesc desc = Desc();
+    desc.drawing = app::DrawingLevel::Device;
+    {
+        VerdictProgram program(desc);
+        CHECK(RunWith(program, arg.CStr()) == 0);
+        CHECK(program.ticks == 5);
+        CHECK(program.threads == 3);
+        CHECK(program.seen_width == 64);
+        CHECK(program.green == static_cast<byte>(255));
+    }
+    {
+        VerdictProgram program(desc);
+        program.accept = false;
+        CHECK(RunWith(program, arg.CStr()) == app::Application::kExitFailure);
+    }
+    {
+        VerdictProgram program(desc);
+        program.fail_at_shutdown = true;
+        CHECK(RunWith(program, arg.CStr()) == 7);
+    }
+}

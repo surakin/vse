@@ -187,6 +187,20 @@ TEST_CASE("Application: the tick rate is a setting with the program's default", 
     CHECK(set.ticks == 8);
 }
 
+TEST_CASE("Application: a program whose rate is fixed refuses another one", "[app]")
+{
+    app::ApplicationDesc desc = Headless();
+    desc.tick_rate = 30;
+    desc.fixed_tick_rate = true;
+    Probe other(desc);
+    CHECK(RunWith(other, {"--frames", "3", "--tick-rate", "60"}) == 2);  // a usage error
+    CHECK(other.trail.View() == StringView(""));
+
+    Probe same(desc);
+    CHECK(RunWith(same, {"--frames", "3", "--tick-rate", "30"}) == 0);
+    CHECK(same.ticks == 3);
+}
+
 TEST_CASE("Application: a press reaches one tick, whether a frame runs none or several", "[app]")
 {
     FakeTime time;

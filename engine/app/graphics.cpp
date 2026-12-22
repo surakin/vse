@@ -222,7 +222,7 @@ renderer::FrameStatus Graphics::Draw(const renderer::RenderScene& scene, const r
     return status;
 }
 
-bool Graphics::SaveScreenshot(StringView path)
+bool Graphics::ReadScreenshot(Vector<byte>* rgba)
 {
     rhi::Device* device = Device();
     if (device == nullptr || target_ == nullptr || !target_->Live())
@@ -235,12 +235,21 @@ bool Graphics::SaveScreenshot(StringView path)
         out::PrintError("screenshot: nothing was drawn\n");
         return false;
     }
-    Vector<byte> rgba;
-    rgba.Resize(static_cast<usize>(width_) * height_ * 4);
+    rgba->Resize(static_cast<usize>(width_) * height_ * 4);
     device->WaitIdle();
-    if (!device->ReadbackTexture(target_->Handle(), 0, 0, rgba.Data(), rgba.Size(), rhi::ResourceState::CopySrc))
+    if (!device->ReadbackTexture(target_->Handle(), 0, 0, rgba->Data(), rgba->Size(), rhi::ResourceState::CopySrc))
     {
         out::PrintError("screenshot: could not read the image back\n");
+        return false;
+    }
+    return true;
+}
+
+bool Graphics::SaveScreenshot(StringView path)
+{
+    Vector<byte> rgba;
+    if (!ReadScreenshot(&rgba))
+    {
         return false;
     }
     char header[64];

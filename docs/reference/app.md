@@ -133,6 +133,26 @@ u32 tick_rate;
 
 The default of `app.tick_rate`.
 
+### `fixed_tick_rate` {#app-applicationdesc-fixed-tick-rate}
+
+`variable app::ApplicationDesc::fixed_tick_rate` — defined in `engine/app/application.h`
+
+```cpp
+bool fixed_tick_rate;
+```
+
+The simulation is built for `tick_rate`: another `app.tick_rate` is refused.
+
+### `max_ticks_per_frame` {#app-applicationdesc-max-ticks-per-frame}
+
+`variable app::ApplicationDesc::max_ticks_per_frame` — defined in `engine/app/application.h`
+
+```cpp
+u32 max_ticks_per_frame;
+```
+
+The default of `app.max_ticks_per_frame`. A program whose tick can cost more than its length says 1: catching up would only make each frame slower.
+
 ### `drawing` {#app-applicationdesc-drawing}
 
 `variable app::ApplicationDesc::drawing` — defined in `engine/app/application.h`
@@ -366,6 +386,21 @@ The device and the renderer, made before `OnStart` when there is a window or a s
 | Fails | never; `Device()` is null in a headless run. |
 | Ownership | owned by the application, and destroyed with it, after a derived class's members. |
 
+### `InputNow()` {#app-application-inputnow-const}
+
+`method app::Application::InputNow` — defined in `engine/app/application.h`
+
+```cpp
+const os::InputState& InputNow() const;
+```
+
+The keys and buttons held, as of this frame: for `OnFrame`; `OnInput` and `OnTick` are given it.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+| Ownership | owned by the application. |
+
 ### `Screenshot()` {#app-application-screenshot-const}
 
 `method app::Application::Screenshot` — defined in `engine/app/application.h`
@@ -379,6 +414,21 @@ Whether this run draws one picture to a file and ends.
 | Field | Value |
 |---|---|
 | Fails | never. |
+
+### `ScreenshotPath()` {#app-application-screenshotpath-const}
+
+`method app::Application::ScreenshotPath` — defined in `engine/app/application.h`
+
+```cpp
+const char* ScreenshotPath() const;
+```
+
+The file of `--screenshot`, empty without it.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+| Ownership | owned by the application. |
 
 ### `Draw(const renderer::RenderScene&,const renderer::Camera&)` {#app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp}
 
@@ -420,6 +470,8 @@ jobs::Scheduler& Jobs();
 ```
 
 The job scheduler, made at the first call, which must be on the application's thread and outside any job.
+
+A program has one job system: hand this one to whatever needs a scheduler. A second scheduler made on the application's thread takes the thread over, and the renderer then aborts.
 
 | Field | Value |
 |---|---|
@@ -693,6 +745,51 @@ Writes the screenshot texture to a binary PPM file.
 | Returns | false, after logging why. |
 | Fails | returns false when there is no texture, nothing was drawn to it since it was made, or reading or writing fails. |
 | Ownership | borrows `path` for the call. |
+
+### `ReadScreenshot(Vector<byte>*)` {#app-graphics-readscreenshot-vector-lt-byte-gt-star}
+
+`method app::Graphics::ReadScreenshot` — defined in `engine/app/graphics.h`
+
+```cpp
+bool ReadScreenshot(Vector<byte>* rgba);
+```
+
+Reads the screenshot texture, four bytes a pixel.
+
+| Field | Value |
+|---|---|
+| Parameter `rgba` | receives the pixels. |
+| Returns | false, after logging why. |
+| Fails | as `SaveScreenshot`. |
+| Ownership | borrows `rgba` for the call. |
+
+### `TargetWidth()` {#app-graphics-targetwidth-const}
+
+`method app::Graphics::TargetWidth` — defined in `engine/app/graphics.h`
+
+```cpp
+u32 TargetWidth() const;
+```
+
+The width of the screenshot texture.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `TargetHeight()` {#app-graphics-targetheight-const}
+
+`method app::Graphics::TargetHeight` — defined in `engine/app/graphics.h`
+
+```cpp
+u32 TargetHeight() const;
+```
+
+Its height.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
 
 ### `Upload(Span<const renderer::GpuMeshPtr>)` {#app-graphics-upload-span-lt-const-renderer-gpumeshptr-gt}
 

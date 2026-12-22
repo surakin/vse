@@ -1,6 +1,6 @@
 # Phase 32 — Application Loop
 
-**Status: in progress (added 2026-12-22, the user's request; Days 598-608). Days 598-603 done.** Design: `docs/superpowers/specs/2026-12-22-application-loop-design.md`.
+**Status: in progress (added 2026-12-22, the user's request; Days 598-608). Days 598-604 done.** Design: `docs/superpowers/specs/2026-12-22-application-loop-design.md`.
 
 **Depends on:** Phases 0-31.
 **Goal:** one engine-level way to run a program, so that demos, the editor and the first playable demo do not each write a loop and their own order of systems.

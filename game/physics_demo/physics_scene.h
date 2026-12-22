@@ -2,9 +2,9 @@
 
 // The physics demo's world: a flat floor with a few random boxes, spheres and capsules on it, and more of them spawned
 // in the air above it as time passes. Everything is an ECS entity: the shape is a `scene::MeshRenderer`, the body a
-// `physics::RigidBody` and `physics::Collider`, and the pose is the entity's `ecs::LocalTransform`. The schedule steps
-// the physics (which writes the poses back), propagates the transforms and mirrors the entities into a render scene,
-// the same pipeline as the renderer demo.
+// `physics::RigidBody` and `physics::Collider`, and the pose is the entity's `ecs::LocalTransform`. A tick runs in the
+// engine's order (`sim::Tick`): the physics steps once and writes the poses back, and the transforms are propagated.
+// Drawing mirrors the entities into a render scene, blended between the last two ticks.
 
 #include "containers/shared_ptr.h"
 #include "containers/unique_ptr.h"
@@ -19,6 +19,7 @@
 #include "renderer/mesh.h"
 #include "renderer/render_scene.h"
 #include "rhi/rhi.h"
+#include "scene/transform_history.h"
 #include "types.h"
 
 namespace physics_demo
@@ -58,9 +59,10 @@ public:
     /// Releases everything, idling the device first. Destroy it before the frame it was created with.
     void Destroy();
 
-    /// Advances the world by `dt` seconds: spawns shapes that are due, makes bodies for the new entities, runs the
-    /// schedule (physics step, transforms, render sync).
-    void Step(f32 dt);
+    /// One tick: spawns the shapes that are due, then the engine's tick (bodies, a physics step, transforms).
+    void Tick(f64 dt, u64 nanos);
+    /// Mirrors the world into the render scene, `alpha` of the way from the tick before to the last.
+    void Sync(f32 alpha);
 
     const renderer::RenderScene& Scene() const { return *scene_; }
     u32 ObjectCount() const { return scene_ ? scene_->ObjectCount() : 0; }
@@ -70,10 +72,8 @@ public:
     f32 LowestBodyY() const;
     /// Fixed physics steps made so far.
     u64 PhysicsSteps() const;
-    /// Moves the camera entity to look at the floor from `angle` radians around it; takes effect in the next `Step`.
-    void SetCameraAngle(f32 angle);
-    /// The camera the render sync last produced from the camera entity, for the given aspect ratio.
-    renderer::Camera Camera(f32 aspect) const;
+    /// A camera looking at the floor from `angle` radians around it.
+    static renderer::Camera Camera(f32 angle, f32 aspect);
 
 private:
     void Spawn(f32 x, f32 y, f32 z);
@@ -87,7 +87,7 @@ private:
     UniquePtr<ecs::World> world_;
     UniquePtr<ecs::Schedule> schedule_;
     Vector<ecs::Entity> bodies_;
-    ecs::Entity camera_;
+    scene::TransformHistory history_;
     u32 oldest_ = 0;
     u32 max_bodies_ = 0;
     f32 spawn_interval_ = 0.15f;

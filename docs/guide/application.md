@@ -28,7 +28,7 @@ ENGINE_WINDOWED_PROGRAM(EngineMain)
 
 | Hook | When |
 |---|---|
-| `OnCommandLine(line)` | before anything is opened: the program's own options |
+| `OnCommandLine(line)` | before anything is opened: the program's own options (copy the strings to keep: the line goes with the call) |
 | `OnStart()` | once, with the window open; false ends the program |
 | `OnEvent(event)` | each event of a frame |
 | `OnInput(input)` | once a frame, before the ticks |
@@ -38,6 +38,10 @@ ENGINE_WINDOWED_PROGRAM(EngineMain)
 | `OnShutdown()` | once, if `OnStart` succeeded |
 
 The order is fixed. `Quit(code)` ends the run: the frame it is called in has no further ticks, no `OnFrame` and no `OnRender`, and `Main` returns the code; closing the window quits with 0. A failed start or a failed frame is 1, a bad command line 2, a GPU that was lost and could not be had back 3.
+
+A program may also override `OnSchedulerConfig` (a `--threads` option), call `SetFrames` in `OnCommandLine` (a count of its own, such as `--steps`), and call `Fail` in `OnShutdown` to end with a failure code. A program has one job system: hand `Jobs()` to whatever needs a scheduler.
+
+A tick that can cost more than its length needs `max_ticks_per_frame = 1`: catching up would only make each frame slower.
 
 ## Drawing
 
@@ -65,7 +69,7 @@ void OnRender(f32 alpha) override
 - Settings changes at run time go through `Gpu().Scene()->GetRenderer()->ApplySettings`.
 - Several views: `Draw` for the window, and `Gpu().Scene()->Render` with a `renderer::FrameTarget` for each further one (a `renderer::ViewportTarget` owns a texture that survives a reset). A frame with a target of its own presents nothing.
 
-`--screenshot FILE` draws with no window to a texture, on a clock of its own, and writes the picture after `--frames` ticks (240 without) as a binary PPM. A level `Device` program calls `Gpu().TargetDrawn()` once it has drawn into `Gpu().Target()`; a run that drew nothing fails. A `--headless` run has no device: `Gpu().Device()` is null.
+`--screenshot FILE` draws with no window to a texture, on a clock of its own, and writes the picture after `--frames` ticks (240 without) as a binary PPM. `OnScreenshot(rgba, width, height)` is given the picture after it is written, to compare or measure it; returning false fails the run. A level `Device` program calls `Gpu().TargetDrawn()` once it has drawn into `Gpu().Target()`; a run that drew nothing fails. A `--headless` run has no device: `Gpu().Device()` is null.
 
 ## Input
 
@@ -78,8 +82,10 @@ void OnRender(f32 alpha) override
 | Setting | Default | Meaning |
 |---|---|---|
 | `app.tick_rate` (`--tick-rate`) | 60, or the program's `tick_rate` | simulation ticks a second |
-| `app.max_ticks_per_frame` | 4 | the most ticks one frame runs |
+| `app.max_ticks_per_frame` | 4, or the program's `max_ticks_per_frame` | the most ticks one frame runs |
 | `app.frame_cap` | 0 | the most frames a second; 0 is no cap |
+
+A program whose simulation is built for one step length sets `fixed_tick_rate`, and another `app.tick_rate` is refused.
 
 A program declares its own options in `ApplicationDesc::options` and its own settings with `register_settings`.
 

@@ -31,7 +31,7 @@ void RegisterAppSettings(settings::Registry* registry, void* user)
     rate.group = "app";
     rate.flags = settings::kRestartRequired;
     registry->Register(rate);
-    settings::SettingDesc ticks = settings::MakeInt("app.max_ticks_per_frame", 4, 1, 1000);
+    settings::SettingDesc ticks = settings::MakeInt("app.max_ticks_per_frame", desc.max_ticks_per_frame, 1, 1000);
     ticks.description = "the most ticks one frame runs; time beyond it is dropped";
     ticks.group = "app";
     ticks.flags = settings::kRestartRequired | settings::kAdvanced;
@@ -72,7 +72,7 @@ jobs::Scheduler& Application::Jobs()
 {
     if (jobs_ == nullptr)
     {
-        jobs_ = MakeUnique<jobs::Scheduler>(jobs::Scheduler::Config());
+        jobs_ = MakeUnique<jobs::Scheduler>(OnSchedulerConfig());
     }
     return *jobs_;
 }
@@ -174,6 +174,12 @@ i32 Application::Main(int argc, char** argv)
     { return static_cast<u64>(snapshot->Get(settings_.GetRegistry().Find(StringView(key))).AsInt()); };
     loop::LoopConfig config;
     config.clock.tick_rate = static_cast<u32>(read("app.tick_rate"));
+    if (desc_.fixed_tick_rate && config.clock.tick_rate != desc_.tick_rate)
+    {
+        out::PrintError("%s: the simulation steps %u times a second; app.tick_rate cannot be changed\n", desc_.name,
+                        desc_.tick_rate);
+        return kExitUsage;
+    }
     config.clock.max_ticks_per_frame = static_cast<u32>(read("app.max_ticks_per_frame"));
     const u64 cap = read("app.frame_cap");
     config.frame_cap_nanos = cap != 0 ? kNanosPerSecond / cap : 0;
@@ -214,13 +220,20 @@ i32 Application::Main(int argc, char** argv)
     {
         window_->SetModalLoopCallback(nullptr, nullptr);
     }
-    if (result == 0 && Screenshot() && !graphics_.SaveScreenshot(screenshot_.View()))
+    if (result == 0 && Screenshot() && !TakeScreenshot())
     {
         result = kExitFailure;
     }
     OnShutdown();
     graphics_.WaitIdle();
-    return result;
+    return result != 0 ? result : failure_;
+}
+
+bool Application::TakeScreenshot()
+{
+    Vector<byte> rgba;
+    return graphics_.SaveScreenshot(screenshot_.View()) && graphics_.ReadScreenshot(&rgba) &&
+           OnScreenshot(Span<const byte>(rgba.Data(), rgba.Size()), graphics_.TargetWidth(), graphics_.TargetHeight());
 }
 
 bool Application::StartGraphics()

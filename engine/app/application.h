@@ -49,12 +49,15 @@ public:
 /// - Ownership: the strings, the options and what is pointed to must outlive the application.
 struct ApplicationDesc
 {
-    const char* name = "program";               ///< Names messages, the window and the user's settings file.
-    const char* usage = "";                     ///< The program's own `--help` text, shown before the settings'.
-    u32 width = 1280;                           ///< The window's width.
-    u32 height = 720;                           ///< The window's height.
-    bool window = true;                         ///< Whether there is a window; `--headless` removes it.
-    u32 tick_rate = 60;                         ///< The default of `app.tick_rate`.
+    const char* name = "program";  ///< Names messages, the window and the user's settings file.
+    const char* usage = "";        ///< The program's own `--help` text, shown before the settings'.
+    u32 width = 1280;              ///< The window's width.
+    u32 height = 720;              ///< The window's height.
+    bool window = true;            ///< Whether there is a window; `--headless` removes it.
+    u32 tick_rate = 60;            ///< The default of `app.tick_rate`.
+    bool fixed_tick_rate = false;  ///< The simulation is built for `tick_rate`: another `app.tick_rate` is refused.
+    u32 max_ticks_per_frame = 4;   ///< The default of `app.max_ticks_per_frame`. A program whose tick can cost more
+                                   ///< than its length says 1: catching up would only make each frame slower.
     DrawingLevel drawing = DrawingLevel::None;  ///< What of the drawing side is made. `Device` and `Scene` add
                                                 ///< `--screenshot FILE`.
     u32 screenshot_width = 960;                 ///< The size of a screenshot.
@@ -134,10 +137,20 @@ public:
     /// - Ownership: owned by the application, and destroyed with it, after a derived class's members.
     /// - Fails: never; `Device()` is null in a headless run.
     Graphics& Gpu() { return graphics_; }
+    /// The keys and buttons held, as of this frame: for `OnFrame`; `OnInput` and `OnTick` are given it.
+    ///
+    /// - Ownership: owned by the application.
+    /// - Fails: never.
+    const os::InputState& InputNow() const { return input_; }
     /// Whether this run draws one picture to a file and ends.
     ///
     /// - Fails: never.
     bool Screenshot() const { return screenshot_.Length() != 0; }
+    /// The file of `--screenshot`, empty without it.
+    ///
+    /// - Ownership: owned by the application.
+    /// - Fails: never.
+    const char* ScreenshotPath() const { return screenshot_.CStr(); }
     /// Draws a scene to the window or the screenshot. A lost or failed frame ends the run with its exit code.
     ///
     /// - Param scene: the objects and lights.
@@ -151,12 +164,17 @@ public:
     bool Headless() const { return headless_; }
     /// The job scheduler, made at the first call, which must be on the application's thread and outside any job.
     ///
+    /// A program has one job system: hand this one to whatever needs a scheduler. A second scheduler made on the
+    /// application's thread takes the thread over, and the renderer then aborts.
+    ///
     /// - Ownership: owned by the application.
     /// - Fails: never.
     jobs::Scheduler& Jobs();
 
 protected:
     /// Reads the program's own options.
+    ///
+    /// The line and every view it gives are gone when this returns: copy what is kept.
     ///
     /// - Param line: the arguments the settings did not take.
     /// - Returns: false to stop with `kExitUsage`, having said why.
@@ -208,9 +226,43 @@ protected:
     virtual void OnFrame(f64 seconds) { static_cast<void>(seconds); }
     /// Draws.
     ///
-    /// - Param alpha: how far through the last tick to draw, 0 to 1.
+    /// - Param alpha: how far through the last tick to draw, 0 to 1; always 1 for a screenshot.
     /// - Fails: never.
     virtual void OnRender(f32 alpha) { static_cast<void>(alpha); }
+    /// The job scheduler's configuration, asked once when `Jobs` is first used. A program with a `--threads` option
+    /// answers from it.
+    ///
+    /// - Fails: never.
+    virtual jobs::Scheduler::Config OnSchedulerConfig() { return jobs::Scheduler::Config(); }
+    /// The picture of a `--screenshot` run, after it was written: a program compares or measures it.
+    ///
+    /// - Param rgba: four bytes a pixel, rows from the top.
+    /// - Param width: in pixels.
+    /// - Param height: in pixels.
+    /// - Returns: false to end the run as a failure.
+    /// - Ownership: borrowed for the call.
+    /// - Fails: returns false, as described.
+    virtual bool OnScreenshot(Span<const byte> rgba, u32 width, u32 height)
+    {
+        static_cast<void>(rgba);
+        static_cast<void>(width);
+        static_cast<void>(height);
+        return true;
+    }
+    /// Sets the count of `--frames`, for a program with an option of its own for it; call from `OnCommandLine`.
+    ///
+    /// - Param frames: 0 for no count.
+    /// - Fails: never.
+    void SetFrames(u64 frames) { frames_wanted_ = frames; }
+    /// The count of `--frames`, or of the screenshot; 0 when there is none.
+    ///
+    /// - Fails: never.
+    u64 Frames() const { return frames_wanted_; }
+    /// Makes the run end with a failure code, without stopping it: for `OnShutdown`, where `Quit` is too late.
+    ///
+    /// - Param code: the exit code, unless the run already failed.
+    /// - Fails: never.
+    void Fail(i32 code = kExitFailure) { failure_ = code; }
     /// Takes down what `OnStart` made, with the window still open.
     ///
     /// - Fails: never.
@@ -232,6 +284,7 @@ private:
 
     bool ParseArguments(int argc, char** argv, i32* exit_code);
     bool StartGraphics();
+    bool TakeScreenshot();
     void Redraw();
     bool OpenWindow();
 
@@ -251,6 +304,7 @@ private:
     f64 frame_seconds_ = 0.0;
     f32 alpha_ = 1.0f;
     u64 frames_wanted_ = 0;  // 0: until something quits
+    i32 failure_ = 0;
     bool headless_ = false;
     bool counts_ticks_ = false;  // headless and counted: `--frames` counts the ticks of a clock of its own
 };
@@ -335,7 +389,7 @@ inline void Application::Render(f32 alpha)
     }
     else if (window_ != nullptr || Screenshot())
     {
-        OnRender(alpha);
+        OnRender(Screenshot() ? 1.0f : alpha);  // a picture shows the state after the last tick
     }
 }
 

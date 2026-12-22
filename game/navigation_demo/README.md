@@ -17,7 +17,7 @@ and an agent each as a blob coloured by what it does (crowd: grey idle, yellow w
 blocked, magenta failed; the walkers are larger, in lighter colours). Keys: Space pauses, Left and Right turn the camera,
 Up and Down zoom, O hides the outline.
 
-Options: `--frames N` (world steps, 30 a second), `--screenshot P`, `--threads N` (1 to 16; the result is the same at any
+Options: `--frames N` (world steps, 30 a second, with `--headless` and `--screenshot`; frames drawn in a window), `--screenshot P`, `--threads N` (1 to 16; the result is the same at any
 number), `--agents N` (0 to 1000), `--paused`, `--headless`, `--hash`, `--backend B`, and the settings system's `--set` and
 `--settings` flags (`--help`).
 

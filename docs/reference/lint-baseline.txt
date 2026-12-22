@@ -25,7 +25,7 @@ module	spatial	323	323
 module	navigation	977	977
 module	loop	37	37
 module	simulation	40	40
-module	app	94	94
+module	app	101	101
 module	particles	651	651
 module	script_navigation	19	19
 module	script_particles	21	21

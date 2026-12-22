@@ -5,106 +5,52 @@
 // --headless, which prints the state hash: the same whatever --threads says. The script is the build's minted blob;
 // edit its copy in the dev directory and the running game reloads it. See README.md.
 
+#include "app/application.h"
 #include "asset/cpu_loaders.h"
-#include "log/output.h"
 #include "asset/resource_manager.h"
 #include "audio/audio_settings.h"
 #include "audio/audio_system.h"
 #include "containers/array.h"
 #include "containers/unique_ptr.h"
 #include "containers/vector.h"
-#include "cstr/cstr.h"
 #include "cstr/format.h"
 #include "cstr/number.h"
-#include "debug/program_setup.h"
 #include "demo_view.h"
 #include "demo_world.h"
 #include "io/file_system.h"
 #include "jobs/scheduler.h"
-#include "os/command_line.h"
-#include "os/console.h"
+#include "log/output.h"
 #include "os/os.h"
 #include "platform/entry_point.h"
 #include "platform/input.h"
-#include "platform/window_host.h"
-#include "renderer/device_resources.h"
 #include "renderer/render_settings.h"
-#include "renderer/renderer.h"
-#include "renderer/scene_frame.h"
-#include "renderer/shared_settings.h"
-#include "rhi/backend_registry.h"
-#include "rhi/backends/backends.h"
-#include "rhi/device_host.h"
-#include "rhi/rhi.h"
 #include "rhi/rhi_log.h"
 #include "script/script_settings.h"
-#include "settings_main.h"
 #include "string/string.h"
-#include "textures.h"
 #include "build_paths.h"
 
 using namespace vse;
 // Using-declarations, not `using namespace rhi`: this file is merged with the world's in a unity build, where a
 // namespace directive would make names such as `Span` ambiguous there.
 using renderer::Camera;
-using renderer::DeviceResources;
-using renderer::FrameStatus;
-using renderer::FrameTarget;
-using renderer::MakeDeviceCreateInfo;
-using renderer::MakeSwapchainDesc;
-using renderer::Renderer;
-using renderer::RenderSettings;
-using renderer::SceneFrame;
-using renderer::SceneFrameSetup;
-using rhi::CreateDevice;
-using rhi::Device;
-using rhi::DeviceCreateInfo;
-using rhi::DeviceHost;
-using rhi::DevicePtr;
-using rhi::Format;
 using rhi::LogRhi;
-using rhi::ResourceState;
 using rhi::RhiLogV;
-using rhi::Swapchain;
-using rhi::TextureDesc;
-using rhi::TextureHandle;
-using rhi::TextureUsage;
 
 namespace
 {
 
-constexpr int kExitOk = 0;
-constexpr int kExitFailure = 1;
-constexpr int kExitUsage = 2;
-constexpr int kExitDeviceLost = 3;
-
-constexpr u32 kShotWidth = 960;
-constexpr u32 kShotHeight = 540;
 constexpr f32 kStep = 1.0f / 60.0f;
+constexpr u64 kHeadlessFrames = 600;
 
 struct Options
 {
     long threads = 0;
     long partitions = 16;
     long entities = 2000;
-    long frames = 0;  // 0: the mode's default (window: until closed; headless 600; screenshot 240)
     long report = 100;
-    bool headless = false;
     bool built_in = false;  // the built-in copy of the script instead of the minted blob
-    const char* screenshot = nullptr;
-    const char* backend = "auto";
-    const char* audio = "platform";
-    String<HeapAllocator> dev_directory{HeapAllocator::Default()};
+    bool null_audio = false;
 };
-
-demo::DemoSettings* g_demo_settings = nullptr;
-
-DeviceCreateInfo DeviceInfo()
-{
-    DeviceCreateInfo info;
-    g_demo_settings->FillDeviceCreateInfo(&info);
-    return info;
-}
 
 void RegisterProgramSettings(::vse::settings::Registry* registry, void*)
 {
@@ -137,57 +83,11 @@ struct MintedScripts
     }
 };
 
-script_demo::DemoOptions WorldOptions(const Options& options, MintedScripts* minted)
-{
-    script_demo::DemoOptions demo;
-    demo.entities = static_cast<u32>(options.entities);
-    demo.partitions = static_cast<u32>(options.partitions);
-    demo.minted = options.built_in ? nullptr : minted->manager.Get();
-    return demo;
-}
-
-jobs::Scheduler::Config SchedulerConfig(const Options& options)
-{
-    jobs::Scheduler::Config config;
-    config.participants = static_cast<usize>(options.threads);
-    config.pin = false;
-    return config;
-}
-
-// The headless run of Day 475: the hash every N frames, the same at any thread count.
-int RunHeadless(const Options& options, MintedScripts* minted)
-{
-    jobs::Scheduler scheduler(SchedulerConfig(options));
-    const script_demo::DemoOptions demo = WorldOptions(options, minted);
-    script_demo::DemoWorld world(demo);
-    if (!world.Ok())
-    {
-        return kExitFailure;
-    }
-    const long frames = options.frames > 0 ? options.frames : 600;
-    out::Print("script_demo: %u bodies, %u partitions, %zu threads, the %s script\n", world.EntityCount(),
-               demo.partitions, static_cast<size_t>(scheduler.ParticipantCount()),
-               options.built_in ? "built-in" : "minted");
-    for (long f = 1; f <= frames; ++f)
-    {
-        world.Frame(&scheduler);
-        if (f % options.report == 0 || f == frames)
-        {
-            out::Print("frame %ld: scripts %.2f ms, physics %.2f ms, pickups %llu, errors %llu, hash %016llx\n", f,
-                       world.LastScriptSeconds() * 1000.0, world.LastPhysicsSeconds() * 1000.0,
-                       static_cast<unsigned long long>(world.PickupsCollected()),
-                       static_cast<unsigned long long>(world.ScriptStats().errors),
-                       static_cast<unsigned long long>(world.StateHash()));
-        }
-    }
-    return world.ScriptStats().errors == 0 ? kExitOk : kExitFailure;
-}
-
 // What the overlay shows, measured as the game runs.
 class Overlay
 {
 public:
-    explicit Overlay(usize threads) : threads_(threads) {}
+    void SetThreads(usize threads) { threads_ = threads; }
 
     // After each frame: the script time at the thread count it ran with, and the partitions' load.
     void Measure(script_demo::DemoWorld& world, bool one_thread)
@@ -268,7 +168,7 @@ public:
     }
 
 private:
-    usize threads_;
+    usize threads_ = 1;
     f64 one_ms_ = 0.0;
     f64 many_ms_ = 0.0;
     f64 physics_ms_ = 0.0;
@@ -277,346 +177,6 @@ private:
     Vector<script::PartitionLoad> load_;
     Vector<script::ProfileEntry> hot_;
 };
-
-SceneFrameSetup SetupFor(const script_demo::DemoWorld& world, Device* device, Swapchain* swapchain)
-{
-    SceneFrameSetup fs;
-    fs.device = device;
-    fs.swapchain = swapchain;
-    fs.max_objects = static_cast<u32>(world.VisualCount()) + 8;
-    fs.max_lights = 4;
-    fs.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
-    return fs;
-}
-
-int RunScreenshot(const Options& options, const RenderSettings& settings, MintedScripts* minted)
-{
-    jobs::Scheduler scheduler(SchedulerConfig(options));
-    script_demo::DemoWorld world(WorldOptions(options, minted));
-    if (!world.Ok())
-    {
-        return kExitFailure;
-    }
-    Array<char, 64> adapter_buffer;
-    DeviceCreateInfo device_info;
-    MakeDeviceCreateInfo(settings, DeviceInfo(), adapter_buffer.Data(), &device_info);
-    DevicePtr device = CreateDevice(device_info);
-    if (device == nullptr)
-    {
-        RhiLogV(LogVerbosity::Error, "script_demo: no %s device", demo::BackendLabel(device_info.backend));
-        return kExitFailure;
-    }
-    TextureDesc td;
-    td.width = kShotWidth;
-    td.height = kShotHeight;
-    td.format = Format::RGBA8_SRGB;
-    td.usage = TextureUsage::ColorAttachment | TextureUsage::CopySrc;
-    const TextureHandle target = device->CreateTexture(td);
-    int exit_code = kExitFailure;
-    {
-        SceneFrame frame;
-        script_demo::DemoView view;
-        Overlay overlay(scheduler.ParticipantCount());
-        if (target.IsValid() && frame.Create(SetupFor(world, device.Get(), nullptr)) &&
-            view.Create(device.Get(), frame.Materials(), frame.Templates(), nullptr, world))
-        {
-            FrameTarget ft;
-            ft.texture = target;
-            ft.width = kShotWidth;
-            ft.height = kShotHeight;
-            ft.format = Format::RGBA8_SRGB;
-            ft.initial = ResourceState::Undefined;
-            ft.final_state = ResourceState::CopySrc;
-            FrameStatus status = FrameStatus::Ok;
-            const long frames = options.frames > 0 ? options.frames : 240;
-            for (long i = 0; i < frames && status == FrameStatus::Ok; ++i)
-            {
-                world.Frame(&scheduler);
-                world.PollReload();
-                overlay.Measure(world, false);
-                view.Sync(world);
-                String<HeapAllocator> greeting(HeapAllocator::Default());
-                String<HeapAllocator> text(HeapAllocator::Default());
-                overlay.Text(world, false, &greeting, &text);
-                frame.SetOverlay(true, greeting.View(), text.View());
-                const f32 seconds = static_cast<f32>(i) * kStep;
-                Camera camera = view.CameraAt(0.6f + 0.1f * seconds,
-                                              static_cast<f32>(kShotWidth) / static_cast<f32>(kShotHeight));
-                frame.SetTime(seconds, kStep);
-                status = frame.Render(&view.Scene(), &camera, &ft);
-                ft.initial = ResourceState::CopySrc;
-            }
-            Vector<byte> pixels;
-            pixels.Resize(static_cast<usize>(kShotWidth) * kShotHeight * 4);
-            device->WaitIdle();
-            io::Path file;
-            if (status == FrameStatus::DeviceLost || device->DeviceLost())
-            {
-                RhiLogV(LogVerbosity::Error, "script_demo: the GPU device was lost; stopping");
-                exit_code = kExitDeviceLost;
-            }
-            else if (status != FrameStatus::Ok)
-            {
-                RhiLogV(LogVerbosity::Error, "script_demo: a frame failed: %s", frame.LastError());
-            }
-            else if (world.ScriptStats().errors != 0)
-            {
-                RhiLogV(LogVerbosity::Error, "script_demo: the scripts reported %llu errors",
-                        static_cast<unsigned long long>(world.ScriptStats().errors));
-            }
-            else if (!device->ReadbackTexture(target, 0, 0, pixels.Data(), pixels.Size(), ResourceState::CopySrc))
-            {
-                RhiLogV(LogVerbosity::Error, "script_demo: could not read the image back");
-            }
-            else if (!io::Path::Parse(StringView(options.screenshot), io::NativePathStyle(), &file) ||
-                     !demo::WritePpm(file, kShotWidth, kShotHeight, pixels.Data()).Ok())
-            {
-                RhiLogV(LogVerbosity::Error, "script_demo: could not write %s", options.screenshot);
-            }
-            else
-            {
-                RhiLogV(LogVerbosity::Info,
-                        "script_demo: wrote %s (%u bodies, %u objects drawn, %llu frames, %llu script reloads, hash "
-                        "%016llx)",
-                        options.screenshot, world.EntityCount(), view.ObjectCount(),
-                        static_cast<unsigned long long>(world.Frames()),
-                        static_cast<unsigned long long>(world.FileReloads()),
-                        static_cast<unsigned long long>(world.StateHash()));
-                exit_code = kExitOk;
-            }
-        }
-        else
-        {
-            RhiLogV(LogVerbosity::Error, "script_demo: could not create the target or the view");
-        }
-        device->WaitIdle();
-        view.Destroy();
-        frame.Destroy();
-    }
-    if (target.IsValid())
-    {
-        device->DestroyTexture(target);
-    }
-    device.Reset();
-    return exit_code;
-}
-
-int RunWindow(const Options& options, const RenderSettings& settings, MintedScripts* minted)
-{
-    jobs::Scheduler scheduler(SchedulerConfig(options));
-    // The sound: the platform's device, or the null one when it cannot open or --audio null asks.
-    audio::AudioSystem sound;
-    audio::AudioSystemConfig sound_config;
-    sound_config.settings = audio::AudioSettingsFromRegistry(g_demo_settings->GetRegistry());
-    sound_config.kind = CStrCompare(options.audio, "null") == 0 ? audio::DeviceKind::Null : audio::DeviceKind::Platform;
-    sound.Init(sound_config, os::MonotonicTimeNanos());
-    script_demo::DemoOptions demo = WorldOptions(options, minted);
-    demo.input = true;
-    demo.mixer = &sound.GetMixer();
-    demo.sample_rate = sound.GetMixer().Config().sample_rate;
-    script_demo::DemoWorld world(demo);
-    if (!world.Ok())
-    {
-        sound.Shutdown();
-        return kExitFailure;
-    }
-    if (options.dev_directory.Length() != 0)
-    {
-        if (world.WatchDirectory(options.dev_directory.View()))
-        {
-            RhiLogV(LogVerbosity::Info, "script_demo: edit %s/%s.lua and the game reloads it",
-                    options.dev_directory.CStr(), script_demo::kDemoScriptKey);
-        }
-        else
-        {
-            RhiLogV(LogVerbosity::Warn, "script_demo: %s cannot be watched; no hot reload",
-                    options.dev_directory.CStr());
-        }
-    }
-
-    os::InputState input;
-    os::PlatformWindowHost window_host;
-    if (!window_host.Open(os::ParseWindowBackend(StringView(options.backend)), "script_demo", 1280, 720, &input))
-    {
-        RhiLogV(LogVerbosity::Error, "script_demo: could not open a window");
-        sound.Shutdown();
-        return kExitFailure;
-    }
-    os::Window* window = window_host.Get();
-    DeviceCreateInfo base = DeviceInfo();
-    base.window = window;
-    Array<char, 64> adapter_buffer;
-    DeviceCreateInfo info;
-    MakeDeviceCreateInfo(settings, base, adapter_buffer.Data(), &info);
-    DeviceResources registry;
-    DeviceHost host;
-    host.AddObserver(&registry, 0);
-    if (!host.Create(info, MakeSwapchainDesc(settings)))
-    {
-        RhiLogV(LogVerbosity::Error, "script_demo: no %s device can present to this window (%s)",
-                demo::BackendLabel(info.backend), host.LastError());
-        sound.Shutdown();
-        return kExitFailure;
-    }
-    int exit_code = kExitOk;
-    {
-        SceneFrame frame;
-        script_demo::DemoView view;
-        SceneFrameSetup fs = SetupFor(world, host.GetDevice(), host.GetSwapchain());
-        fs.resources = &registry;
-        fs.host = &host;
-        fs.create_info = base;
-        fs.initial_settings = &settings;
-        fs.window = window;
-        if (!frame.Create(fs) || !view.Create(host.GetDevice(), frame.Materials(), frame.Templates(), &registry, world))
-        {
-            RhiLogV(LogVerbosity::Error, "script_demo: could not create the view");
-            host.GetDevice()->WaitIdle();
-            exit_code = kExitFailure;
-        }
-        else
-        {
-            Renderer& renderer = *frame.GetRenderer();
-            struct ResetParts
-            {
-                SceneFrame* frame;
-                script_demo::DemoView* view;
-            } parts{&frame, &view};
-            renderer.SetResetCallbacks(
-                [](void*, const char*) {},
-                [](void* user, bool)
-                {
-                    auto* p = static_cast<ResetParts*>(user);
-                    Renderer* r = p->frame->GetRenderer();
-                    p->view->Rebind(r->GetDevice());  // also when there is no device: it must not keep the old one
-                    if (r->GetDevice() != nullptr)
-                    {
-                        p->frame->Rebind(r->GetDevice(), r->GetSwapchain());
-                    }
-                },
-                &parts);
-            frame.SetOverlayScale(window->ContentScale());
-            RhiLogV(
-                LogVerbosity::Info,
-                "script_demo keys: arrows or W/A/S/D move the player, Q/E turn the camera, T runs the scripts on one "
-                "thread (again: on all), P shows the hottest functions, F1 the overlay");
-            Overlay overlay(scheduler.ParticipantCount());
-            const f64 start = static_cast<f64>(os::MonotonicTimeNanos()) * 1e-9;
-            f64 previous = start;
-            long frames = 0;
-            f32 angle = 0.6f;
-            bool one_thread = false;
-            bool overlay_on = true;
-            bool stop = false;
-            os::KeyboardState before;
-            const auto pressed = [&](os::Key key) { return input.keyboard.IsDown(key) && !before.IsDown(key); };
-            auto draw = [&]()
-            {
-                if (stop || (options.frames > 0 && frames >= options.frames))
-                {
-                    return;
-                }
-                const f64 now = static_cast<f64>(os::MonotonicTimeNanos()) * 1e-9;
-                const f32 dt = static_cast<f32>(now - previous < 0.1 ? now - previous : 0.1);
-                previous = now;
-                if (pressed(os::Key::T))
-                {
-                    one_thread = !one_thread;
-                }
-                if (pressed(os::Key::P))
-                {
-                    overlay.SetProfiling(world, !overlay.Profiling());
-                }
-                if (pressed(os::Key::F1))
-                {
-                    overlay_on = !overlay_on;
-                }
-                angle += input.keyboard.IsDown(os::Key::E) ? dt : 0.0f;
-                angle -= input.keyboard.IsDown(os::Key::Q) ? dt : 0.0f;
-                before = input.keyboard;
-                world.Frame(one_thread ? nullptr : &scheduler, &input);
-                world.PollReload();
-                sound.Update(os::MonotonicTimeNanos());
-                overlay.Measure(world, one_thread);
-                view.Sync(world);
-                String<HeapAllocator> greeting(HeapAllocator::Default());
-                String<HeapAllocator> text(HeapAllocator::Default());
-                overlay.Text(world, one_thread, &greeting, &text);
-                frame.SetOverlay(overlay_on, greeting.View(), text.View());
-                rhi::Swapchain* swapchain = renderer.GetSwapchain();
-                const f32 aspect = swapchain != nullptr && swapchain->Height() > 0
-                                       ? static_cast<f32>(swapchain->Width()) / static_cast<f32>(swapchain->Height())
-                                       : 1.0f;
-                Camera camera = view.CameraAt(angle, aspect);
-                frame.SetTime(static_cast<f32>(now - start), dt);
-                const FrameStatus status = frame.Render(&view.Scene(), &camera, nullptr);
-                if (status == FrameStatus::DeviceLost)
-                {
-                    if (renderer.IsBroken())
-                    {
-                        RhiLogV(LogVerbosity::Error, "script_demo: the GPU device was lost; stopping");
-                        exit_code = kExitDeviceLost;
-                        stop = true;
-                        return;
-                    }
-                }
-                else if (status == FrameStatus::Failed)
-                {
-                    RhiLogV(LogVerbosity::Error, "script_demo: a frame failed: %s", frame.LastError());
-                    exit_code = kExitFailure;
-                    stop = true;
-                    return;
-                }
-                else if (status == FrameStatus::Skipped)
-                {
-                    os::SleepNanos(10 * 1000 * 1000);
-                }
-                ++frames;
-                if (frames % 300 == 0)
-                {
-                    RhiLogV(LogVerbosity::Info, "script_demo: frame %ld, scripts %.2f ms, pickups %llu, hash %016llx",
-                            frames, world.LastScriptSeconds() * 1000.0,
-                            static_cast<unsigned long long>(world.PickupsCollected()),
-                            static_cast<unsigned long long>(world.StateHash()));
-                }
-            };
-            using Draw = decltype(draw);
-            window->SetModalLoopCallback([](void* user) { (*static_cast<Draw*>(user))(); }, &draw);
-            while (!stop && !window->ShouldClose() && (options.frames <= 0 || frames < options.frames))
-            {
-                input.BeginFrame();
-                window->PumpEvents();
-                if (stop)
-                {
-                    break;
-                }
-                draw();
-            }
-            window->SetModalLoopCallback(nullptr, nullptr);
-            if (exit_code == kExitOk && world.ScriptStats().errors != 0)
-            {
-                RhiLogV(LogVerbosity::Error, "script_demo: the scripts reported %llu errors",
-                        static_cast<unsigned long long>(world.ScriptStats().errors));
-                exit_code = kExitFailure;
-            }
-            if (exit_code == kExitOk)
-            {
-                RhiLogV(LogVerbosity::Info, "script_demo: ran %ld frames in a window, %llu pickups, hash %016llx",
-                        frames, static_cast<unsigned long long>(world.PickupsCollected()),
-                        static_cast<unsigned long long>(world.StateHash()));
-            }
-            if (host.GetDevice() != nullptr)
-            {
-                host.GetDevice()->WaitIdle();
-            }
-            view.Destroy();
-            frame.Destroy();
-        }
-    }
-    host.Destroy();
-    sound.Shutdown();
-    return exit_code;
-}
 
 bool ParseCount(StringView text, long min, long max, long* out)
 {
@@ -630,143 +190,316 @@ bool ParseCount(StringView text, long min, long max, long* out)
     return true;
 }
 
-const char kUsageFormat[] =
-    "usage: %s [--threads N] [--partitions P] [--entities N] [--frames N] [--headless [--report N]]\n"
+const char kUsage[] =
+    "usage: script_demo [--threads N] [--partitions P] [--entities N] [--headless [--frames N] [--report N]]\n"
     "          [--screenshot out.ppm] [--backend wayland|x11|win32|cocoa] [--audio platform|null] [--built-in]\n"
     "  --threads N      worker threads (default: the machine's); T in the window runs the scripts on one\n"
     "  --partitions P   script partitions (default 16)\n"
     "  --entities N     bodies with a behavior (default 2000)\n"
-    "  --frames N       stop after N frames (window: until closed; --headless 600; --screenshot 240)\n"
-    "  --headless       no window: print the state hash every --report frames (default 100)\n"
-    "  --screenshot P   run N frames offscreen and write the last picture to P (a binary PPM)\n"
+    "  --report N       --headless: print the state hash every N frames (default 100; --frames N, default 600)\n"
+    "  --screenshot P   run N frames (--frames N, default 240) offscreen and write the last picture to P (a binary PPM)\n"
     "  --backend B      display backend (default: automatic; same as ENGINE_WINDOW_BACKEND)\n"
     "  --audio A        the sound device: platform (default; the null device when it cannot open) or null\n"
     "  --built-in       run the built-in copy of the script instead of the build's minted blob\n"
     "Hot reload: --script-dev-directory DIR (the setting script.dev_directory; default: the build's dev directory)\n"
-    "is watched for %s.lua.\n"
+    "is watched for the script's .lua file.\n"
     "Keys: arrows or W/A/S/D move the player, Q/E turn the camera, T one thread, P profile, F1 overlay.\n";
 
-int Usage(const char* program, int code)
+const os::CommandLineOption kOptions[] = {{"threads", true}, {"partitions", true}, {"entities", true},
+                                          {"report", true},  {"audio", true},      {"built-in", false}};
+
+app::ApplicationDesc Desc()
 {
-    if (code == kExitOk)
+    app::ApplicationDesc desc;
+    desc.name = "script_demo";
+    desc.usage = kUsage;
+    desc.options = Span<const os::CommandLineOption>(kOptions, sizeof(kOptions) / sizeof(kOptions[0]));
+    desc.register_settings = &RegisterProgramSettings;
+    desc.fixed_tick_rate = true;  // the world steps 1/60 s
+    desc.drawing = app::DrawingLevel::Scene;
+    desc.max_ticks_per_frame = 1;  // a heavy tick: one a frame, and the game slows rather than the picture
+    desc.screenshot_width = 960;
+    desc.screenshot_height = 540;
+    desc.screenshot_frames = 240;
+    return desc;
+}
+
+class ScriptDemo final : public app::Application
+{
+public:
+    ScriptDemo() : app::Application(Desc()) {}
+
+protected:
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
+    jobs::Scheduler::Config OnSchedulerConfig() override;
+    void OnSceneSetup(renderer::SceneFrameSetup& setup) override;
+    bool OnStart() override;
+    void OnDeviceReset(rhi::Device* device) override { view_.Rebind(device); }
+    void OnInput(const app::Input& input) override;
+    void OnTick(const loop::TickInfo& tick, const app::Input& input) override;
+    void OnFrame(f64 seconds) override;
+    void OnRender(f32 alpha) override;
+    bool OnScreenshot(Span<const byte> rgba, u32 width, u32 height) override;
+    void OnShutdown() override;
+
+private:
+    bool StepsOnly() const { return Headless() && !Screenshot(); }
+    // Makes the sound (in a window) and the world, once; false when the script cannot be had.
+    bool EnsureWorld();
+
+    Options options_;
+    // In this order: the world uses the sound's mixer and the minted script's manager.
+    MintedScripts minted_;
+    audio::AudioSystem sound_;
+    UniquePtr<script_demo::DemoWorld> world_;
+    script_demo::DemoView view_;
+    Overlay overlay_;
+    f32 angle_ = 0.6f;
+    u64 frames_ = 0;
+    bool tried_ = false;
+    bool sound_on_ = false;
+    bool one_thread_ = false;
+    bool overlay_on_ = true;
+    bool started_ = false;
+};
+
+bool ScriptDemo::OnCommandLine(const os::CommandLine<HeapAllocator>& line)
+{
+    if (line.ArgCount() != 0)
     {
-        out::Print(kUsageFormat, program, script_demo::kDemoScriptKey);
+        out::PrintError("script_demo: unexpected argument\n");
+        return false;
     }
-    else
+    options_.threads = static_cast<long>(jobs::DefaultParticipantCount());
+    StringView value;
+    if ((line.TryGetOption("threads", value) && !ParseCount(value, 1, 256, &options_.threads)) ||
+        (line.TryGetOption("partitions", value) && !ParseCount(value, 1, 1024, &options_.partitions)) ||
+        (line.TryGetOption("entities", value) && !ParseCount(value, 1, 200000, &options_.entities)) ||
+        (line.TryGetOption("report", value) && !ParseCount(value, 1, 10000000, &options_.report)))
     {
-        out::PrintError(kUsageFormat, program, script_demo::kDemoScriptKey);
+        out::PrintError("script_demo: a number is out of range\n");
+        return false;
     }
-    return code;
+    options_.built_in = line.HasFlag("built-in");
+    if (line.TryGetOption("audio", value))
+    {
+        if (value != StringView("platform") && value != StringView("null"))
+        {
+            out::PrintError("script_demo: --audio is platform or null\n");
+            return false;
+        }
+        options_.null_audio = value == StringView("null");
+    }
+    if (StepsOnly() && Frames() == 0)
+    {
+        SetFrames(kHeadlessFrames);
+    }
+    return true;
+}
+
+jobs::Scheduler::Config ScriptDemo::OnSchedulerConfig()
+{
+    jobs::Scheduler::Config config;
+    config.participants = static_cast<usize>(options_.threads);
+    config.pin = false;
+    return config;
+}
+
+bool ScriptDemo::EnsureWorld()
+{
+    if (tried_)
+    {
+        return world_ != nullptr && world_->Ok();
+    }
+    tried_ = true;
+    if (!options_.built_in && !minted_.Open())
+    {
+        return false;
+    }
+    script_demo::DemoOptions demo;
+    demo.entities = static_cast<u32>(options_.entities);
+    demo.partitions = static_cast<u32>(options_.partitions);
+    demo.minted = options_.built_in ? nullptr : minted_.manager.Get();
+    if (Window() != nullptr)
+    {
+        // The sound: the platform's device, or the null one when it cannot open or --audio null asks.
+        audio::AudioSystemConfig sound_config;
+        sound_config.settings = audio::AudioSettingsFromRegistry(Settings().GetRegistry());
+        sound_config.kind = options_.null_audio ? audio::DeviceKind::Null : audio::DeviceKind::Platform;
+        sound_.Init(sound_config, os::MonotonicTimeNanos());
+        sound_on_ = true;
+        demo.input = true;
+        demo.mixer = &sound_.GetMixer();
+        demo.sample_rate = sound_.GetMixer().Config().sample_rate;
+    }
+    world_ = MakeUnique<script_demo::DemoWorld>(demo);
+    overlay_.SetThreads(Jobs().ParticipantCount());
+    return world_->Ok();
+}
+
+void ScriptDemo::OnSceneSetup(renderer::SceneFrameSetup& setup)
+{
+    if (EnsureWorld())  // the frame's room depends on how many bodies the world has
+    {
+        setup.max_objects = static_cast<u32>(world_->VisualCount()) + 8;
+    }
+    setup.max_lights = 4;
+    setup.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
+}
+
+bool ScriptDemo::OnStart()
+{
+    if (!EnsureWorld())
+    {
+        return false;
+    }
+    if (StepsOnly())
+    {
+        out::Print("script_demo: %u bodies, %ld partitions, %zu threads, the %s script\n", world_->EntityCount(),
+                   options_.partitions, static_cast<size_t>(Jobs().ParticipantCount()),
+                   options_.built_in ? "built-in" : "minted");
+        started_ = true;
+        return true;
+    }
+    if (!view_.Create(Gpu().Device(), Gpu().Scene()->Materials(), Gpu().Scene()->Templates(), &Gpu().Resources(),
+                      *world_))
+    {
+        RhiLogV(LogVerbosity::Error, "script_demo: could not create the view");
+        return false;
+    }
+    if (Window() != nullptr)
+    {
+        String<HeapAllocator> directory = script::ScriptDevDirectory(Settings().GetRegistry());
+        if (directory.Length() == 0)
+        {
+            directory = String<HeapAllocator>(HeapAllocator::Default(),
+                                              StringView(vse::build_paths::SCRIPT_DEMO_DEV_DIR));
+        }
+        if (world_->WatchDirectory(directory.View()))
+        {
+            RhiLogV(LogVerbosity::Info, "script_demo: edit %s/%s.lua and the game reloads it", directory.CStr(),
+                    script_demo::kDemoScriptKey);
+        }
+        else
+        {
+            RhiLogV(LogVerbosity::Warn, "script_demo: %s cannot be watched; no hot reload", directory.CStr());
+        }
+        Gpu().Scene()->SetOverlayScale(Window()->ContentScale());
+        RhiLogV(LogVerbosity::Info,
+                "script_demo keys: arrows or W/A/S/D move the player, Q/E turn the camera, T runs the scripts on one "
+                "thread (again: on all), P shows the hottest functions, F1 the overlay");
+    }
+    started_ = true;
+    return true;
+}
+
+void ScriptDemo::OnInput(const app::Input& input)
+{
+    if (input.edges.Pressed(os::Key::T))
+    {
+        one_thread_ = !one_thread_;
+    }
+    if (input.edges.Pressed(os::Key::P) && world_ != nullptr)
+    {
+        overlay_.SetProfiling(*world_, !overlay_.Profiling());
+    }
+    if (input.edges.Pressed(os::Key::F1))
+    {
+        overlay_on_ = !overlay_on_;
+    }
+}
+
+void ScriptDemo::OnTick(const loop::TickInfo&, const app::Input& input)
+{
+    script_demo::DemoWorld& world = *world_;
+    world.Frame(one_thread_ ? nullptr : &Jobs(), Window() != nullptr ? &input.state : nullptr);
+    overlay_.Measure(world, one_thread_);
+    const u64 frame = world.Frames();
+    if (StepsOnly() && (frame % static_cast<u64>(options_.report) == 0 || frame == Frames()))
+    {
+        out::Print("frame %llu: scripts %.2f ms, physics %.2f ms, pickups %llu, errors %llu, hash %016llx\n",
+                   static_cast<unsigned long long>(frame), world.LastScriptSeconds() * 1000.0,
+                   world.LastPhysicsSeconds() * 1000.0, static_cast<unsigned long long>(world.PickupsCollected()),
+                   static_cast<unsigned long long>(world.ScriptStats().errors),
+                   static_cast<unsigned long long>(world.StateHash()));
+    }
+}
+
+void ScriptDemo::OnFrame(f64 seconds)
+{
+    if (Window() == nullptr)
+    {
+        return;
+    }
+    const f32 dt = static_cast<f32>(seconds < 0.1 ? seconds : 0.1);
+    angle_ += InputNow().keyboard.IsDown(os::Key::E) ? dt : 0.0f;
+    angle_ -= InputNow().keyboard.IsDown(os::Key::Q) ? dt : 0.0f;
+    world_->PollReload();
+    sound_.Update(os::MonotonicTimeNanos());
+    if (++frames_ % 300 == 0)
+    {
+        RhiLogV(LogVerbosity::Info, "script_demo: frame %llu, scripts %.2f ms, pickups %llu, hash %016llx",
+                static_cast<unsigned long long>(frames_), world_->LastScriptSeconds() * 1000.0,
+                static_cast<unsigned long long>(world_->PickupsCollected()),
+                static_cast<unsigned long long>(world_->StateHash()));
+    }
+}
+
+void ScriptDemo::OnRender(f32)
+{
+    view_.Sync(*world_);
+    String<HeapAllocator> greeting(HeapAllocator::Default());
+    String<HeapAllocator> text(HeapAllocator::Default());
+    overlay_.Text(*world_, one_thread_, &greeting, &text);
+    Gpu().Scene()->SetOverlay(overlay_on_, greeting.View(), text.View());
+    if (Screenshot() && world_->Frames() > 0)
+    {
+        angle_ = 0.6f + 0.1f * static_cast<f32>(world_->Frames() - 1) * kStep;
+    }
+    Draw(view_.Scene(), view_.CameraAt(angle_, Gpu().AspectRatio()));
+}
+
+bool ScriptDemo::OnScreenshot(Span<const byte>, u32, u32)
+{
+    const script_demo::DemoWorld& world = *world_;
+    if (world.ScriptStats().errors != 0)
+    {
+        return false;  // said at shutdown
+    }
+    RhiLogV(LogVerbosity::Info,
+            "script_demo: wrote %s (%u bodies, %u objects drawn, %llu frames, %llu script reloads, hash %016llx)",
+            ScreenshotPath(), world.EntityCount(), view_.ObjectCount(), static_cast<unsigned long long>(world.Frames()),
+            static_cast<unsigned long long>(world.FileReloads()), static_cast<unsigned long long>(world.StateHash()));
+    return true;
+}
+
+void ScriptDemo::OnShutdown()
+{
+    if (started_ && world_->ScriptStats().errors != 0)
+    {
+        RhiLogV(LogVerbosity::Error, "script_demo: the scripts reported %llu errors",
+                static_cast<unsigned long long>(world_->ScriptStats().errors));
+        Fail();
+    }
+    else if (started_ && Window() != nullptr && ExitCode() == 0)
+    {
+        RhiLogV(LogVerbosity::Info, "script_demo: ran %llu frames in a window, %llu pickups, hash %016llx",
+                static_cast<unsigned long long>(frames_), static_cast<unsigned long long>(world_->PickupsCollected()),
+                static_cast<unsigned long long>(world_->StateHash()));
+    }
+    if (sound_on_)
+    {
+        sound_.Shutdown();
+    }
 }
 
 }  // namespace
 
 int EngineMain(int argc, char** argv)
 {
-    ::vse::rhi::RegisterCompiledBackends();
-    const debug::ProgramDebugSetup debug_setup = debug::StartProgramDebugging(argc, argv);
-    debug::RunCrashTest(debug_setup.crash_test);
     LogRhi.SetVerbosity(LogVerbosity::Info);
-    demo::DemoSettings demo_settings;
-    Array<char, 2048> usage_text;
-    const os::CommandLine<HeapAllocator> native(HeapAllocator::Default(), argc, argv);
-    FormatTo(usage_text.Data(), usage_text.Size(), kUsageFormat, native.ProgramName().Data(),
-             script_demo::kDemoScriptKey);
-    if (!demo_settings.Begin("script_demo", usage_text.Data(), argc, argv, &RegisterProgramSettings))
-    {
-        return kExitUsage;
-    }
-    g_demo_settings = &demo_settings;
-    static const Array<os::CommandLineOption, 14> kCliOptions = {os::CommandLineOption{"threads", true},
-                                                                 os::CommandLineOption{"partitions", true},
-                                                                 os::CommandLineOption{"entities", true},
-                                                                 os::CommandLineOption{"frames", true},
-                                                                 os::CommandLineOption{"report", true},
-                                                                 os::CommandLineOption{"headless", false},
-                                                                 os::CommandLineOption{"screenshot", true},
-                                                                 os::CommandLineOption{"backend", true},
-                                                                 os::CommandLineOption{"audio", true},
-                                                                 os::CommandLineOption{"built-in", false},
-                                                                 os::CommandLineOption{"help", false},
-                                                                 os::CommandLineOption{"-h", false},
-                                                                 debug::kCrashHandlerOption,
-                                                                 debug::kCrashTestOption};
-    const os::CommandLine<HeapAllocator> line(
-        HeapAllocator::Default(), demo_settings.RestCount(), demo_settings.RestArgs(),
-        Span<const os::CommandLineOption>(kCliOptions.Data(), kCliOptions.Size()));
-    const char* program = line.ProgramName().Data();
-    if (line.HasFlag("help") || line.HasFlag("-h"))
-    {
-        return Usage(program, kExitOk);
-    }
-    if (!line.Ok() || line.ArgCount() != 0)
-    {
-        out::PrintError("%s: %s\n", program, line.Ok() ? "unexpected argument" : line.Error().Data());
-        return Usage(program, kExitUsage);
-    }
-    Options options;
-    options.threads = static_cast<long>(jobs::DefaultParticipantCount());
-    StringView value;
-    if ((line.TryGetOption("threads", value) && !ParseCount(value, 1, 256, &options.threads)) ||
-        (line.TryGetOption("partitions", value) && !ParseCount(value, 1, 1024, &options.partitions)) ||
-        (line.TryGetOption("entities", value) && !ParseCount(value, 1, 200000, &options.entities)) ||
-        (line.TryGetOption("frames", value) && !ParseCount(value, 1, 10000000, &options.frames)) ||
-        (line.TryGetOption("report", value) && !ParseCount(value, 1, 10000000, &options.report)))
-    {
-        out::PrintError("%s: a number is out of range\n", program);
-        return Usage(program, kExitUsage);
-    }
-    options.headless = line.HasFlag("headless");
-    options.built_in = line.HasFlag("built-in");
-    if (line.TryGetOption("screenshot", value))
-    {
-        options.screenshot = value.Data();
-    }
-    if (line.TryGetOption("audio", value))
-    {
-        if (value != StringView("platform") && value != StringView("null"))
-        {
-            out::PrintError("%s: --audio is platform or null\n", program);
-            return Usage(program, kExitUsage);
-        }
-        options.audio = value.Data();
-    }
-    if (line.TryGetOption("backend", value))
-    {
-        options.backend = value.Data();
-    }
-    {
-        const int code = demo_settings.Finish();
-        if (code >= 0)
-        {
-            return code;
-        }
-    }
-    static demo::DemoSettings::Effective effective;
-    effective = demo_settings.ReadEffective();
-    options.backend = effective.window_backend;
-    options.dev_directory = script::ScriptDevDirectory(demo_settings.GetRegistry());
-    if (options.dev_directory.Length() == 0)
-    {
-        options.dev_directory = String<HeapAllocator>(HeapAllocator::Default(),
-                                                      StringView(vse::build_paths::SCRIPT_DEMO_DEV_DIR));
-    }
-    MintedScripts minted;
-    if (!options.built_in && !minted.Open())
-    {
-        return kExitFailure;
-    }
-    if (options.headless)
-    {
-        return RunHeadless(options, &minted);
-    }
-    const RenderSettings settings = renderer::RenderSettingsFromSnapshot(demo_settings.GetRegistry(),
-                                                                         *demo_settings.Get().Snapshot());
-    if (options.screenshot != nullptr)
-    {
-        return RunScreenshot(options, settings, &minted);
-    }
-    return RunWindow(options, settings, &minted);
+    ScriptDemo demo;
+    return demo.Main(argc, argv);
 }
 
 ENGINE_WINDOWED_PROGRAM(EngineMain)

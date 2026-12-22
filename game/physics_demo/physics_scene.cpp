@@ -1,5 +1,8 @@
 #include "physics_scene.h"
 
+#include "simulation/system_stages.h"
+#include "simulation/tick.h"
+
 #include "cstr/format.h"
 #include "ecs/query.h"
 #include "ecs/schedule.h"
@@ -237,12 +240,10 @@ bool PhysicsScene::Create(rhi::Device* device, MaterialSystem* materials, const 
     world_->SetResource(ecs::TransformReport{});
     world_->SetResource(physics::PhysicsWorld());
     world_->SetResource(scene::SceneLink{scene_.Get()});
+    world_->Resource<scene::SceneLink>().history = &history_;
     world_->SetResource(scene::SceneSyncReport{});
-    world_->SetResource(scene::ActiveCamera{});
-    world_->SetResource(scene::CameraOutput{});
-    schedule_->Add(physics::MakePhysicsStepSystem().InStage(ecs::kUpdate));
+    schedule_->Add(physics::MakePhysicsStepSystem(physics::StepMode::OnePerRun).InStage(ecs::kUpdate));
     schedule_->Add(ecs::MakeTransformSystem("transforms").InStage(ecs::kPostUpdate));
-    schedule_->Add(scene::MakeCameraSystem("camera").InStage(ecs::kRender));
     schedule_->Add(scene::MakeRenderSyncSystem("render sync").InStage(ecs::kRender));
     if (!schedule_->Build().ok)
     {
@@ -302,15 +303,6 @@ bool PhysicsScene::Create(rhi::Device* device, MaterialSystem* materials, const 
     ambient.intensity = 0.25f;
     world_->Create(ecs::LocalTransform{}, ecs::WorldTransform{}, ambient);
 
-    // The camera is an entity too; `SetCameraAngle` moves it.
-    scene::Camera lens;
-    lens.fov_y = 0.9f;
-    lens.near_plane = 0.1f;
-    lens.far_plane = 120.0f;
-    camera_ = world_->Create(ecs::LocalTransform{}, ecs::WorldTransform{}, lens);
-    world_->Resource<scene::ActiveCamera>().entity = camera_;
-    SetCameraAngle(0.6f);
-
     for (u32 i = 0; i < options.start_bodies; ++i)
     {
         const f32 x = RandomRange(&rng_, -5.0f, 5.0f);
@@ -318,11 +310,16 @@ bool PhysicsScene::Create(rhi::Device* device, MaterialSystem* materials, const 
         const f32 z = RandomRange(&rng_, -5.0f, 5.0f);
         Spawn(x, y, z);
     }
-    // Let the first shapes settle before the first picture: the bodies are made and stepped.
-    for (u32 i = 0; i < 4; ++i)
+    // Their transforms, for a picture drawn before the first tick.
+    ecs::Schedule first;
+    first.Add(ecs::MakeTransformSystem("first transforms"));
+    if (!first.Build().ok)
     {
-        Step(0.0f);
+        rhi::RhiLogV(LogVerbosity::Error, "physics_demo: the schedule does not build");
+        Destroy();
+        return false;
     }
+    first.Run(*world_, 0.0f);
     return true;
 }
 
@@ -384,8 +381,10 @@ void PhysicsScene::Spawn(f32 x, f32 y, f32 z)
     }
 }
 
-void PhysicsScene::Step(f32 dt)
+void PhysicsScene::Tick(f64 seconds, u64 nanos)
 {
+    const f32 dt = static_cast<f32>(seconds);
+    history_.Record(*world_);
     until_spawn_ -= dt;
     while (until_spawn_ <= 0.0f && dt > 0.0f)
     {
@@ -395,10 +394,17 @@ void PhysicsScene::Step(f32 dt)
         const f32 z = RandomRange(&rng_, -6.0f, 6.0f);
         Spawn(x, y, z);
     }
-    // The bodies follow the entities, then the schedule steps them, writes the poses back, propagates the transforms
-    // and mirrors the result into the render scene.
-    physics::SyncBodies(*world_, world_->Resource<physics::PhysicsWorld>());
-    schedule_->Run(*world_, dt);
+    sim::TickWorld systems;
+    systems.world = world_.Get();
+    systems.schedule = schedule_.Get();
+    sim::SystemStages stages(systems);
+    sim::Tick(stages, sim::TickTime{seconds, nanos, true});
+}
+
+void PhysicsScene::Sync(f32 alpha)
+{
+    world_->Resource<scene::SceneLink>().alpha = alpha;
+    schedule_->RunRender(*world_, 0.0f);
 }
 
 f32 PhysicsScene::LowestBodyY() const
@@ -422,18 +428,16 @@ u64 PhysicsScene::PhysicsSteps() const
     return world_->Resource<physics::PhysicsWorld>().GetStepStats().steps;
 }
 
-void PhysicsScene::SetCameraAngle(f32 angle)
+renderer::Camera PhysicsScene::Camera(f32 angle, f32 aspect)
 {
-    const f32 radius = 15.0f;
-    const Vec3 eye(radius * Sin(angle), 15.0f, radius * Cos(angle));
-    *world_->Get<ecs::LocalTransform>(camera_) = ecs::LookAt(eye, Vec3(0.0f, 0.5f, 0.0f), Vec3(0, 1, 0));
-}
-
-renderer::Camera PhysicsScene::Camera(f32 aspect) const
-{
-    renderer::Camera cam = world_->Resource<scene::CameraOutput>().camera;
-    cam.aspect = aspect;
-    return cam;
+    constexpr f32 kRadius = 15.0f;
+    renderer::Camera camera;
+    camera.SetLookAt(Vec3(kRadius * Sin(angle), 15.0f, kRadius * Cos(angle)), Vec3(0.0f, 0.5f, 0.0f), Vec3(0, 1, 0));
+    camera.fov_y = 0.9f;
+    camera.aspect = aspect;
+    camera.near_plane = 0.1f;
+    camera.far_plane = 120.0f;
+    return camera;
 }
 
 }  // namespace physics_demo

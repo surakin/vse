@@ -117,17 +117,28 @@ void BuildLevel(TriangleSet* set)
     b.Box(34, 32, 35, 40, 1.0f, 3.0f);
 }
 
+jobs::Scheduler::Config SchedulerOf(usize threads)
+{
+    jobs::Scheduler::Config config;
+    config.participants = threads;
+    config.pin = false;
+    return config;
+}
+
 }  // namespace
 
 DemoWorld::DemoWorld(usize threads, u32 ring_agents)
-    : scheduler_(
-          [threads]()
-          {
-              jobs::Scheduler::Config c;
-              c.participants = threads;
-              c.pin = false;
-              return c;
-          }())
+    : own_(MakeUnique<jobs::Scheduler>(SchedulerOf(threads))), scheduler_(*own_)
+{
+    Build(ring_agents);
+}
+
+DemoWorld::DemoWorld(jobs::Scheduler& scheduler, u32 ring_agents) : scheduler_(scheduler)
+{
+    Build(ring_agents);
+}
+
+void DemoWorld::Build(u32 ring_agents)
 {
     agent_.radius = 0.25f;
     agent_.height = 1.0f;

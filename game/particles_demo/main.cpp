@@ -8,37 +8,26 @@
 //
 // Keys: S switches the simulator, D shows the overdraw view, F1 hides the overlay, Escape quits.
 
+#include "app/application.h"
 #include "containers/array.h"
 #include "containers/vector.h"
 #include "cstr/format.h"
 #include "cstr/mem_ops.h"
 #include "cstr/number.h"
-#include "debug/program_setup.h"
 #include "demo_gpu.h"
 #include "demo_world.h"
 #include "io/file.h"
 #include "io/path.h"
-#include "jobs/scheduler.h"
 #include "lang/limits.h"
 #include "lang/scalar.h"
 #include "log/output.h"
-#include "os/command_line.h"
-#include "os/os.h"
 #include "particles/particle_debug.h"
 #include "platform/entry_point.h"
 #include "platform/input.h"
-#include "platform/window_host.h"
-#include "renderer/device_resources.h"
 #include "renderer/render_settings.h"
-#include "renderer/renderer.h"
-#include "renderer/scene_frame.h"
 #include "renderer/shared_settings.h"
-#include "rhi/backend_registry.h"
-#include "rhi/backends/backends.h"
-#include "rhi/device_host.h"
 #include "rhi/rhi.h"
 #include "rhi/rhi_log.h"
-#include "settings_main.h"
 #include "string/string.h"
 #include "textures.h"
 #include "build_paths.h"
@@ -50,18 +39,11 @@ using particles::SimulatorKind;
 using particles_render::GpuWorldBackend;
 using renderer::FrameStatus;
 using renderer::RenderSettings;
-using renderer::SceneFrame;
-using renderer::SceneFrameSetup;
 using rhi::LogRhi;
 using rhi::RhiLogV;
 
 namespace
 {
-
-constexpr int kExitOk = 0;
-constexpr int kExitFailure = 1;
-constexpr int kExitUsage = 2;
-constexpr int kExitDeviceLost = 3;
 
 constexpr u32 kShotWidth = 960;
 constexpr u32 kShotHeight = 540;
@@ -70,39 +52,17 @@ constexpr u32 kRefHeight = kShotHeight / 8;
 
 struct Options
 {
-    const char* reference = nullptr;
-    const char* write_reference = nullptr;
-    const char* screenshot = nullptr;
-    const char* backend = "auto";
+    String<HeapAllocator> reference{HeapAllocator::Default()};  // empty: none
+    String<HeapAllocator> write_reference{HeapAllocator::Default()};
     long tolerance = 40;  // thousandths of the mean channel difference that still matches
-    long frames = 0;
     long steps = 600;
     long threads = 1;
     long reset_every = 0;
     long switch_every = 0;
-    bool headless = false;
-    bool hash = false;
     bool impact = false;
     bool compare = false;
     SimulationChoice simulation = SimulationChoice::Auto;
 };
-
-demo::DemoSettings* g_demo_settings = nullptr;
-
-rhi::DeviceCreateInfo DeviceInfo()
-{
-    rhi::DeviceCreateInfo info;
-    g_demo_settings->FillDeviceCreateInfo(&info);
-    return info;
-}
-
-jobs::Scheduler::Config SchedulerFor(long threads)
-{
-    jobs::Scheduler::Config config;
-    config.participants = static_cast<u32>(threads);
-    config.pin = false;
-    return config;
-}
 
 WorldOptions WorldFor(const Options& options)
 {
@@ -110,20 +70,6 @@ WorldOptions WorldFor(const Options& options)
     world.simulation = options.simulation;
     world.impact = options.impact;
     return world;
-}
-
-SceneFrameSetup SetupFor(rhi::Device* device, rhi::Swapchain* swapchain, const RenderSettings& settings,
-                         jobs::Scheduler* scheduler)
-{
-    SceneFrameSetup setup;
-    setup.initial_settings = &settings;
-    setup.device = device;
-    setup.swapchain = swapchain;
-    setup.max_objects = 64;
-    setup.max_lights = 8;
-    setup.scheduler = scheduler;
-    setup.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
-    return setup;
 }
 
 // The live particles of every emitter, in slot order: from the CPU's rings, or read back from the GPU's.
@@ -229,102 +175,6 @@ f32 Farthest(const Live& a, const Live& b)
 // How far a GPU particle may be from the CPU's (metres).
 constexpr f32 kCompareTolerance = 0.01f;
 
-int RunHeadless(const Options& options, const RenderSettings& settings)
-{
-    jobs::Scheduler scheduler(SchedulerFor(options.threads));
-    rhi::DevicePtr device;
-    UniquePtr<GpuWorldBackend> backend;
-    if (options.simulation != SimulationChoice::Cpu)
-    {
-        Array<char, 64> adapter;
-        rhi::DeviceCreateInfo info;
-        renderer::MakeDeviceCreateInfo(settings, DeviceInfo(), adapter.Data(), &info);
-        device = rhi::CreateDevice(info);
-        backend = MakeUnique<GpuWorldBackend>();
-        if (device == nullptr || backend->Init(nullptr, device.Get()) != particles::Status::Ok)
-        {
-            if (options.simulation == SimulationChoice::Gpu)
-            {
-                RhiLogV(LogVerbosity::Error, "particles_demo: no device simulates particles");
-                return kExitFailure;
-            }
-            backend.Reset();  // auto: the CPU has them all
-            device.Reset();
-        }
-    }
-    int code = kExitOk;
-    {
-        DemoWorld world;
-        DemoWorld reference;  // --compare: the same scene on the CPU
-        WorldOptions on_cpu = WorldFor(options);
-        on_cpu.simulation = SimulationChoice::Cpu;
-        if (!world.Build(WorldFor(options), &scheduler, backend.Get()) ||
-            (options.compare && !reference.Build(on_cpu, &scheduler, nullptr)))
-        {
-            out::PrintError("particles_demo: %s%s\n", world.Error(), reference.Error());
-            return kExitFailure;
-        }
-        for (long i = 0; i < options.steps; ++i)
-        {
-            if (device != nullptr)
-            {
-                device->BeginFrame();
-            }
-            world.Step();
-            if (options.compare)
-            {
-                reference.Step();
-            }
-            if (device != nullptr)
-            {
-                SubmitSteps(device.Get(), backend.Get());
-                device->EndFrame();
-            }
-        }
-        if (device != nullptr)
-        {
-            device->WaitIdle();
-        }
-        Live live;
-        if (!ReadLive(world.Particles(), device.Get(), backend.Get(), &live))
-        {
-            out::PrintError("particles_demo: the particles could not be read back\n");
-            code = kExitFailure;
-        }
-        out::Print("particles_demo: live");
-        for (const u32 count : live.counts)
-        {
-            out::Print(" %u", count);
-        }
-        out::Print("\n");
-        if (options.compare && code == kExitOk && live.gpu_emitters == 0)
-        {
-            out::PrintError("particles_demo: no emitter ran on the GPU: there is nothing to compare\n");
-            code = kExitFailure;
-        }
-        if (options.compare && code == kExitOk)
-        {
-            Live cpu;
-            if (!ReadLive(reference.Particles(), nullptr, nullptr, &cpu))
-            {
-                code = kExitFailure;
-            }
-            const f32 farthest = Farthest(live, cpu);
-            const bool close = farthest <= kCompareTolerance;
-            out::Print(
-                "particles_demo: the farthest particle outside sub-emitters is %.6f m from the CPU's (%s the %.3f m tolerance)\n",
-                static_cast<f64>(farthest), close ? "within" : "OUTSIDE", static_cast<f64>(kCompareTolerance));
-            code = close ? code : kExitFailure;
-        }
-        out::Print("particles_demo: %ld steps, %ld threads, %u emitters (%u on the GPU), %u impacts, state hash "
-                   "0x%016llx\n",
-                   options.steps, options.threads, world.Particles().EmitterCount(), live.gpu_emitters, world.Impacts(),
-                   static_cast<unsigned long long>(world.Particles().Hash()));
-    }
-    backend.Reset();
-    return code;
-}
-
 // The frame reduced to kRefWidth x kRefHeight, as RGBA.
 void Reduce(const byte* rgba, Vector<byte>* out)
 {
@@ -359,14 +209,14 @@ bool CheckReference(const Options& options, const byte* rgba)
     Vector<byte> reduced;
     Reduce(rgba, &reduced);
     io::Path path;
-    if (options.write_reference != nullptr &&
-        (!io::Path::Parse(StringView(options.write_reference), io::NativePathStyle(), &path) ||
+    if (options.write_reference.Length() != 0 &&
+        (!io::Path::Parse(options.write_reference.View(), io::NativePathStyle(), &path) ||
          !demo::WritePpm(path, kRefWidth, kRefHeight, reduced.Data()).Ok()))
     {
-        RhiLogV(LogVerbosity::Error, "particles_demo: could not write %s", options.write_reference);
+        RhiLogV(LogVerbosity::Error, "particles_demo: could not write %s", options.write_reference.CStr());
         return false;
     }
-    if (options.reference == nullptr)
+    if (options.reference.Length() == 0)
     {
         return true;
     }
@@ -376,13 +226,13 @@ bool CheckReference(const Options& options, const byte* rgba)
     const usize pixels = static_cast<usize>(kRefWidth) * kRefHeight * 3;
     io::FilePtr file;
     Vector<u8> bytes;
-    if (!io::Path::Parse(StringView(options.reference), io::NativePathStyle(), &path) ||
+    if (!io::Path::Parse(options.reference.View(), io::NativePathStyle(), &path) ||
         io::File::Open(path, io::OpenMode::Read, io::kOpenNone, &file).Failed() ||
         !io::ReadAll(*file, &bytes, 1 << 20).Ok() || bytes.Size() != header_size + pixels ||
         MemCompare(bytes.Data(), header.Data(), header_size) != 0)
     {
-        RhiLogV(LogVerbosity::Error, "particles_demo: %s is not a %ux%u binary PPM", options.reference, kRefWidth,
-                kRefHeight);
+        RhiLogV(LogVerbosity::Error, "particles_demo: %s is not a %ux%u binary PPM", options.reference.CStr(),
+                kRefWidth, kRefHeight);
         return false;
     }
     u64 total = 0;
@@ -403,314 +253,6 @@ bool CheckReference(const Options& options, const byte* rgba)
     return match;
 }
 
-int RunScreenshot(const Options& options, const RenderSettings& settings)
-{
-    jobs::Scheduler scheduler(SchedulerFor(options.threads));
-    Array<char, 64> adapter;
-    rhi::DeviceCreateInfo info;
-    renderer::MakeDeviceCreateInfo(settings, DeviceInfo(), adapter.Data(), &info);
-    rhi::DevicePtr device = rhi::CreateDevice(info);
-    if (device == nullptr)
-    {
-        RhiLogV(LogVerbosity::Error, "particles_demo: no %s device", demo::BackendLabel(info.backend));
-        return kExitFailure;
-    }
-    rhi::TextureDesc td;
-    td.width = kShotWidth;
-    td.height = kShotHeight;
-    td.format = rhi::Format::RGBA8_SRGB;
-    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
-    const rhi::TextureHandle target = device->CreateTexture(td);
-    int code = kExitFailure;
-    {
-        GpuWorldBackend backend;
-        const bool gpu_ok = options.simulation != SimulationChoice::Cpu &&
-                            backend.Init(nullptr, device.Get()) == particles::Status::Ok;
-        DemoWorld world;
-        SceneFrame frame;
-        DemoGpu gpu;
-        if (!world.Build(WorldFor(options), &scheduler, gpu_ok ? &backend : nullptr))
-        {
-            out::PrintError("particles_demo: %s\n", world.Error());
-        }
-        else if (!target.IsValid() || !frame.Create(SetupFor(device.Get(), nullptr, settings, &scheduler)))
-        {
-            RhiLogV(LogVerbosity::Error, "particles_demo: could not create the target or the frame");
-        }
-        else if (!gpu.Create(device.Get(), nullptr, &frame, &world, gpu_ok ? &backend : nullptr))
-        {
-            RhiLogV(LogVerbosity::Error, "particles_demo: %s", gpu.Error());
-        }
-        else
-        {
-            renderer::FrameTarget ft;
-            ft.texture = target;
-            ft.width = kShotWidth;
-            ft.height = kShotHeight;
-            ft.format = rhi::Format::RGBA8_SRGB;
-            ft.initial = rhi::ResourceState::Undefined;
-            ft.final_state = rhi::ResourceState::CopySrc;
-            FrameStatus status = FrameStatus::Ok;
-            const long frames = options.frames > 0 ? options.frames : 240;
-            for (long i = 0; i < frames && status == FrameStatus::Ok; ++i)
-            {
-                world.Step();
-                gpu.Sync();
-                renderer::Camera camera = DemoCamera(static_cast<f32>(kShotWidth) / static_cast<f32>(kShotHeight));
-                frame.SetTime(static_cast<f32>(i) * kStepSeconds, kStepSeconds);
-                status = frame.Render(&gpu.Scene(), &camera, &ft);
-                ft.initial = rhi::ResourceState::CopySrc;
-            }
-            Vector<byte> pixels;
-            pixels.Resize(static_cast<usize>(kShotWidth) * kShotHeight * 4);
-            device->WaitIdle();
-            io::Path file;
-            const particles::WorldStats stats = world.Particles().Stats();
-            if (status != FrameStatus::Ok)
-            {
-                RhiLogV(LogVerbosity::Error, "particles_demo: a frame failed: %s", frame.LastError());
-                code = device->DeviceLost() ? kExitDeviceLost : kExitFailure;
-            }
-            else if (!device->ReadbackTexture(target, 0, 0, pixels.Data(), pixels.Size(), rhi::ResourceState::CopySrc))
-            {
-                RhiLogV(LogVerbosity::Error, "particles_demo: could not read the image back");
-            }
-            else if (!io::Path::Parse(StringView(options.screenshot), io::NativePathStyle(), &file) ||
-                     !demo::WritePpm(file, kShotWidth, kShotHeight, pixels.Data()).Ok())
-            {
-                RhiLogV(LogVerbosity::Error, "particles_demo: could not write %s", options.screenshot);
-            }
-            else if (CheckReference(options, pixels.Data()))
-            {
-                RhiLogV(LogVerbosity::Info,
-                        "particles_demo: wrote %s (%u emitters on the GPU, %u on the CPU, %u draws)",
-                        options.screenshot, stats.gpu_emitters, stats.cpu_emitters, gpu.Pass().Stats().draws);
-                code = kExitOk;
-            }
-        }
-        device->WaitIdle();
-        gpu.Destroy();
-        frame.Destroy();
-    }
-    if (target.IsValid())
-    {
-        device->DestroyTexture(target);
-    }
-    device.Reset();
-    return code;
-}
-
-int RunWindow(const Options& options, const RenderSettings& settings)
-{
-    jobs::Scheduler scheduler(SchedulerFor(options.threads));
-    os::InputState input;
-    os::PlatformWindowHost window_host;
-    if (!window_host.Open(os::ParseWindowBackend(StringView(options.backend)), "particles_demo", 1280, 720, &input))
-    {
-        RhiLogV(LogVerbosity::Error, "particles_demo: could not open a window");
-        return kExitFailure;
-    }
-    os::Window* window = window_host.Get();
-    rhi::DeviceCreateInfo base = DeviceInfo();
-    base.window = window;
-    Array<char, 64> adapter;
-    rhi::DeviceCreateInfo info;
-    renderer::MakeDeviceCreateInfo(settings, base, adapter.Data(), &info);
-    renderer::DeviceResources registry;
-    rhi::DeviceHost host;
-    host.AddObserver(&registry, 0);
-    if (!host.Create(info, renderer::MakeSwapchainDesc(settings)))
-    {
-        RhiLogV(LogVerbosity::Error, "particles_demo: no %s device can present to this window (%s)",
-                demo::BackendLabel(info.backend), host.LastError());
-        return kExitFailure;
-    }
-    int code = kExitOk;
-    {
-        GpuWorldBackend backend;
-        const bool gpu_ok = backend.Init(&registry, host.GetDevice()) == particles::Status::Ok;
-        DemoWorld world;
-        SceneFrame frame;
-        DemoGpu gpu;
-        SceneFrameSetup setup = SetupFor(host.GetDevice(), host.GetSwapchain(), settings, &scheduler);
-        setup.resources = &registry;
-        setup.host = &host;
-        setup.create_info = base;
-        setup.window = window;
-        if (!world.Build(WorldFor(options), &scheduler, gpu_ok ? &backend : nullptr))
-        {
-            out::PrintError("particles_demo: %s\n", world.Error());
-            code = kExitFailure;
-        }
-        else if (!frame.Create(setup))
-        {
-            RhiLogV(LogVerbosity::Error, "particles_demo: could not create the frame");
-            code = kExitFailure;
-        }
-        else if (!gpu.Create(host.GetDevice(), &registry, &frame, &world, gpu_ok ? &backend : nullptr))
-        {
-            RhiLogV(LogVerbosity::Error, "particles_demo: %s", gpu.Error());
-            code = kExitFailure;
-        }
-        else
-        {
-            renderer::Renderer& renderer = *frame.GetRenderer();
-            struct ResetParts
-            {
-                SceneFrame* frame;
-                DemoGpu* gpu;
-            } parts{&frame, &gpu};
-            renderer.SetResetCallbacks(
-                [](void*, const char*) {},
-                [](void* user, bool)
-                {
-                    auto* p = static_cast<ResetParts*>(user);
-                    renderer::Renderer* r = p->frame->GetRenderer();
-                    p->gpu->Rebind(r->GetDevice());  // also when there is no device: it must not keep the old one
-                    if (r->GetDevice() != nullptr)
-                    {
-                        p->frame->Rebind(r->GetDevice(), r->GetSwapchain());
-                    }
-                },
-                &parts);
-            frame.SetOverlayScale(window->ContentScale());
-            const f64 start = static_cast<f64>(os::MonotonicTimeNanos()) * 1e-9;
-            f64 previous = start;
-            f64 accumulator = 0.0;
-            long frames = 0;
-            long switches = 0;
-            bool overlay_on = true;
-            bool debug_view = false;
-            bool stop = false;
-            particles::WorldStats before;
-            os::KeyboardState keys_before;
-            const auto pressed = [&](os::Key key) { return input.keyboard.IsDown(key) && !keys_before.IsDown(key); };
-            const auto switch_simulator = [&]()
-            {
-                world.SetSimulation(world.Simulation() == SimulationChoice::Cpu ? SimulationChoice::Auto
-                                                                                : SimulationChoice::Cpu);
-                ++switches;
-            };
-            auto draw = [&]()
-            {
-                if (stop || (options.frames > 0 && frames >= options.frames))
-                {
-                    return;
-                }
-                const f64 now = static_cast<f64>(os::MonotonicTimeNanos()) * 1e-9;
-                const f64 dt = now - previous < 0.1 ? now - previous : 0.1;
-                previous = now;
-                if (pressed(os::Key::Escape))
-                {
-                    stop = true;
-                    return;
-                }
-                if (pressed(os::Key::F1))
-                {
-                    overlay_on = !overlay_on;
-                }
-                if (pressed(os::Key::D))
-                {
-                    debug_view = !debug_view;
-                    gpu.Pass().SetDebugView(debug_view);
-                }
-                if (pressed(os::Key::S))
-                {
-                    switch_simulator();
-                }
-                keys_before = input.keyboard;
-                // Fixed steps; a frame does as many as it owes (at most 4).
-                accumulator += dt;
-                for (int n = 0; n < 4 && accumulator >= kStepSeconds; ++n)
-                {
-                    world.Step();
-                    accumulator -= kStepSeconds;
-                }
-                if (accumulator >= kStepSeconds)
-                {
-                    accumulator = 0.0;  // too slow to keep up: drop the backlog rather than race through it later
-                }
-                gpu.Sync();
-                particles::ParticleRenderNumbers numbers;
-                numbers.gpu_steps = backend.PendingSteps();
-                const particles_render::ParticleFrameStats& drawn = gpu.Pass().Stats();
-                numbers.draws = drawn.draws;
-                numbers.sorted_draws = drawn.sorted_draws;
-                numbers.sorted_particles = drawn.sorted_instances;
-                numbers.bytes_uploaded = drawn.bytes_uploaded;
-                Array<char, 512> text;
-                particles::StatsText(particles::GatherStats(world.Particles(), before, numbers), text.Data(),
-                                     text.Size());
-                before = world.Particles().Stats();
-                frame.SetOverlay(overlay_on, StringView("particles: S simulator, D overdraw, F1 overlay"),
-                                 StringView(text.Data()));
-                rhi::Swapchain* swapchain = renderer.GetSwapchain();
-                renderer::Camera camera = DemoCamera(swapchain != nullptr && swapchain->Height() > 0
-                                                         ? static_cast<f32>(swapchain->Width()) /
-                                                               static_cast<f32>(swapchain->Height())
-                                                         : 16.0f / 9.0f);
-                frame.SetTime(static_cast<f32>(now - start), static_cast<f32>(dt));
-                const FrameStatus status = frame.Render(&gpu.Scene(), &camera, nullptr);
-                if (status == FrameStatus::DeviceLost && renderer.IsBroken())
-                {
-                    RhiLogV(LogVerbosity::Error, "particles_demo: the GPU device was lost; stopping");
-                    code = kExitDeviceLost;
-                    stop = true;
-                    return;
-                }
-                if (status == FrameStatus::Failed)
-                {
-                    RhiLogV(LogVerbosity::Error, "particles_demo: a frame failed: %s", frame.LastError());
-                    code = kExitFailure;
-                    stop = true;
-                    return;
-                }
-                if (status == FrameStatus::Skipped)
-                {
-                    os::SleepNanos(10 * 1000 * 1000);
-                }
-                ++frames;
-                if (options.switch_every > 0 && frames % options.switch_every == 0)
-                {
-                    switch_simulator();
-                }
-                if (options.reset_every > 0 && frames % options.reset_every == 0)
-                {
-                    renderer.ForceDeviceReset();
-                }
-            };
-            using Draw = decltype(draw);
-            window->SetModalLoopCallback([](void* user) { (*static_cast<Draw*>(user))(); }, &draw);
-            while (!stop && !window->ShouldClose() && (options.frames <= 0 || frames < options.frames))
-            {
-                input.BeginFrame();
-                window->PumpEvents();
-                if (!stop)
-                {
-                    draw();
-                }
-            }
-            window->SetModalLoopCallback(nullptr, nullptr);
-            if (code == kExitOk)
-            {
-                const particles::WorldStats stats = world.Particles().Stats();
-                RhiLogV(LogVerbosity::Info,
-                        "particles_demo: showed the scene for %ld frames (%u emitters on the GPU, %u on the CPU, %ld "
-                        "switches)",
-                        frames, stats.gpu_emitters, stats.cpu_emitters, switches);
-            }
-            if (host.GetDevice() != nullptr)
-            {
-                host.GetDevice()->WaitIdle();
-            }
-        }
-        gpu.Destroy();
-        frame.Destroy();
-    }
-    host.Destroy();
-    return code;
-}
-
 bool ParseCount(StringView text, long min, long max, long* out)
 {
     char* end = nullptr;
@@ -723,12 +265,11 @@ bool ParseCount(StringView text, long min, long max, long* out)
     return true;
 }
 
-const char kUsageFormat[] =
-    "usage: %s [--frames N] [--screenshot out.ppm] [--backend wayland|x11|win32|cocoa] [--simulation auto|gpu|cpu]\n"
+const char kUsage[] =
+    "usage: particles_demo [--screenshot out.ppm] [--backend wayland|x11|win32|cocoa] [--simulation auto|gpu|cpu]\n"
     "          [--impact] [--threads N] [--reset-every N] [--switch-every N]\n"
-    "       %s --headless [--steps N] [--threads N] [--simulation cpu|gpu] [--impact] [--hash] [--compare]\n"
-    "  --frames N        stop after N frames (--screenshot: 240)\n"
-    "  --screenshot P    draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
+    "       particles_demo --headless [--steps N] [--threads N] [--simulation cpu|gpu] [--impact] [--hash] [--compare]\n"
+    "  --screenshot P    draw offscreen, no window, and write the frame after 240 steps (--frames N) to P (a binary PPM)\n"
     "  --reference P     compare the frame, reduced 8 times, with the image P (--tolerance N thousandths, default 40)\n"
     "  --write-reference P  write that reduced image to P\n"
     "  --simulation S    where the particles are simulated (default auto: the GPU where it can)\n"
@@ -736,154 +277,383 @@ const char kUsageFormat[] =
     "  --threads N       threads of the job scheduler (default 1)\n"
     "  --reset-every N   reset the graphics device every N frames\n"
     "  --switch-every N  switch between the simulators every N frames\n"
-    "  --headless        no window: run the steps (--steps N, default 600), print the live counts and the state hash\n"
+    "  --steps N         (--headless) the steps to run, default 600; prints the live counts and the state hash\n"
     "                    (a GPU emitter's particles are not in the hash)\n"
     "  --compare         (--headless) also run the scene on the CPU and report how far any particle is from it\n"
     "  --hash            accepted with --headless, which always prints the hash\n"
-    "  --backend B       display backend (default: automatic)\n"
     "Keys: S switches the simulator, D shows the overdraw view, F1 hides the overlay, Escape quits.\n";
 
-int Usage(const char* program, int code)
+const os::CommandLineOption kOptions[] = {
+    {"reference", true},    {"write-reference", true}, {"tolerance", true}, {"simulation", true},
+    {"impact", false},      {"threads", true},         {"steps", true},     {"reset-every", true},
+    {"switch-every", true}, {"hash", false},           {"compare", false},
+};
+
+app::ApplicationDesc Desc()
 {
-    if (code == kExitOk)
+    app::ApplicationDesc desc;
+    desc.name = "particles_demo";
+    desc.usage = kUsage;
+    desc.options = Span<const os::CommandLineOption>(kOptions, sizeof(kOptions) / sizeof(kOptions[0]));
+    desc.fixed_tick_rate = true;  // the particle worlds and the shader time step 1/60 s
+    desc.drawing = app::DrawingLevel::Scene;
+    desc.screenshot_width = kShotWidth;
+    desc.screenshot_height = kShotHeight;
+    desc.screenshot_frames = 240;
+    return desc;
+}
+
+class ParticlesDemo final : public app::Application
+{
+public:
+    ParticlesDemo() : app::Application(Desc()) {}
+
+protected:
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
+    jobs::Scheduler::Config OnSchedulerConfig() override;
+    void OnSceneSetup(renderer::SceneFrameSetup& setup) override;
+    bool OnStart() override;
+    void OnDeviceReset(rhi::Device* device) override { gpu_.Rebind(device); }
+    void OnInput(const app::Input& input) override;
+    void OnTick(const loop::TickInfo& tick, const app::Input& input) override;
+    void OnFrame(f64 seconds) override;
+    void OnRender(f32 alpha) override;
+    bool OnScreenshot(Span<const byte> rgba, u32 width, u32 height) override;
+    void OnShutdown() override;
+
+private:
+    bool StartHeadless();
+    void ReportHeadless();
+    void SwitchSimulator();
+    // Headless: there is no window or picture, only the steps.
+    bool StepsOnly() const { return Headless() && !Screenshot(); }
+
+    Options options_;
+    // In this order: the backend outlives the worlds that use it, and its device outlives it.
+    rhi::DevicePtr device_;  // headless only: the device the GPU simulation runs on
+    UniquePtr<GpuWorldBackend> backend_;
+    DemoWorld world_;
+    DemoWorld reference_;  // --compare: the same scene on the CPU
+    DemoGpu gpu_;
+    particles::WorldStats before_;
+    long frames_ = 0;
+    long switches_ = 0;
+    bool overlay_on_ = true;
+    bool debug_view_ = false;
+    bool started_ = false;
+};
+
+bool ParticlesDemo::OnCommandLine(const os::CommandLine<HeapAllocator>& line)
+{
+    if (line.ArgCount() != 0)
     {
-        out::Print(kUsageFormat, program, program);
+        out::PrintError("particles_demo: no arguments are taken\n");
+        return false;
     }
-    else
+    StringView value;
+    if ((line.TryGetOption("steps", value) && !ParseCount(value, 1, 1000000, &options_.steps)) ||
+        (line.TryGetOption("threads", value) && !ParseCount(value, 1, 64, &options_.threads)) ||
+        (line.TryGetOption("tolerance", value) && !ParseCount(value, 0, 1000, &options_.tolerance)) ||
+        (line.TryGetOption("reset-every", value) && !ParseCount(value, 1, 10000000, &options_.reset_every)) ||
+        (line.TryGetOption("switch-every", value) && !ParseCount(value, 1, 10000000, &options_.switch_every)))
     {
-        out::PrintError(kUsageFormat, program, program);
+        out::PrintError("particles_demo: a number is out of range\n");
+        return false;
     }
-    return code;
+    if (line.TryGetOption("simulation", value))
+    {
+        if (value == StringView("auto"))
+        {
+            options_.simulation = SimulationChoice::Auto;
+        }
+        else if (value == StringView("gpu"))
+        {
+            options_.simulation = SimulationChoice::Gpu;
+        }
+        else if (value == StringView("cpu"))
+        {
+            options_.simulation = SimulationChoice::Cpu;
+        }
+        else
+        {
+            out::PrintError("particles_demo: --simulation is auto, gpu or cpu\n");
+            return false;
+        }
+    }
+    options_.compare = line.HasFlag("compare");
+    options_.impact = line.HasFlag("impact");
+    if (line.TryGetOption("reference", value))
+    {
+        options_.reference = String<HeapAllocator>(HeapAllocator::Default(), value);
+    }
+    if (line.TryGetOption("write-reference", value))
+    {
+        options_.write_reference = String<HeapAllocator>(HeapAllocator::Default(), value);
+    }
+    if ((options_.reset_every > 0 || options_.switch_every > 0) && Headless())
+    {
+        out::PrintError("particles_demo: --reset-every and --switch-every need a window\n");
+        return false;
+    }
+    if (StepsOnly())
+    {
+        SetFrames(static_cast<u64>(options_.steps));
+    }
+    return true;
+}
+
+jobs::Scheduler::Config ParticlesDemo::OnSchedulerConfig()
+{
+    jobs::Scheduler::Config config;
+    config.participants = static_cast<u32>(options_.threads);
+    config.pin = false;
+    return config;
+}
+
+void ParticlesDemo::OnSceneSetup(renderer::SceneFrameSetup& setup)
+{
+    setup.max_objects = 64;
+    setup.max_lights = 8;
+    setup.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
+}
+
+// The device the GPU simulation runs on without a window. With `auto`, a machine that has none simulates on the CPU.
+bool ParticlesDemo::StartHeadless()
+{
+    if (options_.simulation != SimulationChoice::Cpu)
+    {
+        const RenderSettings settings = renderer::RenderSettingsFromSnapshot(Settings().GetRegistry(),
+                                                                             *Settings().Get().Snapshot());
+        rhi::DeviceCreateInfo base;
+        Settings().FillDeviceCreateInfo(&base);
+        Array<char, 64> adapter;
+        rhi::DeviceCreateInfo info;
+        renderer::MakeDeviceCreateInfo(settings, base, adapter.Data(), &info);
+        device_ = rhi::CreateDevice(info);
+        backend_ = MakeUnique<GpuWorldBackend>();
+        if (device_ == nullptr || backend_->Init(nullptr, device_.Get()) != particles::Status::Ok)
+        {
+            if (options_.simulation == SimulationChoice::Gpu)
+            {
+                RhiLogV(LogVerbosity::Error, "particles_demo: no device simulates particles");
+                return false;
+            }
+            backend_.Reset();  // auto: the CPU has them all
+            device_.Reset();
+        }
+    }
+    WorldOptions on_cpu = WorldFor(options_);
+    on_cpu.simulation = SimulationChoice::Cpu;
+    if (!world_.Build(WorldFor(options_), &Jobs(), backend_.Get()) ||
+        (options_.compare && !reference_.Build(on_cpu, &Jobs(), nullptr)))
+    {
+        out::PrintError("particles_demo: %s%s\n", world_.Error(), reference_.Error());
+        return false;
+    }
+    return true;
+}
+
+bool ParticlesDemo::OnStart()
+{
+    if (StepsOnly())
+    {
+        started_ = StartHeadless();
+        return started_;
+    }
+    backend_ = MakeUnique<GpuWorldBackend>();
+    // A window can switch simulators, so it has the GPU's from the start whatever it starts on; a screenshot cannot.
+    if ((Window() == nullptr && options_.simulation == SimulationChoice::Cpu) ||
+        backend_->Init(&Gpu().Resources(), Gpu().Device()) != particles::Status::Ok)
+    {
+        backend_.Reset();
+    }
+    if (!world_.Build(WorldFor(options_), &Jobs(), backend_.Get()))
+    {
+        out::PrintError("particles_demo: %s\n", world_.Error());
+        return false;
+    }
+    if (!gpu_.Create(Gpu().Device(), &Gpu().Resources(), Gpu().Scene(), &world_, backend_.Get()))
+    {
+        RhiLogV(LogVerbosity::Error, "particles_demo: %s", gpu_.Error());
+        return false;
+    }
+    if (Window() != nullptr)
+    {
+        Gpu().Scene()->SetOverlayScale(Window()->ContentScale());
+    }
+    started_ = true;
+    return true;
+}
+
+void ParticlesDemo::SwitchSimulator()
+{
+    world_.SetSimulation(world_.Simulation() == SimulationChoice::Cpu ? SimulationChoice::Auto : SimulationChoice::Cpu);
+    ++switches_;
+}
+
+void ParticlesDemo::OnInput(const app::Input& input)
+{
+    if (input.edges.Pressed(os::Key::Escape))
+    {
+        Quit(0);
+    }
+    if (input.edges.Pressed(os::Key::F1))
+    {
+        overlay_on_ = !overlay_on_;
+    }
+    if (input.edges.Pressed(os::Key::D))
+    {
+        debug_view_ = !debug_view_;
+        gpu_.Pass().SetDebugView(debug_view_);
+    }
+    if (input.edges.Pressed(os::Key::S))
+    {
+        SwitchSimulator();
+    }
+}
+
+void ParticlesDemo::OnTick(const loop::TickInfo&, const app::Input&)
+{
+    const bool submit = StepsOnly() && device_ != nullptr;  // with a picture, the frame's passes submit the steps
+    if (submit)
+    {
+        device_->BeginFrame();
+    }
+    world_.Step();
+    if (options_.compare && StepsOnly())
+    {
+        reference_.Step();
+    }
+    if (submit)
+    {
+        SubmitSteps(device_.Get(), backend_.Get());
+        device_->EndFrame();
+    }
+}
+
+void ParticlesDemo::OnFrame(f64)
+{
+    if (Window() == nullptr)
+    {
+        return;
+    }
+    ++frames_;
+    if (options_.switch_every > 0 && frames_ % options_.switch_every == 0)
+    {
+        SwitchSimulator();
+    }
+    if (options_.reset_every > 0 && frames_ % options_.reset_every == 0)
+    {
+        Gpu().Scene()->GetRenderer()->ForceDeviceReset();
+    }
+}
+
+void ParticlesDemo::OnRender(f32)
+{
+    gpu_.Sync();
+    if (Window() != nullptr)
+    {
+        particles::ParticleRenderNumbers numbers;
+        numbers.gpu_steps = backend_ != nullptr ? backend_->PendingSteps() : 0;
+        const particles_render::ParticleFrameStats& drawn = gpu_.Pass().Stats();
+        numbers.draws = drawn.draws;
+        numbers.sorted_draws = drawn.sorted_draws;
+        numbers.sorted_particles = drawn.sorted_instances;
+        numbers.bytes_uploaded = drawn.bytes_uploaded;
+        Array<char, 512> text;
+        particles::StatsText(particles::GatherStats(world_.Particles(), before_, numbers), text.Data(), text.Size());
+        before_ = world_.Particles().Stats();
+        Gpu().Scene()->SetOverlay(overlay_on_, StringView("particles: S simulator, D overdraw, F1 overlay"),
+                                  StringView(text.Data()));
+    }
+    Draw(gpu_.Scene(), DemoCamera(Gpu().AspectRatio()));
+}
+
+bool ParticlesDemo::OnScreenshot(Span<const byte> rgba, u32, u32)
+{
+    if (!CheckReference(options_, rgba.Data()))
+    {
+        return false;
+    }
+    const particles::WorldStats stats = world_.Particles().Stats();
+    RhiLogV(LogVerbosity::Info, "particles_demo: wrote %s (%u emitters on the GPU, %u on the CPU, %u draws)",
+            ScreenshotPath(), stats.gpu_emitters, stats.cpu_emitters, gpu_.Pass().Stats().draws);
+    return true;
+}
+
+void ParticlesDemo::ReportHeadless()
+{
+    if (device_ != nullptr)
+    {
+        device_->WaitIdle();
+    }
+    Live live;
+    if (!ReadLive(world_.Particles(), device_.Get(), backend_.Get(), &live))
+    {
+        out::PrintError("particles_demo: the particles could not be read back\n");
+        Fail();
+        return;
+    }
+    out::Print("particles_demo: live");
+    for (const u32 count : live.counts)
+    {
+        out::Print(" %u", count);
+    }
+    out::Print("\n");
+    if (options_.compare && live.gpu_emitters == 0)
+    {
+        out::PrintError("particles_demo: no emitter ran on the GPU: there is nothing to compare\n");
+        Fail();
+    }
+    else if (options_.compare)
+    {
+        Live cpu;
+        if (!ReadLive(reference_.Particles(), nullptr, nullptr, &cpu))
+        {
+            Fail();
+        }
+        const f32 farthest = Farthest(live, cpu);
+        const bool close = farthest <= kCompareTolerance;
+        out::Print(
+            "particles_demo: the farthest particle outside sub-emitters is %.6f m from the CPU's (%s the %.3f m tolerance)\n",
+            static_cast<f64>(farthest), close ? "within" : "OUTSIDE", static_cast<f64>(kCompareTolerance));
+        if (!close)
+        {
+            Fail();
+        }
+    }
+    out::Print(
+        "particles_demo: %ld steps, %ld threads, %u emitters (%u on the GPU), %u impacts, state hash 0x%016llx\n",
+        options_.steps, options_.threads, world_.Particles().EmitterCount(), live.gpu_emitters, world_.Impacts(),
+        static_cast<unsigned long long>(world_.Particles().Hash()));
+}
+
+void ParticlesDemo::OnShutdown()
+{
+    if (!started_ || ExitCode() != 0)
+    {
+        return;
+    }
+    if (StepsOnly())
+    {
+        ReportHeadless();
+    }
+    else if (Window() != nullptr)
+    {
+        const particles::WorldStats stats = world_.Particles().Stats();
+        RhiLogV(LogVerbosity::Info,
+                "particles_demo: showed the scene for %ld frames (%u emitters on the GPU, %u on the CPU, %ld switches)",
+                frames_, stats.gpu_emitters, stats.cpu_emitters, switches_);
+    }
 }
 
 }  // namespace
 
 int EngineMain(int argc, char** argv)
 {
-    ::vse::rhi::RegisterCompiledBackends();
-    const debug::ProgramDebugSetup debug_setup = debug::StartProgramDebugging(argc, argv);
-    debug::RunCrashTest(debug_setup.crash_test);
     LogRhi.SetVerbosity(LogVerbosity::Info);
-    demo::DemoSettings demo_settings;
-    Array<char, 3072> usage_text;
-    const os::CommandLine<HeapAllocator> native(HeapAllocator::Default(), argc, argv);
-    FormatTo(usage_text.Data(), usage_text.Size(), kUsageFormat, native.ProgramName().Data(),
-             native.ProgramName().Data());
-    if (!demo_settings.Begin("particles_demo", usage_text.Data(), argc, argv))
-    {
-        return kExitUsage;
-    }
-    g_demo_settings = &demo_settings;
-    static const Array<os::CommandLineOption, 19> kCliOptions = {os::CommandLineOption{"reference", true},
-                                                                 os::CommandLineOption{"write-reference", true},
-                                                                 os::CommandLineOption{"tolerance", true},
-                                                                 os::CommandLineOption{"frames", true},
-                                                                 os::CommandLineOption{"screenshot", true},
-                                                                 os::CommandLineOption{"simulation", true},
-                                                                 os::CommandLineOption{"impact", false},
-                                                                 os::CommandLineOption{"threads", true},
-                                                                 os::CommandLineOption{"steps", true},
-                                                                 os::CommandLineOption{"reset-every", true},
-                                                                 os::CommandLineOption{"switch-every", true},
-                                                                 os::CommandLineOption{"headless", false},
-                                                                 os::CommandLineOption{"hash", false},
-                                                                 os::CommandLineOption{"compare", false},
-                                                                 os::CommandLineOption{"backend", true},
-                                                                 os::CommandLineOption{"help", false},
-                                                                 os::CommandLineOption{"-h", false},
-                                                                 debug::kCrashHandlerOption,
-                                                                 debug::kCrashTestOption};
-    const os::CommandLine<HeapAllocator> line(
-        HeapAllocator::Default(), demo_settings.RestCount(), demo_settings.RestArgs(),
-        Span<const os::CommandLineOption>(kCliOptions.Data(), kCliOptions.Size()));
-    const char* program = line.ProgramName().Data();
-    if (line.HasFlag("help") || line.HasFlag("-h"))
-    {
-        return Usage(program, kExitOk);
-    }
-    if (!line.Ok() || line.ArgCount() != 0)
-    {
-        out::PrintError("%s: %s\n", program, !line.Ok() ? line.Error().Data() : "no arguments are taken");
-        return Usage(program, kExitUsage);
-    }
-    Options options;
-    StringView value;
-    if ((line.TryGetOption("frames", value) && !ParseCount(value, 0, 10000000, &options.frames)) ||
-        (line.TryGetOption("steps", value) && !ParseCount(value, 1, 1000000, &options.steps)) ||
-        (line.TryGetOption("threads", value) && !ParseCount(value, 1, 64, &options.threads)) ||
-        (line.TryGetOption("tolerance", value) && !ParseCount(value, 0, 1000, &options.tolerance)) ||
-        (line.TryGetOption("reset-every", value) && !ParseCount(value, 1, 10000000, &options.reset_every)) ||
-        (line.TryGetOption("switch-every", value) && !ParseCount(value, 1, 10000000, &options.switch_every)))
-    {
-        out::PrintError("%s: a number is out of range\n", program);
-        return Usage(program, kExitUsage);
-    }
-    if (line.TryGetOption("simulation", value))
-    {
-        if (value == StringView("auto"))
-        {
-            options.simulation = SimulationChoice::Auto;
-        }
-        else if (value == StringView("gpu"))
-        {
-            options.simulation = SimulationChoice::Gpu;
-        }
-        else if (value == StringView("cpu"))
-        {
-            options.simulation = SimulationChoice::Cpu;
-        }
-        else
-        {
-            out::PrintError("%s: --simulation is auto, gpu or cpu\n", program);
-            return Usage(program, kExitUsage);
-        }
-    }
-    options.headless = line.HasFlag("headless");
-    options.hash = line.HasFlag("hash");
-    options.compare = line.HasFlag("compare");
-    options.impact = line.HasFlag("impact");
-    if (line.TryGetOption("screenshot", value))
-    {
-        options.screenshot = value.Data();
-    }
-    if (line.TryGetOption("reference", value))
-    {
-        options.reference = value.Data();
-    }
-    if (line.TryGetOption("write-reference", value))
-    {
-        options.write_reference = value.Data();
-    }
-    if (line.TryGetOption("backend", value))
-    {
-        options.backend = value.Data();
-    }
-    if ((options.reset_every > 0 || options.switch_every > 0) && (options.headless || options.screenshot != nullptr))
-    {
-        out::PrintError("%s: --reset-every and --switch-every need a window\n", program);
-        return Usage(program, kExitUsage);
-    }
-    {
-        const int code = demo_settings.Finish();
-        if (code >= 0)
-        {
-            return code;
-        }
-    }
-    static demo::DemoSettings::Effective effective;
-    effective = demo_settings.ReadEffective();
-    options.backend = effective.window_backend;
-    const RenderSettings settings = renderer::RenderSettingsFromSnapshot(demo_settings.GetRegistry(),
-                                                                         *demo_settings.Get().Snapshot());
-    if (options.headless)
-    {
-        return RunHeadless(options, settings);
-    }
-    if (options.screenshot != nullptr)
-    {
-        return RunScreenshot(options, settings);
-    }
-    return RunWindow(options, settings);
+    ParticlesDemo demo;
+    return demo.Main(argc, argv);
 }
 
 ENGINE_WINDOWED_PROGRAM(EngineMain)
