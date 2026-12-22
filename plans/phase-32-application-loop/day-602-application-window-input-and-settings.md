@@ -7,6 +7,7 @@ The class that wraps everything else and that demos and the editor derive from (
 
 ## Tasks
 
+- [ ] Register `engine/app`: `ARCHITECTURE.md`, `modules.txt`, `tests/module_map.txt`, `docs/reference/modules.txt`.
 - [ ] Hooks for a program: start, input, tick, frame, render, shutdown; `Run`'s sequence is not overridable.
 - [ ] The window and event pumping; an input edge (a press) is seen by exactly one tick, also when a frame runs none or several.
 - [ ] Settings (`app.tick_rate`, `app.max_ticks_per_frame`, `app.frame_cap`) and the shared command line: `--frames`, `--headless`.

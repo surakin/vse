@@ -1,6 +1,6 @@
 # Phase 32 — Application Loop
 
-**Status: planned (added 2026-12-22, the user's request; Days 598-608). Not started.**
+**Status: in progress (added 2026-12-22, the user's request; Days 598-608). Day 598 done.** Design: `docs/superpowers/specs/2026-12-22-application-loop-design.md`.
 
 **Depends on:** Phases 0-31.
 **Goal:** one engine-level way to run a program, so that demos, the editor and the first playable demo do not each write a loop and their own order of systems.
@@ -39,7 +39,6 @@ Three layers, each usable without the ones above it:
 
 Overlapped simulation and rendering; a fixed clock owned by the C API; networking roll-back; the editor itself (Phase 34).
 
-## Open questions (Day 598)
+## Open questions
 
-- The module names and whether `Application` derives from `MainLoop` or holds one (planned: derives).
-- What an editor needs beyond pause, step, several worlds and several viewports.
+Settled on Day 598 (the spec): the modules are `engine/loop`, `engine/simulation` and `engine/app`; `Application` derives from `MainLoop`. Open: what an editor needs beyond pause, step, several worlds and several viewports.

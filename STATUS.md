@@ -32,6 +32,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 32 Day 598 done (2026-12-22, Linux): the application loop's design; `CURRENT_PHASE` is 32.** Spec `docs/superpowers/specs/2026-12-22-application-loop-design.md`. A spike found that feeding a tick's length to their accumulators gives physics and particles no step on the first tick at some rates, so the tick will call for one step. No code changed. **Next:** Day 599 (`MainLoop` and the fixed clock).
+
 **Phase 32 planned (2026-12-22, planning only): the application loop, Days 598-606, before the first playable demo (now Phase 33; later phases +1).** `MainLoop`, one system tick shared with the C API, `Application`. Not started; Phase 31's closing day (597) comes first.
 
 **Phase 32 plan change (2026-12-22, planning only): every demo moves to `Application` and `MainLoop` (the user), headless ones included.** Days 604-606 port them; Windows and macOS are Day 607 and the closing day is 608.

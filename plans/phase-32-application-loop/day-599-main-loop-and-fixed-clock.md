@@ -7,6 +7,7 @@ The narrow class: time and order only. No window, renderer, input or simulation 
 
 ## Tasks
 
+- [ ] Register `engine/loop`: `ARCHITECTURE.md`, `modules.txt`, `tests/module_map.txt`, `docs/reference/modules.txt`.
 - [ ] `MainLoop` with `Run`, `RunFrame` and `Quit`, and virtual `BeginFrame`, `Tick`, `Render(alpha)` and `EndFrame`.
 - [ ] The fixed clock: tick rate, accumulator kept in integer nanoseconds, a cap on ticks per frame with the dropped time counted, `alpha`.
 - [ ] Clock controls: pause, single step, time scale.

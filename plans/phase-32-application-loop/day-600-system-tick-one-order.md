@@ -7,6 +7,8 @@ One function that advances a world by one tick, used by `Application` and by the
 
 ## Tasks
 
+- [ ] Register `engine/simulation` (`engine_c` uses it): `ARCHITECTURE.md`, `modules.txt`, `tests/module_map.txt`, `docs/reference/modules.txt`.
+- [ ] A one-step mode for the physics schedule system, `ParticleSystem::Update` taking nanoseconds, and `SetFixedSteps` on the fixed clock only (the spec's table).
 - [ ] The tick in the order of Day 598, parallel inside each step through the job system, with the named points for a program's own systems.
 - [ ] Physics runs exactly one `Step` per tick on the fixed clock; scripts and navigation run one step too.
 - [ ] `engine_c`'s `frame` calls it; the C tests and pinned hashes do not change.
