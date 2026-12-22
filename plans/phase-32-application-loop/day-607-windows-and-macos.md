@@ -8,7 +8,7 @@ The window events differ most per platform: modal resize on Windows, the Cocoa r
 ## Tasks
 
 - [x] Build with MSVC, clang-cl and both Apple architectures, unity on and off (the Mac: four trees, 0 failed; the PC: its own part).
-- [x] (the Mac, except the by-hand part: see `KNOWN-ISSUES.md`) Run the phase's tests on Direct3D 12, Vulkan and Metal; resize, minimise and a reset by hand on each.
+- [x] (the Mac: resize, minimise, fullscreen and reset driven by a script; the live edge drag is not done, see `KNOWN-ISSUES.md`) Run the phase's tests on Direct3D 12, Vulkan and Metal; resize, minimise and a reset by hand on each.
 - [x] (the Mac) Build and run every ported demo on both, in each mode it has (window, `--screenshot`, `--headless`).
 - [x] (the Mac) Fix what differs; record the runs.
 
