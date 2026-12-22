@@ -1,11 +1,11 @@
 // The hello-window program (`hello_window`, `hello_window_asan`): opens a window and logs the input state.
 // Verification lives in /tests/foundation (Catch2, run by `vsebuild test`) — this file has no test logic of its own.
+#include "app/application.h"
 #include "log/log.h"
 #include "mem/arena_allocator.h"
 #include "os/command_line.h"
 #include "platform/entry_point.h"
 #include "platform/input.h"
-#include "platform/window_host.h"
 #include "os/os.h"
 #include "string/string.h"
 
@@ -102,12 +102,114 @@ void LogInputIfChanged(const os::InputState& in, InputSnapshot& prev)
     prev = cur;
 }
 
+const os::CommandLineOption kCliOptions[] = {{"log-level", true}, {"run-seconds", true}, {"frame-times", false}};
+
+app::ApplicationDesc Desc()
+{
+    app::ApplicationDesc desc;
+    desc.name = "hello_window";
+    desc.usage = "usage: PROGRAM [--backend NAME] [--log-level error|warn|info|debug|trace] [--run-seconds N] "
+                 "[--frame-times] [ARGUMENT...]\n";
+    desc.options = Span<const os::CommandLineOption>(kCliOptions, 3);
+    desc.headless_option = false;
+    return desc;
+}
+
+// A window and no device: what the platform layer reports is printed. The loop runs at the tick rate, and ends after
+// `--run-seconds` (6, so that an automated run terminates) or when the window is closed.
+class HelloWindow final : public app::Application
+{
+public:
+    HelloWindow() : app::Application(Desc()) { SetWindowTitle(StringView("Visual Storm Engine")); }
+
+protected:
+    // Arguments are welcome: the program echoes them.
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
+    bool OnStart() override
+    {
+        start_ = os::MonotonicTimeNanos();
+        return true;
+    }
+    void OnFrame(f64 seconds) override
+    {
+        if (print_frame_times_)
+        {
+            ArenaAllocator scratch(256);
+            StringBuilder<ArenaAllocator> line(scratch);
+            line.Append("delta_ms: ").AppendFloat(seconds * 1000.0, 3).Append('\n');
+            os::Write(1, line.CStr(), line.View().Length());
+        }
+        LogInputIfChanged(InputNow(), previous_);
+        if (os::MonotonicTimeNanos() - start_ >= run_seconds_ * 1'000'000'000ull)
+        {
+            Quit(0);
+        }
+    }
+
+private:
+    InputSnapshot previous_;
+    LogVerbosity level_ = LogVerbosity::Warn;
+    u64 start_ = 0;
+    u64 run_seconds_ = 6;
+    bool print_frame_times_ = false;
+};
+
+bool HelloWindow::OnCommandLine(const os::CommandLine<HeapAllocator>& cmd_line)
+{
+    print_frame_times_ = cmd_line.HasFlag("frame-times");
+    StringView v;
+    if (cmd_line.TryGetOption("run-seconds", v))
+    {
+        u64 parsed = 0;
+        if (ParseSeconds(v, parsed))
+        {
+            run_seconds_ = parsed;
+        }
+    }
+    if (cmd_line.TryGetOption("log-level", v))
+    {
+        bool known = true;
+        if (v == StringView("error"))
+        {
+            level_ = LogVerbosity::Error;
+        }
+        else if (v == StringView("warn"))
+        {
+            level_ = LogVerbosity::Warn;
+        }
+        else if (v == StringView("info"))
+        {
+            level_ = LogVerbosity::Info;
+        }
+        else if (v == StringView("debug"))
+        {
+            level_ = LogVerbosity::Debug;
+        }
+        else if (v == StringView("trace"))
+        {
+            level_ = LogVerbosity::Trace;
+        }
+        else
+        {
+            known = false;
+        }
+        if (known)
+        {
+            // Here and not in OnStart, so that what opening the window logs is seen too.
+            LogCore.SetVerbosity(level_);
+            LogRender.SetVerbosity(level_);
+            LogPlatform.SetVerbosity(level_);
+        }
+    }
+    return true;
+}
+
 }  // namespace
 
 // The program's entry point (platform/entry_point.h): ENGINE_WINDOWED_PROGRAM at the end of the file makes it `main` on
 // Linux and `wWinMain` on Windows, where hello_window is a GUI program (no console window). The arguments are already
 // stashed for FromNative.
-int EngineMain(int, char**)
+int EngineMain(int argc, char** argv)
 {
     ArenaAllocator cmd_line_arena(4096);
     os::CommandLine<ArenaAllocator> cmd_line = os::CommandLine<ArenaAllocator>::FromNative(cmd_line_arena);
@@ -130,142 +232,8 @@ int EngineMain(int, char**)
         os::Write(1, line.CStr(), line.View().Length());
     }
 
-    // `--log-level=error|warn|info|debug|trace` sets every channel's
-    // verbosity (default Warn hides e.g. resize and decoration lines).
-    for (usize i = 0; i < cmd_line.FlagCount(); ++i)
-    {
-        if (cmd_line.FlagName(i) == StringView("log-level") && cmd_line.FlagHasValue(i))
-        {
-            StringView v = cmd_line.FlagValue(i);
-            LogVerbosity level = LogVerbosity::Warn;
-            bool known = true;
-            if (v == StringView("error"))
-            {
-                level = LogVerbosity::Error;
-            }
-            else if (v == StringView("warn"))
-            {
-                level = LogVerbosity::Warn;
-            }
-            else if (v == StringView("info"))
-            {
-                level = LogVerbosity::Info;
-            }
-            else if (v == StringView("debug"))
-            {
-                level = LogVerbosity::Debug;
-            }
-            else if (v == StringView("trace"))
-            {
-                level = LogVerbosity::Trace;
-            }
-            else
-            {
-                known = false;
-            }
-            if (known)
-            {
-                LogCore.SetVerbosity(level);
-                LogRender.SetVerbosity(level);
-                LogPlatform.SetVerbosity(level);
-            }
-        }
-    }
-
-    // Day 26: backend selection. Precedence: `--backend=` flag, then the
-    // ENGINE_WINDOW_BACKEND env var, then auto-detection ($WAYLAND_DISPLAY
-    // -> Wayland, falling back to $DISPLAY -> X11). Failing to open a
-    // window is non-fatal (logged via LogPlatform, the frame loop still
-    // runs) — same "fail clearly, don't crash" pattern as Day 17.
-    os::InputState input_state;
-    os::PlatformWindowHost window_host;
-    {
-        os::WindowBackend requested = os::WindowBackend::Invalid;
-        bool have_flag = false;
-        for (usize i = 0; i < cmd_line.FlagCount(); ++i)
-        {
-            if (cmd_line.FlagName(i) == StringView("backend") && cmd_line.FlagHasValue(i))
-            {
-                requested = os::ParseWindowBackend(cmd_line.FlagValue(i));
-                have_flag = true;
-            }
-        }
-        if (!have_flag)
-        {
-            window_host.OpenFromEnvironment("Visual Storm Engine", 1280, 720, &input_state);
-        }
-        else if (requested == os::WindowBackend::Invalid)
-        {
-            Log(LogPlatform, LogVerbosity::Error, "Window: unrecognized --backend (want auto|wayland|x11|win32|cocoa)");
-        }
-        else
-        {
-            window_host.Open(requested, "Visual Storm Engine", 1280, 720, &input_state);
-        }
-    }
-    InputSnapshot prev_input;
-
-    // Day 14: frame-timed main loop, target ~60Hz. Still wall-clock
-    // bounded (so `hello_window` terminates on its own with no compositor
-    // interaction, e.g. in automated/headless runs) but Day 20 adds a
-    // second, earlier exit: the window's xdg_toplevel close event, via
-    // WaylandWindow::ShouldClose().
-    constexpr u64 kTargetFrameNanos = 16'666'667;
-    // Day 23: `--run-seconds=N` extends (or shortens) the wall-clock
-    // bound so the window can be exercised for as long as a manual
-    // check needs; default stays 6s so automated runs still terminate.
-    // Per-frame delta-time lines are noise by default; `--frame-times`
-    // turns them back on (Day 14's original readout).
-    bool print_frame_times = cmd_line.HasFlag("frame-times");
-    u64 run_seconds = 6;
-    for (usize i = 0; i < cmd_line.FlagCount(); ++i)
-    {
-        if (cmd_line.FlagName(i) == StringView("run-seconds") && cmd_line.FlagHasValue(i))
-        {
-            u64 parsed = 0;
-            if (ParseSeconds(cmd_line.FlagValue(i), parsed))
-            {
-                run_seconds = parsed;
-            }
-        }
-    }
-    const u64 kRunDurationNanos = run_seconds * 1'000'000'000ull;
-
-    u64 run_start = os::MonotonicTimeNanos();
-    u64 last = run_start;
-    while (os::MonotonicTimeNanos() - run_start < kRunDurationNanos)
-    {
-        u64 now = os::MonotonicTimeNanos();
-        u64 delta_nanos = now - last;
-        last = now;
-
-        if (print_frame_times)
-        {
-            ArenaAllocator scratch(256);
-            StringBuilder<ArenaAllocator> line(scratch);
-            line.Append("delta_ms: ").AppendFloat(static_cast<f64>(delta_nanos) / 1'000'000.0, 3).Append('\n');
-            os::Write(1, line.CStr(), line.View().Length());
-        }
-
-        if (os::Window* active = window_host.Get())
-        {
-            input_state.BeginFrame();
-            active->PumpEvents();
-            LogInputIfChanged(input_state, prev_input);
-            if (active->ShouldClose())
-            {
-                break;
-            }
-        }
-
-        u64 elapsed = os::MonotonicTimeNanos() - now;
-        if (elapsed < kTargetFrameNanos)
-        {
-            os::SleepNanos(kTargetFrameNanos - elapsed);
-        }
-    }
-
-    return 0;
+    HelloWindow program;
+    return program.Main(argc, argv);
 }
 
 ENGINE_WINDOWED_PROGRAM(EngineMain)

@@ -39,7 +39,7 @@ void RegisterAppSettings(settings::Registry* registry, void* user)
     registry->Register(ticks);
     settings::SettingDesc cap = settings::MakeInt("app.frame_cap", 0, 0, 10000);
     cap.env = "ENGINE_APP_FRAME_CAP";
-    cap.description = "the most frames a second (0: no cap)";
+    cap.description = "the most frames a second (0: no cap; a window with no device runs at the tick rate)";
     cap.group = "app";
     cap.flags = settings::kRestartRequired;
     registry->Register(cap);
@@ -212,6 +212,10 @@ i32 Application::Main(int argc, char** argv)
         {
             config.frame_cap_nanos = tick;
         }
+    }
+    if (!headless_ && desc_.drawing == DrawingLevel::None && config.frame_cap_nanos == 0)
+    {
+        config.frame_cap_nanos = kNanosPerSecond / config.clock.tick_rate;  // with no device no present paces the loop
     }
     Configure(config, time);
     if (!headless_ && !OpenWindow())

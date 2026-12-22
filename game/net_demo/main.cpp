@@ -6,13 +6,14 @@
 //
 //   net_demo [--simulated]   use the simulated network instead of loopback sockets
 //            [--large N]     bytes of the large message (default 262144; the simulated transport carries 1 KiB at most)
+#include "app/application.h"
 #include "containers/unique_ptr.h"
+#include "cstr/format.h"
 #include "log/output.h"
 #include "containers/vector.h"
 #include "cstr/cstr.h"
 #include "cstr/mem_ops.h"
 #include "cstr/number.h"
-#include "debug/program_setup.h"
 #include "lang/utility.h"
 #include "net/clock.h"
 #include "net/net_settings.h"
@@ -328,33 +329,62 @@ bool RunLoopback(const settings::Registry& registry, usize large)
     return ok;
 }
 
+const os::CommandLineOption kCliOptions[] = {{"simulated", false}, {"large", true}};
+
+app::ApplicationDesc Desc()
+{
+    app::ApplicationDesc desc;
+    desc.name = "net_demo";
+    desc.usage = "usage: PROGRAM [--simulated] [--large N]\n";
+    desc.options = Span<const os::CommandLineOption>(kCliOptions, 2);
+    desc.window = false;
+    desc.headless_option = false;
+    return desc;
+}
+
+// The conversation runs once, from the start hook.
+class NetDemo final : public app::Application
+{
+public:
+    NetDemo() : app::Application(Desc()) {}
+
+protected:
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override
+    {
+        if (line.ArgCount() != 0)
+        {
+            out::PrintError("usage: net_demo [--simulated] [--large N]\n");
+            return false;
+        }
+        simulated_ = line.HasFlag("simulated");
+        StringView value;
+        if (line.TryGetOption("large", value))
+        {
+            char text[32];
+            FormatTo(text, sizeof(text), "%.*s", static_cast<int>(value.Length()), value.Data());
+            large_ = static_cast<usize>(CStrToLong(text));
+        }
+        return true;
+    }
+    bool OnStart() override
+    {
+        settings::Registry registry;
+        RegisterNetSettings(&registry);
+        const bool ok = simulated_ ? RunSimulated(registry, large_) : RunLoopback(registry, large_);
+        out::Print(ok ? "net_demo: ok\n" : "net_demo: FAILED\n");
+        Quit(ok ? 0 : kExitFailure);
+        return true;
+    }
+
+private:
+    bool simulated_ = false;
+    usize large_ = 262144;
+};
+
 }  // namespace
 
 int main(int argc, char** argv)
 {
-    const debug::ProgramDebugSetup debug_setup = debug::StartProgramDebugging(argc, argv);
-    debug::RunCrashTest(debug_setup.crash_test);
-    bool simulated = false;
-    usize large = 262144;
-    static const os::CommandLineOption kCliOptions[] = {
-        {"simulated", false}, {"large", true}, debug::kCrashHandlerOption, debug::kCrashTestOption};
-    const os::CommandLine<HeapAllocator> line(HeapAllocator::Default(), argc, argv,
-                                              Span<const os::CommandLineOption>(kCliOptions, 4));
-    const char* program = line.ProgramName().Data();
-    if (!line.Ok() || line.ArgCount() != 0)
-    {
-        out::PrintError("usage: %s [--simulated] [--large N]\n", program);
-        return 2;
-    }
-    simulated = line.HasFlag("simulated");
-    StringView value;
-    if (line.TryGetOption("large", value))
-    {
-        large = static_cast<usize>(CStrToLong(value.Data()));
-    }
-    settings::Registry registry;
-    RegisterNetSettings(&registry);
-    const bool ok = simulated ? RunSimulated(registry, large) : RunLoopback(registry, large);
-    out::Print(ok ? "net_demo: ok\n" : "net_demo: FAILED\n");
-    return ok ? 0 : 1;
+    NetDemo demo;
+    return demo.Main(argc, argv);
 }

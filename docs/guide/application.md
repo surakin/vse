@@ -51,7 +51,7 @@ A tick that can cost more than its length needs `max_ticks_per_frame = 1`: catch
 
 | Level | What | The program |
 |---|---|---|
-| `None` | no device | draws nothing |
+| `None` | no device | draws nothing; with a window, the loop runs at the tick rate unless `app.frame_cap` says otherwise |
 | `Device` | a device and a swapchain | records its own frames; calls `Gpu().Recover()` when `Device()->DeviceLost()` |
 | `Scene` | also a `renderer::SceneFrame` and its renderer | calls `Draw(scene, camera)` in `OnRender` |
 
@@ -87,11 +87,15 @@ void OnRender(f32 alpha) override
 |---|---|---|
 | `app.tick_rate` (`--tick-rate`) | 60, or the program's `tick_rate` | simulation ticks a second |
 | `app.max_ticks_per_frame` | 4, or the program's `max_ticks_per_frame` | the most ticks one frame runs |
-| `app.frame_cap` | 0 | the most frames a second; 0 is no cap |
+| `app.frame_cap` | 0 | the most frames a second; 0 is no cap (a window with no device then runs at the tick rate) |
 
 A program whose simulation is built for one step length sets `fixed_tick_rate`, and another `app.tick_rate` is refused.
 
 A program declares its own options in `ApplicationDesc::options` and its own settings with `register_settings`.
+
+## Programs that run once, or without a window
+
+Set `window = false`, and `headless_option = false` for a program that never has one. A program that does one job does it in `OnStart` and calls `Quit` with its exit code. One that steps a world does it in `OnTick`; with `--frames N` (or `SetFrames`) it runs `N` ticks as fast as it can.
 
 ## Testing
 

@@ -85,12 +85,13 @@ struct ApplicationDesc
 /// system holds the thread (a window being resized or moved) `OnRender` is also called on its own, so it only draws.
 /// The sequence is not a program's to change.
 ///
-/// The settings are `app.tick_rate` (`--tick-rate`), `app.max_ticks_per_frame` and `app.frame_cap`. Options: `--frames
-/// N` stops after `N` frames and `--headless` opens no window (`ApplicationDesc::headless_option`). `--help` leaves
-/// out the line of either when the program's `usage` has its own. A headless program given `--frames N` runs on a clock
-/// of its own, a tick a frame and as fast as it can, and stops after `N` ticks (its first frame has no time behind it
-/// and runs none). Without `--frames` it keeps real time, sleeping out each tick. While paused, such a run counts
-/// frames instead.
+/// The settings are `app.tick_rate` (`--tick-rate`), `app.max_ticks_per_frame` and `app.frame_cap` (0 is no cap, but a
+/// program with a window and no device, which no present paces, then runs at the tick rate). Options: `--frames N`
+/// stops after `N` frames and `--headless` opens no window (`ApplicationDesc::headless_option`). `--help` leaves out
+/// the line of either when the program's `usage` has its own. A headless program given `--frames N` runs on a clock of
+/// its own, a tick a frame and as fast as it can, and stops after `N` ticks (its first frame has no time behind it and
+/// runs none). Without `--frames` it keeps real time, sleeping out each tick. While paused, such a run counts frames
+/// instead.
 ///
 /// A frame in which something calls `Quit` has no further ticks, no `OnFrame` and no `OnRender`.
 ///

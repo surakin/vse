@@ -8,20 +8,20 @@
 //                [--frames N]    frames to run with autosave (default 60)
 //                [--file PATH]   the database file (default: a scratch file, removed afterwards); sets storage.path
 //                [--columns]     keep the column tables too (storage.layout = columns)
+#include "app/application.h"
 #include "containers/vector.h"
+#include "cstr/format.h"
 #include "log/output.h"
 #include "cstr/cstr.h"
 #include "cstr/number.h"
 #include "database/database_settings.h"
 #include "algorithm.h"
 #include "database/sqlite/sqlite_database.h"
-#include "debug/program_setup.h"
 #include "ecs/schedule.h"
 #include "ecs/transform.h"
 #include "ecs/world.h"
 #include "io/file_system.h"
 #include "io/path.h"
-#include "jobs/scheduler.h"
 #include "lang/scalar.h"
 #include "math/geometry.h"
 #include "os/console.h"
@@ -212,67 +212,174 @@ u32 CompareSpatial(City& a, City& b, f32 half, u32 probes)
     return bad;
 }
 
-bool Fail(const char* what)
+bool Failed(const char* what)
 {
     out::PrintError("storage_demo: FAILED: %s\n", what);
     return false;
 }
 
-bool Run(u32 entities, u32 frames, const char* file, bool columns)
+const os::CommandLineOption kCliOptions[] = {{"entities", true}, {"file", true}, {"columns", false}};
+
+app::ApplicationDesc Desc()
 {
-    jobs::Scheduler jobs(jobs::Scheduler::Config{});
-    storage::ComponentRegistry components;
-    if (storage::RegisterBuiltinComponents(&components).Failed())
+    app::ApplicationDesc desc;
+    desc.name = "storage_demo";
+    desc.usage = "usage: PROGRAM [--entities N] [--frames N] [--file PATH] [--columns]\n";
+    desc.options = Span<const os::CommandLineOption>(kCliOptions, 3);
+    desc.window = false;
+    desc.headless_option = false;
+    return desc;
+}
+
+// Saves and loads once at the start, runs the autosaver a tick a frame, and checks the last autosave after the last
+// one.
+class StorageDemo final : public app::Application
+{
+public:
+    StorageDemo() : app::Application(Desc()) {}
+    // The scratch directory, to remove once the database is closed.
+    const io::Path& Scratch() const { return scratch_; }
+
+protected:
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
+    bool OnStart() override;
+    void OnTick(const loop::TickInfo& tick, const app::Input&) override
     {
-        return Fail("the components did not register");
+        if (!Frame(static_cast<u32>(tick.index)))
+        {
+            Quit(kExitFailure);
+        }
+        else if (tick.index + 1 == Frames())
+        {
+            const bool ok = Finish();
+            if (ok)
+            {
+                out::Print("storage_demo: ok\n");
+            }
+            Quit(ok ? 0 : kExitFailure);
+        }
     }
-    settings::Registry registry;
-    storage::RegisterStorageSettings(&registry);
-    database::RegisterDatabaseSettings(&registry);
-    registry.Publish(registry.Find(StringView("storage.path")),
-                     settings::Value::FromText(StringView(file, CStrLength(file))));
-    registry.Publish(registry.Find(StringView("storage.layout")),
-                     settings::Value::FromEnum(
-                         static_cast<u32>(columns ? storage::StorageLayout::Columns : storage::StorageLayout::Blob)));
-    registry.Publish(registry.Find(StringView("storage.autosave_seconds")), settings::Value::FromInt(1));
+
+private:
+    bool Setup();
+    bool Frame(u32 frame);
+    bool Finish();
+
+    u32 entities_ = 20000;
+    bool columns_ = false;
+    String<HeapAllocator> path_{HeapAllocator::Default()};
+    const char* file_ = nullptr;
+    io::Path scratch_;
+    Rng rng_;
+    f32 half_ = 0.0f;
+    // In this order: each borrows what is above it.
+    storage::ComponentRegistry components_;
+    settings::Registry registry_;
+    database::SqliteDatabase backend_;
+    City original_;
+    City loaded_;
+    UniquePtr<storage::LocalStorage> local_;
+    UniquePtr<storage::Autosaver> autosaver_;
+};
+
+bool StorageDemo::OnCommandLine(const os::CommandLine<HeapAllocator>& line)
+{
+    if (line.ArgCount() != 0)
+    {
+        out::PrintError("usage: storage_demo [--entities N] [--frames N] [--file PATH] [--columns]\n");
+        return false;
+    }
+    StringView value;
+    if (line.TryGetOption("entities", value))
+    {
+        char text[32];
+        FormatTo(text, sizeof(text), "%.*s", static_cast<int>(value.Length()), value.Data());
+        entities_ = static_cast<u32>(CStrToLong(text));
+    }
+    if (line.TryGetOption("file", value))
+    {
+        path_ = String<HeapAllocator>(HeapAllocator::Default(), value);
+    }
+    columns_ = line.HasFlag("columns");
+    if (entities_ == 0 || entities_ > 2000000)
+    {
+        entities_ = 20000;
+    }
+    if (Frames() == 0 || Frames() > 100000)
+    {
+        SetFrames(60);
+    }
+    return true;
+}
+
+bool StorageDemo::OnStart()
+{
+    // Without --file the database lives in a scratch directory that is removed afterwards.
+    if (path_.Length() == 0)
+    {
+        io::Path tmp;
+        if (io::TempDirectory(&tmp).Failed() || io::CreateTempDirectory(tmp, "re_storage_demo", &scratch_).Failed())
+        {
+            out::PrintError("storage_demo: no scratch directory\n");
+            return false;
+        }
+        const io::Path path = scratch_ / StringView("city.db");
+        path_ = String<HeapAllocator>(HeapAllocator::Default(), path.View());
+    }
+    file_ = path_.CStr();
+    return Setup();
+}
+
+bool StorageDemo::Setup()
+{
+    if (storage::RegisterBuiltinComponents(&components_).Failed())
+    {
+        return Failed("the components did not register");
+    }
+    storage::RegisterStorageSettings(&registry_);
+    database::RegisterDatabaseSettings(&registry_);
+    registry_.Publish(registry_.Find(StringView("storage.path")),
+                      settings::Value::FromText(StringView(file_, CStrLength(file_))));
+    registry_.Publish(registry_.Find(StringView("storage.layout")),
+                      settings::Value::FromEnum(
+                          static_cast<u32>(columns_ ? storage::StorageLayout::Columns : storage::StorageLayout::Blob)));
+    registry_.Publish(registry_.Find(StringView("storage.autosave_seconds")), settings::Value::FromInt(1));
 
     // A city whose density is fixed: about one entity per 40 square units; every tenth agent carries a child.
-    City original;
-    if (!original.Setup(&jobs))
+    if (!original_.Setup(&Jobs()))
     {
-        return Fail("the schedule did not build");
+        return Failed("the schedule did not build");
     }
-    Rng rng;
     storage::KeyGenerator keys = storage::KeyGenerator::Seeded(2024);
-    const f32 half = Sqrt(static_cast<f32>(entities) * 40.0f) * 0.5f;
+    half_ = Sqrt(static_cast<f32>(entities_) * 40.0f) * 0.5f;
     Vector<ecs::Entity> made;
-    for (u32 i = 0; i < entities; ++i)
+    for (u32 i = 0; i < entities_; ++i)
     {
         const bool block = i % 5 == 0;
         ecs::LocalTransform local;
-        local.position = Vec3(rng.Range(-half, half), block ? 4.0f : 0.5f, rng.Range(-half, half));
+        local.position = Vec3(rng_.Range(-half_, half_), block ? 4.0f : 0.5f, rng_.Range(-half_, half_));
         spatial::SpatialBounds bounds;
         bounds.local = block ? BoxOf(Vec3(0, 0, 0), Vec3(3, 4, 3)) : BoxOf(Vec3(0, 0, 0), Vec3(0.4f, 0.5f, 0.4f));
         spatial::SpatialMembership membership;
         membership.sets = 3;
-        const ecs::Entity e = original.world.Create(storage::EntityKeyComponent{keys.Next()}, local,
-                                                    ecs::WorldTransform{}, bounds, membership);
+        const ecs::Entity e = original_.world.Create(storage::EntityKeyComponent{keys.Next()}, local,
+                                                     ecs::WorldTransform{}, bounds, membership);
         if (block)
         {
-            original.world.Add<spatial::SpatialStatic>(e, spatial::SpatialStatic{});
+            original_.world.Add<spatial::SpatialStatic>(e, spatial::SpatialStatic{});
         }
         else
         {
-            original.agents.Push(e);
+            original_.agents.Push(e);
             if (i % 10 == 1)
             {
                 ecs::LocalTransform child_local;
                 child_local.position = Vec3(1, 0, 1);
-                const ecs::Entity child = original.world.Create(storage::EntityKeyComponent{keys.Next()}, child_local,
-                                                                ecs::WorldTransform{}, bounds, membership);
-                if (ecs::SetParent(original.world, child, e) != ecs::HierarchyStatus::Ok)
+                const ecs::Entity child = original_.world.Create(storage::EntityKeyComponent{keys.Next()}, child_local,
+                                                                 ecs::WorldTransform{}, bounds, membership);
+                if (ecs::SetParent(original_.world, child, e) != ecs::HierarchyStatus::Ok)
                 {
-                    return Fail("a parent was refused");
+                    return Failed("a parent was refused");
                 }
                 made.Push(child);
             }
@@ -280,147 +387,153 @@ bool Run(u32 entities, u32 frames, const char* file, bool columns)
     }
     for (u32 i = 0; i < 3; ++i)
     {
-        original.Step(0.016f);
+        original_.Step(0.016f);
     }
-    if (original.index.Sync(original.world).Failed())
+    if (original_.index.Sync(original_.world).Failed())
     {
-        return Fail("the keys did not sync");
+        return Failed("the keys did not sync");
     }
     out::Print("storage_demo: %u entities (%u with a parent), a city of %.0f x %.0f units, file %s, layout %s\n",
-               static_cast<u32>(original.index.Size()), static_cast<u32>(made.Size()), static_cast<double>(half * 2),
-               static_cast<double>(half * 2), file, columns ? "columns" : "blob");
+               static_cast<u32>(original_.index.Size()), static_cast<u32>(made.Size()), static_cast<double>(half_ * 2),
+               static_cast<double>(half_ * 2), file_, columns_ ? "columns" : "blob");
 
     // Save, load into a fresh world, compare.
-    UniquePtr<storage::LocalStorage> local;
-    database::SqliteDatabase backend;
-    storage::Status s = storage::LocalStorage::OpenFromSettings(backend, registry, components, &local);
+    storage::Status s = storage::LocalStorage::OpenFromSettings(backend_, registry_, components_, &local_);
     if (s.Failed())
     {
-        return Fail(s.Message());
+        return Failed(s.Message());
     }
     storage::Report saved;
-    s = local->Worlds().Save(original.world, original.index, storage::SaveOptions(), &saved);
+    s = local_->Worlds().Save(original_.world, original_.index, storage::SaveOptions(), &saved);
     if (s.Failed())
     {
-        return Fail(s.Message());
+        return Failed(s.Message());
     }
     out::Print("storage_demo: saved %u entities, %llu bytes\n", static_cast<u32>(saved.created),
                static_cast<unsigned long long>(saved.bytes));
 
-    City loaded;
-    if (!loaded.Setup(&jobs))
+    if (!loaded_.Setup(&Jobs()))
     {
-        return Fail("the second schedule did not build");
+        return Failed("the second schedule did not build");
     }
     storage::Report loaded_report;
-    s = local->Worlds().Load(loaded.world, loaded.index, storage::LoadOptions(), &loaded_report);
+    s = local_->Worlds().Load(loaded_.world, loaded_.index, storage::LoadOptions(), &loaded_report);
     if (s.Failed())
     {
-        return Fail(s.Message());
+        return Failed(s.Message());
     }
     for (u32 i = 0; i < 3; ++i)
     {
-        loaded.Step(0.016f);
+        loaded_.Step(0.016f);
     }
-    if (loaded.index.Sync(loaded.world).Failed())
+    if (loaded_.index.Sync(loaded_.world).Failed())
     {
-        return Fail("the keys of the loaded world did not sync");
+        return Failed("the keys of the loaded world did not sync");
     }
     Vector<byte> image_a, image_b;
-    if (!Image(components, original, &image_a) || !Image(components, loaded, &image_b))
+    if (!Image(components_, original_, &image_a) || !Image(components_, loaded_, &image_b))
     {
-        return Fail("a component did not encode");
+        return Failed("a component did not encode");
     }
     if (!SameBytes(image_a, image_b))
     {
-        return Fail("the loaded world differs from the original");
+        return Failed("the loaded world differs from the original");
     }
     out::Print("storage_demo: the loaded world equals the original (%u bytes of components)\n",
                static_cast<u32>(image_a.Size()));
-    original.Step(0.0f);  // the same frame on both: the world transforms and the sets are derived again, not stored
-    loaded.Step(0.0f);
-    const u32 bad = CompareSpatial(original, loaded, half, 200);
+    original_.Step(0.0f);  // the same frame on both: the world transforms and the sets are derived again, not stored
+    loaded_.Step(0.0f);
+    const u32 bad = CompareSpatial(original_, loaded_, half_, 200);
     if (bad != 0)
     {
         out::PrintError("storage_demo: %u of 200 boxes saw different entities\n", bad);
-        return Fail("the spatial sets of the loaded world answer differently");
+        return Failed("the spatial sets of the loaded world answer differently");
     }
     out::Print("storage_demo: 200 box queries agree between the original, the loaded world and a scan of the boxes\n");
-    if (columns)
+    if (columns_)
     {
         usize mismatches = 1;
-        if (local->Records().VerifyColumns(&mismatches).Failed() || mismatches != 0)
+        if (local_->Records().VerifyColumns(&mismatches).Failed() || mismatches != 0)
         {
-            return Fail("the column tables do not match the records");
+            return Failed("the column tables do not match the records");
         }
     }
 
-    // Run with the autosaver and load the last autosave.
-    storage::Autosaver autosaver(local->Worlds(), jobs, loaded.world, loaded.index,
-                                 static_cast<f64>(local->AutosaveSeconds()) * 0.25);
-    for (u32 frame = 0; frame < frames; ++frame)
+    autosaver_ = MakeUnique<storage::Autosaver>(local_->Worlds(), Jobs(), loaded_.world, loaded_.index,
+                                                static_cast<f64>(local_->AutosaveSeconds()) * 0.25);
+    return true;
+}
+
+bool StorageDemo::Frame(u32 frame)
+{
+    storage::Status s;
+    for (usize i = 0; i < loaded_.agents.Size() && i < 400; ++i)
     {
-        for (usize i = 0; i < loaded.agents.Size() && i < 400; ++i)
+        ecs::LocalTransform* l = loaded_.world.Get<ecs::LocalTransform>(loaded_.agents[i]);
+        if (l != nullptr)
         {
-            ecs::LocalTransform* l = loaded.world.Get<ecs::LocalTransform>(loaded.agents[i]);
-            if (l != nullptr)
-            {
-                l->position = l->position + Vec3(rng.Range(-0.1f, 0.1f), 0, rng.Range(-0.1f, 0.1f));
-            }
+            l->position = l->position + Vec3(rng_.Range(-0.1f, 0.1f), 0, rng_.Range(-0.1f, 0.1f));
         }
-        loaded.Step(1.0f / 60.0f);
-        s = autosaver.Update(1.0 / 60.0);
+    }
+    loaded_.Step(1.0f / 60.0f);
+    s = autosaver_->Update(1.0 / 60.0);
+    if (s.Failed())
+    {
+        return Failed(s.Message());
+    }
+    if (frame % 15 == 14)
+    {
+        s = autosaver_
+                ->Flush();  // the loop here is faster than a disk; a game would simply collect it on a later frame
         if (s.Failed())
         {
-            return Fail(s.Message());
-        }
-        if (frame % 15 == 14)
-        {
-            s = autosaver
-                    .Flush();  // the loop here is faster than a disk; a game would simply collect it on a later frame
-            if (s.Failed())
-            {
-                return Fail(s.Message());
-            }
+            return Failed(s.Message());
         }
     }
-    s = autosaver.SaveNow();
+    return true;
+}
+
+bool StorageDemo::Finish()
+{
+    storage::Status s;
+    s = autosaver_->SaveNow();
     if (s.Failed())
     {
-        return Fail(s.Message());
+        return Failed(s.Message());
     }
-    s = autosaver.Flush();
+    s = autosaver_->Flush();
     if (s.Failed())
     {
-        return Fail(s.Message());
+        return Failed(s.Message());
     }
-    out::Print("storage_demo: %u frames, %u autosaves\n", frames, static_cast<u32>(autosaver.Completed()));
-    if (autosaver.Completed() < 2)
+    out::Print("storage_demo: %u frames, %u autosaves\n", static_cast<u32>(Frames()),
+               static_cast<u32>(autosaver_->Completed()));
+    if (autosaver_->Completed() < 2)
     {
-        return Fail("the autosaver saved too rarely");
+        return Failed("the autosaver saved too rarely");
     }
     City again;
-    if (!again.Setup(&jobs))
+    if (!again.Setup(&Jobs()))
     {
-        return Fail("the third schedule did not build");
+        return Failed("the third schedule did not build");
     }
-    s = local->Worlds().Load(again.world, again.index, storage::LoadOptions(), nullptr);
+    s = local_->Worlds().Load(again.world, again.index, storage::LoadOptions(), nullptr);
     if (s.Failed())
     {
-        return Fail(s.Message());
+        return Failed(s.Message());
     }
     if (again.index.Sync(again.world).Failed())
     {
-        return Fail("the keys of the autosaved world did not sync");
+        return Failed("the keys of the autosaved world did not sync");
     }
     Vector<byte> image_c, image_d;
-    if (!Image(components, loaded, &image_c) || !Image(components, again, &image_d))
+    if (!Image(components_, loaded_, &image_c) || !Image(components_, again, &image_d))
     {
-        return Fail("a component did not encode");
+        return Failed("a component did not encode");
     }
     if (!SameBytes(image_c, image_d))
     {
-        return Fail("the autosaved world differs from the running one");
+        return Failed("the autosaved world differs from the running one");
     }
     out::Print("storage_demo: the autosaved world equals the running one\n");
     return true;
@@ -430,70 +543,16 @@ bool Run(u32 entities, u32 frames, const char* file, bool columns)
 
 int main(int argc, char** argv)
 {
-    const debug::ProgramDebugSetup debug_setup = debug::StartProgramDebugging(argc, argv);
-    debug::RunCrashTest(debug_setup.crash_test);
-    u32 entities = 20000;
-    u32 frames = 60;
-    bool columns = false;
-    const char* file = nullptr;
-    static const os::CommandLineOption kCliOptions[] = {
-        {"entities", true}, {"frames", true},           {"file", true},
-        {"columns", false}, debug::kCrashHandlerOption, debug::kCrashTestOption};
-    const os::CommandLine<HeapAllocator> line(HeapAllocator::Default(), argc, argv,
-                                              Span<const os::CommandLineOption>(kCliOptions, 6));
-    const char* program = line.ProgramName().Data();
-    if (!line.Ok() || line.ArgCount() != 0)
-    {
-        out::PrintError("usage: %s [--entities N] [--frames N] [--file PATH] [--columns]\n", program);
-        return 2;
-    }
-    StringView value;
-    if (line.TryGetOption("entities", value))
-    {
-        entities = static_cast<u32>(CStrToLong(value.Data()));
-    }
-    if (line.TryGetOption("frames", value))
-    {
-        frames = static_cast<u32>(CStrToLong(value.Data()));
-    }
-    if (line.TryGetOption("file", value))
-    {
-        file = value.Data();
-    }
-    columns = line.HasFlag("columns");
-    if (entities == 0 || entities > 2000000)
-    {
-        entities = 20000;
-    }
-    if (frames == 0 || frames > 100000)
-    {
-        frames = 60;
-    }
-
-    // Without --file the database lives in a scratch directory that is removed afterwards.
     io::Path scratch;
-    String<HeapAllocator> scratch_file{HeapAllocator::Default()};
-    if (file == nullptr)
+    i32 result = 0;
     {
-        io::Path tmp;
-        if (io::TempDirectory(&tmp).Failed() || io::CreateTempDirectory(tmp, "re_storage_demo", &scratch).Failed())
-        {
-            out::PrintError("storage_demo: no scratch directory\n");
-            return 1;
-        }
-        const io::Path path = scratch / StringView("city.db");
-        scratch_file = String<HeapAllocator>(HeapAllocator::Default(), path.View());
-        file = scratch_file.CStr();
+        StorageDemo demo;
+        result = demo.Main(argc, argv);
+        scratch = demo.Scratch();
     }
-    const bool ok = Run(entities, frames, file, columns);
     if (scratch.View().Length() != 0)
     {
         io::RemoveAll(scratch);
     }
-    if (!ok)
-    {
-        return 1;
-    }
-    out::Print("storage_demo: ok\n");
-    return 0;
+    return result;
 }

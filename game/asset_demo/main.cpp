@@ -8,6 +8,7 @@
 //   asset_demo --import FILE.gltf|FILE.glb [--async] [--prefix /PATH] [--scale X]
 //
 // Headless: nothing is drawn.
+#include "app/application.h"
 #include "asset/async_loader.h"
 #include "log/output.h"
 #include "asset/cpu_loaders.h"
@@ -26,20 +27,14 @@
 #include "cstr/number.h"
 #include "io/file.h"
 #include "io/path.h"
-#include "jobs/scheduler.h"
-#include "os/command_line.h"
-#include "os/console.h"
 #include "settings/registry.h"
-#include "settings/settings.h"
 
 using namespace vse;
 
 namespace
 {
 
-using Line = os::CommandLine<HeapAllocator>;
-
-constexpr os::CommandLineOption kOptions[] = {{"import", true}, {"async", false}, {"prefix", true}, {"scale", true}};
+const os::CommandLineOption kOptions[] = {{"import", true}, {"async", false}, {"prefix", true}, {"scale", true}};
 
 bool ReadFile(const io::Path& path, u64 max_bytes, Vector<u8>* out)
 {
@@ -74,89 +69,120 @@ private:
     io::Path directory_;
 };
 
-int Fail(const char* what)
+i32 Refused(const char* what)
 {
     out::PrintError("asset_demo: %s\n", what);
     return 1;
 }
 
-int Usage()
+const char kUsage[] =
+    "usage: asset_demo --import FILE.gltf|FILE.glb [--async] [--prefix /PATH] [--scale X] [--set KEY=VALUE | --assets-import-*]\n";
+
+void RegisterSettings(settings::Registry* registry, void*)
 {
-    out::PrintError(
-        "usage: asset_demo --import FILE.gltf|FILE.glb [--async] [--prefix /PATH] [--scale X] [--set KEY=VALUE | --assets-import-*]\n");
-    return 64;
+    asset::RegisterImportSettings(registry);
 }
 
-}  // namespace
-
-int main(int argc, char** argv)
+app::ApplicationDesc Desc()
 {
-    // The settings system takes its flags (--assets-import-*, --set, ...) and the environment first; what it leaves is
-    // the program's own.
-    settings::Registry registry;
-    asset::RegisterImportSettings(&registry);
-    settings::Settings loaded(registry);
-    settings::LoadOptions load;
-    load.app_name = "asset_demo";
-    load.argc = argc;
-    load.argv = argv;
-    const settings::LoadReport report = loaded.Load(load);
-    for (usize i = 0; i < report.problems.Size(); ++i)
+    app::ApplicationDesc desc;
+    desc.name = "asset_demo";
+    desc.usage = kUsage;
+    desc.options = Span<const os::CommandLineOption>(kOptions, 4);
+    desc.register_settings = &RegisterSettings;
+    desc.window = false;
+    desc.headless_option = false;
+    return desc;
+}
+
+// The import runs once, from the start hook.
+class AssetDemo final : public app::Application
+{
+public:
+    AssetDemo() : app::Application(Desc()) {}
+
+protected:
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
+    bool OnStart() override
     {
-        out::PrintError("asset_demo: settings: %s: %s\n", report.problems[i].layer, report.problems[i].message);
+        Quit(Import());
+        return true;
     }
-    const settings::CommandLineResult& cli = loaded.CommandLine();
-    if (!cli.errors.Empty())
+    jobs::Scheduler::Config OnSchedulerConfig() override
     {
-        return Usage();
+        jobs::Scheduler::Config config;
+        config.participants = 3;
+        config.pin = false;
+        return config;
     }
-    Vector<String<HeapAllocator>> rest_storage;
-    Vector<char*> rest;
-    const Line native(HeapAllocator::Default(), argc, argv);
-    rest_storage.Push(String<HeapAllocator>(HeapAllocator::Default(), native.ProgramName()));
-    for (usize i = 0; i < cli.rest.Size(); ++i)
+
+private:
+    i32 Import();
+
+    String<HeapAllocator> file_{HeapAllocator::Default()};
+    String<HeapAllocator> prefix_{HeapAllocator::Default()};
+    bool has_prefix_ = false;
+    bool async_ = false;
+    bool has_scale_ = false;
+    f32 scale_ = 1.0f;
+};
+
+bool AssetDemo::OnCommandLine(const os::CommandLine<HeapAllocator>& line)
+{
+    const auto usage = []
     {
-        rest_storage.Push(String<HeapAllocator>(HeapAllocator::Default(), cli.rest[i].View()));
-    }
-    for (usize i = 0; i < rest_storage.Size(); ++i)
+        out::PrintError("%s", kUsage);
+        return false;
+    };
+    StringView value;
+    if (line.ArgCount() != 0 || !line.TryGetOption(StringView("import"), value))
     {
-        rest.Push(const_cast<char*>(rest_storage[i].CStr()));
+        return usage();
     }
-    rest.Push(nullptr);
-    const Line line(HeapAllocator::Default(), static_cast<int>(rest_storage.Size()), rest.Data(),
-                    Span<const os::CommandLineOption>(kOptions, 4));
-    StringView file_text;
-    if (!line.Ok() || line.ArgCount() != 0 || !line.TryGetOption(StringView("import"), file_text))
+    file_ = String<HeapAllocator>(HeapAllocator::Default(), value);
+    async_ = line.HasFlag("async");
+    if (line.TryGetOption(StringView("prefix"), value))
     {
-        return Usage();
+        has_prefix_ = true;
+        prefix_ = String<HeapAllocator>(HeapAllocator::Default(), value);
     }
+    if (line.TryGetOption(StringView("scale"), value))
+    {
+        const ParseDoubleResult parsed = ParseDoubleExact(value.Data(), value.Data() + value.Length());
+        if (!parsed.ok)
+        {
+            return usage();
+        }
+        has_scale_ = true;
+        scale_ = static_cast<f32>(parsed.value);
+    }
+    return true;
+}
+
+i32 AssetDemo::Import()
+{
     io::Path file_path;
-    if (!io::Path::Parse(file_text, io::NativePathStyle(), &file_path))
+    if (!io::Path::Parse(file_.View(), io::NativePathStyle(), &file_path))
     {
-        return Usage();
+        out::PrintError("%s", kUsage);
+        return kExitUsage;
     }
+    const settings::Registry& registry = Settings().GetRegistry();
     asset::ImportOptions options;
     options.limits = asset::ImportLimitsFromSettings(registry);
     asset::ApplyImportLightSettings(registry, &options);
-    StringView prefix;
-    if (line.TryGetOption(StringView("prefix"), prefix))
+    if (has_prefix_)
     {
-        options.path_prefix = prefix;
+        options.path_prefix = prefix_.View();
     }
-    StringView scale_text;
-    if (line.TryGetOption(StringView("scale"), scale_text))
+    if (has_scale_)
     {
-        const ParseDoubleResult parsed = ParseDoubleExact(scale_text.Data(), scale_text.Data() + scale_text.Length());
-        if (!parsed.ok)
-        {
-            return Usage();
-        }
-        options.scale = static_cast<f32>(parsed.value);
+        options.scale = scale_;
     }
     Vector<u8> file;
     if (!ReadFile(file_path, options.limits.max_file_bytes, &file))
     {
-        return Fail("the glTF file could not be read");
+        return Refused("the glTF file could not be read");
     }
     DirectorySource source(file_path.Parent());
 
@@ -164,16 +190,12 @@ int main(int argc, char** argv)
     asset::ImportResult result;
     asset::GltfError error;
     asset::Status status;
-    jobs::Scheduler::Config config;
-    config.participants = 3;
-    config.pin = false;
-    jobs::Scheduler scheduler(config);
-    if (line.HasFlag("async"))
+    if (async_)
     {
         Vector<byte> bytes;
         bytes.Resize(file.Size());
         MemCopy(bytes.Data(), file.Data(), file.Size());
-        UniquePtr<asset::ImportTicket> ticket = asset::ImportGltfAsync(scheduler, static_cast<Vector<byte>&&>(bytes),
+        UniquePtr<asset::ImportTicket> ticket = asset::ImportGltfAsync(Jobs(), static_cast<Vector<byte>&&>(bytes),
                                                                        source, options);
         status = ticket->Finish(&result, &error);
     }
@@ -196,7 +218,7 @@ int main(int argc, char** argv)
     asset::HostMemoryBackend backend(types, u64{1} << 30);
     if (asset::ImportIntoBackend(backend, result).Failed())
     {
-        return Fail("the result could not be added to the memory backend");
+        return Refused("the result could not be added to the memory backend");
     }
     asset::ManagerConfig manager_config;
     manager_config.buffer_pool_bytes = u64{256} << 20;
@@ -204,7 +226,7 @@ int main(int argc, char** argv)
     asset::RegisterCpuLoaders(&manager);
     if (manager.Mount(StringView("/"), &backend, 0).Failed() || manager.Mounts().RefreshTables().Failed())
     {
-        return Fail("the backend could not be mounted");
+        return Refused("the backend could not be mounted");
     }
 
     // 3. Every resource: blobs verify, CPU resources load through the manager by path, by id and asynchronously.
@@ -213,7 +235,7 @@ int main(int argc, char** argv)
     u32 clips = 0;
     u32 textures = 0;
     u32 materials = 0;
-    asset::AsyncLoader loader(manager, scheduler);
+    asset::AsyncLoader loader(manager, Jobs());
     for (usize i = 0; i < result.resources.Size(); ++i)
     {
         const asset::ImportedResource& r = result.resources[i];
@@ -226,13 +248,13 @@ int main(int argc, char** argv)
                 manager.Load<asset::MeshView>(r.id, &by_id).Failed() || by_path.Get() != by_id.Get() ||
                 by_path.Get()->CheckIndices().Failed() || by_path.Get()->CheckSkin().Failed())
             {
-                return Fail("a mesh did not load");
+                return Refused("a mesh did not load");
             }
             asset::LoadTicket ticket = loader.LoadAsync<asset::MeshView>(r.id);
             asset::Handle<asset::MeshView> async;
             if (loader.Wait(ticket).Failed() || ticket.Finish(&async).Failed() || async.Get() != by_id.Get())
             {
-                return Fail("a mesh did not load asynchronously");
+                return Refused("a mesh did not load asynchronously");
             }
             ++meshes;
         }
@@ -241,7 +263,7 @@ int main(int argc, char** argv)
             asset::Handle<asset::SkeletonView> handle;
             if (manager.Load<asset::SkeletonView>(r.id, &handle).Failed())
             {
-                return Fail("a skeleton did not load");
+                return Refused("a skeleton did not load");
             }
             ++skeletons;
         }
@@ -250,7 +272,7 @@ int main(int argc, char** argv)
             asset::Handle<asset::ClipView> handle;
             if (manager.Load<asset::ClipView>(r.id, &handle).Failed())
             {
-                return Fail("a clip did not load");
+                return Refused("a clip did not load");
             }
             ++clips;
         }
@@ -259,7 +281,7 @@ int main(int argc, char** argv)
             asset::TextureView view;
             if (view.Open(blob, types).Failed() || view.Id() != r.id)
             {
-                return Fail("a texture blob does not verify");
+                return Refused("a texture blob does not verify");
             }
             ++textures;
         }
@@ -269,7 +291,7 @@ int main(int argc, char** argv)
             asset::ResourceId id;
             if (asset::LoadMaterialBlob(blob, types, &data, &id).Failed() || id != r.id)
             {
-                return Fail("a material blob does not verify");
+                return Refused("a material blob does not verify");
             }
             ++materials;
         }
@@ -277,7 +299,7 @@ int main(int argc, char** argv)
     const asset::ResourceStats stats = manager.Stats();
     if (stats.load_conversions != 0)
     {
-        return Fail("a load converted data (load_conversions must be 0)");
+        return Refused("a load converted data (load_conversions must be 0)");
     }
     out::Print(
         "asset_demo: imported %u resources (%u meshes, %u skeletons, %u clips, %u textures, %u materials), %u warnings; "
@@ -287,4 +309,12 @@ int main(int argc, char** argv)
         static_cast<unsigned>(stats.load_conversions), static_cast<unsigned>(stats.bytes_read));
     out::Print("asset_demo: ok\n");
     return 0;
+}
+
+}  // namespace
+
+int main(int argc, char** argv)
+{
+    AssetDemo demo;
+    return demo.Main(argc, argv);
 }

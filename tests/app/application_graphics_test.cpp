@@ -4,6 +4,7 @@
 
 #include "app/application.h"
 #include "containers/unique_ptr.h"
+#include "ecs/world.h"
 #include "io/file.h"
 #include "io/path.h"
 #include "math/matrix.h"
@@ -30,6 +31,7 @@ struct CubeProgram : app::Application
     bool no_recovery = false;
     u32 lose_at = 0;
     u32 change_shaders_at = 0;
+    u32 material_index = 0;
 
     bool OnStart() override
     {
@@ -65,6 +67,7 @@ struct CubeProgram : app::Application
         renderer::RenderObjectDesc object;
         object.mesh = cube.Get();
         object.material = material.index;
+        material_index = material.index;
         object.transform = Mat4::Identity();
         renderer::Light sun;
         sun.direction = Vec3(0.3f, 0.8f, 0.5f);
@@ -399,4 +402,165 @@ TEST_CASE("Application: the screenshot texture has the format the program asks f
     const u32 red = static_cast<u32>(picture[picture.Size() - 3]);
     CHECK(red >= 127);  // an sRGB texture would hold about 188
     CHECK(red <= 128);
+}
+
+namespace
+{
+
+struct Counter
+{
+    u32 ticks = 0;
+};
+
+// An editor in small: the edit world stands still, a play world beside it advances with the simulation and can be
+// paused and stepped, and each world has a view of its own.
+struct EditorProgram : CubeProgram
+{
+    using CubeProgram::CubeProgram;
+    static constexpr u32 kViewWidth = 64;
+    static constexpr u32 kViewHeight = 48;
+
+    ecs::World edit;
+    ecs::World play;
+    ecs::Entity edit_entity;
+    ecs::Entity play_entity;
+    UniquePtr<renderer::RenderScene> edit_scene;
+    rhi::TextureHandle edit_view;
+    Vector<u32> ticks_of_frame;
+    u32 ticks_this_frame = 0;
+    u32 frame = 0;
+    Vector<byte> edit_picture;
+
+    bool OnStart() override
+    {
+        if (!CubeProgram::OnStart())
+        {
+            return false;
+        }
+        edit_entity = edit.Create(Counter{});
+        play_entity = play.Create(Counter{});
+        renderer::RenderSceneDesc desc;
+        desc.max_objects = 4;
+        desc.max_lights = 4;
+        edit_scene = MakeUnique<renderer::RenderScene>(desc);
+        renderer::RenderObjectDesc object;
+        object.mesh = cube.Get();
+        object.material = material_index;
+        object.transform = Mat4::Identity();
+        renderer::Light sun;
+        sun.direction = Vec3(0.3f, 0.8f, 0.5f);
+        sun.intensity = 3.0f;
+        rhi::TextureDesc texture;
+        texture.width = kViewWidth;
+        texture.height = kViewHeight;
+        texture.format = rhi::Format::RGBA8_SRGB;
+        texture.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
+        edit_view = Gpu().Device()->CreateTexture(texture);
+        return edit_view.IsValid() && edit_scene->AddObject(object).IsValid() && edit_scene->AddLight(sun).IsValid();
+    }
+    // The editor's keys: pause at frame 4, one step at frame 6, play again at frame 9, leave at frame 12.
+    void OnInput(const app::Input&) override
+    {
+        ++frame;
+        if (frame == 4)
+        {
+            SetPaused(true);
+        }
+        else if (frame == 6)
+        {
+            StepOnce();
+        }
+        else if (frame == 9)
+        {
+            SetPaused(false);
+        }
+        else if (frame == 12)
+        {
+            Quit(0);
+        }
+    }
+    void OnTick(const loop::TickInfo&, const app::Input&) override
+    {
+        ++play.Get<Counter>(play_entity)->ticks;
+        ++ticks_this_frame;
+    }
+    void OnFrame(f64) override
+    {
+        ticks_of_frame.Push(ticks_this_frame);
+        ticks_this_frame = 0;
+    }
+    void OnRender(f32) override
+    {
+        renderer::Camera camera;
+        camera.position = Vec3(0.0f, 0.0f, 3.0f);
+        camera.aspect = Gpu().AspectRatio();
+        if (Draw(*scene, camera) == renderer::FrameStatus::Ok)
+        {
+            ++draws;
+        }
+        camera.position = Vec3(0.0f, 0.0f, 6.0f);  // the second view looks from further away
+        renderer::FrameTarget target;
+        target.texture = edit_view;
+        target.width = kViewWidth;
+        target.height = kViewHeight;
+        target.format = rhi::Format::RGBA8_SRGB;
+        target.initial = rhi::ResourceState::Undefined;
+        target.final_state = rhi::ResourceState::CopySrc;
+        if (Gpu().Scene()->Render(edit_scene.Get(), &camera, &target) != renderer::FrameStatus::Ok)
+        {
+            Quit(kExitFailure);
+        }
+    }
+    void OnShutdown() override
+    {
+        edit_picture.Resize(static_cast<usize>(kViewWidth) * kViewHeight * 4);
+        Gpu().WaitIdle();
+        if (!Gpu().Device()->ReadbackTexture(edit_view, 0, 0, edit_picture.Data(), edit_picture.Size(),
+                                             rhi::ResourceState::CopySrc))
+        {
+            Fail();
+        }
+        Gpu().Device()->DestroyTexture(edit_view);
+    }
+};
+
+// The red pixels of `count` pixels of `step` bytes each, from `data`.
+u32 RedPixels(const byte* data, usize count, usize step)
+{
+    u32 red = 0;
+    for (usize i = 0; i < count; ++i)
+    {
+        const byte* p = data + i * step;
+        red += static_cast<u32>(p[0]) > static_cast<u32>(p[1]) + 50 ? 1u : 0u;
+    }
+    return red;
+}
+
+}  // namespace
+
+TEST_CASE("Application: pause, single step, two worlds and two views", "[app][gpu]")
+{
+    io_test::TempDir dir;
+    const io::Path file = dir.Path().Join("a.ppm");
+    String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
+    arg.Append(file.View());
+    EditorProgram program(Desc());
+    REQUIRE(RunWith(program, arg.CStr(), "--frames=1000") == 0);
+
+    // Frame 1 has no time behind it, nor has the frame that resumes; the pause holds the ticks but for the one step.
+    const u32 expected[] = {0, 1, 1, 0, 0, 1, 0, 0, 0, 1, 1};
+    REQUIRE(program.ticks_of_frame.Size() == 11);
+    for (usize i = 0; i < 11; ++i)
+    {
+        CHECK(program.ticks_of_frame[i] == expected[i]);
+    }
+    CHECK(program.play.Get<Counter>(program.play_entity)->ticks == 5);
+    CHECK(program.edit.Get<Counter>(program.edit_entity)->ticks == 0);
+
+    const Vector<byte> picture = Read(file);
+    const usize pixels = 64 * 48;
+    const u32 near_red = RedPixels(picture.Data() + picture.Size() - pixels * 3, pixels, 3);
+    const u32 far_red = RedPixels(program.edit_picture.Data(), pixels, 4);
+    CHECK(far_red > 0);
+    CHECK(near_red > 2 * far_red);
 }

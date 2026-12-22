@@ -9,6 +9,7 @@
 //   offers D  start a drag of a test string (drop it into another program); drops on this window are printed (text and
 //   files accepted) Esc quit
 // Options: --backend=wayland|x11|win32|cocoa|auto, --run-seconds=N (default 60).
+#include "app/application.h"
 #include "log/log.h"
 #include "mem/arena_allocator.h"
 #include "os/command_line.h"
@@ -18,7 +19,6 @@
 #include "platform/entry_point.h"
 #include "platform/input.h"
 #include "platform/input_event.h"
-#include "platform/window_host.h"
 #include "string/string.h"
 #include "containers/vector.h"
 
@@ -141,47 +141,76 @@ void MakeRing(Vector<byte>& pixels)
     }
 }
 
-}  // namespace
+const os::CommandLineOption kCliOptions[] = {{"run-seconds", true}};
 
-int EngineMain(int, char**)
+app::ApplicationDesc Desc()
 {
-    ArenaAllocator cmd_arena(4096);
-    os::CommandLine<ArenaAllocator> cmd = os::CommandLine<ArenaAllocator>::FromNative(cmd_arena);
-    LogPlatform.SetVerbosity(LogVerbosity::Info);
+    app::ApplicationDesc desc;
+    desc.name = "input_probe";
+    desc.usage = "usage: PROGRAM [--backend NAME] [--run-seconds N]\n";
+    desc.options = Span<const os::CommandLineOption>(kCliOptions, 1);
+    desc.width = 800;
+    desc.height = 600;
+    desc.headless_option = false;
+    return desc;
+}
 
-    os::InputState input;
-    os::PlatformWindowHost host;
-    os::WindowBackend backend = os::WindowBackend::Invalid;
-    for (usize i = 0; i < cmd.FlagCount(); ++i)
+class InputProbe final : public app::Application
+{
+public:
+    InputProbe() : app::Application(Desc()) { SetWindowTitle(StringView("input probe")); }
+
+protected:
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
+    bool OnStart() override;
+    void OnEvent(const os::InputEvent& e) override;
+    void OnFrame(f64) override
     {
-        if (cmd.FlagName(i) == StringView("backend") && cmd.FlagHasValue(i))
+        if (os::MonotonicTimeNanos() - start_ >= run_seconds_ * 1'000'000'000ull)
         {
-            backend = os::ParseWindowBackend(cmd.FlagValue(i));
+            Quit(0);
         }
     }
-    const bool opened = backend == os::WindowBackend::Invalid
-                            ? host.OpenFromEnvironment("input probe", 800, 600, &input)
-                            : host.Open(backend, "input probe", 800, 600, &input);
-    os::Window* window = host.Get();
-    if (!opened || window == nullptr)
+
+private:
+    Vector<byte> ring_;
+    os::CursorImage image_;
+    u64 start_ = 0;
+    u64 run_seconds_ = 60;
+    u32 drop_text_id_ = 0;
+    u32 drop_files_id_ = 0;
+    // The text of the last ClipboardData result is printed by the key handler once the event arrives.
+    u32 paste_id_ = 0;
+    os::ClipboardKind paste_kind_ = os::ClipboardKind::Clipboard;
+    bool locked_ = false;
+    bool image_on_ = false;
+    u32 shape_ = 0;
+};
+
+bool InputProbe::OnCommandLine(const os::CommandLine<HeapAllocator>& line)
+{
+    LogPlatform.SetVerbosity(LogVerbosity::Info);  // before the window opens, so that what that logs is seen
+    if (line.ArgCount() != 0)
     {
-        Say("no window could be opened");
-        return 1;
+        out::PrintError("usage: input_probe [--backend NAME] [--run-seconds N]\n");
+        return false;
     }
-    u64 run_seconds = 60;
-    for (usize i = 0; i < cmd.FlagCount(); ++i)
+    StringView text;
+    if (line.TryGetOption("run-seconds", text))
     {
-        if (cmd.FlagName(i) == StringView("run-seconds") && cmd.FlagHasValue(i))
+        u64 v = 0;
+        for (usize k = 0; k < text.Length(); ++k)
         {
-            u64 v = 0;
-            const StringView text = cmd.FlagValue(i);
-            for (usize k = 0; k < text.Length(); ++k)
-            {
-                v = v * 10 + static_cast<u64>(text[k] - '0');
-            }
-            run_seconds = v;
+            v = v * 10 + static_cast<u64>(text[k] - '0');
         }
+        run_seconds_ = v;
     }
+    return true;
+}
+
+bool InputProbe::OnStart()
+{
+    os::Window* window = Window();
     {
         ArenaAllocator scratch(4096);  // the banner line is longer than 256 bytes
         StringBuilder<ArenaAllocator> line(scratch);
@@ -205,183 +234,175 @@ int EngineMain(int, char**)
         window->SetDropAccept(accept);
         window->SetDropAction(os::DragAction::Copy);
     }
-    u32 drop_text_id = 0;
-    u32 drop_files_id = 0;
+    MakeRing(ring_);
+    image_.rgba = ring_.Data();
+    image_.width = 32;
+    image_.height = 32;
+    image_.hotspot_x = 16;
+    image_.hotspot_y = 16;
+    start_ = os::MonotonicTimeNanos();
+    return true;
+}
 
-    Vector<byte> ring;
-    MakeRing(ring);
-    os::CursorImage image;
-    image.rgba = ring.Data();
-    image.width = 32;
-    image.height = 32;
-    image.hotspot_x = 16;
-    image.hotspot_y = 16;
-
-    // The text of the last ClipboardData result is printed by the key handler below once the event arrives.
-    u32 paste_id = 0;
-    os::ClipboardKind paste_kind = os::ClipboardKind::Clipboard;
-    bool locked = false;
-    bool image_on = false;
-    u32 shape = 0;
-    const u64 start = os::MonotonicTimeNanos();
-    while (os::MonotonicTimeNanos() - start < run_seconds * 1'000'000'000ull && !window->ShouldClose())
+void InputProbe::OnEvent(const os::InputEvent& e)
+{
+    os::Window* window = Window();
+    Print(e);
+    if (e.type == os::InputEventType::ClipboardData && e.request_id == paste_id_)
     {
-        input.BeginFrame();
-        window->PumpEvents();
-        os::InputEvent e;
-        while (window->PollEvent(&e))
+        os::ClipboardResult result;
+        if (window->TakeClipboardResult(e.request_id, &result) && result.status == os::ClipboardStatus::Ok)
         {
-            Print(e);
-            if (e.type == os::InputEventType::ClipboardData && e.request_id == paste_id)
+            Say("pasted text:");
+            os::Write(1, result.bytes.Data(), result.bytes.Size());
+            os::Write(1, "\n", 1);
+            if (result.replaced_sequences != 0)
             {
-                os::ClipboardResult result;
-                if (window->TakeClipboardResult(e.request_id, &result) && result.status == os::ClipboardStatus::Ok)
-                {
-                    Say("pasted text:");
-                    os::Write(1, result.bytes.Data(), result.bytes.Size());
-                    os::Write(1, "\n", 1);
-                    if (result.replaced_sequences != 0)
-                    {
-                        Say("(invalid UTF-8 was replaced)");
-                    }
-                }
-                else
-                {
-                    Say("paste failed: nothing there, no text format, or nobody answered");
-                }
-                paste_id = 0;
-            }
-            if (e.type == os::InputEventType::Drop)
-            {
-                if ((e.drag_formats & os::kDropFiles) != 0)
-                {
-                    drop_files_id = window->RequestDropData(os::ClipboardFormat::FileList, StringView());
-                }
-                if ((e.drag_formats & os::kDropText) != 0)
-                {
-                    drop_text_id = window->RequestDropData(os::ClipboardFormat::Text, StringView());
-                }
-                if (drop_files_id == 0 && drop_text_id == 0)
-                {
-                    window->FinishDrop(os::DragAction::Nothing);
-                }
-            }
-            if (e.type == os::InputEventType::DropData)
-            {
-                os::ClipboardResult result;
-                if (window->TakeClipboardResult(e.request_id, &result) && result.status == os::ClipboardStatus::Ok)
-                {
-                    Say(e.request_id == drop_files_id ? "dropped files:" : "dropped text:");
-                    os::Write(1, result.bytes.Data(), result.bytes.Size());
-                    os::Write(1, "\n", 1);
-                    if (result.rejected_entries != 0)
-                    {
-                        Say("(some entries were rejected)");
-                    }
-                }
-                else
-                {
-                    Say("reading the dropped data failed");
-                }
-                if (e.request_id == drop_files_id)
-                {
-                    drop_files_id = 0;
-                }
-                if (e.request_id == drop_text_id)
-                {
-                    drop_text_id = 0;
-                }
-                if (drop_files_id == 0 && drop_text_id == 0)
-                {
-                    window->FinishDrop(os::DragAction::Copy);
-                }
-            }
-            if (e.type != os::InputEventType::KeyDown || e.repeat)
-            {
-                continue;
-            }
-            if (e.key == os::Key::Escape)
-            {
-                return 0;
-            }
-            if (e.key == os::Key::L)
-            {
-                locked = !locked;
-                window->SetPointerLock(locked);
-                Say(locked ? "pointer lock requested" : "pointer lock released");
-                window->SetCursor(locked ? os::CursorShape::Hidden : static_cast<os::CursorShape>(shape));
-            }
-            else if (e.key == os::Key::C)
-            {
-                shape = (shape + 1) % static_cast<u32>(os::CursorShape::Count);
-                const bool ok = window->SetCursor(static_cast<os::CursorShape>(shape));
-                ArenaAllocator scratch(128);
-                StringBuilder<ArenaAllocator> line(scratch);
-                line.Append("cursor shape ").AppendUInt(shape).Append(ok ? " set" : " refused").Append('\n');
-                os::Write(1, line.CStr(), line.View().Length());
-            }
-            else if (e.key == os::Key::Y)
-            {
-                static const char kText[] = "caf\xC3\xA9 \xF0\x9F\x8E\x89 from input_probe";
-                os::ClipboardOffer offer;
-                offer.data = reinterpret_cast<const byte*>(kText);
-                offer.size = sizeof(kText) - 1;
-                const bool ok = window->SetClipboard(os::ClipboardKind::Clipboard, offer);
-                window->SetClipboard(os::ClipboardKind::Primary, offer);
-                Say(ok ? "copied: paste it into another program"
-                       : "copy refused (Wayland needs a recent key press in this window)");
-            }
-            else if (e.key == os::Key::P || e.key == os::Key::O)
-            {
-                paste_kind = e.key == os::Key::P ? os::ClipboardKind::Clipboard : os::ClipboardKind::Primary;
-                paste_id = window->RequestClipboard(paste_kind, os::ClipboardFormat::Text, StringView());
-                Say(paste_id != 0 ? "paste requested" : "paste not possible");
-            }
-            else if (e.key == os::Key::F)
-            {
-                for (os::ClipboardKind kind : {os::ClipboardKind::Clipboard, os::ClipboardKind::Primary})
-                {
-                    ArenaAllocator scratch(4096);  // the banner line is longer than 256 bytes
-                    StringBuilder<ArenaAllocator> line(scratch);
-                    line.Append(kind == os::ClipboardKind::Clipboard ? "clipboard" : "primary")
-                        .Append(": text=")
-                        .AppendUInt(window->ClipboardHasFormat(kind, os::ClipboardFormat::Text, StringView()));
-                    line.Append(" files=")
-                        .AppendUInt(window->ClipboardHasFormat(kind, os::ClipboardFormat::FileList, StringView()))
-                        .Append('\n');
-                    os::Write(1, line.CStr(), line.View().Length());
-                }
-            }
-            else if (e.key == os::Key::D)
-            {
-                static const char kDrag[] = "dragged from input_probe \xF0\x9F\x8E\x89";
-                os::ClipboardOffer offer;
-                offer.data = reinterpret_cast<const byte*>(kDrag);
-                offer.size = sizeof(kDrag) - 1;
-                os::DragSource source;
-                source.offers = &offer;
-                source.offer_count = 1;
-                source.allowed_actions = os::kAllDragActions;
-                Say(window->BeginDrag(source) ? "drag started: move the pointer and release over another program"
-                                              : "drag refused (hold a button first on Wayland, or one is running)");
-            }
-            else if (e.key == os::Key::I)
-            {
-                image_on = !image_on;
-                if (image_on)
-                {
-                    Say(window->SetCursorImage(image) ? "custom cursor image set" : "custom cursor image refused");
-                }
-                else
-                {
-                    window->ClearCursorImage();
-                    Say("custom cursor image cleared");
-                }
+                Say("(invalid UTF-8 was replaced)");
             }
         }
-        os::SleepNanos(8'000'000);
+        else
+        {
+            Say("paste failed: nothing there, no text format, or nobody answered");
+        }
+        paste_id_ = 0;
     }
-    return 0;
+    if (e.type == os::InputEventType::Drop)
+    {
+        if ((e.drag_formats & os::kDropFiles) != 0)
+        {
+            drop_files_id_ = window->RequestDropData(os::ClipboardFormat::FileList, StringView());
+        }
+        if ((e.drag_formats & os::kDropText) != 0)
+        {
+            drop_text_id_ = window->RequestDropData(os::ClipboardFormat::Text, StringView());
+        }
+        if (drop_files_id_ == 0 && drop_text_id_ == 0)
+        {
+            window->FinishDrop(os::DragAction::Nothing);
+        }
+    }
+    if (e.type == os::InputEventType::DropData)
+    {
+        os::ClipboardResult result;
+        if (window->TakeClipboardResult(e.request_id, &result) && result.status == os::ClipboardStatus::Ok)
+        {
+            Say(e.request_id == drop_files_id_ ? "dropped files:" : "dropped text:");
+            os::Write(1, result.bytes.Data(), result.bytes.Size());
+            os::Write(1, "\n", 1);
+            if (result.rejected_entries != 0)
+            {
+                Say("(some entries were rejected)");
+            }
+        }
+        else
+        {
+            Say("reading the dropped data failed");
+        }
+        if (e.request_id == drop_files_id_)
+        {
+            drop_files_id_ = 0;
+        }
+        if (e.request_id == drop_text_id_)
+        {
+            drop_text_id_ = 0;
+        }
+        if (drop_files_id_ == 0 && drop_text_id_ == 0)
+        {
+            window->FinishDrop(os::DragAction::Copy);
+        }
+    }
+    if (e.type != os::InputEventType::KeyDown || e.repeat)
+    {
+        return;
+    }
+    if (e.key == os::Key::Escape)
+    {
+        Quit(0);
+        return;
+    }
+    if (e.key == os::Key::L)
+    {
+        locked_ = !locked_;
+        window->SetPointerLock(locked_);
+        Say(locked_ ? "pointer lock requested" : "pointer lock released");
+        window->SetCursor(locked_ ? os::CursorShape::Hidden : static_cast<os::CursorShape>(shape_));
+    }
+    else if (e.key == os::Key::C)
+    {
+        shape_ = (shape_ + 1) % static_cast<u32>(os::CursorShape::Count);
+        const bool ok = window->SetCursor(static_cast<os::CursorShape>(shape_));
+        ArenaAllocator scratch(128);
+        StringBuilder<ArenaAllocator> line(scratch);
+        line.Append("cursor shape ").AppendUInt(shape_).Append(ok ? " set" : " refused").Append('\n');
+        os::Write(1, line.CStr(), line.View().Length());
+    }
+    else if (e.key == os::Key::Y)
+    {
+        static const char kText[] = "caf\xC3\xA9 \xF0\x9F\x8E\x89 from input_probe";
+        os::ClipboardOffer offer;
+        offer.data = reinterpret_cast<const byte*>(kText);
+        offer.size = sizeof(kText) - 1;
+        const bool ok = window->SetClipboard(os::ClipboardKind::Clipboard, offer);
+        window->SetClipboard(os::ClipboardKind::Primary, offer);
+        Say(ok ? "copied: paste it into another program"
+               : "copy refused (Wayland needs a recent key press in this window)");
+    }
+    else if (e.key == os::Key::P || e.key == os::Key::O)
+    {
+        paste_kind_ = e.key == os::Key::P ? os::ClipboardKind::Clipboard : os::ClipboardKind::Primary;
+        paste_id_ = window->RequestClipboard(paste_kind_, os::ClipboardFormat::Text, StringView());
+        Say(paste_id_ != 0 ? "paste requested" : "paste not possible");
+    }
+    else if (e.key == os::Key::F)
+    {
+        for (os::ClipboardKind kind : {os::ClipboardKind::Clipboard, os::ClipboardKind::Primary})
+        {
+            ArenaAllocator scratch(4096);  // the banner line is longer than 256 bytes
+            StringBuilder<ArenaAllocator> line(scratch);
+            line.Append(kind == os::ClipboardKind::Clipboard ? "clipboard" : "primary")
+                .Append(": text=")
+                .AppendUInt(window->ClipboardHasFormat(kind, os::ClipboardFormat::Text, StringView()));
+            line.Append(" files=")
+                .AppendUInt(window->ClipboardHasFormat(kind, os::ClipboardFormat::FileList, StringView()))
+                .Append('\n');
+            os::Write(1, line.CStr(), line.View().Length());
+        }
+    }
+    else if (e.key == os::Key::D)
+    {
+        static const char kDrag[] = "dragged from input_probe \xF0\x9F\x8E\x89";
+        os::ClipboardOffer offer;
+        offer.data = reinterpret_cast<const byte*>(kDrag);
+        offer.size = sizeof(kDrag) - 1;
+        os::DragSource source;
+        source.offers = &offer;
+        source.offer_count = 1;
+        source.allowed_actions = os::kAllDragActions;
+        Say(window->BeginDrag(source) ? "drag started: move the pointer and release over another program"
+                                      : "drag refused (hold a button first on Wayland, or one is running)");
+    }
+    else if (e.key == os::Key::I)
+    {
+        image_on_ = !image_on_;
+        if (image_on_)
+        {
+            Say(window->SetCursorImage(image_) ? "custom cursor image set" : "custom cursor image refused");
+        }
+        else
+        {
+            window->ClearCursorImage();
+            Say("custom cursor image cleared");
+        }
+    }
+}
+
+}  // namespace
+
+int EngineMain(int argc, char** argv)
+{
+    InputProbe probe;
+    return probe.Main(argc, argv);
 }
 
 ENGINE_WINDOWED_PROGRAM(EngineMain)

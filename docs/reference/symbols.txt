@@ -6224,23 +6224,23 @@ app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-registe
 app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:75
 app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:76
 app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:77
-app::Application	class	app	app-application	app.md	engine/app/application.h:99
-app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:103
-app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:105
-app::Application::kExitDeviceLost	variable	app	app-application-kexitdevicelost	app.md	engine/app/application.h:107
-app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:113
-app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:119
-app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:129
-app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:135
-app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:140
-app::Application::Gpu()	function	app	app-application-gpu	app.md	engine/app/application.h:145
-app::Application::InputNow() const	function	app	app-application-inputnow-const	app.md	engine/app/application.h:150
-app::Application::Screenshot() const	function	app	app-application-screenshot-const	app.md	engine/app/application.h:154
-app::Application::ScreenshotPath() const	function	app	app-application-screenshotpath-const	app.md	engine/app/application.h:159
-app::Application::Draw(const renderer::RenderScene&,const renderer::Camera&)	function	app	app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp	app.md	engine/app/application.h:166
-app::Application::DrawAt(const renderer::RenderScene&,const renderer::Camera&,f32,f32)	function	app	app-application-drawat-const-renderer-renderscene-amp-const-renderer-camera-amp-f32-f32	app.md	engine/app/application.h:175
-app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:180
-app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:188
+app::Application	class	app	app-application	app.md	engine/app/application.h:100
+app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:104
+app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:106
+app::Application::kExitDeviceLost	variable	app	app-application-kexitdevicelost	app.md	engine/app/application.h:108
+app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:114
+app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:120
+app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:130
+app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:136
+app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:141
+app::Application::Gpu()	function	app	app-application-gpu	app.md	engine/app/application.h:146
+app::Application::InputNow() const	function	app	app-application-inputnow-const	app.md	engine/app/application.h:151
+app::Application::Screenshot() const	function	app	app-application-screenshot-const	app.md	engine/app/application.h:155
+app::Application::ScreenshotPath() const	function	app	app-application-screenshotpath-const	app.md	engine/app/application.h:160
+app::Application::Draw(const renderer::RenderScene&,const renderer::Camera&)	function	app	app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp	app.md	engine/app/application.h:167
+app::Application::DrawAt(const renderer::RenderScene&,const renderer::Camera&,f32,f32)	function	app	app-application-drawat-const-renderer-renderscene-amp-const-renderer-camera-amp-f32-f32	app.md	engine/app/application.h:176
+app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:181
+app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:189
 app::DrawingLevel	enum	app	app-drawinglevel	app.md	engine/app/graphics.h:24
 app::DrawingLevel::None	enumerator	app	app-drawinglevel-none	app.md	engine/app/graphics.h:26
 app::DrawingLevel::Device	enumerator	app	app-drawinglevel-device	app.md	engine/app/graphics.h:27

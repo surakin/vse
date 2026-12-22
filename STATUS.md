@@ -32,6 +32,9 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 32 Day 606 done** (2026-12-22, Linux): every demo in `game/` derives from `app::Application` (the benchmarks keep their own loops), with an editor-shaped sample test (pause, single step, two worlds, two views). Review: 5 findings, all fixed. Scoped run:
+`ran 6459 of 14649 tests`, none failed. Next: Day 607 (Windows and macOS), then Day 608 (docs and closing).
+
 **Phase 32 Day 605 done** (2026-12-22, Linux): `renderer_demo`, `render_features_demo`, `model_viewer`, `ui_demo` and `rhi_demo` derive from `app::Application`; their screenshots are pixel-identical to the old programs'. Review: 8 findings, 7 fixed, 1 declined (`KNOWN-ISSUES.md`: no animation while a
 resize holds the thread). Scoped run: `ran 4651 of 14647 tests`, all passed. Next: Day 606 (the remaining demos and an editor-shaped sample).
 
