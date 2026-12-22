@@ -457,6 +457,12 @@ PipelineHandle Dx12Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& de
         RhiLog(LogVerbosity::Error, "CreateGraphicsPipeline: %s", why);
         return {};
     }
+    if ((caps_.sample_counts & desc.samples) == 0)
+    {
+        RhiLog(LogVerbosity::Error, "CreateGraphicsPipeline: %u samples are not supported on this device",
+               desc.samples);
+        return {};
+    }
     if (desc.color_target_count > caps_.max_color_attachments || desc.bind_group_layout_count > caps_.max_bind_groups ||
         desc.push_constant_bytes > caps_.max_push_constant_bytes)
     {

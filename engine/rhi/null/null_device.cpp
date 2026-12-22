@@ -122,6 +122,7 @@ struct PipelineRes
     u32 vertex_binding_count = 0;
     u32 color_count = 0;
     Format color_formats[kMaxColorAttachments] = {};
+    u32 samples = 1;
     Format depth_format = Format::Undefined;
 };
 
@@ -616,6 +617,7 @@ public:
         u32 h = 0;
         Format formats[kMaxColorAttachments] = {};
         Format depth_format = Format::Undefined;
+        u32 samples = 0;
         for (u32 i = 0; i < desc.color_count; ++i)
         {
             TextureRes* t = s_->Tex(desc.color[i].texture);
@@ -639,6 +641,12 @@ public:
                 s_->Error("BeginRendering: attachment extents differ");
                 return;
             }
+            if (samples != 0 && t->desc.samples != samples)
+            {
+                s_->Error("BeginRendering: attachment sample counts differ");
+                return;
+            }
+            samples = t->desc.samples;
             formats[i] = t->desc.format;
         }
         if (has_depth)
@@ -661,8 +669,15 @@ public:
                 s_->Error("BeginRendering: attachment extents differ");
                 return;
             }
+            if (samples != 0 && t->desc.samples != samples)
+            {
+                s_->Error("BeginRendering: attachment sample counts differ");
+                return;
+            }
+            samples = t->desc.samples;
             depth_format = t->desc.format;
         }
+        render_samples_ = samples;
         for (u32 i = 0; i < desc.color_count; ++i)
         {
             RequireTexture(desc.color[i].texture, Bit(ResourceState::ColorAttachment),
@@ -724,6 +739,11 @@ public:
             if (!in_rendering_)
             {
                 s_->Error("SetPipeline: a graphics pipeline can only be bound inside a rendering pass");
+                return;
+            }
+            if (p->samples != render_samples_)
+            {
+                s_->Error("SetPipeline: pipeline sample count does not match the rendering pass");
                 return;
             }
             bool match = p->color_count == render_color_count_ && p->depth_format == render_depth_format_;
@@ -1409,6 +1429,7 @@ private:
     BufferHandle index_buffer_;
     u32 render_color_count_ = 0;
     Format render_formats_[kMaxColorAttachments] = {};
+    u32 render_samples_ = 1;
     Format render_depth_format_ = Format::Undefined;
 };
 
@@ -1553,6 +1574,11 @@ TextureHandle NullDevice::CreateTexture(const TextureDesc& desc)
         return TextureHandle{};
     }
     const DeviceCaps& caps = s.options.caps;
+    if ((caps.sample_counts & desc.samples) == 0)
+    {
+        s.Error("CreateTexture: %u samples are not supported on this device", desc.samples);
+        return TextureHandle{};
+    }
     if (desc.dimension == TextureDimension::Cube && !caps.cube_textures)
     {
         s.Error("CreateTexture: cube textures are not supported by this device");
@@ -1861,6 +1887,13 @@ BindGroupHandle NullDevice::CreateBindGroup(const BindGroupDesc& desc)
                     s.Error("CreateBindGroup: binding %u texture is invalid or destroyed", bd.binding);
                     return BindGroupHandle{};
                 }
+                if ((tex->desc.samples > 1) != bd.multisampled)
+                {
+                    s.Error("CreateBindGroup: binding %u: a multisampled texture goes to a multisampled binding and no "
+                            "other",
+                            bd.binding);
+                    return BindGroupHandle{};
+                }
                 if (!Has(tex->desc.usage, sampled ? TextureUsage::Sampled : TextureUsage::Storage))
                 {
                     s.Error("CreateBindGroup: binding %u texture lacks %s usage", bd.binding,
@@ -1933,6 +1966,11 @@ PipelineHandle NullDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& de
         s.Error("CreateGraphicsPipeline: exceeds a device limit (color targets, bind groups or push constants)");
         return PipelineHandle{};
     }
+    if ((caps.sample_counts & desc.samples) == 0)
+    {
+        s.Error("CreateGraphicsPipeline: %u samples are not supported on this device", desc.samples);
+        return PipelineHandle{};
+    }
     LockGuard<Mutex> lock(s.mu);
     ShaderRes* vs = s.shaders.Get(desc.vertex_shader);
     if (vs == nullptr || vs->stage != ShaderStage::Vertex)
@@ -1969,6 +2007,7 @@ PipelineHandle NullDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& de
         res.color_formats[i] = desc.color_targets[i].format;
     }
     res.depth_format = desc.depth_format;
+    res.samples = desc.samples;
     PipelineHandle h = s.pipelines.Allocate(Move(res));
     if (!h.IsValid())
     {

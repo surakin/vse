@@ -30,6 +30,8 @@ struct DeviceCaps
     u32 max_bind_groups = kMaxBindGroups;
     /// Largest number of color attachments in one rendering pass.
     u32 max_color_attachments = 4;
+    /// The sample counts a colour and a depth target can both have, as a mask of the counts themselves: 1 | 2 | 4 | 8.
+    u32 sample_counts = 1;
     /// Largest push-constant range in bytes.
     u32 max_push_constant_bytes = kMaxPushConstantBytes;
     /// Required alignment in bytes of a uniform buffer binding offset.

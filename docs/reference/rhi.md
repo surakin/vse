@@ -680,6 +680,16 @@ u32 max_color_attachments;
 
 Largest number of color attachments in one rendering pass.
 
+### `sample_counts` {#rhi-devicecaps-sample-counts}
+
+`variable rhi::DeviceCaps::sample_counts` — defined in `engine/rhi/caps.h`
+
+```cpp
+u32 sample_counts;
+```
+
+The sample counts a colour and a depth target can both have, as a mask of the counts themselves: 1 | 2 | 4 | 8.
+
 ### `max_push_constant_bytes` {#rhi-devicecaps-max-push-constant-bytes}
 
 `variable rhi::DeviceCaps::max_push_constant_bytes` — defined in `engine/rhi/caps.h`
@@ -2066,7 +2076,7 @@ What the texture will be used for; at least one flag.
 u32 samples;
 ```
 
-Samples per texel; only 1 is supported.
+Samples per texel: 1, or 2, 4 or 8 where `DeviceCaps::sample_counts` has it. A multisampled texture is a 2D attachment of one level and layer, read in shaders sample by sample; it cannot be copied or be storage.
 
 ### `debug_name` {#rhi-texturedesc-debug-name}
 
@@ -2836,6 +2846,16 @@ u32 stride;
 
 For a `StorageBuffer` or `ReadOnlyStorageBuffer` binding: the size in bytes of one element as the shader declares it (`StructuredBuffer<T>`: `sizeof(T)` in the buffer's std430 layout), at most 2048. Direct3D 12 makes a structured view with it, so a bound range starts on a multiple of it; Vulkan ignores it. 0 for every other type.
 
+### `multisampled` {#rhi-bindingdesc-multisampled}
+
+`variable rhi::BindingDesc::multisampled` — defined in `engine/rhi/desc.h`
+
+```cpp
+bool multisampled;
+```
+
+For a `SampledTexture`: whether the shader reads it as a multisampled texture; the texture bound must match.
+
 ## `BindGroupLayoutDesc` {#rhi-bindgrouplayoutdesc}
 
 `struct rhi::BindGroupLayoutDesc` — defined in `engine/rhi/desc.h`
@@ -3477,7 +3497,7 @@ Stages that read the push constants; required when `push_constant_bytes` is non-
 u32 samples;
 ```
 
-Samples per texel; only 1 is supported.
+Samples per texel, as of the attachments the pipeline draws into.
 
 ### `debug_name` {#rhi-graphicspipelinedesc-debug-name}
 

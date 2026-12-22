@@ -218,7 +218,7 @@ inline constexpr SettingId kTerrainMorphFraction{17};
 inline constexpr SettingId kTerrainMaxDistance{18};
 /// Time each pass on the GPU ([[renderer::Renderer::PassTimings]]); default off. `Dynamic`.
 inline constexpr SettingId kGpuTimings{19};
-/// The anti-aliasing method ([[renderer::AntiAliasing]], in its order); default off. `PipelineRebuild`.
+/// The anti-aliasing method ([[renderer::AntiAliasing]], in its order); default taa. `PipelineRebuild`.
 inline constexpr SettingId kAntiAliasing{20};
 }  // namespace settings
 

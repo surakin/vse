@@ -14458,7 +14458,7 @@ Time each pass on the GPU ([`renderer::Renderer::PassTimings`](#renderer-rendere
 inline constexpr SettingId kAntiAliasing;
 ```
 
-The anti-aliasing method ([`renderer::AntiAliasing`](#renderer-antialiasing), in its order); default off. `PipelineRebuild`.
+The anti-aliasing method ([`renderer::AntiAliasing`](#renderer-antialiasing), in its order); default taa. `PipelineRebuild`.
 
 ## `RegisterBuiltinSettings(SettingsRegistry*)` {#renderer-registerbuiltinsettings-settingsregistry-star}
 
@@ -23080,6 +23080,40 @@ Returns the viewport target that owns the texture (for tests that count its resi
 |---|---|
 | Fails | never. |
 
+## `TemporalWrite` {#renderer-temporalwrite}
+
+`struct renderer::TemporalWrite` — defined in `engine/renderer/view_history.h`
+
+```cpp
+struct TemporalWrite { ... }
+```
+
+Whether the resolve that was to write a view's image ran: shared by the view and the pass that records it.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `done` {#renderer-temporalwrite-done}
+
+`variable renderer::TemporalWrite::done` — defined in `engine/renderer/view_history.h`
+
+```cpp
+bool done;
+```
+
+Set when the resolve was recorded.
+
+## `TemporalWritePtr` {#renderer-temporalwriteptr}
+
+`alias renderer::TemporalWritePtr` — defined in `engine/renderer/view_history.h`
+
+```cpp
+using TemporalWritePtr = SharedPtr<TemporalWrite>;
+```
+
+Shared ownership of a [`renderer::TemporalWrite`](#renderer-temporalwrite).
+
 ## `ViewHistory` {#renderer-viewhistory}
 
 `struct renderer::ViewHistory` — defined in `engine/renderer/view_history.h`
@@ -23165,15 +23199,15 @@ bool image_valid;
 
 Whether that image holds a picture to blend with.
 
-### `written` {#renderer-viewhistory-written}
+### `write` {#renderer-viewhistory-write}
 
-`variable renderer::ViewHistory::written` — defined in `engine/renderer/view_history.h`
+`variable renderer::ViewHistory::write` — defined in `engine/renderer/view_history.h`
 
 ```cpp
-bool written;
+TemporalWritePtr write;
 ```
 
-Set when the resolve ran: an abandoned frame leaves it false.
+Of the last declared resolve: an abandoned frame leaves it not done.
 
 ### `jitter_index` {#renderer-viewhistory-jitter-index}
 

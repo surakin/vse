@@ -161,6 +161,11 @@ TextureHandle VulkanDevice::CreateTexture(const TextureDesc& desc)
         RhiLog(LogVerbosity::Error, "CreateTexture: %s", why);
         return {};
     }
+    if ((caps_.sample_counts & desc.samples) == 0)
+    {
+        RhiLog(LogVerbosity::Error, "CreateTexture: %u samples are not supported on this device", desc.samples);
+        return {};
+    }
     const bool is_cube = desc.dimension == TextureDimension::Cube;
     const bool is3d = desc.dimension == TextureDimension::Tex3D;
     if (is_cube && (desc.width > caps_.max_texture_dimension_cube || desc.height > caps_.max_texture_dimension_cube))
@@ -206,7 +211,7 @@ TextureHandle VulkanDevice::CreateTexture(const TextureDesc& desc)
     info.extent = {desc.width, desc.height, is3d ? desc.depth : 1};
     info.mipLevels = desc.mip_levels;
     info.arrayLayers = desc.array_layers;
-    info.samples = VK_SAMPLE_COUNT_1_BIT;
+    info.samples = static_cast<VkSampleCountFlagBits>(desc.samples);  // the flag values are the counts
     info.tiling = VK_IMAGE_TILING_OPTIMAL;
     info.usage = ToVkImageUsage(desc.usage);
     info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;

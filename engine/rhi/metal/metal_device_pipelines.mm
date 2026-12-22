@@ -355,6 +355,12 @@ PipelineHandle MetalDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& d
         RhiLog(LogVerbosity::Error, "CreateGraphicsPipeline: %s", why);
         return {};
     }
+    if ((caps_.sample_counts & desc.samples) == 0)
+    {
+        RhiLog(LogVerbosity::Error, "CreateGraphicsPipeline: %u samples are not supported on this device",
+               desc.samples);
+        return {};
+    }
     const char* name = desc.debug_name != nullptr ? desc.debug_name : "(unnamed)";
     id<MTLFunction> vertex_fn = nil;
     id<MTLFunction> fragment_fn = nil;

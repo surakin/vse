@@ -38,6 +38,9 @@ SurfaceScene::SurfaceScene(rhi::Device* device, rhi::Swapchain* swapchain, Resou
     setup.max_objects = kMaxObjects;
     setup.max_lights = kMaxLights;
     setup.initial_settings = settings;
+    // Not the program default of `renderer.joint_palette_bytes`: a host has many surfaces and cannot set it. Twice
+    // what is drawn, for the previous frame's palettes that motion needs.
+    setup.max_joint_matrices = 2048;
     setup.before_present = before_present;
     setup.before_present_user = before_present_user;
     if (!frame_.Create(setup))

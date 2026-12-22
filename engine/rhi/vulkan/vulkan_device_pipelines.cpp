@@ -403,6 +403,12 @@ PipelineHandle VulkanDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& 
         RhiLog(LogVerbosity::Error, "CreateGraphicsPipeline: %s", why);
         return {};
     }
+    if ((caps_.sample_counts & desc.samples) == 0)
+    {
+        RhiLog(LogVerbosity::Error, "CreateGraphicsPipeline: %u samples are not supported on this device",
+               desc.samples);
+        return {};
+    }
     if (desc.color_target_count > caps_.max_color_attachments || desc.bind_group_layout_count > caps_.max_bind_groups ||
         desc.push_constant_bytes > caps_.max_push_constant_bytes)
     {
@@ -530,7 +536,7 @@ PipelineHandle VulkanDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& 
 
     VkPipelineMultisampleStateCreateInfo multisample{};
     multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;
-    multisample.rasterizationSamples = VK_SAMPLE_COUNT_1_BIT;
+    multisample.rasterizationSamples = static_cast<VkSampleCountFlagBits>(desc.samples);
 
     VkPipelineDepthStencilStateCreateInfo depth{};
     depth.sType = VK_STRUCTURE_TYPE_PIPELINE_DEPTH_STENCIL_STATE_CREATE_INFO;

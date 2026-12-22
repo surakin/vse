@@ -73,7 +73,8 @@ struct TextureDesc
     Format format = Format::Undefined;
     /// What the texture will be used for; at least one flag.
     TextureUsage usage = TextureUsage::None;
-    /// Samples per texel; only 1 is supported.
+    /// Samples per texel: 1, or 2, 4 or 8 where `DeviceCaps::sample_counts` has it. A multisampled texture is a 2D
+    /// attachment of one level and layer, read in shaders sample by sample; it cannot be copied or be storage.
     u32 samples = 1;
     /// Optional name shown in debuggers and logs; null for none.
     const char* debug_name = nullptr;
@@ -365,6 +366,8 @@ struct BindingDesc
     /// (`StructuredBuffer<T>`: `sizeof(T)` in the buffer's std430 layout), at most 2048. Direct3D 12 makes a structured
     /// view with it, so a bound range starts on a multiple of it; Vulkan ignores it. 0 for every other type.
     u32 stride = 0;
+    /// For a `SampledTexture`: whether the shader reads it as a multisampled texture; the texture bound must match.
+    bool multisampled = false;
 };
 
 /// Describes a bind group layout: the shape of a set of resource bindings.
@@ -545,7 +548,7 @@ struct GraphicsPipelineDesc
     u32 push_constant_bytes = 0;
     /// Stages that read the push constants; required when `push_constant_bytes` is non-zero.
     ShaderStage push_constant_stages = ShaderStage::None;
-    /// Samples per texel; only 1 is supported.
+    /// Samples per texel, as of the attachments the pipeline draws into.
     u32 samples = 1;
     /// Optional name shown in debuggers and logs; null for none.
     const char* debug_name = nullptr;

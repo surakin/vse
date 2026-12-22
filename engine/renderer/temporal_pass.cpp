@@ -140,8 +140,12 @@ GraphResource TemporalPass::AddToGraph(RenderGraph* graph, const TemporalInputs&
     {
         pass.Read(history_, GraphUsage::Sampled);
     }
-    view_ = view;
-    view->written = false;
+    if (!view->write)
+    {
+        view->write = MakeShared<TemporalWrite>();
+    }
+    view->write->done = false;
+    write_ = view->write;
     view->current = next;
     view->image_valid = true;
     return output_;
@@ -183,7 +187,7 @@ void TemporalPass::Record(const PassExecuteContext& context, void* user)
     context.list->SetPushConstants(0, &self->push_, sizeof(Push));
     context.list->Draw(3, 1, 0, 0);
     context.list->EndRendering();
-    self->view_->written = true;
+    self->write_->done = true;
 }
 
 }  // namespace vse::renderer

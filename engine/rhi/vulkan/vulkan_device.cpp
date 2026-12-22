@@ -98,6 +98,7 @@ void DescribeDevice(const VkInstanceFns& fns, VkPhysicalDevice device, VkSurface
         out->timeline_semaphore = f12.timelineSemaphore == VK_TRUE;
         out->sampler_anisotropy = f2.features.samplerAnisotropy == VK_TRUE;
         out->fill_mode_non_solid = f2.features.fillModeNonSolid == VK_TRUE;
+        out->sample_rate_shading = f2.features.sampleRateShading == VK_TRUE;
         out->multi_draw_indirect = f2.features.multiDrawIndirect == VK_TRUE;
         out->draw_indirect_first_instance = f2.features.drawIndirectFirstInstance == VK_TRUE;
     }
@@ -303,6 +304,7 @@ bool VulkanDevice::Initialize(const DeviceCreateInfo& info)
     f2.features.samplerAnisotropy = anisotropy_enabled_ ? VK_TRUE : VK_FALSE;
     fill_mode_non_solid_ = gpu_info_.fill_mode_non_solid;
     f2.features.fillModeNonSolid = fill_mode_non_solid_ ? VK_TRUE : VK_FALSE;
+    f2.features.sampleRateShading = gpu_info_.sample_rate_shading ? VK_TRUE : VK_FALSE;
     f2.features.multiDrawIndirect = gpu_info_.multi_draw_indirect ? VK_TRUE : VK_FALSE;
     f2.features.drawIndirectFirstInstance = gpu_info_.draw_indirect_first_instance ? VK_TRUE : VK_FALSE;
 
@@ -416,6 +418,11 @@ void VulkanDevice::FillCaps()
                                                                            : kMaxBindGroups;
     caps_.max_color_attachments = limits.maxColorAttachments < kMaxColorAttachments ? limits.maxColorAttachments
                                                                                     : kMaxColorAttachments;
+    // Multisampling is lit sample by sample, so a device without per-sample shading has none. The flag values of the
+    // limits are the counts.
+    const VkSampleCountFlags counts = limits.framebufferColorSampleCounts & limits.framebufferDepthSampleCounts &
+                                      limits.sampledImageColorSampleCounts & limits.sampledImageDepthSampleCounts;
+    caps_.sample_counts = gpu_info_.sample_rate_shading ? (counts & 0xFu) | 1u : 1u;
     caps_.max_push_constant_bytes = limits.maxPushConstantsSize < kMaxPushConstantBytes ? limits.maxPushConstantsSize
                                                                                         : kMaxPushConstantBytes;
     caps_.min_uniform_buffer_offset_alignment = static_cast<u32>(limits.minUniformBufferOffsetAlignment);

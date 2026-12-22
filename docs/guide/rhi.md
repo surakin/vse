@@ -1189,3 +1189,7 @@ mechanism as any ensure and need no Vulkan names outside `engine/rhi/vulkan`. To
 - [Open a Window](../tutorials/hello-window.md) and [Windowing and input](platform-windowing-and-input.md) - the platform
   layer under the swapchain.
 - `docs/superpowers/specs/2026-11-04-rhi-design.md` and `2026-11-04-rhi-portability-review.md` - why it is shaped this way.
+
+## Multisampling
+
+`TextureDesc::samples` and `GraphicsPipelineDesc::samples` take 2, 4 or 8 where `DeviceCaps::sample_counts` has the count. A multisampled texture is a 2D colour or depth attachment of one level and one layer; it cannot be copied, uploaded, read back or be storage, and there is no hardware resolve: a shader reads it sample by sample (`Texture2DMS`, through a binding marked `multisampled`). Everything drawn in one pass has the same count, attachments and pipeline alike. A fragment shader that reads `SV_SampleIndex` runs once a sample. Vulkan and the null backend have it; Direct3D 12 and Metal report 1.

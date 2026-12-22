@@ -868,6 +868,16 @@ bool fill_mode_non_solid;
 
 Whether `fillModeNonSolid` is supported (wireframe pipelines).
 
+### `sample_rate_shading` {#rhi-vulkan-physicaldeviceinfo-sample-rate-shading}
+
+`variable rhi::vulkan::PhysicalDeviceInfo::sample_rate_shading` — defined in `engine/rhi/vulkan/vk_device_select.h`
+
+```cpp
+bool sample_rate_shading;
+```
+
+A fragment shader may run once a sample.
+
 ### `swapchain_extension` {#rhi-vulkan-physicaldeviceinfo-swapchain-extension}
 
 `variable rhi::vulkan::PhysicalDeviceInfo::swapchain_extension` — defined in `engine/rhi/vulkan/vk_device_select.h`

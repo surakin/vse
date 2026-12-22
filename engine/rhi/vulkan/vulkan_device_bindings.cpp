@@ -424,6 +424,14 @@ BindGroupHandle VulkanDevice::CreateBindGroup(const BindGroupDesc& desc)
                            bd.binding);
                     return fail();
                 }
+                if ((tex->desc.samples > 1) != bd.multisampled)
+                {
+                    RhiLog(
+                        LogVerbosity::Error,
+                        "CreateBindGroup: binding %u: a multisampled texture goes to a multisampled binding and no other",
+                        bd.binding);
+                    return fail();
+                }
                 if (!Has(tex->desc.usage, sampled ? TextureUsage::Sampled : TextureUsage::Storage))
                 {
                     RhiLog(LogVerbosity::Error, "CreateBindGroup: binding %u texture lacks %s usage", bd.binding,

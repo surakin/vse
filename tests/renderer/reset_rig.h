@@ -11,6 +11,7 @@
 
 #include "demo_frame.h"
 #include "demo_scene.h"
+#include "renderer/antialiasing.h"
 #include "renderer/device_resources.h"
 #include "renderer/renderer.h"
 #include "rhi/device_host.h"
@@ -74,6 +75,8 @@ struct Rig
         info.validation = validation ? rhi::ValidationSetting::On : rhi::ValidationSetting::Off;
         info.sync_validation = validation;
         info.pipeline_cache = false;
+        // The tests here compare pictures across frames; the temporal filter would make them depend on the history.
+        initial.SetEnum(renderer::settings::kAntiAliasing, static_cast<u32>(renderer::AntiAliasing::Off));
         initial.SetEnum(renderer::settings::kBackend, gpu_test::BackendSettingIndex(backend));
         initial.SetEnum(renderer::settings::kValidation, validation ? 2 : 1);
         initial.SetBool(renderer::settings::kSyncValidation, validation);

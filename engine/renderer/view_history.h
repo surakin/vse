@@ -3,6 +3,7 @@
 //! What the temporal filter keeps for each view from frame to frame: the history picture, the camera it was drawn
 //! with and what each object's motion is measured from.
 
+#include "containers/shared_ptr.h"
 #include "containers/unique_ptr.h"
 #include "containers/vector.h"
 #include "math/matrix.h"
@@ -15,23 +16,33 @@
 namespace vse::renderer
 {
 
+/// Whether the resolve that was to write a view's image ran: shared by the view and the pass that records it.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct TemporalWrite
+{
+    bool done = false;  ///< Set when the resolve was recorded.
+};
+/// Shared ownership of a [[renderer::TemporalWrite]].
+using TemporalWritePtr = SharedPtr<TemporalWrite>;
+
 /// One view's history.
 ///
 /// - Thread-safety: thread-compatible plain data.
 /// - Ownership: the images are destroyed by the `ViewHistories` that made them.
 struct ViewHistory
 {
-    u64 key = 0;                                    ///< The view it belongs to.
-    u64 used = 0;                                   ///< The last frame that asked for it.
-    rhi::TextureHandle image[2];                    ///< The two history pictures, written in turn.
-    u32 width = 0;                                  ///< Their width.
-    u32 height = 0;                                 ///< Their height.
-    u32 current = 0;                                ///< The image the last frame wrote.
-    bool image_valid = false;                       ///< Whether that image holds a picture to blend with.
-    bool written = false;                           ///< Set when the resolve ran: an abandoned frame leaves it false.
-    u32 jitter_index = 0;                           ///< Frames since the image was last invalid.
-    bool has_camera = false;                        ///< Whether the previous frame's camera is below.
-    Mat4 view_projection = Mat4::Identity();        ///< The previous frame's, without jitter.
+    u64 key = 0;                              ///< The view it belongs to.
+    u64 used = 0;                             ///< The last frame that asked for it.
+    rhi::TextureHandle image[2];              ///< The two history pictures, written in turn.
+    u32 width = 0;                            ///< Their width.
+    u32 height = 0;                           ///< Their height.
+    u32 current = 0;                          ///< The image the last frame wrote.
+    bool image_valid = false;                 ///< Whether that image holds a picture to blend with.
+    TemporalWritePtr write;                   ///< Of the last declared resolve: an abandoned frame leaves it not done.
+    u32 jitter_index = 0;                     ///< Frames since the image was last invalid.
+    bool has_camera = false;                  ///< Whether the previous frame's camera is below.
+    Mat4 view_projection = Mat4::Identity();  ///< The previous frame's, without jitter.
     Vec3 camera_position = Vec3(0.0f, 0.0f, 0.0f);  ///< The previous camera's position.
     Vec3d origin = Vec3d(0.0, 0.0, 0.0);            ///< The scene's render origin then.
     MotionHistory motion;                           ///< The previous frame's objects.

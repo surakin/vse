@@ -105,7 +105,7 @@ private:
     TemporalInputs inputs_;
     GraphResource history_;
     GraphResource output_;
-    ViewHistory* view_ = nullptr;  // of the last declaration
+    TemporalWritePtr write_;  // of the last declaration
     u32 width_ = 0;
     u32 height_ = 0;
     Push push_;

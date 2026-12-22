@@ -1,0 +1,189 @@
+// Multisampled textures and pipelines: what each backend refuses, a pass whose sample counts differ, and a 4x target
+// drawn with a triangle over half a pixel and read sample by sample.
+#include <catch2/catch_test_macros.hpp>
+
+#include "gpu_fixture.h"
+#include "msaa_read.comp.spv.inc"
+#include "msaa_test.frag.spv.inc"
+#include "msaa_test.vert.spv.inc"
+#include "rhi/null/null_device.h"
+#include "rhi/rhi.h"
+#include "rhi/rhi_log.h"
+#include "rhi/vulkan/vulkan_device.h"
+
+using namespace vse;
+using namespace vse::rhi;
+
+namespace
+{
+
+TextureDesc Target(u32 samples, TextureUsage usage = TextureUsage::ColorAttachment | TextureUsage::Sampled)
+{
+    TextureDesc d;
+    d.width = 1;
+    d.height = 1;
+    d.format = Format::RGBA8_UNorm;
+    d.usage = usage;
+    d.samples = samples;
+    return d;
+}
+
+}  // namespace
+
+TEST_CASE("The null backend refuses what does not agree on a sample count", "[rhi][null][multisample]")
+{
+    NullDeviceOptions options;
+    options.caps.sample_counts = 1 | 4;
+    NullDevice device(options);
+    const bool logging = LogRhi.Enabled();
+    LogRhi.SetEnabled(false);
+    CHECK_FALSE(device.CreateTexture(Target(2)).IsValid());  // not a count of this device
+    const TextureHandle four = device.CreateTexture(Target(4));
+    const TextureHandle one = device.CreateTexture(Target(1));
+    REQUIRE(four.IsValid());
+    REQUIRE(one.IsValid());
+
+    BindingDesc binding{0, BindingType::SampledTexture, ShaderStage::Compute, 1};
+    BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<BindingDesc>(&binding, 1);
+    const BindGroupLayoutHandle plain = device.CreateBindGroupLayout(ld);
+    binding.multisampled = true;
+    const BindGroupLayoutHandle multi = device.CreateBindGroupLayout(ld);
+    BindGroupEntry entry;
+    entry.binding = 0;
+    BindGroupDesc gd;
+    gd.entries = rhi::Span<BindGroupEntry>(&entry, 1);
+    gd.layout = plain;
+    entry.texture = four;
+    CHECK_FALSE(device.CreateBindGroup(gd).IsValid());
+    gd.layout = multi;
+    CHECK(device.CreateBindGroup(gd).IsValid());
+    entry.texture = one;
+    CHECK_FALSE(device.CreateBindGroup(gd).IsValid());
+
+    const u64 errors = device.ErrorCount();
+    CommandList* list = device.CreateCommandList();
+    device.BeginFrame();
+    list->Begin();
+    list->Barrier(four, ResourceState::Undefined, ResourceState::ColorAttachment);
+    list->Barrier(one, ResourceState::Undefined, ResourceState::ColorAttachment);
+    RenderingDesc rd;
+    rd.color_count = 2;
+    rd.color[0].texture = four;
+    rd.color[1].texture = one;
+    list->BeginRendering(rd);
+    list->End();
+    device.EndFrame();
+    CHECK(device.ErrorCount() > errors);
+    LogRhi.SetEnabled(logging);
+}
+
+TEST_CASE("A 4x target keeps each sample's own colour", "[rhi][vulkan][gpu][multisample]")
+{
+    gpu_test::GpuFixture fx;
+    fx.RequireValidation();
+    DeviceCreateInfo info;
+    info.validation = ValidationSetting::On;
+    info.sync_validation = true;
+    info.pipeline_cache = false;
+    vulkan::VulkanDevicePtr device = vulkan::VulkanDevice::Create(info);
+    if (device == nullptr || (device->Caps().sample_counts & 4) == 0)
+    {
+        SKIP("no Vulkan device with 4x multisampling");
+    }
+    const TextureHandle target = device->CreateTexture(Target(4));
+    REQUIRE(target.IsValid());
+
+    auto shader = [&](ShaderStage stage, const u32* words, usize count)
+    {
+        ShaderDesc d;
+        d.stage = stage;
+        d.SetCode(SpirvBlob(words, count));
+        return device->CreateShader(d);
+    };
+    const ShaderHandle vs = shader(ShaderStage::Vertex, shaders::kMsaaTestVertSpv, shaders::kMsaaTestVertSpvWordCount);
+    const ShaderHandle fs = shader(ShaderStage::Fragment, shaders::kMsaaTestFragSpv,
+                                   shaders::kMsaaTestFragSpvWordCount);
+    const ShaderHandle cs = shader(ShaderStage::Compute, shaders::kMsaaReadCompSpv, shaders::kMsaaReadCompSpvWordCount);
+
+    GraphicsPipelineDesc gp;
+    gp.vertex_shader = vs;
+    gp.fragment_shader = fs;
+    gp.cull_mode = CullMode::None;
+    gp.color_targets[0].format = Format::RGBA8_UNorm;
+    gp.color_target_count = 1;
+    gp.samples = 4;
+    const PipelineHandle draw = device->CreateGraphicsPipeline(gp);
+    REQUIRE(draw.IsValid());
+
+    BindingDesc bindings[2] = {{0, BindingType::StorageBuffer, ShaderStage::Compute, 1},
+                               {1, BindingType::SampledTexture, ShaderStage::Compute, 1}};
+    bindings[1].multisampled = true;
+    BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<BindingDesc>(bindings, 2);
+    const BindGroupLayoutHandle layout = device->CreateBindGroupLayout(ld);
+    ComputePipelineDesc cp;
+    cp.shader = cs;
+    cp.bind_group_layouts[0] = layout;
+    cp.bind_group_layout_count = 1;
+    const PipelineHandle read = device->CreateComputePipeline(cp);
+    REQUIRE(read.IsValid());
+
+    BufferDesc bd;
+    bd.size = 16;
+    bd.usage = BufferUsage::Storage | BufferUsage::CopySrc;
+    const BufferHandle out = device->CreateBuffer(bd);
+    BindGroupEntry entries[2];
+    entries[0].binding = 0;
+    entries[0].buffer = out;
+    entries[1].binding = 1;
+    entries[1].texture = target;
+    BindGroupDesc gd;
+    gd.layout = layout;
+    gd.entries = rhi::Span<BindGroupEntry>(entries, 2);
+    const BindGroupHandle group = device->CreateBindGroup(gd);
+    REQUIRE(group.IsValid());
+
+    device->BeginFrame();
+    CommandList* list = device->CreateCommandList();
+    list->Begin();
+    list->Barrier(target, ResourceState::Undefined, ResourceState::ColorAttachment);
+    list->Barrier(out, ResourceState::Undefined, ResourceState::ShaderWrite);
+    RenderingDesc rd;
+    rd.color_count = 1;
+    rd.color[0].texture = target;
+    rd.color[0].load = LoadOp::Clear;
+    list->BeginRendering(rd);
+    list->SetPipeline(draw);
+    list->SetViewport(Viewport{0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f});
+    list->SetScissor(ScissorRect{0, 0, 1, 1});
+    list->Draw(3, 1, 0, 0);
+    list->EndRendering();
+    list->Barrier(target, ResourceState::ColorAttachment, ResourceState::ShaderRead);
+    list->SetPipeline(read);
+    list->SetBindGroup(0, group);
+    list->Dispatch(1, 1, 1);
+    list->Barrier(out, ResourceState::ShaderWrite, ResourceState::CopySrc);
+    list->End();
+    device->Submit(&list, 1);
+    device->EndFrame();
+    device->WaitIdle();
+
+    u32 samples[4] = {};
+    REQUIRE(device->ReadbackBuffer(out, 0, samples, sizeof(samples)));
+    // The standard positions have x = 0.375, 0.875, 0.125, 0.625: samples 0 and 2 are left of the middle.
+    CHECK(samples[0] == 32);
+    CHECK(samples[1] == 0);
+    CHECK(samples[2] == 96);
+    CHECK(samples[3] == 0);
+
+    device->DestroyBindGroup(group);
+    device->DestroyBuffer(out);
+    device->DestroyPipeline(read);
+    device->DestroyPipeline(draw);
+    device->DestroyBindGroupLayout(layout);
+    device->DestroyShader(cs);
+    device->DestroyShader(fs);
+    device->DestroyShader(vs);
+    device->DestroyTexture(target);
+}

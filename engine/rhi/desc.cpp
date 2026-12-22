@@ -163,9 +163,24 @@ const char* TextureDesc::Validate() const
     {
         return "TextureDesc: mip_levels exceeds the full chain for the extent";
     }
+    if (samples != 1 && samples != 2 && samples != 4 && samples != 8)
+    {
+        return "TextureDesc: samples must be 1, 2, 4 or 8";
+    }
     if (samples != 1)
     {
-        return "TextureDesc: multisampling is not supported";
+        if (dimension != TextureDimension::Tex2D || mip_levels != 1 || array_layers != 1)
+        {
+            return "TextureDesc: a multisampled texture is 2D with one mip level and one layer";
+        }
+        if (Has(usage, TextureUsage::Storage) || Has(usage, TextureUsage::CopySrc) || Has(usage, TextureUsage::CopyDst))
+        {
+            return "TextureDesc: a multisampled texture cannot be storage or be copied";
+        }
+        if (!Has(usage, TextureUsage::ColorAttachment) && !Has(usage, TextureUsage::DepthAttachment))
+        {
+            return "TextureDesc: a multisampled texture must be a color or depth attachment";
+        }
     }
     if (!Any(usage))
     {
@@ -369,6 +384,10 @@ const char* BindGroupLayoutDesc::Validate() const
             return "BindGroupLayoutDesc: binding stages are empty or unknown";
         }
         const bool storage = e.type == BindingType::StorageBuffer || e.type == BindingType::ReadOnlyStorageBuffer;
+        if (e.multisampled && e.type != BindingType::SampledTexture)
+        {
+            return "BindGroupLayoutDesc: only a sampled texture binding can be multisampled";
+        }
         if (!storage && e.stride != 0)
         {
             return "BindGroupLayoutDesc: only a storage buffer binding has a stride";
@@ -453,9 +472,9 @@ const char* GraphicsPipelineDesc::Validate() const
     {
         return "GraphicsPipelineDesc: depth state requires a depth format";
     }
-    if (samples != 1)
+    if (samples != 1 && samples != 2 && samples != 4 && samples != 8)
     {
-        return "GraphicsPipelineDesc: multisampling is not supported";
+        return "GraphicsPipelineDesc: samples must be 1, 2, 4 or 8";
     }
     if (!AtMost(topology, PrimitiveTopology::PointList) || !AtMost(cull_mode, CullMode::Back) ||
         !AtMost(front_face, FrontFace::Clockwise) || !AtMost(depth_compare, CompareOp::Always))

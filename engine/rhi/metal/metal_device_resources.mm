@@ -651,6 +651,11 @@ TextureHandle MetalDevice::CreateTexture(const TextureDesc& desc)
         RhiLog(LogVerbosity::Error, "CreateTexture: %s", why);
         return {};
     }
+    if ((caps_.sample_counts & desc.samples) == 0)
+    {
+        RhiLog(LogVerbosity::Error, "CreateTexture: %u samples are not supported on this device", desc.samples);
+        return {};
+    }
     const bool is_cube = desc.dimension == TextureDimension::Cube;
     if (is_cube && !caps_.cube_textures)
     {

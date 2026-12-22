@@ -30,6 +30,7 @@ struct NullDeviceOptions
     {
         caps.max_sampler_anisotropy = 16.0f;
         caps.cube_textures = true;
+        caps.sample_counts = 1 | 2 | 4 | 8;
         caps.indirect_draw = true;
         caps.indirect_dispatch = true;
         caps.multi_draw_indirect = true;

@@ -496,23 +496,21 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
                                    context.frame_index);
     // Each view has its own history. The image of a frame drawn another way says nothing about this one.
     u64 view_key = context.view;
-    if (scene_target.index != context.target.index && context.graph->IsImport(scene_target))
+    if (scene_target.index != context.target.index)
     {
-        const rhi::TextureHandle texture = context.graph->ImportedTexture(scene_target);
-        view_key = (static_cast<u64>(texture.generation) << 32) | (texture.index + 1u);
+        view_key = ~u64{0};  // the compose hook's own picture: one, whatever texture holds it
     }
     ViewHistory* view = self->views_->View(view_key, ++self->view_frame_);
-    if (view->image_valid && !view->written)
+    if (view->image_valid && !(view->write && view->write->done))
     {
         view->DropImage();  // the frame that was to write it never ran
     }
-    bool temporal = method == AntiAliasing::Taa && self->gbuffer_layer_ < 0 && self->temporal_->Valid() &&
-                    self->views_->EnsureImages(view, scene_width, scene_height);
+    const bool wanted_temporal = method == AntiAliasing::Taa && self->gbuffer_layer_ < 0 && self->temporal_->Valid();
     // Motion is asked for by the temporal filter or by a pass of the program's; the debug view does without.
-    const bool motion = (self->compose_.motion || temporal) && self->gbuffer_layer_ < 0 &&
+    const bool motion = (self->compose_.motion || wanted_temporal) && self->gbuffer_layer_ < 0 &&
                         context.device->Caps().max_color_attachments >= 5 && self->motion_background_->Valid() &&
                         (!self->terrain_->Valid() || self->terrain_->CanWriteMotion());
-    temporal = temporal && motion;
+    const bool temporal = wanted_temporal && motion && self->views_->EnsureImages(view, scene_width, scene_height);
     if (!temporal)
     {
         self->views_->DropImages(view);

@@ -335,8 +335,17 @@ TEST_CASE("TextureDesc validation", "[rhi][desc]")
     }
     SECTION("multisampling")
     {
+        d.samples = 3;
+        CHECK(Rejects(d.Validate(), "TextureDesc: samples must be"));
         d.samples = 4;
-        CHECK(Rejects(d.Validate(), "TextureDesc: multisampling"));
+        d.usage = TextureUsage::Sampled;
+        CHECK(Rejects(d.Validate(), "TextureDesc: a multisampled texture must be a color or depth attachment"));
+        d.usage = TextureUsage::ColorAttachment | TextureUsage::CopySrc;
+        CHECK(Rejects(d.Validate(), "TextureDesc: a multisampled texture cannot be storage or be copied"));
+        d.usage = TextureUsage::ColorAttachment | TextureUsage::Sampled;
+        CHECK(d.Validate() == nullptr);
+        d.mip_levels = 2;
+        CHECK(Rejects(d.Validate(), "TextureDesc: a multisampled texture is 2D"));
     }
     SECTION("no usage")
     {
@@ -649,8 +658,10 @@ TEST_CASE("GraphicsPipelineDesc validation", "[rhi][desc]")
     }
     SECTION("multisampling")
     {
+        d.samples = 3;
+        CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: samples must be"));
         d.samples = 2;
-        CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: multisampling"));
+        CHECK(d.Validate() == nullptr);
     }
     SECTION("vertex layout")
     {

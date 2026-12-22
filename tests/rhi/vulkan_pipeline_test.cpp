@@ -351,7 +351,7 @@ TEST_CASE("Graphics pipeline creation refuses bad input before the driver sees i
         g.push_constant_stages = ShaderStage::Vertex;
         CHECK_FALSE(t.device->CreateGraphicsPipeline(g).IsValid());
         g = t.Desc(target);
-        g.samples = 4;
+        g.samples = 3;
         CHECK_FALSE(t.device->CreateGraphicsPipeline(g).IsValid());
     }
     CHECK(t.device->Counts().pipelines == 0);

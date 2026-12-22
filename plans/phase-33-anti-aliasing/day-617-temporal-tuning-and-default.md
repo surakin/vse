@@ -31,3 +31,5 @@ Built 2026-12-22.
 Tests are written and compile; they are run once after Day 620 (the user).
 
 **Code review of Days 615 and 616 (high):** eight findings, all fixed here: shared skin palettes were written once per material slot among the previous ones; a remade offscreen texture started a new history each time (`FrameTarget::view`, at most 8 views); history images stayed after the filter was turned off; particles tested against the jittered depth without the offset; a view could be released while still drawn (600 renders); the filter could drop out without a message; an abandoned frame left an unwritten history marked valid; a failed masked mesh pipeline hid the mesh.
+
+**Code review (high, commit cc9b5774):** six findings, all fixed with Day 618 (two tests that the new default would have failed, the surfaces' 48 MiB palette, history images made and destroyed each frame without motion, the compose hook's history, the stale doc comment, a pointer into the view history).
