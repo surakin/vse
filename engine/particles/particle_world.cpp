@@ -738,6 +738,12 @@ const EmitterDesc* ParticleWorld::Description(ParticleHandle handle) const
     return e != nullptr ? &e->desc : nullptr;
 }
 
+ParticleHandle ParticleWorld::Parent(ParticleHandle handle) const
+{
+    const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
+    return e != nullptr ? e->parent : ParticleHandle();
+}
+
 Vec3 ParticleWorld::Position(ParticleHandle handle) const
 {
     const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);

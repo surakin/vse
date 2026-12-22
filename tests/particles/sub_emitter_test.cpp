@@ -250,3 +250,13 @@ TEST_CASE("Sub-emitters: a group the GPU takes only in part runs on the CPU", "[
         CHECK(backend.live == 0);
     }
 }
+
+TEST_CASE("Sub-emitters: a child knows its parent until the parent goes", "[particles]")
+{
+    Fall f(nullptr);
+    CHECK(f.world.Parent(f.drops) == ParticleHandle());
+    CHECK(f.world.Parent(f.splash) == f.drops);
+    REQUIRE(f.world.Destroy(f.drops) == Status::Ok);
+    CHECK(f.world.Parent(f.splash) == ParticleHandle());
+    CHECK(f.world.Parent(f.drops) == ParticleHandle());  // a stale handle
+}

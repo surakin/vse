@@ -128,7 +128,7 @@ private:
     void Forget(u32 slot);
     void SpawnInto(rhi::CommandList* list, const Planned& step, Emitter* child);
 
-    rhi::Device* device_ = nullptr;
+    bool set_up_ = false;  // the device is the simulator's: a reset replaces it
     renderer::DeviceResources* registry_ = nullptr;
     GpuParticleSimulator sim_;  // before the rings, which hold groups made with its layout
     Vector<UniquePtr<Emitter>> emitters_;

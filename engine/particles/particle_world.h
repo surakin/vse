@@ -163,6 +163,12 @@ public:
     /// - Fails: as returned.
     const EmitterDesc* Description(ParticleHandle handle) const;
 
+    /// Returns the emitter whose events spawn in this one (`Link`); a default handle for an emitter that is nobody's
+    /// sub-emitter, which includes one whose parent was destroyed, and for a stale handle.
+    ///
+    /// - Fails: as returned.
+    ParticleHandle Parent(ParticleHandle handle) const;
+
     /// Returns where an emitter is (the origin of a local-space emitter's particles); zero for a stale handle.
     ///
     /// - Fails: as returned.

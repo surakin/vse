@@ -9,8 +9,8 @@ namespace vse::particles_render
 particles::Status GpuWorldBackend::Init(renderer::DeviceResources* registry, rhi::Device* device)
 {
     ENGINE_ASSERT(device != nullptr, "GpuWorldBackend::Init: null device");
-    ENGINE_ASSERT(device_ == nullptr, "GpuWorldBackend::Init: set up already");
-    device_ = device;
+    ENGINE_ASSERT(!set_up_, "GpuWorldBackend::Init: set up already");
+    set_up_ = true;
     registry_ = registry;
     if (!device->Caps().compute)
     {
@@ -75,7 +75,7 @@ bool GpuWorldBackend::Create(u32 slot, const particles::EmitterDesc& desc, const
     c.max_per_emitter = config.max_per_emitter;
     c.trail = desc.trail;
     c.max_trail_points = config.max_trail_points;
-    if (e->buffer.Init(registry_, device_, c) != particles::Status::Ok ||
+    if (e->buffer.Init(registry_, sim_.Device(), c) != particles::Status::Ok ||
         e->buffer.SetSimulation(&sim_, params) != particles::Status::Ok)
     {
         return false;
@@ -242,7 +242,7 @@ bool GpuWorldBackend::SetLinks(u32 slot, Span<const particles::GpuSubEmitter> li
 {
     Emitter* e = Find(slot);
     if (e == nullptr || links.Size() > particles::kMaxSubEmitterLinks ||
-        ((links.Size() > 0 || child) && !device_->Caps().indirect_dispatch))
+        ((links.Size() > 0 || child) && (sim_.Device() == nullptr || !sim_.Device()->Caps().indirect_dispatch)))
     {
         return links.Size() == 0 && !child;
     }

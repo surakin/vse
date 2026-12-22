@@ -133,6 +133,8 @@ game/physics_bench   25
 game/audio_bench     26
 game/physics_demo    25
 game/render_features_demo    28
+game/particles_demo    31
+game/particles_bench   31
 game/render_features_bench   28
 game/spatial_demo   18
 game/storage_demo   19

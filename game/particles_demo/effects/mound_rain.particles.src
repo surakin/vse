@@ -1,0 +1,26 @@
+# Rain on the mound: collision with the physics world's height field (the CPU simulator).
+id 5af1000000000de4
+emitter drops
+  capacity 1500
+  seed 51
+  lifetime 1.2 1.4
+  rate 350
+  shape box 2.5 0.1 2.5
+  speed 0 0
+  size 0.02 0.03
+  colour 0.6 0.7 0.95 0.55
+  force gravity 0 -9.81 0
+  align velocity
+  stretch 0.6 14
+  collide world kill
+  sub collision splash 3
+emitter splash
+  capacity 1200
+  seed 52
+  lifetime 0.15 0.35
+  rate 0
+  speed 0.8 1.6
+  spread 1.2
+  size 0.025 0.04
+  colour 0.7 0.8 1.0 0.7
+  force gravity 0 -9.81 0

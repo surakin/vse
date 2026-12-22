@@ -1,0 +1,32 @@
+# The glowing orb circling the camp and the ribbon it leaves: two particles that start in one place and are moved by the
+# same vortex, one drawn as the glow and one as the ribbon.
+id 5af1000000000de5
+emitter head
+  capacity 4
+  seed 61
+  offset 4.5 1.8 0
+  lifetime 30 30
+  rate 0
+  burst 0 1
+  duration 30
+  speed 0 0
+  size 0.7 0.7
+  colour 0.4 0.8 1.0 1
+  blend additive
+  intensity 4
+  force vortex 0 1 0 -4.5 0 0 6 1000 6
+emitter ribbon
+  capacity 4
+  seed 62
+  offset 4.5 1.8 0
+  lifetime 30 30
+  rate 0
+  burst 0 1
+  duration 30
+  speed 0 0
+  size 0.35 0.35
+  colour 0.3 0.7 1.0 1
+  blend additive
+  intensity 3
+  force vortex 0 1 0 -4.5 0 0 6 1000 6
+  trail 32 0.03 0.1 0

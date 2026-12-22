@@ -6424,6 +6424,20 @@ Returns an emitter's description, or null for a stale handle.
 | Fails | as returned. |
 | Ownership | borrowed; valid until the emitter is changed or destroyed. |
 
+### `Parent(ParticleHandle)` {#particles-particleworld-parent-particlehandle-const}
+
+`method particles::ParticleWorld::Parent` — defined in `engine/particles/particle_world.h`
+
+```cpp
+ParticleHandle Parent(ParticleHandle handle) const;
+```
+
+Returns the emitter whose events spawn in this one (`Link`); a default handle for an emitter that is nobody's sub-emitter, which includes one whose parent was destroyed, and for a stale handle.
+
+| Field | Value |
+|---|---|
+| Fails | as returned. |
+
 ### `Position(ParticleHandle)` {#particles-particleworld-position-particlehandle-const}
 
 `method particles::ParticleWorld::Position` — defined in `engine/particles/particle_world.h`

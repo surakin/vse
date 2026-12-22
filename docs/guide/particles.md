@@ -245,7 +245,7 @@ emitter splash
   events birth
 ```
 
-A child has no schedule (no rate, no bursts), one parent, and the links form no cycle and no chain of more than three emitters. It steps with its parent, so its own time scale is not used. In code the same is `ParticleWorld::Link`; `ParticleSystem` links the emitters of an effect itself.
+A child has no schedule (no rate, no bursts), one parent, and the links form no cycle and no chain of more than three emitters. It steps with its parent, so its own time scale is not used. `ParticleWorld::Parent` says whose sub-emitter an emitter is. In code the same is `ParticleWorld::Link`; `ParticleSystem` links the emitters of an effect itself.
 
 On the CPU the parent's deaths and hits of a step spawn in the child in the same step, in the parent's order, and a full ring drops the newest. On the GPU the parent notes them in a list that a second pass reads with an indirect dispatch: the counts match, but which slot a particle takes depends on the order the GPU appended, and a full ring overwrites the oldest. A child has no bursts of its own either (`Burst` refuses it), and when its parent is destroyed its particles live out their time. A child is not replayed: after a device reset or a change of simulator it starts empty. A GPU child counts as its whole capacity against the budget while its parent holds particles.
 
@@ -304,3 +304,35 @@ A host of the engine library plays effects through the C API (`particles_*`; [Pa
 
 **The minter.** `asset_mint particles-info EFFECT.blob` lists the emitters with the most particles each can hold as authored and the memory their particles take on either simulator. `asset_mint particles-verify EFFECT.blob [TEXTURE_OR_MESH.blob...]` opens the effect, checks its hash and, when the blobs of its textures and meshes are given, that each one it names is among them, of its kind and whole. Both exit with 0, or 1 for a failure (64 for a wrong command line).
 
+
+## The demo
+
+`particles_demo` is a night scene on both simulators: a campfire (emissive flames, lit smoke, stretched embers that leave ash), sparks where a ball hits the floor (`--impact`), rain with splashes on the ground (planes) and on a mound (a physics height field, so those emitters run on the CPU), and a glowing orb with a ribbon. `--simulation auto|gpu|cpu` chooses the simulator, `S` switches it while running, `D` shows the overdraw view; `--headless` prints the live counts and the state hash, and `--headless --compare` also runs the scene on the CPU beside the chosen one and reports the farthest any particle outside the sub-emitters is from it (a failure above 1 cm).
+
+On the CPU, 600 steps with `--impact` give the state hash `0xb25288c2c9616447` at 1, 2, 4 and 16 threads, with the live counts `153 99 32 41 1794 1151 342 271 1 1 31` emitter by emitter. The GPU holds the same counts. Its particles are not in the hash, and a sub-emitter's particles differ from run to run in which parent event each one started from.
+
+## Cost
+
+Measured with `particles_bench` in a release build on an AMD Ryzen 9 7950X3D and an NVIDIA GeForce RTX 3060 (driver 620.85.02), Linux, Vulkan. GPU times are wall times of submitting the work and waiting for the device.
+
+One step of ballistic particles (gravity only) in 16 emitters:
+
+| particles | CPU, 1 thread | CPU, 4 threads | CPU, 16 threads | GPU |
+|---|---|---|---|---|
+| 10,000 | 0.035 ms | 0.021 ms | 0.018 ms | 0.055 ms |
+| 100,000 | 0.341 ms | 0.122 ms | 0.063 ms | 0.086 ms |
+| 1,000,000 | 3.88 ms | 1.17 ms | 0.77 ms | 0.32 ms |
+
+At 1,000,000 particles that is about 260,000 particles a millisecond on one thread, 1,300,000 on 16 and 3,200,000 on the GPU. An emitter is one job, so threads help only an effect with several emitters.
+
+| Sorting one emitter back to front | CPU | GPU |
+|---|---|---|
+| 10,000 | 0.06 ms | 0.22 ms |
+| 100,000 | 0.69 ms | 0.52 ms |
+| 1,000,000 | 6.6 ms | 9.6 ms |
+
+The draw pass at 1920x1080, with every particle covering the whole picture, costs about 0.05 ms a layer: 0.06 ms for 1 layer, 0.49 ms for 10, 4.8 ms for 100. Overdraw, not the particle count, is what to watch.
+
+Switching the simulator of 16 emitters holding 100,000 particles with 2 s of life costs one frame of about 20 ms towards the GPU and 27 ms towards the CPU (one thread): the newest steps are computed again.
+
+A particle takes 69 bytes on the CPU and 72 on the GPU; with a 16-point trail, 265 and 268.

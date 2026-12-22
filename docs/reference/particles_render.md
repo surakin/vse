@@ -1589,6 +1589,21 @@ Creates the shader, the layout and the pipeline, and registers the owner.
 | Aborts | `device` is null. |
 | Ownership | the registry and the device are borrowed. |
 
+### `Device()` {#particles-render-gpuparticlesimulator-device-const}
+
+`method particles_render::GpuParticleSimulator::Device` — defined in `engine/particles_render/gpu_particle_simulator.h`
+
+```cpp
+rhi::Device* Device() const;
+```
+
+Returns the device the objects are made on: the newest one after a reset, null while they are released.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+| Ownership | borrowed. |
+
 ### `Layout()` {#particles-render-gpuparticlesimulator-layout-const}
 
 `method particles_render::GpuParticleSimulator::Layout` — defined in `engine/particles_render/gpu_particle_simulator.h`

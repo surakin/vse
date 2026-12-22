@@ -103,6 +103,12 @@ public:
     /// - Fails: as returned; nothing stays allocated or registered.
     particles::Status Init(renderer::DeviceResources* registry, rhi::Device* device);
 
+    /// Returns the device the objects are made on: the newest one after a reset, null while they are released.
+    ///
+    /// - Ownership: borrowed.
+    /// - Fails: never.
+    rhi::Device* Device() const { return device_; }
+
     /// Returns the bind group layout of a buffer's group: the ring, then the parameters.
     ///
     /// - Fails: returns an invalid handle while released.

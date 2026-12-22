@@ -1,0 +1,27 @@
+# Rain on the flat ground (the planes both simulators know), with a splash where a drop hits.
+id 5af1000000000de3
+emitter drops
+  capacity 6000
+  seed 41
+  lifetime 1.2 1.4
+  rate 1500
+  shape box 6 0.1 6
+  speed 0 0
+  size 0.02 0.03
+  colour 0.6 0.7 0.95 0.55
+  force gravity 0 -9.81 0
+  align velocity
+  stretch 0.6 14
+  collide planes kill
+  prewarm on
+  sub collision splash 3
+emitter splash
+  capacity 4000
+  seed 42
+  lifetime 0.15 0.35
+  rate 0
+  speed 0.8 1.6
+  spread 1.2
+  size 0.025 0.04
+  colour 0.7 0.8 1.0 0.7
+  force gravity 0 -9.81 0

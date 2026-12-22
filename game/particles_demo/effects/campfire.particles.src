@@ -1,0 +1,72 @@
+# A campfire: emissive flames, smoke lit by the frame's lights, and embers that fall and leave ash where they die.
+id 5af1000000000de1
+emitter flames
+  capacity 600
+  seed 11
+  lifetime 0.6 1.1
+  rate 180
+  shape disc 0.25
+  speed 1.0 1.8
+  spread 0.15
+  size 0.3 0.55
+  rotation 0 6.28
+  spin -1.5 1.5
+  colour 1.0 0.6 0.25 0.8
+  blend additive
+  intensity 2
+  size_curve 0 0.6
+  size_curve 0.3 1.0
+  size_curve 1 0.2
+  alpha_curve 0 0
+  alpha_curve 0.15 1
+  alpha_curve 1 0
+emitter smoke
+  capacity 400
+  seed 21
+  offset 0 0.9 0
+  lifetime 3.0 5.0
+  rate 25
+  shape disc 0.25
+  speed 0.6 1.2
+  spread 0.2
+  size 0.5 0.9
+  rotation 0 6.28
+  spin -0.4 0.4
+  colour 0.5 0.5 0.55 0.45
+  lit on
+  soft 0.5
+  size_curve 0 0.5
+  size_curve 1 2.5
+  alpha_curve 0 0
+  alpha_curve 0.1 1
+  alpha_curve 1 0
+emitter embers
+  capacity 200
+  seed 12
+  lifetime 0.8 1.6
+  rate 30
+  shape disc 0.2
+  speed 3 5
+  spread 0.35
+  size 0.04 0.07
+  colour 1.0 0.6 0.2 1
+  blend additive
+  intensity 3
+  force gravity 0 -4 0
+  align velocity
+  stretch 0.05 4
+  alpha_curve 0 1
+  alpha_curve 1 0
+  sub death ash 2
+emitter ash
+  capacity 600
+  seed 13
+  lifetime 0.3 0.7
+  rate 0
+  speed 0.2 0.6
+  spread 3.14
+  size 0.02 0.03
+  colour 0.8 0.4 0.2 0.8
+  blend additive
+  alpha_curve 0 1
+  alpha_curve 1 0

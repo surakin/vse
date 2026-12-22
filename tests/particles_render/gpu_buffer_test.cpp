@@ -634,3 +634,30 @@ TEST_CASE("GPU world backend: linked emitters record cleanly, through a reset an
     CHECK(world.Count(c) == 0);
     CHECK(device->ErrorCount() == 0);
 }
+
+TEST_CASE("GPU world backend: after a reset to another device, a new emitter is made on that device",
+          "[particles_render][simulator]")
+{
+    rhi::NullDeviceOptions options;
+    options.caps.compute = true;
+    rhi::NullDevicePtr first = rhi::CreateNullDevice(options);
+    rhi::NullDevicePtr second = rhi::CreateNullDevice(options);
+    renderer::DeviceResources registry;
+    GpuWorldBackend backend;
+    REQUIRE(backend.Init(&registry, first.Get()) == Status::Ok);
+    particles::ParticleWorld world(particles::ParticleConfig(), nullptr);
+    world.SetGpuBackend(&backend);
+
+    registry.OnDeviceReleasing(1);
+    REQUIRE(registry.OnDeviceCreated(second.Get(), 2));
+    const u64 on_first = first->Resources().buffers;
+
+    particles::EmitterDesc d;
+    d.capacity = 64;
+    d.lifetime = {1.0f, 1.0f};
+    particles::ParticleHandle h;
+    REQUIRE(world.Create(d, particles::EmitterOptions(), &h) == Status::Ok);
+    CHECK(world.Simulator(h) == particles::SimulatorKind::Gpu);
+    CHECK(first->Resources().buffers == on_first);  // nothing on the device that was released
+    REQUIRE(world.Destroy(h) == Status::Ok);
+}
