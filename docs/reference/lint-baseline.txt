@@ -23,7 +23,8 @@ module	text	216	216
 module	ecs	400	400
 module	spatial	323	323
 module	navigation	977	977
-module	particles	601	601
+module	loop	37	37
+module	particles	650	650
 module	script_navigation	19	19
 module	script_particles	21	21
 module	navigation_physics	11	11
@@ -31,7 +32,7 @@ module	physics	835	835
 module	audio	814	814
 module	audio_physics	9	9
 module	particles_physics	3	3
-module	particles_render	322	322
+module	particles_render	325	325
 module	net	691	691
 module	asset	1441	1441
 module	asset_import	311	311
@@ -45,5 +46,5 @@ module	jobs	178	178
 module	rhi	841	841
 module	renderer	1736	1736
 module	rhi-vulkan	438	438
-module	rhi-dx12	313	313
+module	rhi-dx12	314	314
 module	rhi-metal	1	1

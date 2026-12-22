@@ -69,6 +69,9 @@ flavors 30  macos: plain,asan,tsan
 flavors 31  linux: plain,asan,tsan # tests/particles (Day 570)
 flavors 31  windows: plain,asan
 flavors 31  macos: plain,asan,tsan
+flavors 32  linux: plain,asan,tsan # tests/loop (Day 599)
+flavors 32  windows: plain,asan
+flavors 32  macos: plain,asan,tsan
 flavors 15  windows: plain,asan
 # What the Windows build has of each phase (Phase 13 ports one layer per day; each day updates its phases here; `none` = no tests yet).
 # MSVC has no ThreadSanitizer, so no Windows line lists tsan.
@@ -432,6 +435,7 @@ engine/script/luajit/luajit_smoke_test.cpp      27   # Phase 27 Day 448: the smo
 tests/audio_physics/                            26   # Phase 26 Day 431
 tests/particles_physics/                        31   # Phase 31 Day 575
 tests/particles_render/                         31   # Phase 31 Day 578
+tests/loop/                                       32   # Phase 32 Day 599
 test:physics_fp_determinism_probe               25   # the probe hash and the build's floating-point mode, compared with the committed hash (Day 386)
 test:physics_fp_flags_check                     25   # the configure-time fast-math check refuses planted flags (Day 386)
 

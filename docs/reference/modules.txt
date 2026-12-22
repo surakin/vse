@@ -126,6 +126,12 @@ module navigation "Navigation"
   strict ownership
   strict failure
 
+module loop "Main Loop"
+  header engine/loop/*.h
+  strict thread-safety
+  strict ownership
+  strict failure
+
 module particles "Particles"
   header engine/particles/*.h
   strict thread-safety

@@ -122,6 +122,7 @@ module engine/platform/input_event.h platform_input 9
 allow platform platform_input
 # 10 jobs
 module engine/jobs/ jobs 10
+module engine/loop/ loop 10
 # 10 text (Phase 14 Day 175): fonts, glyph atlas packing, layout and cursor; the foundation only, FreeType through one file (platform_neutral_check)
 module engine/text/ text 10
 # 10 ecs (Phase 17 Day 223): entities, components, archetype chunks, world, queries, systems; the foundation and, from Day 231, jobs (allowed below), no renderer, RHI or platform header

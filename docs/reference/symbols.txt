@@ -6117,6 +6117,47 @@ nav::TileBins::TileCount() const	function	navigation	nav-tilebins-tilecount-cons
 nav::TileBins::Triangles(u32) const	function	navigation	nav-tilebins-triangles-u32-const	navigation.md	engine/navigation/tile_grid.h:188
 nav::TileBins::EntryCount() const	function	navigation	nav-tilebins-entrycount-const	navigation.md	engine/navigation/tile_grid.h:193
 nav::BinTriangles(const TileGrid&,const TriangleSet&,jobs::Scheduler*,TileBins*,u32)	function	navigation	nav-bintriangles-const-tilegrid-amp-const-triangleset-amp-jobs-scheduler-star-tilebins-star-u32	navigation.md	engine/navigation/tile_grid.h:219
+loop::kMaxTickRate	variable	loop	loop-kmaxtickrate	loop.md	engine/loop/main_loop.h:11
+loop::kMaxTimeScale	variable	loop	loop-kmaxtimescale	loop.md	engine/loop/main_loop.h:13
+loop::ClockConfig	struct	loop	loop-clockconfig	loop.md	engine/loop/main_loop.h:18
+loop::ClockConfig::tick_rate	variable	loop	loop-clockconfig-tick-rate	loop.md	engine/loop/main_loop.h:20
+loop::ClockConfig::max_ticks_per_frame	variable	loop	loop-clockconfig-max-ticks-per-frame	loop.md	engine/loop/main_loop.h:21
+loop::TickInfo	struct	loop	loop-tickinfo	loop.md	engine/loop/main_loop.h:27
+loop::TickInfo::index	variable	loop	loop-tickinfo-index	loop.md	engine/loop/main_loop.h:29
+loop::TickInfo::dt	variable	loop	loop-tickinfo-dt	loop.md	engine/loop/main_loop.h:30
+loop::TickInfo::nanos	variable	loop	loop-tickinfo-nanos	loop.md	engine/loop/main_loop.h:31
+loop::FixedClock	class	loop	loop-fixedclock	loop.md	engine/loop/main_loop.h:39
+loop::FixedClock::FixedClock(const ClockConfig&)	function	loop	loop-fixedclock-fixedclock-const-clockconfig-amp	loop.md	engine/loop/main_loop.h:46
+loop::FixedClock::Advance(u64,u32)	function	loop	loop-fixedclock-advance-u64-u32	loop.md	engine/loop/main_loop.h:54
+loop::FixedClock::Step()	function	loop	loop-fixedclock-step	loop.md	engine/loop/main_loop.h:59
+loop::FixedClock::Alpha() const	function	loop	loop-fixedclock-alpha-const	loop.md	engine/loop/main_loop.h:64
+loop::FixedClock::Ticks() const	function	loop	loop-fixedclock-ticks-const	loop.md	engine/loop/main_loop.h:69
+loop::FixedClock::DroppedTicks() const	function	loop	loop-fixedclock-droppedticks-const	loop.md	engine/loop/main_loop.h:74
+loop::FixedClock::Config() const	function	loop	loop-fixedclock-config-const	loop.md	engine/loop/main_loop.h:79
+loop::TimeSource	class	loop	loop-timesource	loop.md	engine/loop/main_loop.h:92
+loop::TimeSource::~TimeSource()	function	loop	loop-timesource-tilde-timesource	loop.md	engine/loop/main_loop.h:98
+loop::TimeSource::Now()	function	loop	loop-timesource-now	loop.md	engine/loop/main_loop.h:103
+loop::TimeSource::Sleep(u64)	function	loop	loop-timesource-sleep-u64	loop.md	engine/loop/main_loop.h:109
+loop::LoopConfig	struct	loop	loop-loopconfig	loop.md	engine/loop/main_loop.h:115
+loop::LoopConfig::clock	variable	loop	loop-loopconfig-clock	loop.md	engine/loop/main_loop.h:117
+loop::LoopConfig::frame_cap_nanos	variable	loop	loop-loopconfig-frame-cap-nanos	loop.md	engine/loop/main_loop.h:118
+loop::MainLoop	class	loop	loop-mainloop	loop.md	engine/loop/main_loop.h:126
+loop::MainLoop::MainLoop(const LoopConfig&,TimeSource*)	function	loop	loop-mainloop-mainloop-const-loopconfig-amp-timesource-star	loop.md	engine/loop/main_loop.h:135
+loop::MainLoop::~MainLoop()	function	loop	loop-mainloop-tilde-mainloop	loop.md	engine/loop/main_loop.h:139
+loop::MainLoop::MainLoop(const MainLoop&)	function	loop	loop-mainloop-mainloop-const-mainloop-amp	loop.md	engine/loop/main_loop.h:140
+loop::MainLoop::operator=(const MainLoop&)	function	loop	loop-mainloop-operator-eq-const-mainloop-amp	loop.md	engine/loop/main_loop.h:141
+loop::MainLoop::Run()	function	loop	loop-mainloop-run	loop.md	engine/loop/main_loop.h:147
+loop::MainLoop::RunFrame()	function	loop	loop-mainloop-runframe	loop.md	engine/loop/main_loop.h:153
+loop::MainLoop::Quit(i32)	function	loop	loop-mainloop-quit-i32	loop.md	engine/loop/main_loop.h:159
+loop::MainLoop::Quitting() const	function	loop	loop-mainloop-quitting-const	loop.md	engine/loop/main_loop.h:164
+loop::MainLoop::ExitCode() const	function	loop	loop-mainloop-exitcode-const	loop.md	engine/loop/main_loop.h:169
+loop::MainLoop::SetPaused(bool)	function	loop	loop-mainloop-setpaused-bool	loop.md	engine/loop/main_loop.h:179
+loop::MainLoop::Paused() const	function	loop	loop-mainloop-paused-const	loop.md	engine/loop/main_loop.h:184
+loop::MainLoop::StepOnce()	function	loop	loop-mainloop-steponce	loop.md	engine/loop/main_loop.h:190
+loop::MainLoop::SetTimeScale(f64)	function	loop	loop-mainloop-settimescale-f64	loop.md	engine/loop/main_loop.h:197
+loop::MainLoop::TimeScale() const	function	loop	loop-mainloop-timescale-const	loop.md	engine/loop/main_loop.h:202
+loop::MainLoop::Clock() const	function	loop	loop-mainloop-clock-const	loop.md	engine/loop/main_loop.h:208
+loop::MainLoop::Frame() const	function	loop	loop-mainloop-frame-const	loop.md	engine/loop/main_loop.h:213
 particles::RangeF	struct	particles	particles-rangef	particles.md	engine/particles/emitter_desc.h:19
 particles::RangeF::min	variable	particles	particles-rangef-min	particles.md	engine/particles/emitter_desc.h:21
 particles::RangeF::max	variable	particles	particles-rangef-max	particles.md	engine/particles/emitter_desc.h:22

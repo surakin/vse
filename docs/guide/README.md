@@ -53,3 +53,4 @@ the pages in the order below; each builds on the ones before it. The generated [
 28. [scripting and threads](scripting-and-threads.md): why your script runs on many threads and what that means for you.
 29. [navigation](navigation.md): walking through a world: statuses, generational references, agent types, areas, filters and the ground-plane geometry.
 30. [particles](particles.md): effects as data: emitters, the CPU and GPU simulators, drawing, sub-emitters, collision, the demo and the costs.
+31. [main-loop](main-loop.md): the fixed clock and the order of a frame.
