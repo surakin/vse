@@ -16262,7 +16262,7 @@ renderer::ScalePass::Recreate(rhi::Device*)	function	renderer	renderer-scalepass
 renderer::ScalePass::Live() const	function	renderer	renderer-scalepass-live-const	renderer.md	engine/renderer/scale_pass.h:42
 renderer::ScalePass::RecreatableName() const	function	renderer	renderer-scalepass-recreatablename-const	renderer.md	engine/renderer/scale_pass.h:43
 renderer::ScalePass::Valid() const	function	renderer	renderer-scalepass-valid-const	renderer.md	engine/renderer/scale_pass.h:47
-renderer::ScalePass::AddToGraph(RenderGraph*,GraphResource,GraphResource,u32,u32,rhi::Format)	function	renderer	renderer-scalepass-addtograph-rendergraph-star-graphresource-graphresource-u32-u32-rhi-format	renderer.md	engine/renderer/scale_pass.h:59
+renderer::ScalePass::AddToGraph(RenderGraph*,GraphResource,u32,u32,GraphResource,u32,u32,rhi::Format)	function	renderer	renderer-scalepass-addtograph-rendergraph-star-graphresource-u32-u32-graphresource-u32-u32-rhi-format	renderer.md	engine/renderer/scale_pass.h:61
 renderer::SceneFrameSetup	struct	renderer	renderer-sceneframesetup	renderer.md	engine/renderer/scene_frame.h:38
 renderer::SceneFrameSetup::device	variable	renderer	renderer-sceneframesetup-device	renderer.md	engine/renderer/scene_frame.h:41
 renderer::SceneFrameSetup::swapchain	variable	renderer	renderer-sceneframesetup-swapchain	renderer.md	engine/renderer/scene_frame.h:43

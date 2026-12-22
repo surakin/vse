@@ -15891,12 +15891,12 @@ Returns whether the shaders and layout were created.
 |---|---|
 | Fails | never. |
 
-### `AddToGraph(RenderGraph*,GraphResource,GraphResource,u32,u32,rhi::Format)` {#renderer-scalepass-addtograph-rendergraph-star-graphresource-graphresource-u32-u32-rhi-format}
+### `AddToGraph(RenderGraph*,GraphResource,u32,u32,GraphResource,u32,u32,rhi::Format)` {#renderer-scalepass-addtograph-rendergraph-star-graphresource-u32-u32-graphresource-u32-u32-rhi-format}
 
 `method renderer::ScalePass::AddToGraph` — defined in `engine/renderer/scale_pass.h`
 
 ```cpp
-void AddToGraph(RenderGraph* graph, GraphResource source, GraphResource output, u32 width, u32 height, rhi::Format output_format);
+void AddToGraph(RenderGraph* graph, GraphResource source, u32 source_width, u32 source_height, GraphResource output, u32 width, u32 height, rhi::Format output_format);
 ```
 
 Declares the pass.
@@ -15904,7 +15904,9 @@ Declares the pass.
 | Field | Value |
 |---|---|
 | Parameter `graph` | the frame's graph. |
-| Parameter `source` | the picture, read as `Sampled`; its size is taken from the graph. |
+| Parameter `source` | the picture, read as `Sampled`. |
+| Parameter `source_width` | its width (an import carries no description). |
+| Parameter `source_height` | its height. |
 | Parameter `output` | the target, written as a color attachment over its whole extent. |
 | Parameter `width` | the output's width. |
 | Parameter `height` | the output's height. |

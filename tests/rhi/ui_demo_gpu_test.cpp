@@ -278,12 +278,12 @@ TEST_CASE("The ui_demo's picture survives every kind of change and a lost device
 
         // A dynamic change.
         renderer::RenderSettings wanted = ui.rig.R().Settings();
-        wanted.SetFloat(renderer::settings::kRenderScale, 0.5f);
+        wanted.SetBool(renderer::settings::kGpuTimings, true);
         renderer::ApplyResult r = ui.rig.R().ApplySettings(wanted);
         REQUIRE(r.ok);
         CHECK(r.performed == renderer::CostClass::Dynamic);
         same_as_baseline("dynamic");
-        wanted.SetFloat(renderer::settings::kRenderScale, 1.0f);
+        wanted.SetBool(renderer::settings::kGpuTimings, false);
         REQUIRE(ui.rig.R().ApplySettings(wanted).ok);
 
         // A pipeline rebuild (the shader quality changes the lit picture, so it is compared once it is back).

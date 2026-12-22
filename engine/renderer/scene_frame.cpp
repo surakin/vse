@@ -422,9 +422,9 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         self->reported_antialiasing_ = requested;
         if (method != requested)
         {
-            rhi::RhiLogV(LogVerbosity::Warn,
-                         "scene frame: the anti-aliasing method %u is not available; drawing without",
-                         static_cast<u32>(requested));
+            char name[16] = {};
+            wanted.ValueToString(settings::kAntiAliasing, name, sizeof(name));
+            rhi::RhiLogV(LogVerbosity::Warn, "scene frame: anti-aliasing '%s' is not available; drawing without", name);
         }
     }
     // The scene is drawn at the render scale and, if that is another size, filtered to the output after tone mapping.
@@ -433,6 +433,11 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     const f32 render_scale = wanted.GetFloat(settings::kRenderScale);
     const u32 limit = context.device->Caps().max_texture_dimension_2d;
     bool scaled = false;
+    if (render_scale != 1.0f && !self->scale_->Valid() && !self->reported_scale_)
+    {
+        self->reported_scale_ = true;
+        rhi::RhiLogV(LogVerbosity::Warn, "scene frame: this backend has no scale filter; render_scale is ignored");
+    }
     if (render_scale != 1.0f && self->scale_->Valid())
     {
         scene_width = ScaledExtent(output_width, render_scale, limit);
@@ -486,7 +491,8 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     }
     if (scaled)
     {
-        self->scale_->AddToGraph(context.graph, picture, scene_target, output_width, output_height, scene_format);
+        self->scale_->AddToGraph(context.graph, picture, scene_width, scene_height, scene_target, output_width,
+                                 output_height, scene_format);
     }
     const bool has_labels = self->labels_.Size() != 0;
     if ((self->overlay_on_ || has_labels) && self->font_.IsOpen() && self->text_.Live())

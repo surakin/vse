@@ -346,6 +346,7 @@ private:
     UniquePtr<TonemapPass> tonemap_;
     UniquePtr<ScalePass> scale_;
     AntiAliasing reported_antialiasing_ = AntiAliasing::Off;  // the last request the fallback was logged for
+    bool reported_scale_ = false;                             // that the render scale is ignored was logged
     UniquePtr<SkyPass> sky_;
     UniquePtr<TerrainPass> terrain_;
     TerrainSelectSettings terrain_select_;

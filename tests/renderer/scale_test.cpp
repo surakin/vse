@@ -3,6 +3,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "renderer/antialiasing.h"
+#include "renderer/device_resources.h"
 #include "renderer/render_scene.h"
 #include "renderer/scene_frame.h"
 #include "rhi/null/null_device.h"
@@ -106,5 +107,59 @@ TEST_CASE("The scene is drawn at the render scale and the frame keeps no objects
             CHECK(device->ErrorCount() == 0);
             device->DestroyTexture(target);
         }
+    }
+}
+
+TEST_CASE("The scale pass survives a reset and a change of scale with the same device objects",
+          "[renderer][antialiasing]")
+{
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(rhi::NullDeviceOptions{});
+    DeviceResources resources;
+    {
+        RenderSettings settings;
+        settings.SetFloat(settings::kRenderScale, 0.5f);
+        SceneFrame frame;
+        SceneFrameSetup setup;
+        setup.device = device.Get();
+        setup.resources = &resources;
+        setup.max_objects = 16;
+        setup.max_lights = 4;
+        setup.initial_settings = &settings;
+        REQUIRE(frame.Create(setup));
+        SizeHook hook;
+        SceneFrameCompose compose;
+        compose.after_lighting = &NoteSize;
+        compose.user = &hook;
+        frame.SetCompose(compose);
+        RenderScene scene(RenderSceneDesc{});
+        const Camera camera = MakeLookAtCamera(Vec3(0, 0, 3), Vec3(0, 0, 0), Vec3(0, 1, 0));
+        rhi::TextureDesc td;
+        td.width = 64;
+        td.height = 48;
+        td.format = rhi::Format::RGBA8_SRGB;
+        td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
+        const rhi::TextureHandle target = device->CreateTexture(td);
+        FrameTarget ft;
+        ft.texture = target;
+        ft.width = 64;
+        ft.height = 48;
+        ft.format = rhi::Format::RGBA8_SRGB;
+        ft.initial = rhi::ResourceState::Undefined;
+        ft.final_state = rhi::ResourceState::CopySrc;
+        REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
+        const rhi::ResourceCounts before = device->Resources();
+        resources.ReleaseFrom(0);
+        REQUIRE(resources.RecreateFrom(0));
+        REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
+        CHECK(device->Resources().shaders == before.shaders);
+        CHECK(device->Resources().pipelines == before.pipelines);
+        CHECK(hook.width == 32);
+        RenderSettings changed = frame.GetRenderer()->Settings();
+        changed.SetFloat(settings::kRenderScale, 2.0f);
+        REQUIRE(frame.GetRenderer()->ApplySettings(changed).ok);
+        REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
+        CHECK(hook.width == 128);
+        CHECK(device->ErrorCount() == 0);
+        device->DestroyTexture(target);
     }
 }

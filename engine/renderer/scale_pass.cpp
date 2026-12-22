@@ -79,12 +79,14 @@ bool ScalePass::Valid() const
     return vertex_.IsValid() && fragment_.IsValid() && layout_.IsValid();
 }
 
-void ScalePass::AddToGraph(RenderGraph* graph, GraphResource source, GraphResource output, u32 width, u32 height,
-                           rhi::Format output_format)
+void ScalePass::AddToGraph(RenderGraph* graph, GraphResource source, u32 source_width, u32 source_height,
+                           GraphResource output, u32 width, u32 height, rhi::Format output_format)
 {
     ENGINE_ASSERT(graph != nullptr && output_format != rhi::Format::Undefined,
                   "ScalePass::AddToGraph: graph is null or the output format is undefined");
     source_ = source;
+    source_width_ = source_width;
+    source_height_ = source_height;
     output_ = output;
     width_ = width;
     height_ = height;
@@ -121,7 +123,6 @@ void ScalePass::Record(const PassExecuteContext& context, void* user)
         RenderLog(LogVerbosity::Error, "ScalePass: no pipeline for the output format; nothing is drawn");
         return;
     }
-    const rhi::TextureDesc& source = context.graph->TextureDescOf(self->source_);
     rhi::BindGroupEntry e;
     e.binding = 0;
     e.texture = context.graph->ResolvedTexture(self->source_);
@@ -131,10 +132,10 @@ void ScalePass::Record(const PassExecuteContext& context, void* user)
     gd.transient = true;
     const rhi::BindGroupHandle group = self->device_->CreateBindGroup(gd);
     Push push;
-    push.ratio[0] = static_cast<f32>(source.width) / static_cast<f32>(self->width_);
-    push.ratio[1] = static_cast<f32>(source.height) / static_cast<f32>(self->height_);
-    push.size[0] = static_cast<f32>(source.width);
-    push.size[1] = static_cast<f32>(source.height);
+    push.ratio[0] = static_cast<f32>(self->source_width_) / static_cast<f32>(self->width_);
+    push.ratio[1] = static_cast<f32>(self->source_height_) / static_cast<f32>(self->height_);
+    push.size[0] = static_cast<f32>(self->source_width_);
+    push.size[1] = static_cast<f32>(self->source_height_);
     rhi::RenderingDesc rd;
     rd.color_count = 1;
     rd.color[0].texture = context.graph->IsImport(self->output_) ? context.graph->ImportedTexture(self->output_)

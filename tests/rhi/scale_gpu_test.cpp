@@ -64,7 +64,7 @@ Vector<byte> Scaled(rhi::Device* device, u32 size)
                                                      rhi::ResourceState::ShaderRead, false);
         const GraphResource out = graph.ImportTexture("target", target, rhi::ResourceState::Undefined,
                                                       rhi::ResourceState::CopySrc, false);
-        pass.AddToGraph(&graph, in, out, size, size, rhi::Format::RGBA8_SRGB);
+        pass.AddToGraph(&graph, in, kChecker, kChecker, out, size, size, rhi::Format::RGBA8_SRGB);
         device->BeginFrame();
         rhi::CommandList* list = device->CreateCommandList();
         list->Begin();

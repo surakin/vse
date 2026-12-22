@@ -49,15 +49,17 @@ public:
     /// Declares the pass.
     ///
     /// - Param graph: the frame's graph.
-    /// - Param source: the picture, read as `Sampled`; its size is taken from the graph.
+    /// - Param source: the picture, read as `Sampled`.
+    /// - Param source_width: its width (an import carries no description).
+    /// - Param source_height: its height.
     /// - Param output: the target, written as a color attachment over its whole extent.
     /// - Param width: the output's width.
     /// - Param height: the output's height.
     /// - Param output_format: the format of `output`.
     /// - Aborts: `graph` is null or `output_format` is undefined.
     /// - Ownership: the graph keeps a pointer to this object until it is executed.
-    void AddToGraph(RenderGraph* graph, GraphResource source, GraphResource output, u32 width, u32 height,
-                    rhi::Format output_format);
+    void AddToGraph(RenderGraph* graph, GraphResource source, u32 source_width, u32 source_height, GraphResource output,
+                    u32 width, u32 height, rhi::Format output_format);
 
 private:
     struct Push
@@ -77,6 +79,8 @@ private:
     rhi::Format pipeline_format_ = rhi::Format::Undefined;
     GraphResource source_;
     GraphResource output_;
+    u32 source_width_ = 0;
+    u32 source_height_ = 0;
     u32 width_ = 0;
     u32 height_ = 0;
 };

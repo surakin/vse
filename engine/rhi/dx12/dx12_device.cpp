@@ -368,12 +368,6 @@ void Dx12Device::FillCaps()
         n = D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION;  // 65535
     }
     c.depth_format = Format::D32_Float;
-    UINT64 frequency = 0;
-    if (queue_ && SUCCEEDED(queue_->GetTimestampFrequency(&frequency)) && frequency != 0)
-    {
-        static_cast<void>(frequency);  // no query pools yet, so no period is reported
-        c.timestamp_period_ns = 0.0f;
-    }
     c.supports_bindless = false;
     c.shader_format = ShaderFormat::Dxil;
     c.object_index_stream = true;  // D3D12 shaders have no base instance (shaders/target_common.slang)

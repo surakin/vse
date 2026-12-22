@@ -13,3 +13,4 @@ tests/windows/header_uses.inc
 # Test data: planted violations and golden inputs whose exact text, line numbers or spelling is the point.
 **/fixtures/**
 tests/macos/production_options_planted.mm
+engine/renderer/smaa_tables.inc

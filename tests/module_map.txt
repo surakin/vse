@@ -228,3 +228,5 @@ tools/macos_checks 8,21,23
 tools/windows_checks 13
 tools/phase_labels_check 6
 tools/install_consumer 23,29
+tools/smaa_mint     33
+tests/smaa_mint     33
