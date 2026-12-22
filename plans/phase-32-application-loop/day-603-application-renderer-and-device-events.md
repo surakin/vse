@@ -9,6 +9,7 @@ The drawing side and the events every program handles today by hand.
 
 - [ ] Device, swapchain and renderer ownership; the render hook, several viewports.
 - [ ] Resize, minimise, the modal-loop callback, device loss and reset, the backend and adapter settings.
+- [ ] A program may ask for less: a window with no device, or a device and swapchain with no `Renderer`.
 - [ ] `--screenshot`; rendering goes on while the clock is paused.
 - [ ] GPU owners keep their CPU source and survive a reset (`docs/guide/renderer.md`).
 - [ ] Tests: offscreen and reset tests on Vulkan.

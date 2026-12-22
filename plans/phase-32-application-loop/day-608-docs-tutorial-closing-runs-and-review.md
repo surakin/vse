@@ -1,7 +1,7 @@
-# Phase 32 / Day 606 — Documentation, Tutorial, Closing Runs and Review
+# Phase 32 / Day 608 — Documentation, Tutorial, Closing Runs and Review
 
 **Phase:** [Phase 32 — Application Loop](../phase-32-application-loop.md)
-**Depends on:** Day 605.
+**Depends on:** Day 607.
 
 Close the phase.
 

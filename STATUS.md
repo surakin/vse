@@ -34,6 +34,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 32 planned (2026-12-22, planning only): the application loop, Days 598-606, before the first playable demo (now Phase 33; later phases +1).** `MainLoop`, one system tick shared with the C API, `Application`. Not started; Phase 31's closing day (597) comes first.
 
+**Phase 32 plan change (2026-12-22, planning only): every demo moves to `Application` and `MainLoop` (the user), headless ones included.** Days 604-606 port them; Windows and macOS are Day 607 and the closing day is 608.
+
 **Phase 31, the Mac (2026-12-23): Day 597's re-mint and Day 596's demo and bench run on Metal.** `particles_sim.comp.metallib.inc` re-minted; `-L phase31` arm64 238 of 239 passed (1 skipped); `--affected` arm64 `ran 589 of 5325 tests (phases: 4 5 31; ...)` and x86-64 `ran 589 of 5324`, 0 failed; bench figures in `KNOWN-ISSUES.md`.
 
 **Phase 31 Day 597, Windows (2026-12-22): the particle simulation DXIL is re-minted; both compilers build and phase 31 passes (MSVC plain + asan `ran 464 of 9866 tests`, clang-cl `ran 239 of 5252`). The Metal library still waits for the Mac** (`KNOWN-ISSUES.md`).

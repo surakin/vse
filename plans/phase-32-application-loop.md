@@ -1,10 +1,10 @@
 # Phase 32 — Application Loop
 
-**Status: planned (added 2026-12-22, the user's request; Days 598-606). Not started.**
+**Status: planned (added 2026-12-22, the user's request; Days 598-608). Not started.**
 
 **Depends on:** Phases 0-31.
 **Goal:** one engine-level way to run a program, so that demos, the editor and the first playable demo do not each write a loop and their own order of systems.
-**Definition of done:** the windowed demos derive from `Application` and have no frame loop of their own; there is one system tick order, shared with the C API; simulation results do not depend on the frame rate or the thread count.
+**Definition of done:** every demo in `game/` (windowed and headless; not the benchmarks) derives from `Application` and has no frame loop of its own; there is one system tick order, shared with the C API; simulation results do not depend on the frame rate or the thread count.
 
 ## Shape
 
@@ -29,9 +29,11 @@ Three layers, each usable without the ones above it:
 601. [Interpolation Between Ticks](phase-32-application-loop/day-601-render-interpolation.md)
 602. [`Application`: Window, Input and Settings](phase-32-application-loop/day-602-application-window-input-and-settings.md)
 603. [`Application`: Renderer, Resize and Device Events](phase-32-application-loop/day-603-application-renderer-and-device-events.md)
-604. [Port the Demos](phase-32-application-loop/day-604-port-the-demos.md)
-605. [Windows and macOS (the user's machines)](phase-32-application-loop/day-605-windows-and-macos.md)
-606. [Documentation, Tutorial, Closing Runs and Review](phase-32-application-loop/day-606-docs-tutorial-closing-runs-and-review.md)
+604. [Port the Simulation Demos](phase-32-application-loop/day-604-port-the-simulation-demos.md)
+605. [Port the Rendering Demos](phase-32-application-loop/day-605-port-the-rendering-demos.md)
+606. [Port the Remaining Demos](phase-32-application-loop/day-606-port-the-remaining-demos.md)
+607. [Windows and macOS (the user's machines)](phase-32-application-loop/day-607-windows-and-macos.md)
+608. [Documentation, Tutorial, Closing Runs and Review](phase-32-application-loop/day-608-docs-tutorial-closing-runs-and-review.md)
 
 ## Out of scope
 
