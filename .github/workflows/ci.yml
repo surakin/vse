@@ -112,6 +112,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The SDK action unpacks with `unzip`, which the image (windows-2025-vs2026) no longer has.
+      - name: Install unzip
+        shell: pwsh
+        run: choco install unzip -y --no-progress
+
       - name: Install the Vulkan SDK (its headers are needed to build)
         uses: humbletim/setup-vulkan-sdk@v1.2.1
         with:

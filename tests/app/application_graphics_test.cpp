@@ -8,15 +8,34 @@
 #include "io/file.h"
 #include "io/path.h"
 #include "math/matrix.h"
+#include "os/os.h"
 #include "renderer/material.h"
 #include "renderer/mesh.h"
 #include "renderer/render_scene.h"
+#include "rhi/rhi.h"
 #include "temp_dir.h"
 
 using namespace vse;
 
 namespace
 {
+
+// A machine with no usable GPU (a hosted runner) skips these tests; ENGINE_RHI_REQUIRE_GPU=1 makes it fail them.
+void RequireGraphicsDevice()
+{
+    rhi::DeviceCreateInfo info;
+    info.pipeline_cache = false;
+    if (rhi::CreateDevice(info) != nullptr)
+    {
+        return;
+    }
+    const char* required = os::GetEnvironment("ENGINE_RHI_REQUIRE_GPU");
+    if (required != nullptr && StringView(required) == StringView("1"))
+    {
+        FAIL("ENGINE_RHI_REQUIRE_GPU=1 but no graphics device could be created");
+    }
+    SKIP("no graphics device on this machine");
+}
 
 struct CubeProgram : app::Application
 {
@@ -152,6 +171,7 @@ Vector<byte> Read(const io::Path& path)
 
 TEST_CASE("Application: a screenshot is drawn offscreen, the same again after a device reset", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     const io::Path first = dir.Path().Join("first.ppm");
     const io::Path second = dir.Path().Join("second.ppm");
@@ -246,6 +266,7 @@ struct ClearProgram : app::Application
 
 TEST_CASE("Application: a settings change that keeps the device is not a device reset", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
     arg.Append(dir.Path().Join("a.ppm").View());
@@ -258,6 +279,7 @@ TEST_CASE("Application: a settings change that keeps the device is not a device 
 
 TEST_CASE("Application: a lost device with no recovery ends the run", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
     arg.Append(dir.Path().Join("a.ppm").View());
@@ -270,6 +292,7 @@ TEST_CASE("Application: a lost device with no recovery ends the run", "[app][gpu
 
 TEST_CASE("Application: a screenshot of nothing fails", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     const io::Path file = dir.Path().Join("a.ppm");
     String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
@@ -283,6 +306,7 @@ TEST_CASE("Application: a screenshot of nothing fails", "[app][gpu]")
 
 TEST_CASE("Application: a device-level program draws its own frames and makes a lost device again", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     const io::Path file = dir.Path().Join("a.ppm");
     String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
@@ -349,6 +373,7 @@ struct VerdictProgram : ClearProgram
 
 TEST_CASE("Application: a program's own frame count, threads and verdict on the run", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
     arg.Append(dir.Path().Join("a.ppm").View());
@@ -387,6 +412,7 @@ struct ResizingProgram : ClearProgram
 
 TEST_CASE("Application: the screenshot texture has the format the program asks for", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
     const io::Path file = dir.Path().Join("a.ppm");
@@ -540,6 +566,7 @@ u32 RedPixels(const byte* data, usize count, usize step)
 
 TEST_CASE("Application: pause, single step, two worlds and two views", "[app][gpu]")
 {
+    RequireGraphicsDevice();
     io_test::TempDir dir;
     const io::Path file = dir.Path().Join("a.ppm");
     String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
