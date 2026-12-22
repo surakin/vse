@@ -348,8 +348,7 @@ public:
     /// - Param stride: bytes between records, a multiple of 4 and at least `sizeof(IndirectDrawArgs)` when
     ///   `draw_count` is above 1.
     /// - Aborts: as for [[rhi::CommandList::Draw]], and `indirect_draw` is false, a stale handle, a missing usage flag,
-    ///   a misaligned offset or stride, a count over the limit, or the records do not fit in the buffer. Metal aborts
-    ///   until it implements it.
+    ///   a misaligned offset or stride, a count over the limit, or the records do not fit in the buffer.
     virtual void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) = 0;
 
     /// Draws indexed primitives with the arguments read from a buffer by the GPU.

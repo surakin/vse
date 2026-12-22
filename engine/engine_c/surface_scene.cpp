@@ -930,6 +930,7 @@ void SurfaceScene::SyncParticles(WorldObject& world, const renderer::Camera& cam
     if (particles_ && particles_.Get() != world.particles.Get())
     {
         particles_->Detach(device_);  // another world now
+        particles_->ClearView();
     }
     particles_ = world.particles;
     if (particles_)

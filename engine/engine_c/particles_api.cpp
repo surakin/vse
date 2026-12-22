@@ -473,12 +473,12 @@ engine_status ParticlesGetStateFn(engine_handle world, u64 key, engine_particle_
                 out->gpu_emitters = state->gpu_emitters;
             }
             out->emitters = 0;
-            if (object.particles)
+            if (object.particles && object.particles->Effects() != nullptr)
             {
-                for (const particles::ParticleInstance& instance : object.particles->Visible())
-                {
-                    out->emitters += instance.entity == entity ? 1 : 0;
-                }
+                LockGuard<Mutex> hold(object.particles->mutex);  // a surface may be detaching
+                Vector<particles::ParticleInstance> own;
+                object.particles->System()->Emitters(entity, &own);
+                out->emitters = static_cast<u32>(own.Size());
             }
             out->playing = emitter.playing ? 1 : 0;
             out->age = emitter.age;
@@ -505,12 +505,10 @@ engine_status ParticlesGetParticlesFn(engine_handle world, u64 key, engine_parti
             const particles::ParticleWorld& effects = *object.particles->Effects();
             u32 count = 0;
             u32 index = 0;
-            for (const particles::ParticleInstance& instance : object.particles->Visible())
+            Vector<particles::ParticleInstance> own;
+            object.particles->System()->Emitters(entity, &own);
+            for (const particles::ParticleInstance& instance : own)
             {
-                if (instance.entity != entity)
-                {
-                    continue;
-                }
                 if (effects.Simulator(instance.handle) == particles::SimulatorKind::Gpu)
                 {
                     return Fail(ENGINE_ERROR_UNSUPPORTED,

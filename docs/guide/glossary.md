@@ -16,6 +16,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Behavior.** A named table of lifecycle callbacks (`on_create`, `on_update`, ...) a script registers; an entity runs one through the script component. See [Scripting](scripting.md).
 
+**Billboard.** A quad turned to face the camera, the usual shape of a particle. See [Particles](particles.md).
+
 **Blob.** The bytes of one minted asset in its on-disk layout, read in place without conversion. See [Assets](assets.md).
 
 **BVH (bounding-volume hierarchy).** A tree of boxes used to find what is near something quickly. See [Spatial](spatial.md).
@@ -44,6 +46,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **ECS (entity-component system).** The way game objects are stored: entities are ids, components are data, systems are functions over entities that have certain components. See [ECS](ecs.md).
 
+**Emitter.** The description of one stream of particles and the thing that plays it: how many, how long, where from and how they move. An effect holds up to 32. See [Particles](particles.md).
+
 **Engine library.** The engine built as one shared library with hidden symbols and a C API, loaded by a host program. See [Engine as a library](engine-library.md).
 
 **Entity.** An id (an index and a generation) that names one game object. A stale id is detected, not reused silently. See [ECS](ecs.md).
@@ -53,6 +57,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 **Fixed step.** Simulating in equal time slices (60 per second by default) however long the frame took, so results do not depend on the frame rate. See [Physics](physics.md).
 
 **Flavor.** One of the three builds of every library and test (plain, asan, tsan). See [Building and testing](building-and-testing.md).
+
+**Flipbook.** A sprite texture cut into frames that a particle steps through over its life. See [Particles](particles.md).
 
 **Flow field.** A search from a goal over a whole grid map that leaves, for every cell, the step towards the goal; any number of agents follow it without a search of their own. See [Navigation](navigation.md).
 
@@ -86,7 +92,11 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Off-mesh link.** A connection between two points of a navigation mesh that is not a polygon edge: a jump across a gap, a ladder, a door. It can be switched on and off. See [Navigation](navigation.md).
 
+**Overdraw.** How many times one pixel is shaded in a frame. It, not the particle count, is what makes large particles expensive. See [Particles](particles.md).
+
 **Pair tracker.** The spatial module's feed of which pairs of items began or stopped overlapping each frame; physics builds on it. See [Spatial](spatial.md).
+
+**Particle.** One small short-lived thing of an effect: a slot of an emitter's *ring buffer*, not an object. See [Particles](particles.md).
 
 **Partition.** One of `P` groups of entities that share one script state (`script.partitions`, default 64); partitions run at the same time, the entities of one in id order. See [Scripting](scripting.md).
 
@@ -98,9 +108,15 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Render graph.** The list of passes of one frame, each declaring the images it reads and writes; the renderer orders them and drops the unused. See [Renderer](renderer.md).
 
+**Replay.** Computing an emitter's newest steps again from its description, instead of saving its particles, after a device reset or a switch of *simulator*. See [Particles](particles.md).
+
 **Resource manager.** The object that loads assets by id, with their dependencies, whole or not at all, and shares them. See [Assets](assets.md).
 
 **RHI (render hardware interface).** The graphics abstraction every renderer call goes through; nothing above it calls Vulkan, Direct3D or Metal directly. See [RHI](rhi.md).
+
+**Ribbon.** A strip drawn through the remembered positions of a particle: a trail. See [Particles](particles.md).
+
+**Ring buffer (particles).** An emitter's fixed number of particle slots, filled in the order of birth and reused as particles die. See [Particles](particles.md).
 
 **Setting.** Anything a user can configure, declared once with a name, a flag and an environment variable. Do not read the environment or parse flags yourself. See [Settings](settings.md).
 
@@ -108,13 +124,21 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Side phase.** A phase run beside the main line on another machine (the macOS port was one). See `CLAUDE.md`.
 
+**Simulator (particles).** What moves particles: the CPU one (the reference, with a *state hash*) or the GPU one (compute shaders). See [Particles](particles.md).
+
 **Slang.** The shading language of the engine; shaders are compiled offline to SPIR-V and the other formats. See [Shaders](rhi-shaders.md).
+
+**Soft particle.** A particle that fades where it comes near the surface behind it, so it shows no hard edge. See [Particles](particles.md).
+
+**Sort (particles).** Drawing alpha-blended particles of an emitter from back to front. See [Particles](particles.md).
 
 **Spatial set.** The collection of items with bounds that answers "what is near this?" See [Spatial](spatial.md).
 
 **Splat map.** A texture that says which terrain layer shows where (a weight for each of up to four layers). See [Terrain](terrain.md).
 
 **State hash.** A hash of every body's state in the physics world, used to prove two runs (or two machines) agree. See [Physics](physics.md).
+
+**Sub-emitter.** An emitter whose particles are born where another's die or hit something. See [Particles](particles.md).
 
 **Subtree.** A node of an instance hierarchy and all its descendants, which sit in one contiguous range of the packed array, so a cull can skip or accept them with one jump. See [Instancing](instancing.md).
 

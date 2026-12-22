@@ -48,8 +48,13 @@ f32 PsScaleOf(const ParticleEmitter& c)
 // The values that need the emitters made again.
 bool PsSameEmitters(const ParticleEmitter& a, const ParticleEmitter& b)
 {
-    return a.asset == b.asset && a.seed == b.seed && a.priority == b.priority && PsScaleOf(a) == PsScaleOf(b) &&
-           a.remove_when_done == b.remove_when_done;
+    return a.asset == b.asset && a.seed == b.seed && a.remove_when_done == b.remove_when_done;
+}
+
+// The values the playing emitters take as they are.
+bool PsSameTuning(const ParticleEmitter& a, const ParticleEmitter& b)
+{
+    return a.priority == b.priority && PsScaleOf(a) == PsScaleOf(b);
 }
 
 void PsScale(RangeF* r, f32 s)
@@ -188,6 +193,24 @@ Vec3 ParticleSystem::OriginOf(ParticleHandle handle) const
                : Vec3(0.0f, 0.0f, 0.0f);
 }
 
+void ParticleSystem::Emitters(ecs::Entity entity, Vector<ParticleInstance>* out) const
+{
+    ENGINE_ASSERT(out != nullptr, "ParticleSystem::Emitters: null out");
+    out->Clear();
+    for (const Tracked& t : tracked_)
+    {
+        const ParticleBlobView* view = t.entity == entity && t.effect.IsValid() ? t.effect.Get() : nullptr;
+        if (view == nullptr || view->Bytes().Get() != t.bytes.Get())
+        {
+            continue;  // not this entity, or minted again and not yet remade
+        }
+        for (u32 k = 0; k < t.emitters.Size(); ++k)
+        {
+            out->Push({t.entity, t.emitters[k], &view->Emitter(k)});
+        }
+    }
+}
+
 void ParticleSystem::Remake(ecs::Entity entity)
 {
     for (u32 i = 0; i < tracked_.Size(); ++i)
@@ -195,15 +218,12 @@ void ParticleSystem::Remake(ecs::Entity entity)
         if (tracked_[i].entity == entity)
         {
             DestroyEmitters(&tracked_[i]);
-            Vector<Tracked> rest;
-            for (u32 k = 0; k < tracked_.Size(); ++k)
-            {
-                if (k != i)
-                {
-                    rest.Push(Move(tracked_[k]));
-                }
-            }
-            tracked_ = Move(rest);
+            // As if never played, but the bounds the system added stay its own to keep and to take away.
+            Tracked fresh;
+            fresh.entity = entity;
+            fresh.owns_bounds = tracked_[i].owns_bounds;
+            fresh.remake = true;
+            tracked_[i] = Move(fresh);
             visible_.Clear();
             return;
         }
@@ -217,7 +237,7 @@ void ParticleSystem::RemoveFinished(ecs::World& world)
     for (Tracked& t : tracked_)
     {
         const ParticleEmitter* c = static_cast<const ecs::World&>(world).Get<ParticleEmitter>(t.entity);
-        if (c == nullptr || !c->remove_when_done)
+        if (c == nullptr || !c->remove_when_done || t.remake)
         {
             continue;
         }
@@ -243,6 +263,7 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
     t->effect.Reset();
     t->unseen = 0.0f;
     t->slept = 0.0f;
+    t->shrink_in = 0.0f;
     t->looping = false;
     t->bytes = SharedBytesPtr();
     t->reach_speed = 0.0f;
@@ -263,9 +284,7 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
     t->bytes = view.Bytes();
     t->position = PsNarrow(at.position);
     const f32 scale = PsScaleOf(component);
-    const f32 stretch = PsStretch(at.matrix);
     const bool playing = component.playing && (component.age > 0.0f || component.play_on_start);
-    f32 reach = 0.0f;
     for (u32 i = 0; i < view.EmitterCount(); ++i)
     {
         const EmitterEntry& entry = view.Emitter(i);
@@ -300,11 +319,6 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
             }
         }
         t->looping = t->looping || (desc.spawn.looping && !child);  // a child has no schedule of its own
-        const f32 r = EmitterReach(desc) + entry.offset.Length() * scale * stretch;
-        reach = r > reach ? r : reach;
-        // A moving emitter gives its velocity to births and leaves world-space particles behind.
-        const f32 behind = (Abs(desc.inherit_velocity) + 1.0f) * desc.lifetime.max;
-        t->reach_speed = behind > t->reach_speed ? behind : t->reach_speed;
     }
     // The links and events, once every emitter exists. The blob was checked: a link cannot be refused.
     for (u32 i = 0; i < t->emitters.Size(); ++i)
@@ -315,6 +329,43 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
         {
             world_->Link(t->emitters[i], entry.links[k], t->emitters[entry.links[k].emitter]);
         }
+    }
+    Measure(t, component, at.matrix);
+    t->status = ParticleEntityStatus::Playing;
+    t->played = t->played || playing || component.age > 0.0f;
+    for (u32 i = 0; i < t->emitters.Size() && playing && component.age > 0.0f; ++i)
+    {
+        const SpawnDesc& spawn = view.Emitter(i).desc.spawn;
+        // A loaded emitter runs the time it had played again (bounded).
+        if (component.remove_when_done || !(spawn.prewarm && spawn.looping))
+        {
+            world_->CatchUp(t->emitters[i], static_cast<u64>(static_cast<f64>(component.age) * 1.0e9), false);
+        }
+    }
+    if (component.playing != playing)
+    {
+        world.Get<ParticleEmitter>(t->entity)->playing = playing;
+    }
+    t->made.playing = playing;
+}
+
+// The box around the entity the effect can reach, and how much the emitter's own motion widens it.
+void ParticleSystem::Measure(Tracked* t, const ParticleEmitter& component, const Mat4& matrix)
+{
+    const ParticleBlobView& view = *t->effect.Get();
+    const f32 scale = PsScaleOf(component);
+    const f32 stretch = PsStretch(matrix);
+    f32 reach = 0.0f;
+    t->reach_speed = 0.0f;
+    for (u32 i = 0; i < view.EmitterCount(); ++i)
+    {
+        const EmitterEntry& entry = view.Emitter(i);
+        const EmitterDesc desc = PsDesc(entry, component);
+        const f32 r = EmitterReach(desc) + entry.offset.Length() * scale * stretch;
+        reach = r > reach ? r : reach;
+        // A moving emitter gives its velocity to births and leaves world-space particles behind.
+        const f32 behind = (Abs(desc.inherit_velocity) + 1.0f) * desc.lifetime.max;
+        t->reach_speed = behind > t->reach_speed ? behind : t->reach_speed;
     }
     // A child starts where its parent's particle was and may take its velocity: the box follows each chain up.
     for (u32 i = 0; i < t->emitters.Size(); ++i)
@@ -349,22 +400,43 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
     }
     t->low = Vec3(-reach, -reach, -reach);
     t->high = Vec3(reach, reach, reach);
-    t->status = ParticleEntityStatus::Playing;
-    t->played = t->played || playing || component.age > 0.0f;
-    for (u32 i = 0; i < t->emitters.Size() && playing && component.age > 0.0f; ++i)
+}
+
+bool ParticleSystem::Retune(ecs::World& world, Tracked* t, const ParticleEmitter& component)
+{
+    const ParticleBlobView* view = t->effect.IsValid() ? t->effect.Get() : nullptr;
+    if (view == nullptr || view->Bytes().Get() != t->bytes.Get() || t->emitters.Size() != view->EmitterCount())
     {
-        const SpawnDesc& spawn = view.Emitter(i).desc.spawn;
-        // A loaded emitter runs the time it had played again (bounded).
-        if (component.remove_when_done || !(spawn.prewarm && spawn.looping))
+        return false;
+    }
+    for (u32 i = 0; i < t->emitters.Size(); ++i)
+    {
+        if (world_->SetParameter(t->emitters[i], PsDesc(view->Emitter(i), component)) != Status::Ok)
         {
-            world_->CatchUp(t->emitters[i], static_cast<u64>(static_cast<f64>(component.age) * 1.0e9));
+            return false;
+        }
+        world_->SetPriority(t->emitters[i], component.priority);
+    }
+    const bool shrank = PsScaleOf(component) < PsScaleOf(t->made);
+    const Vec3 low = t->low;
+    const Vec3 high = t->high;
+    t->made.priority = component.priority;
+    t->made.scale = component.scale;
+    const ecs::World& read = world;
+    Measure(t, component, read.Get<ecs::WorldTransform>(t->entity)->matrix);
+    // Particles born larger are as far out as they were: the box stays until the longest life has passed.
+    if ((shrank || t->shrink_in > 0.0f) && high.x > t->high.x)
+    {
+        t->low = low;
+        t->high = high;
+        t->shrink_in = 0.0f;
+        for (u32 i = 0; i < view->EmitterCount(); ++i)
+        {
+            const f32 life = view->Emitter(i).desc.lifetime.max;
+            t->shrink_in = life > t->shrink_in ? life : t->shrink_in;
         }
     }
-    if (component.playing != playing)
-    {
-        world.Get<ParticleEmitter>(t->entity)->playing = playing;
-    }
-    t->made.playing = playing;
+    return true;
 }
 
 // The commands, the movement, sleep and level of detail of one entity, before the world is stepped.
@@ -464,6 +536,14 @@ void ParticleSystem::Drive(ecs::World& world, Tracked* t, f32 dt)
             world_->CatchUp(handle, static_cast<u64>(static_cast<f64>(t->slept) * 1.0e9));
         }
     }
+    if (t->shrink_in > 0.0f && !sleep)
+    {
+        t->shrink_in -= dt * time_scale;
+        if (t->shrink_in <= 0.0f)
+        {
+            Measure(t, c, at.matrix);
+        }
+    }
     t->slept = sleep ? t->slept + dt * time_scale : 0.0f;
     t->status = sleep ? ParticleEntityStatus::Sleeping : ParticleEntityStatus::Playing;
     if (c.playing && dt > 0.0f && time_scale > 0.0f)
@@ -545,7 +625,12 @@ void ParticleSystem::Update(ecs::World& world, f32 dt)
         if (old < tracked_.Size() && tracked_[old].entity == e)
         {
             t = Move(tracked_[old++]);
-            if (PsSameEmitters(t.made, component) && Reloaded(t))
+            if (t.remake)
+            {
+                t.remake = false;
+                Make(world, &t, component);
+            }
+            else if (PsSameEmitters(t.made, component) && Reloaded(t))
             {
                 Make(world, &t, component);  // the effect was minted again: its emitters as they now are
             }
@@ -561,6 +646,10 @@ void ParticleSystem::Update(ecs::World& world, f32 dt)
                     t.played = false;
                 }
                 Make(world, &t, fresh);
+            }
+            else if (!PsSameTuning(t.made, component) && !Retune(world, &t, component))
+            {
+                Make(world, &t, component);  // refused in place (or nothing plays): made again, which says why
             }
             t.made.stop_mode = component.stop_mode;
         }

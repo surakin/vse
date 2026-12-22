@@ -131,6 +131,15 @@ public:
         return Span<const ParticleInstance>(visible_.Data(), visible_.Size());
     }
 
+    /// Lists the emitters of one entity's effect, in sight or not, in the effect's order.
+    ///
+    /// - Param entity: the entity; one the system does not play has none.
+    /// - Param out: the list, emptied first.
+    /// - Ownership: the entries are borrowed until the next `Update`, `Remake` or destruction.
+    /// - Aborts: `out` is null.
+    /// - Fails: never.
+    void Emitters(ecs::Entity entity, Vector<ParticleInstance>* out) const;
+
 private:
     struct Tracked
     {
@@ -147,13 +156,17 @@ private:
         bool owns_bounds = false;  // the system added the entity's SpatialBounds
         f32 unseen = 0.0f;         // seconds out of sight
         f32 slept = 0.0f;
+        f32 shrink_in = 0.0f;  // seconds the box stays larger than the scale asks, after it was lowered
         bool looping = false;
         bool played = false;  // has spawned or been asked to: a one-shot that never started is not done
         u32 done_updates = 0;
         bool orphan = false;  // the entity is gone, the particles drain
+        bool remake = false;  // `Remake` was asked: the next update makes the emitters
     };
 
     void Make(ecs::World& world, Tracked* t, const ParticleEmitter& component);
+    bool Retune(ecs::World& world, Tracked* t, const ParticleEmitter& component);
+    void Measure(Tracked* t, const ParticleEmitter& component, const Mat4& matrix);
     void DestroyEmitters(Tracked* t);
     void RemoveFinished(ecs::World& world);
     struct Owner

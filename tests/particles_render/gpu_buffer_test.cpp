@@ -661,3 +661,98 @@ TEST_CASE("GPU world backend: after a reset to another device, a new emitter is 
     CHECK(first->Resources().buffers == on_first);  // nothing on the device that was released
     REQUIRE(world.Destroy(h) == Status::Ok);
 }
+
+namespace
+{
+
+// A parent that spawns for ever and a child of it, on a null device with compute.
+struct GpuFamily
+{
+    rhi::NullDevicePtr device;
+    GpuWorldBackend backend;
+    particles::ParticleWorld world{particles::ParticleConfig(), nullptr};
+    particles::EmitterDesc child_desc;
+    particles::ParticleHandle parent;
+    particles::ParticleHandle child;
+
+    GpuFamily()
+    {
+        rhi::NullDeviceOptions options;
+        options.caps = rhi::CreateNullDevice()->Caps();
+        options.caps.compute = true;
+        options.caps.shader_format = rhi::ShaderFormat::Spirv;
+        device = rhi::CreateNullDevice(options);
+        REQUIRE(backend.Init(nullptr, device.Get()) == Status::Ok);
+        world.SetGpuBackend(&backend);
+        particles::EmitterDesc d;
+        d.capacity = 100;
+        d.spawn.rate = 120.0f;
+        d.lifetime = {0.2f, 0.2f};
+        child_desc.capacity = 200;
+        child_desc.spawn.rate = 0.0f;
+        child_desc.lifetime = {1.0f, 1.0f};
+        REQUIRE(world.Create(d, particles::EmitterOptions(), &parent) == Status::Ok);
+        REQUIRE(world.Create(child_desc, particles::EmitterOptions(), &child) == Status::Ok);
+        REQUIRE(world.Link(parent, particles::SubEmitterLink(), child) == Status::Ok);
+        REQUIRE(world.Simulator(child) == particles::SimulatorKind::Gpu);
+    }
+    void Frames(u32 frames, u64 nanos = 33333334)
+    {
+        for (u32 i = 0; i < frames; ++i)
+        {
+            world.Update(nanos);
+            device->BeginFrame();
+            rhi::CommandList* list = device->CreateCommandList();
+            list->Begin();
+            backend.Record(list);
+            list->End();
+            rhi::CommandList* lists[] = {list};
+            REQUIRE(device->Submit(lists, 1) != 0);
+            device->EndFrame();
+        }
+    }
+};
+
+}  // namespace
+
+TEST_CASE("GPU world backend: a child given a longer life is not called empty while its particles live",
+          "[particles_render][simulator]")
+{
+    GpuFamily f;
+    f.Frames(10);
+    f.child_desc.lifetime = {5.0f, 5.0f};
+    REQUIRE(f.world.SetParameter(f.child, f.child_desc) == Status::Ok);
+    f.Frames(10);
+    REQUIRE(f.world.Stop(f.parent) == Status::Ok);
+    f.Frames(90);  // three seconds: longer than the old life, shorter than the new
+    CHECK(f.world.Count(f.child) == 200);
+}
+
+TEST_CASE("GPU world backend: a burst on a child whose parent went keeps the particles it has",
+          "[particles_render][simulator]")
+{
+    GpuFamily f;
+    f.Frames(10);
+    REQUIRE(f.world.Destroy(f.parent) == Status::Ok);
+    f.Frames(2);
+    REQUIRE(f.world.Burst(f.child, 3) == Status::Ok);
+    f.Frames(1, 16666667);                 // one step: the one with the burst
+    CHECK(f.world.Count(f.child) == 200);  // the whole ring is still stepped and drawn
+    CHECK(f.backend.Drawn(1).window_count == 200);
+    CHECK(f.backend.Drawn(1).count == 3);  // and the burst is born in it
+    f.Frames(60);                          // past the old particles: the window is the burst's own
+    CHECK(f.world.Count(f.child) < 200);
+}
+
+TEST_CASE("GPU world backend: a burst on an orphaned child counts for as long as it lives",
+          "[particles_render][simulator]")
+{
+    GpuFamily f;
+    f.Frames(10);
+    REQUIRE(f.world.Destroy(f.parent) == Status::Ok);
+    f.Frames(62, 16666667);  // to the last step the old particles count: a second's steps and two
+    REQUIRE(f.world.Count(f.child) == 200);
+    REQUIRE(f.world.Burst(f.child, 3) == Status::Ok);
+    f.Frames(1, 16666667);
+    CHECK(f.world.Count(f.child) == 200);
+}

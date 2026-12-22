@@ -6690,6 +6690,7 @@ particles::ParticleSystem::Remake(ecs::Entity)	function	particles	particles-part
 particles::ParticleSystem::Update(ecs::World&,f32)	function	particles	particles-particlesystem-update-ecs-world-amp-f32	particles.md	engine/particles/particle_system.h:114
 particles::ParticleSystem::Events() const	function	particles	particles-particlesystem-events-const	particles.md	engine/particles/particle_system.h:120
 particles::ParticleSystem::Visible() const	function	particles	particles-particlesystem-visible-const	particles.md	engine/particles/particle_system.h:129
+particles::ParticleSystem::Emitters(ecs::Entity,Vector<ParticleInstance>*) const	function	particles	particles-particlesystem-emitters-ecs-entity-vector-lt-particleinstance-gt-star-const	particles.md	engine/particles/particle_system.h:141
 particles::kMaxEmitterParticles	variable	particles	particles-kmaxemitterparticles	particles.md	engine/particles/particle_types.h:15
 particles::kMaxCurvePoints	variable	particles	particles-kmaxcurvepoints	particles.md	engine/particles/particle_types.h:18
 particles::kMaxGradientStops	variable	particles	particles-kmaxgradientstops	particles.md	engine/particles/particle_types.h:21
@@ -6738,37 +6739,39 @@ particles::ParticleWorld::Simulator(ParticleHandle) const	function	particles	par
 particles::ParticleWorld::Reason(ParticleHandle) const	function	particles	particles-particleworld-reason-particlehandle-const	particles.md	engine/particles/particle_world.h:128
 particles::ParticleWorld::SetTimeScale(ParticleHandle,f32)	function	particles	particles-particleworld-settimescale-particlehandle-f32	particles.md	engine/particles/particle_world.h:136
 particles::ParticleWorld::SetSpawnScale(ParticleHandle,f32)	function	particles	particles-particleworld-setspawnscale-particlehandle-f32	particles.md	engine/particles/particle_world.h:144
-particles::ParticleWorld::CatchUp(ParticleHandle,u64)	function	particles	particles-particleworld-catchup-particlehandle-u64	particles.md	engine/particles/particle_world.h:153
-particles::ParticleWorld::Count(ParticleHandle) const	function	particles	particles-particleworld-count-particlehandle-const	particles.md	engine/particles/particle_world.h:158
-particles::ParticleWorld::Description(ParticleHandle) const	function	particles	particles-particleworld-description-particlehandle-const	particles.md	engine/particles/particle_world.h:164
-particles::ParticleWorld::Parent(ParticleHandle) const	function	particles	particles-particleworld-parent-particlehandle-const	particles.md	engine/particles/particle_world.h:170
-particles::ParticleWorld::Position(ParticleHandle) const	function	particles	particles-particleworld-position-particlehandle-const	particles.md	engine/particles/particle_world.h:175
-particles::ParticleWorld::SetEvents(ParticleHandle,u8)	function	particles	particles-particleworld-setevents-particlehandle-u8	particles.md	engine/particles/particle_world.h:184
-particles::ParticleWorld::Link(ParticleHandle,const SubEmitterLink&,ParticleHandle)	function	particles	particles-particleworld-link-particlehandle-const-subemitterlink-amp-particlehandle	particles.md	engine/particles/particle_world.h:197
-particles::ParticleWorld::Events() const	function	particles	particles-particleworld-events-const	particles.md	engine/particles/particle_world.h:203
-particles::ParticleWorld::DroppedEvents() const	function	particles	particles-particleworld-droppedevents-const	particles.md	engine/particles/particle_world.h:208
-particles::ParticleWorld::ClearEvents()	function	particles	particles-particleworld-clearevents	particles.md	engine/particles/particle_world.h:213
-particles::ParticleWorld::Finished(ParticleHandle) const	function	particles	particles-particleworld-finished-particlehandle-const	particles.md	engine/particles/particle_world.h:220
-particles::ParticleWorld::Create(const EmitterDesc&,const EmitterOptions&,ParticleHandle*)	function	particles	particles-particleworld-create-const-emitterdesc-amp-const-emitteroptions-amp-particlehandle-star	particles.md	engine/particles/particle_world.h:233
-particles::ParticleWorld::Destroy(ParticleHandle)	function	particles	particles-particleworld-destroy-particlehandle	particles.md	engine/particles/particle_world.h:240
-particles::ParticleWorld::Play(ParticleHandle)	function	particles	particles-particleworld-play-particlehandle	particles.md	engine/particles/particle_world.h:247
-particles::ParticleWorld::Restart(ParticleHandle)	function	particles	particles-particleworld-restart-particlehandle	particles.md	engine/particles/particle_world.h:255
-particles::ParticleWorld::Stop(ParticleHandle)	function	particles	particles-particleworld-stop-particlehandle	particles.md	engine/particles/particle_world.h:263
-particles::ParticleWorld::Burst(ParticleHandle,u32)	function	particles	particles-particleworld-burst-particlehandle-u32	particles.md	engine/particles/particle_world.h:272
-particles::ParticleWorld::SetTransform(ParticleHandle,const Vec3&,const Vec3&)	function	particles	particles-particleworld-settransform-particlehandle-const-vec3-amp-const-vec3-amp	particles.md	engine/particles/particle_world.h:281
-particles::ParticleWorld::SetParameter(ParticleHandle,const EmitterDesc&)	function	particles	particles-particleworld-setparameter-particlehandle-const-emitterdesc-amp	particles.md	engine/particles/particle_world.h:289
-particles::ParticleWorld::SetGravity(const Vec3&)	function	particles	particles-particleworld-setgravity-const-vec3-amp	particles.md	engine/particles/particle_world.h:295
-particles::ParticleWorld::Gravity() const	function	particles	particles-particleworld-gravity-const	particles.md	engine/particles/particle_world.h:300
-particles::ParticleWorld::Velocity(ParticleHandle) const	function	particles	particles-particleworld-velocity-particlehandle-const	particles.md	engine/particles/particle_world.h:306
-particles::ParticleWorld::SetCollision(const CollisionWorld*,const CollisionWorld*)	function	particles	particles-particleworld-setcollision-const-collisionworld-star-const-collisionworld-star	particles.md	engine/particles/particle_world.h:314
-particles::ParticleWorld::Update(u64)	function	particles	particles-particleworld-update-u64	particles.md	engine/particles/particle_world.h:325
-particles::ParticleWorld::Handles(Vector<ParticleHandle>*) const	function	particles	particles-particleworld-handles-vector-lt-particlehandle-gt-star-const	particles.md	engine/particles/particle_world.h:332
-particles::ParticleWorld::CollisionSolids() const	function	particles	particles-particleworld-collisionsolids-const	particles.md	engine/particles/particle_world.h:339
-particles::ParticleWorld::EmitterCount() const	function	particles	particles-particleworld-emittercount-const	particles.md	engine/particles/particle_world.h:344
-particles::ParticleWorld::LiveParticles() const	function	particles	particles-particleworld-liveparticles-const	particles.md	engine/particles/particle_world.h:349
-particles::ParticleWorld::State(ParticleHandle) const	function	particles	particles-particleworld-state-particlehandle-const	particles.md	engine/particles/particle_world.h:358
-particles::ParticleWorld::Hash() const	function	particles	particles-particleworld-hash-const	particles.md	engine/particles/particle_world.h:365
-particles::ParticleWorld::Stats() const	function	particles	particles-particleworld-stats-const	particles.md	engine/particles/particle_world.h:371
+particles::ParticleWorld::CatchUp(ParticleHandle,u64,bool)	function	particles	particles-particleworld-catchup-particlehandle-u64-bool	particles.md	engine/particles/particle_world.h:155
+particles::ParticleWorld::Count(ParticleHandle) const	function	particles	particles-particleworld-count-particlehandle-const	particles.md	engine/particles/particle_world.h:160
+particles::ParticleWorld::Description(ParticleHandle) const	function	particles	particles-particleworld-description-particlehandle-const	particles.md	engine/particles/particle_world.h:166
+particles::ParticleWorld::Parent(ParticleHandle) const	function	particles	particles-particleworld-parent-particlehandle-const	particles.md	engine/particles/particle_world.h:172
+particles::ParticleWorld::SetPriority(ParticleHandle,u8)	function	particles	particles-particleworld-setpriority-particlehandle-u8	particles.md	engine/particles/particle_world.h:180
+particles::ParticleWorld::Priority(ParticleHandle) const	function	particles	particles-particleworld-priority-particlehandle-const	particles.md	engine/particles/particle_world.h:185
+particles::ParticleWorld::Position(ParticleHandle) const	function	particles	particles-particleworld-position-particlehandle-const	particles.md	engine/particles/particle_world.h:190
+particles::ParticleWorld::SetEvents(ParticleHandle,u8)	function	particles	particles-particleworld-setevents-particlehandle-u8	particles.md	engine/particles/particle_world.h:199
+particles::ParticleWorld::Link(ParticleHandle,const SubEmitterLink&,ParticleHandle)	function	particles	particles-particleworld-link-particlehandle-const-subemitterlink-amp-particlehandle	particles.md	engine/particles/particle_world.h:212
+particles::ParticleWorld::Events() const	function	particles	particles-particleworld-events-const	particles.md	engine/particles/particle_world.h:218
+particles::ParticleWorld::DroppedEvents() const	function	particles	particles-particleworld-droppedevents-const	particles.md	engine/particles/particle_world.h:223
+particles::ParticleWorld::ClearEvents()	function	particles	particles-particleworld-clearevents	particles.md	engine/particles/particle_world.h:228
+particles::ParticleWorld::Finished(ParticleHandle) const	function	particles	particles-particleworld-finished-particlehandle-const	particles.md	engine/particles/particle_world.h:235
+particles::ParticleWorld::Create(const EmitterDesc&,const EmitterOptions&,ParticleHandle*)	function	particles	particles-particleworld-create-const-emitterdesc-amp-const-emitteroptions-amp-particlehandle-star	particles.md	engine/particles/particle_world.h:248
+particles::ParticleWorld::Destroy(ParticleHandle)	function	particles	particles-particleworld-destroy-particlehandle	particles.md	engine/particles/particle_world.h:255
+particles::ParticleWorld::Play(ParticleHandle)	function	particles	particles-particleworld-play-particlehandle	particles.md	engine/particles/particle_world.h:262
+particles::ParticleWorld::Restart(ParticleHandle)	function	particles	particles-particleworld-restart-particlehandle	particles.md	engine/particles/particle_world.h:270
+particles::ParticleWorld::Stop(ParticleHandle)	function	particles	particles-particleworld-stop-particlehandle	particles.md	engine/particles/particle_world.h:278
+particles::ParticleWorld::Burst(ParticleHandle,u32)	function	particles	particles-particleworld-burst-particlehandle-u32	particles.md	engine/particles/particle_world.h:287
+particles::ParticleWorld::SetTransform(ParticleHandle,const Vec3&,const Vec3&)	function	particles	particles-particleworld-settransform-particlehandle-const-vec3-amp-const-vec3-amp	particles.md	engine/particles/particle_world.h:296
+particles::ParticleWorld::SetParameter(ParticleHandle,const EmitterDesc&)	function	particles	particles-particleworld-setparameter-particlehandle-const-emitterdesc-amp	particles.md	engine/particles/particle_world.h:304
+particles::ParticleWorld::SetGravity(const Vec3&)	function	particles	particles-particleworld-setgravity-const-vec3-amp	particles.md	engine/particles/particle_world.h:310
+particles::ParticleWorld::Gravity() const	function	particles	particles-particleworld-gravity-const	particles.md	engine/particles/particle_world.h:315
+particles::ParticleWorld::Velocity(ParticleHandle) const	function	particles	particles-particleworld-velocity-particlehandle-const	particles.md	engine/particles/particle_world.h:321
+particles::ParticleWorld::SetCollision(const CollisionWorld*,const CollisionWorld*)	function	particles	particles-particleworld-setcollision-const-collisionworld-star-const-collisionworld-star	particles.md	engine/particles/particle_world.h:329
+particles::ParticleWorld::Update(u64)	function	particles	particles-particleworld-update-u64	particles.md	engine/particles/particle_world.h:340
+particles::ParticleWorld::Handles(Vector<ParticleHandle>*) const	function	particles	particles-particleworld-handles-vector-lt-particlehandle-gt-star-const	particles.md	engine/particles/particle_world.h:347
+particles::ParticleWorld::CollisionSolids() const	function	particles	particles-particleworld-collisionsolids-const	particles.md	engine/particles/particle_world.h:354
+particles::ParticleWorld::EmitterCount() const	function	particles	particles-particleworld-emittercount-const	particles.md	engine/particles/particle_world.h:359
+particles::ParticleWorld::LiveParticles() const	function	particles	particles-particleworld-liveparticles-const	particles.md	engine/particles/particle_world.h:364
+particles::ParticleWorld::State(ParticleHandle) const	function	particles	particles-particleworld-state-particlehandle-const	particles.md	engine/particles/particle_world.h:373
+particles::ParticleWorld::Hash() const	function	particles	particles-particleworld-hash-const	particles.md	engine/particles/particle_world.h:380
+particles::ParticleWorld::Stats() const	function	particles	particles-particleworld-stats-const	particles.md	engine/particles/particle_world.h:386
 script_navigation::NavCommandKind	enum	script_navigation	script-navigation-navcommandkind	script_navigation.md	engine/script_navigation/nav_script.h:33
 script_navigation::kCommandNavSetGoal	enumerator	script_navigation	script-navigation-kcommandnavsetgoal	script_navigation.md	engine/script_navigation/nav_script.h:35
 script_navigation::kCommandNavStop	enumerator	script_navigation	script-navigation-kcommandnavstop	script_navigation.md	engine/script_navigation/nav_script.h:36
@@ -14000,11 +14003,11 @@ rhi::CommandList::SetIndexBuffer(BufferHandle,u64,IndexType)	function	rhi	rhi-co
 rhi::CommandList::Draw(u32,u32,u32,u32)	function	rhi	rhi-commandlist-draw-u32-u32-u32-u32	rhi.md	engine/rhi/command_list.h:317
 rhi::CommandList::DrawIndexed(u32,u32,u32,i32,u32)	function	rhi	rhi-commandlist-drawindexed-u32-u32-u32-i32-u32	rhi.md	engine/rhi/command_list.h:327
 rhi::CommandList::Dispatch(u32,u32,u32)	function	rhi	rhi-commandlist-dispatch-u32-u32-u32	rhi.md	engine/rhi/command_list.h:338
-rhi::CommandList::DrawIndirect(BufferHandle,u64,u32,u32)	function	rhi	rhi-commandlist-drawindirect-bufferhandle-u64-u32-u32	rhi.md	engine/rhi/command_list.h:353
-rhi::CommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)	function	rhi	rhi-commandlist-drawindexedindirect-bufferhandle-u64-u32-u32	rhi.md	engine/rhi/command_list.h:365
-rhi::CommandList::DispatchIndirect(BufferHandle,u64)	function	rhi	rhi-commandlist-dispatchindirect-bufferhandle-u64	rhi.md	engine/rhi/command_list.h:375
-rhi::CommandList::PushDebugLabel(const char*)	function	rhi	rhi-commandlist-pushdebuglabel-const-char-star	rhi.md	engine/rhi/command_list.h:381
-rhi::CommandList::PopDebugLabel()	function	rhi	rhi-commandlist-popdebuglabel	rhi.md	engine/rhi/command_list.h:385
+rhi::CommandList::DrawIndirect(BufferHandle,u64,u32,u32)	function	rhi	rhi-commandlist-drawindirect-bufferhandle-u64-u32-u32	rhi.md	engine/rhi/command_list.h:352
+rhi::CommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)	function	rhi	rhi-commandlist-drawindexedindirect-bufferhandle-u64-u32-u32	rhi.md	engine/rhi/command_list.h:364
+rhi::CommandList::DispatchIndirect(BufferHandle,u64)	function	rhi	rhi-commandlist-dispatchindirect-bufferhandle-u64	rhi.md	engine/rhi/command_list.h:374
+rhi::CommandList::PushDebugLabel(const char*)	function	rhi	rhi-commandlist-pushdebuglabel-const-char-star	rhi.md	engine/rhi/command_list.h:380
+rhi::CommandList::PopDebugLabel()	function	rhi	rhi-commandlist-popdebuglabel	rhi.md	engine/rhi/command_list.h:384
 rhi::MaxMipLevels(u32,u32,u32)	function	rhi	rhi-maxmiplevels-u32-u32-u32	rhi.md	engine/rhi/desc.h:25
 rhi::BufferDesc	struct	rhi	rhi-bufferdesc	rhi.md	engine/rhi/desc.h:31
 rhi::BufferDesc::size	variable	rhi	rhi-bufferdesc-size	rhi.md	engine/rhi/desc.h:34

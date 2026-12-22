@@ -82,6 +82,7 @@ bool GpuWorldBackend::Create(u32 slot, const particles::EmitterDesc& desc, const
     }
     e->params = params;
     e->serial = next_serial_++;
+    e->steps_per_second = config.steps_per_second;
     e->lifetime_steps = static_cast<u32>(desc.lifetime.max * static_cast<f32>(config.steps_per_second)) + 2;
     e->generation = e->buffer.Generation();
     // A list that is never recorded (no frame is drawn) must not collect steps for ever.
@@ -103,6 +104,9 @@ bool GpuWorldBackend::Update(u32 slot, const particles::EmitterDesc& desc, const
         return false;
     }
     e->buffer.SetSchedule(desc.seed, desc.lifetime.max);
+    // The longest life it has had: particles born before a shorter one still live their own.
+    const u32 lifetime_steps = static_cast<u32>(desc.lifetime.max * static_cast<f32>(e->steps_per_second)) + 2;
+    e->lifetime_steps = lifetime_steps > e->lifetime_steps ? lifetime_steps : e->lifetime_steps;
     // The block has no padding, so equal bytes are equal parameters: nothing is made for a change the shader never sees
     // (the spawn rate, the look).
     if (MemCompare(&params, &e->params, sizeof(params)) == 0)
@@ -173,7 +177,7 @@ u32 GpuWorldBackend::Step(u32 slot, const particles::GpuStepRequest& request)
         return 0;
     }
     // A child whose parent went keeps its particles: it is stepped as a whole ring until they are dead.
-    if (e->orphan && (e->idle_steps > e->lifetime_steps || request.spawn > 0))
+    if (e->orphan && e->idle_steps > e->lifetime_steps)
     {
         e->orphan = false;
         e->child = false;
@@ -184,6 +188,8 @@ u32 GpuWorldBackend::Step(u32 slot, const particles::GpuStepRequest& request)
     p.slot = slot;
     p.serial = e->serial;
     const u32 accepted = e->buffer.PlanStep(request.spawn, &p.record, request.replay);
+    const u32 born_first = p.record.first_index;
+    const u32 born_count = p.record.count;
     // The window is counted in the steps this ring has run (a particle ages only in those, as on the CPU); the time the
     // forces see is the schedule's.
     if (e->child)
@@ -193,6 +199,15 @@ u32 GpuWorldBackend::Step(u32 slot, const particles::GpuStepRequest& request)
         p.record.count = 0;
         p.record.window_first_index = 0;
         p.record.window_count = p.record.capacity;
+        // One that lost its parent can be told to burst: the ring is then gone round from the first of those, which
+        // are born in it while the others are stepped.
+        if (e->orphan && accepted > 0)
+        {
+            p.record.first_index = born_first;
+            p.record.count = born_count;
+            p.record.window_first_index = born_first;
+            e->idle_steps = 0;  // the ring holds particles again, for the longest life from now
+        }
         p.offset[0] = request.trigger_offset.x;
         p.offset[1] = request.trigger_offset.y;
         p.offset[2] = request.trigger_offset.z;

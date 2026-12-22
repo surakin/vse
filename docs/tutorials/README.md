@@ -24,4 +24,8 @@ Goal-oriented walkthroughs. Every tutorial is written; each one has a program yo
 - [Make a Level Walkable](making-a-level-walkable.md)
 - [A Crowd That Does Not Collide](a-crowd-that-does-not-collide.md)
 - [Doors and Moving Crates](doors-and-moving-crates.md)
+- [Your First Effect](your-first-effect.md)
+- [Fire, Smoke and Sparks](fire-smoke-and-sparks.md)
+- [Rain That Splashes](rain-that-splashes.md)
+- [Which Simulator Runs](which-simulator-runs.md)
 - [Build and Extend the Engine with `vsebuild`](build-the-engine-with-vsebuild.md)

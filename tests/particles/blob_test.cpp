@@ -575,3 +575,38 @@ TEST_CASE("ParticleBlob: what is not an effect is refused by value", "[particles
 }
 
 }  // namespace vse::particles
+
+namespace vse::particles
+{
+namespace
+{
+
+TEST_CASE("ParticleBlob: the largest effect the writer takes, five distinct curves an emitter, opens",
+          "[particles][blob]")
+{
+    Vector<EmitterEntry> list;
+    for (u32 i = 0; i < kMaxSystemEmitters; ++i)
+    {
+        EmitterEntry e = Flame();
+        MemSet(e.name, 0, sizeof(e.name));  // a name's unused bytes are zero
+        e.name[0] = static_cast<char>('A' + i);
+        Curve* curves[5] = {&e.desc.size_over_life, &e.desc.speed_over_life, &e.desc.alpha_over_life,
+                            &e.desc.size_y_over_life, &e.desc.rotation_over_life};
+        for (u32 c = 0; c < 5; ++c)
+        {
+            *curves[c] = Curve::Constant(static_cast<f32>(i * 5 + c + 1) / 400.0f);
+        }
+        e.link_count = 0;
+        list.Push(e);
+    }
+    asset::TypeRegistry types;
+    Vector<byte> blob;
+    REQUIRE(WriteBlob(types, ResourceId::FromValue(kEffectId), Span<const EmitterEntry>(list.Data(), list.Size()),
+                      &blob) == Status::Ok);
+    ParticleBlobView view;
+    REQUIRE(OpenBytes(blob, &view) == Status::Ok);
+    CHECK(view.EmitterCount() == kMaxSystemEmitters);
+}
+
+}  // namespace
+}  // namespace vse::particles

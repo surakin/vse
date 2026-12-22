@@ -1,6 +1,6 @@
 # Particles: effects as data
 
-Status: in progress (the vocabulary; the simulators and the draw follow).
+Status: written.
 
 **Audience:** engine programmers who add an effect to a game, and tool authors who write emitter assets. Read [Math](foundation-math.md) first.
 
@@ -9,6 +9,19 @@ says where particles appear, how fast they move, how long they live and how they
 built by a host or changed by a script, and it is checked before anything runs. Design and the numbers that chose it:
 `docs/superpowers/specs/2026-12-19-particles-design.md`.
 
+## The mental model
+
+Think of an effect in four layers:
+
+1. **The description** (`EmitterDesc`, in an effect asset) is plain data: it never changes while it plays.
+2. **The schedule** says, step by step of a fixed clock, how many particles are born. Each gets the next **spawn index**.
+3. **The state** of a particle follows from the description, the seed, its spawn index and the steps since its birth. It is kept in a fixed-size **ring buffer**, one per emitter, by whichever **simulator** runs it.
+4. **The draw** reads that ring and turns each live particle into a quad, a mesh or a piece of ribbon.
+
+So there is nothing to save and nothing to move: after a device reset or a switch of simulator, the newest steps are computed again (a **replay**).
+
+Tutorials: [Your First Effect](../tutorials/your-first-effect.md), [Fire, Smoke and Sparks](../tutorials/fire-smoke-and-sparks.md), [Rain That Splashes](../tutorials/rain-that-splashes.md), [Which Simulator Runs](../tutorials/which-simulator-runs.md).
+
 ## One description, two simulators
 
 The same description runs on the GPU when the device can and on the CPU otherwise (`particles.simulation`, default `auto`). The CPU simulator is the
@@ -16,7 +29,7 @@ reference: it is what runs without a GPU and the one whose state has a hash that
 description, the emitter's seed, its spawn index and the time, so neither simulator needs to save particles: after a reset or a switch of simulator an emitter is
 replayed from its description.
 
-## What is built so far
+## The parts of the module
 
 - **`EmitterDesc`** and its parts (`ShapeDesc`, `SpawnDesc`, `BurstDesc`, `RangeF`): the numbers of one stream of particles. `Validate()` refuses what is not
   finite, a range with `min` above `max`, a lifetime of zero or less, a capacity above `kMaxEmitterParticles`, a burst of four billion, more bursts than
@@ -146,13 +159,13 @@ The schedule of spawns (the rate, the bursts, the throttle) runs on the CPU and 
 
 ## Drawing order
 
-An emitter has a sort mode (`particles::SortMode`): `None` for additive looks, `Distance` for alpha blending (the farthest first), `OldestFirst` and `YoungestFirst` (the ring's own order, forwards or backwards, free). The mode is an option of the draw and is not stored in an effect's blob; the draw pass that applies it is not built yet.
+An emitter has a sort mode (`particles::SortMode`): `None` for additive looks, `Distance` for alpha blending (the farthest first), `OldestFirst` and `YoungestFirst` (the ring's own order, forwards or backwards, free). The mode is an option of the draw and is not stored in an effect's blob; `ParticlePass` applies it (see "Drawing").
 
 `particles::SortParticles` is the CPU sort: a stable radix sort on an integer key made from the particle's depth along the view direction (`SortKeyOfDepth`; a depth that is not finite sorts last, and a zero of either sign is one depth), so equal depths keep the spawn order and the result is the same on every run. `GpuParticleSort` is the GPU sort: a bitonic sort of (key, spawn index) pairs over a power-of-two padding of the window, on a key buffer and an index buffer, never on the particle data; a reader takes the particle at slot `index % capacity` for each sorted index, and the dead ones sort to the end. The keys are made with the CPU's operations in the CPU's order and the spawn index breaks ties, so the GPU's order equals the CPU's exactly. The sort buffers hold nothing between frames and are made again on a reset.
 
 Measured on the development machine (a debug build with validation on, from submit to idle, best of 20): 4,096 keys 0.16 ms, 16,384 keys 0.21 ms, 65,536 keys 0.35 ms, 262,144 keys 1.1 ms. Most of the small sizes is the dispatch count (one per merge step: 171 at 262,144 keys); a sort every frame is affordable up to a few tens of thousands of blended particles per emitter, and an additive look needs none.
 
-The rule for emitters (built with the draw pass): they are drawn in a fixed order, by priority and then by creation order, and are not interleaved: the particles of one emitter are in front of or behind those of another as a whole. Two looks that must interleave (smoke and sparks that cross) belong in one emitter.
+The rule for emitters: they are drawn in a fixed order, by priority and then by creation order, and are not interleaved: the particles of one emitter are in front of or behind those of another as a whole. Two looks that must interleave (smoke and sparks that cross) belong in one emitter.
 
 ## Drawing
 
@@ -336,3 +349,15 @@ The draw pass at 1920x1080, with every particle covering the whole picture, cost
 Switching the simulator of 16 emitters holding 100,000 particles with 2 s of life costs one frame of about 20 ms towards the GPU and 27 ms towards the CPU (one thread): the newest steps are computed again.
 
 A particle takes 69 bytes on the CPU and 72 on the GPU; with a 16-point trail, 265 and 268.
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+|---|---|
+| nothing appears | the entity has no `WorldTransform`, the asset did not load, `particles.enabled` is false, or nothing draws the world (a `ParticlePass` in the frame) |
+| an emitter is on the CPU although the GPU was expected | `ParticleWorld::Reason` says why: the setting, no compute, the physics world, mesh-surface shapes, events read by the game, a link to such an emitter, or a refused allocation |
+| fewer particles than expected | the ring is full or the world is over its budget: compare the `dropped` and `throttled` figures of `Stats` |
+| a burst at time 0 is missing | the first frame was longer than `particles.max_steps_per_update` steps |
+| an effect starts empty after a device reset or a switch | it is a sub-emitter (not replayed), or the world did not `KeepHistory` |
+| blended particles of two emitters are in the wrong order | emitters never interleave; put looks that must cross in one emitter, or set the priority |
+| the frame rate falls with few particles | overdraw: large quads over each other; turn on the debug view |

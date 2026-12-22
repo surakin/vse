@@ -91,8 +91,8 @@ bool ValidateSubEmitters(Span<const EmitterEntry> emitters);
 /// - Param types: the registry; it must hold `kParticles`, and `kTexture` and `kMesh` when an emitter names one.
 /// - Param id: the blob's resource id, not none.
 /// - Param emitters: 1 to `kMaxSystemEmitters` emitters, each with a distinct name of 1 to 15 printable characters, a
-///   description that passes `EmitterDesc::Validate`, a finite offset within `kMaxMetres`, a known blend, no
-///   sub-emitter, and a texture and a mesh that are none or differ from `id`.
+///   description that passes `EmitterDesc::Validate`, a finite offset within `kMaxMetres`, a known blend,
+///   sub-emitter links that pass `ValidateSubEmitters`, and a texture and a mesh that are none or differ from `id`.
 /// - Param out: receives the blob bytes; replaced (empty on a failure).
 /// - Param target: the target platform code of the blob header.
 /// - Returns: `Ok`; `InvalidParam` when a rule above is broken; `Budget` when the blob would be too large.
@@ -121,8 +121,8 @@ public:
     ///
     /// - Param bytes: the loaded buffer; shared by the view; not null.
     /// - Param types: the registry.
-    /// - Returns: `Ok`; `InvalidParam` for a null buffer; `Unsupported` for another type or version, or a
-    ///   sub-emitter link; `Corrupt` for anything else that fails a check (a section of the wrong size, a count over
+    /// - Returns: `Ok`; `InvalidParam` for a null buffer; `Unsupported` for another type or version;
+    ///   `Corrupt` for anything else that fails a check (a section of the wrong size, a count over
     ///   its limit, an index outside its pool, a checksum that differs, an unknown enum value or flag bit, a name or
     ///   an unused field that is not as the layout says, a texture or mesh that is not a dependency, a description
     ///   that `Validate` refuses).

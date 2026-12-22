@@ -343,6 +343,7 @@ static void Surfaces(engine_handle engine)
     engine_handle world;
     engine_handle first;
     engine_handle second;
+    engine_handle elsewhere;
     engine_surface_info info = OffscreenInfo();
     engine_particle_effect e = Effect(SPRAY_ID, 0);
     engine_particle_state state;
@@ -354,6 +355,7 @@ static void Surfaces(engine_handle engine)
     memset(&world, 0, sizeof(world));
     memset(&first, 0, sizeof(first));
     memset(&second, 0, sizeof(second));
+    memset(&elsewhere, 0, sizeof(elsewhere));
     /* The thread sanitizer reports inside graphics drivers: that run stays headless. */
     if (getenv("HOST_PARTICLES_SKIP") != NULL || g_api->surface_create(engine, &info, &first) != ENGINE_OK)
     {
@@ -376,10 +378,26 @@ static void Surfaces(engine_handle engine)
     CHECK_STATUS(g_api->particles_set_parameter(world, key, ENGINE_PARTICLE_CULL_DISTANCE, 1), ENGINE_OK);
     Frames(engine, 3);
     CHECK(State(world, key).status == ENGINE_PARTICLE_SLEEPING);
+    /* Out of sight it still is what it is: its emitters are counted and its particles answered for. */
+    CHECK(State(world, key).emitters > 0);
+    CHECK_STATUS(g_api->particles_get_particles(world, key, particles, 4, &count),
+                 gpu != 0 ? ENGINE_ERROR_UNSUPPORTED : ENGINE_ERROR_TOO_LARGE);
     CHECK_STATUS(g_api->particles_set_parameter(world, key, ENGINE_PARTICLE_CULL_DISTANCE, 200),
                  ENGINE_OK); /* the default */
     Frames(engine, 3);
     CHECK(State(world, key).status == ENGINE_PARTICLE_PLAYING);
+
+    /* The surface turns to another world: this one is culled by no camera any more. */
+    CHECK_STATUS(g_api->particles_set_parameter(world, key, ENGINE_PARTICLE_CULL_DISTANCE, 1), ENGINE_OK);
+    Frames(engine, 3);
+    CHECK_STATUS(g_api->world_create(engine, &elsewhere), ENGINE_OK);
+    CHECK_STATUS(g_api->surface_set_world(first, elsewhere), ENGINE_OK);
+    Frames(engine, 3);
+    CHECK(State(world, key).status == ENGINE_PARTICLE_PLAYING);
+    CHECK_STATUS(g_api->surface_set_world(first, world), ENGINE_OK);
+    CHECK_STATUS(g_api->world_destroy(elsewhere), ENGINE_OK);
+    CHECK_STATUS(g_api->particles_set_parameter(world, key, ENGINE_PARTICLE_CULL_DISTANCE, 200), ENGINE_OK);
+    Frames(engine, 3);
 
     /* The host asks for the CPU and back. */
     CHECK_STATUS(g_api->particles_set_simulation(world, ENGINE_PARTICLES_CPU), ENGINE_OK);

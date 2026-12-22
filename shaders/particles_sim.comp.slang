@@ -1045,8 +1045,9 @@ void SpawnFromEvent(SimParams p, uint i) {
     const uint base = 8 + (push.link_kind * parent_capacity + e) * 10;
     const uint index = parent_events[3] + i;
     const uint slot = index % push.rec.capacity;
+    // A lost roll takes an index and no slot, as on the CPU: what lives in the slot stays (an unused slot is dead
+    // already).
     if (RandomUnit(p.seed, index, 40) >= push.probability) {
-        ring[kFlags * push.stride + slot] = kDead;
         return;
     }
     // `epos` is the step from the parent's space to the child's.

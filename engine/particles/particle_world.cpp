@@ -703,7 +703,7 @@ Status ParticleWorld::SetSpawnScale(ParticleHandle handle, f32 scale)
     return Status::Ok;
 }
 
-Status ParticleWorld::CatchUp(ParticleHandle handle, u64 nanos)
+Status ParticleWorld::CatchUp(ParticleHandle handle, u64 nanos, bool report_finish)
 {
     Emitter* e = Find(handle);
     if (e == nullptr)
@@ -726,7 +726,17 @@ Status ParticleWorld::CatchUp(ParticleHandle handle, u64 nanos)
     Tree(handle.index, &group);
     for (const u32 member : group)
     {
-        slots_[member].emitter->raised.Clear();  // what happened in the time made up is not news
+        // What happened in the time made up is not news, except that an emitter finished: that is said only once.
+        auto& raised = slots_[member].emitter->raised;
+        usize kept = 0;
+        for (usize i = 0; i < raised.Size(); ++i)
+        {
+            if (report_finish && raised[i].event.kind == ParticleEventKind::Finished)
+            {
+                raised[kept++] = raised[i];
+            }
+        }
+        raised.Resize(kept);
     }
     EndPrewarm(&e->state, config_.steps_per_second);
     return Status::Ok;
@@ -742,6 +752,23 @@ ParticleHandle ParticleWorld::Parent(ParticleHandle handle) const
 {
     const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
     return e != nullptr ? e->parent : ParticleHandle();
+}
+
+Status ParticleWorld::SetPriority(ParticleHandle handle, u8 priority)
+{
+    Emitter* e = Find(handle);
+    if (e == nullptr)
+    {
+        return Status::Stale;
+    }
+    e->priority = priority;
+    return Status::Ok;
+}
+
+u8 ParticleWorld::Priority(ParticleHandle handle) const
+{
+    const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
+    return e != nullptr ? e->priority : 0;
 }
 
 Vec3 ParticleWorld::Position(ParticleHandle handle) const

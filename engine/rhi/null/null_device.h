@@ -23,8 +23,8 @@ struct NullDeviceState;
 /// - Thread-safety: thread-compatible plain data.
 struct NullDeviceOptions
 {
-    /// Creates options with the RHI-guaranteed minimum limits (indirect work supported, as Vulkan does; code that uses
-    /// it checks `Caps()` first, because Direct3D 12 and Metal report it unsupported), except that the sampler
+    /// Creates options with the RHI-guaranteed minimum limits (indirect work supported, as the backends do; code
+    /// that uses it checks `Caps()` first, because a device may not), except that the sampler
     /// anisotropy limit is 16 and cube textures are supported.
     NullDeviceOptions()
     {

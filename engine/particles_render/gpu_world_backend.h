@@ -118,7 +118,8 @@ private:
         bool child = false;
         bool needs_init = false;       // a child's ring is to be emptied first
         u32 idle_steps = 0xFFFFFFFFu;  // of a child: steps since its parent last held a particle
-        u32 lifetime_steps = 0;
+        u32 lifetime_steps = 0;        // of the longest life it has had
+        u32 steps_per_second = 0;
         bool orphan = false;  // was a child: its particles live on
         u64 list_stamp = 0;   // of its event list, a new one at every recording; 0 for none
         u64 read_stamp = 0;   // of the parent's list a child last spawned from

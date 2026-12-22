@@ -1111,7 +1111,7 @@ Writes the blob of an effect, with the same bytes for the same emitters.
 |---|---|
 | Parameter `types` | the registry; it must hold `kParticles`, and `kTexture` and `kMesh` when an emitter names one. |
 | Parameter `id` | the blob's resource id, not none. |
-| Parameter `emitters` | 1 to `kMaxSystemEmitters` emitters, each with a distinct name of 1 to 15 printable characters, a description that passes `EmitterDesc::Validate`, a finite offset within `kMaxMetres`, a known blend, no sub-emitter, and a texture and a mesh that are none or differ from `id`. |
+| Parameter `emitters` | 1 to `kMaxSystemEmitters` emitters, each with a distinct name of 1 to 15 printable characters, a description that passes `EmitterDesc::Validate`, a finite offset within `kMaxMetres`, a known blend, sub-emitter links that pass `ValidateSubEmitters`, and a texture and a mesh that are none or differ from `id`. |
 | Parameter `out` | receives the blob bytes; replaced (empty on a failure). |
 | Parameter `target` | the target platform code of the blob header. |
 | Returns | `Ok`; `InvalidParam` when a rule above is broken; `Budget` when the blob would be too large. |
@@ -1164,7 +1164,7 @@ Nothing the blob says sizes an allocation: the counts are bounded by `kMaxSystem
 |---|---|
 | Parameter `bytes` | the loaded buffer; shared by the view; not null. |
 | Parameter `types` | the registry. |
-| Returns | `Ok`; `InvalidParam` for a null buffer; `Unsupported` for another type or version, or a sub-emitter link; `Corrupt` for anything else that fails a check (a section of the wrong size, a count over its limit, an index outside its pool, a checksum that differs, an unknown enum value or flag bit, a name or an unused field that is not as the layout says, a texture or mesh that is not a dependency, a description that `Validate` refuses). |
+| Returns | `Ok`; `InvalidParam` for a null buffer; `Unsupported` for another type or version; `Corrupt` for anything else that fails a check (a section of the wrong size, a count over its limit, an index outside its pool, a checksum that differs, an unknown enum value or flag bit, a name or an unused field that is not as the layout says, a texture or mesh that is not a dependency, a description that `Validate` refuses). |
 | Fails | as the return says; never aborts. |
 
 ### `Id()` {#particles-particleblobview-id-const}
@@ -5802,6 +5802,24 @@ Returns the emitters in sight after the last update, in entity order.
 | Fails | never. |
 | Ownership | borrowed until the next update. |
 
+### `Emitters(ecs::Entity,Vector<ParticleInstance>*)` {#particles-particlesystem-emitters-ecs-entity-vector-lt-particleinstance-gt-star-const}
+
+`method particles::ParticleSystem::Emitters` — defined in `engine/particles/particle_system.h`
+
+```cpp
+void Emitters(ecs::Entity entity, Vector<ParticleInstance>* out) const;
+```
+
+Lists the emitters of one entity's effect, in sight or not, in the effect's order.
+
+| Field | Value |
+|---|---|
+| Parameter `entity` | the entity; one the system does not play has none. |
+| Parameter `out` | the list, emptied first. |
+| Fails | never. |
+| Aborts | `out` is null. |
+| Ownership | the entries are borrowed until the next `Update`, `Remake` or destruction. |
+
 ## `kMaxEmitterParticles` {#particles-kmaxemitterparticles}
 
 `variable particles::kMaxEmitterParticles` — defined in `engine/particles/particle_types.h`
@@ -6378,12 +6396,12 @@ Sets a factor on an emitter's spawn rate (level of detail), on top of the qualit
 | Returns | `Ok`, `Stale`, or `InvalidParam` for a scale out of range. |
 | Fails | as returned. |
 
-### `CatchUp(ParticleHandle,u64)` {#particles-particleworld-catchup-particlehandle-u64}
+### `CatchUp(ParticleHandle,u64,bool)` {#particles-particleworld-catchup-particlehandle-u64-bool}
 
 `method particles::ParticleWorld::CatchUp` — defined in `engine/particles/particle_world.h`
 
 ```cpp
-Status CatchUp(ParticleHandle handle, u64 nanos);
+Status CatchUp(ParticleHandle handle, u64 nanos, bool report_finish = true);
 ```
 
 Runs an emitter forward by a time it slept through, in fixed steps, at most `particles.max_replay_steps` of them (the rest is forgotten).
@@ -6392,6 +6410,7 @@ Runs an emitter forward by a time it slept through, in fixed steps, at most `par
 |---|---|
 | Parameter `handle` | the emitter. |
 | Parameter `nanos` | the time. |
+| Parameter `report_finish` | whether an emitter that finishes in that time raises `Finished` (no other event of the time made up is raised). False for an emitter that is made again with the age it had: it was reported then. |
 | Returns | `Ok` or `Stale`. |
 | Fails | as returned. |
 
@@ -6433,6 +6452,37 @@ ParticleHandle Parent(ParticleHandle handle) const;
 ```
 
 Returns the emitter whose events spawn in this one (`Link`); a default handle for an emitter that is nobody's sub-emitter, which includes one whose parent was destroyed, and for a stale handle.
+
+| Field | Value |
+|---|---|
+| Fails | as returned. |
+
+### `SetPriority(ParticleHandle,u8)` {#particles-particleworld-setpriority-particlehandle-u8}
+
+`method particles::ParticleWorld::SetPriority` — defined in `engine/particles/particle_world.h`
+
+```cpp
+Status SetPriority(ParticleHandle handle, u8 priority);
+```
+
+Sets how long an emitter is kept spawning when the world is over its budget (`EmitterOptions::priority`).
+
+| Field | Value |
+|---|---|
+| Parameter `handle` | the emitter. |
+| Parameter `priority` | higher is kept longer. |
+| Returns | `Ok`, or `Stale`. |
+| Fails | as returned. |
+
+### `Priority(ParticleHandle)` {#particles-particleworld-priority-particlehandle-const}
+
+`method particles::ParticleWorld::Priority` — defined in `engine/particles/particle_world.h`
+
+```cpp
+u8 Priority(ParticleHandle handle) const;
+```
+
+Returns an emitter's priority; 0 for a stale handle.
 
 | Field | Value |
 |---|---|

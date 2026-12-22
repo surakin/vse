@@ -148,9 +148,11 @@ public:
     ///
     /// - Param handle: the emitter.
     /// - Param nanos: the time.
+    /// - Param report_finish: whether an emitter that finishes in that time raises `Finished` (no other event of the
+    ///   time made up is raised). False for an emitter that is made again with the age it had: it was reported then.
     /// - Returns: `Ok` or `Stale`.
     /// - Fails: as returned.
-    Status CatchUp(ParticleHandle handle, u64 nanos);
+    Status CatchUp(ParticleHandle handle, u64 nanos, bool report_finish = true);
 
     /// Returns how many particles an emitter holds (on the GPU: the window, dead ones included); 0 for a stale handle.
     ///
@@ -168,6 +170,19 @@ public:
     ///
     /// - Fails: as returned.
     ParticleHandle Parent(ParticleHandle handle) const;
+
+    /// Sets how long an emitter is kept spawning when the world is over its budget (`EmitterOptions::priority`).
+    ///
+    /// - Param handle: the emitter.
+    /// - Param priority: higher is kept longer.
+    /// - Returns: `Ok`, or `Stale`.
+    /// - Fails: as returned.
+    Status SetPriority(ParticleHandle handle, u8 priority);
+
+    /// Returns an emitter's priority; 0 for a stale handle.
+    ///
+    /// - Fails: as returned.
+    u8 Priority(ParticleHandle handle) const;
 
     /// Returns where an emitter is (the origin of a local-space emitter's particles); zero for a stale handle.
     ///

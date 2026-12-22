@@ -711,3 +711,29 @@ TEST_CASE("Simulator: capacity held on the GPU does not count against the CPU's 
     d.collision.mode = CollisionMode::World;  // stays on the CPU
     CHECK(w.Reason(MakeOne(w, d)) == SimulatorReason::WorldCollision);
 }
+
+TEST_CASE("Particle world: a one-shot that ends during a catch-up still reports that it finished", "[particles]")
+{
+    ParticleWorld w(ParticleConfig(), nullptr);
+    EmitterDesc d;
+    d.capacity = 16;
+    d.lifetime = {0.1f, 0.1f};
+    d.spawn.looping = false;
+    d.spawn.duration = 0.1f;
+    d.spawn.rate = 60.0f;
+    const ParticleHandle h = MakeOne(w, d);
+    REQUIRE(w.SetEvents(h, ParticleEventBit(ParticleEventKind::Finished) |
+                               ParticleEventBit(ParticleEventKind::Birth)) == Status::Ok);
+    REQUIRE(w.CatchUp(h, 1000000000ull) == Status::Ok);
+    w.Update(16666667);
+    w.Update(16666667);  // events arrive one update later
+    u32 finished = 0;
+    u32 other = 0;
+    for (const ParticleEvent& event : w.Events())
+    {
+        finished += event.event.kind == ParticleEventKind::Finished ? 1 : 0;
+        other += event.event.kind == ParticleEventKind::Finished ? 0 : 1;
+    }
+    CHECK(finished == 1);
+    CHECK(other == 0);  // what else happened in the time made up is not news
+}

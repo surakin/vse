@@ -52,4 +52,4 @@ the pages in the order below; each builds on the ones before it. The generated [
 27. [scripting](scripting.md): the multithreaded script runtime: partitions, behaviors, events, latent waits, tasks, hot reload, physics and audio bindings, persistence, the C API, cost and limits.
 28. [scripting and threads](scripting-and-threads.md): why your script runs on many threads and what that means for you.
 29. [navigation](navigation.md): walking through a world: statuses, generational references, agent types, areas, filters and the ground-plane geometry.
-30. [particles](particles.md): effects as data: the emitter description, curves, the random source and the settings.
+30. [particles](particles.md): effects as data: emitters, the CPU and GPU simulators, drawing, sub-emitters, collision, the demo and the costs.

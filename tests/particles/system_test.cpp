@@ -462,3 +462,117 @@ TEST_CASE("Particle system: a local emitter's last events still know where it wa
     CHECK(particles.EmitterCount() == 0);
     CHECK(late > 0);
 }
+
+TEST_CASE("Particle system: an effect loaded again on an entity keeps the system's bounds its own",
+          "[particles][system]")
+{
+    SystemRig rig;
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    const ecs::Entity e = Place(world, 2, Vec3d(0.0, 0.0, 0.0));
+    Run(player, world, 5);
+    const f32 small = world.Get<spatial::SpatialBounds>(e)->local.max.x;
+    world.Get<ParticleEmitter>(e)->asset = 1;  // the wider effect
+    player.Remake(e);
+    Run(player, world, 2);
+    CHECK(world.Get<spatial::SpatialBounds>(e)->local.max.x > small);
+    CHECK(world.Get<spatial::SpatialBounds>(e)->local.max.x == world.Get<ParticleBounds>(e)->max.x);
+    world.Remove<ParticleEmitter>(e);
+    Run(player, world, 2);
+    CHECK_FALSE(world.Has<spatial::SpatialBounds>(e));
+}
+
+TEST_CASE("Particle system: a new scale or priority changes the playing emitters and does not start them again",
+          "[particles][system]")
+{
+    SystemRig rig;
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    const ecs::Entity e = Place(world, 1, Vec3d(0.0, 0.0, 0.0));
+    Run(player, world, 30);
+    const ParticleHandle first = player.Visible()[0].handle;
+    const f32 reach = world.Get<ParticleBounds>(e)->max.x;
+    world.Get<ParticleEmitter>(e)->scale = 3.0f;
+    world.Get<ParticleEmitter>(e)->priority = 7;
+    Run(player, world, 1);
+    CHECK(player.Visible()[0].handle == first);
+    CHECK(particles.Description(first)->size.max == 0.1f * 3.0f);
+    CHECK(particles.Priority(first) == 7);
+    // The same box as an effect that was that large from the start.
+    ParticleEmitter large;
+    large.scale = 3.0f;
+    const ecs::Entity other = Place(world, 1, Vec3d(0.0, 0.0, 0.0), &large);
+    Run(player, world, 1);
+    CHECK(world.Get<ParticleBounds>(e)->max.x == world.Get<ParticleBounds>(other)->max.x);
+    CHECK(world.Get<ParticleBounds>(e)->max.x > reach);
+}
+
+TEST_CASE("Particle system: an entity's emitters are listed also while out of sight", "[particles][system]")
+{
+    SystemRig rig;
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    player.SetView(NearOrigin(), Vec3(0.0f, 0.0f, 0.0f));
+    const ecs::Entity e = Place(world, 1, Vec3d(100.0, 0.0, 0.0));
+    Run(player, world, 5);
+    CHECK(player.Visible().Empty());
+    Vector<ParticleInstance> own;
+    player.Emitters(e, &own);
+    CHECK(own.Size() == 2);
+}
+
+TEST_CASE("Particle system: an effect that has finished does not report it again when it is made again",
+          "[particles][system]")
+{
+    SystemRig rig;
+    EmitterEntry once;
+    once.name[0] = 'o';
+    once.desc.capacity = 16;
+    once.desc.spawn.rate = 60.0f;
+    once.desc.spawn.looping = false;
+    once.desc.spawn.duration = 0.1f;
+    once.desc.lifetime = {0.1f, 0.1f};
+    once.events = ParticleEventBit(ParticleEventKind::Finished);
+    rig.Add(3, Span<const EmitterEntry>(&once, 1));
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    const ecs::Entity e = Place(world, 3, Vec3d(0.0, 0.0, 0.0));
+    u32 finished = 0;
+    const auto run = [&](u32 frames)
+    {
+        for (u32 i = 0; i < frames; ++i)
+        {
+            Run(player, world, 1);
+            finished += static_cast<u32>(particles.Events().Size());
+        }
+    };
+    run(60);
+    REQUIRE(finished == 1);
+    player.Remake(e);  // as after a load: the entity keeps its age
+    run(10);
+    CHECK(finished == 1);
+}
+
+TEST_CASE("Particle system: a smaller scale shrinks the box only when the particles born larger are gone",
+          "[particles][system]")
+{
+    SystemRig rig;
+    ParticleWorld particles(ParticleConfig(), nullptr);
+    ParticleSystem player(&particles, rig.manager.Get());
+    ecs::World world;
+    ParticleEmitter large;
+    large.scale = 3.0f;
+    const ecs::Entity e = Place(world, 1, Vec3d(0.0, 0.0, 0.0), &large);
+    const ecs::Entity small_one = Place(world, 1, Vec3d(0.0, 0.0, 0.0));
+    Run(player, world, 10);
+    const f32 wide = world.Get<ParticleBounds>(e)->max.x;
+    world.Get<ParticleEmitter>(e)->scale = 1.0f;
+    Run(player, world, 2);
+    CHECK(world.Get<ParticleBounds>(e)->max.x == wide);
+    Run(player, world, 90);  // longer than the second a particle lives
+    CHECK(world.Get<ParticleBounds>(e)->max.x == world.Get<ParticleBounds>(small_one)->max.x);
+}

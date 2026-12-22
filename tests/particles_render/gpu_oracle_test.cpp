@@ -1596,3 +1596,62 @@ TEST_CASE("GPU world: a child's list is read once, its ring is its limit, and it
         CHECK(world.Count(c) == spark.capacity);
     }
 }
+
+TEST_CASE("GPU world: a spawn that loses its probability roll leaves the particle in its slot alone",
+          "[particles_render][gpu]")
+{
+    FOR_EACH_GPU_BACKEND(api)
+    {
+        OracleDevice od(api);
+        rhi::Device* device = od.device.Get();
+        GpuWorldBackend backend;
+        REQUIRE(backend.Init(nullptr, device) == Status::Ok);
+        particles::ParticleWorld world(particles::ParticleConfig(), nullptr);
+        world.SetGpuBackend(&backend);
+        particles::EmitterDesc source;
+        source.capacity = 100;
+        source.spawn.rate = 60.0f;
+        source.lifetime = {0.1f, 0.1f};
+        particles::EmitterDesc spark;
+        spark.capacity = 32;
+        spark.spawn.rate = 0.0f;
+        spark.lifetime = {30.0f, 30.0f};
+        particles::ParticleHandle p;
+        particles::ParticleHandle c;
+        REQUIRE(world.Create(source, particles::EmitterOptions(), &p) == Status::Ok);
+        REQUIRE(world.Create(spark, particles::EmitterOptions(), &c) == Status::Ok);
+        particles::SubEmitterLink link;
+        link.count = 4;
+        link.probability = 0.5f;
+        REQUIRE(world.Link(p, link, c) == Status::Ok);
+        REQUIRE(world.Simulator(c) == particles::SimulatorKind::Gpu);
+        for (u32 i = 0; i < 120; ++i)
+        {
+            world.Update(16666667);
+            device->BeginFrame();
+            rhi::CommandList* list = device->CreateCommandList();
+            list->Begin();
+            backend.Record(list);
+            list->End();
+            rhi::CommandList* lists[] = {list};
+            REQUIRE(device->Submit(lists, 1) != 0);
+            device->EndFrame();
+        }
+        device->WaitIdle();
+        const GpuParticleBuffer* buffer = backend.Buffer(1);
+        u32 args[4] = {};
+        REQUIRE(device->ReadbackBuffer(buffer->Args(), 0, args, sizeof(args)));
+        CHECK(args[3] > 10 * spark.capacity);  // the ring was gone round many times
+        Vector<u32> words;
+        words.Resize(static_cast<usize>(buffer->Layout().total_bytes / 4));
+        REQUIRE(device->ReadbackBuffer(buffer->Storage(), 0, words.Data(), words.Size() * 4));
+        const u32 stride = static_cast<u32>(buffer->Layout().array_bytes / 4);
+        u32 alive = 0;
+        for (u32 slot = 0; slot < spark.capacity; ++slot)
+        {
+            alive += (words[static_cast<u32>(GpuParticleArray::Flags) * stride + slot] & particles::kParticleDead) == 0;
+        }
+        // Every slot has had a spawn that won its roll, and nothing has died of age.
+        CHECK(alive == spark.capacity);
+    }
+}

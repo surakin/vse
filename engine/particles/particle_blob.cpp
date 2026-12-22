@@ -25,6 +25,7 @@ constexpr usize kLinkBytes = 24;
 constexpr usize kEmitterBytes = 456 + 12 + kForceBytes * kMaxForces + 24 + kLookBytes + kTrailBytes +
                                 kLinkBytes * kMaxSubEmitterLinks;
 constexpr usize kCurveBytes = 4 + kMaxCurvePoints * 8;
+constexpr u32 kCurvesPerEmitter = 5;  // size, speed, alpha, height and rotation over the life
 constexpr usize kGradientBytes = 4 + kMaxGradientStops * 20;
 constexpr u8 kFlagLooping = 1;
 constexpr u8 kFlagPrewarm = 2;
@@ -568,9 +569,10 @@ Status ParticleBlobView::Open(const SharedBytesPtr& bytes, const asset::TypeRegi
         }
     }
     // The counts are bounded before they size anything; the sections' sizes must match them exactly.
-    if (emitter_count == 0 || emitter_count > kMaxSystemEmitters || curve_count > 3 * kMaxSystemEmitters ||
-        gradient_count > kMaxSystemEmitters || table.Size() != kEmitterBytes * emitter_count ||
-        curve_pool.Size() != kCurveBytes * curve_count || gradient_pool.Size() != kGradientBytes * gradient_count ||
+    if (emitter_count == 0 || emitter_count > kMaxSystemEmitters ||
+        curve_count > kCurvesPerEmitter * kMaxSystemEmitters || gradient_count > kMaxSystemEmitters ||
+        table.Size() != kEmitterBytes * emitter_count || curve_pool.Size() != kCurveBytes * curve_count ||
+        gradient_pool.Size() != kGradientBytes * gradient_count ||
         Checksum(table, curve_pool, gradient_pool) != checksum)
     {
         return Status::Corrupt;

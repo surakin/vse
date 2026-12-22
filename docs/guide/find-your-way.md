@@ -37,6 +37,8 @@ Status: written. A way into the documentation by what you want to do. Each line 
 | have bodies fall, collide and stack | [Physics in your window](../tutorials/physics-in-your-window.md), [Physics](physics.md) |
 | play sound, including positional sound | [Sound in your window](../tutorials/audio-in-your-window.md), [Audio](audio.md) |
 | script gameplay in Lua on every core | [Your first script](../tutorials/your-first-script.md), [Using every core](../tutorials/using-every-core.md), [Why scripts run on many threads](scripting-and-threads.md), [Scripting](scripting.md) |
+| make fire, smoke, sparks or rain | [Your first effect](../tutorials/your-first-effect.md), [Fire, smoke and sparks](../tutorials/fire-smoke-and-sparks.md), [Rain that splashes](../tutorials/rain-that-splashes.md), [Particles](particles.md) |
+| know why particles run on the CPU or the GPU | [Which simulator runs](../tutorials/which-simulator-runs.md), [Particles](particles.md) |
 | play skeletal animation | [Animation](animation.md) |
 | load models, textures and levels | [Assets](assets.md) |
 
