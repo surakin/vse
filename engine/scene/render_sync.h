@@ -14,6 +14,8 @@
 namespace vse::scene
 {
 
+class TransformHistory;
+
 /// The resource that tells the sync which scene to mirror into.
 ///
 /// - Thread-safety: thread-compatible plain data.
@@ -33,6 +35,10 @@ struct SceneLink
     f64 rebase_step = 0.0;
     /// Counts re-bases; the sync rewrites every object and light when it changes.
     u64 generation = 0;
+    /// Where things were a tick ago; null draws the world as it is. Not owned.
+    TransformHistory* history = nullptr;
+    /// How far from the previous tick to the current one to draw, 0 to 1. Read only with a `history`.
+    f32 alpha = 1.0f;
 };
 
 /// Moves the render origin of `link` to the camera's position, snapped to a multiple of `link.rebase_step`, when the

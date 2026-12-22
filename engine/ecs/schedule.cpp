@@ -404,6 +404,34 @@ void Schedule::ApplyStage(World& world, usize begin, usize end)
 
 void Schedule::Run(World& world, f32 dt)
 {
+    RunStages(world, dt, true, true);
+    ++stats_.frames;
+    world.Advance();
+    world.EndFrame();
+    simulated_ = false;
+}
+
+void Schedule::RunSimulation(World& world, f32 dt)
+{
+    RunStages(world, dt, true, false);
+    ++stats_.frames;
+    world.Advance();
+    simulated_ = true;
+}
+
+void Schedule::RunRender(World& world, f32 dt)
+{
+    RunStages(world, dt, false, true);
+    world.Advance();
+    if (simulated_)
+    {
+        world.EndFrame();
+        simulated_ = false;
+    }
+}
+
+void Schedule::RunStages(World& world, f32 dt, bool simulation, bool render)
+{
     ENGINE_ASSERT(built_, "Schedule::Run: Build() has not succeeded since the last Add");
     if (has_settings_)
     {
@@ -421,6 +449,10 @@ void Schedule::Run(World& world, f32 dt)
         while (next < order_.Size() && systems_[order_[next]]->desc.stage_ == stage)
         {
             ++next;
+        }
+        if (stage == kRender ? !render : !simulation)
+        {
+            continue;
         }
         if (!parallel)
         {
@@ -469,9 +501,6 @@ void Schedule::Run(World& world, f32 dt)
         }
         ApplyStage(world, stage_begin, next);
     }
-    ++stats_.frames;
-    world.Advance();
-    world.EndFrame();
 }
 
 u32 Schedule::WaveOf(u32 index) const

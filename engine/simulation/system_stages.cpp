@@ -80,7 +80,11 @@ void SystemStages::PhysicsFollow(const TickTime& time)
 
 void SystemStages::Schedule(const TickTime& time)
 {
-    if (systems_.schedule != nullptr)
+    if (systems_.schedule != nullptr && time.fixed)
+    {
+        systems_.schedule->RunSimulation(*systems_.world, static_cast<f32>(time.dt));
+    }
+    else if (systems_.schedule != nullptr)
     {
         systems_.schedule->Run(*systems_.world, static_cast<f32>(time.dt));
     }

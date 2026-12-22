@@ -3676,12 +3676,42 @@ Turns statistics on or off by hand (when no registry is used); takes effect at t
 void Run(World& world, f32 dt);
 ```
 
-Runs one frame.
+Runs one frame: every stage, then the world's removal frame ends.
 
 | Field | Value |
 |---|---|
 | Parameter `dt` | the time step in seconds. |
 | Aborts | the schedule was not built since the last `Add`, or the world is being iterated. |
+
+### `RunSimulation(World&,f32)` {#ecs-schedule-runsimulation-world-amp-f32}
+
+`method ecs::Schedule::RunSimulation` — defined in `engine/ecs/schedule.h`
+
+```cpp
+void RunSimulation(World& world, f32 dt);
+```
+
+Runs every stage but `kRender`, for a tick of a fixed clock. The removal logs keep growing until `RunRender`, so call that once a frame.
+
+| Field | Value |
+|---|---|
+| Parameter `dt` | the tick's length in seconds. |
+| Aborts | as `Run`. |
+
+### `RunRender(World&,f32)` {#ecs-schedule-runrender-world-amp-f32}
+
+`method ecs::Schedule::RunRender` — defined in `engine/ecs/schedule.h`
+
+```cpp
+void RunRender(World& world, f32 dt);
+```
+
+Runs the `kRender` stage, once a drawn frame, however many ticks ran before it. It ends the removal frame only when a tick ran since the last call, so a frame with no tick loses nothing a tick has yet to read.
+
+| Field | Value |
+|---|---|
+| Parameter `dt` | the frame's length in seconds. |
+| Aborts | as `Run`. |
 
 ### `WaveOf(u32)` {#ecs-schedule-waveof-u32-const}
 

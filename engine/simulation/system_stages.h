@@ -53,8 +53,9 @@ namespace vse::sim
 /// - Ownership: borrows everything; each must outlive the stages that use it.
 struct TickWorld
 {
-    ecs::World* world = nullptr;                      ///< Not null.
-    ecs::Schedule* schedule = nullptr;                ///< Built; its render stage must not be used (it runs per tick).
+    ecs::World* world = nullptr;  ///< Not null.
+    ecs::Schedule*
+        schedule = nullptr;  ///< Built. A fixed tick leaves out its render stage: run `RunRender` once a frame.
     animation::AnimationSystem* animation = nullptr;  ///< Animation.
     nav::NavSystem* navigation = nullptr;             ///< Path following.
     script::ScriptRuntime* scripts = nullptr;         ///< Scripts.

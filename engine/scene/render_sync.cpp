@@ -6,6 +6,7 @@
 #include "animation/components.h"
 #include "ecs/query.h"
 #include "ecs/transform.h"
+#include "scene/transform_history.h"
 #include "lang/scalar.h"
 #include "log/assert.h"
 
@@ -132,6 +133,8 @@ public:
         ++report.frames;
         const SceneLink& link = context.Resource<SceneLink>();
         origin_ = link.origin;
+        history_ = link.history;
+        alpha_ = link.alpha;
         renderer::RenderScene* scene = link.scene;
         if (scene == nullptr)
         {
@@ -222,15 +225,24 @@ private:
 
     // Points a skinned object at the entity's joint palette (the animation runtime's SkeletonInstance): the renderer
     // borrows the memory and copies it when the frame is prepared, so only a changed pointer or count is written here.
-    void ApplySkin(renderer::RenderScene& scene, const RenderHandle& handle,
+    void ApplySkin(renderer::RenderScene& scene, Entity entity, const RenderHandle& handle,
                    const animation::SkeletonInstance* skeleton, SceneSyncReport& report)
     {
+        Span<const animation::Mat3x4> palette;
+        if (skeleton != nullptr && skeleton->palette.Size() > 0 && skeleton->palette.Size() <= 256)
+        {
+            palette = Span<const animation::Mat3x4>(skeleton->palette.Data(), skeleton->palette.Size());
+            if (history_ != nullptr)
+            {
+                palette = history_->BlendPalette(entity, palette, alpha_);
+            }
+        }
         for (u32 i = 0; i < ObjectCountOf(handle); ++i)
         {
-            ApplySkinTo(scene, ObjectAt(handle, i), skeleton, report);
+            ApplySkinTo(scene, ObjectAt(handle, i), palette, report);
         }
     }
-    void ApplySkinTo(renderer::RenderScene& scene, renderer::ObjectId id, const animation::SkeletonInstance* skeleton,
+    void ApplySkinTo(renderer::RenderScene& scene, renderer::ObjectId id, Span<const animation::Mat3x4> palette,
                      SceneSyncReport& report)
     {
         const renderer::RenderObject* object = id.IsValid() ? scene.FindObject(id) : nullptr;
@@ -240,10 +252,10 @@ private:
         }
         const f32* matrices = nullptr;
         u32 count = 0;
-        if (skeleton != nullptr && skeleton->palette.Size() > 0 && skeleton->palette.Size() <= 256)
+        if (palette.Size() > 0)
         {
-            matrices = skeleton->palette.Data()->Data();
-            count = static_cast<u32>(skeleton->palette.Size());
+            matrices = palette.Data()->Data();
+            count = static_cast<u32>(palette.Size());
         }
         if (object->joint_matrices != matrices || object->joint_count != count)
         {
@@ -392,7 +404,7 @@ private:
         {
             DropObjects(scene, handle, report);
             AddObjects(scene, mr, world, hidden, report, &handle);
-            ApplySkin(scene, handle, context.Peek<animation::SkeletonInstance>(entity), report);
+            ApplySkin(scene, entity, handle, context.Peek<animation::SkeletonInstance>(entity), report);
             ApplyMorph(scene, handle, context.Peek<animation::MorphWeights>(entity), report);
             ++report.readded;
             if (!handle.object.IsValid() && !handle.light.IsValid())
@@ -439,7 +451,7 @@ private:
     {
         constexpr bool hidden = Queries::kHidden;
         q.edited->ForEach([&](Entity entity, const MeshRenderer& mr, const ecs::WorldTransform& w, RenderHandle& handle)
-                          { Refresh(scene, context, entity, handle, mr, RelativeMatrix(w, origin_), hidden, report); });
+                          { Refresh(scene, context, entity, handle, mr, Drawn(entity, w), hidden, report); });
         // A tag change moves the entity to another archetype, which the arrival stamp of its handle shows.
         q.moved->ForEach(
             [&](const MeshRenderer& mr, const RenderHandle& handle)
@@ -464,10 +476,10 @@ private:
             [&](Entity entity, const MeshRenderer& mr, const ecs::WorldTransform& w)
             {
                 RenderHandle handle;
-                AddObjects(scene, mr, RelativeMatrix(w, origin_), hidden, report, &handle);
+                AddObjects(scene, mr, Drawn(entity, w), hidden, report, &handle);
                 if (handle.object.IsValid())
                 {
-                    ApplySkin(scene, handle, context.Peek<animation::SkeletonInstance>(entity), report);
+                    ApplySkin(scene, entity, handle, context.Peek<animation::SkeletonInstance>(entity), report);
                     ApplyMorph(scene, handle, context.Peek<animation::MorphWeights>(entity), report);
                     context.Commands().Add<RenderHandle>(entity, handle);
                     pending_.Push(Pending{entity, handle});
@@ -533,7 +545,7 @@ private:
         // 4. Moved objects and lights, only where the matrix differs.
         auto move_one = [&](Entity entity, const ecs::WorldTransform& w, const RenderHandle& handle)
         {
-            const Mat4 relative = RelativeMatrix(w, origin_);
+            const Mat4 relative = Drawn(entity, w);
             for (u32 i = 0; i < ObjectCountOf(handle); ++i)
             {
                 const renderer::RenderObject* object = scene.FindObject(ObjectAt(handle, i));
@@ -552,18 +564,24 @@ private:
             }
         };
         transform_moved_->ForEach(move_one);
-        if (generation != seen_generation_)
+        // Every matrix again when the render origin moved (each is relative to another one), and each frame that
+        // blends: what moved in the last tick moves with `alpha`, with no change to the world. One more pass after the
+        // history is taken away puts every object where the world has it.
+        const bool blending = history_ != nullptr;
+        if (generation != seen_generation_ || blending || blended_)
         {
-            resync_->ForEach(move_one);  // the render origin moved: every matrix is relative to another origin
+            resync_->ForEach(move_one);
             seen_generation_ = generation;
+            blended_ = blending;
         }
-        light_edited_->ForEach([&](const LightSource& source, const ecs::WorldTransform& w, const RenderHandle& handle)
-                               { SetLightIfChanged(scene, handle.light, source, RelativeMatrix(w, origin_), report); });
+        light_edited_->ForEach(
+            [&](Entity entity, const LightSource& source, const ecs::WorldTransform& w, const RenderHandle& handle)
+            { SetLightIfChanged(scene, handle.light, source, Drawn(entity, w), report); });
 
         // 4b. Joint palettes: an entity's palette may have been rebuilt at another address (the animation system fills
         // it in place, but a skeleton change or a first fill reallocates it).
-        skinned_->ForEach([&](const animation::SkeletonInstance& skeleton, const RenderHandle& handle)
-                          { ApplySkin(scene, handle, &skeleton, report); });
+        skinned_->ForEach([&](Entity entity, const animation::SkeletonInstance& skeleton, const RenderHandle& handle)
+                          { ApplySkin(scene, entity, handle, &skeleton, report); });
         // 4c. Morph weights: the component may have moved (a storage change), and one that went away leaves the base
         // shape, never a pointer into storage that is gone.
         morphed_->ForEach([&](const animation::MorphWeights& weights, const RenderHandle& handle)
@@ -576,7 +594,7 @@ private:
         light_create_->ForEach(
             [&](Entity entity, const LightSource& source, const ecs::WorldTransform& w)
             {
-                const renderer::Light light = MakeLight(source, RelativeMatrix(w, origin_));
+                const renderer::Light light = MakeLight(source, Drawn(entity, w));
                 if (!LightValid(light))
                 {
                     ++report.invalid;
@@ -610,6 +628,12 @@ private:
         light_orphans_->Finish();
     }
 
+    // The matrix an entity is drawn with: relative to the render origin, between the last two ticks with a history.
+    Mat4 Drawn(Entity entity, const ecs::WorldTransform& w) const
+    {
+        return RelativeMatrix(history_ != nullptr ? history_->Blend(entity, w, alpha_) : w, origin_);
+    }
+
     struct Pending
     {
         Entity entity;
@@ -634,6 +658,9 @@ private:
     Vec3d origin_ = Vec3d(0, 0, 0);
     u64 seen_generation_ = 0;
     u64 last_removal_seq_ = 0;
+    TransformHistory* history_ = nullptr;
+    f32 alpha_ = 1.0f;
+    bool blended_ = false;  // the last pass blended
 };
 
 Vec3 Axis(const Vec4& column)
@@ -697,17 +724,21 @@ ecs::SystemDesc MakeCameraSystem(const char* name)
                                        out.valid = false;
                                        const Entity entity = context.ReadResource<ActiveCamera>().entity;
                                        const Camera* camera = context.Peek<Camera>(entity);
-                                       const ecs::WorldTransform* world = context.Peek<ecs::WorldTransform>(entity);
-                                       if (camera == nullptr || world == nullptr)
+                                       const ecs::WorldTransform* now = context.Peek<ecs::WorldTransform>(entity);
+                                       if (camera == nullptr || now == nullptr)
                                        {
                                            return;
                                        }
-                                       const Mat4 placed = RelativeMatrix(*world,
-                                                                          context.ReadResource<SceneLink>().origin);
+                                       const SceneLink& link = context.ReadResource<SceneLink>();
+                                       const ecs::WorldTransform world = link.history != nullptr
+                                                                             ? link.history->Blend(entity, *now,
+                                                                                                   link.alpha)
+                                                                             : *now;
+                                       const Mat4 placed = RelativeMatrix(world, link.origin);
                                        out.camera.position = Vec3(placed.col[3].x, placed.col[3].y, placed.col[3].z);
-                                       out.camera.rotation.col[0] = Axis(world->matrix.col[0]);
-                                       out.camera.rotation.col[1] = Axis(world->matrix.col[1]);
-                                       out.camera.rotation.col[2] = Axis(world->matrix.col[2]);
+                                       out.camera.rotation.col[0] = Axis(world.matrix.col[0]);
+                                       out.camera.rotation.col[1] = Axis(world.matrix.col[1]);
+                                       out.camera.rotation.col[2] = Axis(world.matrix.col[2]);
                                        out.camera.fov_y = camera->fov_y;
                                        out.camera.aspect = camera->aspect;
                                        out.camera.near_plane = camera->near_plane;

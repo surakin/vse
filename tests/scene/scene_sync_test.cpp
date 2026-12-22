@@ -11,6 +11,7 @@
 #include "rhi/null/null_device.h"
 #include "lang/limits.h"
 #include "scene/render_sync.h"
+#include "scene/transform_history.h"
 
 using namespace vse;
 using scene::ActiveCamera;
@@ -580,4 +581,154 @@ TEST_CASE("Scene sync: the render origin follows the camera and objects 1 mm apa
     CHECK(x1 - x0 > 0.00099f);
     CHECK(x1 - x0 < 0.00101f);
     CHECK(static_cast<f64>(x0) == far.x - link.origin.x);
+}
+
+TEST_CASE("Scene sync: between ticks a moved entity is drawn part of the way", "[scene][interpolation]")
+{
+    Rig rig;
+    scene::TransformHistory history;
+    const ecs::Entity e = rig.Spawn(0, 0, 0, rig.cube);
+    const ecs::Entity still = rig.Spawn(5, 0, 0, rig.cube);
+    rig.world.Resource<SceneLink>().history = &history;
+    rig.Frame();
+    rig.Frame();
+    history.Record(rig.world);  // the first sight of an entity: blended from the next record on
+    const auto tick = [&](f32 x)
+    {
+        history.Record(rig.world);
+        rig.world.Get<ecs::LocalTransform>(e)->position = Vec3d(x, 0.0, 0.0);
+    };
+    const auto draw = [&](f32 alpha)
+    {
+        rig.world.Resource<SceneLink>().alpha = alpha;
+        rig.Frame();
+        return rig.ObjectOf(e)->transform.col[3].x;
+    };
+    tick(8.0f);
+    CHECK(draw(0.25f) == 2.0f);
+    CHECK(draw(0.5f) == 4.0f);  // nothing changed in the world: only alpha did
+    CHECK(draw(1.0f) == 8.0f);
+    CHECK(rig.ObjectOf(still)->transform.col[3].x == 5.0f);
+    CHECK(rig.world.Get<ecs::WorldTransform>(e)->position.x == 8.0);  // the world holds the tick's value
+
+    tick(8.0f);  // it stopped: no motion left to draw
+    CHECK(draw(0.25f) == 8.0f);
+
+    tick(100.0f);
+    history.Snap(e);  // a teleport made during the tick
+    CHECK(draw(0.25f) == 100.0f);
+    history.Snap(e);  // and one made between ticks, before the record
+    tick(200.0f);
+    CHECK(draw(0.25f) == 200.0f);
+    tick(204.0f);
+    CHECK(draw(0.5f) == 200.0f + 4.0f * 0.5f);
+
+    history.Record(rig.world);
+    history.Snap(e);  // during a tick: only this tick's motion is not blended
+    rig.world.Get<ecs::LocalTransform>(e)->position = Vec3d(300.0, 0.0, 0.0);
+    CHECK(draw(0.5f) == 300.0f);
+    tick(308.0f);
+    CHECK(draw(0.5f) == 304.0f);
+
+    // A stale id that had the same slot does not disturb the live entity.
+    history.Record(rig.world);
+    rig.world.Get<ecs::LocalTransform>(e)->position = Vec3d(316.0, 0.0, 0.0);
+    history.Snap(ecs::Entity{e.index, e.generation - 1});
+    CHECK(draw(0.5f) == 312.0f);
+
+    const ecs::Entity born = rig.Spawn(30, 0, 0, rig.cube);  // no record: drawn where it is
+    history.Record(rig.world);
+    rig.world.Resource<SceneLink>().alpha = 0.25f;
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(born)->transform.col[3].x == 30.0f);
+}
+
+TEST_CASE("Scene sync: a turn is blended without shrinking, and the camera moves with it", "[scene][interpolation]")
+{
+    Rig rig;
+    scene::TransformHistory history;
+    const ecs::Entity e = rig.Spawn(0, 0, 0, rig.cube);
+    const ecs::Entity camera = rig.world.Create(At(0, 0, 10), ecs::WorldTransform{}, scene::Camera{});
+    rig.world.Resource<ActiveCamera>().entity = camera;
+    rig.world.Resource<SceneLink>().history = &history;
+    rig.Frame();
+    rig.Frame();
+    history.Record(rig.world);
+    history.Record(rig.world);
+    rig.world.Get<ecs::LocalTransform>(e)->rotation = Quaternion::FromAxisAngle(Vec3(0, 1, 0), 1.5707964f);
+    rig.world.Get<ecs::LocalTransform>(camera)->position = Vec3d(4.0, 0.0, 10.0);
+    rig.world.Resource<SceneLink>().alpha = 0.5f;
+    rig.Frame();
+    const Vec4 x = rig.ObjectOf(e)->transform.col[0];
+    CHECK(Abs(x.x - 0.70710678f) < 1.0e-5f);
+    CHECK(Abs(x.z + 0.70710678f) < 1.0e-5f);
+    CHECK(rig.world.Resource<CameraOutput>().camera.position.x == 2.0f);
+}
+
+TEST_CASE("Scene sync: a joint palette is blended between ticks", "[scene][interpolation]")
+{
+    Rig rig;
+    scene::TransformHistory history;
+    renderer::MeshData data;
+    REQUIRE(renderer::MakePlaneMesh(4.0f, 1.0f, 4, 1, &data) == nullptr);
+    Vector<u8> skin;
+    REQUIRE(skin.TryResize(static_cast<usize>(data.VertexCount()) * renderer::kSkinVertexBytes));
+    for (u32 i = 0; i < data.VertexCount(); ++i)
+    {
+        u8* e = skin.Data() + static_cast<usize>(i) * renderer::kSkinVertexBytes;
+        MemSet(e, 0, renderer::kSkinVertexBytes);
+        e[4] = 255;
+    }
+    REQUIRE(data.SetSkin(skin.Data(), 1) == nullptr);
+    renderer::GpuMeshPtr ribbon = MakeShared<renderer::GpuMesh>();
+    REQUIRE(ribbon->Create(rig.device.Get(), data, "ribbon"));
+    animation::SkeletonInstance instance;
+    REQUIRE(instance.palette.TryResize(1));
+    instance.palette[0].Data()[3] = 0.0f;
+    MeshRenderer mr;
+    mr.mesh = ribbon;
+    const ecs::Entity skinned = rig.world.Create(At(0, 0, 0), ecs::WorldTransform{}, mr,
+                                                 static_cast<animation::SkeletonInstance&&>(instance));
+    rig.world.Resource<SceneLink>().history = &history;
+    rig.Frame();
+    rig.Frame();
+    history.Record(rig.world);
+    history.Record(rig.world);
+    rig.world.Get<animation::SkeletonInstance>(skinned)->palette[0].Data()[3] = 8.0f;
+    rig.world.Resource<SceneLink>().alpha = 0.25f;
+    rig.Frame();
+    CHECK(rig.ObjectOf(skinned)->joint_matrices[3] == 2.0f);
+    CHECK(rig.world.Get<animation::SkeletonInstance>(skinned)->palette[0].Data()[3] == 8.0f);
+    rig.world.Resource<SceneLink>().alpha = 1.0f;
+    rig.Frame();
+    CHECK(rig.ObjectOf(skinned)->joint_matrices[3] == 8.0f);
+}
+
+TEST_CASE("Scene sync: an entity destroyed in the first of two ticks leaves the screen", "[scene][interpolation]")
+{
+    Rig rig;
+    const ecs::Entity e = rig.Spawn(0, 0, 0, rig.cube);
+    rig.Frame();
+    rig.Frame();
+    REQUIRE(rig.render_scene.ObjectCount() == 1);
+    rig.world.Destroy(e);
+    rig.schedule.RunSimulation(rig.world, 0.016f);
+    rig.schedule.RunSimulation(rig.world, 0.016f);
+    CHECK(rig.render_scene.ObjectCount() == 1);  // the render stage has not run
+    rig.schedule.RunRender(rig.world, 0.016f);
+    CHECK(rig.render_scene.ObjectCount() == 0);
+}
+
+TEST_CASE("Scene sync: a camera made before the first tick does not glide in from the origin", "[scene][interpolation]")
+{
+    Rig rig;
+    scene::TransformHistory history;
+    const ecs::Entity camera = rig.world.Create(At(0, 0, 10), ecs::WorldTransform{}, scene::Camera{});
+    rig.world.Resource<ActiveCamera>().entity = camera;
+    rig.world.Resource<SceneLink>().history = &history;
+    history.Record(rig.world);  // the transform is not propagated yet
+    rig.world.Resource<SceneLink>().alpha = 0.25f;
+    rig.Frame();
+    CHECK(rig.world.Resource<CameraOutput>().camera.position.z == 10.0f);
 }

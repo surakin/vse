@@ -42,4 +42,26 @@ A loop takes a `loop::TimeSource`. A test gives one it moves by hand, so ticks d
 sim::Tick(stages, sim::TickTime{tick.dt, tick.nanos, true});
 ```
 
-Under a fixed tick (`TickTime::fixed`) every system takes one step a tick: physics steps at the tick rate (give the schedule `MakePhysicsStepSystem(StepMode::OnePerRun)`), scripts run `on_fixed_update` once, and particles advance by the tick's nanoseconds. A navigation system's `fixed_step` is the program's to set to the tick's length. A world ticks only when the program calls `Tick` for it, so an editor keeps an edit world that stands still beside one that runs. The schedule's render stage would run once a tick, so a loop's program draws from `Render` instead.
+Under a fixed tick (`TickTime::fixed`) every system takes one step a tick: physics steps at the tick rate (give the schedule `MakePhysicsStepSystem(StepMode::OnePerRun)`), scripts run `on_fixed_update` once, and particles advance by the tick's nanoseconds. A navigation system's `fixed_step` is the program's to set to the tick's length. A world ticks only when the program calls `Tick` for it, so an editor keeps an edit world that stands still beside one that runs. The schedule's render stage is not part of a fixed tick; a loop's program runs it from `Render`.
+
+## Drawing between ticks
+
+`scene::TransformHistory` keeps where drawn things were a tick ago. Call `Record(world)` before every tick, set `SceneLink::history`, and in `Render(alpha)` set `SceneLink::alpha` before running the render stage:
+
+```cpp
+void Tick(const loop::TickInfo& tick) override
+{
+    history.Record(world);
+    sim::Tick(stages, sim::TickTime{tick.dt, tick.nanos, true});
+}
+
+void Render(f32 alpha) override
+{
+    link.alpha = alpha;
+    schedule.RunRender(world, frame_seconds);
+}
+```
+
+`SystemStages` runs a fixed tick with `Schedule::RunSimulation`, every stage but `kRender`; the program runs `RunRender` once a frame, even when nothing is drawn, so that the removal logs are pruned.
+
+The render sync then draws objects, lights, the camera and skinned poses the blend of the last two ticks, which is up to one tick behind the simulation. A new entity is drawn where it is until the second `Record` that sees it; `Snap(entity)` does the same for a teleport. The blend is between what `Record` saw and what the world holds now, so a value written outside a tick (a mouse-look camera in `BeginFrame`, an editor drag while paused) is also shown only `alpha` of the way unless it is snapped. The history writes nothing into the world, so the simulation is the same with it or without. Particles, terrain, instance sets and trees, and morph weights are drawn as of the last tick.

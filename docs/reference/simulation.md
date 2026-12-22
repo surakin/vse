@@ -43,7 +43,7 @@ Not null.
 ecs::Schedule* schedule;
 ```
 
-Built; its render stage must not be used (it runs per tick).
+Built. A fixed tick leaves out its render stage: run `RunRender` once a frame.
 
 ### `animation` {#sim-tickworld-animation}
 

@@ -748,10 +748,22 @@ public:
     /// Turns statistics on or off by hand (when no registry is used); takes effect at the next frame.
     void SetStatsEnabled(bool enabled) { stats_enabled_ = enabled; }
 
-    /// Runs one frame.
+    /// Runs one frame: every stage, then the world's removal frame ends.
     /// - Param dt: the time step in seconds.
     /// - Aborts: the schedule was not built since the last `Add`, or the world is being iterated.
     void Run(World& world, f32 dt);
+
+    /// Runs every stage but `kRender`, for a tick of a fixed clock. The removal logs keep growing until `RunRender`,
+    /// so call that once a frame.
+    /// - Param dt: the tick's length in seconds.
+    /// - Aborts: as `Run`.
+    void RunSimulation(World& world, f32 dt);
+
+    /// Runs the `kRender` stage, once a drawn frame, however many ticks ran before it. It ends the removal frame only
+    /// when a tick ran since the last call, so a frame with no tick loses nothing a tick has yet to read.
+    /// - Param dt: the frame's length in seconds.
+    /// - Aborts: as `Run`.
+    void RunRender(World& world, f32 dt);
 
     /// The wave of the `index`-th system in run order (after `Build`): systems of one stage with the same wave number
     /// do not conflict and may run together; a system never runs in an earlier wave than a system before it that
@@ -793,6 +805,7 @@ private:
     void RunSystem(World& world, Entry& entry, f32 dt, jobs::Scheduler* fan_out, bool timed);
     static jobs::Job SystemJob(Schedule* self, World* world, Entry* entry, f32 dt, bool timed);
     void ApplyStage(World& world, usize begin, usize end);
+    void RunStages(World& world, f32 dt, bool simulation, bool render);
 
     Vector<UniquePtr<Entry>> systems_;
     Vector<u32> order_;
@@ -808,6 +821,7 @@ private:
     settings::Setting<bool> stats_setting_;
     settings::Setting<bool> parallel_setting_;
     ScheduleStats stats_;
+    bool simulated_ = false;  // a tick ran since the last removal frame ended
 };
 
 }  // namespace vse::ecs
