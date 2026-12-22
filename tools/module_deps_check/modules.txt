@@ -263,6 +263,8 @@ allow script asset   # Phase 27 Day 463: scripts are minted assets, loaded throu
 module engine/engine_c/ engine_c 14
 module engine/simulation/ simulation 14
 module engine/app/ app 14
+module engine/app_ui/ app_ui 14   # Phase 34 Day 627: a user interface over an application; apart from app so a program without one does not link it
+allow app_ui app
 allow simulation script_physics
 allow engine_c simulation   # the C API runs its worlds through the one tick order; same layer
 module include/engine/ engine_c 14

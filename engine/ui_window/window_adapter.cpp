@@ -33,32 +33,12 @@ usize WindowAdapter::PumpInto(os::Window& window, Surface& surface)
 bool WindowAdapter::Post(os::Window& window, Surface& surface, const os::InputEvent& in)
 {
     FollowScale(window, surface);
-    const f32 scale = surface.Scale();
-    const f64 inverse = 1.0 / static_cast<f64>(scale);
-    Event e;
-    e.modifiers = in.modifiers;
+    const f64 inverse = 1.0 / static_cast<f64>(surface.Scale());
     switch (in.type)
     {
-    case os::InputEventType::KeyDown:
-    case os::InputEventType::KeyUp:
-        e.type = in.type == os::InputEventType::KeyDown ? EventType::KeyDown : EventType::KeyUp;
-        e.key = in.key;
-        e.repeat = in.repeat;
-        break;
-    case os::InputEventType::Text:
-        e.type = EventType::Text;
-        e.text_length = in.text_length;
-        for (u8 i = 0; i < 4; ++i)
-        {
-            e.text[i] = in.text[i];
-        }
-        break;
     case os::InputEventType::PointerMove:
-    case os::InputEventType::PointerEnter:
-        e.type = EventType::PointerMove;
-        e.position = Point(static_cast<f32>(in.x * inverse), static_cast<f32>(in.y * inverse));
-        pointer_ = e.position;
-        if (in.type == os::InputEventType::PointerMove && surface.Dragging() && window.Width() > 0 &&
+        pointer_ = Point(static_cast<f32>(in.x * inverse), static_cast<f32>(in.y * inverse));
+        if (surface.Dragging() && window.Width() > 0 &&
             (in.x < 0 || in.y < 0 || in.x >= static_cast<f64>(window.Width()) ||
              in.y >= static_cast<f64>(window.Height())))
         {
@@ -66,27 +46,7 @@ bool WindowAdapter::Post(os::Window& window, Surface& surface, const os::InputEv
                        surface);  // the pointer is outside the window while a drag is held: the drag goes on in the OS
         }
         break;
-    case os::InputEventType::PointerButton:
-        e.type = in.down ? EventType::PointerDown : EventType::PointerUp;
-        e.button = in.button;
-        e.position = Point(static_cast<f32>(in.x * inverse), static_cast<f32>(in.y * inverse));
-        pointer_ = e.position;
-        break;
-    case os::InputEventType::Wheel:
-        e.type = EventType::Wheel;
-        e.position = pointer_;  // a window wheel event carries no position: it turns where the pointer last was
-        e.wheel_x = static_cast<f32>(in.x);
-        e.wheel_y = static_cast<f32>(in.y);
-        break;
-    case os::InputEventType::RelativeMotion:
-        e.type = EventType::RelativeMotion;
-        e.rel_x = static_cast<f32>(in.x);
-        e.rel_y = static_cast<f32>(in.y);
-        break;
-    case os::InputEventType::PointerLeave:
-        e.type = EventType::PointerLeave;
-        TryHandOff(window, surface);
-        break;
+    case os::InputEventType::PointerLeave: TryHandOff(window, surface); break;
     case os::InputEventType::ClipboardData:
         if (clipboard_ != nullptr)
         {
@@ -131,6 +91,57 @@ bool WindowAdapter::Post(os::Window& window, Surface& surface, const os::InputEv
     case os::InputEventType::DragEnded:
         surface.EndHandedOffDrag(static_cast<os::DragAction>(in.drag_action));
         return false;
+    default: break;
+    }
+    return PostInput(surface, in);
+}
+
+bool WindowAdapter::PostInput(Surface& surface, const os::InputEvent& in)
+{
+    const f32 scale = surface.Scale();
+    const f64 inverse = 1.0 / static_cast<f64>(scale);
+    Event e;
+    e.modifiers = in.modifiers;
+    switch (in.type)
+    {
+    case os::InputEventType::KeyDown:
+    case os::InputEventType::KeyUp:
+        e.type = in.type == os::InputEventType::KeyDown ? EventType::KeyDown : EventType::KeyUp;
+        e.key = in.key;
+        e.repeat = in.repeat;
+        break;
+    case os::InputEventType::Text:
+        e.type = EventType::Text;
+        e.text_length = in.text_length;
+        for (u8 i = 0; i < 4; ++i)
+        {
+            e.text[i] = in.text[i];
+        }
+        break;
+    case os::InputEventType::PointerMove:
+    case os::InputEventType::PointerEnter:
+        e.type = EventType::PointerMove;
+        e.position = Point(static_cast<f32>(in.x * inverse), static_cast<f32>(in.y * inverse));
+        pointer_ = e.position;
+        break;
+    case os::InputEventType::PointerButton:
+        e.type = in.down ? EventType::PointerDown : EventType::PointerUp;
+        e.button = in.button;
+        e.position = Point(static_cast<f32>(in.x * inverse), static_cast<f32>(in.y * inverse));
+        pointer_ = e.position;
+        break;
+    case os::InputEventType::Wheel:
+        e.type = EventType::Wheel;
+        e.position = pointer_;  // a window wheel event carries no position: it turns where the pointer last was
+        e.wheel_x = static_cast<f32>(in.x);
+        e.wheel_y = static_cast<f32>(in.y);
+        break;
+    case os::InputEventType::RelativeMotion:
+        e.type = EventType::RelativeMotion;
+        e.rel_x = static_cast<f32>(in.x);
+        e.rel_y = static_cast<f32>(in.y);
+        break;
+    case os::InputEventType::PointerLeave: e.type = EventType::PointerLeave; break;
     case os::InputEventType::FocusGained: e.type = EventType::WindowFocusGained; break;
     case os::InputEventType::FocusLost: e.type = EventType::WindowFocusLost; break;
     case os::InputEventType::Resize:

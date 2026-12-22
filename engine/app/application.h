@@ -5,6 +5,7 @@
 
 #include "app/graphics.h"
 #include "app/input.h"
+#include "app/layer.h"
 #include "app/program_settings.h"
 #include "containers/span.h"
 #include "containers/unique_ptr.h"
@@ -129,6 +130,11 @@ public:
     /// - Ownership: borrows `argv` for the call.
     i32 Main(int argc, char** argv);
 
+    /// What the program was made with.
+    ///
+    /// - Ownership: owned by the application.
+    /// - Fails: never.
+    const ApplicationDesc& Description() const { return desc_; }
     /// The settings, from `OnCommandLine` on.
     ///
     /// - Ownership: owned by the application.
@@ -148,7 +154,14 @@ public:
     ///
     /// - Ownership: owned by the application.
     /// - Fails: never.
-    const os::InputState& InputNow() const { return input_; }
+    const os::InputState& InputNow() const { return seen_input_; }
+    /// Lays something over the program: it sees each event first, and what it takes reaches neither `OnEvent` nor the
+    /// input the program is given.
+    ///
+    /// - Param layer: the layer, or null for none.
+    /// - Ownership: borrowed until it is replaced; it must outlive its use.
+    /// - Fails: never.
+    void SetLayer(Layer* layer) { layer_ = layer; }
     /// Whether this run draws one picture to a file and ends.
     ///
     /// - Fails: never.
@@ -342,6 +355,8 @@ private:
     ProgramSettings settings_;
     os::InputState input_;
     os::InputState window_input_;  // what the window writes
+    os::InputState seen_input_;    // `input_` without what the layer keeps
+    Layer* layer_ = nullptr;
     InputEdges frame_edges_;
     InputEdges tick_edges_;
     Vector<os::InputEvent> events_;
@@ -405,11 +420,24 @@ inline void Application::BeginFrame(f64 seconds)
     }
     for (usize i = 0; i < events_.Size(); ++i)
     {
+        if (layer_ != nullptr && layer_->Takes(events_[i]))
+        {
+            continue;
+        }
         frame_edges_.Add(events_[i]);
         tick_edges_.Add(events_[i]);
         OnEvent(events_[i]);
     }
-    OnInput(Input{input_, frame_edges_});
+    if (layer_ != nullptr)
+    {
+        layer_->Update(seconds);
+    }
+    seen_input_ = input_;
+    if (layer_ != nullptr)
+    {
+        layer_->Filter(&seen_input_);
+    }
+    OnInput(Input{seen_input_, frame_edges_});
     if (close && !Quitting())
     {
         Quit(0);
@@ -422,7 +450,7 @@ inline void Application::Tick(const loop::TickInfo& tick)
     {
         return;  // the frame that reaches the count may have more due
     }
-    OnTick(tick, Input{input_, tick_edges_});
+    OnTick(tick, Input{seen_input_, tick_edges_});
     tick_edges_.Clear();
 }
 

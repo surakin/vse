@@ -350,6 +350,12 @@ public:
     /// - Fails: returns null when there is none.
     FontProvider* GetFontProvider() const { return fonts_; }
 
+    /// Returns how many presses, wheel turns and key presses a widget, a shortcut or a context menu has handled since
+    /// the surface was made. What forwards input elsewhere too compares it around a `Frame` to see whether the
+    /// interface used an event.
+    /// - Fails: never.
+    u64 HandledCount() const { return handled_count_; }
+
     /// Queues an event for the next `Frame`. A pointer event's `position` is in surface coordinates.
     void Post(const Event& event);
     /// Delivers an event now (what `Frame` does for each queued event). Pointer events update hover and capture; see
@@ -517,6 +523,7 @@ private:
     bool pointer_inside_ = false;
     bool window_focused_ = true;
     u32 modifiers_ = 0;
+    u64 handled_count_ = 0;
     u32 buttons_down_ = 0;
     bool layout_dirty_ = true;
     bool draw_dirty_ = true;

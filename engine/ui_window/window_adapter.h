@@ -59,6 +59,15 @@ public:
     /// - Ownership: borrows all three for the call.
     bool Post(os::Window& window, Surface& surface, const os::InputEvent& event);
 
+    /// Posts an event that needs no window to the surface: keys, text, the pointer, the wheel, focus and a resize. For
+    /// input that comes from somewhere else, such as a script.
+    ///
+    /// - Param surface: the surface to post to.
+    /// - Param event: the event.
+    /// - Returns: whether it was posted; a resize is applied at once, and every other kind is ignored.
+    /// - Fails: never.
+    bool PostInput(Surface& surface, const os::InputEvent& event);
+
     /// Asks the surface for the cursor shape ([[ui::Surface::RequestedCursor]]) and calls `window.SetCursor` when it
     /// differs from the last one set through this adapter (the window starts as Arrow).
     /// - Returns: whether the window was called.

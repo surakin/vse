@@ -86,6 +86,32 @@ void OnRender(f32 alpha) override
 
 `app::Input` has `state`, what is down now, and `edges`, what was pressed, released, scrolled or moved. In `OnInput` the edges are the frame's. In `OnTick` they are what no tick has had yet (input made while the loop is paused is for `OnInput` only): a press reaches exactly one tick, when a frame runs none or several, and also a press made and released between two polls. Read what should happen once a frame, such as a pause key, in `OnInput`.
 
+## A user interface
+
+`app::UiLayer` (`app_ui/ui_layer.h`) puts a widget tree over the program. Make it a member, start it in `OnStart` and add widgets under `Root()`, an anchor layout over the whole surface ([ui](ui.md)):
+
+```cpp
+bool OnStart() override
+{
+    app::UiLayerDesc desc;
+    desc.font_file = StringView("fonts/LiberationSans-Regular.ttf");
+    if (!ui.Start(*this, desc))
+    {
+        return false;
+    }
+    auto play = MakeUnique<ui::Button>(StringView("play"), StringView("Play"));
+    play->OnClick().Connect(&Game::Play, this);
+    ui.Root().AddChild(UniquePtr<ui::Widget>(play.Release()));
+    return true;
+}
+```
+
+The layer feeds the widgets the input, draws them over what `Draw` renders (screenshots included, level `Scene` only), follows the window's content scale and size, and rebuilds its drawing after a device reset. Without a device the widgets and their input still work.
+
+What the interface uses does not reach the program. While a modal dialog or a popup is open it takes every key, button, wheel and relative motion, and nothing reads as held. Otherwise it takes a press, a wheel turn or a key that a widget or a shortcut handles (Space on a focused button), a press or a turn over a widget that can hold the focus, and keys while a text widget has the focus. The program gets the release of everything whose press it got. A menu the game shows is therefore best a modal (`Surface().ShowModal`). The layer uses the renderer's one composition hook, so a program that has it does not call `SceneFrame::SetCompose`.
+
+Anything else that needs to see input first implements `app::Layer` and is given to `SetLayer`.
+
 ## Command line and settings
 
 `--frames N` stops after `N` frames. `--headless` opens no window (a program that can only draw sets `ApplicationDesc::headless_option` to false and has no such option); with `--frames N` the program then runs on a clock of its own and stops after `N` ticks (frames, while paused), and without it it keeps real time. `--help`, `--set`, `--settings` and the other settings options are read too ([settings](settings.md)).

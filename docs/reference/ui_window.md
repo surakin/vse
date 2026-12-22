@@ -279,6 +279,23 @@ Posts one event to the surface as `PumpInto` does, for a program whose events so
 | Fails | never. |
 | Ownership | borrows all three for the call. |
 
+### `PostInput(Surface&,const os::InputEvent&)` {#ui-windowadapter-postinput-surface-amp-const-os-inputevent-amp}
+
+`method ui::WindowAdapter::PostInput` — defined in `engine/ui_window/window_adapter.h`
+
+```cpp
+bool PostInput(Surface& surface, const os::InputEvent& event);
+```
+
+Posts an event that needs no window to the surface: keys, text, the pointer, the wheel, focus and a resize. For input that comes from somewhere else, such as a script.
+
+| Field | Value |
+|---|---|
+| Parameter `surface` | the surface to post to. |
+| Parameter `event` | the event. |
+| Returns | whether it was posted; a resize is applied at once, and every other kind is ignored. |
+| Fails | never. |
+
 ### `UpdateCursor(os::Window&,const Surface&)` {#ui-windowadapter-updatecursor-os-window-amp-const-surface-amp}
 
 `method ui::WindowAdapter::UpdateCursor` — defined in `engine/ui_window/window_adapter.h`

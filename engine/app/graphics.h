@@ -83,6 +83,14 @@ public:
     /// - Fails: returns false, as described.
     bool Create(const GraphicsDesc& desc);
 
+    /// Draws more over each frame `Draw` makes, the screenshot's included: after the scene, into the same target. It
+    /// takes the scene renderer's one composition hook (`renderer::SceneFrame::SetCompose`).
+    ///
+    /// - Param overlay: declares passes over `context.target`, or null for none.
+    /// - Param user: passed to `overlay`; borrowed.
+    /// - Fails: never; at a level other than `Scene` nothing is drawn.
+    /// - Ownership: borrows `user` until the overlay is replaced.
+    void SetOverlay(void (*overlay)(const renderer::FrameContext& context, void* user), void* user);
     /// Draws a scene to the window, or to the screenshot texture when there is none. Level `Scene` only.
     ///
     /// - Param scene: the objects and lights.

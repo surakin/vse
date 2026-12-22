@@ -714,7 +714,7 @@ void Surface::Dispatch(Event e)
             buttons_down_ |= e.button;
             if (capture_ != nullptr)
             {
-                Deliver(capture_, e, true);
+                handled_count_ += Deliver(capture_, e, true) ? 1 : 0;
             }
             if (e.button == os::kMouseRight)
             {
@@ -723,6 +723,7 @@ void Surface::Dispatch(Event e)
                     if (w->context_function_ != nullptr && w->EffectivelyEnabled())
                     {
                         w->context_function_(w->context_user_, w, e.position);
+                        ++handled_count_;
                         break;
                     }
                 }
@@ -754,7 +755,7 @@ void Surface::Dispatch(Event e)
             Widget* target = capture_ != nullptr ? capture_ : hit;
             if (target != nullptr)
             {
-                Deliver(target, e, true);
+                handled_count_ += Deliver(target, e, true) ? 1 : 0;
             }
             break;
         }
@@ -777,7 +778,11 @@ void Surface::Dispatch(Event e)
         }
         if (window_focused_ && !handled && e.type == EventType::KeyDown)
         {
-            RunKeyFallbacks(e);
+            handled = RunKeyFallbacks(e);
+        }
+        if (handled && e.type == EventType::KeyDown)
+        {
+            ++handled_count_;
         }
         if (window_focused_ && !handled && e.type == EventType::KeyUp && is_alt && alt_alone_ &&
             menu_key_target_ != nullptr)

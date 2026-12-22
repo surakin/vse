@@ -232,6 +232,18 @@ void Graphics::TargetDrawn()
     }
 }
 
+void Graphics::SetOverlay(void (*overlay)(const renderer::FrameContext& context, void* user), void* user)
+{
+    if (frame_ == nullptr)
+    {
+        return;
+    }
+    renderer::SceneFrameCompose compose;
+    compose.after_scene = overlay;
+    compose.user = user;
+    frame_->SetCompose(compose);
+}
+
 renderer::FrameStatus Graphics::Draw(const renderer::RenderScene& scene, const renderer::Camera& camera, f32 seconds,
                                      f32 delta)
 {

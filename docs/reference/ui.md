@@ -5591,6 +5591,20 @@ Returns the font provider, or null.
 | Fails | returns null when there is none. |
 | Ownership | borrowed; the owner keeps it and it stays valid while the owner lives. |
 
+### `HandledCount()` {#ui-surface-handledcount-const}
+
+`method ui::Surface::HandledCount` — defined in `engine/ui/surface.h`
+
+```cpp
+u64 HandledCount() const;
+```
+
+Returns how many presses, wheel turns and key presses a widget, a shortcut or a context menu has handled since the surface was made. What forwards input elsewhere too compares it around a `Frame` to see whether the interface used an event.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
 ### `Post(const Event&)` {#ui-surface-post-const-event-amp}
 
 `method ui::Surface::Post` — defined in `engine/ui/surface.h`

@@ -40,6 +40,7 @@ engine/particles_render 31
 engine/loop         32
 engine/simulation   32
 engine/app          32
+engine/app_ui       32
 tests/loop          32
 tests/simulation    32
 tests/app           32

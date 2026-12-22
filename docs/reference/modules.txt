@@ -144,6 +144,12 @@ module app "Application"
   strict ownership
   strict failure
 
+module app_ui "Application user interface"
+  header engine/app_ui/*.h
+  strict thread-safety
+  strict ownership
+  strict failure
+
 module particles "Particles"
   header engine/particles/*.h
   strict thread-safety
