@@ -54,3 +54,5 @@ Close the phase.
 - `scripts/test-phase.sh --all -L docs`: `ran 13 of 5617 tests (phases: all; flavors: plain; display: included; crash tests: included; soak: included) in 18 s`, 13 passed.
 - `particles_demo --impact --frames 1000` with `renderer.validation` and `renderer.sync_validation`, on Wayland and X11, `--simulation gpu` and `cpu`: 4 runs, all exit 0, no validation message or error (GPU: 9 emitters on the GPU and 2 on the CPU; CPU: 11 on the CPU). The task's "demo" runs; the Windows and macOS demo tests have not been run.
 - `build/vse-gcc-nounity` (GCC, unity off) builds with 0 failed on the final code, and `scripts/format.sh --check` passes.
+
+**Afterwards.** The PC re-minted the DXIL (2026-12-22) and the Mac the Metal library (2026-12-23). On Linux the staleness and GPU particle tests then passed in every flavor: `ran 36 of 14516 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 71 s`, 36 passed. The full suite was not repeated; `renderer_demo_crash_after_reset` stays listed in `KNOWN-ISSUES.md`.
