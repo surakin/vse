@@ -6201,31 +6201,72 @@ sim::TickStages::PhysicsEvents(const TickTime&)	function	simulation	sim-tickstag
 sim::TickStages::Audio(const TickTime&)	function	simulation	sim-tickstages-audio-const-ticktime-amp	simulation.md	engine/simulation/tick.h:77
 sim::TickStages::End(const TickTime&)	function	simulation	sim-tickstages-end-const-ticktime-amp	simulation.md	engine/simulation/tick.h:81
 sim::Tick(TickStages&,const TickTime&)	function	simulation	sim-tick-tickstages-amp-const-ticktime-amp	simulation.md	engine/simulation/tick.h:90
-app::InputSource	class	app	app-inputsource	app.md	engine/app/application.h:27
-app::InputSource::~InputSource()	function	app	app-inputsource-tilde-inputsource	app.md	engine/app/application.h:33
-app::InputSource::Poll(os::InputState*,Vector<os::InputEvent>*)	function	app	app-inputsource-poll-os-inputstate-star-vector-lt-os-inputevent-gt-star	app.md	engine/app/application.h:41
-app::ApplicationDesc	struct	app	app-applicationdesc	app.md	engine/app/application.h:48
-app::ApplicationDesc::name	variable	app	app-applicationdesc-name	app.md	engine/app/application.h:50
-app::ApplicationDesc::usage	variable	app	app-applicationdesc-usage	app.md	engine/app/application.h:51
-app::ApplicationDesc::width	variable	app	app-applicationdesc-width	app.md	engine/app/application.h:52
-app::ApplicationDesc::height	variable	app	app-applicationdesc-height	app.md	engine/app/application.h:53
-app::ApplicationDesc::window	variable	app	app-applicationdesc-window	app.md	engine/app/application.h:54
-app::ApplicationDesc::tick_rate	variable	app	app-applicationdesc-tick-rate	app.md	engine/app/application.h:55
-app::ApplicationDesc::options	variable	app	app-applicationdesc-options	app.md	engine/app/application.h:57
-app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-register-settings	app.md	engine/app/application.h:59
-app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:60
-app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:61
-app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:62
-app::Application	class	app	app-application	app.md	engine/app/application.h:81
-app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:85
-app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:87
-app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:93
-app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:99
-app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:109
-app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:115
-app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:120
-app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:124
-app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:129
+app::InputSource	class	app	app-inputsource	app.md	engine/app/application.h:29
+app::InputSource::~InputSource()	function	app	app-inputsource-tilde-inputsource	app.md	engine/app/application.h:35
+app::InputSource::Poll(os::InputState*,Vector<os::InputEvent>*)	function	app	app-inputsource-poll-os-inputstate-star-vector-lt-os-inputevent-gt-star	app.md	engine/app/application.h:43
+app::ApplicationDesc	struct	app	app-applicationdesc	app.md	engine/app/application.h:50
+app::ApplicationDesc::name	variable	app	app-applicationdesc-name	app.md	engine/app/application.h:52
+app::ApplicationDesc::usage	variable	app	app-applicationdesc-usage	app.md	engine/app/application.h:53
+app::ApplicationDesc::width	variable	app	app-applicationdesc-width	app.md	engine/app/application.h:54
+app::ApplicationDesc::height	variable	app	app-applicationdesc-height	app.md	engine/app/application.h:55
+app::ApplicationDesc::window	variable	app	app-applicationdesc-window	app.md	engine/app/application.h:56
+app::ApplicationDesc::tick_rate	variable	app	app-applicationdesc-tick-rate	app.md	engine/app/application.h:57
+app::ApplicationDesc::drawing	variable	app	app-applicationdesc-drawing	app.md	engine/app/application.h:58
+app::ApplicationDesc::screenshot_width	variable	app	app-applicationdesc-screenshot-width	app.md	engine/app/application.h:60
+app::ApplicationDesc::screenshot_height	variable	app	app-applicationdesc-screenshot-height	app.md	engine/app/application.h:61
+app::ApplicationDesc::screenshot_frames	variable	app	app-applicationdesc-screenshot-frames	app.md	engine/app/application.h:62
+app::ApplicationDesc::options	variable	app	app-applicationdesc-options	app.md	engine/app/application.h:64
+app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-register-settings	app.md	engine/app/application.h:66
+app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:67
+app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:68
+app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:69
+app::Application	class	app	app-application	app.md	engine/app/application.h:90
+app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:94
+app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:96
+app::Application::kExitDeviceLost	variable	app	app-application-kexitdevicelost	app.md	engine/app/application.h:98
+app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:104
+app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:110
+app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:120
+app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:126
+app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:131
+app::Application::Gpu()	function	app	app-application-gpu	app.md	engine/app/application.h:136
+app::Application::Screenshot() const	function	app	app-application-screenshot-const	app.md	engine/app/application.h:140
+app::Application::Draw(const renderer::RenderScene&,const renderer::Camera&)	function	app	app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp	app.md	engine/app/application.h:147
+app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:151
+app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:156
+app::DrawingLevel	enum	app	app-drawinglevel	app.md	engine/app/graphics.h:24
+app::DrawingLevel::None	enumerator	app	app-drawinglevel-none	app.md	engine/app/graphics.h:26
+app::DrawingLevel::Device	enumerator	app	app-drawinglevel-device	app.md	engine/app/graphics.h:27
+app::DrawingLevel::Scene	enumerator	app	app-drawinglevel-scene	app.md	engine/app/graphics.h:28
+app::GraphicsDesc	struct	app	app-graphicsdesc	app.md	engine/app/graphics.h:35
+app::GraphicsDesc::level	variable	app	app-graphicsdesc-level	app.md	engine/app/graphics.h:37
+app::GraphicsDesc::window	variable	app	app-graphicsdesc-window	app.md	engine/app/graphics.h:38
+app::GraphicsDesc::settings	variable	app	app-graphicsdesc-settings	app.md	engine/app/graphics.h:39
+app::GraphicsDesc::scheduler	variable	app	app-graphicsdesc-scheduler	app.md	engine/app/graphics.h:40
+app::GraphicsDesc::target_width	variable	app	app-graphicsdesc-target-width	app.md	engine/app/graphics.h:41
+app::GraphicsDesc::target_height	variable	app	app-graphicsdesc-target-height	app.md	engine/app/graphics.h:42
+app::GraphicsDesc::setup	variable	app	app-graphicsdesc-setup	app.md	engine/app/graphics.h:44
+app::GraphicsDesc::reset	variable	app	app-graphicsdesc-reset	app.md	engine/app/graphics.h:46
+app::GraphicsDesc::user	variable	app	app-graphicsdesc-user	app.md	engine/app/graphics.h:47
+app::Graphics	class	app	app-graphics	app.md	engine/app/graphics.h:57
+app::Graphics::Graphics()	function	app	app-graphics-graphics	app.md	engine/app/graphics.h:63
+app::Graphics::~Graphics()	function	app	app-graphics-tilde-graphics	app.md	engine/app/graphics.h:67
+app::Graphics::Graphics(const Graphics&)	function	app	app-graphics-graphics-const-graphics-amp	app.md	engine/app/graphics.h:68
+app::Graphics::operator=(const Graphics&)	function	app	app-graphics-operator-eq-const-graphics-amp	app.md	engine/app/graphics.h:69
+app::Graphics::Create(const GraphicsDesc&)	function	app	app-graphics-create-const-graphicsdesc-amp	app.md	engine/app/graphics.h:77
+app::Graphics::Draw(const renderer::RenderScene&,const renderer::Camera&,f32,f32)	function	app	app-graphics-draw-const-renderer-renderscene-amp-const-renderer-camera-amp-f32-f32	app.md	engine/app/graphics.h:87
+app::Graphics::Recover()	function	app	app-graphics-recover	app.md	engine/app/graphics.h:96
+app::Graphics::TargetDrawn()	function	app	app-graphics-targetdrawn	app.md	engine/app/graphics.h:101
+app::Graphics::SaveScreenshot(StringView)	function	app	app-graphics-savescreenshot-stringview	app.md	engine/app/graphics.h:110
+app::Graphics::Upload(Span<const renderer::GpuMeshPtr>)	function	app	app-graphics-upload-span-lt-const-renderer-gpumeshptr-gt	app.md	engine/app/graphics.h:119
+app::Graphics::WaitIdle()	function	app	app-graphics-waitidle	app.md	engine/app/graphics.h:124
+app::Graphics::Device() const	function	app	app-graphics-device-const	app.md	engine/app/graphics.h:130
+app::Graphics::Swapchain() const	function	app	app-graphics-swapchain-const	app.md	engine/app/graphics.h:135
+app::Graphics::Scene()	function	app	app-graphics-scene	app.md	engine/app/graphics.h:140
+app::Graphics::Resources()	function	app	app-graphics-resources	app.md	engine/app/graphics.h:145
+app::Graphics::Settings() const	function	app	app-graphics-settings-const	app.md	engine/app/graphics.h:150
+app::Graphics::Target() const	function	app	app-graphics-target-const	app.md	engine/app/graphics.h:155
+app::Graphics::AspectRatio() const	function	app	app-graphics-aspectratio-const	app.md	engine/app/graphics.h:159
 app::InputEdges	class	app	app-inputedges	app.md	engine/app/input.h:18
 app::InputEdges::Pressed(os::Key) const	function	app	app-inputedges-pressed-os-key-const	app.md	engine/app/input.h:25
 app::InputEdges::Released(os::Key) const	function	app	app-inputedges-released-os-key-const	app.md	engine/app/input.h:30
@@ -16136,11 +16177,11 @@ renderer::Renderer::GetDevice() const	function	renderer	renderer-renderer-getdev
 renderer::Renderer::GetSwapchain() const	function	renderer	renderer-renderer-getswapchain-const	renderer.md	engine/renderer/renderer.h:364
 renderer::Renderer::IsRecovering() const	function	renderer	renderer-renderer-isrecovering-const	renderer.md	engine/renderer/renderer.h:369
 renderer::Renderer::IsBroken() const	function	renderer	renderer-renderer-isbroken-const	renderer.md	engine/renderer/renderer.h:373
-renderer::Renderer::RenderFrame(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-renderer-renderframe-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/renderer.h:389
-renderer::Renderer::LastError() const	function	renderer	renderer-renderer-lasterror-const	renderer.md	engine/renderer/renderer.h:394
-renderer::Renderer::Stats() const	function	renderer	renderer-renderer-stats-const	renderer.md	engine/renderer/renderer.h:398
-renderer::Renderer::Pool() const	function	renderer	renderer-renderer-pool-const	renderer.md	engine/renderer/renderer.h:402
-renderer::Renderer::FrameIndex() const	function	renderer	renderer-renderer-frameindex-const	renderer.md	engine/renderer/renderer.h:406
+renderer::Renderer::RenderFrame(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-renderer-renderframe-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/renderer.h:390
+renderer::Renderer::LastError() const	function	renderer	renderer-renderer-lasterror-const	renderer.md	engine/renderer/renderer.h:395
+renderer::Renderer::Stats() const	function	renderer	renderer-renderer-stats-const	renderer.md	engine/renderer/renderer.h:399
+renderer::Renderer::Pool() const	function	renderer	renderer-renderer-pool-const	renderer.md	engine/renderer/renderer.h:403
+renderer::Renderer::FrameIndex() const	function	renderer	renderer-renderer-frameindex-const	renderer.md	engine/renderer/renderer.h:407
 renderer::RendererName()	function	renderer	renderer-renderername	renderer.md	engine/renderer/renderer_info.h:13
 renderer::RenderLogV(LogVerbosity,const char*,...)	function	renderer	renderer-renderlogv-logverbosity-const-char-star	renderer.md	engine/renderer/renderer_log.h:23
 RenderLog	macro	renderer	renderlog	renderer.md	engine/renderer/renderer_log.h:46

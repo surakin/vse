@@ -709,7 +709,7 @@ FrameStatus Renderer::RenderFrameImpl(const RenderScene* scene, const Camera* ca
 
     FrameTarget target;
     bool acquired = false;
-    if (desc_.swapchain != nullptr)
+    if (desc_.swapchain != nullptr && offscreen == nullptr)
     {
         const rhi::SwapchainStatus status = desc_.swapchain->Acquire();
         if (status == rhi::SwapchainStatus::Lost)
@@ -737,6 +737,7 @@ FrameStatus Renderer::RenderFrameImpl(const RenderScene* scene, const Camera* ca
     }
     else
     {
+        ENGINE_ASSERT(offscreen->texture.IsValid(), "Renderer::RenderFrame: the offscreen target has no texture");
         target = *offscreen;
     }
 

@@ -149,6 +149,45 @@ TEST_CASE("Losing the device at any stage of a frame gives DeviceLost and leaves
     CHECK(NothingAlive(null_device->Statistics()));
 }
 
+TEST_CASE("A frame given a target of its own draws there and leaves the swapchain alone", "[renderer]")
+{
+    rhi::NullDevicePtr device = rhi::CreateNullDevice();
+    {
+        rhi::SwapchainDesc sd;
+        sd.width = 64;
+        sd.height = 48;
+        rhi::Swapchain* swapchain = device->CreateSwapchain(sd);
+        REQUIRE(swapchain != nullptr);
+        Faulty faulty;
+        faulty.device = device.Get();
+        {
+            RendererDesc rd;
+            rd.device = device.Get();
+            rd.swapchain = swapchain;
+            rd.build = &BuildFaulty;
+            rd.build_user = &faulty;
+            u32 presented = 0;
+            rd.before_present = [](rhi::TextureHandle, void* user) { ++*static_cast<u32*>(user); };
+            rd.before_present_user = &presented;
+            Renderer renderer(rd);
+            const rhi::TextureHandle view = device->CreateTexture(RendererFaultTestColorTex(32, 32));
+            FrameTarget ft;
+            ft.texture = view;
+            ft.width = 32;
+            ft.height = 32;
+            ft.final_state = rhi::ResourceState::CopySrc;
+            CHECK(renderer.RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);
+            CHECK(renderer.RenderFrame(nullptr, nullptr, &ft) == FrameStatus::Ok);
+            CHECK(renderer.RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);
+            CHECK(presented == 2);
+            device->DestroyTexture(view);
+        }
+        device->DestroySwapchain(swapchain);
+    }
+    device->WaitIdle();
+    CHECK(NothingAlive(device->Statistics()));
+}
+
 TEST_CASE("A transient texture the device cannot make fails the frame, names it, and the pool stays whole",
           "[renderer][fault]")
 {

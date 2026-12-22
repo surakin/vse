@@ -92,6 +92,10 @@ bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
     options.Push({"headless", false});
     options.Push(debug::kCrashHandlerOption);
     options.Push(debug::kCrashTestOption);
+    if (desc_.drawing != DrawingLevel::None)
+    {
+        options.Push({"screenshot", true});
+    }
     for (usize i = 0; i < desc_.options.Size(); ++i)
     {
         options.Push(desc_.options[i]);
@@ -115,6 +119,20 @@ bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
         return false;
     }
     headless_ = !desc_.window || line.HasFlag("headless");
+    if (line.TryGetOption("screenshot", value))
+    {
+        if (value.Empty())
+        {
+            out::PrintError("%s: --screenshot takes a file\n", desc_.name);
+            return false;
+        }
+        screenshot_ = String<HeapAllocator>(HeapAllocator::Default(), value);
+        headless_ = true;  // one picture, drawn to a texture
+        if (frames_wanted_ == 0)
+        {
+            frames_wanted_ = desc_.screenshot_frames;
+        }
+    }
     if (!OnCommandLine(line))
     {
         return false;
@@ -181,15 +199,60 @@ i32 Application::Main(int argc, char** argv)
     {
         return kExitFailure;
     }
-    if (!OnStart())
+    if (!StartGraphics() || !OnStart())
     {
-        window_ = nullptr;
+        graphics_.WaitIdle();
         return kExitFailure;
     }
-    const i32 result = Run();
+    if (window_ != nullptr)
+    {
+        // A window being resized or moved may hold the thread in the system's own loop: keep drawing from there.
+        window_->SetModalLoopCallback([](void* user) { static_cast<Application*>(user)->Redraw(); }, this);
+    }
+    i32 result = Run();
+    if (window_ != nullptr)
+    {
+        window_->SetModalLoopCallback(nullptr, nullptr);
+    }
+    if (result == 0 && Screenshot() && !graphics_.SaveScreenshot(screenshot_.View()))
+    {
+        result = kExitFailure;
+    }
     OnShutdown();
-    window_ = nullptr;
+    graphics_.WaitIdle();
     return result;
+}
+
+bool Application::StartGraphics()
+{
+    GraphicsDesc graphics;
+    graphics.level = desc_.drawing;
+    if (window_ == nullptr && !Screenshot())
+    {
+        graphics.level = DrawingLevel::None;  // nothing to draw to
+    }
+    if (graphics.level == DrawingLevel::None)
+    {
+        return true;
+    }
+    graphics.window = window_;
+    graphics.settings = &settings_;
+    graphics.scheduler = &Jobs();
+    graphics.target_width = desc_.screenshot_width;
+    graphics.target_height = desc_.screenshot_height;
+    graphics.user = this;
+    graphics.setup = [](renderer::SceneFrameSetup& setup, void* user)
+    { static_cast<Application*>(user)->OnSceneSetup(setup); };
+    graphics.reset = [](rhi::Device* device, void* user) { static_cast<Application*>(user)->OnDeviceReset(device); };
+    return graphics_.Create(graphics);
+}
+
+void Application::Redraw()
+{
+    if (!Quitting())
+    {
+        OnRender(alpha_);
+    }
 }
 
 }  // namespace vse::app

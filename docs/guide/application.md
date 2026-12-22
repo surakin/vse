@@ -1,6 +1,6 @@
 # Application
 
-Status: windows, input and settings (`engine/app`). Drawing is the program's own.
+Status: windows, input, settings and drawing (`engine/app`).
 
 `app::Application` is the base class of a program. It is a [main loop](main-loop.md) that also owns the window, the input, the settings, the job scheduler and the set-up of the crash handler. A program derives from it, fills in the hooks it needs and calls `Main`.
 
@@ -34,10 +34,38 @@ ENGINE_WINDOWED_PROGRAM(EngineMain)
 | `OnInput(input)` | once a frame, before the ticks |
 | `OnTick(tick, input)` | each tick |
 | `OnFrame(seconds)` | once a frame, after the ticks, with a window or without |
-| `OnRender(alpha)` | once a frame when there is a window |
+| `OnRender(alpha)` | once a frame when the window is shown or a screenshot is made, and again while a resize holds the thread: draw only |
 | `OnShutdown()` | once, if `OnStart` succeeded |
 
-The order is fixed. `Quit(code)` ends the run: the frame it is called in has no further ticks, no `OnFrame` and no `OnRender`, and `Main` returns the code; closing the window quits with 0. A failed start is 1, a bad command line 2.
+The order is fixed. `Quit(code)` ends the run: the frame it is called in has no further ticks, no `OnFrame` and no `OnRender`, and `Main` returns the code; closing the window quits with 0. A failed start or a failed frame is 1, a bad command line 2, a GPU that was lost and could not be had back 3.
+
+## Drawing
+
+`ApplicationDesc::drawing` says what is made before `OnStart`, reached through `Gpu()`:
+
+| Level | What | The program |
+|---|---|---|
+| `None` | no device | draws nothing |
+| `Device` | a device and a swapchain | records its own frames; calls `Gpu().Recover()` when `Device()->DeviceLost()` |
+| `Scene` | also a `renderer::SceneFrame` and its renderer | calls `Draw(scene, camera)` in `OnRender` |
+
+```cpp
+void OnRender(f32 alpha) override
+{
+    camera.aspect = Gpu().AspectRatio();
+    Draw(*scene, camera);
+}
+```
+
+- `OnSceneSetup` completes the frame's set-up (the font, object counts) before it is made.
+- Upload meshes with `Gpu().Upload(meshes)`. Make them recreatable (`MakeRecreatable(&Gpu().Resources(), ...)`), so that a reset brings them back ([renderer](renderer.md), "Surviving a reset").
+- `OnDeviceReset(device)` is for what holds handles without registering, such as a scene's bindings.
+- A program may release GPU objects in `OnShutdown` or leave them to its own destructor: the device is destroyed after the derived class's members.
+- A resized window is followed by the renderer, a minimised one is not drawn, and drawing goes on while the system holds the thread during a resize, and while the loop is paused.
+- Settings changes at run time go through `Gpu().Scene()->GetRenderer()->ApplySettings`.
+- Several views: `Draw` for the window, and `Gpu().Scene()->Render` with a `renderer::FrameTarget` for each further one (a `renderer::ViewportTarget` owns a texture that survives a reset). A frame with a target of its own presents nothing.
+
+`--screenshot FILE` draws with no window to a texture, on a clock of its own, and writes the picture after `--frames` ticks (240 without) as a binary PPM. A level `Device` program calls `Gpu().TargetDrawn()` once it has drawn into `Gpu().Target()`; a run that drew nothing fails. A `--headless` run has no device: `Gpu().Device()` is null.
 
 ## Input
 

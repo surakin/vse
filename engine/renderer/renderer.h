@@ -380,12 +380,13 @@ public:
     ///
     /// - Param scene: passed to the callback; may be null.
     /// - Param camera: passed to the callback; may be null.
-    /// - Param offscreen: the target when there is no swapchain; ignored with one.
+    /// - Param offscreen: the target, or null to draw to the swapchain. With a swapchain, a frame given a target draws
+    ///   there and presents nothing: a second view of the scene.
     /// - Returns: how the frame ended.
     /// - Fails: `Skipped` when the swapchain is minimized; `DeviceLost` when the device or surface is lost; `Failed`
     /// for
     ///   anything else (the reason is in `LastError`).
-    /// - Aborts: there is no swapchain and `offscreen` is null or has an invalid texture.
+    /// - Aborts: there is no swapchain and `offscreen` is null, or `offscreen` has an invalid texture.
     FrameStatus RenderFrame(const RenderScene* scene, const Camera* camera, const FrameTarget* offscreen);
 
     /// Returns why the last frame failed (empty if it did not).

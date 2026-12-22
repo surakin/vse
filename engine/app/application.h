@@ -3,6 +3,7 @@
 //! The base class of a program: it owns the loop, the window, the input, the settings, the job scheduler and the crash
 //! handler's set-up.
 
+#include "app/graphics.h"
 #include "app/input.h"
 #include "app/program_settings.h"
 #include "containers/span.h"
@@ -10,6 +11,7 @@
 #include "containers/vector.h"
 #include "jobs/scheduler.h"
 #include "log/output.h"
+#include "os/os.h"
 #include "loop/main_loop.h"
 #include "os/command_line.h"
 #include "platform/window.h"
@@ -47,12 +49,17 @@ public:
 /// - Ownership: the strings, the options and what is pointed to must outlive the application.
 struct ApplicationDesc
 {
-    const char* name = "program";  ///< Names messages, the window and the user's settings file.
-    const char* usage = "";        ///< The program's own `--help` text, shown before the settings'.
-    u32 width = 1280;              ///< The window's width.
-    u32 height = 720;              ///< The window's height.
-    bool window = true;            ///< Whether there is a window; `--headless` removes it.
-    u32 tick_rate = 60;            ///< The default of `app.tick_rate`.
+    const char* name = "program";               ///< Names messages, the window and the user's settings file.
+    const char* usage = "";                     ///< The program's own `--help` text, shown before the settings'.
+    u32 width = 1280;                           ///< The window's width.
+    u32 height = 720;                           ///< The window's height.
+    bool window = true;                         ///< Whether there is a window; `--headless` removes it.
+    u32 tick_rate = 60;                         ///< The default of `app.tick_rate`.
+    DrawingLevel drawing = DrawingLevel::None;  ///< What of the drawing side is made. `Device` and `Scene` add
+                                                ///< `--screenshot FILE`.
+    u32 screenshot_width = 960;                 ///< The size of a screenshot.
+    u32 screenshot_height = 540;                ///< Its height.
+    u32 screenshot_frames = 240;                ///< The ticks before it is taken, without `--frames`.
     /// The program's own options, beside `--frames`, `--headless`, `--help` and the settings'.
     Span<const os::CommandLineOption> options;
     /// Registers the program's own settings; may be null.
@@ -66,7 +73,9 @@ struct ApplicationDesc
 ///
 /// A run is: the command line and the settings, `OnCommandLine`, the window, `OnStart`, then frames until something
 /// quits, then `OnShutdown`. A frame is: the window's events (`OnEvent` each), `OnInput`, `OnTick` for each tick due,
-/// `OnFrame`, and `OnRender` when there is a window. The sequence is not a program's to change.
+/// `OnFrame`, and `OnRender` when there is a window that is not minimised, or a screenshot is being made. While the
+/// system holds the thread (a window being resized or moved) `OnRender` is also called on its own, so it only draws.
+/// The sequence is not a program's to change.
 ///
 /// The settings are `app.tick_rate` (`--tick-rate`), `app.max_ticks_per_frame` and `app.frame_cap`. Options: `--frames
 /// N` stops after `N` frames and `--headless` opens no window. A headless program given `--frames N` runs on a clock of
@@ -85,6 +94,8 @@ public:
     static constexpr i32 kExitFailure = 1;
     /// The exit code of a bad command line.
     static constexpr i32 kExitUsage = 2;
+    /// The exit code after the GPU was lost and could not be had back.
+    static constexpr i32 kExitDeviceLost = 3;
 
     /// Makes the program; nothing is opened until `Main`.
     ///
@@ -118,6 +129,22 @@ public:
     /// - Ownership: owned by the application.
     /// - Fails: never.
     os::Window* Window() { return window_; }
+    /// The device and the renderer, made before `OnStart` when there is a window or a screenshot to take.
+    ///
+    /// - Ownership: owned by the application, and destroyed with it, after a derived class's members.
+    /// - Fails: never; `Device()` is null in a headless run.
+    Graphics& Gpu() { return graphics_; }
+    /// Whether this run draws one picture to a file and ends.
+    ///
+    /// - Fails: never.
+    bool Screenshot() const { return screenshot_.Length() != 0; }
+    /// Draws a scene to the window or the screenshot. A lost or failed frame ends the run with its exit code.
+    ///
+    /// - Param scene: the objects and lights.
+    /// - Param camera: the view.
+    /// - Returns: the renderer's status.
+    /// - Fails: returns the status; see `Graphics::Draw`.
+    renderer::FrameStatus Draw(const renderer::RenderScene& scene, const renderer::Camera& camera);
     /// Whether the program runs without a window.
     ///
     /// - Fails: never.
@@ -140,6 +167,19 @@ protected:
     /// - Returns: false to stop with `kExitFailure`, having said why; `OnShutdown` is then not called.
     /// - Fails: returns false, as described.
     virtual bool OnStart() { return true; }
+    /// Completes the renderer's set-up before it is made (level `Scene`): the font, the object counts.
+    ///
+    /// - Param setup: the set-up, with the device and window filled in.
+    /// - Fails: never.
+    virtual void OnSceneSetup(renderer::SceneFrameSetup& setup) { static_cast<void>(setup); }
+    /// The device was made again, by the renderer (level `Scene`) or by `Graphics::Recover` (level `Device`): rebuild
+    /// what the program holds that does not register with `Gpu().Resources()`, such as a scene's handles. A settings
+    /// change that keeps the device does not call this.
+    ///
+    /// - Param device: the new device, or null when there is none; keep nothing of the old one.
+    /// - Ownership: borrowed.
+    /// - Fails: never.
+    virtual void OnDeviceReset(rhi::Device* device) { static_cast<void>(device); }
     /// One event of the window or the input source.
     ///
     /// - Param event: the event.
@@ -191,6 +231,8 @@ private:
     void EndFrame() final;
 
     bool ParseArguments(int argc, char** argv, i32* exit_code);
+    bool StartGraphics();
+    void Redraw();
     bool OpenWindow();
 
     ApplicationDesc desc_;
@@ -203,8 +245,11 @@ private:
     os::PlatformWindowHost window_host_;
     os::Window* window_ = nullptr;
     UniquePtr<jobs::Scheduler> jobs_;
+    Graphics graphics_;  // after the window and the scheduler, which it uses
     VirtualTime virtual_time_;
+    String<HeapAllocator> screenshot_{HeapAllocator::Default()};
     f64 frame_seconds_ = 0.0;
+    f32 alpha_ = 1.0f;
     u64 frames_wanted_ = 0;  // 0: until something quits
     bool headless_ = false;
     bool counts_ticks_ = false;  // headless and counted: `--frames` counts the ticks of a clock of its own
@@ -278,8 +323,17 @@ inline void Application::Tick(const loop::TickInfo& tick)
 
 inline void Application::Render(f32 alpha)
 {
+    alpha_ = alpha;
     OnFrame(frame_seconds_);
-    if (window_ != nullptr && !Quitting())
+    if (Quitting())
+    {
+        return;
+    }
+    if (window_ != nullptr && window_->IsMinimized())
+    {
+        os::SleepNanos(10 * 1000 * 1000);  // nothing is drawn, so nothing else paces the loop
+    }
+    else if (window_ != nullptr || Screenshot())
     {
         OnRender(alpha);
     }
@@ -299,6 +353,37 @@ inline void Application::EndFrame()
     {
         Quit(0);
     }
+}
+
+inline renderer::FrameStatus Application::Draw(const renderer::RenderScene& scene, const renderer::Camera& camera)
+{
+    // The simulation's time, so that a screenshot is the same picture each run.
+    const u32 rate = Clock().Config().tick_rate;
+    const f64 seconds = (static_cast<f64>(Clock().Ticks()) + alpha_ - 1.0) / static_cast<f64>(rate);
+    const f64 delta = Screenshot() ? 1.0 / static_cast<f64>(rate) : frame_seconds_;
+    const renderer::FrameStatus status = graphics_.Draw(scene, camera, static_cast<f32>(seconds > 0 ? seconds : 0),
+                                                        static_cast<f32>(delta));
+    if (status == renderer::FrameStatus::DeviceLost)
+    {
+        const renderer::Renderer& renderer = *graphics_.Scene()->GetRenderer();
+        // Broken, or lost with no recovery set up to bring it back.
+        if (renderer.IsBroken() || (!renderer.IsRecovering() && renderer.GetDevice()->DeviceLost()))
+        {
+            out::PrintError("%s: the GPU device was lost\n", desc_.name);
+            Quit(kExitDeviceLost);
+        }
+    }
+    else if (status == renderer::FrameStatus::Failed)
+    {
+        out::PrintError("%s: a frame failed: %s\n", desc_.name,
+                        graphics_.Scene() != nullptr ? graphics_.Scene()->LastError() : "there is no renderer");
+        Quit(kExitFailure);
+    }
+    else if (status == renderer::FrameStatus::Skipped && window_ != nullptr)
+    {
+        os::SleepNanos(10 * 1000 * 1000);
+    }
+    return status;
 }
 
 }  // namespace vse::app
