@@ -30,6 +30,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Navigation](navigation.md) | 31 | 1002 |
 | [Main Loop](loop.md) | 1 | 41 |
 | [Simulation Tick](simulation.md) | 2 | 41 |
+| [Application](app.md) | 3 | 59 |
 | [Particles](particles.md) | 22 | 656 |
 | [Script: Navigation](script_navigation.md) | 1 | 19 |
 | [Script: Particles](script_particles.md) | 1 | 21 |

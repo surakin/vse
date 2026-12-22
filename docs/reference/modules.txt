@@ -138,6 +138,12 @@ module simulation "Simulation Tick"
   strict ownership
   strict failure
 
+module app "Application"
+  header engine/app/*.h
+  strict thread-safety
+  strict ownership
+  strict failure
+
 module particles "Particles"
   header engine/particles/*.h
   strict thread-safety

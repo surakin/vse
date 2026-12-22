@@ -1,4 +1,4 @@
-#include "settings_main.h"
+#include "app/program_settings.h"
 #include "log/output.h"
 
 #include "os/command_line.h"
@@ -14,8 +14,10 @@
 #include "settings/report.h"
 #include "cstr/format.h"
 
-namespace demo
+namespace vse::app
 {
+
+namespace sset = ::vse::settings;
 
 const char* BackendLabel(::vse::rhi::Backend backend)
 {
@@ -26,11 +28,11 @@ const char* BackendLabel(::vse::rhi::Backend backend)
     return d != nullptr ? d->name : "graphics";
 }
 
-DemoSettings::DemoSettings() = default;
-DemoSettings::~DemoSettings() = default;
+ProgramSettings::ProgramSettings() = default;
+ProgramSettings::~ProgramSettings() = default;
 
-bool DemoSettings::Begin(const char* app_name, const char* usage, int argc, char** argv,
-                         void (*register_more)(sset::Registry*))
+bool ProgramSettings::Begin(const char* app_name, const char* usage, int argc, char** argv,
+                            void (*register_more)(sset::Registry*, void*), void* user)
 {
     usage_ = String<HeapAllocator>(HeapAllocator::Default(), StringView(usage));
     const ::vse::os::CommandLine<HeapAllocator> native(HeapAllocator::Default(), argc, argv);
@@ -40,7 +42,7 @@ bool DemoSettings::Begin(const char* app_name, const char* usage, int argc, char
     sset::RegisterLogSettings(&registry_);
     if (register_more != nullptr)
     {
-        register_more(&registry_);  // the program's own modules' settings (the script demo's script and audio)
+        register_more(&registry_, user);  // the program's own modules' settings (the script demo's script and audio)
     }
     settings_ = MakeUnique<sset::Settings>(registry_);
     ::vse::renderer::AddRendererMigrations(&settings_->Migrations());
@@ -82,14 +84,14 @@ bool DemoSettings::Begin(const char* app_name, const char* usage, int argc, char
     return cli.errors.Empty() && !bad_value;
 }
 
-void DemoSettings::SetLegacy(const char* key, const char* text, const char* flag)
+void ProgramSettings::SetLegacy(const char* key, const char* text, const char* flag)
 {
     // An old flag counts as the command line: it outranks files and the environment, is not written to the user's file,
     // and yields to an explicit --set.
     settings_->SetFromCommandLine(StringView(key), StringView(text), StringView(flag));
 }
 
-void DemoSettings::FillDeviceCreateInfo(::vse::rhi::DeviceCreateInfo* info)
+void ProgramSettings::FillDeviceCreateInfo(::vse::rhi::DeviceCreateInfo* info)
 {
     const SharedPtr<const sset::SettingsSnapshot> shared = settings_->Snapshot();
     auto get = [&](const char* key) -> const sset::Value& { return shared->Get(registry_.Find(StringView(key))); };
@@ -120,7 +122,7 @@ void DemoSettings::FillDeviceCreateInfo(::vse::rhi::DeviceCreateInfo* info)
     }
 }
 
-DemoSettings::Effective DemoSettings::ReadEffective()
+ProgramSettings::Effective ProgramSettings::ReadEffective()
 {
     Effective e;
     const SharedPtr<const sset::SettingsSnapshot> shared = settings_->Snapshot();
@@ -140,7 +142,7 @@ DemoSettings::Effective DemoSettings::ReadEffective()
     return e;
 }
 
-int DemoSettings::Finish()
+int ProgramSettings::Finish()
 {
     const sset::CommandLineResult& cli = settings_->CommandLine();
     if (cli.help)
@@ -191,4 +193,4 @@ int DemoSettings::Finish()
     return -1;
 }
 
-}  // namespace demo
+}  // namespace vse::app

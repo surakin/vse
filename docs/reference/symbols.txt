@@ -6201,6 +6201,65 @@ sim::TickStages::PhysicsEvents(const TickTime&)	function	simulation	sim-tickstag
 sim::TickStages::Audio(const TickTime&)	function	simulation	sim-tickstages-audio-const-ticktime-amp	simulation.md	engine/simulation/tick.h:77
 sim::TickStages::End(const TickTime&)	function	simulation	sim-tickstages-end-const-ticktime-amp	simulation.md	engine/simulation/tick.h:81
 sim::Tick(TickStages&,const TickTime&)	function	simulation	sim-tick-tickstages-amp-const-ticktime-amp	simulation.md	engine/simulation/tick.h:90
+app::InputSource	class	app	app-inputsource	app.md	engine/app/application.h:27
+app::InputSource::~InputSource()	function	app	app-inputsource-tilde-inputsource	app.md	engine/app/application.h:33
+app::InputSource::Poll(os::InputState*,Vector<os::InputEvent>*)	function	app	app-inputsource-poll-os-inputstate-star-vector-lt-os-inputevent-gt-star	app.md	engine/app/application.h:41
+app::ApplicationDesc	struct	app	app-applicationdesc	app.md	engine/app/application.h:48
+app::ApplicationDesc::name	variable	app	app-applicationdesc-name	app.md	engine/app/application.h:50
+app::ApplicationDesc::usage	variable	app	app-applicationdesc-usage	app.md	engine/app/application.h:51
+app::ApplicationDesc::width	variable	app	app-applicationdesc-width	app.md	engine/app/application.h:52
+app::ApplicationDesc::height	variable	app	app-applicationdesc-height	app.md	engine/app/application.h:53
+app::ApplicationDesc::window	variable	app	app-applicationdesc-window	app.md	engine/app/application.h:54
+app::ApplicationDesc::tick_rate	variable	app	app-applicationdesc-tick-rate	app.md	engine/app/application.h:55
+app::ApplicationDesc::options	variable	app	app-applicationdesc-options	app.md	engine/app/application.h:57
+app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-register-settings	app.md	engine/app/application.h:59
+app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:60
+app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:61
+app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:62
+app::Application	class	app	app-application	app.md	engine/app/application.h:81
+app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:85
+app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:87
+app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:93
+app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:99
+app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:109
+app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:115
+app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:120
+app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:124
+app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:129
+app::InputEdges	class	app	app-inputedges	app.md	engine/app/input.h:18
+app::InputEdges::Pressed(os::Key) const	function	app	app-inputedges-pressed-os-key-const	app.md	engine/app/input.h:25
+app::InputEdges::Released(os::Key) const	function	app	app-inputedges-released-os-key-const	app.md	engine/app/input.h:30
+app::InputEdges::MousePressed(u32) const	function	app	app-inputedges-mousepressed-u32-const	app.md	engine/app/input.h:35
+app::InputEdges::MouseReleased(u32) const	function	app	app-inputedges-mousereleased-u32-const	app.md	engine/app/input.h:40
+app::InputEdges::ScrollX() const	function	app	app-inputedges-scrollx-const	app.md	engine/app/input.h:44
+app::InputEdges::ScrollY() const	function	app	app-inputedges-scrolly-const	app.md	engine/app/input.h:48
+app::InputEdges::MotionX() const	function	app	app-inputedges-motionx-const	app.md	engine/app/input.h:52
+app::InputEdges::MotionY() const	function	app	app-inputedges-motiony-const	app.md	engine/app/input.h:56
+app::InputEdges::Add(const os::InputEvent&)	function	app	app-inputedges-add-const-os-inputevent-amp	app.md	engine/app/input.h:62
+app::InputEdges::Clear()	function	app	app-inputedges-clear	app.md	engine/app/input.h:66
+app::Input	struct	app	app-input	app.md	engine/app/input.h:89
+app::Input::state	variable	app	app-input-state	app.md	engine/app/input.h:91
+app::Input::edges	variable	app	app-input-edges	app.md	engine/app/input.h:92
+app::BackendLabel(rhi::Backend)	function	app	app-backendlabel-rhi-backend	app.md	engine/app/program_settings.h:21
+app::ProgramSettings	class	app	app-programsettings	app.md	engine/app/program_settings.h:27
+app::ProgramSettings::ProgramSettings()	function	app	app-programsettings-programsettings	app.md	engine/app/program_settings.h:33
+app::ProgramSettings::~ProgramSettings()	function	app	app-programsettings-tilde-programsettings	app.md	engine/app/program_settings.h:37
+app::ProgramSettings::ProgramSettings(const ProgramSettings&)	function	app	app-programsettings-programsettings-const-programsettings-amp	app.md	engine/app/program_settings.h:38
+app::ProgramSettings::operator=(const ProgramSettings&)	function	app	app-programsettings-operator-eq-const-programsettings-amp	app.md	engine/app/program_settings.h:39
+app::ProgramSettings::Begin(const char*,const char*,int,char**,void(*)(settings::Registry*,void*),void*)	function	app	app-programsettings-begin-const-char-star-const-char-star-int-char-star-star-void-star-settings-registry-star-void-star-void-star	app.md	engine/app/program_settings.h:54
+app::ProgramSettings::Get()	function	app	app-programsettings-get	app.md	engine/app/program_settings.h:61
+app::ProgramSettings::GetRegistry() const	function	app	app-programsettings-getregistry-const	app.md	engine/app/program_settings.h:66
+app::ProgramSettings::RestCount() const	function	app	app-programsettings-restcount-const	app.md	engine/app/program_settings.h:71
+app::ProgramSettings::RestArgs()	function	app	app-programsettings-restargs	app.md	engine/app/program_settings.h:76
+app::ProgramSettings::Effective	struct	app	app-programsettings-effective	app.md	engine/app/program_settings.h:81
+app::ProgramSettings::Effective::gpu	variable	app	app-programsettings-effective-gpu	app.md	engine/app/program_settings.h:83
+app::ProgramSettings::Effective::immediate	variable	app	app-programsettings-effective-immediate	app.md	engine/app/program_settings.h:84
+app::ProgramSettings::Effective::validation	variable	app	app-programsettings-effective-validation	app.md	engine/app/program_settings.h:85
+app::ProgramSettings::Effective::window_backend	variable	app	app-programsettings-effective-window-backend	app.md	engine/app/program_settings.h:86
+app::ProgramSettings::ReadEffective()	function	app	app-programsettings-readeffective	app.md	engine/app/program_settings.h:92
+app::ProgramSettings::SetLegacy(const char*,const char*,const char*)	function	app	app-programsettings-setlegacy-const-char-star-const-char-star-const-char-star	app.md	engine/app/program_settings.h:101
+app::ProgramSettings::FillDeviceCreateInfo(rhi::DeviceCreateInfo*)	function	app	app-programsettings-filldevicecreateinfo-rhi-devicecreateinfo-star	app.md	engine/app/program_settings.h:109
+app::ProgramSettings::Finish()	function	app	app-programsettings-finish	app.md	engine/app/program_settings.h:116
 particles::RangeF	struct	particles	particles-rangef	particles.md	engine/particles/emitter_desc.h:19
 particles::RangeF::min	variable	particles	particles-rangef-min	particles.md	engine/particles/emitter_desc.h:21
 particles::RangeF::max	variable	particles	particles-rangef-max	particles.md	engine/particles/emitter_desc.h:22

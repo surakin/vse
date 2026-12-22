@@ -254,6 +254,7 @@ module engine/script_media/ script_media 14
 allow script asset   # Phase 27 Day 463: scripts are minted assets, loaded through the resource manager (script_assets.h); the one same-layer edge of the spec
 module engine/engine_c/ engine_c 14
 module engine/simulation/ simulation 14
+module engine/app/ app 14
 allow simulation script_physics
 allow engine_c simulation   # the C API runs its worlds through the one tick order; same layer
 module include/engine/ engine_c 14

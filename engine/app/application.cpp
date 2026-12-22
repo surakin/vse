@@ -1,0 +1,195 @@
+#include "app/application.h"
+
+#include "cstr/format.h"
+#include "cstr/number.h"
+#include "debug/program_setup.h"
+#include "log/assert.h"
+#include "log/output.h"
+#include "platform/input_event.h"
+#include "rhi/backends/backends.h"
+
+namespace vse::app
+{
+
+namespace
+{
+
+constexpr u64 kNanosPerSecond = 1000000000;
+
+struct SettingsContext
+{
+    const ApplicationDesc* desc;
+};
+
+void RegisterAppSettings(settings::Registry* registry, void* user)
+{
+    const ApplicationDesc& desc = *static_cast<const SettingsContext*>(user)->desc;
+    settings::SettingDesc rate = settings::MakeInt("app.tick_rate", desc.tick_rate, 1, 1000);
+    rate.flag = "tick-rate";
+    rate.env = "ENGINE_APP_TICK_RATE";
+    rate.description = "simulation ticks a second";
+    rate.group = "app";
+    rate.flags = settings::kRestartRequired;
+    registry->Register(rate);
+    settings::SettingDesc ticks = settings::MakeInt("app.max_ticks_per_frame", 4, 1, 1000);
+    ticks.description = "the most ticks one frame runs; time beyond it is dropped";
+    ticks.group = "app";
+    ticks.flags = settings::kRestartRequired | settings::kAdvanced;
+    registry->Register(ticks);
+    settings::SettingDesc cap = settings::MakeInt("app.frame_cap", 0, 0, 10000);
+    cap.env = "ENGINE_APP_FRAME_CAP";
+    cap.description = "the most frames a second (0: no cap)";
+    cap.group = "app";
+    cap.flags = settings::kRestartRequired;
+    registry->Register(cap);
+    if (desc.register_settings != nullptr)
+    {
+        desc.register_settings(registry, desc.register_user);
+    }
+}
+
+bool ParseCount(StringView text, u64* out)
+{
+    u64 value = 0;
+    for (usize i = 0; i < text.Length(); ++i)
+    {
+        const char c = text[i];
+        if (c < '0' || c > '9' || value > 100000000000ull)
+        {
+            return false;
+        }
+        value = value * 10 + static_cast<u64>(c - '0');
+    }
+    *out = value;
+    return text.Length() > 0;
+}
+
+}  // namespace
+
+Application::Application(const ApplicationDesc& desc) : loop::MainLoop(loop::LoopConfig()), desc_(desc) {}
+
+jobs::Scheduler& Application::Jobs()
+{
+    if (jobs_ == nullptr)
+    {
+        jobs_ = MakeUnique<jobs::Scheduler>(jobs::Scheduler::Config());
+    }
+    return *jobs_;
+}
+
+bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
+{
+    *exit_code = kExitUsage;
+    String<HeapAllocator> usage(HeapAllocator::Default(), StringView(desc_.usage));
+    usage.Append("  --frames N      stop after N frames\n  --headless      run without a window\n");
+    SettingsContext context{&desc_};
+    if (!settings_.Begin(desc_.name, usage.CStr(), argc, argv, &RegisterAppSettings, &context))
+    {
+        return false;
+    }
+    Vector<os::CommandLineOption> options;
+    options.Push({"frames", true});
+    options.Push({"headless", false});
+    options.Push(debug::kCrashHandlerOption);
+    options.Push(debug::kCrashTestOption);
+    for (usize i = 0; i < desc_.options.Size(); ++i)
+    {
+        options.Push(desc_.options[i]);
+    }
+    const os::CommandLine<HeapAllocator> line(HeapAllocator::Default(), settings_.RestCount(), settings_.RestArgs(),
+                                              Span<const os::CommandLineOption>(options.Data(), options.Size()));
+    if (settings_.Get().CommandLine().help)
+    {
+        *exit_code = settings_.Finish();  // before the program reads arguments it may require
+        return false;
+    }
+    if (!line.Ok())
+    {
+        out::PrintError("%s: %s\n", desc_.name, line.Error().Data());
+        return false;
+    }
+    StringView value;
+    if (line.TryGetOption("frames", value) && !ParseCount(value, &frames_wanted_))
+    {
+        out::PrintError("%s: --frames takes a count\n", desc_.name);
+        return false;
+    }
+    headless_ = !desc_.window || line.HasFlag("headless");
+    if (!OnCommandLine(line))
+    {
+        return false;
+    }
+    const int code = settings_.Finish();
+    if (code >= 0)
+    {
+        *exit_code = code;
+        return false;
+    }
+    return true;
+}
+
+bool Application::OpenWindow()
+{
+    const ProgramSettings::Effective effective = settings_.ReadEffective();
+    if (!window_host_.Open(os::ParseWindowBackend(StringView(effective.window_backend)), desc_.name, desc_.width,
+                           desc_.height, &window_input_))
+    {
+        out::PrintError("%s: could not open a window\n", desc_.name);
+        return false;
+    }
+    window_ = window_host_.Get();
+    return true;
+}
+
+i32 Application::Main(int argc, char** argv)
+{
+    rhi::RegisterCompiledBackends();
+    const debug::ProgramDebugSetup debug_setup = debug::StartProgramDebugging(argc, argv);
+    debug::RunCrashTest(debug_setup.crash_test);
+    i32 exit_code = 0;
+    if (!ParseArguments(argc, argv, &exit_code))
+    {
+        return exit_code;
+    }
+    const SharedPtr<const settings::SettingsSnapshot> snapshot = settings_.Get().Snapshot();
+    const auto read = [&](const char* key)
+    { return static_cast<u64>(snapshot->Get(settings_.GetRegistry().Find(StringView(key))).AsInt()); };
+    loop::LoopConfig config;
+    config.clock.tick_rate = static_cast<u32>(read("app.tick_rate"));
+    config.clock.max_ticks_per_frame = static_cast<u32>(read("app.max_ticks_per_frame"));
+    const u64 cap = read("app.frame_cap");
+    config.frame_cap_nanos = cap != 0 ? kNanosPerSecond / cap : 0;
+    loop::TimeSource* time = desc_.time;
+    if (headless_ && desc_.input_source == nullptr && time == nullptr)
+    {
+        // Nothing paces a program without a window: counted frames run on a clock of their own, a tick each, and an
+        // open-ended run sleeps out each tick.
+        const u64 tick = kNanosPerSecond / config.clock.tick_rate;
+        if (frames_wanted_ != 0)
+        {
+            counts_ticks_ = true;
+            time = &virtual_time_;
+            config.frame_cap_nanos = tick + 1;  // no shorter than any tick, so each frame after the first has one due
+        }
+        else if (config.frame_cap_nanos == 0)
+        {
+            config.frame_cap_nanos = tick;
+        }
+    }
+    Configure(config, time);
+    if (!headless_ && !OpenWindow())
+    {
+        return kExitFailure;
+    }
+    if (!OnStart())
+    {
+        window_ = nullptr;
+        return kExitFailure;
+    }
+    const i32 result = Run();
+    OnShutdown();
+    window_ = nullptr;
+    return result;
+}
+
+}  // namespace vse::app

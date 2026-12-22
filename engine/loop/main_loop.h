@@ -213,6 +213,14 @@ public:
     u64 Frame() const { return frames_; }
 
 protected:
+    /// Replaces the clock's configuration before the first frame, for a program that reads it from its settings.
+    ///
+    /// - Param config: the clock and the frame cap.
+    /// - Param time: the time source from now on; null keeps the one there is.
+    /// - Aborts: a frame has run.
+    /// - Ownership: borrows `time`, which must outlive the loop.
+    void Configure(const LoopConfig& config, TimeSource* time = nullptr);
+
     /// Called at a frame's start: input and everything else that happens once a frame.
     ///
     /// - Param frame_seconds: the real time since the last frame began, not scaled.

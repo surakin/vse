@@ -84,6 +84,17 @@ i32 MainLoop::Run()
     return exit_code_;
 }
 
+void MainLoop::Configure(const LoopConfig& config, TimeSource* time)
+{
+    ENGINE_ASSERT(frames_ == 0 && !in_frame_, "MainLoop::Configure: before the first frame only");
+    clock_ = FixedClock(config.clock);
+    frame_cap_nanos_ = config.frame_cap_nanos;
+    if (time != nullptr)
+    {
+        time_ = time;
+    }
+}
+
 bool MainLoop::RunFrame()
 {
     ENGINE_ASSERT(!in_frame_, "MainLoop: a frame cannot run inside a frame");

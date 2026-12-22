@@ -106,7 +106,7 @@ DeviceCreateInfo DeviceInfo()
     return info;
 }
 
-void RegisterProgramSettings(::vse::settings::Registry* registry)
+void RegisterProgramSettings(::vse::settings::Registry* registry, void*)
 {
     script::RegisterScriptSettings(registry);
     audio::RegisterAudioSettings(registry);
