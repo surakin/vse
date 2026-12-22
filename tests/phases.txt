@@ -552,3 +552,4 @@ tests/particles/debug_test.cpp 31
 tests/renderer/scale_test.cpp                      33
 tests/rhi/scale_gpu_test.cpp                       33
 tests/smaa_mint/smaa_tables_test.cpp              33
+tests/rhi/smaa_gpu_test.cpp                       33

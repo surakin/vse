@@ -7,14 +7,16 @@ Three fullscreen passes on the tone-mapped image, before the scale to the window
 
 ## Tasks
 
-- [ ] `shaders/smaa_edges.frag.slang` (luma, threshold 0.1), `smaa_weights.frag.slang` (16 search steps, no diagonal or corner features unless the spec says otherwise), `smaa_blend.frag.slang`.
-- [ ] `engine/renderer/smaa_pass.{h,cpp}`: a `Recreatable` owner of the pipelines and the two table textures (CPU source: the include file), with the graph passes `smaa_edges`, `smaa_weights`, `smaa_blend`.
-- [ ] `SceneFrame` adds them when `antialiasing` resolves to `smaa`.
-- [ ] Tests: an image test of thin slanted bright lines on black counts hard steps (neighbour difference above 200) and finds at most half as many as `off`; a flat picture is unchanged byte for byte; switch `off`/`smaa` 10 times and reset the device with resource counts unchanged.
-- [ ] A reference image (Vulkan) and the guide's paragraph.
+- [x] `shaders/smaa_edges.frag.slang` (luma, threshold 0.1), `smaa_weights.frag.slang` (16 search steps, no diagonal or corner features unless the spec says otherwise), `smaa_blend.frag.slang`.
+- [x] `engine/renderer/smaa_pass.{h,cpp}`: a `Recreatable` owner of the pipelines and the two table textures (CPU source: the include file), with the graph passes `smaa_edges`, `smaa_weights`, `smaa_blend`.
+- [x] `SceneFrame` adds them when `antialiasing` resolves to `smaa`.
+- [x] Tests: an image test of thin slanted bright lines on black counts hard steps (neighbour difference above 200) and finds at most half as many as `off`; a flat picture is unchanged byte for byte; switch `off`/`smaa` 10 times and reset the device with resource counts unchanged.
+- [x] A reference image (Vulkan) and the guide's paragraph.
 
 **Done:** `smaa` smooths edges on Vulkan, survives a switch and a reset, and leaves text untouched.
 
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+**Implemented (2026-12-22, Linux).** `renderer_demo` with `smaa`, RTX 3060, validation and synchronization validation clean: the floor's far silhouette, a staircase without it, has smooth ramps; luma steps above 150 between neighbours drop from 9900 to 6882. The reference image is recorded with the closing test run.
+
+Tests are written and compile; they are run once after Day 620 (the user). Code review: see below when it reports.

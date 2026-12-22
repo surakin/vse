@@ -22,7 +22,8 @@ int main(int argc, char** argv)
         return 64;
     }
     io::Path path;
-    if (!io::Path::Parse(StringView(line.OptionOr("out", "")), io::NativePathStyle(), &path))
+    const StringView out_file(line.OptionOr("out", ""));
+    if (out_file.Empty() || !io::Path::Parse(out_file, io::NativePathStyle(), &path))
     {
         out::PrintError("smaa_mint: --out FILE is required\n");
         return 64;

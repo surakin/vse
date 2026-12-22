@@ -19,11 +19,13 @@ u32 ScaledExtent(u32 output, f32 scale, u32 limit)
     return static_cast<u32>(LRound(static_cast<f32>(scaled)));
 }
 
-AntiAliasing ResolveAntiAliasing(AntiAliasing requested, const rhi::DeviceCaps&)
+AntiAliasing ResolveAntiAliasing(AntiAliasing requested, const rhi::DeviceCaps& caps)
 {
     switch (requested)
     {
-    case AntiAliasing::Smaa:    // no filter pass yet
+    case AntiAliasing::Smaa:
+        // The filter's shaders are SPIR-V only so far.
+        return caps.shader_format == rhi::ShaderFormat::Spirv ? AntiAliasing::Smaa : AntiAliasing::Off;
     case AntiAliasing::Taa:     // no temporal resolve yet
     case AntiAliasing::Msaa2x:  // no multisampled targets yet
     case AntiAliasing::Msaa4x:

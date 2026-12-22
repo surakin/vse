@@ -767,9 +767,9 @@ TEST_CASE("A device reset with gpu_timings on remakes the query pools and leaks 
             }
             const usize pools = device->Resources().query_pools;
             CHECK(pools == 4);
-            resources.ReleaseFrom(0);
+            resources.OnDeviceReleasing(0);
             CHECK(device->Resources().query_pools == 0);
-            REQUIRE(resources.RecreateFrom(0));
+            REQUIRE(resources.OnDeviceCreated(device.Get(), 1));
             for (int i = 0; i < 5; ++i)
             {
                 REQUIRE(renderer.RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);

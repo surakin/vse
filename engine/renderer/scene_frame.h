@@ -8,6 +8,7 @@
 #include "containers/unique_ptr.h"
 #include "renderer/antialiasing.h"
 #include "renderer/scale_pass.h"
+#include "renderer/smaa_pass.h"
 #include "renderer/frame_data.h"
 #include "renderer/gbuffer.h"
 #include "renderer/lighting.h"
@@ -345,6 +346,7 @@ private:
     UniquePtr<LightingPass> lighting_;
     UniquePtr<TonemapPass> tonemap_;
     UniquePtr<ScalePass> scale_;
+    UniquePtr<SmaaPass> smaa_;
     AntiAliasing reported_antialiasing_ = AntiAliasing::Off;  // the last request the fallback was logged for
     bool reported_scale_ = false;                             // that the render scale is ignored was logged
     UniquePtr<SkyPass> sky_;

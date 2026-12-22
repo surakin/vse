@@ -32,7 +32,10 @@ TEST_CASE("Multisampling methods have their sample counts, and no method runs be
     CHECK(SamplesOf(AntiAliasing::Msaa8x) == 8);
     const rhi::DeviceCaps caps;
     CHECK(ResolveAntiAliasing(AntiAliasing::Off, caps) == AntiAliasing::Off);
-    CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, caps) == AntiAliasing::Off);
+    CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, caps) == AntiAliasing::Smaa);
+    rhi::DeviceCaps other;
+    other.shader_format = rhi::ShaderFormat::Dxil;
+    CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, other) == AntiAliasing::Off);
     CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, caps) == AntiAliasing::Off);
 }
 
@@ -148,8 +151,8 @@ TEST_CASE("The scale pass survives a reset and a change of scale with the same d
         ft.final_state = rhi::ResourceState::CopySrc;
         REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
         const rhi::ResourceCounts before = device->Resources();
-        resources.ReleaseFrom(0);
-        REQUIRE(resources.RecreateFrom(0));
+        resources.OnDeviceReleasing(0);
+        REQUIRE(resources.OnDeviceCreated(device.Get(), 1));
         REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
         CHECK(device->Resources().shaders == before.shaders);
         CHECK(device->Resources().pipelines == before.pipelines);
@@ -159,6 +162,61 @@ TEST_CASE("The scale pass survives a reset and a change of scale with the same d
         REQUIRE(frame.GetRenderer()->ApplySettings(changed).ok);
         REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
         CHECK(hook.width == 128);
+        CHECK(device->ErrorCount() == 0);
+        device->DestroyTexture(target);
+    }
+}
+
+TEST_CASE("Switching smaa on and off and resetting the device leaves the same device objects",
+          "[renderer][antialiasing]")
+{
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(rhi::NullDeviceOptions{});
+    DeviceResources resources;
+    {
+        SceneFrame frame;
+        SceneFrameSetup setup;
+        setup.device = device.Get();
+        setup.resources = &resources;
+        setup.max_objects = 16;
+        setup.max_lights = 4;
+        REQUIRE(frame.Create(setup));
+        RenderScene scene(RenderSceneDesc{});
+        const Camera camera = MakeLookAtCamera(Vec3(0, 0, 3), Vec3(0, 0, 0), Vec3(0, 1, 0));
+        rhi::TextureDesc td;
+        td.width = 64;
+        td.height = 48;
+        td.format = rhi::Format::RGBA8_SRGB;
+        td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
+        const rhi::TextureHandle target = device->CreateTexture(td);
+        FrameTarget ft;
+        ft.texture = target;
+        ft.width = 64;
+        ft.height = 48;
+        ft.format = rhi::Format::RGBA8_SRGB;
+        ft.initial = rhi::ResourceState::Undefined;
+        ft.final_state = rhi::ResourceState::CopySrc;
+        const auto render = [&](AntiAliasing method)
+        {
+            RenderSettings settings = frame.GetRenderer()->Settings();
+            settings.SetEnum(settings::kAntiAliasing, static_cast<u32>(method));
+            REQUIRE(frame.GetRenderer()->ApplySettings(settings).ok);
+            REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
+        };
+        render(AntiAliasing::Smaa);
+        const rhi::ResourceCounts before = device->Resources();
+        for (int i = 0; i < 10; ++i)
+        {
+            render(AntiAliasing::Off);
+            render(AntiAliasing::Smaa);
+        }
+        CHECK(device->Resources().textures == before.textures);
+        CHECK(device->Resources().pipelines == before.pipelines);
+        resources.OnDeviceReleasing(0);
+        REQUIRE(resources.OnDeviceCreated(device.Get(), 1));
+        render(AntiAliasing::Smaa);
+        CHECK(device->Resources().shaders == before.shaders);
+        CHECK(device->Resources().pipelines == before.pipelines);
+        CHECK(device->Resources().samplers == before.samplers);
         CHECK(device->ErrorCount() == 0);
         device->DestroyTexture(target);
     }

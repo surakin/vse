@@ -1169,6 +1169,10 @@ it (`(position - origin)` computed in `f64`, then narrowed), so a scene 100,000 
 Each frame the renderer stores its frame number in a crash state counter, so a report shows `frame: <n>` next to the `gpu:` line
 the RHI registers. Add your own counter with [[debug::CrashStateCounter]] and store to it as often as you like (one atomic store).
 
+## Anti-aliasing
+
+The `antialiasing` setting picks one method. `smaa` is Subpixel Morphological Anti-Aliasing: three passes over the tone-mapped picture, at the size the scene was drawn and before the scale to the output (`smaa_edges` finds luma steps, `smaa_weights` measures each edge and looks up how much to blend, `smaa_blend` blends in linear light). Its two lookup tables are compiled into the engine. Text, labels and the UI are drawn afterwards and are not touched; the G-buffer debug view is not filtered. It runs on Vulkan only so far.
+
 ## What a frame costs on the GPU
 
 With the `gpu_timings` setting on (`--set renderer.gpu_timings=true`), the renderer writes a timestamp before and after every pass of the graph and `Renderer::PassTimings()` gives the name and milliseconds of each, for the newest frame whose values are in (a few frames behind). It never waits for the GPU. `renderer_demo` logs them when it ends.

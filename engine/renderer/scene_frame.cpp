@@ -43,6 +43,7 @@ void SceneFrame::Destroy()
     terrain_.Reset();
     tonemap_.Reset();
     scale_.Reset();
+    smaa_.Reset();
     lighting_.Reset();
     gbuffer_.Reset();
     frame_.Reset();
@@ -97,12 +98,14 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
     lighting_ = MakeUnique<LightingPass>(setup.device, materials_.Get(), frame_.Get());
     tonemap_ = MakeUnique<TonemapPass>(setup.device);
     scale_ = MakeUnique<ScalePass>(setup.device);
+    smaa_ = MakeUnique<SmaaPass>(setup.device);
     sky_ = MakeUnique<SkyPass>(setup.device, materials_.Get(), frame_.Get());
     terrain_ = MakeUnique<TerrainPass>(setup.device, materials_.Get(), frame_.Get());
     debug_view_ = MakeUnique<GBufferDebugView>(setup.device);
     const bool registered = lighting_->RegisterWith(setup.resources) && tonemap_->RegisterWith(setup.resources) &&
                             sky_->RegisterWith(setup.resources) && terrain_->RegisterWith(setup.resources) &&
-                            scale_->RegisterWith(setup.resources) && debug_view_->RegisterWith(setup.resources);
+                            scale_->RegisterWith(setup.resources) && smaa_->RegisterWith(setup.resources) &&
+                            debug_view_->RegisterWith(setup.resources);
     if (!registered || !templates_.plain.IsValid() || !templates_.colored.IsValid() || !lighting_->Valid() ||
         !tonemap_->Valid() || !debug_view_->Valid())
     {
@@ -462,16 +465,18 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
 
     const GBufferTargets targets = self->gbuffer_->AddToGraph(context.graph, scene_width, scene_height);
     self->terrain_->AddToGraph(context.graph, targets);
+    // The debug view shows the G-buffer's values, so no filter touches it.
+    const bool filtered = method == AntiAliasing::Smaa && self->smaa_->Valid() && self->gbuffer_layer_ < 0;
+    rhi::TextureDesc picture_desc;
+    picture_desc.width = scene_width;
+    picture_desc.height = scene_height;
+    picture_desc.format = scene_format;
+    picture_desc.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled;
     GraphResource picture = scene_target;  // what the tone map or the debug view writes
-    if (scaled)
+    if (scaled || filtered)
     {
-        rhi::TextureDesc td;
-        td.width = scene_width;
-        td.height = scene_height;
-        td.format = scene_format;
-        td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled;
-        td.debug_name = "scaled_picture";
-        picture = context.graph->CreateTexture("scaled_picture", td);
+        picture_desc.debug_name = "scene_picture";
+        picture = context.graph->CreateTexture("scene_picture", picture_desc);
     }
     if (self->gbuffer_layer_ >= 0)
     {
@@ -488,6 +493,17 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
             self->compose_.after_lighting(context, self->compose_.user, targets, accum);
         }
         self->tonemap_->AddToGraph(context.graph, accum, picture, scene_format, self->exposure_);
+    }
+    if (filtered)
+    {
+        GraphResource smoothed = scene_target;
+        if (scaled)
+        {
+            picture_desc.debug_name = "smoothed_picture";
+            smoothed = context.graph->CreateTexture("smoothed_picture", picture_desc);
+        }
+        self->smaa_->AddToGraph(context.graph, picture, smoothed, scene_width, scene_height, scene_format);
+        picture = smoothed;
     }
     if (scaled)
     {

@@ -32,6 +32,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 33 Day 613 implemented (2026-12-22):** `antialiasing=smaa` works on Vulkan (three passes before the scale to the output). Day 612's review findings fixed. Tests not yet run (after Day 620).
+
 **Phase 33 Day 612 implemented (2026-12-22):** the two SMAA lookup tables, computed by `tools/smaa_mint` and committed as `engine/renderer/smaa_tables.inc`. Day 611's review findings fixed. Tests not yet run (after Day 620).
 
 **Phase 33 Day 611 implemented (2026-12-22):** `renderer.render_scale` is real (the scene drawn at the scaled size, then filtered to the output) and `renderer.antialiasing` is declared (every method resolves to off so far). Day 610's review findings fixed. Tests not yet run (after Day 620).
