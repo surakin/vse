@@ -1905,7 +1905,8 @@ extern "C"
 
         /* Sets a setting from its text form, as the command line would not (the value is a layer below the command
          * line, so a flag the host passed wins). Fails with: STALE_HANDLE, INVALID_ARGUMENT (bad value), NOT_FOUND
-         * (unknown key), UNSUPPORTED, DENIED, IO. */
+         * (unknown key), UNSUPPORTED, DENIED, IO. `renderer.antialiasing` and `renderer.render_scale` take effect at
+         * the next frame of every surface; the other settings an engine reads at creation stay as they were. */
         engine_status (*setting_set)(engine_handle engine, engine_string key, engine_string value);
 
         /* Reads a setting's current value as text into a buffer the host releases. Fails with: STALE_HANDLE,

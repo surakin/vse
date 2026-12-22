@@ -1179,6 +1179,20 @@ The temporal filter needs to know how each surface moved since the previous draw
 
 `msaa2x`, `msaa4x` and `msaa8x` draw the scene with that many samples a pixel. The G-buffer, the depth and the light target are multisampled; the ambient, directional and point lighting and the sky run once a sample, each reading its own sample; the tone map maps every sample and averages the results, so one very bright sample does not decide a pixel. Particles are drawn into the multisampled target and test and fade against the depth of the pixel's first sample. They smooth geometry edges only, not shading inside a surface or edges inside a transparent texture, and cost that many times the G-buffer's memory and about as much more lighting work. There is no motion target under multisampling (`GBufferTargets::motion` and `reactive` are invalid), and a program's own pass after lighting reads `GBufferTargets::samples` and makes its pipelines for that count. A count the device does not have draws with the next lower one, then with `smaa`, and the log says so. The G-buffer debug view is drawn with one sample. Vulkan only so far.
 
+### What each method costs
+
+`renderer_bench --section antialiasing --rhi vulkan` draws 1000 objects and 300 point lights at 1920x1080 and prints the GPU time of every pass. On an NVIDIA GeForce RTX 3060 (Linux, a debug build; the GPU's times hardly depend on that):
+
+| Method | GPU frame | Passes it adds or makes dearer | Device memory beside `off` |
+|---|---|---|---|
+| `off` | 0.70 ms | | |
+| `smaa` | 0.91 ms | three passes, 0.22 ms together | 4 MiB |
+| `taa` | 0.94 ms | motion target in the G-buffer (+0.08 ms), resolve 0.13 ms | 44 MiB |
+| `msaa2x` | 1.20 ms | lighting 0.34 to 0.71 ms | 68 MiB |
+| `msaa4x` | 2.1 ms | lighting 1.4 ms, G-buffer 0.65 ms | 188 MiB |
+| `msaa8x` | 4.2 ms | lighting 2.8 ms, G-buffer 1.2 ms | 443 MiB |
+| `off`, `render_scale` 2 | 2.5 ms | every pass at four times the pixels | 188 MiB |
+
 ## What a frame costs on the GPU
 
 With the `gpu_timings` setting on (`--set renderer.gpu_timings=true`), the renderer writes a timestamp before and after every pass of the graph and `Renderer::PassTimings()` gives the name and milliseconds of each, for the newest frame whose values are in (a few frames behind). It never waits for the GPU. `renderer_demo` logs them when it ends.

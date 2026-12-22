@@ -353,6 +353,18 @@ void JobHost::Main(JobHost* self)
 }
 
 Runtime::Runtime() = default;
+
+void Runtime::SetRenderSettings(const renderer::RenderSettings& settings)
+{
+    LockGuard<Mutex> lock(render_settings_mutex_);
+    render_settings_ = settings;
+}
+
+renderer::RenderSettings Runtime::RenderSettingsNow()
+{
+    LockGuard<Mutex> lock(render_settings_mutex_);
+    return render_settings_;
+}
 Runtime::~Runtime() = default;
 
 JobHost& Runtime::EnsureJobs()

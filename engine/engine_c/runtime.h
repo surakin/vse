@@ -411,8 +411,18 @@ struct ResourceConfig
 class Runtime
 {
 public:
-    /// What surfaces' scenes are drawn with; written once, before the host has a handle.
-    renderer::RenderSettings render_settings;
+    /// What surfaces' scenes are drawn with: set at creation and again by `setting_set` of a rendering setting. A
+    /// surface's frame takes a copy.
+    ///
+    /// - Param settings: the new values.
+    /// - Fails: never.
+    /// - Thread-safety: thread-safe.
+    void SetRenderSettings(const renderer::RenderSettings& settings);
+    /// Returns a copy of what `SetRenderSettings` last stored.
+    ///
+    /// - Fails: never.
+    /// - Thread-safety: thread-safe.
+    renderer::RenderSettings RenderSettingsNow();
     Runtime();
     ~Runtime();
     Runtime(const Runtime&) = delete;
@@ -473,6 +483,8 @@ public:
     physics::StepConfig physics_config;
 
 private:
+    Mutex render_settings_mutex_;
+    renderer::RenderSettings render_settings_;
     Mutex label_font_mutex_;
     Vector<u8> label_font_;
     u64 label_font_version_ = 0;

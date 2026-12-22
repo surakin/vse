@@ -238,6 +238,59 @@ static void TestSpotLight(engine_handle engine, engine_handle world, engine_hand
     CHECK_STATUS(g_api->entity_destroy(world, lamp), ENGINE_OK);
 }
 
+static engine_status SetText(engine_handle engine, const char* key, const char* value)
+{
+    engine_string k;
+    engine_string v;
+    k.data = key;
+    k.length = strlen(key);
+    v.data = value;
+    v.length = strlen(value);
+    return g_api->setting_set(engine, k, v);
+}
+
+/* The picture after a few frames of the method and scale now set. */
+static unsigned long long Settled(engine_handle engine, engine_handle surface, engine_pixels* pixels)
+{
+    int i;
+    for (i = 0; i < 4; ++i)
+    {
+        CHECK_STATUS(Frame(engine), ENGINE_OK);
+    }
+    CHECK_STATUS(FrameAndRead(engine, surface, pixels), ENGINE_OK);
+    CHECK(CountColor(pixels, 0, pixels->width, 1) > 100);
+    return Checksum(pixels);
+}
+
+/* The anti-aliasing method and the render scale of a surface follow the settings while it draws. */
+static void TestAntiAliasing(engine_handle engine, engine_handle surface, engine_pixels* pixels)
+{
+    static const char* const methods[] = {"smaa", "taa", "msaa2x", "msaa4x", "msaa8x"};
+    static const char* const scales[] = {"0.5", "2", "1"};
+    unsigned long long off;
+    int smoothed = 0;
+    size_t i;
+    off = Settled(engine, surface, pixels);
+    for (i = 0; i < sizeof(methods) / sizeof(methods[0]); ++i)
+    {
+        CHECK_STATUS(SetText(engine, "renderer.antialiasing", methods[i]), ENGINE_OK);
+        smoothed += Settled(engine, surface, pixels) != off ? 1 : 0;
+        CHECK(pixels->width == 160 && pixels->height == 120);
+    }
+    /* a device without one of the sample counts draws the next lower, so not every picture need differ */
+    CHECK(smoothed >= 3);
+    CHECK_STATUS(SetText(engine, "renderer.antialiasing", "off"), ENGINE_OK);
+    CHECK(Settled(engine, surface, pixels) == off);
+    for (i = 0; i < sizeof(scales) / sizeof(scales[0]); ++i)
+    {
+        CHECK_STATUS(SetText(engine, "renderer.render_scale", scales[i]), ENGINE_OK);
+        Settled(engine, surface, pixels);
+        CHECK(pixels->width == 160 && pixels->height == 120);
+    }
+    CHECK(Checksum(pixels) == off);
+    CHECK_STATUS(SetText(engine, "renderer.antialiasing", "nonsense"), ENGINE_ERROR_INVALID_ARGUMENT);
+}
+
 int main(void)
 {
     engine_create_info create;
@@ -335,6 +388,7 @@ int main(void)
     CHECK(CountColor(&pixels, 0, pixels.width / 2, 1) > 100);
     CHECK(CountColor(&pixels, pixels.width / 2, pixels.width, 1) > 100);
     TestSpotLight(engine, world, surface, &pixels);
+    TestAntiAliasing(engine, surface, &pixels);
 
     /* a pixel ray works as on a window */
     CHECK_STATUS(g_api->surface_pixel_ray(surface, 80.0f, 60.0f, origin, direction), ENGINE_OK);

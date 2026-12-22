@@ -352,6 +352,14 @@ void SceneFrame::CutHistory()
     }
 }
 
+void SceneFrame::FollowSettings(const RenderSettings& wanted)
+{
+    if (renderer_ && renderer_->TakeSceneSettings(wanted))
+    {
+        CutHistory();
+    }
+}
+
 void SceneFrame::SetTerrainSelect(const TerrainSelectSettings& settings)
 {
     ENGINE_ASSERT(IsFinite(settings.first_range) && settings.first_range > 0.0f && settings.morph_fraction >= 0.0f &&

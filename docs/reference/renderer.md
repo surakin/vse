@@ -16161,6 +16161,25 @@ Same sequence, thread rule and failure handling as a device-reset change in `App
 | Returns | what happened; `performed` is `DeviceReset` on success. |
 | Fails | as for `ApplySettings`. |
 
+### `TakeSceneSettings(const RenderSettings&)` {#renderer-renderer-takescenesettings-const-rendersettings-amp}
+
+`method renderer::Renderer::TakeSceneSettings` — defined in `engine/renderer/renderer.h`
+
+```cpp
+bool TakeSceneSettings(const RenderSettings& wanted);
+```
+
+Takes `antialiasing` and `render_scale` from `wanted` and nothing else, without rebuilding anything.
+
+For a program whose passes read both at every frame and make what a value needs when they first meet it, as the scene frame's do ([`renderer::SceneFrame::FollowSettings`](#renderer-sceneframe-followsettings-const-rendersettings-amp)); it needs no `DeviceHost`.
+
+| Field | Value |
+|---|---|
+| Parameter `wanted` | the settings the two values are read from. |
+| Returns | true when either differed from the value in force. |
+| Fails | never. |
+| Thread-safety | owner-thread-only; call it between frames. |
+
 ### `Settings()` {#renderer-renderer-settings-const}
 
 `method renderer::Renderer::Settings` — defined in `engine/renderer/renderer.h`
@@ -17106,6 +17125,21 @@ Says the camera jumped: the temporal filter starts again and nothing has motion 
 | Field | Value |
 |---|---|
 | Fails | never. |
+
+### `FollowSettings(const RenderSettings&)` {#renderer-sceneframe-followsettings-const-rendersettings-amp}
+
+`method renderer::SceneFrame::FollowSettings` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+void FollowSettings(const RenderSettings& wanted);
+```
+
+Draws the frames from now on with the anti-aliasing method and render scale of `wanted`, without a device or pipeline rebuild; the temporal filter starts again when either changes.
+
+| Field | Value |
+|---|---|
+| Parameter `wanted` | the settings the two values are read from. |
+| Fails | never; before `Create` it does nothing. |
 
 ### `SetTerrainSelect(const TerrainSelectSettings&)` {#renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp}
 

@@ -332,6 +332,17 @@ public:
     /// - Fails: as for `ApplySettings`.
     ApplyResult ForceDeviceReset();
 
+    /// Takes `antialiasing` and `render_scale` from `wanted` and nothing else, without rebuilding anything.
+    ///
+    /// For a program whose passes read both at every frame and make what a value needs when they first meet it, as the
+    /// scene frame's do ([[renderer::SceneFrame::FollowSettings]]); it needs no `DeviceHost`.
+    ///
+    /// - Param wanted: the settings the two values are read from.
+    /// - Returns: true when either differed from the value in force.
+    /// - Fails: never.
+    /// - Thread-safety: owner-thread-only; call it between frames.
+    bool TakeSceneSettings(const RenderSettings& wanted);
+
     /// Returns the settings in force.
     /// - Fails: never.
     const RenderSettings& Settings() const { return settings_; }

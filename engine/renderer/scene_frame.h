@@ -251,6 +251,12 @@ public:
     ///
     /// - Fails: never.
     void CutHistory();
+    /// Draws the frames from now on with the anti-aliasing method and render scale of `wanted`, without a device or
+    /// pipeline rebuild; the temporal filter starts again when either changes.
+    ///
+    /// - Param wanted: the settings the two values are read from.
+    /// - Fails: never; before `Create` it does nothing.
+    void FollowSettings(const RenderSettings& wanted);
     /// Sets how the scene's terrains choose their tiles (the ranges at which the levels change and morph). The first
     /// range is raised for a terrain whose cell size would make it too small for the one-level neighbour rule.
     ///

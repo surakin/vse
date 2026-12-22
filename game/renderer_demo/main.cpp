@@ -93,12 +93,21 @@ public:
         fly_position_ = Vec3(0, 3, radius_ * 0.8f);
     }
 
+    // Whether the camera jumped since the last call: the temporal filter's history is then of somewhere else.
+    bool TakeJump()
+    {
+        const bool jumped = jumped_;
+        jumped_ = false;
+        return jumped;
+    }
+
     void Update(const os::InputState& input, f32 dt)
     {
         const os::KeyboardState& keys = input.keyboard;
         if (keys.IsDown(os::Key::Tab) && !tab_was_down_)
         {
             fly_ = !fly_;
+            jumped_ = true;
         }
         tab_was_down_ = keys.IsDown(os::Key::Tab);
         const f32 turn = ((keys.IsDown(os::Key::Right) ? 1.0f : 0.0f) - (keys.IsDown(os::Key::Left) ? 1.0f : 0.0f)) *
@@ -190,6 +199,7 @@ public:
 
 private:
     f32 radius_;
+    bool jumped_ = false;
     bool fly_ = false;
     bool tab_was_down_ = false;
     f32 orbit_yaw_ = 0.55f;
@@ -749,6 +759,10 @@ void RendererDemo::OnRender(f32)
     const f32 dt = static_cast<f32>(now_time - previous_ < 0.1 ? now_time - previous_ : 0.1);
     previous_ = now_time;
     controller_->Update(InputNow(), dt);
+    if (controller_->TakeJump())
+    {
+        Gpu().Scene()->CutHistory();
+    }
     const f32 seconds = static_cast<f32>(now_time - start_);
     scene_.Animate(seconds);
     Camera camera = controller_->Get(Gpu().AspectRatio());

@@ -220,6 +220,20 @@ bool Renderer::RollbackDevice(ApplyResult* result)
     return true;
 }
 
+bool Renderer::TakeSceneSettings(const RenderSettings& wanted)
+{
+    const u32 method = wanted.GetEnum(settings::kAntiAliasing);
+    const f32 scale = wanted.GetFloat(settings::kRenderScale);
+    if (method == settings_.GetEnum(settings::kAntiAliasing) && scale == settings_.GetFloat(settings::kRenderScale))
+    {
+        return false;
+    }
+    settings_.SetEnum(settings::kAntiAliasing, method);
+    settings_.SetFloat(settings::kRenderScale, scale);
+    settings_.SetGeneration(settings_.Generation() + 1);
+    return true;
+}
+
 ApplyResult Renderer::ForceDeviceReset()
 {
     if (in_frame_ || recovering_)

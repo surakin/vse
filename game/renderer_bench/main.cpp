@@ -1,7 +1,8 @@
 // renderer_bench: records the Phase 5 performance baseline. Prints one line per measurement; nothing here is asserted
 // in CI. See docs/guide/renderer.md ("Performance notes") for what the numbers mean.
 //
-//   renderer_bench [--section graph|frame|gpu|lights|pool|text|ui|all] [--rhi null|vulkan|dx12|metal|auto] [--frames N]
+//   renderer_bench [--section graph|frame|gpu|lights|pool|text|ui|antialiasing|all] [--rhi null|vulkan|dx12|metal|auto]
+//   [--frames N]
 //   [--threads N]
 //             [--objects 1000|10000|50000] [--single]
 //
@@ -754,10 +755,153 @@ bool Section(const Options& o, const char* name)
     return CStrCompare(o.section, "all") == 0 || CStrCompare(o.section, name) == 0;
 }
 
+// ---- antialiasing: the GPU time of each pass and the device memory of each method ----
+
+constexpr u32 kAaWidth = 1920;
+constexpr u32 kAaHeight = 1080;
+constexpr u32 kAaPasses = 16;
+
+struct AaRun
+{
+    const char* names[kAaPasses] = {};
+    Samples passes[kAaPasses];
+    u32 pass_count = 0;
+    Samples total;
+    u64 memory = 0;  // device bytes with the targets alive
+    bool ok = false;
+};
+
+void RunAntiAliasing(const Options& o, u32 method, f32 scale, AaRun* run)
+{
+    rhi::NullDevicePtr null_holder;
+    rhi::DevicePtr gpu = MakeDevice(o, &null_holder);
+    rhi::Device* device = gpu.Get();
+    if (device == nullptr)
+    {
+        return;
+    }
+    rhi::TextureDesc td;
+    td.width = kAaWidth;
+    td.height = kAaHeight;
+    td.format = rhi::Format::RGBA8_SRGB;
+    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
+    const rhi::TextureHandle target = device->CreateTexture(td);
+    const u32 objects = o.objects != 0 ? o.objects : 1000;
+    constexpr u32 kLights = 300;
+    {
+        RenderSettings settings;
+        settings.SetEnum(settings::kAntiAliasing, method);
+        settings.SetFloat(settings::kRenderScale, scale);
+        settings.SetBool(settings::kGpuTimings, true);
+        renderer_demo::DemoFrame frame;
+        renderer_demo::DemoScene scene;
+        renderer_demo::FrameSetup fs;
+        fs.device = device;
+        fs.max_objects = objects + 16;
+        fs.max_lights = kLights + 2;
+        fs.initial_settings = &settings;
+        renderer_demo::SceneOptions so;
+        so.objects = objects;
+        so.lights = kLights;
+        so.asset_dir = vse::build_paths::RENDERER_DEMO_ASSET_DIR;
+        if (target.IsValid() && frame.Create(fs) && scene.Create(device, frame.Materials(), frame.Templates(), so))
+        {
+            scene.Animate(0.5f);
+            Camera camera = scene.OverviewCamera(static_cast<f32>(kAaWidth) / static_cast<f32>(kAaHeight));
+            FitCameraDepthRange(scene.Scene(), &camera, 0.1f);
+            FrameTarget ft;
+            ft.texture = target;
+            ft.width = kAaWidth;
+            ft.height = kAaHeight;
+            ft.format = rhi::Format::RGBA8_SRGB;
+            ft.initial = rhi::ResourceState::Undefined;
+            ft.final_state = rhi::ResourceState::CopySrc;
+            run->ok = true;
+            for (u32 i = 0; i < o.frames + 10; ++i)
+            {
+                frame.SetTime(0.5f, 0.016f);
+                run->ok = frame.Render(&scene.Scene(), &camera, &ft) == FrameStatus::Ok && run->ok;
+                device->WaitIdle();
+                if (i < 10)
+                {
+                    continue;  // pipelines and targets are made, and the timings come a few frames late
+                }
+                f64 total = 0.0;
+                for (const PassTiming& pass : frame.GetRenderer()->PassTimings())
+                {
+                    u32 at = 0;
+                    while (at < run->pass_count && CStrCompare(run->names[at], pass.name) != 0)
+                    {
+                        ++at;
+                    }
+                    if (at == kAaPasses)
+                    {
+                        continue;
+                    }
+                    if (at == run->pass_count)
+                    {
+                        run->names[run->pass_count++] = pass.name;
+                    }
+                    run->passes[at].Add(pass.milliseconds);
+                    total += pass.milliseconds;
+                }
+                if (total > 0.0)
+                {
+                    run->total.Add(total);
+                }
+            }
+            run->memory = device->Resources().device_memory_bytes;
+        }
+        device->WaitIdle();
+        scene.Destroy();
+        frame.Destroy();
+    }
+    if (target.IsValid())
+    {
+        device->DestroyTexture(target);
+    }
+}
+
+void BenchAntiAliasing(const Options& o)
+{
+    out::Print("# antialiasing: GPU time of each pass (median, ms) and device memory beside `off`, %ux%u, 300 lights\n",
+               kAaWidth, kAaHeight);
+    struct Row
+    {
+        const char* name;
+        u32 method;
+        f32 scale;
+    };
+    const Row rows[] = {{"off", 0, 1.0f},    {"smaa", 1, 1.0f},   {"taa", 2, 1.0f},   {"msaa2x", 3, 1.0f},
+                        {"msaa4x", 4, 1.0f}, {"msaa8x", 5, 1.0f}, {"scale2", 0, 2.0f}};
+    u64 base = 0;
+    for (const Row& row : rows)
+    {
+        AaRun run;
+        RunAntiAliasing(o, row.method, row.scale, &run);
+        if (!run.ok || run.total.n == 0)
+        {
+            out::Print("antialiasing  %-7s no timings on this device\n", row.name);
+            continue;
+        }
+        if (base == 0)
+        {
+            base = run.memory;
+        }
+        out::Print("antialiasing  %-7s total %7.3f ms  memory %+7.1f MiB ", row.name, run.total.Median(),
+                   (static_cast<f64>(run.memory) - static_cast<f64>(base)) / (1024.0 * 1024.0));
+        for (u32 i = 0; i < run.pass_count; ++i)
+        {
+            out::Print(" | %s %.3f", run.names[i], run.passes[i].Median());
+        }
+        out::Print("\n");
+    }
+}
+
 int Usage(const char* program)
 {
     out::PrintError(
-        "usage: %s [--section graph|frame|gpu|lights|pool|text|ui|all] [--rhi null|vulkan|dx12|metal|auto] [--frames 1-500] [--threads 0-64] [--objects 1000|10000|50000] [--single]\n",
+        "usage: %s [--section graph|frame|gpu|lights|pool|text|ui|antialiasing|all] [--rhi null|vulkan|dx12|metal|auto] [--frames 1-500] [--threads 0-64] [--objects 1000|10000|50000] [--single]\n",
         program);
     return 2;
 }
@@ -788,7 +932,7 @@ int main(int argc, char** argv)
     {
         o.section = value.Data();
         if (!Section(o, "graph") && !Section(o, "frame") && !Section(o, "lights") && !Section(o, "pool") &&
-            !Section(o, "gpu") && !Section(o, "text") && !Section(o, "ui"))
+            !Section(o, "gpu") && !Section(o, "text") && !Section(o, "ui") && !Section(o, "antialiasing"))
         {
             return Usage(program);
         }
@@ -820,7 +964,8 @@ int main(int argc, char** argv)
     {
         return Usage(program);
     }
-    if (!o.null_device && (Section(o, "frame") || Section(o, "lights") || Section(o, "pool") || Section(o, "gpu")))
+    if (!o.null_device && (Section(o, "frame") || Section(o, "lights") || Section(o, "pool") || Section(o, "gpu") ||
+                           Section(o, "antialiasing")))
     {
         char why[256] = {};
         const rhi::BackendDescriptor* backend = rhi::ResolveBackend(o.backend, why, sizeof(why));
@@ -858,6 +1003,10 @@ int main(int argc, char** argv)
     if (Section(o, "ui"))
     {
         BenchUi();
+    }
+    if (Section(o, "antialiasing") && !o.null_device)
+    {
+        BenchAntiAliasing(o);
     }
     return 0;
 }

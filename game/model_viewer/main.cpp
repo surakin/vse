@@ -284,6 +284,7 @@ void ModelViewer::OnInput(const app::Input& input)
     if (input.edges.Pressed(os::Key::F))
     {
         camera_.Frame(scene_.Bounds(), Gpu().AspectRatio());
+        Gpu().Scene()->CutHistory();  // the camera jumped
     }
     if (input.edges.Pressed(os::Key::Space))
     {

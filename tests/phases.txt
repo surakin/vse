@@ -517,6 +517,7 @@ test:render_features_demo_hash_2                    28   # the terrain scene's p
 test:render_features_demo_hash_4                    28   # the terrain scene's physics hash and visible-instance hash after 300 steps at 4 threads
 test:render_features_demo_hash_16                    28   # the terrain scene's physics hash and visible-instance hash after 300 steps at 16 threads
 testopt:render_features_bench_check               28   # only in a Release or RelWithDebInfo build: the render features' costs against generous bounds, results equal at 1 and 16 threads (Phase 28 Day 504)
+testopt:renderer_bench_antialiasing               33   # only in a Release or RelWithDebInfo build: GPU time and memory of each anti-aliasing method, printed
 test:render_features_screenshot                      28   # the demo's frame compared with the committed reference image
 test:render_features_window_*                        28   # the demo in a window on each display backend, with validation (and device resets)
 test:render_features_bad_sky                         28   # the demo's usage errors

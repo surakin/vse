@@ -69,6 +69,12 @@ public:
     /// simulated on its device. Call before each `Render`.
     void SetSoleViewer(bool sole) { sole_viewer_ = sole; }
 
+    /// Draws the next frames with the anti-aliasing and render scale of `wanted`
+    /// ([[renderer::SceneFrame::FollowSettings]]).
+    ///
+    /// - Fails: never.
+    void FollowSettings(const renderer::RenderSettings& wanted) { frame_.FollowSettings(wanted); }
+
     /// Mirrors the world's entities that have a mesh reference and a world matrix into the render scene, resolving
     /// what they name, then renders and presents one frame.
     ///

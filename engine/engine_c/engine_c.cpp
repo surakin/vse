@@ -308,6 +308,7 @@ engine_status CreateFn(const engine_create_info* info, engine_handle* out)
     physics::RegisterPhysicsSettings(&engine->registry);
     particles::RegisterParticleSettings(&engine->registry);
     renderer::RegisterSharedSetting(&engine->registry, renderer::settings::kAntiAliasing);
+    renderer::RegisterSharedSetting(&engine->registry, renderer::settings::kRenderScale);
     engine_c::RegisterScriptSettingsInEngine(&engine->registry);
     {
         settings::SettingDesc dump = settings::MakeText("crash.dump_directory", "");
@@ -383,8 +384,8 @@ engine_status CreateFn(const engine_create_info* info, engine_handle* out)
         return FailWithProblem(report.notes[0]);
     }
     // Read now, as the resource host's: a surface's scene is made with these.
-    engine->runtime->render_settings = renderer::RenderSettingsFromSnapshot(engine->registry,
-                                                                            *engine->settings->Snapshot());
+    engine->runtime->SetRenderSettings(
+        renderer::RenderSettingsFromSnapshot(engine->registry, *engine->settings->Snapshot()));
     {  // what the resource host will be made from, read now (a later setting_set does not change a host that exists)
         ResourceConfig& config = engine->runtime->resource_config;
         config.memory_bytes = asset::MemoryBackendBytesFromSettings(engine->registry);
@@ -532,6 +533,11 @@ engine_status SettingSetFn(engine_handle handle, engine_string key, engine_strin
     {
         SetLastError("%s: setting `%.*s` was not changed", StatusName(status), static_cast<int>(key.length),
                      key.data == nullptr ? "" : key.data);
+    }
+    else
+    {  // a surface takes a rendering setting at its next frame
+        engine->runtime->SetRenderSettings(
+            renderer::RenderSettingsFromSnapshot(engine->registry, *engine->settings->Snapshot()));
     }
     return status;
 }

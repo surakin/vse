@@ -360,8 +360,10 @@ void PollRing(SurfaceObject* s);
 engine_status MakeScene(SurfaceObject* s, ResourceHost* resources)
 {
     Runtime* runtime = CurrentRuntime();
+    const renderer::RenderSettings settings = runtime != nullptr ? runtime->RenderSettingsNow()
+                                                                 : renderer::RenderSettings{};
     s->scene = MakeUnique<SurfaceScene>(s->device.Get(), s->swapchain, resources,
-                                        runtime != nullptr ? &runtime->render_settings : nullptr, &BeforePresent, s);
+                                        runtime != nullptr ? &settings : nullptr, &BeforePresent, s);
     if (!s->scene->Valid())
     {
         s->scene.Reset();
@@ -1677,6 +1679,7 @@ void SurfaceHost::RenderAll(Runtime& runtime, f32 delta_seconds)
                                                                                                                    : 0;
                 }
                 s->scene->SetSoleViewer(viewers == 1);
+                s->scene->FollowSettings(runtime.RenderSettingsNow());
                 const SceneFrameReport report = s->scene->Render(*world, s->camera_entity, width, height, 0.0f,
                                                                  delta_seconds, s->offscreen ? &frame_target : nullptr);
                 s->camera_status = static_cast<engine_status>(report.camera_status);
