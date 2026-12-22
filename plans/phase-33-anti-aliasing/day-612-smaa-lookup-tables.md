@@ -1,7 +1,7 @@
-# Phase 33 / Day 611 — SMAA Lookup Tables
+# Phase 33 / Day 612 — SMAA Lookup Tables
 
 **Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
-**Depends on:** Day 610.
+**Depends on:** Day 611.
 
 SMAA reads two tables: area (160x560, RG8) and search (64x16, R8). Our mint computes them.
 

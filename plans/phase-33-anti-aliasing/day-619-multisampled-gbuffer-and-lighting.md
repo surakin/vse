@@ -1,7 +1,7 @@
-# Phase 33 / Day 618 — Multisampled G-Buffer and Lighting
+# Phase 33 / Day 619 — Multisampled G-Buffer and Lighting
 
 **Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
-**Depends on:** Day 617.
+**Depends on:** Day 618.
 
 G-buffer, depth and light accumulation take N samples; lighting runs once a sample (Day 609: edge classification does not pay).
 

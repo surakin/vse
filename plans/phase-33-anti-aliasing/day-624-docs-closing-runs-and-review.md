@@ -1,7 +1,7 @@
-# Phase 33 / Day 623 — Documentation, Tutorial, Closing Runs and Review
+# Phase 33 / Day 624 — Documentation, Tutorial, Closing Runs and Review
 
 **Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
-**Depends on:** Day 622.
+**Depends on:** Day 623.
 
 Close the phase.
 

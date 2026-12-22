@@ -1,9 +1,9 @@
-# Phase 33 / Day 610 — The Settings and the Render Scale
+# Phase 33 / Day 611 — The Settings and the Render Scale
 
 **Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
-**Depends on:** Day 609.
+**Depends on:** Day 610.
 
-`render_scale` is declared and read by nothing; this day makes it real and declares the method setting. The default method is `off` until Day 616.
+`render_scale` is declared and read by nothing; this day makes it real and declares the method setting. The default method is `off` until Day 617.
 
 ## Tasks
 

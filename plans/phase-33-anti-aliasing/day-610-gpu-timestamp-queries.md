@@ -1,0 +1,23 @@
+# Phase 33 / Day 610 — GPU Timestamp Queries
+
+**Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
+**Depends on:** Day 609.
+
+The RHI reports `timestamp_period_ns` and cannot write a timestamp. Added on the user's decision (2026-12-22), so that the rest of the phase, and later ones, can see what each pass costs on the GPU. Vulkan and null here; Direct3D 12 and Metal on their days.
+
+## Tasks
+
+- [ ] RHI: `QueryPoolHandle`, `QueryPoolDesc { u32 count; const char* debug_name; }`, `Device::CreateQueryPool`/`DestroyQueryPool`, `CommandList::ResetQueries(pool, first, count)`, `WriteTimestamp(pool, index)` and `ResolveQueries(pool, first, count)` (what Direct3D 12 needs), and `bool Device::ReadTimestamps(pool, first, count, u64* ticks)`, which never waits and returns false until the results are there.
+- [ ] Rules, checked on every backend: queries are reset before being written again; `WriteTimestamp` only outside a rendering pass (Metal can sample only between encoders); an index past the pool is refused; `timestamp_period_ns == 0` makes `CreateQueryPool` fail.
+- [ ] Vulkan and null backends; the null device returns ticks that rise by one per write. `ResourceCounts` counts pools. Direct3D 12 and Metal report a period of 0 until Days 622 and 623.
+- [ ] Render graph: an optional timing collector writes a timestamp before and after each pass (also with parallel recording), one pool per frame in flight, recreated on a device reset.
+- [ ] `Renderer::PassTimings()`: name and milliseconds of each pass of the newest finished frame; empty when off or unsupported.
+- [ ] Setting `renderer.gpu_timings` (bool, default off, cost `Dynamic`). `renderer_demo` prints the passes' times when it is on.
+- [ ] Tests: two writes around a large clear give a later second value (Vulkan, validation and synchronization validation clean); each refused use has its message (null and Vulkan); `PassTimings` names the graph's passes in order; results appear within `frames_in_flight + 1` frames; a device reset keeps resource counts.
+- [ ] `docs/guide/rhi.md`, `renderer.md`, `render-settings.md`; reference regenerated.
+
+**Done:** With the setting on, Vulkan reports each pass's GPU time without stalling; with it off, no query is written.
+
+## Post-implementation code review
+
+(To be filled in when the day is done.)

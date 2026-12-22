@@ -1,7 +1,7 @@
-# Phase 33 / Day 612 — SMAA Passes
+# Phase 33 / Day 613 — SMAA Passes
 
 **Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
-**Depends on:** Day 611.
+**Depends on:** Day 612.
 
 Three fullscreen passes on the tone-mapped image, before the scale to the window.
 

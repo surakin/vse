@@ -1,7 +1,7 @@
-# Phase 33 / Day 615 — The Temporal Resolve
+# Phase 33 / Day 616 — The Temporal Resolve
 
 **Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
-**Depends on:** Days 613 and 614.
+**Depends on:** Days 614 and 615.
 
 Jitter, reproject, clamp, blend. History belongs to a view.
 

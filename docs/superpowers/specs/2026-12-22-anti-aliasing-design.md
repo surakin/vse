@@ -40,6 +40,10 @@ Everything up to "scale to the window" is at the window's size times `render_sca
 - A sample count the device lacks falls back to the next lower one it has, and says so in the log. A device that cannot multisample uses `smaa`.
 - The C API's surfaces follow the same settings.
 
+## GPU timestamps (added after the spikes, the user's decision)
+
+The RHI gains timestamp queries and the renderer reports each pass's GPU time (`renderer.gpu_timings`, off by default), so the phase measures with the engine and not with side programs. Timestamps are written between passes only, which all three graphics APIs can do.
+
 ## Render scale
 
 The scene targets follow the scale. Above 1 the downscale is a filter that covers every source texel (a plain bilinear fetch drops texels between 1 and 2); below 1 it is bilinear. It runs on the tone-mapped image, sampled as linear light.
@@ -95,19 +99,20 @@ The G-buffer pass took 0.21 / 0.66 ms (large cubes) and 0.55 / 4.67 ms (small cu
 | Day | Content |
 |---|---|
 | 609 | This design's spikes and the phase setup |
-| 610 | The settings and the render scale |
-| 611 | SMAA lookup tables (mint) |
-| 612 | SMAA passes |
-| 613 | Motion vectors: camera, objects, instances |
-| 614 | Motion vectors: skinned objects; the particle mask |
-| 615 | Temporal resolve: jitter, history, resets, per view |
-| 616 | Temporal tuning, the default, reference images |
-| 617 | Multisampling in the RHI: null and Vulkan |
-| 618 | Multisampled G-buffer and lighting |
-| 619 | Sky, particles, terrain, debug lines; fallbacks |
-| 620 | Demos, C API, benchmarks |
-| 621 | Windows: Direct3D 12 multisampling, DXIL, runs |
-| 622 | macOS: Metal multisampling, libraries, runs |
-| 623 | Documentation, tutorial, closing runs and review |
+| 610 | GPU timestamp queries |
+| 611 | The settings and the render scale |
+| 612 | SMAA lookup tables (mint) |
+| 613 | SMAA passes |
+| 614 | Motion vectors: camera, objects, instances |
+| 615 | Motion vectors: skinned objects; the particle mask |
+| 616 | Temporal resolve: jitter, history, resets, per view |
+| 617 | Temporal tuning, the default, reference images |
+| 618 | Multisampling in the RHI: null and Vulkan |
+| 619 | Multisampled G-buffer and lighting |
+| 620 | Sky, particles, terrain, debug lines; fallbacks |
+| 621 | Demos, C API, benchmarks |
+| 622 | Windows: Direct3D 12 multisampling, DXIL, runs |
+| 623 | macOS: Metal multisampling, libraries, runs |
+| 624 | Documentation, tutorial, closing runs and review |
 
-Shaders are written and proven on Vulkan; the DXIL and Metal libraries of each are minted on Days 621 and 622, so Direct3D 12 and Metal keep `off` until then.
+Shaders are written and proven on Vulkan; the DXIL and Metal libraries of each are minted on Days 622 and 623, so Direct3D 12 and Metal keep `off` until then.

@@ -1,7 +1,7 @@
-# Phase 33 / Day 616 — Temporal Tuning and the Default
+# Phase 33 / Day 617 — Temporal Tuning and the Default
 
 **Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
-**Depends on:** Day 615.
+**Depends on:** Day 616.
 
 Tune, then turn it on for everyone and keep the existing picture tests as they are.
 
