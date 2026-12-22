@@ -301,7 +301,7 @@ u32 FrameResources::WriteSetMotion(u32 set, const Mat4& previous_from_current)
     ENGINE_ASSERT(begun_, "FrameResources::WriteSetMotion: BeginFrame was not called");
     if (set >= kMaxMovingSets)
     {
-        return 2 * max_objects_;  // the first record: an identity
+        return StillSetMotion();  // past the room: these sets have the camera's motion only
     }
     const u32 at = 2 * max_objects_ + 1 + set;
     WriteRecord(at, previous_from_current);

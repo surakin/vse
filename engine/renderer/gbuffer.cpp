@@ -521,22 +521,22 @@ void GBufferPass::Reject(const char* fmt, ...)
     ENGINE_VA_END(args);
 }
 
-Mat4 GBufferPass::Previous(Vector<Drawn>* history, u32 slot, u64 key, const Mat4& world)
+Mat4 GBufferPass::Previous(Vector<MotionHistory::Drawn>* history, u32 slot, u64 key, const Mat4& world)
 {
     if (history->Size() <= slot)
     {
         history->Resize(slot + 1);
     }
-    Drawn& drawn = (*history)[slot];
+    MotionHistory::Drawn& drawn = (*history)[slot];
     Mat4 previous = world;
-    if (drawn.key == key && drawn.frame + 1 == prepares_)
+    if (drawn.key == key && drawn.frame + 1 == history_->frames)
     {
         previous = drawn.world;
         previous.col[3].x -= origin_shift_.x;
         previous.col[3].y -= origin_shift_.y;
         previous.col[3].z -= origin_shift_.z;
     }
-    drawn = Drawn{key, prepares_, world};
+    drawn = MotionHistory::Drawn{key, history_->frames, world};
     return previous;
 }
 
@@ -555,17 +555,17 @@ void GBufferPass::WriteMotion(const RenderScene& scene, u32 count)
         u32 previous = current == kNoJoints ? 0 : current;
         if (current != kNoJoints)
         {
-            if (palette_history_.Size() <= slot)
+            if (history_->palettes.Size() <= slot)
             {
-                palette_history_.Resize(slot + 1);
+                history_->palettes.Resize(slot + 1);
             }
-            DrawnPalette& drawn = palette_history_[slot];
+            MotionHistory::DrawnPalette& drawn = history_->palettes[slot];
             const usize floats = static_cast<usize>(object.joint_count) * (kJointMatrixBytes / sizeof(f32));
             if (current == last_current)
             {
                 previous = last_previous;  // the objects of one entity share a palette
             }
-            else if (drawn.key == key && drawn.frame + 1 == prepares_ && drawn.matrices.Size() == floats)
+            else if (drawn.key == key && drawn.frame + 1 == history_->frames && drawn.matrices.Size() == floats)
             {
                 const u32 written = frame_->WriteJoints(drawn.matrices.Data(), object.joint_count);
                 previous = written == kNoJoints ? current : written;
@@ -573,17 +573,17 @@ void GBufferPass::WriteMotion(const RenderScene& scene, u32 count)
             last_current = current;
             last_previous = previous;
             drawn.key = key;
-            drawn.frame = prepares_;
+            drawn.frame = history_->frames;
             drawn.matrices.Resize(floats);
             MemCopy(drawn.matrices.Data(), object.joint_matrices, floats * sizeof(f32));
         }
-        frame_->WritePreviousWorld(i, Previous(&object_history_, slot, key, object.transform), previous);
+        frame_->WritePreviousWorld(i, Previous(&history_->objects, slot, key, object.transform), previous);
     }
 }
 
 u32 GBufferPass::SetMotionRecord(u32 slot, const RenderScene& scene, const InstancedObject& obj)
 {
-    if (!motion_)
+    if (history_ == nullptr)
     {
         return 0;
     }
@@ -592,7 +592,7 @@ u32 GBufferPass::SetMotionRecord(u32 slot, const RenderScene& scene, const Insta
     now.rotation = obj.rotation;
     now.scale = Vec3(obj.scale, obj.scale, obj.scale);
     const Mat4 world = now.ToMatrix();
-    const Mat4 previous = Previous(&set_history_, slot, scene.InstancedMotionKey(slot), world);
+    const Mat4 previous = Previous(&history_->sets, slot, scene.InstancedMotionKey(slot), world);
     if (MemCompare(&previous, &world, sizeof(Mat4)) == 0)
     {
         return frame_->StillSetMotion();
@@ -630,11 +630,14 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
     morph_jobs_.Clear();
     morph_bytes_ = 0;
     morph_buffer_ = GraphResource{};
-    ++prepares_;
-    if (history_scene_ != &scene)  // another scene's slots say nothing about this one's
+    if (history_ != nullptr)
     {
-        history_scene_ = &scene;
-        ++prepares_;
+        ++history_->frames;
+        if (history_->scene != &scene)  // another scene's slots say nothing about this one's
+        {
+            history_->scene = &scene;
+            ++history_->frames;
+        }
     }
     moving_sets_ = 0;
     object_index_stream_ = materials_
@@ -680,7 +683,7 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
     constexpr u32 kPaletteCache = 8;
     PaletteShare palette_cache[kPaletteCache];
     u32 palette_next = 0;
-    const PipelineTarget target = GBufferPipelineTarget(motion_);
+    const PipelineTarget target = GBufferPipelineTarget(history_ != nullptr);
     for (u32 i = 0; i < visible; ++i)
     {
         const u32 slot = visible_slots[i];
@@ -933,7 +936,7 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
             frame_->MaxJointMatrices(), stats_.skinned_dropped);
     }
     frame_->WriteObjects(scene, slots_.Data(), entry_count, joint_offsets_.Data());
-    if (motion_)
+    if (history_ != nullptr)
     {
         WriteMotion(scene, entry_count);
     }
@@ -1391,7 +1394,7 @@ GBufferTargets GBufferPass::AddToGraph(RenderGraph* graph, u32 width, u32 height
     td.debug_name = "gbuffer_depth";
     targets_.depth = graph->CreateTexture("gbuffer_depth", td);
     targets_.motion = GraphResource{};
-    if (motion_)
+    if (history_ != nullptr)
     {
         td.format = kGBufferMotionFormat;
         td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled | extra_usage_;

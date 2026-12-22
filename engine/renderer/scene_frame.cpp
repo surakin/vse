@@ -57,7 +57,8 @@ void SceneFrame::Destroy()
     scale_.Reset();
     smaa_.Reset();
     motion_background_.Reset();
-    has_previous_camera_ = false;
+    temporal_.Reset();
+    views_.Reset();
     lighting_.Reset();
     gbuffer_.Reset();
     frame_.Reset();
@@ -114,6 +115,8 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
     scale_ = MakeUnique<ScalePass>(setup.device);
     smaa_ = MakeUnique<SmaaPass>(setup.device);
     motion_background_ = MakeUnique<MotionBackgroundPass>(setup.device);
+    temporal_ = MakeUnique<TemporalPass>(setup.device);
+    views_ = MakeUnique<ViewHistories>(setup.device);
     sky_ = MakeUnique<SkyPass>(setup.device, materials_.Get(), frame_.Get());
     terrain_ = MakeUnique<TerrainPass>(setup.device, materials_.Get(), frame_.Get());
     debug_view_ = MakeUnique<GBufferDebugView>(setup.device);
@@ -121,6 +124,7 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
                             sky_->RegisterWith(setup.resources) && terrain_->RegisterWith(setup.resources) &&
                             scale_->RegisterWith(setup.resources) && smaa_->RegisterWith(setup.resources) &&
                             motion_background_->RegisterWith(setup.resources) &&
+                            temporal_->RegisterWith(setup.resources) && views_->RegisterWith(setup.resources) &&
                             debug_view_->RegisterWith(setup.resources);
     if (!registered || !templates_.plain.IsValid() || !templates_.colored.IsValid() || !lighting_->Valid() ||
         !tonemap_->Valid() || !debug_view_->Valid())
@@ -286,7 +290,7 @@ void SceneFrame::Rebind(rhi::Device* device, rhi::Swapchain* swapchain)
         return;
     }
     device_ = device;
-    has_previous_camera_ = false;
+    CutHistory();
     if (!environment_cube_)
     {
         environment_tried_ = false;  // a new device may make the cube a failed build could not
@@ -338,6 +342,14 @@ void SceneFrame::SetSky(const SkySettings& settings, f32 sky_reflection)
     lighting_->SetEnvironmentCube(
         environment, settings.ambient_intensity,
         settings.mode == SkyMode::Cube && environment.Get() == settings.cube.Get() ? settings.rotation : 0.0f);
+}
+
+void SceneFrame::CutHistory()
+{
+    if (views_)
+    {
+        views_->Cut();
+    }
 }
 
 void SceneFrame::SetTerrainSelect(const TerrainSelectSettings& settings)
@@ -455,7 +467,12 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         {
             char name[16] = {};
             wanted.ValueToString(settings::kAntiAliasing, name, sizeof(name));
-            rhi::RhiLogV(LogVerbosity::Warn, "scene frame: anti-aliasing '%s' is not available; drawing without", name);
+            RenderSettings drawn = wanted;
+            drawn.SetEnum(settings::kAntiAliasing, static_cast<u32>(method));
+            char instead[16] = {};
+            drawn.ValueToString(settings::kAntiAliasing, instead, sizeof(instead));
+            rhi::RhiLogV(LogVerbosity::Warn, "scene frame: anti-aliasing '%s' is not available; drawing with '%s'",
+                         name, instead);
         }
     }
     // The scene is drawn at the render scale and, if that is another size, filtered to the output after tone mapping.
@@ -477,32 +494,63 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     }
     FrameData data = MakeFrameData(*context.camera, scene_width, scene_height, self->time_, self->delta_,
                                    context.frame_index);
-    // Motion is asked for by a temporal method or by a pass of the program's; the debug view does without.
-    const bool motion = (self->compose_.motion || method == AntiAliasing::Taa) && self->gbuffer_layer_ < 0 &&
-                        context.device->Caps().max_color_attachments >= 5 && self->motion_background_->Valid();
+    // Each view has its own history. The image of a frame drawn another way says nothing about this one.
+    u64 view_key = context.view;
+    if (scene_target.index != context.target.index && context.graph->IsImport(scene_target))
+    {
+        const rhi::TextureHandle texture = context.graph->ImportedTexture(scene_target);
+        view_key = (static_cast<u64>(texture.generation) << 32) | (texture.index + 1u);
+    }
+    ViewHistory* view = self->views_->View(view_key, ++self->view_frame_);
+    bool temporal = method == AntiAliasing::Taa && self->gbuffer_layer_ < 0 && self->temporal_->Valid() &&
+                    self->views_->EnsureImages(view, scene_width, scene_height);
+    // Motion is asked for by the temporal filter or by a pass of the program's; the debug view does without.
+    const bool motion = (self->compose_.motion || temporal) && self->gbuffer_layer_ < 0 &&
+                        context.device->Caps().max_color_attachments >= 5 && self->motion_background_->Valid() &&
+                        (!self->terrain_->Valid() || self->terrain_->CanWriteMotion());
+    temporal = temporal && motion;
+    if (!temporal)
+    {
+        view->DropImage();
+    }
     Vec3 origin_shift(0.0f, 0.0f, 0.0f);
     Mat4 background_reproject = Mat4::Identity();
     if (motion)
     {
         const Vec3d origin = context.scene->RenderOrigin();
         Vec3 previous_position = context.camera->position;
-        if (self->has_previous_camera_)
+        const bool known = view->has_camera && view->motion.scene == context.scene;
+        if (known)
         {
-            const Vec3d moved = origin - self->previous_origin_;
+            const Vec3d moved = origin - view->origin;
             origin_shift = Vec3(static_cast<f32>(moved.x), static_cast<f32>(moved.y), static_cast<f32>(moved.z));
             // The previous camera, in this frame's coordinates.
-            data.previous_view_projection = self->previous_view_projection_ * Translation(origin_shift);
-            previous_position = self->previous_camera_position_ - origin_shift;
+            data.previous_view_projection = view->view_projection * Translation(origin_shift);
+            previous_position = view->camera_position - origin_shift;
+        }
+        else
+        {
+            view->DropImage();
         }
         // The background is infinitely far: only the camera's turn moves it.
         background_reproject = data.previous_view_projection *
                                Translation(previous_position - context.camera->position) * data.inverse_view_projection;
-        self->previous_view_projection_ = data.motion_view_projection;
-        self->previous_camera_position_ = context.camera->position;
-        self->previous_origin_ = origin;
+        view->view_projection = data.motion_view_projection;
+        view->camera_position = context.camera->position;
+        view->origin = origin;
     }
-    self->has_previous_camera_ = motion;
-    self->gbuffer_->SetMotion(motion, origin_shift);
+    view->has_camera = motion;
+    self->gbuffer_->SetMotion(motion ? &view->motion : nullptr, origin_shift);
+    if (temporal)
+    {
+        // Each frame samples another place in every pixel. Motion and culling use the camera without the offset.
+        const Vec2 jitter = TemporalJitter(view->jitter_index++);
+        const Vec3 offset(2.0f * jitter.x / static_cast<f32>(scene_width),
+                          2.0f * jitter.y / static_cast<f32>(scene_height), 0.0f);
+        data.projection = Translation(offset) * data.projection;
+        data.view_projection = Translation(offset) * data.view_projection;
+        data.inverse_view_projection = data.inverse_view_projection * Translation(offset * -1.0f);
+    }
     self->frame_->WriteFrameData(data);
     self->gbuffer_->SetViewPosition(context.camera->position);
     self->gbuffer_ok_ = self->gbuffer_->Prepare(*context.scene,
@@ -567,7 +615,13 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         {
             self->compose_.after_lighting(context, self->compose_.user, targets, accum);
         }
-        self->tonemap_->AddToGraph(context.graph, accum, picture, scene_format, self->exposure_);
+        GraphResource light = accum;
+        if (temporal)
+        {
+            const TemporalInputs inputs{accum, targets.motion, targets.reactive, scene_width, scene_height};
+            light = self->temporal_->AddToGraph(context.graph, inputs, view);
+        }
+        self->tonemap_->AddToGraph(context.graph, light, picture, scene_format, self->exposure_);
     }
     if (filtered)
     {

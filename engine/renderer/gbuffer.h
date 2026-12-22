@@ -358,6 +358,36 @@ struct GBufferStats
     u32 instances_tested = 0;
 };
 
+/// What one view drew in its last frame, for the next one's motion vectors. Give each view its own.
+///
+/// - Thread-safety: thread-compatible; written by `GBufferPass::Prepare`.
+struct MotionHistory
+{
+    /// One scene slot's transform.
+    ///
+    /// - Thread-safety: thread-compatible plain data.
+    struct Drawn
+    {
+        u64 key = 0;                    ///< The slot's motion key then.
+        u64 frame = 0;                  ///< The frame that wrote it.
+        Mat4 world = Mat4::Identity();  ///< The transform it was drawn with.
+    };
+    /// A skinned object's palette as it was drawn: a copy, because the scene's matrices change in place.
+    ///
+    /// - Thread-safety: thread-compatible plain data.
+    struct DrawnPalette
+    {
+        u64 key = 0;           ///< The slot's motion key then.
+        u64 frame = 0;         ///< The frame that wrote it.
+        Vector<f32> matrices;  ///< 12 floats a joint.
+    };
+    u64 frames = 0;                      ///< Frames drawn with this history.
+    const RenderScene* scene = nullptr;  ///< The scene they drew; only compared.
+    Vector<Drawn> objects;               ///< By object slot.
+    Vector<Drawn> sets;                  ///< By instanced slot.
+    Vector<DrawnPalette> palettes;       ///< By object slot.
+};
+
 /// Draws the scene's visible objects into the G-buffer.
 ///
 /// - Thread-safety: thread-compatible. `Prepare` and `AddToGraph` run on the frame's thread; the recorded callback
@@ -406,18 +436,20 @@ public:
     /// executed.
     GBufferTargets AddToGraph(RenderGraph* graph, u32 width, u32 height);
 
-    /// Asks for the motion target. The pass keeps each drawn object's transform and each instanced set's for the next
-    /// frame; what was not drawn in the previous one has no motion of its own.
+    /// Asks for the motion target. What the view's last frame drew is read from `history` and replaced by this
+    /// frame's; what was not drawn then has no motion of its own.
     ///
-    /// - Param on: write motion. The device must allow five color attachments and the templates must have motion
-    ///   modules.
-    /// - Param origin_shift: how far the scene's render origin moved since the previous frame.
+    /// - Param history: the view's history, borrowed until the next call; null for no motion. With one, the device
+    ///   must allow five color attachments and the templates must have motion modules.
+    /// - Param origin_shift: how far the scene's render origin moved since the view's previous frame.
     /// - Fails: never.
-    void SetMotion(bool on, const Vec3& origin_shift)
+    /// - Ownership: the history is the caller's.
+    void SetMotion(MotionHistory* history, const Vec3& origin_shift)
     {
-        motion_ = on;
+        history_ = history;
         origin_shift_ = origin_shift;
     }
+
     /// Adds usage flags to the G-buffer textures that the next `AddToGraph` declares.
     ///
     /// For tools and tests, for example `CopySrc` to read a layer back. The default is none beyond what the pass and
@@ -453,21 +485,7 @@ public:
 
 private:
     struct SortEntry;  // one visible object on its way into the draw list; defined in gbuffer.cpp
-    // What one scene slot was drawn with, for the next frame's motion.
-    struct Drawn
-    {
-        u64 key = 0;
-        u64 frame = 0;  // the `Prepare` that wrote it
-        Mat4 world = Mat4::Identity();
-    };
-    // A skinned object's palette as it was drawn, a copy: the scene's matrices change in place.
-    struct DrawnPalette
-    {
-        u64 key = 0;
-        u64 frame = 0;
-        Vector<f32> matrices;
-    };
-    Mat4 Previous(Vector<Drawn>* history, u32 slot, u64 key, const Mat4& world);
+    Mat4 Previous(Vector<MotionHistory::Drawn>* history, u32 slot, u64 key, const Mat4& world);
     // Writes each drawn object's previous transform and, for a skinned one, its previous palette.
     void WriteMotion(const RenderScene& scene, u32 count);
     u32 SetMotionRecord(u32 slot, const RenderScene& scene, const InstancedObject& obj);
@@ -539,13 +557,8 @@ private:
     rhi::TextureUsage extra_usage_ = rhi::TextureUsage::None;
     u32 width_ = 0;
     u32 height_ = 0;
-    bool motion_ = false;
     Vec3 origin_shift_ = Vec3(0, 0, 0);
-    u64 prepares_ = 0;
-    const RenderScene* history_scene_ = nullptr;
-    Vector<Drawn> object_history_;
-    Vector<Drawn> set_history_;
-    Vector<DrawnPalette> palette_history_;
+    MotionHistory* history_ = nullptr;
     u32 moving_sets_ = 0;
     u32 set_record_ = 0;  // the motion record the instances of the set being written name
     GBufferStats stats_;

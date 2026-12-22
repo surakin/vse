@@ -2,6 +2,7 @@
 
 //! The anti-aliasing methods of the frame and the size the scene is drawn at.
 
+#include "math/vector.h"
 #include "rhi/rhi.h"
 #include "types.h"
 
@@ -40,6 +41,12 @@ constexpr u32 SamplesOf(AntiAliasing method)
     return 1;
 }
 
+/// The sub-pixel offset the temporal filter draws a frame with: a Halton (2, 3) sequence of 8.
+///
+/// - Param index: frames since the view's history was reset.
+/// - Returns: x and y in pixels, each in [-0.5, 0.5]; the same again every 8 frames.
+/// - Fails: never.
+Vec2 TemporalJitter(u32 index);
 /// Returns one side of the size the scene is drawn at for an output side and a render scale.
 ///
 /// - Param output: the output's width or height.

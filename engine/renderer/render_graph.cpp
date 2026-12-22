@@ -360,7 +360,7 @@ GraphResource RenderGraph::CreateBuffer(const char* name, const rhi::BufferDesc&
 }
 
 GraphResource RenderGraph::ImportTexture(const char* name, rhi::TextureHandle texture, rhi::ResourceState initial,
-                                         rhi::ResourceState final_state, bool read_only)
+                                         rhi::ResourceState final_state, bool read_only, const rhi::TextureDesc* desc)
 {
     if (!texture.IsValid())
     {
@@ -372,6 +372,10 @@ GraphResource RenderGraph::ImportTexture(const char* name, rhi::TextureHandle te
     {
         ResourceRec& rec = resources_[r.index];
         rec.texture = texture;
+        if (desc != nullptr)
+        {
+            rec.texture_desc = *desc;
+        }
         rec.initial = initial;
         rec.final_state = final_state;
     }

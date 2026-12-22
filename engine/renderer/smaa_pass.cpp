@@ -194,6 +194,7 @@ void SmaaPass::AddToGraph(RenderGraph* graph, GraphResource source, GraphResourc
 {
     ENGINE_ASSERT(graph != nullptr && output_format != rhi::Format::Undefined,
                   "SmaaPass::AddToGraph: graph is null or the output format is undefined");
+    Prepare(output_format);  // a caller that did not ask first; a failure is logged when the pass records
     source_ = source;
     output_ = output;
     width_ = width;

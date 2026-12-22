@@ -288,10 +288,12 @@ public:
     /// - Param initial: the state it is in when the graph starts.
     /// - Param final_state: the state it must be left in (`Present` for a swapchain image).
     /// - Param read_only: true if no pass may write it.
+    /// - Param desc: the texture's description for `TextureDescOf`, borrowed for the call; without it that gives
+    ///   an empty one.
     /// - Returns: the resource, or an invalid one if a limit was hit.
     /// - Fails: the resource table is full.
     GraphResource ImportTexture(const char* name, rhi::TextureHandle texture, rhi::ResourceState initial,
-                                rhi::ResourceState final_state, bool read_only);
+                                rhi::ResourceState final_state, bool read_only, const rhi::TextureDesc* desc = nullptr);
     /// Wraps an existing buffer; see [[renderer::RenderGraph::ImportTexture]].
     ///
     /// - Param name: a name for messages; borrowed.

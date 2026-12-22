@@ -10,6 +10,8 @@
 #include "renderer/scale_pass.h"
 #include "renderer/motion_background_pass.h"
 #include "renderer/smaa_pass.h"
+#include "renderer/temporal_pass.h"
+#include "renderer/view_history.h"
 #include "renderer/frame_data.h"
 #include "renderer/gbuffer.h"
 #include "renderer/lighting.h"
@@ -244,6 +246,11 @@ public:
     /// - Param sky_reflection: how much of the sky the lit surfaces reflect, not negative.
     /// - Aborts: the settings are invalid.
     void SetSky(const SkySettings& settings, f32 sky_reflection = 0.0f);
+    /// Says the camera jumped: the temporal filter starts again and nothing has motion from before. Call it for a
+    /// teleport of the camera; a resize, a change of scale or method and a device reset do so by themselves.
+    ///
+    /// - Fails: never.
+    void CutHistory();
     /// Sets how the scene's terrains choose their tiles (the ranges at which the levels change and morph). The first
     /// range is raised for a terrain whose cell size would make it too small for the one-level neighbour rule.
     ///
@@ -351,14 +358,12 @@ private:
     UniquePtr<ScalePass> scale_;
     UniquePtr<SmaaPass> smaa_;
     UniquePtr<MotionBackgroundPass> motion_background_;
-    // The camera of the previous frame that had motion.
-    bool has_previous_camera_ = false;
+    UniquePtr<TemporalPass> temporal_;
+    UniquePtr<ViewHistories> views_;
+    u64 view_frame_ = 0;
     GraphResource reactive_;
     static void ClearReactive(const PassExecuteContext& context, void* user);
     bool reported_smaa_ = false;
-    Mat4 previous_view_projection_ = Mat4::Identity();
-    Vec3 previous_camera_position_ = Vec3(0, 0, 0);
-    Vec3d previous_origin_ = Vec3d(0, 0, 0);
     AntiAliasing reported_antialiasing_ = AntiAliasing::Off;  // the last request the fallback was logged for
     bool reported_scale_ = false;                             // that the render scale is ignored was logged
     UniquePtr<SkyPass> sky_;

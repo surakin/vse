@@ -763,6 +763,9 @@ FrameStatus Renderer::RenderFrameImpl(const RenderScene* scene, const Camera* ca
     context.camera = camera;
     context.device = device;
     context.frame_index = frame_;
+    context.view = offscreen != nullptr
+                       ? (static_cast<u64>(offscreen->texture.generation) << 32) | (offscreen->texture.index + 1u)
+                       : 0;
     {
         // The crash report shows which frame was being built.
         static Atomic<u64>* const frame_counter = debug::CrashStateCounter("frame");

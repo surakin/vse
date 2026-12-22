@@ -93,6 +93,10 @@ public:
     /// - Fails: never.
     bool Valid() const { return pipeline_.IsValid(); }
 
+    /// Says whether terrain can be drawn into a frame with a motion target.
+    ///
+    /// - Fails: never.
+    bool CanWriteMotion() const { return motion_pipeline_.IsValid(); }
     /// Starts a frame: forgets the terrains of the last one and picks the buffer region for `frame_index`.
     ///
     /// - Param frame_index: the frame number (as `FrameResources::BeginFrame`).

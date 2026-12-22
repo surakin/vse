@@ -187,6 +187,10 @@ module engine/renderer/lighting.h renderer_passes 12
 module engine/renderer/lighting.cpp renderer_passes 12
 module engine/renderer/motion_background_pass.h renderer_passes 12
 module engine/renderer/motion_background_pass.cpp renderer_passes 12
+module engine/renderer/temporal_pass.h renderer_passes 12
+module engine/renderer/temporal_pass.cpp renderer_passes 12
+module engine/renderer/view_history.h renderer_passes 12
+module engine/renderer/view_history.cpp renderer_passes 12
 module engine/renderer/sky.h renderer_passes 12
 module engine/renderer/sky.cpp renderer_passes 12
 module engine/renderer/terrain_pass.h renderer_passes 12

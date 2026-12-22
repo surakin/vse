@@ -19,6 +19,24 @@ u32 ScaledExtent(u32 output, f32 scale, u32 limit)
     return static_cast<u32>(LRound(static_cast<f32>(scaled)));
 }
 
+Vec2 TemporalJitter(u32 index)
+{
+    auto halton = [](u32 i, u32 base)
+    {
+        f32 value = 0.0f;
+        f32 step = 1.0f;
+        while (i != 0)
+        {
+            step /= static_cast<f32>(base);
+            value += step * static_cast<f32>(i % base);
+            i /= base;
+        }
+        return value;
+    };
+    const u32 at = index % 8 + 1;
+    return Vec2(halton(at, 2) - 0.5f, halton(at, 3) - 0.5f);
+}
+
 AntiAliasing ResolveAntiAliasing(AntiAliasing requested, const rhi::DeviceCaps& caps)
 {
     if (requested == AntiAliasing::Taa && caps.max_color_attachments < 5)
@@ -28,9 +46,9 @@ AntiAliasing ResolveAntiAliasing(AntiAliasing requested, const rhi::DeviceCaps& 
     switch (requested)
     {
     case AntiAliasing::Smaa:
-        // The filter's shaders are SPIR-V only so far.
-        return caps.shader_format == rhi::ShaderFormat::Spirv ? AntiAliasing::Smaa : AntiAliasing::Off;
-    case AntiAliasing::Taa:     // no temporal resolve yet
+    case AntiAliasing::Taa:
+        // The filters' shaders are SPIR-V only so far.
+        return caps.shader_format == rhi::ShaderFormat::Spirv ? requested : AntiAliasing::Off;
     case AntiAliasing::Msaa2x:  // no multisampled targets yet
     case AntiAliasing::Msaa4x:
     case AntiAliasing::Msaa8x:

@@ -34,7 +34,7 @@ struct MotionCopy
 
 // One frame through `pass` with motion, the previous camera being `previous`; `background` fills the empty pixels.
 MotionImage Frame(Rig* rig, GBufferPass* pass, const RenderScene& scene, const Camera& camera, const Camera& previous,
-                  MotionBackgroundPass* background = nullptr)
+                  MotionHistory* history, MotionBackgroundPass* background = nullptr)
 {
     rhi::Device* device = rig->device;
     const u64 f = rig->frame_index++;
@@ -45,7 +45,7 @@ MotionImage Frame(Rig* rig, GBufferPass* pass, const RenderScene& scene, const C
     FrameData data = MakeFrameData(camera, kW, kH, 0, 0, f);
     data.previous_view_projection = previous.ViewProjection();
     rig->frame->WriteFrameData(data);
-    pass->SetMotion(true, Vec3(0, 0, 0));
+    pass->SetMotion(history, Vec3(0, 0, 0));
     REQUIRE(pass->Prepare(scene, Frustum::FromViewProjection(camera.ViewProjection())));
     rig->frame->Flush();
 
@@ -124,17 +124,18 @@ TEST_CASE("Motion vectors give an object's and the camera's movement in the targ
             od.material = material.index;
             od.transform = ModelMatrix(Vec3(0, 0, 0), 1.0f, 0.0f);
             const ObjectId id = scene.AddObject(od);
+            MotionHistory history;
             GBufferPass pass(device.Get(), rig.sys, rig.frame);
             pass.SetExtraTargetUsage(rhi::TextureUsage::CopySrc);
 
-            const MotionImage first = Frame(&rig, &pass, scene, camera, camera);
+            const MotionImage first = Frame(&rig, &pass, scene, camera, camera, &history);
             CHECK(Abs(first.X(kW / 2, kH / 2)) < allowed);
-            const MotionImage still = Frame(&rig, &pass, scene, camera, camera);
+            const MotionImage still = Frame(&rig, &pass, scene, camera, camera, &history);
             CHECK(Abs(still.X(kW / 2, kH / 2)) < allowed);
             CHECK(Abs(still.Y(kW / 2, kH / 2)) < allowed);
 
             scene.SetTransform(id, ModelMatrix(Vec3(step, 0, 0), 1.0f, 0.0f));
-            const MotionImage moved = Frame(&rig, &pass, scene, camera, camera);
+            const MotionImage moved = Frame(&rig, &pass, scene, camera, camera, &history);
             CHECK(Abs(moved.X(kW / 2, kH / 2) - pixel) < allowed);
             CHECK(Abs(moved.Y(kW / 2, kH / 2)) < allowed);
 
@@ -142,25 +143,25 @@ TEST_CASE("Motion vectors give an object's and the camera's movement in the targ
             Camera panned = camera;
             panned.position.x += step;
             scene.SetTransform(id, ModelMatrix(Vec3(2.0f * step, 0, 0), 1.0f, 0.0f));
-            const MotionImage followed = Frame(&rig, &pass, scene, panned, camera);
+            const MotionImage followed = Frame(&rig, &pass, scene, panned, camera, &history);
             CHECK(Abs(followed.X(kW / 2, kH / 2)) < allowed);
 
             // A teleport and a recycled slot have no motion of their own.
             scene.SetTransform(id, ModelMatrix(Vec3(0, 0, 0), 1.0f, 0.0f));
             scene.ResetMotion(id);
-            const MotionImage reset = Frame(&rig, &pass, scene, camera, camera);
+            const MotionImage reset = Frame(&rig, &pass, scene, camera, camera, &history);
             CHECK(Abs(reset.X(kW / 2, kH / 2)) < allowed);
             scene.RemoveObject(id);
             od.transform = ModelMatrix(Vec3(step, 0, 0), 1.0f, 0.0f);
             scene.AddObject(od);
-            const MotionImage recycled = Frame(&rig, &pass, scene, camera, camera);
+            const MotionImage recycled = Frame(&rig, &pass, scene, camera, camera, &history);
             CHECK(Abs(recycled.X(kW / 2, kH / 2)) < allowed);
 
             // A panned camera moves static geometry and, the
             // background pass writes the far plane's motion where nothing was drawn.
             MotionBackgroundPass background(device.Get());
             REQUIRE(background.Valid());
-            const MotionImage pan = Frame(&rig, &pass, scene, panned, camera, &background);
+            const MotionImage pan = Frame(&rig, &pass, scene, panned, camera, &history, &background);
             CHECK(Abs(pan.X(kW / 2, kH / 2) + pixel) < allowed);
             CHECK(pan.X(2, 2) < 0.0f);
         }
@@ -191,14 +192,15 @@ TEST_CASE("Motion vectors give an object's and the camera's movement in the targ
             object.mesh = &cube;
             object.material = material.index;
             const InstancedId id = scene.AddInstanced(object);
+            MotionHistory history;
             GBufferPass pass(device.Get(), rig.sys, rig.frame);
             pass.SetExtraTargetUsage(rhi::TextureUsage::CopySrc);
-            Frame(&rig, &pass, scene, camera, camera);
+            Frame(&rig, &pass, scene, camera, camera, &history);
             object.position = Vec3(step, 0, 0);
             scene.SetInstanced(id, object);
-            const MotionImage moved = Frame(&rig, &pass, scene, camera, camera);
+            const MotionImage moved = Frame(&rig, &pass, scene, camera, camera, &history);
             CHECK(Abs(moved.X(kW / 2, kH / 2) - pixel) < pixel / 10.0f);
-            const MotionImage still = Frame(&rig, &pass, scene, camera, camera);
+            const MotionImage still = Frame(&rig, &pass, scene, camera, camera, &history);
             CHECK(Abs(still.X(kW / 2, kH / 2)) < pixel / 10.0f);
         }
     }
@@ -251,11 +253,12 @@ TEST_CASE("A bone turned between frames moves its tip, and an unchanged pose mov
                 od.joint_count = 2;
                 scene.AddObject(od);
                 const Camera camera = TopDownCamera();
+                MotionHistory history;
                 GBufferPass pass(device.Get(), rig.sys, rig.frame);
                 pass.SetExtraTargetUsage(rhi::TextureUsage::CopySrc);
                 const Pixel tip = Project(camera, Vec3(1.8f, 0.0f, 0.0f));
-                Frame(&rig, &pass, scene, camera, camera);
-                const MotionImage still = Frame(&rig, &pass, scene, camera, camera);
+                Frame(&rig, &pass, scene, camera, camera, &history);
+                const MotionImage still = Frame(&rig, &pass, scene, camera, camera, &history);
                 CHECK(Abs(still.X(tip.x, tip.y)) < 0.1f / kW);
                 CHECK(Abs(still.Y(tip.x, tip.y)) < 0.1f / kH);
 
@@ -265,7 +268,7 @@ TEST_CASE("A bone turned between frames moves its tip, and an unchanged pose mov
                 palette[14] = Sin(angle);
                 palette[20] = -Sin(angle);
                 palette[22] = Cos(angle);
-                const MotionImage turned = Frame(&rig, &pass, scene, camera, camera);
+                const MotionImage turned = Frame(&rig, &pass, scene, camera, camera, &history);
                 // Where the pixel's point was a frame ago: turned back, then projected.
                 const Vec3 now(1.8f * Cos(angle), 0.0f, -1.8f * Sin(angle));
                 const Pixel at = Project(camera, now);

@@ -90,6 +90,9 @@ struct FrameContext
     rhi::Device* device = nullptr;
     /// The frame number, counted from 1 by the renderer.
     u64 frame_index = 0;
+    /// Which picture this frame is of, for what is kept from frame to frame: 0 for the swapchain, else a value of the
+    /// offscreen target's own.
+    u64 view = 0;
 };
 
 /// A frame callback: declare the passes on `context.graph`. Return false to abandon the frame.

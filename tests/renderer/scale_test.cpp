@@ -13,6 +13,28 @@
 using namespace vse;
 using namespace vse::renderer;
 
+TEST_CASE("The temporal jitter repeats every 8 frames around the pixel's centre", "[renderer][antialiasing]")
+{
+    f32 x = 0.0f;
+    f32 y = 0.0f;
+    for (u32 i = 0; i < 8; ++i)
+    {
+        const Vec2 offset = TemporalJitter(i);
+        CHECK(offset.x >= -0.5f);
+        CHECK(offset.x <= 0.5f);
+        CHECK(offset.y >= -0.5f);
+        CHECK(offset.y <= 0.5f);
+        CHECK(TemporalJitter(i + 8).x == offset.x);
+        CHECK(TemporalJitter(i + 8).y == offset.y);
+        x += offset.x;
+        y += offset.y;
+    }
+    CHECK(x / 8.0f > -0.07f);
+    CHECK(x / 8.0f < 0.07f);
+    CHECK(y / 8.0f > -0.07f);
+    CHECK(y / 8.0f < 0.07f);
+}
+
 TEST_CASE("The scaled size is rounded and stays between 1 and the device's limit", "[renderer][antialiasing]")
 {
     CHECK(ScaledExtent(1920, 0.25f, 16384) == 480);
