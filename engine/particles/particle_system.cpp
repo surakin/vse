@@ -561,6 +561,12 @@ void ParticleSystem::Drive(ecs::World& world, Tracked* t, f32 dt)
 
 void ParticleSystem::Update(ecs::World& world, f32 dt)
 {
+    const bool counts = IsFinite(dt) && dt > 0.0f;
+    Update(world, dt, counts ? static_cast<u64>(static_cast<f64>(dt) * 1.0e9 + 0.5) : 0);
+}
+
+void ParticleSystem::Update(ecs::World& world, f32 dt, u64 nanos)
+{
     events_.Clear();
     visible_.Clear();
     const bool stepping = IsFinite(dt) && dt > 0.0f;
@@ -668,7 +674,7 @@ void ParticleSystem::Update(ecs::World& world, f32 dt)
     tracked_ = Move(next);
     if (stepping)
     {
-        world_->Update(static_cast<u64>(static_cast<f64>(dt) * 1.0e9 + 0.5));
+        world_->Update(nanos);
     }
     else
     {

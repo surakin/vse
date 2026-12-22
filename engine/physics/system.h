@@ -42,6 +42,14 @@ u32 WriteBackTransforms(ecs::World& ecs, const PhysicsWorld& physics, f32 alpha)
 /// - Fails: a non-positive or non-finite `dt` does nothing; an entity that has no body is skipped.
 u32 DriveKinematicBodies(ecs::World& ecs, PhysicsWorld& physics, f32 dt);
 
+/// How the step system follows time.
+enum class StepMode : u8
+{
+    Accumulate,  ///< `PhysicsWorld::Update` with the run's time: as many fixed steps as it holds.
+    OnePerRun,  ///< Exactly one `PhysicsWorld::Step` a run, for a host whose clock is fixed; the result is written back
+                ///< as it is, not blended.
+};
+
 /// Makes the system that steps the simulation.
 ///
 /// It calls `PhysicsWorld::Update` on the resource `PhysicsWorld` with the
@@ -50,8 +58,9 @@ u32 DriveKinematicBodies(ecs::World& ecs, PhysicsWorld& physics, f32 dt);
 /// bodies or read the transforms. `SyncBodies` is not part of it: it changes the ECS world's structure, so the host
 /// calls it between runs of the schedule.
 ///
+/// - Param mode: how it follows time.
 /// - Returns: the system, to add to an `ecs::Schedule`.
 /// - Fails: never.
-ecs::SystemDesc MakePhysicsStepSystem();
+ecs::SystemDesc MakePhysicsStepSystem(StepMode mode = StepMode::Accumulate);
 
 }  // namespace vse::physics

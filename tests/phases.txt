@@ -436,6 +436,7 @@ tests/audio_physics/                            26   # Phase 26 Day 431
 tests/particles_physics/                        31   # Phase 31 Day 575
 tests/particles_render/                         31   # Phase 31 Day 578
 tests/loop/                                       32   # Phase 32 Day 599
+tests/simulation/                                 32   # Phase 32 Day 600
 test:physics_fp_determinism_probe               25   # the probe hash and the build's floating-point mode, compared with the committed hash (Day 386)
 test:physics_fp_flags_check                     25   # the configure-time fast-math check refuses planted flags (Day 386)
 

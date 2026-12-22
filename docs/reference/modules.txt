@@ -132,6 +132,12 @@ module loop "Main Loop"
   strict ownership
   strict failure
 
+module simulation "Simulation Tick"
+  header engine/simulation/*.h
+  strict thread-safety
+  strict ownership
+  strict failure
+
 module particles "Particles"
   header engine/particles/*.h
   strict thread-safety

@@ -5772,6 +5772,24 @@ Runs one update. `ParticleControl`'s `Play` starts a one-shot effect from its be
 | Fails | a `dt` that is not finite or is negative steps nothing. |
 | Aborts | called while the world is being iterated. |
 
+### `Update(ecs::World&,f32,u64)` {#particles-particlesystem-update-ecs-world-amp-f32-u64}
+
+`method particles::ParticleSystem::Update` — defined in `engine/particles/particle_system.h`
+
+```cpp
+void Update(ecs::World& world, f32 dt, u64 nanos);
+```
+
+As `Update(world, dt)`, with the time the particles advance given in whole nanoseconds: a host with a fixed clock passes the tick's, so that no rounding of `dt` adds or loses a step.
+
+| Field | Value |
+|---|---|
+| Parameter `world` | the ECS world. |
+| Parameter `dt` | the time for the entities' own values (age, movement), in seconds. |
+| Parameter `nanos` | the time for the particles. |
+| Fails | as `Update(world, dt)`. |
+| Aborts | as `Update(world, dt)`. |
+
 ### `Events()` {#particles-particlesystem-events-const}
 
 `method particles::ParticleSystem::Events` — defined in `engine/particles/particle_system.h`

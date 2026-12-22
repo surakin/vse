@@ -113,6 +113,16 @@ public:
     /// - Fails: a `dt` that is not finite or is negative steps nothing.
     void Update(ecs::World& world, f32 dt);
 
+    /// As `Update(world, dt)`, with the time the particles advance given in whole nanoseconds: a host with a fixed
+    /// clock passes the tick's, so that no rounding of `dt` adds or loses a step.
+    ///
+    /// - Param world: the ECS world.
+    /// - Param dt: the time for the entities' own values (age, movement), in seconds.
+    /// - Param nanos: the time for the particles.
+    /// - Aborts: as `Update(world, dt)`.
+    /// - Fails: as `Update(world, dt)`.
+    void Update(ecs::World& world, f32 dt, u64 nanos);
+
     /// Returns the events of the last update.
     ///
     /// - Ownership: borrowed until the next update.

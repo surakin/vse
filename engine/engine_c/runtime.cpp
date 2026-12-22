@@ -39,6 +39,7 @@
 #include "physics/snapshot_status.h"
 #include "physics/sync.h"
 #include "physics/system.h"
+#include "simulation/tick.h"
 #include "storage/builtin_components.h"
 
 namespace vse::engine_c
@@ -554,6 +555,81 @@ void AttachWorld(WorldObject& object, ResourceHost* resources)
 
 // ---- the frame
 
+// One world's stages of a tick (`sim::Tick`) over what the C API keeps for it.
+class CWorldStages final : public sim::TickStages
+{
+public:
+    CWorldStages(Runtime& runtime, WorldObject& object, ResourceHost* resources, engine_frame_stats* result)
+        : runtime_(runtime), object_(object), resources_(resources), result_(*result)
+    {
+    }
+
+    void Animate(const sim::TickTime& time) override { AnimateWorld(object_, resources_, static_cast<f32>(time.dt)); }
+
+    // Agents walk before the transforms are propagated.
+    void Navigate(const sim::TickTime& time) override { NavTickWorld(object_, time.dt); }
+
+    // Before the bodies follow the entities.
+    void Scripts(const sim::TickTime& time) override { ScriptTickWorld(object_, time.dt); }
+
+    // The physics bodies follow the entities; a world that never had a body component pays nothing.
+    void PhysicsFollow(const sim::TickTime& time) override
+    {
+        if (object_.physics_used)
+        {
+            physics::PhysicsWorld& physics = object_.world.Resource<physics::PhysicsWorld>();
+            const u64 physics_start = os::MonotonicTimeNanos();
+            physics::SyncBodies(object_.world, physics);
+            physics::SyncJoints(object_.world, physics);
+            physics::DriveKinematicBodies(object_.world, physics, static_cast<f32>(time.dt));
+            result_.physics_us += (os::MonotonicTimeNanos() - physics_start) / 1000;
+        }
+    }
+
+    // The schedule steps the physics before the transform system, which reads what the step wrote back.
+    void Schedule(const sim::TickTime& time) override
+    {
+        object_.schedule.Run(object_.world, static_cast<f32>(time.dt));
+    }
+
+    // After the transforms: effects start where their entities are.
+    void Particles(const sim::TickTime& time) override { ParticleTickWorld(object_, time.dt); }
+
+    // The transforms are propagated now, so the waiting colliders can be scaled.
+    void AfterSchedule(const sim::TickTime&) override
+    {
+        ColliderResolveCounts colliders;
+        ResolveColliderSources(object_, resources_, &colliders);
+        result_.colliders_made += colliders.made;
+        result_.colliders_refused += colliders.refused;
+        result_.collider_scale_changes_ignored += colliders.scale_ignored;
+        result_.collider_triangles_dropped += colliders.triangles_dropped;
+    }
+
+    void PhysicsSettle(const sim::TickTime&) override
+    {
+        if (object_.physics_used)
+        {
+            // A joint the step broke loses its component now.
+            physics::SyncJoints(object_.world, object_.world.Resource<physics::PhysicsWorld>());
+        }
+        FollowCharacters(object_);
+    }
+
+    // The step's contacts reach the scripts at their next tick.
+    void PhysicsEvents(const sim::TickTime&) override { ScriptPhysicsEvents(object_); }
+
+    void Audio(const sim::TickTime& time) override { UpdateWorldAudio(runtime_, object_, static_cast<f32>(time.dt)); }
+
+    void End(const sim::TickTime&) override { AttachWorld(object_, resources_); }
+
+private:
+    Runtime& runtime_;
+    WorldObject& object_;
+    ResourceHost* resources_;
+    engine_frame_stats& result_;
+};
+
 engine_status FrameFn(engine_handle engine, const engine_frame_info* info, engine_frame_stats* stats)
 {
     if (info == nullptr)
@@ -614,41 +690,12 @@ engine_status FrameFn(engine_handle engine, const engine_frame_info* info, engin
             continue;
         }
         ResourceHost* resources = runtime->ResourcesIfCreated();
-        AnimateWorld(*object, resources, static_cast<f32>(info->delta_seconds));
-        NavTickWorld(*object, info->delta_seconds);     // agents walk before the transforms are propagated
-        ScriptTickWorld(*object, info->delta_seconds);  // before the bodies follow the entities (Phase 27 Day 471)
-        // The physics bodies follow the entities, then the schedule steps them (before the transform system, which
-        // reads what the step wrote back); a world that never had a body component pays nothing (Day 408).
         physics::PhysicsWorld& physics = object->world.Resource<physics::PhysicsWorld>();
         const u64 steps_before = physics.GetStepStats().steps;
-        if (object->physics_used)
-        {
-            const u64 physics_start = os::MonotonicTimeNanos();
-            physics::SyncBodies(object->world, physics);
-            physics::SyncJoints(object->world, physics);
-            physics::DriveKinematicBodies(object->world, physics, static_cast<f32>(info->delta_seconds));
-            result.physics_us += (os::MonotonicTimeNanos() - physics_start) / 1000;
-        }
-        object->schedule.Run(object->world, static_cast<f32>(info->delta_seconds));
-        ParticleTickWorld(*object, info->delta_seconds);  // after the transforms: effects start where entities are
-        {  // glTF colliders Day 5: the transforms are propagated now, so the waiting colliders can be scaled
-            ColliderResolveCounts colliders;
-            ResolveColliderSources(*object, resources, &colliders);
-            result.colliders_made += colliders.made;
-            result.colliders_refused += colliders.refused;
-            result.collider_scale_changes_ignored += colliders.scale_ignored;
-            result.collider_triangles_dropped += colliders.triangles_dropped;
-        }
-        if (object->physics_used)
-        {
-            physics::SyncJoints(object->world, physics);  // a joint the step broke loses its component now
-        }
-        FollowCharacters(*object);
-        ScriptPhysicsEvents(*object);  // the step's contacts reach the scripts at their next tick
-        UpdateWorldAudio(*runtime, *object, static_cast<f32>(info->delta_seconds));
+        CWorldStages stages(*runtime, *object, resources, &result);
+        sim::Tick(stages, sim::TickTime{info->delta_seconds, 0, false});  // the host's frames are not a fixed clock
         result.physics_steps += static_cast<u32>(physics.GetStepStats().steps - steps_before);
         result.physics_bodies += physics.Stats().bodies;
-        AttachWorld(*object, resources);
         ++result.worlds_run;
         result.entities += object->world.Stats().entities;
     }

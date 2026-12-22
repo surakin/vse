@@ -157,7 +157,8 @@ gyroscopic term (a body with unequal moments tumbles as under explicit Euler; th
 blend of the origin and a normalized blend of the orientation along the short arc; a teleport sets both states, so it is not blended from the old place.
 `WriteBackTransforms(ecs, physics, alpha)` writes that into the `LocalTransform` of every dynamic body's entity, and `MakePhysicsStepSystem()` is the
 schedule system that calls `Update` with the frame's `Dt` and then writes back (it declares `Writes<LocalTransform>` and `WritesResource<PhysicsWorld>`).
-Run `SyncBodies` between runs of the schedule, not inside it.
+Run `SyncBodies` between runs of the schedule, not inside it. A host with a fixed clock ([main-loop](main-loop.md)) passes
+`StepMode::OnePerRun`: one step a run, written back as it is.
 
 The settings are `physics.step_hz` (60), `physics.max_substeps` (4), `physics.gravity_y` (-9.81) and `physics.interpolate` (true), declared by
 `RegisterPhysicsSettings` with environment variables `ENGINE_PHYSICS_*` and flags `--physics-*`; `StepConfigFromSettings` turns them into a `StepConfig`.

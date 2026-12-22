@@ -266,7 +266,7 @@ On the CPU the parent's deaths and hits of a step spawn in the child in the same
 
 ## Emitters in a world of entities
 
-`ParticleSystem` plays an effect for every entity with a `ParticleEmitter` component and a `WorldTransform`: every emitter of the effect, at its offset, moving with the entity. Make it with the particle world and the resource manager (with `RegisterParticleLoader` done) and call `Update(world, dt)` once a frame; it steps the particle world, so nothing else should. Register the components with `RegisterParticleComponents` to save them.
+`ParticleSystem` plays an effect for every entity with a `ParticleEmitter` component and a `WorldTransform`: every emitter of the effect, at its offset, moving with the entity. Make it with the particle world and the resource manager (with `RegisterParticleLoader` done) and call `Update(world, dt)` once a frame; it steps the particle world, so nothing else should. A host with a fixed clock calls `Update(world, dt, nanos)` with the tick's length in whole nanoseconds, so that rounding `dt` loses no step. Register the components with `RegisterParticleComponents` to save them.
 
 - `ParticleEmitter`: the effect's asset id, `seed`, `priority`, `scale` (offsets, shape, speed and size), `time_scale`, `play_on_start`, what the entity's end does (`stop_mode`: `Drain` lets the last particles finish, `Kill` does not), what being out of sight does (`offscreen`), and the distance settings. The system writes `playing` and `age`; both are saved, and a loaded emitter runs its age again (bounded by `particles.max_replay_steps`), so the particles are not stored.
 - `ParticleControl`: `Play`, `Stop` or `Burst` once; the system sets it back to `None`. `Play` starts a one-shot from its beginning.

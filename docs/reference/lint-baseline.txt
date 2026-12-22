@@ -24,11 +24,12 @@ module	ecs	400	400
 module	spatial	323	323
 module	navigation	977	977
 module	loop	37	37
-module	particles	650	650
+module	simulation	40	40
+module	particles	651	651
 module	script_navigation	19	19
 module	script_particles	21	21
 module	navigation_physics	11	11
-module	physics	835	835
+module	physics	838	838
 module	audio	814	814
 module	audio_physics	9	9
 module	particles_physics	3	3

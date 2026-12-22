@@ -7719,12 +7719,27 @@ This is how a program moves a platform or a door by moving its entity: the speed
 | Fails | a non-positive or non-finite `dt` does nothing; an entity that has no body is skipped. |
 | Aborts | called while the ECS world is being iterated. |
 
-## `MakePhysicsStepSystem()` {#physics-makephysicsstepsystem}
+## `StepMode` {#physics-stepmode}
+
+`enum physics::StepMode` — defined in `engine/physics/system.h`
+
+```cpp
+enum class StepMode : u8 { ... }
+```
+
+How the step system follows time.
+
+| Enumerator | Value | Description |
+|---|---|---|
+| <a id="physics-stepmode-accumulate"></a>`Accumulate` |  | `PhysicsWorld::Update` with the run's time: as many fixed steps as it holds. |
+| <a id="physics-stepmode-oneperrun"></a>`OnePerRun` |  | Exactly one `PhysicsWorld::Step` a run, for a host whose clock is fixed; the result is written back as it is, not blended. |
+
+## `MakePhysicsStepSystem(StepMode)` {#physics-makephysicsstepsystem-stepmode}
 
 `function physics::MakePhysicsStepSystem` — defined in `engine/physics/system.h`
 
 ```cpp
-ecs::SystemDesc MakePhysicsStepSystem();
+ecs::SystemDesc MakePhysicsStepSystem(StepMode mode = StepMode::Accumulate);
 ```
 
 Makes the system that steps the simulation.
@@ -7733,6 +7748,7 @@ It calls `PhysicsWorld::Update` on the resource `PhysicsWorld` with the frame's 
 
 | Field | Value |
 |---|---|
+| Parameter `mode` | how it follows time. |
 | Returns | the system, to add to an `ecs::Schedule`. |
 | Fails | never. |
 

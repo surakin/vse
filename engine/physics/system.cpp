@@ -30,7 +30,12 @@ bool WriteOne(const PhysicsWorld& physics, f32 alpha, const BodyLink& link, ecs:
     }
     Vec3d position;
     Quaternion rotation;
-    if (!physics.Interpolated(link.id, alpha, &position, &rotation))
+    if (alpha >= 1.0f)
+    {
+        position = body->position;  // as it is: a blend would move the last bits
+        rotation = body->orientation;
+    }
+    else if (!physics.Interpolated(link.id, alpha, &position, &rotation))
     {
         return false;
     }
@@ -114,14 +119,22 @@ u32 DriveKinematicBodies(ecs::World& ecs, PhysicsWorld& physics, f32 dt)
     return driven;
 }
 
-ecs::SystemDesc MakePhysicsStepSystem()
+ecs::SystemDesc MakePhysicsStepSystem(StepMode mode)
 {
     return ecs::MakeSystem("physics_step",
-                           [](ecs::SystemContext& c)
+                           [mode](ecs::SystemContext& c)
                            {
                                PhysicsWorld& physics = c.Resource<PhysicsWorld>();
-                               physics.Update(c.Dt());
-                               const f32 alpha = physics.Alpha();
+                               f32 alpha = 1.0f;  // one step a run: the pose it ended with
+                               if (mode == StepMode::OnePerRun)
+                               {
+                                   physics.Step();
+                               }
+                               else
+                               {
+                                   physics.Update(c.Dt());
+                                   alpha = physics.Alpha();
+                               }
                                auto query = c.Query<ecs::Read<BodyLink>, ecs::LazyWrite<ecs::LocalTransform>>();
                                query.ForEachChunk([&](ecs::ChunkView& view) { WriteChunk(physics, alpha, view); });
                            })
