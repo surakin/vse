@@ -12,7 +12,7 @@ problems that no amount of isolated testing would find.
 using the engine's own tools/pipeline, running on at least Linux and
 Windows.
 
-**Status: planned (2026-12-22, Days 625-644). Not started.**
+**Status: planned (2026-12-22, Days 625-644). Started: Day 625; the design is in `docs/superpowers/specs/2026-12-22-first-demo-design.md`.**
 
 ## Decided (the user, 2026-12-22)
 

@@ -7,13 +7,13 @@ Settle what the game is and find the largest risk before building on it.
 
 ## Tasks
 
-- [ ] `CURRENT_PHASE` is 34, `scripts/test-phase.sh --start-day` recorded; `tests/phases.txt` and `tests/module_map.txt` lines for what the phase adds.
-- [ ] The game design in `docs/superpowers/specs/YYYY-MM-DD-first-demo-design.md`: the level (a sketch of its rooms, doors and cover), the two weapons, the three enemy types and their behaviours, the controls of both views, winning and losing, and the game's name.
-- [ ] The list of Kenney packs and the files wanted from each, with their licence; the user fetches them (the agent downloads nothing unasked). Only the files the game uses are committed, and their size is recorded.
-- [ ] Spike: import one character, one prop and one level piece from the fetched packs with `asset_mint import-gltf`; record what is not read (animation, materials, shared textures) as tasks of Day 629.
+- [x] `CURRENT_PHASE` is 34, `scripts/test-phase.sh --start-day` recorded (at `535b273d`). Nothing added yet needs a `tests/phases.txt` or `tests/module_map.txt` line.
+- [x] The game design in `docs/superpowers/specs/2026-12-22-first-demo-design.md`: the level (a sketch of its rooms, doors and cover), the two weapons, the three enemy types and their behaviours, the controls of both views, winning and losing, and the game's name.
+- [x] The list of Kenney packs and the files wanted from each, with their licence; the user has the whole Kenney bundle on the Linux machine (2026-12-22), so nothing is fetched. **The user chooses the packs and models**; nothing is copied into the repository before that. Only the files the game uses are committed, and their size is recorded.
+- [x] Spike: import one character, one prop and one level piece from the fetched packs with `asset_mint import-gltf`; record what is not read (animation, materials, shared textures) as tasks of Day 629.
 
 **Done:** The spec is committed and approved by the user, the import spike is answered in it, and the pack list is with the user.
 
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+Planning and a spike only; no code changed (a temporary print in `engine/asset/clip.cpp` was reverted), so no review.
