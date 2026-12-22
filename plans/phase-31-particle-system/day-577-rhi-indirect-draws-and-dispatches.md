@@ -23,7 +23,7 @@ The GPU simulator needs the GPU to decide how much work follows (the particles a
 ## Notes
 
 - Written 2026-12-19 with the phase plan; the decisions are in `plans/phase-31-particle-system.md` ("Decisions").
-- If Spike 2 found the ring-buffer storage enough and sub-emitters could be handled without it, this day still lands (it is small and Phase 37's GPU-driven work needs it), but Day 590 may then keep the GPU sub-emitters out of scope; the spec records the decision.
+- If Spike 2 found the ring-buffer storage enough and sub-emitters could be handled without it, this day still lands (it is small and Phase 38's GPU-driven work needs it), but Day 590 may then keep the GPU sub-emitters out of scope; the spec records the decision.
 
 ## Post-implementation code review
 

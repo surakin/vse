@@ -4,7 +4,7 @@ Date: 2026-12-19. The user's decision (2026-12-19): **the GPU simulation is pref
 
 ## Intent and non-goals
 
-Effects that are many small short-lived things (fire, smoke, sparks, dust, rain, magic, impacts) as **data** (an emitter asset), simulated on the GPU when the device can and on the job scheduler otherwise, drawn as a few instanced draws, set from the ECS, the C API and scripts. Not in the phase: a node-based effects editor and module stack (Phases 34 and 37), refraction and distortion, shadows from or onto particles, fluid, cloth, volumetric smoke, decals.
+Effects that are many small short-lived things (fire, smoke, sparks, dust, rain, magic, impacts) as **data** (an emitter asset), simulated on the GPU when the device can and on the job scheduler otherwise, drawn as a few instanced draws, set from the ECS, the C API and scripts. Not in the phase: a node-based effects editor and module stack (Phases 35 and 38), refraction and distortion, shadows from or onto particles, fluid, cloth, volumetric smoke, decals.
 
 ## The shape of it
 

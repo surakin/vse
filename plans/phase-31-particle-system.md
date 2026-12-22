@@ -52,7 +52,7 @@ Design and setup (569), the vocabulary, the asset and the CPU reference simulato
 
 ## Notes / open questions
 
-- **Not a visual-effects graph.** A node-based effects editor and the Niagara-style module stack are Phase 34's and Phase 37's business; this phase is the runtime and the data format they would write.
+- **Not a visual-effects graph.** A node-based effects editor and the Niagara-style module stack are Phase 35's and Phase 38's business; this phase is the runtime and the data format they would write.
 - **Determinism.** The step uses `+ - * /` and `Sqrt` only, with a fixed particle order and per-emitter counter-based random numbers, like physics and navigation, so the state hash is the same at any thread count. Whether the hash is also equal across machines, or compared within a tolerance as audio is, is decided in the design spec (the draw is never compared).
 - **Mobile and web.** The storage and the draw path stay free of anything a later Android, iOS or WebGPU backend could not do (`plans/future/`); a GPU path, if any, is an addition behind the same emitter description.
 - **Sound and physics.** An emitter may raise an event on spawn or on a collision (for a sound or a decal); it never owns audio voices or bodies itself.
@@ -66,7 +66,7 @@ Design and setup (569), the vocabulary, the asset and the CPU reference simulato
 - **The GPU path needs no read-back for its ordinary work** (the CPU knows how many it spawned and the live window of the ring); indirect draws and dispatches are added to the RHI (Day 577) for what the GPU alone knows: the sub-emitters' counts and the sorted lists. Direct3D 12 and Metal get them on the user's days (593, 594).
 - **The GPU path does not collide with the physics world** (it cannot ask it); it collides with planes, the terrain's height texture and the visible depth buffer (Day 580); an emitter that needs the physics world runs on the CPU simulator.
 - **Rendering joins the existing frame:** one pass between the lighting and the tonemap, depth read-only, one vertex shader for both simulators (the CPU path uploads its live particles in the GPU's layout).
-- **Not in this phase:** a node-based effects editor and a Niagara-style module stack (Phases 34 and 37), refraction and distortion, shadows from or onto particles, GPU fluid or cloth, volumetric smoke, and decals.
+- **Not in this phase:** a node-based effects editor and a Niagara-style module stack (Phases 35 and 38), refraction and distortion, shadows from or onto particles, GPU fluid or cloth, volumetric smoke, and decals.
 
 ## Open questions
 

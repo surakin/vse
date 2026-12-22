@@ -7,7 +7,7 @@ A world bigger than memory: tiles added and removed with the world, and a cheap 
 
 ## Tasks
 
-- [x] `NavMesh::AddTile(blob tile)` and `RemoveTile(x, z)` at any time (applied at the sync point), tiles loaded from the asset manager by the same ids the world cell uses; a memory budget (`nav.tile_memory_mb`) with a least-recently-needed eviction of the tiles no agent or query needs; the hook the world streaming of Phase 37 will call, with no streaming policy built here.
+- [x] `NavMesh::AddTile(blob tile)` and `RemoveTile(x, z)` at any time (applied at the sync point), tiles loaded from the asset manager by the same ids the world cell uses; a memory budget (`nav.tile_memory_mb`) with a least-recently-needed eviction of the tiles no agent or query needs; the hook the world streaming of Phase 38 will call, with no streaming policy built here.
 - [x] Queries across a missing tile: the search treats the border of an absent tile as a closed edge and reports `PartialPath` with the tile coordinate it needed, so the caller can load it (`RequiredTile`).
 - [x] A coarse graph over tiles (tile portals as nodes, built when a tile is linked) for the long-distance search: `FindPath` for a goal farther than N tiles first plans over the coarse graph and then refines the corridor over the near tiles; the result for a goal within the same tile is unchanged.
 - [x] The blob's directory supports opening only the tiles asked for (the file or the pak is read by range through the asset layer), so a large world does not read all tiles at start.

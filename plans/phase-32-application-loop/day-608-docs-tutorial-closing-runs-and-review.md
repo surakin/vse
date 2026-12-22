@@ -11,9 +11,9 @@ Close the phase.
 - [ ] Reference regenerated; `docgen lint` at zero; `-L docs`.
 - [ ] `scripts/test-phase.sh --all --flavor all`, with the final line recorded.
 - [ ] The uncapped end-of-phase review (`/code-review high --max-findings all`).
-- [ ] Amend the Phase 33 plan: the demo derives from `Application`.
+- [ ] Amend the Phase 34 plan: the demo derives from `Application`.
 
-**Done:** The full run and the review are recorded, and the Phase 33 plan names the entry points.
+**Done:** The full run and the review are recorded, and the Phase 34 plan names the entry points.
 
 ## Post-implementation code review
 
