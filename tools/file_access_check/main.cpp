@@ -2,8 +2,8 @@
 //
 //   file_access_check --root <tree> [--allowlist <file>]
 //
-// No C or C++ file under engine/, game/, tools/ or tests/ may call the operating system's file or directory API
-// directly (fopen, open, opendir, readdir, stat, mkdir, rename, unlink, realpath, getcwd, access, ... or
+// No C or C++ file under engine/, game/, demos/, benches/, tools/ or tests/ may call the operating system's file or
+// directory API directly (fopen, open, opendir, readdir, stat, mkdir, rename, unlink, realpath, getcwd, access, ... or
 // std::ifstream/ofstream/filesystem): files go through io::File, io::Path and io::Directory (engine/foundation/io), and
 // the tools and tests through the same layer. Exempt: lines between `// SIGNAL-SAFE-BEGIN` and `// SIGNAL-SAFE-END`
 // (they run inside a crashing process and cannot allocate), member calls (`x.open(...)`, `p->stat(...)`), comments and
@@ -204,7 +204,7 @@ int main(int argc, char** argv)
 
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm", ".m", ".c"};
     List<Text> files;
-    if (!gates::ListSources(root, "engine;game;tools;tests", kExtensions, 8, &files))
+    if (!gates::ListSources(root, "engine;game;demos;benches;tools;tests", kExtensions, 8, &files))
     {
         vse::out::PrintError("file_access_check: cannot read the tree under %s\n", root_text.Data());
         return 2;

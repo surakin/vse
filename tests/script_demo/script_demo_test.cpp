@@ -201,7 +201,7 @@ TEST_CASE("Script demo: a script that does not compile is refused and the old on
 namespace
 {
 
-// A resource manager over the build's minted script (game/script_demo/minted).
+// A resource manager over the build's minted script (demos/script_demo/minted).
 struct MintedScripts
 {
     asset::TypeRegistry types;

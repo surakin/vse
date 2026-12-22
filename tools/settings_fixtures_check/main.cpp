@@ -3,7 +3,8 @@
 //
 //   settings_fixtures_check --root <tree>
 //
-// For every `SetSchemaVersion("<section>", N)` under engine/ and game/ (the real schemas), the fixture files
+// For every `SetSchemaVersion("<section>", N)` under engine/, game/, demos/ and benches/ (the real schemas), the
+// fixture files
 // `<section>_v<k>.cfg` for k = 1 .. N-1 must exist in tests/settings/fixtures/ and be listed in SCHEMAS.txt, and the
 // test source named for each in SCHEMAS.txt must load it (the name as a string in its code). A new schema version
 // without its predecessor's fixture and a migration test fails the build.
@@ -192,7 +193,7 @@ int main(int argc, char** argv)
 
     static const StringView kExtensions[] = {".cpp", ".h"};
     List<Text> files;
-    if (!gates::ListSources(args.root, "engine;game", kExtensions, 2, &files))
+    if (!gates::ListSources(args.root, "engine;game;demos;benches", kExtensions, 2, &files))
     {
         vse::out::PrintError("settings_fixtures_check: cannot read the tree under %s\n", args.root_text.CStr());
         return 2;

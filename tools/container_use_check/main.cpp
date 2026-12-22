@@ -3,7 +3,7 @@
 //
 //   container_use_check --root <tree> [--allowlist <file>]
 //
-// Fails on two patterns the audit removed, in engine/, game/ and tools/:
+// Fails on two patterns the audit removed, in engine/, game/, demos/, benches/ and tools/:
 // - `.Remove(0)`: a queue drained from the front of a Vector is O(n) per pop; use a Deque.
 // - the FNV-1a constants (the prime 1099511628211 / 0x100000001b3, the basis 14695981039346656037 / 0xcbf29ce484222325,
 // any case): hash with
@@ -140,7 +140,7 @@ int main(int argc, char** argv)
 
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm"};
     List<Text> files;
-    if (!gates::ListSources(root, "engine;game;tools", kExtensions, 6, &files))
+    if (!gates::ListSources(root, "engine;game;demos;benches;tools", kExtensions, 6, &files))
     {
         vse::out::PrintError("container_use_check: cannot read the tree under %s\n", root_text.Data());
         return 2;

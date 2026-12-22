@@ -1,13 +1,13 @@
 // config_access_check: the configuration access gate (Phase 11 Day 139). A C++ program since Phase 29 Day 527.
 //
-//   config_access_check --root <tree> [--allowlist <file>] [--dirs "engine;game"]
+//   config_access_check --root <tree> [--allowlist <file>] [--dirs "engine;game;demos;benches"]
 //
 // Anything a user can configure is a setting registered with settings::Registry and read through Setting<T> or
-// Settings: code under engine/ and game/ may not call `getenv`, read the Windows registry or parse a `--flag` of its
-// own. A file may only do so if it is in the allow list (`path|reason`) with a reason (code that runs before any
-// Settings can exist, such as the window host reading ENGINE_WINDOW_BACKEND, the death-test child protocol, and a
-// demo's launch-only options). Comments are ignored. A stale allow-list entry (it no longer exempts anything) fails the
-// gate, so the list only shrinks.
+// Settings: code under engine/, game/, demos/ and benches/ may not call `getenv`, read the Windows registry or parse a
+// `--flag` of its own. A file may only do so if it is in the allow list (`path|reason`) with a reason (code that runs
+// before any Settings can exist, such as the window host reading ENGINE_WINDOW_BACKEND, the death-test child protocol,
+// and a demo's launch-only options). Comments are ignored. A stale allow-list entry (it no longer exempts anything)
+// fails the gate, so the list only shrinks.
 //
 // Exit status: 0 clean; 1 problems; 2 a file or directory could not be read; 64 wrong arguments.
 #include "gate_support.h"
@@ -102,7 +102,7 @@ int main(int argc, char** argv)
     StringView dirs;
     if (!line.TryGetOption("dirs", dirs))
     {
-        dirs = "engine;game";
+        dirs = "engine;game;demos;benches";
     }
     gates::Report report;
     gates::AllowList allow;

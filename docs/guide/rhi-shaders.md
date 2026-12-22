@@ -118,7 +118,7 @@ Use it instead of writing a layout by hand:
   variable names.
 - [[renderer::BuildVertexLayout]] packs a vertex shader's inputs into one interleaved binding.
 - The generated constants feed `static_assert`s on the C++ structs copied into blocks: see `LitUniforms` in
-  `game/common/cube_scene.cpp`. [[renderer::CheckBlockSize]] is the run-time form.
+  `demos/common/cube_scene.cpp`. [[renderer::CheckBlockSize]] is the run-time form.
 
 ```cpp compile standalone run
 #include <cstdio>

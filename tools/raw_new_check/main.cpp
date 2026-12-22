@@ -2,11 +2,11 @@
 //
 //   raw_new_check --root <tree>
 //
-// No file under engine/, game/, tools/ or tests/ (the planted fixtures of tools/*/fixtures excepted) may use `new T`,
-// `new T[n]`, `new (std::nothrow) T`, `delete p` or `delete[] p`: owning arrays are `Array<T, N>` (compile-time size,
-// inline) or `Vector<T>`; single objects are `UniquePtr<T>` or `SharedPtr<T>`. Exempt: the foundation allocators
-// (engine/foundation/mem/), placement `new (ptr) T` into storage a container owns, `operator new`/`operator delete`
-// definitions, and `= delete`. Comments and strings are ignored.
+// No file under engine/, game/, demos/, benches/, tools/ or tests/ (the planted fixtures of tools/*/fixtures excepted)
+// may use `new T`, `new T[n]`, `new (std::nothrow) T`, `delete p` or `delete[] p`: owning arrays are `Array<T, N>`
+// (compile-time size, inline) or `Vector<T>`; single objects are `UniquePtr<T>` or `SharedPtr<T>`. Exempt: the
+// foundation allocators (engine/foundation/mem/), placement `new (ptr) T` into storage a container owns, `operator
+// new`/`operator delete` definitions, and `= delete`. Comments and strings are ignored.
 //
 // Exit status: 0 clean; 1 problems; 2 a file or directory could not be read; 64 wrong arguments.
 #include "gate_support.h"
@@ -175,7 +175,7 @@ int main(int argc, char** argv)
     gates::Report report;
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm"};
     List<Text> files;
-    if (!gates::ListSources(root, "engine;game;tools;tests", kExtensions, 6, &files))
+    if (!gates::ListSources(root, "engine;game;demos;benches;tools;tests", kExtensions, 6, &files))
     {
         vse::out::PrintError("raw_new_check: cannot read the tree under %s\n", root_text.Data());
         return 2;

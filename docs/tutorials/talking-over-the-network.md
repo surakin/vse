@@ -91,6 +91,6 @@ int main() {
 
 ## What to try next
 
-- Run `game/net_demo` (`net_demo --simulated`, or without the flag for real loopback sockets) to see the same conversation over the simulated, UDP and TCP transports.
+- Run `demos/net_demo` (`net_demo --simulated`, or without the flag for real loopback sockets) to see the same conversation over the simulated, UDP and TCP transports.
 - Change the carrier to `UdpTransport` over `SimDatagramPort` and set `SimNetwork::SetDefaultLink` to lose, reorder and duplicate packets: reliable messages still arrive once, in order.
 - Use `tools/net_probe` (`net_probe echo`, `net_probe ping`) for a manual look at latency over real sockets.

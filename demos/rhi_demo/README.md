@@ -8,18 +8,18 @@ the RHI into a window (Wayland or X11 on Linux, Win32 on Windows, Cocoa on macOS
 
 ```
 build/bootstrap/vsebuild build rhi_demo
-./build/vse-linux/game/rhi_demo/rhi_demo                           # a window, until you close it
-./build/vse-linux/game/rhi_demo/rhi_demo --backend x11             # force a display backend (or wayland)
-./build/vse-linux/game/rhi_demo/rhi_demo --frames 1000 --validation   # a bounded run with the validation layer
-./build/vse-linux/game/rhi_demo/rhi_demo --screenshot out.ppm      # offscreen, no window: writes a 256x256 PPM
+./build/vse-linux/demos/rhi_demo/rhi_demo                           # a window, until you close it
+./build/vse-linux/demos/rhi_demo/rhi_demo --backend x11             # force a display backend (or wayland)
+./build/vse-linux/demos/rhi_demo/rhi_demo --frames 1000 --validation   # a bounded run with the validation layer
+./build/vse-linux/demos/rhi_demo/rhi_demo --screenshot out.ppm      # offscreen, no window: writes a 256x256 PPM
 ```
 
 On Windows (Phase 13), from a terminal in the checkout (`BUILD.md` has the prerequisites; `build/vse-windows-msvc` is configured with the MSVC toolchain file):
 
 ```
 build/bootstrap/vsebuild build rhi_demo
-build\vse-windows-msvc\game\rhi_demo\rhi_demo.exe --frames 1000 --validation
-build\vse-windows-msvc\game\rhi_demo\rhi_demo.exe --help              # printed to the terminal it was started from
+build\vse-windows-msvc\demos\rhi_demo\rhi_demo.exe --frames 1000 --validation
+build\vse-windows-msvc\demos\rhi_demo\rhi_demo.exe --help              # printed to the terminal it was started from
 ```
 
 It is a windowed program (the Windows subsystem, `ENGINE_WINDOWED_PROGRAM`): started from Explorer it opens no console window; started from a
@@ -30,7 +30,7 @@ On macOS (Phase 21), with the `macos-clang-x86_64` preset (`BUILD.md`): the devi
 
 ```
 build/bootstrap/vsebuild build rhi_demo
-./build/vse-macos-clang-x86_64/game/rhi_demo/rhi_demo --frames 1000
+./build/vse-macos-clang-x86_64/demos/rhi_demo/rhi_demo --frames 1000
 ```
 
 Run Metal's validation with `MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert` (and `MTL_SHADER_VALIDATION=1`) in the environment: `--validation`

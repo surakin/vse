@@ -69,7 +69,7 @@ int main(int argc, char** argv)
 
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".inl", ".cc", ".mm"};
     List<Text> files;
-    if (!gates::ListSources(args.root, "engine;game;tools", kExtensions, 6, &files))
+    if (!gates::ListSources(args.root, "engine;game;demos;benches;tools", kExtensions, 6, &files))
     {
         vse::out::PrintError("database_sql_check: cannot read the tree under %s\n", args.root_text.CStr());
         return 2;

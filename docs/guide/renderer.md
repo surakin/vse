@@ -1014,9 +1014,9 @@ tell the user and offer to restart the program (a driver that cannot create a de
 
 ### The renderer demo
 
-`renderer_demo` goes through `Renderer::ApplySettings`: with a window open, F1-F10 change settings live (vsync, validation, GPU, fullscreen, swapchain format, shader quality, a forced reset, a simulated device loss), `--gpu` and `--list-gpus` choose the GPU, and `--script` drives the same paths without a keyboard (`game/renderer_demo/README.md` lists the keys and the script words). The demo is built on the settings system, so it also accepts `--set KEY=VALUE`, `--settings FILE` and `--list-settings` (see its README and the [settings guide](settings.md)).
+`renderer_demo` goes through `Renderer::ApplySettings`: with a window open, F1-F10 change settings live (vsync, validation, GPU, fullscreen, swapchain format, shader quality, a forced reset, a simulated device loss), `--gpu` and `--list-gpus` choose the GPU, and `--script` drives the same paths without a keyboard (`demos/renderer_demo/README.md` lists the keys and the script words). The demo is built on the settings system, so it also accepts `--set KEY=VALUE`, `--settings FILE` and `--list-settings` (see its README and the [settings guide](settings.md)).
 
-`game/renderer_demo` puts the pieces together: a scene of 540 objects in eight materials, 300 point lights, a sun and ambient
+`demos/renderer_demo` puts the pieces together: a scene of 540 objects in eight materials, 300 point lights, a sun and ambient
 light, drawn by `Renderer::RenderFrame` through the G-buffer, lighting (with light volumes) and tonemap passes, in a window or
 offscreen. Its README lists the options and controls and the tutorial [From a Scene to a Lit Frame](../tutorials/hello-renderer.md)
 walks through the same steps on the null device. Depth correctness is tested in

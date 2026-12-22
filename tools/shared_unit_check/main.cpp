@@ -5,8 +5,8 @@
 //
 // Classes that need the same data share a `SharedPtr` to a small class that holds it; they never keep a raw pointer or
 // reference into one another's storage. The shared units are listed in units.txt (`Type|Alias|ConstAlias|Header`).
-// Rules, over every .h/.hpp/.cpp/.mm under engine/, game/, tools/ and tests/ (the planted fixtures of tools/*/fixtures
-// excepted):
+// Rules, over every .h/.hpp/.cpp/.mm under engine/, game/, demos/, benches/, tools/ and tests/ (the planted fixtures of
+// tools/*/fixtures excepted):
 //   1. A data member of a class or struct is not a raw pointer or reference to a shared unit (`const GpuMesh* mesh;`,
 //   `GpuMesh& mesh;`,
 //      `Vector<const GpuMesh*> meshes;`), and, in the blob and renderer code (engine/asset, engine/renderer,
@@ -667,7 +667,7 @@ int main(int argc, char** argv)
 
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".mm"};
     List<Text> files;
-    if (!gates::ListSources(root, "engine;game;tools;tests", kExtensions, 4, &files))
+    if (!gates::ListSources(root, "engine;game;demos;benches;tools;tests", kExtensions, 4, &files))
     {
         vse::out::PrintError("shared_unit_check: cannot read the tree under %s\n", root_text.Data());
         return 2;

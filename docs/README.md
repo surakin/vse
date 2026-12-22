@@ -40,6 +40,7 @@ Internal design history is for contributors, not engine users: the specs in
 [particles](superpowers/specs/2026-12-19-particles-design.md),
 [application loop](superpowers/specs/2026-12-22-application-loop-design.md),
 [anti-aliasing](superpowers/specs/2026-12-22-anti-aliasing-design.md),
+[first playable demo](superpowers/specs/2026-12-22-first-demo-design.md),
 [storage and database](superpowers/specs/2026-11-11-storage-design.md),
 [networking](superpowers/specs/2026-11-11-networking-design.md),
 [macOS port and Metal](superpowers/specs/2026-11-11-macos-port-design.md),

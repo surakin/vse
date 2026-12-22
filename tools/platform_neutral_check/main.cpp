@@ -14,7 +14,8 @@
 //   <windows.h> by engine/foundation/os/windows/win32.h alone, the D3D12 and DXGI headers by
 //   engine/rhi/dx12/d3d12_api.h alone, any other SDK header only after win32.h in the same file.
 //   tests/windows/discovery/ is exempt.
-// - Rule 5: a windowed program under game/ (a file including platform/window_host.h or platform/window.h) defines no
+// - Rule 5: a windowed program under game/, demos/ or benches/ (a file including platform/window_host.h or
+// platform/window.h) defines no
 //   main, wmain, WinMain or wWinMain; it writes ENGINE_WINDOWED_PROGRAM (platform/entry_point.h).
 // - Rule 6: no file names a compiler's or an operating system's own predefined macro; code asks ENGINE_PLATFORM_*,
 //   ENGINE_COMPILER_*, ENGINE_ARCH_* and ENGINE_SANITIZER_* (engine/foundation/build_defs.h reads the raw macros).
@@ -773,7 +774,7 @@ int main(int argc, char** argv)
     // Rules 2 to 7 read every file once.
     static const StringView kAllExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm", ".m"};
     List<Text> all_files;
-    if (!gates::ListSources(root, "engine;game;tools;tests", kAllExtensions, 7, &all_files))
+    if (!gates::ListSources(root, "engine;game;demos;benches;tools;tests", kAllExtensions, 7, &all_files))
     {
         vse::out::PrintError("platform_neutral_check: cannot read the tree under %s\n", root_text.Data());
         return 2;
@@ -788,7 +789,7 @@ int main(int argc, char** argv)
         const bool header = f.EndsWith(".h") || f.EndsWith(".hpp") || f.EndsWith(".inl");
         const bool rule3 = header && f != "engine/foundation/log/assert.h";
         const bool rule4 = !f.StartsWith("tests/windows/discovery/");
-        const bool rule5 = f.StartsWith("game/");
+        const bool rule5 = f.StartsWith("game/") || f.StartsWith("demos/") || f.StartsWith("benches/");
         const bool rule6 = f.Find("/generated/") == f.Length() && !f.StartsWith("tests/windows/discovery/") &&
                            f != "engine/foundation/build_defs.h";
         const bool mac_dir = f.StartsWith("macos/") || f.Find("/macos/") != f.Length() ||

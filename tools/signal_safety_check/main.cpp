@@ -271,7 +271,7 @@ int main(int argc, char** argv)
 
     static const StringView kExtensions[] = {".h", ".cpp", ".cc", ".inl", ".mm"};
     List<Text> files;
-    if (!gates::ListSources(args.root, "engine;game", kExtensions, 5, &files))
+    if (!gates::ListSources(args.root, "engine;game;demos;benches", kExtensions, 5, &files))
     {
         vse::out::PrintError("signal_safety_check: cannot read the tree under %s\n", args.root_text.CStr());
         return 2;

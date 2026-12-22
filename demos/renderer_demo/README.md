@@ -10,20 +10,20 @@ Direct3D 12 on Windows and Metal on macOS), chosen when the demo starts: a chang
 
 ```
 build/bootstrap/vsebuild build renderer_demo
-./build/vse-linux/game/renderer_demo/renderer_demo                          # a window, until you close it
-./build/vse-linux/game/renderer_demo/renderer_demo --backend x11            # force a display backend (or wayland)
-./build/vse-linux/game/renderer_demo/renderer_demo --frames 1000 --validation   # a bounded run with sync validation
-./build/vse-linux/game/renderer_demo/renderer_demo --screenshot out.ppm     # offscreen, no window: a 640x360 PPM
-./build/vse-linux/game/renderer_demo/renderer_demo --gbuffer normal         # show a G-buffer layer instead of the lit picture
-./build/vse-linux/game/renderer_demo/renderer_demo --objects 2000 --lights 1000
+./build/vse-linux/demos/renderer_demo/renderer_demo                          # a window, until you close it
+./build/vse-linux/demos/renderer_demo/renderer_demo --backend x11            # force a display backend (or wayland)
+./build/vse-linux/demos/renderer_demo/renderer_demo --frames 1000 --validation   # a bounded run with sync validation
+./build/vse-linux/demos/renderer_demo/renderer_demo --screenshot out.ppm     # offscreen, no window: a 640x360 PPM
+./build/vse-linux/demos/renderer_demo/renderer_demo --gbuffer normal         # show a G-buffer layer instead of the lit picture
+./build/vse-linux/demos/renderer_demo/renderer_demo --objects 2000 --lights 1000
 ```
 
 On Windows (Phase 13), from a terminal in the checkout (`BUILD.md` has the prerequisites; `build/vse-windows-msvc` is configured with the MSVC toolchain file):
 
 ```
 build/bootstrap/vsebuild build renderer_demo
-build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --frames 1000 --validation
-build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --help              # printed to the terminal it was started from
+build\vse-windows-msvc\demos\renderer_demo\renderer_demo.exe --frames 1000 --validation
+build\vse-windows-msvc\demos\renderer_demo\renderer_demo.exe --help              # printed to the terminal it was started from
 ```
 
 It is a windowed program (the Windows subsystem, `ENGINE_WINDOWED_PROGRAM`): started from Explorer it opens no console window; started from a
@@ -34,7 +34,7 @@ On macOS (Phase 21), with the `macos-clang-x86_64` preset (`BUILD.md`): the devi
 
 ```
 build/bootstrap/vsebuild build renderer_demo
-./build/vse-macos-clang-x86_64/game/renderer_demo/renderer_demo --frames 1000
+./build/vse-macos-clang-x86_64/demos/renderer_demo/renderer_demo --frames 1000
 ```
 
 Run Metal's validation with `MTL_DEBUG_LAYER=1 MTL_DEBUG_LAYER_ERROR_MODE=assert` (and `MTL_SHADER_VALIDATION=1`) in the environment: `--validation`
@@ -121,7 +121,7 @@ and a tangent-space normal map of round bumps): no binary file is without a way 
 
 ```
 build/bootstrap/vsebuild build renderer_demo_mint
-./build/vse-linux/game/renderer_demo/renderer_demo_mint game/renderer_demo/assets
+./build/vse-linux/demos/renderer_demo/renderer_demo_mint demos/renderer_demo/assets
 ```
 
 Minting is deterministic: the test `renderer_demo_assets_current` writes the files twice and compares both with the committed

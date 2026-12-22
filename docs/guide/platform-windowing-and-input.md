@@ -493,7 +493,7 @@ directive for the GUI subsystem, so starting the program from Explorer opens no 
 split by the Windows rules for quotes and backslashes, already stashed for `os::CommandLine::FromNative`. Tests and command-line tools
 keep a plain `main` and stay console programs; no build file chooses a subsystem. On macOS it is `main`, which sets up the application
 object (a regular app with a Quit menu) before `EngineMain` runs. The `platform_neutral_check` gate fails on a windowed
-program under `game/` that defines its own `main`.
+program under `game/`, `demos/` or `benches/` that defines its own `main`.
 
 A GUI program's output goes to the handles it inherited (a pipe, a redirected file, a test runner's capture). Started from a terminal with
 none, it attaches to that terminal's console and prints there, after the shell's next prompt (a shell does not wait for a GUI

@@ -624,7 +624,7 @@ Include `scene/render_sync.h` and link `scene` (module `engine/scene`, above `ec
 
 ## Measured cost
 
-`game/ecs_bench` runs the workload of the design spec (section 6) on the ECS and on a naive object-oriented baseline (heap-allocated objects, virtual `Update`, optional components behind owning
+`benches/ecs_bench` runs the workload of the design spec (section 6) on the ECS and on a naive object-oriented baseline (heap-allocated objects, virtual `Update`, optional components behind owning
 pointers, visited in shuffled order) with the same arithmetic, and compares a checksum so neither side can win by doing less. Numbers below: AMD Ryzen 9 7950X3D (16 cores, 32 threads), Linux 7.2,
 clang 23.1.4, Release (`-O3 -DNDEBUG`), unity build, commit `daa73b1` plus the benchmark files; median of 100 frames after 20 warm-up frames.
 Run it yourself with `ecs_bench [--entities N] [--frames N] [--threads N] [--csv PATH]`.

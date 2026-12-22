@@ -68,8 +68,8 @@ build/bootstrap/vsebuild test --all
 `hello_window` is the smallest program: it opens a window, prints the keyboard and mouse state when it changes, and closes itself after six seconds.
 
 ```bash
-build/vse-linux/game/hello_window/hello_window
-build/vse-linux/game/hello_window/hello_window --run-seconds=30 --log-level=info
+build/vse-linux/demos/hello_window/hello_window
+build/vse-linux/demos/hello_window/hello_window --run-seconds=30 --log-level=info
 ```
 
 | Flag | Meaning |
@@ -80,24 +80,24 @@ build/vse-linux/game/hello_window/hello_window --run-seconds=30 --log-level=info
 | `--log-level=error\|warn\|info\|debug\|trace` | how chatty the engine's logging is |
 
 Move the mouse over the window and press keys: you will see lines such as `input: mouse=(412.0,230.5) ... keys_down=1`. Closing the window ends the program.
-The source is `game/hello_window/main.cpp`; reading it is the next step ([Windowing and input](platform-windowing-and-input.md) explains it).
+The source is `demos/hello_window/main.cpp`; reading it is the next step ([Windowing and input](platform-windowing-and-input.md) explains it).
 
 **On Windows** the programs that open a window (`hello_window`, `rhi_demo`, `renderer_demo`) are Windows-subsystem programs: started from
 Explorer they open no console window; started from a terminal, their output and `--help` go to that terminal.
 
 ```
-build\vse-windows-msvc\game\hello_window\hello_window.exe
-build\vse-windows-msvc\game\rhi_demo\rhi_demo.exe --frames 1000 --validation
-build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --list-settings
-build\vse-windows-msvc\game\renderer_demo\renderer_demo.exe --set renderer.fullscreen=true
+build\vse-windows-msvc\demos\hello_window\hello_window.exe
+build\vse-windows-msvc\demos\rhi_demo\rhi_demo.exe --frames 1000 --validation
+build\vse-windows-msvc\demos\renderer_demo\renderer_demo.exe --list-settings
+build\vse-windows-msvc\demos\renderer_demo\renderer_demo.exe --set renderer.fullscreen=true
 ```
 
 A demo's settings file is `%APPDATA%\<demo>\settings.cfg` (`--save-settings` writes it) and its crash dumps go to
-`%LOCALAPPDATA%\<demo>\crashes`. The demos draw with Direct3D 12 by default on Windows; `--rhi vulkan` chooses Vulkan when the program starts. The demos' READMEs (`game/rhi_demo/README.md`, `game/renderer_demo/README.md`) list every option.
+`%LOCALAPPDATA%\<demo>\crashes`. The demos draw with Direct3D 12 by default on Windows; `--rhi vulkan` chooses Vulkan when the program starts. The demos' READMEs (`demos/rhi_demo/README.md`, `demos/renderer_demo/README.md`) list every option.
 
 ### The demos
 
-| Program (`build/vse-linux/game/<name>/<name>`) | What it shows |
+| Program (`build/vse-linux/demos/<name>/<name>`; benchmarks are under `benches/`) | What it shows |
 |---|---|
 | `hello_window` | a window and the input state |
 | `input_probe` | prints the input event stream; keys try the pointer lock (`L`), cursor shapes (`C`) and the clipboard (`Y`) |
@@ -132,7 +132,9 @@ reported as failing when your session is locked; `KNOWN-ISSUES.md` lists them. [
 | `engine/renderer/` | render graph, materials, passes |
 | `engine/text/`, `engine/ui/`, `engine/ui_window/` | fonts and text layout, the widget toolkit, the glue between a window and the UI |
 | `engine/ecs/` | the entity-component system |
-| `game/` | demo and benchmark programs |
+| `game/` | the engine's game project |
+| `demos/` | programs that show one system each |
+| `benches/` | benchmarks |
 | `tools/` | offline tools and the project's own checks (`std_usage_check`, `module_deps_check`, ...) |
 | `tests/` | the tests, mirroring `engine/` |
 | `shaders/` | shader sources (Slang) and their committed compiled outputs |

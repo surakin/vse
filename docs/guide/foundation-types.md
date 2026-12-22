@@ -38,7 +38,7 @@ Design and reasons: `docs/superpowers/specs/2026-11-07-types-and-containers-desi
 
 ## Which wrapper do I use? (the standard library is not used directly)
 
-Code in `engine/`, `game/`, `tools/` and `tests/` never includes a standard header or spells `std::`; every facility has an engine name (the `std_usage_check` test fails the build otherwise; section "Always use the wrapped types, never `std`" in `CLAUDE.md`). If the name you need is missing, add it to the module of its category first.
+Code in `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/` never includes a standard header or spells `std::`; every facility has an engine name (the `std_usage_check` test fails the build otherwise; section "Always use the wrapped types, never `std`" in `CLAUDE.md`). If the name you need is missing, add it to the module of its category first.
 
 | The standard spelling | Use | Header (under `engine/foundation/`) |
 |---|---|---|

@@ -86,9 +86,9 @@ script prints says what ran (`ran X of Y tests ...`); quote it, and never call a
 ## Running the demos
 
 ```
-build/vse-linux/game/renderer_demo/renderer_demo
-build/vse-linux/game/renderer_demo/renderer_demo --backend=x11 --validation
-build/vse-linux/game/rhi_demo/rhi_demo --list-gpus
+build/vse-linux/demos/renderer_demo/renderer_demo
+build/vse-linux/demos/renderer_demo/renderer_demo --backend=x11 --validation
+build/vse-linux/demos/rhi_demo/rhi_demo --list-gpus
 ```
 
 Programs that open a window choose Wayland when `$WAYLAND_DISPLAY` is set and X11 otherwise. A forced backend never falls back: `--backend=wayland`

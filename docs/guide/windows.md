@@ -88,9 +88,9 @@ assertion shows the C runtime's "abort() has been called" box and waits (`KNOWN-
 ## Running the demos
 
 ```
-build/vse-windows-msvc/game/renderer_demo/renderer_demo.exe                      # Direct3D 12 (auto)
-build/vse-windows-msvc/game/renderer_demo/renderer_demo.exe --rhi vulkan --validation
-build/vse-windows-msvc/game/rhi_demo/rhi_demo.exe --list-gpus --rhi dx12         # the hardware adapters and WARP
+build/vse-windows-msvc/demos/renderer_demo/renderer_demo.exe                      # Direct3D 12 (auto)
+build/vse-windows-msvc/demos/renderer_demo/renderer_demo.exe --rhi vulkan --validation
+build/vse-windows-msvc/demos/rhi_demo/rhi_demo.exe --list-gpus --rhi dx12         # the hardware adapters and WARP
 ```
 
 `--rhi` (the `renderer.backend` setting) chooses the graphics API when the program starts: `auto` is Direct3D 12 on Windows. It does not change
@@ -110,9 +110,9 @@ The crash handler (sentry-native with Breakpad, no upload) is on by default in D
 leaves an envelope with the minidump and the engine's crash report in `%LOCALAPPDATA%\<app>\crashes`. Then:
 
 ```
-scripts/store-symbols.ps1 build/vse-windows-msvc-release/game/renderer_demo/renderer_demo.exe symbols    # file the PDB and the image under the build id
+scripts/store-symbols.ps1 build/vse-windows-msvc-release/demos/renderer_demo/renderer_demo.exe symbols    # file the PDB and the image under the build id
 scripts/find-dump.ps1 renderer_demo                                                           # list the envelopes
-scripts/crash-report.ps1 <envelope> build/vse-windows-msvc-release/game/renderer_demo/renderer_demo.exe symbols
+scripts/crash-report.ps1 <envelope> build/vse-windows-msvc-release/demos/renderer_demo/renderer_demo.exe symbols
 scripts/open-dump.ps1 <envelope> symbols                                                      # WinDbg or cdb, if installed
 ```
 

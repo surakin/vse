@@ -1,5 +1,5 @@
-# The boundary gate (phase 4) scans engine/, game/, tools/ and tests/renderer/, and the raw-new gate (phase 5) engine/ and
-# game/, so those directories select them too.
+# The boundary gate (phase 4) scans engine/, game/, demos/, benches/, tools/ and tests/renderer/, and the raw-new gate (phase 5) engine/ and
+# game/, demos/ and benches/, so those directories select them too.
 # Which phases' tests exercise each source directory (the tests of the module itself, of everything that links it, and
 # of the docs checks when it holds public headers), for scripts/test-phase.sh --affected (Phase 6).
 #
@@ -59,7 +59,7 @@ engine/animation    3,22   # the animation runtime; docs check its public header
 tests/animation     22
 shaders             4,5
 tools/docgen        3,4
-game/net_demo       20
+demos/net_demo       20
 tools/net_probe     20
 tools/audio_probe   26
 tools/asset_mcp     -   # a Python server with its own tests, which this build does not run
@@ -132,27 +132,28 @@ tools/engine_library_check 23
 tools/cross_syntax_check 7,8,9,10,11
 tools/shaders_check 5
 tools/fp_flags_check 25
-game/hello_window  1
-game/input_probe    1
-game/rhi_bench      4
-game/ecs_bench      17
-game/physics_bench   25
-game/audio_bench     26
-game/physics_demo    25
-game/render_features_demo    28
-game/particles_demo    31
-game/particles_bench   31
-game/render_features_bench   28
-game/spatial_demo   18
-game/storage_demo   19
-game/asset_demo     22
-game/model_viewer   22
+demos/hello_window  1
+demos/input_probe    1
+benches/rhi_bench      4
+benches/ecs_bench      17
+benches/physics_bench   25
+benches/audio_bench     26
+demos/physics_demo    25
+demos/render_features_demo    28
+demos/particles_demo    31
+benches/particles_bench   31
+benches/render_features_bench   28
+demos/spatial_demo   18
+demos/storage_demo   19
+demos/asset_demo     22
+demos/model_viewer   22
 tests/model_viewer  22
-game/ui_demo        3,15
-game/rhi_demo       4,5
-game/renderer_demo  4,5
-game/renderer_bench 4,5
-game/common         4,5
+demos/ui_demo        3,15
+demos/rhi_demo       4,5
+demos/renderer_demo  4,5
+benches/renderer_bench 4,5
+demos/common         4,5
+game                 34
 docs                3
 tests/foundation    0,1
 tests/jobs          2
@@ -173,12 +174,12 @@ tests/script_physics 27
 tests/script_navigation 30
 tests/script_particles 31
 tests/script_demo 27
-game/script_demo 27
-game/script_bench 27
-game/navigation_demo 30
-game/navigation_bench 30
+demos/script_demo 27
+benches/script_bench 27
+demos/navigation_demo 30
+benches/navigation_bench 30
 tests/navigation_demo 30
-game/container_bench 10
+benches/container_bench 10
 tests/script_media 27
 tests/text          14
 tests/ui            15

@@ -715,7 +715,7 @@ in every mode, and only the speed differs (`tests/script/script_jit_test.cpp`; t
 
 ## The script demo
 
-`game/script_demo` is a whole game in Lua over the full frame: 2,000 dynamic bodies with a `wander`, `flock` or `flee` behavior, a kinematic player the script walks around a square, 16 trigger pickups that count the bodies entering them
+`demos/script_demo` is a whole game in Lua over the full frame: 2,000 dynamic bodies with a `wander`, `flock` or `flee` behavior, a kinematic player the script walks around a square, 16 trigger pickups that count the bodies entering them
 (`on_trigger_enter`, then `event.emit('pickup_collected')`, which the host counts), and a `planner` that searches a field with `task.parallel_for` every ten ticks and moves a marker to the best cell. The frame is the documented order (scripts and
 merge, body sync, kinematic drive, physics step, write-back, physics events). The script avoids `sin` and `cos`, so the world is made of `+ - * /` and compares equal across machines.
 
@@ -731,7 +731,7 @@ Lua allocation takes, so the same frame costs 1,145 ms at 1 thread and still 851
 
 ## Cost
 
-Measured on the Linux machine (32 hardware threads, a Release build) with `game/script_bench` (`script_bench --scene all`, by hand). The behavior is a `mixer`: per update two component reads and writes, a position read and write and two
+Measured on the Linux machine (32 hardware threads, a Release build) with `benches/script_bench` (`script_bench --scene all`, by hand). The behavior is a `mixer`: per update two component reads and writes, a position read and write and two
 `random.int` calls, on entities that each have a transform and a counter component.
 
 | Measure | Result |

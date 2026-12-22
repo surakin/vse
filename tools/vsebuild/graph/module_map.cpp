@@ -284,7 +284,8 @@ bool ModuleMap::ModuleOfTarget(vse::StringView name, Text* out) const
                 last = i + 1;
             }
         }
-        const bool program = module.StartsWith("game/") || module.StartsWith("tools/");
+        const bool program = module.StartsWith("game/") || module.StartsWith("demos/") ||
+                             module.StartsWith("benches/") || module.StartsWith("tools/");
         const vse::StringView short_name = module.Substring(last);
         if (joined == name || joined == stem || (program && (short_name == name || short_name == stem)))
         {

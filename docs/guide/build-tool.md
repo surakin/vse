@@ -11,7 +11,7 @@ and run the tests with the same selection rules and test names.
 
 Five ideas explain everything the tool does; the sections below give each one's rules.
 
-1. **The tree is the description.** The scan reads `engine/`, `game/`, `tools/` and `tests/` and decides the targets: a module of the
+1. **The tree is the description.** The scan reads `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/` and decides the targets: a module of the
    module map is a library, a file with an entry point is a program, a directory under `tests/` is a Catch2 test executable. Links
    come from the includes, so a new directory of sources, or a new `#include`, needs no build file.
 2. **The module map says what a directory is.** `tools/module_deps_check/modules.txt` names each module, its layer and the
@@ -304,13 +304,13 @@ system libraries, the allow list and its stale entries, cycles) are described in
 
 The scan reads the files on the job scheduler (each source for its entry point and includes, each build file) and puts the
 results in the order of the listing, so it is the same at any thread count. A quoted include is resolved against the listing
-of `engine/`, `game/`, `tools/` and `tests/`: a candidate path under them that the listing lacks is absent without asking the
+of `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/`: a candidate path under them that the listing lacks is absent without asking the
 file system; a path with a `.` or `..` part, in a `fixtures/` directory or outside those directories, or below a link to a directory, is asked (on Windows and
 macOS, where case does not matter, so is a path that differs from a listed one only in case).
 
 `vsebuild explain` shows what the scan decided; the rules are in `tools/vsebuild/scan/scan.h`. In short:
 
-- **Sources** are the `.c`, `.cpp`, `.m` and `.mm` files under `engine/`, `game/`, `tools/` and `tests/` (never in a `fixtures/`
+- **Sources** are the `.c`, `.cpp`, `.m` and `.mm` files under `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/` (never in a `fixtures/`
   directory). `.c` is C, `.cpp` C++, `.m` Objective-C and `.mm` Objective-C++, both with ARC. Headers are never compiled.
 - **Platforms:** a file is one platform's when a directory of its path is `linux`, `windows` or `macos` (`posix`: Linux and
   macOS; `dx12`: Windows; `metal`: macOS; `vulkan`: Linux and Windows), or when its name ends in `_linux`, `_posix`, `_windows`
@@ -397,7 +397,7 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   gives the test the test's name when the section's name is too long for a key (31 characters), and `test_soak_name=<name>` makes
   it the soak form `<name> [soak]`. `test_labels = <label>` adds a label to a test target's cases in every flavor. `linux_items`, `windows_items` and
   `macos_items` add items on that platform only (the profile directories a program writes to are named per system).
-- **Flavors of a program, build types, dropped links:** a program of `game/` or `tools/` is built in the plain flavor unless its build file
+- **Flavors of a program, build types, dropped links:** a program of `game/`, `demos/`, `benches/` or `tools/` is built in the plain flavor unless its build file
   says more (`flavors = plain asan`); the programs and tests of the test zone get every flavor. `drop_links` removes a library from what a
   target links whoever named it (the directory's `links` too). A `[variant.<name>]` that renames itself (`name = other`) or is
   `kind = none` also removes the target the scan made under `<name>`. In a `[test.<name>]` section the item `build_types=release,relwithdebinfo`
@@ -584,7 +584,7 @@ tree for the configuration's platform, and plans:
   linker pragma picks the GUI subsystem) with `/DEBUG:FULL`, and `mt.exe` embeds `engine/foundation/os/windows/engine.manifest` after the link. A program of the
   ASan flavor linked with MSVC has the two ASan runtime DLLs of the compiler's directory copied beside it (the build's own copy step, once
   for each directory), where the program loads them from.
-  With `--split-debug-info` on Linux, the programs under `game/` are split by `scripts/split-debug.sh` after the link
+  With `--split-debug-info` on Linux, the programs under `game/`, `demos/` and `benches/` are split by `scripts/split-debug.sh` after the link
   (`<program>.debug` beside it); an edited script splits them again.
 - **Response files:** a command line longer than 8,000 characters on Windows (100,000 elsewhere) passes its arguments in
   `<object>.rsp`, `archive.rsp` or `link.rsp` (`@file`, one quoted argument a line, quoted as the program reads it back:
@@ -732,7 +732,7 @@ the tests so far.
   is built. A change widens the run to every test when it touches a `build.conf` (unless it
   only added lines), `tests/phases.txt` or `tests/module_map.txt`
   (the same), `third_party/`, a header under `engine/foundation`, or the tool's rules, executor, scan, include graph, dependency readers, toolchains, configurations, probes and
-  build-file reader; a `build.conf` under `tests/`, `tools/` or `game/` never does. The window tests (`display`) are in a
+  build-file reader; a `build.conf` under `tests/`, `tools/`, `game/`, `demos/` or `benches/` never does. The window tests (`display`) are in a
   scoped run only for phase 1 or when `engine/foundation` or `tests/foundation` changed (`--display` and `--no-display` decide);
   the `crash` and `soak` tests run only with `--all`, `--crashes` and `--soak`. `--flavor plain|asan|tsan|all` chooses the flavors
   (default plain); `--dry-run` prints `would build: ...` and `would run X of Y tests (...)` and stops; `--no-build` skips the build.

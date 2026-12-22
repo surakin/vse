@@ -1,14 +1,15 @@
 // cmdline_access_check: the command-line access gate (out of plan, 2026-11-14). A C++ program since Phase 29 Day 527
 //.
 //
-//   cmdline_access_check --root <tree> [--allowlist <file>] [--dirs "engine;game;tools;tests"]
+//   cmdline_access_check --root <tree> [--allowlist <file>] [--dirs
+//   "engine;game;demos;benches;tools;tests"]
 //
 // A program reads its command line through os::CommandLine (engine/foundation/os/command_line.h), which knows `--name`,
 // `--name=value`,
 // `--name value` for the options a program declares, unknown options and missing values: code under engine/, game/,
-// tools/ and tests/ may not index `argv` itself. Passing `argc, argv` on to os::CommandLine, to the settings system or
-// to StartProgramDebugging is not indexing. A file may only index it if it is in the allow list (`path|reason`) with a
-// reason. Comments are ignored. A stale allow-list entry fails the gate.
+// demos/, benches/, tools/ and tests/ may not index `argv` itself. Passing `argc, argv` on to os::CommandLine, to the
+// settings system or to StartProgramDebugging is not indexing. A file may only index it if it is in the allow list
+// (`path|reason`) with a reason. Comments are ignored. A stale allow-list entry fails the gate.
 //
 // Exit status: 0 clean; 1 problems; 2 a file or directory could not be read; 64 wrong arguments.
 #include "gate_support.h"
@@ -98,7 +99,7 @@ int main(int argc, char** argv)
     StringView dirs;
     if (!line.TryGetOption("dirs", dirs))
     {
-        dirs = "engine;game;tools;tests";
+        dirs = "engine;game;demos;benches;tools;tests";
     }
     gates::Report report;
     gates::AllowList allow;

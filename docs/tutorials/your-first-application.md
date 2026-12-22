@@ -221,5 +221,5 @@ ENGINE_WINDOWED_PROGRAM(EngineMain)
 
 ## Where next
 
-- The demos are complete programs on the same base class: `game/physics_demo`, `game/particles_demo`, `game/model_viewer`.
+- The demos are complete programs on the same base class: `demos/physics_demo`, `demos/particles_demo`, `demos/model_viewer`.
 - [Application](../guide/application.md): every hook and option.

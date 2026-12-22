@@ -609,6 +609,30 @@ TEST_CASE("a plan compiles unity batches and excluded sources, archives and link
         script_is_input = script_is_input || in == StringView("/r/scripts/split-debug.sh");
     }
     CHECK(script_is_input);
+
+    // So are the programs under demos/ and benches/.
+    for (const char* dir : {"demos/app", "benches/app"})
+    {
+        for (vsebuild::Target& target : set.targets)
+        {
+            if (target.name == StringView("app"))
+            {
+                target.dir = MakeText(dir);
+            }
+        }
+        vsebuild::BuildPlan moved;
+        REQUIRE(vsebuild::PlanBuild(set, tree, vsebuild::ProbeResults(), request, &moved, &error));
+        const vsebuild::BuildNode* moved_link = NodeNamed(moved, "link app");
+        REQUIRE(moved_link != nullptr);
+        CHECK(moved_link->post_commands.Size() == 1);
+    }
+    for (vsebuild::Target& target : set.targets)
+    {
+        if (target.name == StringView("app"))
+        {
+            target.dir = MakeText("game/app");
+        }
+    }
     tree.choices.split_debug_info = false;
 
     // The plan is the same every time, and its digest changes with a command.

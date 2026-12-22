@@ -1499,7 +1499,7 @@ private:
             }
         }
         if (tc.platform == Platform::Linux && tree_.choices.split_debug_info && IsExecutable(t.kind) &&
-            t.dir.View().StartsWith("game/"))
+            IsProgramDirectory(t.dir.View()))
         {
             // The demos and benches: a stripped program and <program>.debug beside it, the build id kept.
             List<Text> split;
@@ -1536,6 +1536,12 @@ private:
         out_->graph.Add(vse::Move(n));
     }
 
+    // The folders of the game, the demos and the benchmarks.
+    static bool IsProgramDirectory(vse::StringView dir)
+    {
+        return dir.StartsWith("game/") || dir.StartsWith("demos/") || dir.StartsWith("benches/");
+    }
+
     // The targets that get a dSYM: the demos and benches (engine_split_debug_info) by default, and what a build
     // file names (`dsym = on`: the crash tests' executables, plugin and universal program).
     static bool WantsDsym(const Target& t)
@@ -1544,7 +1550,7 @@ private:
         {
             return t.dsym == 1;  // the build file says (`dsym = on|off`)
         }
-        return IsExecutable(t.kind) && t.dir.View().StartsWith("game/");
+        return IsExecutable(t.kind) && IsProgramDirectory(t.dir.View());
     }
 
     const TargetSet& set_;

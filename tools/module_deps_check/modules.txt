@@ -19,6 +19,8 @@
 
 scan engine
 scan game
+scan demos
+scan benches
 scan tools
 exclude /fixtures/
 exclude /third_party/
@@ -28,16 +30,16 @@ include-dir engine/foundation
 include-dir engine
 include-dir include
 include-dir .
-include-dir game/common
-include-dir game/renderer_demo
-include-dir game/physics_demo
-include-dir game/script_demo
-include-dir game/navigation_demo
-include-dir game/model_viewer
-include-dir game/render_features_demo
-include-dir game/particles_demo
-include-dir game/particles_bench
-include-dir game/ui_demo
+include-dir demos/common
+include-dir demos/renderer_demo
+include-dir demos/physics_demo
+include-dir demos/script_demo
+include-dir demos/navigation_demo
+include-dir demos/model_viewer
+include-dir demos/render_features_demo
+include-dir demos/particles_demo
+include-dir benches/particles_bench
+include-dir demos/ui_demo
 include-dir shaders
 include-dir tools/docgen/src
 include-dir tools/vsebuild
@@ -266,32 +268,32 @@ allow engine_c simulation   # the C API runs its worlds through the one tick ord
 module include/engine/ engine_c 14
 allow engine_c particles_render   # Phase 31 Day 592: the C API's surfaces draw and simulate the world's effects; same layer
 # 14 programs: demos, benchmarks, tools
-module game/hello_window/ game/hello_window 14
-module game/input_probe/ game/input_probe 14
-module game/common/ game/common 14
-module game/renderer_bench/ game/renderer_bench 14
-module game/renderer_demo/ game/renderer_demo 14
-module game/rhi_bench/ game/rhi_bench 14
-module game/ecs_bench/ game/ecs_bench 14
-module game/physics_bench/ game/physics_bench 14
-module game/audio_bench/ game/audio_bench 14
-module game/physics_demo/ game/physics_demo 14
-module game/render_features_demo/ game/render_features_demo 14
-module game/particles_demo/ game/particles_demo 14
-module game/particles_bench/ game/particles_bench 14
-module game/render_features_bench/ game/render_features_bench 14
-module game/script_demo/ game/script_demo 14
-module game/script_bench/ game/script_bench 14
-module game/container_bench/ game/container_bench 14
-module game/navigation_demo/ game/navigation_demo 14
-module game/navigation_bench/ game/navigation_bench 14
-module game/spatial_demo/ game/spatial_demo 14
-module game/storage_demo/ game/storage_demo 14
-module game/asset_demo/ game/asset_demo 14
-module game/model_viewer/ game/model_viewer 14
-module game/net_demo/ game/net_demo 14
-module game/rhi_demo/ game/rhi_demo 14
-module game/ui_demo/ game/ui_demo 14
+module demos/hello_window/ demos/hello_window 14
+module demos/input_probe/ demos/input_probe 14
+module demos/common/ demos/common 14
+module benches/renderer_bench/ benches/renderer_bench 14
+module demos/renderer_demo/ demos/renderer_demo 14
+module benches/rhi_bench/ benches/rhi_bench 14
+module benches/ecs_bench/ benches/ecs_bench 14
+module benches/physics_bench/ benches/physics_bench 14
+module benches/audio_bench/ benches/audio_bench 14
+module demos/physics_demo/ demos/physics_demo 14
+module demos/render_features_demo/ demos/render_features_demo 14
+module demos/particles_demo/ demos/particles_demo 14
+module benches/particles_bench/ benches/particles_bench 14
+module benches/render_features_bench/ benches/render_features_bench 14
+module demos/script_demo/ demos/script_demo 14
+module benches/script_bench/ benches/script_bench 14
+module benches/container_bench/ benches/container_bench 14
+module demos/navigation_demo/ demos/navigation_demo 14
+module benches/navigation_bench/ benches/navigation_bench 14
+module demos/spatial_demo/ demos/spatial_demo 14
+module demos/storage_demo/ demos/storage_demo 14
+module demos/asset_demo/ demos/asset_demo 14
+module demos/model_viewer/ demos/model_viewer 14
+module demos/net_demo/ demos/net_demo 14
+module demos/rhi_demo/ demos/rhi_demo 14
+module demos/ui_demo/ demos/ui_demo 14
 module tools/crash_extract/ tools/crash_extract 14
 module tools/docgen/ tools/docgen 14
 module tools/shader_mint/ tools/shader_mint 14

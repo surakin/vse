@@ -20,15 +20,15 @@ and a display are needed only for the last step.
 4. **The frame.** A `Renderer` runs the frame loop (acquire, build the graph, compile, record, submit, present). Your build
    callback fills the graph: write the per-frame data, `Prepare` the G-buffer and lighting passes, and add the G-buffer,
    lighting and tonemap passes to the graph. The target is the swapchain image, or an offscreen texture.
-5. **Run it for real:** `./build/vse-linux/game/renderer_demo/renderer_demo` (add `--backend x11` or `--backend wayland`,
+5. **Run it for real:** `./build/vse-linux/demos/renderer_demo/renderer_demo` (add `--backend x11` or `--backend wayland`,
    `--validation`, `--frames 1000`, `--screenshot out.ppm`). Tab switches between the orbit and fly cameras; see
-   [the demo's README](../../game/renderer_demo/README.md).
+   [the demo's README](../../demos/renderer_demo/README.md).
 
 ## Complete code
 
 This runs on the null device, which checks every barrier and binding the Vulkan backend relies on and counts the errors
 it catches. The real thing is [scene_frame.cpp](../../engine/renderer/scene_frame.cpp) (the frame) and
-[demo_scene.cpp](../../game/renderer_demo/demo_scene.cpp) (the scene).
+[demo_scene.cpp](../../demos/renderer_demo/demo_scene.cpp) (the scene).
 
 ```cpp compile standalone run
 #include <cstdio>

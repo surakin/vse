@@ -27,7 +27,7 @@ using vse::usize;
 constexpr vse::u64 kMaxScanFileBytes = vse::u64{64} * 1024 * 1024;
 
 // The directories the scan reads, and the death-test child the rule adds.
-constexpr const char* kScanRoots[] = {"engine", "game", "tools", "tests"};
+constexpr const char* kScanRoots[] = {"engine", "game", "demos", "benches", "tools", "tests"};
 constexpr const char* kDeathTestChild = "tests/debug/support/death_test_child.cpp";
 
 Text NumberText(vse::u64 value)
@@ -1482,7 +1482,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
             DefaultFlavors(platform, zone, &t.flavors);
             if (!tests && kind == TargetKind::Program)
             {
-                // A program of game/ or tools/ is built plain (a build file asks for more).
+                // A program of game/, demos/, benches/ or tools/ is built plain (a build file asks for more).
                 t.flavors.Clear();
                 t.flavors.Push(MakeText("plain"));
             }
@@ -1565,7 +1565,8 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
 
     // Build files.
     List<Text> all;
-    for (const char* dir : {"engine", "game", "include", "tools", "tests", "third_party", "shaders", "docs"})
+    for (const char* dir :
+         {"engine", "game", "demos", "benches", "include", "tools", "tests", "third_party", "shaders", "docs"})
     {
         if (!ListFiles(root, StringView(dir), &all, error))
         {
@@ -1766,7 +1767,7 @@ bool ScanTree(const vse::io::Path& root, const ModuleMap& map, Platform platform
                     if (t.kind == TargetKind::Program && t.zone == Zone::Production &&
                         section.Find("flavors") == nullptr)
                     {
-                        t.flavors.Clear();  // a program of game/ or tools/ is plain
+                        t.flavors.Clear();  // a program of game/, demos/, benches/ or tools/ is plain
                         t.flavors.Push(MakeText("plain"));
                     }
                     targets.Push(vse::Move(t));

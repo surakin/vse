@@ -2,7 +2,7 @@
 # Runs clang-tidy (.clang-tidy) over the engine's sources on a separate non-unity build tree, build/tidy, whose compile_commands.json is
 # the build tool's (`vsebuild configure linux --unity off`; VSEBUILD=<path> names the tool, else the first build/*/tools/vsebuild/vsebuild).
 #
-#   scripts/tidy.sh                 every .cpp under engine/, game/, tools/ and tests/ (a few minutes)
+#   scripts/tidy.sh                 every .cpp under engine/, game/, demos/, benches/, tools/ and tests/ (a few minutes)
 #   scripts/tidy.sh FILE...         just these files
 #   scripts/tidy.sh --changed       the .cpp files changed since the phase started (the commits since CURRENT_PHASE last changed, and the working tree)
 #   scripts/tidy.sh --fix           also apply the fixes clang-tidy offers (review the diff; then scripts/format.sh)
@@ -52,7 +52,7 @@ if [ ${#files[@]} -eq 0 ]; then
         base="$(git log -1 --format=%H -- CURRENT_PHASE 2>/dev/null || echo HEAD)"
         while IFS= read -r f; do files+=("$f"); done < <({ git diff --name-only --no-renames "$base" --; git ls-files --others --exclude-standard; } | sort -u | grep -E '\.(cpp|cc)$' || true)
     else
-        while IFS= read -r f; do files+=("$f"); done < <(git ls-files 'engine/*.cpp' 'game/*.cpp' 'tools/*.cpp' 'tests/*.cpp')
+        while IFS= read -r f; do files+=("$f"); done < <(git ls-files 'engine/*.cpp' 'game/*.cpp' 'demos/*.cpp' 'benches/*.cpp' 'tools/*.cpp' 'tests/*.cpp')
     fi
     # Not compiled on this machine, or test data.
     kept=()

@@ -121,7 +121,7 @@ bool ListBoundaryFiles(const vse::io::Path& root, List<Text>* files)
 {
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".inl", ".mm", ".c", "build.conf"};
     List<Text> listed;
-    if (!ListSources(root, "engine;game;tools;tests", kExtensions, 8, &listed))
+    if (!ListSources(root, "engine;game;demos;benches;tools;tests", kExtensions, 8, &listed))
     {
         return false;
     }

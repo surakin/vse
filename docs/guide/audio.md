@@ -487,7 +487,7 @@ add under 1 percent.
 
 ## Cost and limits
 
-Measured by `game/audio_bench` (Release, Clang, Linux, AMD Ryzen 9 7950X3D, one thread, stereo output at 48 kHz, 256-frame blocks, so a
+Measured by `benches/audio_bench` (Release, Clang, Linux, AMD Ryzen 9 7950X3D, one thread, stereo output at 48 kHz, 256-frame blocks, so a
 5.33 ms deadline). Every voice loops a mono clip with a random pan and pitch, and every voice is mixed (the mixer does not
 virtualise by itself: `AudioSystem` ranks emitters and makes the quiet ones virtual).
 

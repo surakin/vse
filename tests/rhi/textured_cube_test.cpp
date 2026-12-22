@@ -333,7 +333,7 @@ TEST_CASE("The demo asset is a valid rtex file", "[rhi][textured][image]")
         // The same switch that regenerates goldens regenerates the demo asset: a 256x256 sRGB checkerboard.
         const demo::Pixels checker = demo::Checkerboard(256, 32, {235, 200, 90, 255}, {40, 60, 120, 255});
         REQUIRE(demo::WriteRtex(io::Path(path.View()), demo::BuildRtex(checker, Format::RGBA8_SRGB)).Ok());
-        WARN("ENGINE_RHI_UPDATE_GOLDEN=1: game/rhi_demo/assets/checker.rtex was rewritten");
+        WARN("ENGINE_RHI_UPDATE_GOLDEN=1: demos/rhi_demo/assets/checker.rtex was rewritten");
     }
     REQUIRE(demo::ReadRtex(io::Path(path.View()), &asset).Ok());
     CHECK(asset.width == 256);

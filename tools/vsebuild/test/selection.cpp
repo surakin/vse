@@ -191,8 +191,9 @@ Widening WideningOf(vse::StringView path)
     {
         return Widening::Never;  // planted files of a test
     }
-    // A test, tool or game directory's own build file only defines that directory's targets and tests.
-    if (Glob("tests/*/build.conf", path) || Glob("tools/*/build.conf", path) || Glob("game/*/build.conf", path))
+    // A test, tool or program directory's own build file only defines that directory's targets and tests.
+    if (Glob("tests/*/build.conf", path) || Glob("tools/*/build.conf", path) || Glob("game/*/build.conf", path) ||
+        Glob("demos/*/build.conf", path) || Glob("benches/*/build.conf", path))
     {
         return Widening::Never;
     }

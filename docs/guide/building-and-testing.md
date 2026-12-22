@@ -86,9 +86,9 @@ Tests use the engine's own types, like the code they test: `String`, `StringView
 - Use the wrappers of `sync/`: `Thread`, `Mutex`, `ConditionVariable` and `Atomic<T>` ([Synchronization](foundation-sync.md)), not the `std::` ones.
 - Where Catch2 itself needs `std::` (the text it returns from a printer, `GENERATE` ranges), the use stays local and has a comment.
 
-The `std_usage_check` gate (test `std_usage_check`, it replaced `std_container_check`) fails on any `#include` of a standard header, any `std::` name, any unqualified C library call (`strlen(`, `memcpy(`, `printf(`, ...) and any raw `unsigned char`/`uint8_t` spelling in `engine/`, `game/`, `tools/` and `tests/`. Its allow list (`tools/std_usage_check/allowlist.txt`) has one line per exception, `path|headers|reason`: the wrapper modules (`lang`, `sync`, `cstr`, the `os` console, error-number and signal headers, `jobs/coroutine.h`) with the standard headers each may include, the documented boundaries (`types.h`, the nlohmann/json files, `tests/support/catch_engine_types.h`) and the oracle tests of the wrappers. An entry that covers no use, or lists a header nobody includes, is stale and fails, so the list only shrinks. A test never needs the standard library: use the wrappers (Windows-only files are listed until the Windows port of the wrappers is done).
+The `std_usage_check` gate (test `std_usage_check`, it replaced `std_container_check`) fails on any `#include` of a standard header, any `std::` name, any unqualified C library call (`strlen(`, `memcpy(`, `printf(`, ...) and any raw `unsigned char`/`uint8_t` spelling in `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/`. Its allow list (`tools/std_usage_check/allowlist.txt`) has one line per exception, `path|headers|reason`: the wrapper modules (`lang`, `sync`, `cstr`, the `os` console, error-number and signal headers, `jobs/coroutine.h`) with the standard headers each may include, the documented boundaries (`types.h`, the nlohmann/json files, `tests/support/catch_engine_types.h`) and the oracle tests of the wrappers. An entry that covers no use, or lists a header nobody includes, is stale and fails, so the list only shrinks. A test never needs the standard library: use the wrappers (Windows-only files are listed until the Windows port of the wrappers is done).
 
-The `cmdline_access_check` gate (test `cmdline_access_check`) fails on `argv[i]` in `engine/`, `game/`, `tools/` and `tests/`: a program reads its command line with `os::CommandLine`, which accepts `--name value` and `--name=value` for the options it declares and refuses unknown ones (`docs/guide/platform-os.md`). Its allow list (`tools/cmdline_access_check/allowlist.txt`, `path|reason`) names the implementers of the command line, the settings and debugging layers that read the raw arguments before anything exists, the code that builds a child process's `argv` and the test programs that echo a raw one; a stale entry fails.
+The `cmdline_access_check` gate (test `cmdline_access_check`) fails on `argv[i]` in `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/`: a program reads its command line with `os::CommandLine`, which accepts `--name value` and `--name=value` for the options it declares and refuses unknown ones (`docs/guide/platform-os.md`). Its allow list (`tools/cmdline_access_check/allowlist.txt`, `path|reason`) names the implementers of the command line, the settings and debugging layers that read the raw arguments before anything exists, the code that builds a child process's `argv` and the test programs that echo a raw one; a stale entry fails.
 
 The `docs_phase_check` gate (test `docs_phase_check`) fails when a guide page, the generated reference, `README.md` or a header's doc comment (`///`, `///<`, `//!`) names a development phase or day (`Phase N`, `Day N`): the documentation says what is true, not when it was built. Plain `//` comments are not checked.
 
@@ -196,7 +196,7 @@ Measured on 2026-11-19 (Linux, 32 CPUs, Unix Makefiles), after touching `engine/
 the RHI and renderer tests and the docs checks, `engine/foundation` almost everything. It runs everything when a `build.conf`, `third_party/`, a header under `engine/foundation`, the build tool's own rules, scan or executor, `tests/phases.txt` or `tests/module_map.txt` changed,
 and it says so, with the reasons, before the build starts. A `build.conf`, `tests/phases.txt` or `tests/module_map.txt` whose change
 only **adds** lines (a new test section, a new test file, a new map line) does not widen the run, so a day that adds a module or a test costs its own phases, not the suite. Editing or removing an
-existing line there still runs everything. The `build.conf` of a directory under `tests/`, `tools/` or `game/` never widens it (the
+existing line there still runs everything. The `build.conf` of a directory under `tests/`, `tools/`, `game/`, `demos/` or `benches/` never widens it (the
 map line of the directory names the phases; `tools/docgen`'s goes to phase 3). Because the diff reaches back to the start of the
 day, one non-additive edit to a module's build file widens the rest of that day's runs: keep such edits to the day that needs them.
 
@@ -216,7 +216,7 @@ scratch repository.
 
 **A changed path that is in no line of the module map is an error**, not a reason to run everything: the script stops before it
 builds, names the paths and asks for the map line (`path  phases`, the phases whose tests exercise the directory). The test
-`test_phase_script_module_map_paths` checks the other direction as well: a source directory directly under `engine/`, `game/`,
+`phase_labels_check --module-map` (the test `pl_module_map`) checks the other direction as well: a source directory directly under `engine/`, `game/`, `demos/`, `benches/`,
 `tools/` or `tests/` that holds a file and has no line in the map fails it, so a new module is mapped the day it is created.
 
 #### What it saves
@@ -315,7 +315,7 @@ gives them back later. The checks allow four such blocks on Windows.
 
 `rhi_boundary_check` (label `boundary`, no GPU needed) enforces the rule that only `engine/rhi/vulkan/` may name the
 Vulkan API. It is a C++ program, `tools/rhi_boundary_check`, that scans every `.h`, `.hpp`, `.cpp`, `.cc`,
-`.c`, `.inl` and `.mm` file under `engine/`, `game/`, `tools/` and `tests/renderer/` for `vk*`/`Vk*`/`VK_*`/`PFN_vk*` identifiers and
+`.c`, `.inl` and `.mm` file under `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/renderer/` for `vk*`/`Vk*`/`VK_*`/`PFN_vk*` identifiers and
 `vulkan` includes (comments do not count), and checks that the backend-agnostic `engine/rhi/*.h` headers include
 no Vulkan, Wayland, X11 or backend-directory header. To run it by hand:
 

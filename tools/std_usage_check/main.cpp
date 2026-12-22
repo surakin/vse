@@ -1,10 +1,11 @@
 // std_usage_check: the standard-library gate (Phase 16 Day 220; replaces std_container_check). A C++ program since
 // Phase 29 Day 527.
 //
-//   std_usage_check --root <tree> [--allowlist <file>] [--dirs "engine;game;include;tools;tests"]
+//   std_usage_check --root <tree> [--allowlist <file>] [--dirs
+//   "engine;game;demos;benches;include;tools;tests"]
 //
-// Nothing in engine/, game/, tools/ or tests/ may use the C++ or C standard library directly: no `#include` of a
-// standard header
+// Nothing in engine/, game/, demos/, benches/, tools/ or tests/ may use the C++ or C standard library directly: no
+// `#include` of a standard header
 // (<vector>, <cstring>, <stdio.h>, ...), no `std::` name, no unqualified C library call (strlen(, memcpy(, printf(,
 // ...), and no raw `unsigned char`, `signed char` or `(std::)u?int(8|16|32|64)_t` spelling. The engine's own types and
 // wrapper modules replace them (docs/guide/foundation-cstr.md, foundation-sync.md, foundation-types.md; PLAN.md
@@ -310,7 +311,7 @@ int main(int argc, char** argv)
     StringView dirs;
     if (!line.TryGetOption("dirs", dirs))
     {
-        dirs = "engine;game;include;tools;tests";
+        dirs = "engine;game;demos;benches;include;tools;tests";
     }
 
     gates::Report report;

@@ -355,7 +355,7 @@ TEST_CASE("The cube vertex layout is built from the vertex shader", "[renderer][
     ShaderReflection cube = LOAD(kCubeVert);
     REQUIRE(BuildVertexLayout(cube, 0, &layout, &error));
     REQUIRE(layout.attribute_count == 3);
-    CHECK(layout.stride == 32);  // sizeof(CubeVertex) in game/common/cube_scene.h
+    CHECK(layout.stride == 32);  // sizeof(CubeVertex) in demos/common/cube_scene.h
     CHECK(layout.attributes[0].location == 0);
     CHECK(layout.attributes[0].format == VertexFormat::Float3);
     CHECK(layout.attributes[0].offset == 0);

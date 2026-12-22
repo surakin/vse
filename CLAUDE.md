@@ -45,6 +45,10 @@ The build and the tests run on our own tool, `vsebuild` (`tools/vsebuild`, `docs
   (a warning otherwise; none under `third_party/`, where a build file makes the target). Keys are the ones of `docs/guide/build-tool.md`; do not list sources the scan finds, do not repeat a link an include
   gives, and do not add a build file to restate the defaults. A new directory of sources needs no build file; a new test needs its `tests/phases.txt` line.
 
+## `game/` is the engine's game project (the user, 2026-12-22)
+
+`game/` holds the engine's game, by convention, and nothing else. Demonstrations of a system go in `demos/`, benchmarks in `benches/`.
+
 ## Module dependencies follow ARCHITECTURE.md (required)
 
 `ARCHITECTURE.md` lists every module, its layer and what it may depend on, measured from the code. **A module includes and links only modules
@@ -85,7 +89,7 @@ phase in progress. Day to day, run only what the work can have affected:
 - `scripts/test-phase.sh --affected` (plain flavor) runs the current phase plus the phases of every module the work
   touched; it runs everything by itself when `third_party/`, an `engine/foundation` header or the tool's own rules, scan or executor changed, or when a
   `build.conf`, the phase map or the module map had a line edited or removed (a change that only adds lines,
-  such as a new module or test, selects just its own phases; a `build.conf` under `tests/`, `tools/` or `game/` never
+  such as a new module or test, selects just its own phases; a `build.conf` under `tests/`, `tools/`, `game/`, `demos/` or `benches/` never
   widens it). It says why before the build starts, and **a changed path that is in no line of `tests/module_map.txt` is an error that
   stops before building** (add the line in the day the directory appears: `--affected` stops on it, and `phase_labels_check` (built by `vsebuild build phase_labels_check`; the test `test_phase_labels` runs it) fails on a
   source directory without one). Before the end-of-day review, also run the sanitizer flavors of the same selection
@@ -129,7 +133,7 @@ must keep passing too, so every source still compiles on its own.
 
 ## Warnings are errors, on every platform (required)
 
-Every target of ours (`engine/`, `game/`, `tools/`, `tests/`) compiles with warnings as errors: `-Wall -Wextra -Werror` on Clang/GCC, `/W4 /WX` on cl and clang-cl
+Every target of ours (`engine/`, `game/`, `demos/`, `benches/`, `tools/`, `tests/`) compiles with warnings as errors: `-Wall -Wextra -Werror` on Clang/GCC, `/W4 /WX` on cl and clang-cl
 (the tool's option table, `tools/vsebuild/rules/commands.cpp`, not applied to `third_party/`, so the vendored libraries keep their
 own flags). **One exception, on MSVC and clang-cl only: `/wd4324`** ("structure was padded due to alignment specifier"): a type declared `alignas(64)` to keep two hot fields on different cache lines (`jobs/deque.h`)
 is padded on purpose, so the warning reports the intent, not a defect (`docs/superpowers/specs/2026-11-07-windows-port-design.md`); it is in the tool's option table and in `bootstrap.ps1`. **Fix the code; do not silence the warning.** No `-Wno-...`, no `#pragma` that disables a warning, no `(void)` to hide a defect. The rule starts as an absolute;
@@ -139,7 +143,7 @@ if a real exception turns up, it is added here with its reason (and to the tool'
 ## Platform, compiler, processor and sanitizer are asked through `build_defs.h` (required)
 
 Never test a compiler's or system's own predefined macro (`_WIN32`, `__linux__`, `__APPLE__`, `__clang__`, `__GNUC__`, `_MSC_VER`, `__x86_64__`, `__aarch64__`, `_M_X64`,
-`__SANITIZE_ADDRESS__`, `__SANITIZE_THREAD__`, `__has_feature`, `__has_builtin`) in `engine/`, `game/`, `tools/` or `tests/`. Include `build_defs.h` (`engine/foundation/`) and write
+`__SANITIZE_ADDRESS__`, `__SANITIZE_THREAD__`, `__has_feature`, `__has_builtin`) in `engine/`, `game/`, `demos/`, `benches/`, `tools/` or `tests/`. Include `build_defs.h` (`engine/foundation/`) and write
 `#if ENGINE_PLATFORM_WINDOWS`, `ENGINE_COMPILER_CLANG`/`_GCC`/`_MSVC`/`_CLANG_CL`, `ENGINE_ARCH_X64`/`_ARM64`, `ENGINE_SANITIZER_ADDRESS`/`_THREAD` (always `#if`, never `#ifdef`).
 A new platform, compiler or processor changes that header only. Rule 6 of the `platform_neutral_check` gate fails on a raw macro; the exceptions are the header itself,
 `tests/windows/discovery/` and generated code. See `docs/guide/foundation-types.md`.
@@ -290,7 +294,7 @@ When classes need the same data, put the data in a small class and let each of t
 
 ## Always use the wrapped types, never `std` (required, Phase 16)
 
-Code in `engine/`, `game/`, `tools/` and `tests/` includes no standard header, spells no `std::` name, calls no unqualified C library function (`strlen`, `memcpy`, `printf`, `qsort`, ...) and spells no raw `unsigned char` / `(std::)u?int(8|16|32|64)_t`.
+Code in `engine/`, `game/`, `demos/`, `benches/`, `tools/` and `tests/` includes no standard header, spells no `std::` name, calls no unqualified C library function (`strlen`, `memcpy`, `printf`, `qsort`, ...) and spells no raw `unsigned char` / `(std::)u?int(8|16|32|64)_t`.
 Every facility has an engine wrapper in the module of its category (`PLAN.md` assumption #23); the wrappers are inline and zero-cost, so there is no reason to go around them:
 
 | I need | Header | Use |
@@ -376,7 +380,7 @@ table in `PLAN.md`.
   `docs/guide/io.md`; design `docs/superpowers/specs/2026-11-06-file-layer-design.md`; `PLAN.md` assumption #21). `File` is an interface with synchronous and
   asynchronous operations (only the local file is implemented; the network-like test double proves it fits others); `Path` is a value type with no syscalls and
   a `PathStyle`, so Windows rules are tested on Linux; errors are values (`io::Status`). Do not call `fopen`, `open`, `opendir`, `stat`, `mkdir`, `rename`,
-  `realpath`, `getcwd`, `std::ifstream` and the like, or paste path strings, in `engine/`, `game/`, `tools/` or `tests/`: the `file_access_check` gate
+  `realpath`, `getcwd`, `std::ifstream` and the like, or paste path strings, in `engine/`, `game/`, `demos/`, `benches/`, `tools/` or `tests/`: the `file_access_check` gate
   (`tools/file_access_check`, test `file_access_check`) fails on them. Its allow list (`tools/file_access_check/allowlist.txt`, a reason per entry, a stale
   entry fails) holds the documented exceptions: the Linux backend itself, the descriptor primitives of `os/` (`os::Open`, `os::CreateFileForWriting`), code between
   `SIGNAL-SAFE` markers, `memfd` shared memory, console output (`os::Write`, stdout and stderr), tests that plant raw file-system shapes on purpose, and third-party
@@ -384,7 +388,7 @@ table in `PLAN.md`.
   on this layer.
 - **Anything a user can configure is a setting** (Phase 11): declared with `settings::Registry` (`engine/foundation/settings/`; guide `docs/guide/settings.md`;
   design `docs/superpowers/specs/2026-11-07-settings-design.md`; `PLAN.md` assumption #22) and read through `Setting<T>` or `Settings`. Do not add an ad hoc `getenv`, a
-  `--flag` parse or a configuration file format of your own in `engine/` or `game/`: declare the setting with its `env` and `flag` names and the settings system reads
+  `--flag` parse or a configuration file format of your own in `engine/`, `game/`, `demos/` or `benches/`: declare the setting with its `env` and `flag` names and the settings system reads
   them. The `config_access_check` gate (`tools/config_access_check`, test `config_access_check`) fails on them outside its allow list
   (`tools/config_access_check/allowlist.txt`, a reason per entry, a stale entry fails). Exceptions: variables read before any `Settings` can exist (window host, job
   scheduler, crash handler, Vulkan loader and validation switches), the death-test child protocol, the launch-only options of demos and benchmarks, third-party code and

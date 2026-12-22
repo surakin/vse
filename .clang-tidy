@@ -70,7 +70,7 @@ Checks: >
   readability-container-size-empty,
   readability-delete-null-pointer
 WarningsAsErrors: ''
-HeaderFilterRegex: '/(engine|game|tools|tests)/'
+HeaderFilterRegex: '/(engine|game|demos|benches|tools|tests)/'
 ExcludeHeaderFilterRegex: 'generated'
 CheckOptions:
   readability-simplify-boolean-expr.SimplifyDeMorgan: false

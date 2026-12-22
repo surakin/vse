@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Standard-library inventory (Phase 16 Day 207). Report only, not a gate (the gate is tools/std_usage_check, Day 220).
 
-Scans engine/, game/, tools/, tests/ (not third_party/, build trees, docgen input fixtures), ignores comments and string literals, and
+Scans engine/, game/, demos/, benches/, tools/, tests/ (not third_party/, build trees, docgen input fixtures), ignores comments and string literals, and
 prints, per standard header and per `std::` name (and per unqualified C-library name), the occurrence count and the number of files,
 then the files per top directory. Deterministic output.
 
@@ -9,7 +9,7 @@ then the files per top directory. Deterministic output.
 """
 import os, re, sys
 
-DIRS = ["engine", "game", "tools", "tests"]
+DIRS = ["engine", "game", "demos", "benches", "tools", "tests"]
 EXCLUDE = ("tests/docgen/fixtures/", "tests/phase_labels/")
 EXT = (".h", ".hpp", ".cpp", ".inl", ".mm")
 C_NAMES = ("strlen strcmp strncmp strcpy strncpy strcat strchr strrchr strstr memcpy memmove memset memcmp memchr snprintf vsnprintf "

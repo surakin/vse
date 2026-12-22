@@ -27,7 +27,7 @@ bool ListBoundaryFiles(const vse::io::Path& root, List<Text>* files);
 
 /// Runs the gate over the tree on the command line (`--root <tree> [--allowlist <file>]`) and returns the exit status:
 /// 0 clean, 1 problems, 2 a file could not be read, 64 wrong arguments. Reads `.h .hpp .cpp .cc .inl .mm .c` files and
-/// `build.conf` under engine, game, tools and tests, skipping fixtures and generated code.
+/// `build.conf` under engine, game, demos, benches, tools and tests, skipping fixtures and generated code.
 int RunNameBoundary(const NameBoundary& gate, int argc, char** argv);
 
 }  // namespace gates

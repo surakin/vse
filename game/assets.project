@@ -1,0 +1,5 @@
+# The game's assets.
+source_root assets
+output_root out
+pak game.pak
+target 0

@@ -5,8 +5,8 @@
 // The published documentation never names the project's development phases or days: they only guided the work (plans/,
 // STATUS.md and KNOWN-ISSUES.md keep them). Checked: the pages under docs/guide/, docs/tutorials/ and docs/reference/,
 // docs/DOC-CONVENTIONS.md, README.md, and the doc comments (`///`, `///<`, `//!`) of the headers under engine/, game/,
-// tools/ and include/ (docs/reference/ is generated from them). A reference is `Phase N`, `Phases N`, `Day N` or
-// `Days N` (the word and a number), or the word `Phase` or `Day` ending a line (a wrapped reference).
+// demos/, benches/, tools/ and include/ (docs/reference/ is generated from them). A reference is `Phase N`, `Phases N`,
+// `Day N` or `Days N` (the word and a number), or the word `Phase` or `Day` ending a line (a wrapped reference).
 //
 // Exit status: 0 clean; 1 problems; 2 a file or directory could not be read; 64 wrong arguments.
 #include "gate_support.h"
@@ -97,7 +97,7 @@ int main(int argc, char** argv)
     }
     static const StringView kHeaderExtensions[] = {".h", ".hpp"};
     List<Text> headers;
-    if (!gates::ListSources(args.root, "engine;game;tools;include", kHeaderExtensions, 2, &headers))
+    if (!gates::ListSources(args.root, "engine;game;demos;benches;tools;include", kHeaderExtensions, 2, &headers))
     {
         vse::out::PrintError("docs_phase_check: cannot read the tree under %s\n", args.root_text.CStr());
         return 2;

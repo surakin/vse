@@ -6,7 +6,8 @@
 // in-memory library"):
 // 1. A file under engine/ outside engine/asset_import/ may not include "asset_import/..." or a header of tools/, and no
 //    build file under engine/ outside engine/asset_import/ may link `asset_import` or `asset_mint`.
-// 2. A file under game/ or tools/ (tools/asset_mint excepted) may include "asset_import/..." or link it only through an
+// 2. A file under game/, demos/, benches/ or tools/ (tools/asset_mint excepted) may include "asset_import/..." or link
+// it only through an
 //    allow-list entry, which gives the reason (a demo's import mode, a host program).
 // 3. The decoders (png.h, zlib.h, stb_image.h, and the png, zlib and stb_jpeg targets) are reached only from
 //    engine/asset_import/image_decode.cpp, its C helper png_guard.c (libpng's setjmp, which MSVC refuses in C++) and
@@ -208,7 +209,7 @@ int main(int argc, char** argv)
         const int entry = allow.Find(f);
         const bool in_importer_dir = f.StartsWith("engine/asset_import/");
         const bool in_engine = f.StartsWith("engine/") && !in_importer_dir;
-        const bool in_game_or_tools = f.StartsWith("game/") ||
+        const bool in_game_or_tools = f.StartsWith("game/") || f.StartsWith("demos/") || f.StartsWith("benches/") ||
                                       (f.StartsWith("tools/") && !f.StartsWith("tools/asset_mint/"));
         const bool decoder_home = f == "engine/asset_import/image_decode.cpp" ||
                                   f == "engine/asset_import/png_guard.c" || f == "engine/asset_import/build.conf";

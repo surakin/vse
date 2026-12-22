@@ -6,8 +6,8 @@
 ENGINE_SOURCE_DIR                  source .
 ENGINE_SCRIPTS_DIR                 source scripts
 LIBERATION_SANS_FONT_FILE          source assets/fonts/LiberationSans-Regular.ttf
-RENDERER_DEMO_ASSET_DIR            source game/renderer_demo/assets
-RHI_DEMO_ASSET_DIR                 source game/rhi_demo/assets
+RENDERER_DEMO_ASSET_DIR            source demos/renderer_demo/assets
+RHI_DEMO_ASSET_DIR                 source demos/rhi_demo/assets
 SETTINGS_FIXTURE_DIR               source tests/settings/fixtures
 ENGINE_RHI_GOLDEN_DIR              source tests/rhi/golden
 ENGINE_RHI_LSAN_OPTIONS            source tests/rhi/lsan.supp prefix=suppressions=
@@ -27,8 +27,8 @@ TEST_PHASE_FIXTURE_DIR             source tests/vsebuild/fixtures/selection
 ENGINE_TEST_CRASH_ROOT             build test-tmp/crash-dumps
 ENGINE_AUDIO_TMP                   build tests/audio
 SHADER_MINT_TEST_DIR               build tests/shader_mint
-SCRIPT_DEMO_MINTED_DIR             build game/script_demo/minted
-SCRIPT_DEMO_DEV_DIR                build game/script_demo/dev
+SCRIPT_DEMO_MINTED_DIR             build demos/script_demo/minted
+SCRIPT_DEMO_DEV_DIR                build demos/script_demo/dev
 GIT_STATE_TMP_DIR                  build test-tmp/vsebuild/git_state
 PROCESS_TEST_TMP_DIR               build test-tmp/vsebuild/process_{flavor}
 EXECUTOR_TEST_TMP_DIR              build test-tmp/vsebuild/executor_{flavor}

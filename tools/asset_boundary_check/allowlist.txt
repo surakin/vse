@@ -1,7 +1,7 @@
-# path|reason - files (or directories, with a trailing /) allowed to cross the boundary of asset_boundary_check: include the importer from engine/, game/ or
+# path|reason - files (or directories, with a trailing /) allowed to cross the boundary of asset_boundary_check: include the importer from engine/, game/, demos/, benches/ or
 # tools/, link `asset_import`, or include a decoder header. An entry that no longer exempts anything fails the gate (remove it).
 # Short on purpose: the runtime does not use the importer; the demos and a host program (Phase 23's C API) are listed with their reason. An entry
 # exempts its path from every rule of the gate, so keep it to the files that need it.
-game/asset_demo/main.cpp|the demo's whole point is the in-memory import of a glTF (a host's run-time import)
+demos/asset_demo/main.cpp|the demo's whole point is the in-memory import of a glTF (a host's run-time import)
 engine/engine_c/import.cpp|the C API's import_gltf (Phase 23 Day 351): the one file of the engine library that includes the importer, compiled only with ENGINE_LIBRARY_WITH_IMPORTER; no other file of the library may
-game/model_viewer/|the viewer imports the glTF or GLB file it is given at run time (plans/maintenance/model-viewer.md)
+demos/model_viewer/|the viewer imports the glTF or GLB file it is given at run time (plans/maintenance/model-viewer.md)

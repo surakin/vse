@@ -18,9 +18,9 @@ engine/rhi/metal/metal_device.mm|MTL_DEBUG_LAYER and MTL_SHADER_VALIDATION are r
 engine/rhi/vulkan/vk_loader.cpp|The Vulkan library path override is read while loading the loader, before a device or any Settings exists.
 engine/rhi/vulkan/vulkan_device.cpp|ENGINE_RHI_GPU is read when a device picks its adapter (the same value is renderer.adapter, which fills DeviceCreateInfo in programs that have Settings).
 engine/rhi/pipeline_cache_file.cpp|ENGINE_RHI_CACHE_DIR is read when a backend opens its pipeline cache (the same value is rhi.pipeline_cache_dir, which fills DeviceCreateInfo in programs that have Settings).
-game/renderer_demo/main.cpp|The demo's launch-only options (--frames, --screenshot, --objects, --lights, --gbuffer, --script, --text, --inject-*, ...) and RENDERER_DEMO_FRAMES: scene and test parameters, not settings; the settings options are handled by demo::DemoSettings.
-game/ui_demo/main.cpp|The demo's launch-only options (--frames, --screenshot, --script, --scale): run parameters, not settings; the settings options are handled by demo::DemoSettings.
-game/rhi_demo/main.cpp|The demo's launch-only options (--frames, --screenshot, --inject-*, --list-gpus) and RHI_DEMO_FRAMES: test parameters, not settings; the settings options are handled by demo::DemoSettings.
+demos/renderer_demo/main.cpp|The demo's launch-only options (--frames, --screenshot, --objects, --lights, --gbuffer, --script, --text, --inject-*, ...) and RENDERER_DEMO_FRAMES: scene and test parameters, not settings; the settings options are handled by demo::DemoSettings.
+demos/ui_demo/main.cpp|The demo's launch-only options (--frames, --screenshot, --script, --scale): run parameters, not settings; the settings options are handled by demo::DemoSettings.
+demos/rhi_demo/main.cpp|The demo's launch-only options (--frames, --screenshot, --inject-*, --list-gpus) and RHI_DEMO_FRAMES: test parameters, not settings; the settings options are handled by demo::DemoSettings.
 engine/foundation/os/windows/debug/post_mortem.cpp|Reads Windows Error Reporting's LocalDumps values (HKLM) to report where a post-mortem dump would go: the system's configuration, never written, not the program's.
 engine/foundation/settings/|The settings system itself: it parses the --set, --settings, --save-settings, --list-settings and --help options and the ENGINE_* environment on behalf of every program.
 engine/foundation/os/console.h|The os::GetEnvironment wrapper (Phase 16) is the one place that calls the C library getenv; the callers it serves are listed here under their own reasons.

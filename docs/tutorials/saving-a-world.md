@@ -110,4 +110,4 @@ autosaves: at least two
 ## Where next
 
 - [Storage](../guide/storage.md): the stored format, incremental saves, the column layout and the settings.
-- The `storage_demo` program (`game/storage_demo`) saves a city with the spatial sets, loads it into a fresh world and checks that both answer the same queries.
+- The `storage_demo` program (`demos/storage_demo`) saves a city with the spatial sets, loads it into a fresh world and checks that both answer the same queries.

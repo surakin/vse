@@ -389,7 +389,7 @@ Settings files outlive the program that wrote them, so a change to a setting is 
   file *in memory*: the file is rewritten (comments and all) the next time the application saves, and the load report lists each step it applied. Running a migration twice gives the same result as once.
 - **To remove a setting,** add a `Drop` step. An unknown key is not an error: it stays in the file as it is and is mentioned once in the report (with the closest registered key as a suggestion, for a typo).
 - **Add the old format as a fixture.** Raising a schema version to N needs the file format of version N-1 in `tests/settings/fixtures/<section>_v<N-1>.cfg`, listed in `SCHEMAS.txt`, loaded by `tests/settings/migration_test.cpp`.
-  The test `settings_fixtures` fails the build when a `SetSchemaVersion("<section>", N)` in `engine/` or `game/` has no such fixture, no list entry or no test.
+  The test `settings_fixtures` fails the build when a `SetSchemaVersion("<section>", N)` in `engine/`, `game/`, `demos/` or `benches/` has no such fixture, no list entry or no test.
 
 A file records the version of the format (`version = 1`) and of each section (`<section>.schema = N`); a new file, and a file that was just migrated, are stamped when saved. A file **newer** than the program
 (`version` or a schema above what the program knows) is read in compatibility mode: the settings the program knows are used, everything else stays as it is, the report says so, and `Save` refuses with `TooNew` so an
@@ -397,7 +397,7 @@ older program never rewrites a newer file; `SaveOptions::replace_newer` override
 
 ## Settings in an application
 
-The standard `main` of a program built on the settings system, as `renderer_demo` and `rhi_demo` write it (the helper is `demo::DemoSettings` in `game/common/settings_main.h`):
+The standard `main` of a program built on the settings system, as `renderer_demo` and `rhi_demo` write it (the helper is `demo::DemoSettings` in `demos/common/settings_main.h`):
 
 ```cpp
 int main(int argc, char** argv) {
@@ -426,7 +426,7 @@ The engine's own settings are `platform.window_backend`, `rhi.pipeline_cache` an
 
 ## Keeping configuration in one place
 
-Anything a user can configure is a setting: declared once, read through `Setting<T>` or `Settings`. The test `config_access_check` (`tools/config_access_check`) scans `engine/` and `game/` and fails on a `getenv` call or a
+Anything a user can configure is a setting: declared once, read through `Setting<T>` or `Settings`. The test `config_access_check` (`tools/config_access_check`) scans `engine/`, `game/`, `demos/` and `benches/` and fails on a `getenv` call or a
 `"--flag"` string outside its allow list (`tools/config_access_check/allowlist.txt`, a reason on every line, a stale entry fails). The exceptions are variables read before any `Settings` can exist (the window host, the job
 scheduler, the crash handler, the Vulkan loader and validation switches), the death-test child protocol, and the launch-only options of the demos and benchmarks (frame counts, scenes, fault injection). A new exception needs a
 reason that says why the value cannot be a setting.

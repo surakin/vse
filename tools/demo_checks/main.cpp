@@ -120,7 +120,7 @@ int AssetsCurrent(StringView mint, StringView assets, StringView work)
         {
             return Fail(vsebuild::Concat({"assets/", name.View(),
                                           " is not what renderer_demo_mint writes; regenerate it: renderer_demo_mint "
-                                          "<repo>/game/renderer_demo/assets"})
+                                          "<repo>/demos/renderer_demo/assets"})
                             .View());
         }
     }

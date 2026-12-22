@@ -6,9 +6,9 @@ that moves at frame 450, a 3.5 m gap that an off-mesh link crosses, a crowd of 2
 rings, and eight walkers that cross the door, climb the stairs and use the link.
 
 ```bash
-build/vse-linux/game/navigation_demo/navigation_demo                      # a window
-build/vse-linux/game/navigation_demo/navigation_demo --frames 330 --screenshot shot.ppm   # offscreen, no window
-build/vse-linux/game/navigation_demo/navigation_demo --headless --hash --frames 400       # no GPU: prints the state hash
+build/vse-linux/demos/navigation_demo/navigation_demo                      # a window
+build/vse-linux/demos/navigation_demo/navigation_demo --frames 330 --screenshot shot.ppm   # offscreen, no window
+build/vse-linux/demos/navigation_demo/navigation_demo --headless --hash --frames 400       # no GPU: prints the state hash
 ```
 
 The picture is the level's triangles, the mesh's outline (the module's `DebugDraw`: polygon edges in blue, the edges

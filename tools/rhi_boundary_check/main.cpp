@@ -2,8 +2,8 @@
 //
 //   rhi_boundary_check --root <tree> --allowlist <file>
 //
-// Rule 1: no file under engine/, game/, tools/, tests/renderer/ outside engine/rhi/vulkan/ names a Vulkan API
-// identifier (vk*, Vk*, VK_*,
+// Rule 1: no file under engine/, game/, demos/, benches/, tools/, tests/renderer/ outside engine/rhi/vulkan/ names a
+// Vulkan API identifier (vk*, Vk*, VK_*,
 //         PFN_vk*) or includes a vulkan header; the same for Direct3D 12 and DXGI outside engine/rhi/dx12/ and for
 //         Metal outside engine/rhi/metal/ and tools/metal_mint/. In the Win32 platform directory
 //         (engine/platform/windows/), `VK_` names are Win32 virtual-key codes (VK_ESCAPE, VK_SHIFT), not Vulkan's:
@@ -356,7 +356,7 @@ int main(int argc, char** argv)
 
     static const StringView kExtensions[] = {".h", ".hpp", ".cpp", ".cc", ".c", ".inl", ".mm"};
     List<Text> files;
-    if (!gates::ListSources(root, "engine;game;tools;tests/renderer", kExtensions, 7, &files))
+    if (!gates::ListSources(root, "engine;game;demos;benches;tools;tests/renderer", kExtensions, 7, &files))
     {
         vse::out::PrintError("rhi_boundary_check: cannot read the tree under %s\n", root_text.Data());
         return 2;

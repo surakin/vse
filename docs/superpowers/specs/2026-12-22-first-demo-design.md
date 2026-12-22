@@ -1,6 +1,6 @@
 # The first playable demo: Blackout Station
 
-Phase 34. Status: **proposed**, waiting for the user's approval. The name is a working title.
+Phase 34. Status: **approved** (the user, 2026-12-22). The name is a working title.
 
 ## Intent
 

@@ -91,9 +91,9 @@ The RHI is the only way the engine talks to the GPU. Code above it - the rendere
 | give shaders buffers, textures, sampler | Binding resources, Textures in draws |
 | 3D: depth, indices, projection | Depth, indexed draws and the 3D conventions |
 | compute | Compute |
-| see it all working | the [hello-rhi tutorial](../tutorials/hello-rhi.md) and `game/rhi_demo/README.md` |
+| see it all working | the [hello-rhi tutorial](../tutorials/hello-rhi.md) and `demos/rhi_demo/README.md` |
 
-The demo (`game/rhi_demo`) is the reference client: a textured, lit, depth-tested cube with an orbit camera, written
+The demo (`demos/rhi_demo`) is the reference client: a textured, lit, depth-tested cube with an orbit camera, written
 only against `rhi/*.h` plus the one backend header needed to create the device. Everything it builds on - the
 projection, the cube mesh, the textures, the `UniformRing` - is renderer-side code, not part of the RHI.
 
@@ -704,7 +704,7 @@ Vulkan device counts anything still alive at that point (`VulkanDevice::GetLeakC
 samplers and swapchain, and the backend's own raw buffers and images), logs it as an error and frees it; other Vulkan
 object types are covered by the validation layer's own leak report; the frame-loop tests assert the counts are zero.
 
-The `rhi_demo` app (`game/rhi_demo/main.cpp`) is the smallest complete loop, and
+The `rhi_demo` app (`demos/rhi_demo/main.cpp`) is the smallest complete loop, and
 [Hello RHI](../tutorials/hello-rhi.md) walks through it.
 
 ### Pipelines
@@ -836,7 +836,7 @@ the old one once the GPU is done with it); `rhi_demo` does this every frame it n
 vertex_offset, first_instance)`. An indexed and a non-indexed draw of the same triangles render identical pixels.
 
 **Conventions.** The RHI follows Vulkan: framebuffer and clip-space Y point down and depth runs 0 (near) to 1
-(far). The RHI does not hide this; the *renderer side* builds matrices for it. The helpers in `game/common/cube_scene.h`
+(far). The RHI does not hide this; the *renderer side* builds matrices for it. The helpers in `demos/common/cube_scene.h`
 (used by `rhi_demo` and the tests; not part of the RHI) do that:
 
 - World and view space are right-handed, Y up; the camera looks down -Z. `Mat4` is column-major, which is also
@@ -867,7 +867,7 @@ texture and a sampler in a bind group (`SampledTexture` and `Sampler` entries) a
   format and is read as stored. The color target decides how the shader output is stored: an `_SRGB` target (the usual
   swapchain format) encodes on write, a `UNORM` target stores the linear value as it is - so an offscreen `UNORM`
   image of an sRGB-textured scene looks darker than the window does.
-- **Files.** `game/common/textures.h` (shared by the demo and tests, not part of the RHI) has procedural textures and
+- **Files.** `demos/common/textures.h` (shared by the demo and tests, not part of the RHI) has procedural textures and
   the throwaway `.rtex` container the demo's checkerboard is stored in; real image formats arrive with the asset
   pipeline.
 

@@ -2,7 +2,8 @@
 // The scan: from the source tree to the targets of one platform, with no build file needed where the layout says it
 // all.
 //
-// - Sources are the `.c`, `.cpp`, `.m` and `.mm` files under engine/, game/, tools/ and tests/ (never a `fixtures/`
+// - Sources are the `.c`, `.cpp`, `.m` and `.mm` files under engine/, game/, demos/, benches/, tools/ and tests/ (never
+// a `fixtures/`
 //   directory); headers are never compiled. `.c` is C, `.cpp` C++, `.m` Objective-C and `.mm` Objective-C++ (both with
 //   ARC).
 // - A file is one platform's when a directory of its path is `linux`, `windows` or `macos` (`posix`: Linux and macOS;
@@ -12,7 +13,8 @@
 // - A file defines an entry point when a line starts (after blanks) with `int main(`, `int wmain(`, `int WINAPI
 //   wWinMain(` or `ENGINE_WINDOWED_PROGRAM(`. Windows programs link as console programs; the entry macro's own pragma
 //   picks the GUI subsystem.
-// - Under engine/, game/ and tools/ files belong to the module the map gives them. A module without an entry point is a
+// - Under engine/, game/, demos/, benches/ and tools/ files belong to the module the map gives them. A module without
+// an entry point is a
 //   library (none when it has only headers). A module with entry points is one program per entry file, each linking a
 //   library `<dir>_lib` of the module's other files (none when there are none), which tests may link too.
 // - Under tests/, each first-level directory is a module `tests/<dir>`: a Catch2 test executable `<dir>_tests` of its

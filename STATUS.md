@@ -36,7 +36,9 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 33 complete (Day 624, 2026-12-22, Linux): anti-aliasing.** A guide page and a tutorial; the end-of-phase review's 9 findings (7 fixed, 1 declined, 1 left open for the Mac). Full run `ran 14724 of 14724 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 619 s`, 14531 passed, 192 skipped, 1 failed (an intermittent X11 clipboard test). The review's fixes are not yet built on Windows or macOS. Next is Phase 34, the first playable demo, which needs its day files first; `CURRENT_PHASE` stays 33 until then.
 
-**Phase 34 started, Day 625 (2026-12-22):** `CURRENT_PHASE` is 34; the demo's design (`docs/superpowers/specs/2026-12-22-first-demo-design.md`) waits for the user's approval. The import spike found two gaps for Day 629: animated characters are refused (rotation error above the clip limit) and door and crate node animations are dropped.
+**Phase 34, Day 626 (2026-12-22): `game/` is now the engine's game project; the demos are in `demos/` and the benchmarks in `benches/`.** Linux plain: `ran 5701 of 5701 tests (phases: all)`, two failures found and dealt with (day file). Built trees from before need `./bootstrap.sh` and a new configure. Windows and macOS not yet built.
+
+**Phase 34 started, Day 625 (2026-12-22):** `CURRENT_PHASE` is 34; the demo's design is `docs/superpowers/specs/2026-12-22-first-demo-design.md` (approved: the user answered "continue"). The import spike found two gaps for Day 629: animated characters are refused (rotation error above the clip limit) and door and crate node animations are dropped.
 
 **Phase 34 planned (2026-12-22, planning only): the first playable demo, Days 625-644**, one file a day under `plans/phase-34-first-playable-demo/`. Not started; next is Day 625.
 

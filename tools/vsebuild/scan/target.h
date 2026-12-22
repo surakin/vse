@@ -53,7 +53,8 @@ enum class Language : vse::u8
 /// Which options a target's own sources get.
 enum class Zone : vse::u8
 {
-    Production,  ///< engine/, game/, tools/: no exceptions, no RTTI, no stack protector, warnings as errors.
+    Production,  ///< engine/, game/, demos/, benches/, tools/: no exceptions, no RTTI, no stack protector, warnings as
+                 ///< errors.
     Test,        ///< tests/: exceptions (Catch2) and warnings as errors.
     Vendored,    ///< third_party/: only what its build file says.
 };

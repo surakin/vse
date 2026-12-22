@@ -361,7 +361,7 @@ starts an incremental `SaveAsync` with its own session; the cost on the frame is
 `Update` collects the previous save when it has finished and returns its error, if any; the next save is tried at the next interval. `SaveNow` and `Flush` start and collect one explicitly. The interval
 is the caller's: read `storage.autosave_seconds` (`LocalStorage::AutosaveSeconds`), where 0 means the program does not autosave.
 
-The tutorial [Save a World Without Stalling the Frame](../tutorials/saving-a-world.md) walks through all of this, and `game/storage_demo` runs it on a city with the spatial sets and compares the loaded world with the original.
+The tutorial [Save a World Without Stalling the Frame](../tutorials/saving-a-world.md) walks through all of this, and `demos/storage_demo` runs it on a city with the spatial sets and compares the loaded world with the original.
 
 ## Errors
 
