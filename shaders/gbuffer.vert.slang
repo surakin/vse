@@ -44,6 +44,11 @@ struct FrameData {
     float4 camera_position;
     float4 viewport;
     float4 time;
+#ifdef ENGINE_MOTION
+    float4x4 motion_view_projection;    // this frame's, without jitter
+    float4x4 previous_view_projection;  // the previous frame's, without jitter
+    float4 motion;                      // x: where the previous transforms start in the object buffer
+#endif
 };
 
 struct ObjectData {
@@ -110,6 +115,10 @@ struct VertexOutput {
 #if defined(VERTEX_COLOR) || defined(INSTANCED)
     [[vk::location(3)]] float4 color : COLOR0;
 #endif
+#ifdef ENGINE_MOTION
+    [[vk::location(4)]] float4 motion_now : TEXCOORD4;
+    [[vk::location(5)]] float4 motion_before : TEXCOORD5;
+#endif
     float4 position : SV_Position;
 };
 
@@ -126,6 +135,12 @@ VertexOutput main(VertexInput input) {
     output.uv = input.uv;
     output.tangent = float4(RotateByQuaternion(q, input.tangent.xyz * scale), input.tangent.w);
     output.color = float4(inst.tr, inst.tg, inst.tb, inst.ta);
+#ifdef ENGINE_MOTION
+    // inst.pad names the record that carries this frame's world position back to the previous frame's.
+    float4 now = float4(world_position, 1.0);
+    output.motion_now = mul(frame.motion_view_projection, now);
+    output.motion_before = mul(frame.previous_view_projection, mul(objects[inst.pad].world, now));
+#endif
     return output;
 #else
     ObjectData object = objects[input.instance];
@@ -154,6 +169,11 @@ VertexOutput main(VertexInput input) {
     output.normal = mul((float3x3)object.normal, normal);
     output.uv = input.uv;
     output.tangent = float4(mul((float3x3)object.world, tangent), input.tangent.w);
+#ifdef ENGINE_MOTION
+    float4x4 previous_world = objects[uint(frame.motion.x) + input.instance].world;
+    output.motion_now = mul(frame.motion_view_projection, mul(object.world, float4(position, 1.0)));
+    output.motion_before = mul(frame.previous_view_projection, mul(previous_world, float4(position, 1.0)));
+#endif
 #ifdef VERTEX_COLOR
     output.color = input.color;
 #endif

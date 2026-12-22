@@ -267,6 +267,24 @@ void RenderScene::SetMorphWeights(ObjectId id, const f32* weights, u32 count)
     o.morph_weight_count = weights != nullptr ? count : 0;
 }
 
+void RenderScene::ResetMotion(ObjectId id)
+{
+    ENGINE_ASSERT(FindObject(id) != nullptr, "ResetMotion: the id is invalid or stale");
+    ++objects_[id.index].motion_epoch;
+}
+
+u64 RenderScene::ObjectMotionKey(u32 slot) const
+{
+    ENGINE_ASSERT(slot < slots_used_, "ObjectMotionKey: slot out of range");
+    return (static_cast<u64>(objects_[slot].generation) << 32) | objects_[slot].motion_epoch;
+}
+
+u64 RenderScene::InstancedMotionKey(u32 slot) const
+{
+    ENGINE_ASSERT(slot < instanced_slots_used_, "InstancedMotionKey: slot out of range");
+    return instanced_[slot].generation;
+}
+
 void RenderScene::SetFlags(ObjectId id, u32 flags)
 {
     ENGINE_ASSERT(FindObject(id) != nullptr, "SetFlags: the id is invalid or stale");

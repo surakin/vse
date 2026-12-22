@@ -8,6 +8,7 @@
 #include "containers/unique_ptr.h"
 #include "renderer/antialiasing.h"
 #include "renderer/scale_pass.h"
+#include "renderer/motion_background_pass.h"
 #include "renderer/smaa_pass.h"
 #include "renderer/frame_data.h"
 #include "renderer/gbuffer.h"
@@ -95,6 +96,8 @@ struct SceneFrameCompose
                            GraphResource accum) = nullptr;
     /// Called after all of the frame's own passes: declares more passes over `context.target`.
     void (*after_scene)(const FrameContext& context, void* user) = nullptr;
+    /// Asks for `GBufferTargets::motion`, for a pass that reads it; without motion support the resource stays invalid.
+    bool motion = false;
     /// Passed to the callbacks.
     void* user = nullptr;
 };
@@ -347,6 +350,13 @@ private:
     UniquePtr<TonemapPass> tonemap_;
     UniquePtr<ScalePass> scale_;
     UniquePtr<SmaaPass> smaa_;
+    UniquePtr<MotionBackgroundPass> motion_background_;
+    // The camera of the previous frame that had motion.
+    bool has_previous_camera_ = false;
+    bool reported_smaa_ = false;
+    Mat4 previous_view_projection_ = Mat4::Identity();
+    Vec3 previous_camera_position_ = Vec3(0, 0, 0);
+    Vec3d previous_origin_ = Vec3d(0, 0, 0);
     AntiAliasing reported_antialiasing_ = AntiAliasing::Off;  // the last request the fallback was logged for
     bool reported_scale_ = false;                             // that the render scale is ignored was logged
     UniquePtr<SkyPass> sky_;

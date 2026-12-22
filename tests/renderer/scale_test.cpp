@@ -6,6 +6,7 @@
 #include "renderer/device_resources.h"
 #include "renderer/render_scene.h"
 #include "renderer/scene_frame.h"
+#include "rhi/device_host.h"
 #include "rhi/null/null_device.h"
 #include "rhi/rhi.h"
 
@@ -170,13 +171,23 @@ TEST_CASE("The scale pass survives a reset and a change of scale with the same d
 TEST_CASE("Switching smaa on and off and resetting the device leaves the same device objects",
           "[renderer][antialiasing]")
 {
-    rhi::NullDevicePtr device = rhi::CreateNullDevice(rhi::NullDeviceOptions{});
     DeviceResources resources;
+    rhi::DeviceHost host;
+    host.AddObserver(&resources, 0);
+    rhi::DeviceCreateInfo info;
+    info.backend = rhi::Backend::Null;
+    REQUIRE(host.Create(info, rhi::SwapchainDesc{}));
+    rhi::Device* device = host.GetDevice();
     {
+        RenderSettings initial;
+        initial.SetEnum(settings::kBackend, 0);
         SceneFrame frame;
         SceneFrameSetup setup;
-        setup.device = device.Get();
+        setup.device = device;
         setup.resources = &resources;
+        setup.host = &host;
+        setup.create_info = info;
+        setup.initial_settings = &initial;
         setup.max_objects = 16;
         setup.max_lights = 4;
         REQUIRE(frame.Create(setup));
@@ -212,12 +223,13 @@ TEST_CASE("Switching smaa on and off and resetting the device leaves the same de
         CHECK(device->Resources().textures == before.textures);
         CHECK(device->Resources().pipelines == before.pipelines);
         resources.OnDeviceReleasing(0);
-        REQUIRE(resources.OnDeviceCreated(device.Get(), 1));
+        REQUIRE(resources.OnDeviceCreated(device, 1));
         render(AntiAliasing::Smaa);
         CHECK(device->Resources().shaders == before.shaders);
         CHECK(device->Resources().pipelines == before.pipelines);
         CHECK(device->Resources().samplers == before.samplers);
-        CHECK(device->ErrorCount() == 0);
+        CHECK(static_cast<rhi::NullDevice*>(device)->ErrorCount() == 0);
         device->DestroyTexture(target);
     }
+    host.Destroy();
 }

@@ -44,8 +44,10 @@ void DedupeModules(const Vector<BuiltModule>& per_key, Vector<BuiltModule>* modu
 // referenced through the plain `.spv.inc`/`.refl.inc`/`.dxil.inc` symbols instead of being repeated. `key_module[i]` is
 // the module of `keys[i]`. Each module's DXIL (`<base>Perm<m>Dxil`) comes from the `.dxil.inc`, which the text
 // includes, and its Metal library (`<base>Perm<m>Metallib`) from the `.metallib.inc`, which the `.dxil.inc` includes.
+// With `spirv_only` the text includes neither and its modules hold SPIR-V alone, for a shader whose other targets have
+// not been minted yet.
 Text EmitPermutationInc(StringView base, StringView shader_file, StringView source_label, StringView compiler,
                         const Vector<Text>& options, const Vector<u32>& keys, const Vector<u32>& key_module,
-                        const Vector<BuiltModule>& modules);
+                        const Vector<BuiltModule>& modules, bool spirv_only = false);
 
 }  // namespace vse::shader_mint

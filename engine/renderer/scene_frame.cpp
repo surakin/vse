@@ -11,6 +11,18 @@
 namespace vse::renderer
 {
 
+namespace
+{
+
+Mat4 Translation(const Vec3& by)
+{
+    Mat4 m = Mat4::Identity();
+    m.col[3] = Vec4(by.x, by.y, by.z, 1.0f);
+    return m;
+}
+
+}  // namespace
+
 SceneFrame::SceneFrame() = default;
 SceneFrame::~SceneFrame()
 {
@@ -44,6 +56,8 @@ void SceneFrame::Destroy()
     tonemap_.Reset();
     scale_.Reset();
     smaa_.Reset();
+    motion_background_.Reset();
+    has_previous_camera_ = false;
     lighting_.Reset();
     gbuffer_.Reset();
     frame_.Reset();
@@ -99,12 +113,14 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
     tonemap_ = MakeUnique<TonemapPass>(setup.device);
     scale_ = MakeUnique<ScalePass>(setup.device);
     smaa_ = MakeUnique<SmaaPass>(setup.device);
+    motion_background_ = MakeUnique<MotionBackgroundPass>(setup.device);
     sky_ = MakeUnique<SkyPass>(setup.device, materials_.Get(), frame_.Get());
     terrain_ = MakeUnique<TerrainPass>(setup.device, materials_.Get(), frame_.Get());
     debug_view_ = MakeUnique<GBufferDebugView>(setup.device);
     const bool registered = lighting_->RegisterWith(setup.resources) && tonemap_->RegisterWith(setup.resources) &&
                             sky_->RegisterWith(setup.resources) && terrain_->RegisterWith(setup.resources) &&
                             scale_->RegisterWith(setup.resources) && smaa_->RegisterWith(setup.resources) &&
+                            motion_background_->RegisterWith(setup.resources) &&
                             debug_view_->RegisterWith(setup.resources);
     if (!registered || !templates_.plain.IsValid() || !templates_.colored.IsValid() || !lighting_->Valid() ||
         !tonemap_->Valid() || !debug_view_->Valid())
@@ -270,6 +286,7 @@ void SceneFrame::Rebind(rhi::Device* device, rhi::Swapchain* swapchain)
         return;
     }
     device_ = device;
+    has_previous_camera_ = false;
     if (!environment_cube_)
     {
         environment_tried_ = false;  // a new device may make the cube a failed build could not
@@ -447,8 +464,34 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         scene_height = ScaledExtent(output_height, render_scale, limit);
         scaled = scene_width != output_width || scene_height != output_height;
     }
-    const FrameData data = MakeFrameData(*context.camera, scene_width, scene_height, self->time_, self->delta_,
-                                         context.frame_index);
+    FrameData data = MakeFrameData(*context.camera, scene_width, scene_height, self->time_, self->delta_,
+                                   context.frame_index);
+    // Motion is asked for by a temporal method or by a pass of the program's; the debug view does without.
+    const bool motion = (self->compose_.motion || method == AntiAliasing::Taa) && self->gbuffer_layer_ < 0 &&
+                        context.device->Caps().max_color_attachments >= 5 && self->motion_background_->Valid();
+    Vec3 origin_shift(0.0f, 0.0f, 0.0f);
+    Mat4 background_reproject = Mat4::Identity();
+    if (motion)
+    {
+        const Vec3d origin = context.scene->RenderOrigin();
+        Vec3 previous_position = context.camera->position;
+        if (self->has_previous_camera_)
+        {
+            const Vec3d moved = origin - self->previous_origin_;
+            origin_shift = Vec3(static_cast<f32>(moved.x), static_cast<f32>(moved.y), static_cast<f32>(moved.z));
+            // The previous camera, in this frame's coordinates.
+            data.previous_view_projection = self->previous_view_projection_ * Translation(origin_shift);
+            previous_position = self->previous_camera_position_ - origin_shift;
+        }
+        // The background is infinitely far: only the camera's turn moves it.
+        background_reproject = data.previous_view_projection *
+                               Translation(previous_position - context.camera->position) * data.inverse_view_projection;
+        self->previous_view_projection_ = data.motion_view_projection;
+        self->previous_camera_position_ = context.camera->position;
+        self->previous_origin_ = origin;
+    }
+    self->has_previous_camera_ = motion;
+    self->gbuffer_->SetMotion(motion, origin_shift);
     self->frame_->WriteFrameData(data);
     self->gbuffer_->SetViewPosition(context.camera->position);
     self->gbuffer_ok_ = self->gbuffer_->Prepare(*context.scene,
@@ -465,8 +508,19 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
 
     const GBufferTargets targets = self->gbuffer_->AddToGraph(context.graph, scene_width, scene_height);
     self->terrain_->AddToGraph(context.graph, targets);
+    if (targets.motion.IsValid())
+    {
+        self->motion_background_->AddToGraph(context.graph, targets.depth, targets.motion, scene_width, scene_height,
+                                             background_reproject);
+    }
     // The debug view shows the G-buffer's values, so no filter touches it.
-    const bool filtered = method == AntiAliasing::Smaa && self->smaa_->Valid() && self->gbuffer_layer_ < 0;
+    const bool wants_smaa = method == AntiAliasing::Smaa && self->gbuffer_layer_ < 0;
+    const bool filtered = wants_smaa && self->smaa_->Prepare(scene_format);
+    if (wants_smaa && !filtered && !self->reported_smaa_)
+    {
+        self->reported_smaa_ = true;
+        rhi::RhiLogV(LogVerbosity::Warn, "scene frame: the smaa filter could not be made; drawing without");
+    }
     rhi::TextureDesc picture_desc;
     picture_desc.width = scene_width;
     picture_desc.height = scene_height;

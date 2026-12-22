@@ -21,6 +21,10 @@ u32 ScaledExtent(u32 output, f32 scale, u32 limit)
 
 AntiAliasing ResolveAntiAliasing(AntiAliasing requested, const rhi::DeviceCaps& caps)
 {
+    if (requested == AntiAliasing::Taa && caps.max_color_attachments < 5)
+    {
+        requested = AntiAliasing::Smaa;  // no room for the motion target
+    }
     switch (requested)
     {
     case AntiAliasing::Smaa:

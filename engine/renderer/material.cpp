@@ -160,7 +160,7 @@ bool SameLayout(const VertexLayoutData& a, const VertexLayoutData& b)
 
 bool SameTarget(const PipelineTarget& a, const PipelineTarget& b)
 {
-    if (a.color_count != b.color_count || a.depth_format != b.depth_format)
+    if (a.color_count != b.color_count || a.depth_format != b.depth_format || a.motion != b.motion)
     {
         return false;
     }
@@ -198,7 +198,7 @@ usize HashPipelineKey(u32 template_index, u32 template_generation, u32 key_bits,
 {
     Fnv1a64Builder h;
     h.AddWord(template_index).AddWord(template_generation).AddWord(key_bits);
-    h.AddWord(target.color_count).AddWord(static_cast<u64>(target.depth_format));
+    h.AddWord(target.color_count).AddWord(static_cast<u64>(target.depth_format)).AddWord(target.motion ? 1u : 0u);
     for (u32 i = 0; i < target.color_count && i < rhi::kMaxColorAttachments; ++i)
     {
         h.AddWord(static_cast<u64>(target.color_formats[i]));
@@ -229,6 +229,7 @@ struct MaterialSystem::Variant
     bool built = false;
     u32 key_bits = 0;
     rhi::ShaderHandle fragment;
+    rhi::ShaderHandle motion_fragment;  // made at the first pipeline with motion
     rhi::BindGroupLayoutHandle layout;
     bool has_block = false;
     u32 block_binding = 0;
@@ -256,6 +257,7 @@ struct MaterialSystem::TemplateSlot
     MaterialTemplateDesc desc;
     ShaderReflection vertex_reflection;
     rhi::ShaderHandle vertex;
+    rhi::ShaderHandle motion_vertex;
     u32 variant_count = 0;
     Variant variants[kMaxPermutationKeys];
     u32 material_count = 0;
@@ -654,6 +656,11 @@ void MaterialSystem::Release()
             {
                 device_->DestroyShader(t.variants[v].fragment);
             }
+            if (t.variants[v].motion_fragment.IsValid())
+            {
+                device_->DestroyShader(t.variants[v].motion_fragment);
+            }
+            t.variants[v].motion_fragment = {};
             if (t.variants[v].layout.IsValid())
             {
                 device_->DestroyBindGroupLayout(t.variants[v].layout);
@@ -666,6 +673,11 @@ void MaterialSystem::Release()
             device_->DestroyShader(t.vertex);
         }
         t.vertex = {};
+        if (t.motion_vertex.IsValid())
+        {
+            device_->DestroyShader(t.motion_vertex);
+        }
+        t.motion_vertex = {};
     }
     for (u32 i = 0; i < frame_group_count_; ++i)
     {
@@ -948,6 +960,11 @@ void MaterialSystem::DestroyTemplate(TemplateId id)
         {
             device_->DestroyShader(t.variants[v].fragment);
         }
+        if (t.variants[v].motion_fragment.IsValid())
+        {
+            device_->DestroyShader(t.variants[v].motion_fragment);
+        }
+        t.variants[v].motion_fragment = {};
         if (t.variants[v].layout.IsValid())
         {
             device_->DestroyBindGroupLayout(t.variants[v].layout);
@@ -958,6 +975,11 @@ void MaterialSystem::DestroyTemplate(TemplateId id)
         device_->DestroyShader(t.vertex);
     }
     t.vertex = {};
+    if (t.motion_vertex.IsValid())
+    {
+        device_->DestroyShader(t.motion_vertex);
+    }
+    t.motion_vertex = {};
     t.variant_count = 0;
     t.alive = false;
     ++t.generation;
@@ -1843,7 +1865,41 @@ u32 MaterialSystem::BindGroupRebuilds(MaterialId id) const
 
 // ---- pipelines ----
 
-rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, const Variant& v, const PipelineTarget& target,
+bool MaterialSystem::EnsureMotionShaders(TemplateSlot& t, Variant& v)
+{
+    const rhi::ShaderFormat format = device_->Caps().shader_format;
+    if (!t.motion_vertex.IsValid() && !t.desc.motion_vertex.Blob(format).Empty())
+    {
+        rhi::ShaderDesc sd;
+        sd.stage = rhi::ShaderStage::Vertex;
+        sd.SetCode(t.desc.motion_vertex.Blob(format));
+        sd.debug_name = t.name;
+        t.motion_vertex = device_->CreateShader(sd);
+    }
+    if (!v.motion_fragment.IsValid() && t.desc.motion_fragment_permutations != nullptr)
+    {
+        PermutationKey key;
+        key.bits = v.key_bits;
+        ReflectionError error;
+        const PermutationModule* module = FindPermutation(*t.desc.motion_fragment_permutations, key, &error);
+        if (module != nullptr && !module->Blob(format).Empty())
+        {
+            rhi::ShaderDesc sd;
+            sd.stage = rhi::ShaderStage::Fragment;
+            sd.SetCode(module->Blob(format));
+            sd.debug_name = t.name;
+            v.motion_fragment = device_->CreateShader(sd);
+        }
+    }
+    if (!t.motion_vertex.IsValid() || !v.motion_fragment.IsValid())
+    {
+        RenderLog(LogVerbosity::Error, "MaterialSystem: template '%s' has no motion modules for this device", t.name);
+        return false;
+    }
+    return true;
+}
+
+rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, Variant& v, const PipelineTarget& target,
                                                  const VertexLayoutData& vertex_layout, rhi::PrimitiveTopology topology,
                                                  bool primitive_restart)
 {
@@ -1876,8 +1932,12 @@ rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, const Variant&
     rhi::GraphicsPipelineDesc pd;
     pd.topology = topology;
     pd.primitive_restart = primitive_restart;
-    pd.vertex_shader = t.vertex;
-    pd.fragment_shader = v.fragment;
+    if (target.motion && !EnsureMotionShaders(t, v))
+    {
+        return {};
+    }
+    pd.vertex_shader = target.motion ? t.motion_vertex : t.vertex;
+    pd.fragment_shader = target.motion ? v.motion_fragment : v.fragment;
     pd.vertex_bindings = rhi::Span<rhi::VertexBindingDesc>(bindings, binding_count);
     pd.vertex_attributes = rhi::Span<rhi::VertexAttributeDesc>(attributes, attribute_count);
     pd.cull_mode = t.desc.state.cull;
@@ -1889,7 +1949,7 @@ rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, const Variant&
     for (u32 i = 0; i < target.color_count; ++i)
     {
         pd.color_targets[i].format = target.color_formats[i];
-        if (t.desc.state.alpha_blend)
+        if (t.desc.state.alpha_blend)  // the motion target is written with alpha 1: unchanged
         {
             rhi::BlendState& b = pd.color_targets[i].blend;
             b.enable = true;
@@ -1954,7 +2014,7 @@ PipelineLookup MaterialSystem::GetPipeline(MaterialId id, const PipelineTarget& 
 {
     const MaterialSlot& m = Get(id);
     TemplateSlot& t = templates_[m.template_index];
-    const Variant& v = t.variants[m.variant_index];
+    Variant& v = t.variants[m.variant_index];
 
     detail::PipelineKeyRef ref;  // borrowed: the lookup, once per drawn object, copies nothing
     ref.template_index = m.template_index;

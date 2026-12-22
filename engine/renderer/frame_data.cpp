@@ -53,6 +53,8 @@ FrameData MakeFrameData(const Camera& camera, u32 width, u32 height, f32 time_se
     data.viewport = Vec4(static_cast<f32>(width), static_cast<f32>(height), 1.0f / static_cast<f32>(width),
                          1.0f / static_cast<f32>(height));
     data.time = Vec4(time_seconds, delta_seconds, static_cast<f32>(frame_index), camera.far_plane);
+    data.motion_view_projection = data.view_projection;
+    data.previous_view_projection = data.view_projection;
     return data;
 }
 
@@ -70,11 +72,10 @@ FrameResources::FrameResources(rhi::Device* device, u32 max_objects, u32 max_lig
 void FrameResources::Build()
 {
     rhi::Device* device = device_;
-    const u32 max_objects = max_objects_;
     const u32 max_lights = max_lights_;
     const rhi::DeviceCaps& caps = device->Caps();
     frame_stride_ = AlignUp(sizeof(FrameData), caps.min_uniform_buffer_offset_alignment);
-    object_stride_ = AlignUp(static_cast<u64>(max_objects) * sizeof(ObjectData),
+    object_stride_ = AlignUp(ObjectRecords() * sizeof(ObjectData),
                              SliceAlignment(caps.min_storage_buffer_offset_alignment, sizeof(ObjectData)));
     light_stride_ = AlignUp(static_cast<u64>(max_lights) * sizeof(LightData),
                             SliceAlignment(caps.min_storage_buffer_offset_alignment, sizeof(LightData)));
@@ -255,12 +256,15 @@ void FrameResources::BeginFrame(u64 frame_index)
     lights_written_ = 0;
     joints_written_ = 0;
     instances_written_ = 0;
+    motion_written_ = false;
 }
 
 void FrameResources::WriteFrameData(const FrameData& data)
 {
     ENGINE_ASSERT(begun_, "FrameResources::WriteFrameData: BeginFrame was not called");
-    MemCopy(frame_mapped_ + frame_stride_ * slot_, &data, sizeof(FrameData));
+    FrameData written = data;
+    written.motion = Vec4(static_cast<f32>(max_objects_), 0.0f, 0.0f, 0.0f);
+    MemCopy(frame_mapped_ + frame_stride_ * slot_, &written, sizeof(FrameData));
 }
 
 u32 FrameResources::WriteObjects(const RenderScene& scene, const u32* slots, u32 count, const u32* joint_offsets)
@@ -284,6 +288,41 @@ u32 FrameResources::WriteObjects(const RenderScene& scene, const u32* slots, u32
     }
     objects_written_ = count;
     return count;
+}
+
+void FrameResources::WritePreviousWorld(u32 object, const Mat4& world)
+{
+    ENGINE_ASSERT(begun_ && object < max_objects_, "FrameResources::WritePreviousWorld: not begun or out of range");
+    WriteRecord(max_objects_ + object, world);
+}
+
+u32 FrameResources::WriteSetMotion(u32 set, const Mat4& previous_from_current)
+{
+    ENGINE_ASSERT(begun_, "FrameResources::WriteSetMotion: BeginFrame was not called");
+    if (set >= kMaxMovingSets)
+    {
+        return 2 * max_objects_;  // the first record: an identity
+    }
+    const u32 at = 2 * max_objects_ + 1 + set;
+    WriteRecord(at, previous_from_current);
+    return at;
+}
+
+u32 FrameResources::StillSetMotion()
+{
+    ENGINE_ASSERT(begun_, "FrameResources::StillSetMotion: BeginFrame was not called");
+    WriteRecord(2 * max_objects_, Mat4::Identity());
+    return 2 * max_objects_;
+}
+
+void FrameResources::WriteRecord(u32 at, const Mat4& world)
+{
+    ObjectData data;
+    data.world = world;
+    data.normal = Mat4::Identity();
+    MemCopy(object_mapped_ + object_stride_ * slot_ + static_cast<usize>(at) * sizeof(ObjectData), &data,
+            sizeof(ObjectData));
+    motion_written_ = true;
 }
 
 u32 FrameResources::WriteJoints(const f32* matrices, u32 count)
@@ -458,7 +497,11 @@ void FrameResources::Flush()
         device_->FlushMappedBuffer(instance_buffer_, instance_stride_ * slot_,
                                    static_cast<u64>(instances_written_) * sizeof(GpuInstance));
     }
-    if (objects_written_ > 0)
+    if (motion_written_)
+    {
+        device_->FlushMappedBuffer(object_buffer_, object_stride_ * slot_, ObjectRecords() * sizeof(ObjectData));
+    }
+    else if (objects_written_ > 0)
     {
         device_->FlushMappedBuffer(object_buffer_, object_stride_ * slot_,
                                    static_cast<u64>(objects_written_) * sizeof(ObjectData));
@@ -474,7 +517,7 @@ BufferRegion FrameResources::FrameRegion() const
 BufferRegion FrameResources::ObjectRegion() const
 {
     ENGINE_ASSERT(begun_, "FrameResources::ObjectRegion: BeginFrame was not called");
-    return BufferRegion{object_buffer_, object_stride_ * slot_, static_cast<u64>(max_objects_) * sizeof(ObjectData)};
+    return BufferRegion{object_buffer_, object_stride_ * slot_, ObjectRecords() * sizeof(ObjectData)};
 }
 
 BufferRegion FrameResources::JointRegion() const

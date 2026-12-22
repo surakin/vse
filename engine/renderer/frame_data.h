@@ -34,8 +34,12 @@ struct FrameData
     /// x: time in seconds; y: the last frame's duration in seconds; z: the frame number as a float (exact up to 2^24
     /// frames, about 78 hours at 60 fps); w: the far plane distance.
     Vec4 time;
+    Mat4 motion_view_projection;    ///< This frame's view-projection without jitter, for motion vectors.
+    Mat4 previous_view_projection;  ///< The previous frame's; equal to the above where there is none.
+    /// x: where the previous transforms start in the object buffer, written by `FrameResources`.
+    Vec4 motion;
 };
-static_assert(sizeof(FrameData) == 304, "FrameData is 4 mat4 + 3 vec4 (std140)");
+static_assert(sizeof(FrameData) == 448, "FrameData is 6 mat4 + 4 vec4 (std140)");
 
 /// One entry of the per-object storage buffer (std430): the draw's instance index selects it.
 ///
@@ -155,6 +159,8 @@ class FrameResources final : public Recreatable
 public:
     /// The number of rotating regions; the largest frames in flight a device allows.
     static constexpr u32 kSlots = 3;
+    /// The most instanced sets of one frame whose own movement gives motion.
+    static constexpr u32 kMaxMovingSets = 1024;
 
     /// Creates the buffers.
     ///
@@ -225,6 +231,26 @@ public:
     /// - Ownership: `slots` is borrowed for the call.
     u32 WriteObjects(const RenderScene& scene, const u32* slots, u32 count, const u32* joint_offsets = nullptr);
 
+    /// Writes the transform a drawn object had in the previous frame, for motion vectors.
+    ///
+    /// - Param object: the object's index in the list given to `WriteObjects`.
+    /// - Param world: its previous transform.
+    /// - Aborts: `BeginFrame` was not called or `object` is out of range.
+    void WritePreviousWorld(u32 object, const Mat4& world);
+
+    /// Writes the matrix that carries a moving instanced set's positions back to the previous frame.
+    ///
+    /// - Param set: which moving set of this frame, from 0.
+    /// - Param previous_from_current: previous world position = this matrix times the current one.
+    /// - Returns: the record the set's instances name; an identity record past `kMaxMovingSets`.
+    /// - Aborts: `BeginFrame` was not called.
+    u32 WriteSetMotion(u32 set, const Mat4& previous_from_current);
+
+    /// Writes the identity record that instances of a still set name.
+    ///
+    /// - Returns: the record.
+    /// - Aborts: `BeginFrame` was not called.
+    u32 StillSetMotion();
     /// Appends one skinned instance's joint matrices to this frame's palette.
     ///
     /// - Param matrices: `count` row-major 3x4 matrices (12 `f32` each), copied.
@@ -331,6 +357,10 @@ private:
     byte* object_mapped_ = nullptr;
     u64 frame_stride_ = 0;   // bytes between the frame regions: sizeof(FrameData) rounded to the offset alignment
     u64 object_stride_ = 0;  // bytes between the object regions
+    // A region holds this frame's objects, their previous transforms, an identity and the moving sets.
+    u64 ObjectRecords() const { return 2 * static_cast<u64>(max_objects_) + 1 + kMaxMovingSets; }
+    void WriteRecord(u32 at, const Mat4& world);
+    bool motion_written_ = false;
     u32 max_objects_ = 0;
     rhi::BufferHandle joint_buffer_;
     byte* joint_mapped_ = nullptr;

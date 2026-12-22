@@ -33,6 +33,11 @@ struct FrameData {
     float4 camera_position;
     float4 viewport;
     float4 time;
+#ifdef ENGINE_MOTION
+    float4x4 motion_view_projection;    // this frame's, without jitter
+    float4x4 previous_view_projection;  // the previous frame's, without jitter
+    float4 motion;                      // x: where the previous transforms start in the object buffer
+#endif
 };
 
 struct TileInstance {
@@ -68,6 +73,10 @@ struct VertexOutput {
     [[vk::location(0)]] float3 normal : NORMAL;
     [[vk::location(1)]] float2 uv : TEXCOORD0;
     [[vk::location(2)]] float4 tangent : TANGENT;
+#ifdef ENGINE_MOTION
+    [[vk::location(4)]] float4 motion_now : TEXCOORD4;
+    [[vk::location(5)]] float4 motion_before : TEXCOORD5;
+#endif
     float4 position : SV_Position;
 };
 
@@ -103,6 +112,11 @@ VertexOutput main(VertexInput input) {
     float3 local = float3(p.x, h, p.y);
     VertexOutput output;
     output.position = ENGINE_CLIP(mul(frame.view_projection, mul(push.world, float4(local, 1.0))));
+#ifdef ENGINE_MOTION
+    // Terrain does not move: only the camera gives it motion.
+    output.motion_now = mul(frame.motion_view_projection, mul(push.world, float4(local, 1.0)));
+    output.motion_before = mul(frame.previous_view_projection, mul(push.world, float4(local, 1.0)));
+#endif
     output.normal = mul((float3x3)push.world, float3(-dx, 1.0, -dz));
     output.uv = p / (push.grid.x * (push.tex.xy - 1.0));
     // terrain-space x and z in metres (the layers tile over them) and the distance to the camera (the detail fade)

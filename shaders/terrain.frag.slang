@@ -34,6 +34,10 @@ struct FragmentInput {
     [[vk::location(0)]] float3 normal : NORMAL;
     [[vk::location(1)]] float2 uv : TEXCOORD0;
     [[vk::location(2)]] float4 terrain_pos : TANGENT;
+#ifdef ENGINE_MOTION
+    [[vk::location(4)]] float4 motion_now : TEXCOORD4;
+    [[vk::location(5)]] float4 motion_before : TEXCOORD5;
+#endif
 };
 
 struct FragmentOutput {
@@ -41,6 +45,9 @@ struct FragmentOutput {
     [[vk::location(1)]] float2 normal : SV_Target1;
     [[vk::location(2)]] float4 material : SV_Target2;
     [[vk::location(3)]] float4 emissive : SV_Target3;
+#ifdef ENGINE_MOTION
+    [[vk::location(4)]] float4 motion : SV_Target4;
+#endif
 };
 
 [shader("fragment")]
@@ -88,5 +95,8 @@ FragmentOutput main(FragmentInput input) {
     output.normal = OctEncode(n);
     output.material = float4(roughness, metallic, 0.0, 0.0);
     output.emissive = float4(0.0, 0.0, 0.0, 1.0);
+#ifdef ENGINE_MOTION
+    output.motion = float4(ScreenMotion(input.motion_now, input.motion_before), 0.0, 1.0);
+#endif
     return output;
 }

@@ -1373,6 +1373,22 @@ Draws the entity where it is, without blending, for a teleport: the motion of th
 | Parameter `entity` | the entity. |
 | Fails | an invalid entity is ignored. |
 
+### `Snapped(ecs::Entity)` {#scene-transformhistory-snapped-ecs-entity-const}
+
+`method scene::TransformHistory::Snapped` — defined in `engine/scene/transform_history.h`
+
+```cpp
+bool Snapped(ecs::Entity entity) const;
+```
+
+Says whether the entity is drawn without blending because `Snap` was called.
+
+| Field | Value |
+|---|---|
+| Parameter `entity` | the entity. |
+| Returns | true until the blending starts again. |
+| Fails | an invalid or unrecorded entity gives false. |
+
 ### `Blend(ecs::Entity,const ecs::WorldTransform&,f32)` {#scene-transformhistory-blend-ecs-entity-const-ecs-worldtransform-amp-f32}
 
 `method scene::TransformHistory::Blend` — defined in `engine/scene/transform_history.h`

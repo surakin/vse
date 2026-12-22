@@ -67,6 +67,10 @@ struct FragmentInput {
 #ifdef VERTEX_COLOR
     [[vk::location(3)]] float4 color : COLOR0;
 #endif
+#ifdef ENGINE_MOTION
+    [[vk::location(4)]] float4 motion_now : TEXCOORD4;
+    [[vk::location(5)]] float4 motion_before : TEXCOORD5;
+#endif
 };
 
 struct FragmentOutput {
@@ -74,6 +78,9 @@ struct FragmentOutput {
     [[vk::location(1)]] float2 normal : SV_Target1;
     [[vk::location(2)]] float4 material : SV_Target2;
     [[vk::location(3)]] float4 emissive : SV_Target3;
+#ifdef ENGINE_MOTION
+    [[vk::location(4)]] float4 motion : SV_Target4;
+#endif
 };
 
 [shader("fragment")]
@@ -125,5 +132,8 @@ FragmentOutput main(FragmentInput input) {
     // Alpha is the surface's: an alpha-blended material blends each target by its own output alpha, so 0 here would
     // drop the glow of a blended surface.
     output.emissive = float4(unlit ? float3(0.0, 0.0, 0.0) : emitted, alpha);
+#ifdef ENGINE_MOTION
+    output.motion = float4(ScreenMotion(input.motion_now, input.motion_before), 0.0, 1.0);
+#endif
     return output;
 }

@@ -44,6 +44,8 @@ inline constexpr rhi::Format kGBufferMaterialFormat = rhi::Format::RGBA8_UNorm;
 inline constexpr rhi::Format kGBufferEmissiveFormat = rhi::Format::RGBA16_Float;
 /// The depth target's format.
 inline constexpr rhi::Format kGBufferDepthFormat = rhi::Format::D32_Float;
+/// The motion target's format: current minus previous position of the surface, in UV (0 to 1) of the target.
+inline constexpr rhi::Format kGBufferMotionFormat = rhi::Format::RG16_Float;
 /// The bit of a G-buffer material's `flags` parameter that makes it unlit: the pixel shows its base colour (albedo)
 /// with no ambient, light or emissive term, and the point lights add nothing to it (glTF's `KHR_materials_unlit`). The
 /// other bits are free.
@@ -77,8 +79,9 @@ bool CheckGBufferFormats(const rhi::Device* device, char* error, usize error_cap
 
 /// Returns the attachment formats a G-buffer pipeline renders to (four colors and depth).
 ///
+/// - Param motion: add the motion target as a fifth color.
 /// - Fails: never.
-PipelineTarget GBufferPipelineTarget();
+PipelineTarget GBufferPipelineTarget(bool motion = false);
 
 /// Encodes a unit vector as two octahedral coordinates in [-1, 1]; the CPU twin of `OctEncode` in
 /// `gbuffer_common.slang`.
@@ -293,6 +296,8 @@ struct GBufferTargets
     /// Depth; left in the `DepthAttachment` state; a later pass reads it as `Sampled` (through a sampler) or
     /// `DepthRead` (depth test).
     GraphResource depth;
+    /// Screen motion since the previous frame; no resource unless the pass was asked for it.
+    GraphResource motion;
 };
 
 /// What a prepared G-buffer pass will draw, and what went wrong.
@@ -396,6 +401,18 @@ public:
     /// executed.
     GBufferTargets AddToGraph(RenderGraph* graph, u32 width, u32 height);
 
+    /// Asks for the motion target. The pass keeps each drawn object's transform and each instanced set's for the next
+    /// frame; what was not drawn in the previous one has no motion of its own.
+    ///
+    /// - Param on: write motion. The device must allow five color attachments and the templates must have motion
+    ///   modules.
+    /// - Param origin_shift: how far the scene's render origin moved since the previous frame.
+    /// - Fails: never.
+    void SetMotion(bool on, const Vec3& origin_shift)
+    {
+        motion_ = on;
+        origin_shift_ = origin_shift;
+    }
     /// Adds usage flags to the G-buffer textures that the next `AddToGraph` declares.
     ///
     /// For tools and tests, for example `CopySrc` to read a layer back. The default is none beyond what the pass and
@@ -431,6 +448,15 @@ public:
 
 private:
     struct SortEntry;  // one visible object on its way into the draw list; defined in gbuffer.cpp
+    // What one scene slot was drawn with, for the next frame's motion.
+    struct Drawn
+    {
+        u64 key = 0;
+        u64 frame = 0;  // the `Prepare` that wrote it
+        Mat4 world = Mat4::Identity();
+    };
+    Mat4 Previous(Vector<Drawn>* history, u32 slot, u64 key, const Mat4& world);
+    u32 SetMotionRecord(u32 slot, const RenderScene& scene, const InstancedObject& obj);
     struct Draw
     {
         rhi::PipelineHandle pipeline;
@@ -499,6 +525,14 @@ private:
     rhi::TextureUsage extra_usage_ = rhi::TextureUsage::None;
     u32 width_ = 0;
     u32 height_ = 0;
+    bool motion_ = false;
+    Vec3 origin_shift_ = Vec3(0, 0, 0);
+    u64 prepares_ = 0;
+    const RenderScene* history_scene_ = nullptr;
+    Vector<Drawn> object_history_;
+    Vector<Drawn> set_history_;
+    u32 moving_sets_ = 0;
+    u32 set_record_ = 0;  // the motion record the instances of the set being written name
     GBufferStats stats_;
     char error_[256] = {};
 };

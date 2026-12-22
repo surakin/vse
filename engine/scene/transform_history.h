@@ -45,6 +45,12 @@ public:
     /// - Fails: an invalid entity is ignored.
     void Snap(ecs::Entity entity);
 
+    /// Says whether the entity is drawn without blending because `Snap` was called.
+    ///
+    /// - Param entity: the entity.
+    /// - Returns: true until the blending starts again.
+    /// - Fails: an invalid or unrecorded entity gives false.
+    bool Snapped(ecs::Entity entity) const;
     /// Blends an entity's transform. An entity with no record (new, or snapped) is drawn as it is.
     ///
     /// - Param entity: the entity.

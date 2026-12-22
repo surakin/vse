@@ -169,6 +169,9 @@ private:
     rhi::ShaderHandle fragment_;
     rhi::BindGroupLayoutHandle layout_;
     rhi::PipelineHandle pipeline_;
+    rhi::ShaderHandle motion_vertex_;
+    rhi::ShaderHandle motion_fragment_;
+    rhi::PipelineHandle motion_pipeline_;  // with the motion target; SPIR-V only so far
     rhi::SamplerHandle sampler_;
     rhi::SamplerHandle repeat_sampler_;
     rhi::SamplerHandle clamp_sampler_;

@@ -328,6 +328,37 @@ public:
     /// - Aborts: `id` is invalid or stale.
     void SetTransform(ObjectId id, const Mat4& transform);
 
+    /// Marks an object as moved without a path: its next frame has no motion of its own (a teleport).
+    ///
+    /// - Param id: the object.
+    /// - Aborts: the id is invalid or stale.
+    void ResetMotion(ObjectId id);
+
+    /// Names a slot's object for as long as its motion continues.
+    ///
+    /// - Param slot: a live object slot.
+    /// - Returns: a value that changes when the slot gets another object and on `ResetMotion`.
+    /// - Aborts: the slot is out of range.
+    u64 ObjectMotionKey(u32 slot) const;
+
+    /// Names a slot's instanced object.
+    ///
+    /// - Param slot: a live instanced slot.
+    /// - Returns: a value that changes when the slot gets another instanced object.
+    /// - Aborts: the slot is out of range.
+    u64 InstancedMotionKey(u32 slot) const;
+
+    /// Says where the scene's coordinates are measured from, for a scene that moves its origin with the camera. Motion
+    /// vectors take the difference from the previous frame into account.
+    ///
+    /// - Param origin: the origin, in the host's world.
+    /// - Fails: never.
+    void SetRenderOrigin(const Vec3d& origin) { render_origin_ = origin; }
+
+    /// Returns what `SetRenderOrigin` last said; zero at first.
+    ///
+    /// - Fails: never.
+    Vec3d RenderOrigin() const { return render_origin_; }
     /// Replaces an object's flag bits.
     ///
     /// - Param id: a live object.
@@ -545,6 +576,7 @@ private:
         u32 generation = 1;
         u32 next_free = 0;
         bool alive = false;
+        u32 motion_epoch = 0;
     };
     struct LightSlot
     {
@@ -576,6 +608,7 @@ private:
     u32 CullFlat(const Frustum& frustum, u32* out_slots) const;
     u32 CullBvh(const Frustum& frustum, u32* out_slots) const;
 
+    Vec3d render_origin_ = Vec3d(0, 0, 0);
     Vector<ObjectSlot> objects_;
     Vector<LightSlot> lights_;
     Vector<TerrainSlot> terrains_;

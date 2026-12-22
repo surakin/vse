@@ -12,6 +12,8 @@
 #include "fullscreen.vert.dxil.inc"
 #include "gbuffer.frag.perm.inc"
 #include "gbuffer.vert.perm.inc"
+#include "gbuffer_motion.frag.perm.inc"
+#include "gbuffer_motion.vert.perm.inc"
 #include "gbuffer_debug.frag.dxil.inc"
 #include "morph.comp.refl.inc"  // the push block's size and offsets, checked below
 #include "log/assert.h"
@@ -128,7 +130,7 @@ bool CheckGBufferFormats(const rhi::Device* device, char* error, usize error_cap
     return true;
 }
 
-PipelineTarget GBufferPipelineTarget()
+PipelineTarget GBufferPipelineTarget(bool motion)
 {
     PipelineTarget t;
     t.color_formats[0] = kGBufferAlbedoFormat;
@@ -137,6 +139,11 @@ PipelineTarget GBufferPipelineTarget()
     t.color_formats[3] = kGBufferEmissiveFormat;
     t.color_count = 4;
     t.depth_format = kGBufferDepthFormat;
+    if (motion)
+    {
+        t.color_formats[t.color_count++] = kGBufferMotionFormat;
+        t.motion = true;
+    }
     return t;
 }
 
@@ -318,6 +325,17 @@ GBufferTemplates CreateGBufferTemplates(MaterialSystem* materials)
             d.name = kNames[variant];
             d.vertex = *vertex;
             d.fragment_permutations = &shaders::kGbufferFragPermutations;
+            PermutationKey motion_key;
+            if (MakePermutationKey(shaders::kGbufferMotionVertPermutations, name_count != 0 ? names : nullptr,
+                                   name_count, &motion_key, &error))
+            {
+                if (const PermutationModule* moving = FindPermutation(shaders::kGbufferMotionVertPermutations,
+                                                                      motion_key, &error))
+                {
+                    d.motion_vertex = *moving;
+                    d.motion_fragment_permutations = &shaders::kGbufferMotionFragPermutations;
+                }
+            }
             d.state.cull = rhi::CullMode::Back;
             d.state.depth_test = true;
             d.state.depth_write = true;
@@ -503,6 +521,53 @@ void GBufferPass::Reject(const char* fmt, ...)
     ENGINE_VA_END(args);
 }
 
+Mat4 GBufferPass::Previous(Vector<Drawn>* history, u32 slot, u64 key, const Mat4& world)
+{
+    if (history->Size() <= slot)
+    {
+        history->Resize(slot + 1);
+    }
+    Drawn& drawn = (*history)[slot];
+    Mat4 previous = world;
+    if (drawn.key == key && drawn.frame + 1 == prepares_)
+    {
+        previous = drawn.world;
+        previous.col[3].x -= origin_shift_.x;
+        previous.col[3].y -= origin_shift_.y;
+        previous.col[3].z -= origin_shift_.z;
+    }
+    drawn = Drawn{key, prepares_, world};
+    return previous;
+}
+
+u32 GBufferPass::SetMotionRecord(u32 slot, const RenderScene& scene, const InstancedObject& obj)
+{
+    if (!motion_)
+    {
+        return 0;
+    }
+    Transform now;
+    now.position = obj.position;
+    now.rotation = obj.rotation;
+    now.scale = Vec3(obj.scale, obj.scale, obj.scale);
+    const Mat4 world = now.ToMatrix();
+    const Mat4 previous = Previous(&set_history_, slot, scene.InstancedMotionKey(slot), world);
+    if (MemCompare(&previous, &world, sizeof(Mat4)) == 0)
+    {
+        return frame_->StillSetMotion();
+    }
+    // The inverse of a translation, a turn and a uniform scale, the other way round.
+    Transform unturn;
+    unturn.rotation = obj.rotation.Conjugate();
+    unturn.scale = Vec3(1.0f / obj.scale, 1.0f / obj.scale, 1.0f / obj.scale);
+    Mat4 back = unturn.ToMatrix();
+    const Vec3 moved = unturn.rotation.RotateVector(obj.position) * (1.0f / obj.scale);
+    back.col[3].x = -moved.x;
+    back.col[3].y = -moved.y;
+    back.col[3].z = -moved.z;
+    return frame_->WriteSetMotion(moving_sets_++, previous * back);
+}
+
 bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
 {
     stats_ = GBufferStats{};
@@ -524,6 +589,13 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
     morph_jobs_.Clear();
     morph_bytes_ = 0;
     morph_buffer_ = GraphResource{};
+    ++prepares_;
+    if (history_scene_ != &scene)  // another scene's slots say nothing about this one's
+    {
+        history_scene_ = &scene;
+        ++prepares_;
+    }
+    moving_sets_ = 0;
     object_index_stream_ = materials_
                                ->ObjectIndexStream();  // valid only where shaders read the index from it (Direct3D 12)
     if (object_index_stream_.IsValid() && cap > kMaxObjectIndices)
@@ -567,7 +639,7 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
     constexpr u32 kPaletteCache = 8;
     PaletteShare palette_cache[kPaletteCache];
     u32 palette_next = 0;
-    const PipelineTarget target = GBufferPipelineTarget();
+    const PipelineTarget target = GBufferPipelineTarget(motion_);
     for (u32 i = 0; i < visible; ++i)
     {
         const u32 slot = visible_slots[i];
@@ -820,6 +892,12 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
             frame_->MaxJointMatrices(), stats_.skinned_dropped);
     }
     frame_->WriteObjects(scene, slots_.Data(), entry_count, joint_offsets_.Data());
+    for (u32 i = 0; motion_ && i < entry_count; ++i)
+    {
+        const u32 slot = slots_[i];
+        frame_->WritePreviousWorld(
+            i, Previous(&object_history_, slot, scene.ObjectMotionKey(slot), scene.ObjectAt(slot).transform));
+    }
 
     // Runs of the same material and mesh become one instanced draw; the object data is in the same order, so the
     // instances of a run are consecutive entries.
@@ -887,6 +965,7 @@ void GBufferPass::PrepareInstanced(const RenderScene& scene, const Frustum& frus
         {
             if ((obj.flags & ObjectFlags::kHidden) == 0 && obj.tree->NodeCount() != 0)
             {
+                set_record_ = SetMotionRecord(slot, scene, obj);
                 PrepareTree(slot, obj, frustum, target, &last_pipeline, &last_group);
             }
             continue;
@@ -955,6 +1034,7 @@ void GBufferPass::PrepareInstanced(const RenderScene& scene, const Frustum& frus
         {
             continue;
         }
+        set_record_ = SetMotionRecord(slot, scene, obj);
         // Compose each visible instance with the set's transform and write it: one contiguous range, one draw.
         constexpr u32 kBatch = 256;
         GpuInstance batch[kBatch];
@@ -1006,7 +1086,7 @@ void GBufferPass::PrepareInstanced(const RenderScene& scene, const Frustum& frus
                     g.tint[0] = g.tint[1] = g.tint[2] = g.tint[3] = 1.0f;
                     g.custom = 0;
                 }
-                g.pad = 0;
+                g.pad = set_record_;
                 if (filled == kBatch)
                 {
                     const u32 at = frame_->WriteInstances(batch, filled);
@@ -1190,7 +1270,7 @@ void GBufferPass::PrepareTree(u32 slot, const InstancedObject& obj, const Frustu
             g.tint[2] = e.tint.z;
             g.tint[3] = e.tint.w;
             g.custom = e.custom;
-            g.pad = 0;
+            g.pad = set_record_;
             if (filled == kBatch || k + 1 == limit)
             {
                 const u32 at = frame_->WriteInstances(batch, filled);
@@ -1271,6 +1351,14 @@ GBufferTargets GBufferPass::AddToGraph(RenderGraph* graph, u32 width, u32 height
     td.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | extra_usage_;
     td.debug_name = "gbuffer_depth";
     targets_.depth = graph->CreateTexture("gbuffer_depth", td);
+    targets_.motion = GraphResource{};
+    if (motion_)
+    {
+        td.format = kGBufferMotionFormat;
+        td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled | extra_usage_;
+        td.debug_name = "gbuffer_motion";
+        targets_.motion = graph->CreateTexture("gbuffer_motion", td);
+    }
     width_ = width;
     height_ = height;
     // The morph pass (glTF coverage Day 7) writes the morphed objects' vertices before the G-buffer pass reads them.
@@ -1290,6 +1378,10 @@ GBufferTargets GBufferPass::AddToGraph(RenderGraph* graph, u32 width, u32 height
         .Write(targets_.material, GraphUsage::ColorAttachment)
         .Write(targets_.emissive, GraphUsage::ColorAttachment)
         .Write(targets_.depth, GraphUsage::DepthAttachment);
+    if (targets_.motion.IsValid())
+    {
+        pass.Write(targets_.motion, GraphUsage::ColorAttachment);
+    }
     if (!morph_jobs_.Empty())
     {
         pass.Read(morph_buffer_, GraphUsage::VertexBuffer);
@@ -1344,7 +1436,11 @@ void GBufferPass::Record(const PassExecuteContext& context, void* user)
     rd.color[1].texture = context.graph->ResolvedTexture(self->targets_.normal);
     rd.color[2].texture = context.graph->ResolvedTexture(self->targets_.material);
     rd.color[3].texture = context.graph->ResolvedTexture(self->targets_.emissive);
-    for (u32 i = 0; i < 4; ++i)
+    if (self->targets_.motion.IsValid())
+    {
+        rd.color[rd.color_count++].texture = context.graph->ResolvedTexture(self->targets_.motion);
+    }
+    for (u32 i = 0; i < rd.color_count; ++i)
     {
         rd.color[i].load = rhi::LoadOp::Clear;
         rd.color[i].store = rhi::StoreOp::Store;

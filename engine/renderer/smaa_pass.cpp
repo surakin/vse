@@ -168,7 +168,25 @@ bool SmaaPass::Recreate(rhi::Device* device)
 bool SmaaPass::Valid() const
 {
     return edges_.pipeline.IsValid() && weights_.pipeline.IsValid() && blend_.fragment.IsValid() &&
-           sampler_.IsValid() && area_.IsValid() && search_.IsValid();
+           blend_.layout.IsValid() && sampler_.IsValid() && area_.IsValid() && search_.IsValid();
+}
+
+bool SmaaPass::Prepare(rhi::Format output_format)
+{
+    if (!Valid())
+    {
+        return false;
+    }
+    if (blend_format_ != output_format)
+    {
+        if (blend_.pipeline.IsValid())
+        {
+            device_->DestroyPipeline(blend_.pipeline);
+        }
+        blend_.pipeline = MakePipeline(blend_, output_format, true, "smaa blend");
+        blend_format_ = blend_.pipeline.IsValid() ? output_format : rhi::Format::Undefined;
+    }
+    return blend_.pipeline.IsValid();
 }
 
 void SmaaPass::AddToGraph(RenderGraph* graph, GraphResource source, GraphResource output, u32 width, u32 height,
@@ -180,15 +198,6 @@ void SmaaPass::AddToGraph(RenderGraph* graph, GraphResource source, GraphResourc
     output_ = output;
     width_ = width;
     height_ = height;
-    if (blend_format_ != output_format)
-    {
-        if (blend_.pipeline.IsValid())
-        {
-            device_->DestroyPipeline(blend_.pipeline);
-        }
-        blend_.pipeline = MakePipeline(blend_, output_format, true, "smaa blend");
-        blend_format_ = blend_.pipeline.IsValid() ? output_format : rhi::Format::Undefined;
-    }
     rhi::TextureDesc desc;
     desc.width = width;
     desc.height = height;

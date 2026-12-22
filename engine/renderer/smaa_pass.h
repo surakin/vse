@@ -46,6 +46,12 @@ public:
     /// - Fails: never.
     bool Valid() const;
 
+    /// Makes what depends on the output's format, before the frame decides to filter.
+    ///
+    /// - Param output_format: the format `AddToGraph` will write.
+    /// - Returns: true when the filter can run.
+    /// - Fails: false when the pass is not valid or its last pipeline could not be made.
+    bool Prepare(rhi::Format output_format);
     /// Declares the three passes.
     ///
     /// - Param graph: the frame's graph.

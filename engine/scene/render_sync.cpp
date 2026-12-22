@@ -554,6 +554,10 @@ private:
                     scene.SetTransform(ObjectAt(handle, i), relative);
                     ++report.transforms_set;
                 }
+                if (object != nullptr && history_ != nullptr && history_->Snapped(entity))
+                {
+                    scene.ResetMotion(ObjectAt(handle, i));
+                }
             }
             if (handle.light.IsValid())
             {
@@ -568,6 +572,7 @@ private:
         // blends: what moved in the last tick moves with `alpha`, with no change to the world. One more pass after the
         // history is taken away puts every object where the world has it.
         const bool blending = history_ != nullptr;
+        scene.SetRenderOrigin(origin_);
         if (generation != seen_generation_ || blending || blended_)
         {
             resync_->ForEach(move_one);

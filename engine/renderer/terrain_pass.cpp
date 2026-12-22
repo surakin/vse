@@ -8,6 +8,8 @@
 #include "renderer/renderer_log.h"
 #include "terrain.frag.dxil.inc"
 #include "terrain.vert.dxil.inc"
+#include "terrain_motion.frag.spv.inc"
+#include "terrain_motion.vert.spv.inc"
 
 namespace vse::renderer
 {
@@ -156,6 +158,34 @@ void TerrainPass::Build()
         Release();
         return;
     }
+    if (device->Caps().shader_format == rhi::ShaderFormat::Spirv && device->Caps().max_color_attachments >= 5)
+    {
+        auto module = [device](const u32* words, usize count, rhi::ShaderStage stage)
+        {
+            rhi::ShaderDesc sd;
+            sd.stage = stage;
+            sd.SetCode(rhi::SpirvBlob(words, count));
+            sd.debug_name = "terrain motion";
+            return device->CreateShader(sd);
+        };
+        motion_vertex_ = module(shaders::kTerrainMotionVertSpv, shaders::kTerrainMotionVertSpvWordCount,
+                                rhi::ShaderStage::Vertex);
+        motion_fragment_ = module(shaders::kTerrainMotionFragSpv, shaders::kTerrainMotionFragSpvWordCount,
+                                  rhi::ShaderStage::Fragment);
+        const PipelineTarget moving = GBufferPipelineTarget(true);
+        for (u32 i = 0; i < moving.color_count; ++i)
+        {
+            gp.color_targets[i].format = moving.color_formats[i];
+        }
+        gp.color_target_count = moving.color_count;
+        gp.vertex_shader = motion_vertex_;
+        gp.fragment_shader = motion_fragment_;
+        gp.debug_name = "terrain motion";
+        if (motion_vertex_.IsValid() && motion_fragment_.IsValid())
+        {
+            motion_pipeline_ = device->CreateGraphicsPipeline(gp);
+        }
+    }
 }
 
 void TerrainPass::Release()
@@ -195,6 +225,21 @@ void TerrainPass::Release()
     {
         device_->DestroyPipeline(pipeline_);
     }
+    if (motion_pipeline_.IsValid())
+    {
+        device_->DestroyPipeline(motion_pipeline_);
+    }
+    if (motion_vertex_.IsValid())
+    {
+        device_->DestroyShader(motion_vertex_);
+    }
+    if (motion_fragment_.IsValid())
+    {
+        device_->DestroyShader(motion_fragment_);
+    }
+    motion_pipeline_ = {};
+    motion_vertex_ = {};
+    motion_fragment_ = {};
     if (sampler_.IsValid())
     {
         device_->DestroySampler(sampler_);
@@ -387,12 +432,16 @@ bool TerrainPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets)
         return false;
     }
     targets_ = targets;
-    graph->AddPass("terrain", &TerrainPass::Record, this)
-        .ReadWrite(targets.albedo, GraphUsage::ColorAttachment)
+    PassBuilder pass = graph->AddPass("terrain", &TerrainPass::Record, this);
+    pass.ReadWrite(targets.albedo, GraphUsage::ColorAttachment)
         .ReadWrite(targets.normal, GraphUsage::ColorAttachment)
         .ReadWrite(targets.material, GraphUsage::ColorAttachment)
         .ReadWrite(targets.emissive, GraphUsage::ColorAttachment)
         .ReadWrite(targets.depth, GraphUsage::DepthAttachment);
+    if (targets.motion.IsValid())
+    {
+        pass.ReadWrite(targets.motion, GraphUsage::ColorAttachment);
+    }
     return true;
 }
 
@@ -411,7 +460,17 @@ void TerrainPass::Record(const PassExecuteContext& context, void* user)
     rd.color[1].texture = context.graph->ResolvedTexture(self->targets_.normal);
     rd.color[2].texture = context.graph->ResolvedTexture(self->targets_.material);
     rd.color[3].texture = context.graph->ResolvedTexture(self->targets_.emissive);
-    for (u32 i = 0; i < 4; ++i)
+    const bool moving = self->targets_.motion.IsValid();
+    if (moving && !self->motion_pipeline_.IsValid())
+    {
+        RenderLog(LogVerbosity::Error, "TerrainPass: the motion pipeline is missing");
+        return;
+    }
+    if (moving)
+    {
+        rd.color[rd.color_count++].texture = context.graph->ResolvedTexture(self->targets_.motion);
+    }
+    for (u32 i = 0; i < rd.color_count; ++i)
     {
         rd.color[i].load = rhi::LoadOp::Load;
         rd.color[i].store = rhi::StoreOp::Store;
@@ -421,7 +480,7 @@ void TerrainPass::Record(const PassExecuteContext& context, void* user)
     rd.depth.store = rhi::StoreOp::Store;
     rhi::CommandList* list = context.list;
     list->BeginRendering(rd);
-    list->SetPipeline(self->pipeline_);
+    list->SetPipeline(moving ? self->motion_pipeline_ : self->pipeline_);
     list->SetViewport(
         rhi::Viewport{0.0f, 0.0f, static_cast<f32>(desc.width), static_cast<f32>(desc.height), 0.0f, 1.0f});
     list->SetScissor(rhi::ScissorRect{0, 0, desc.width, desc.height});

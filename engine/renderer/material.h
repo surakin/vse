@@ -150,6 +150,10 @@ struct MaterialTemplateDesc
     /// [[renderer::MaterialSystem::kInstanceSet]] (made with [[renderer::MaterialSystem::InstanceBindGroup]]) in place
     /// of the object buffer. Its pipelines are built only for rigid mesh layouts.
     bool instanced = false;
+    /// The vertex and fragment modules used instead for a target with motion (`PipelineTarget::motion`), with the same
+    /// inputs and bind groups; empty when the template has none. Their keys are those of the modules above.
+    PermutationModule motion_vertex;
+    const ShaderPermutations* motion_fragment_permutations = nullptr;  ///< See `motion_vertex`.
 };
 
 /// What a pipeline renders into; part of the pipeline cache key.
@@ -163,6 +167,7 @@ struct PipelineTarget
     u32 color_count = 1;
     /// Depth format, or `Undefined` for no depth attachment.
     rhi::Format depth_format = rhi::Format::Undefined;
+    bool motion = false;  ///< The last color target takes motion vectors, from the templates' motion modules.
 };
 
 /// A pipeline found or created by [[renderer::MaterialSystem::GetPipeline]].
@@ -755,7 +760,8 @@ private:
     void DestroyDefaults();
     bool CreateParams(MaterialSlot& m);
     bool RebuildPipeline(PipelineEntry& entry);
-    rhi::PipelineHandle MakePipeline(TemplateSlot& t, const Variant& v, const PipelineTarget& target,
+    bool EnsureMotionShaders(TemplateSlot& t, Variant& v);
+    rhi::PipelineHandle MakePipeline(TemplateSlot& t, Variant& v, const PipelineTarget& target,
                                      const VertexLayoutData& vertex_layout, rhi::PrimitiveTopology topology,
                                      bool primitive_restart);
     void DestroyMaterialObjects(MaterialSlot& m);

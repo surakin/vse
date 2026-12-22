@@ -3,7 +3,7 @@
 **Depends on:** Phase 5 (the deferred renderer and render graph), Phase 8 (run-time settings and RHI reset), Phase 11 (settings), Phases 13 and 21 (the Direct3D 12 and Metal backends), Phase 31 (particles, which blend against the
 scene's depth) and Phase 32 (the application loop, which every demo draws through).
 
-**Status: in progress (2026-12-22, Days 609-624). Days 609-613 implemented.**
+**Status: in progress (2026-12-22, Days 609-624). Days 609-614 implemented.**
 
 **Goal:** the renderer has no anti-aliasing. Add all four kinds (the user, 2026-12-22): a post-process filter, supersampling through the render scale, temporal anti-aliasing and multisampling, on every backend, chosen
 by settings and changeable at run time.

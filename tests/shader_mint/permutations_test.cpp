@@ -298,6 +298,22 @@ TEST_CASE("Bad manifests are rejected with the line number", "[shader_mint][perm
     CHECK(Contains(error, "limit is 32"));
 }
 
+TEST_CASE("A SPIR-V only table includes no DXIL and names SPIR-V alone", "[shader_mint][permutations]")
+{
+    Vector<BuiltModule> modules;
+    modules.Push(Module({0x07230203, 1}, {9}));
+    modules.Push(Module({0x07230203, 2}, {7}));
+    Vector<u32> keys;
+    keys.Push(0);
+    keys.Push(1);
+    const Text text = EmitPermutationInc("kDemoFrag", "demo.frag", "demo.frag.slang", "slangc test", Options(), keys,
+                                         keys, modules, true);
+    CHECK(Contains(text, "#include \"demo.frag.spv.inc\""));
+    CHECK_FALSE(Contains(text, "dxil"));
+    CHECK_FALSE(Contains(text, "Dxil"));
+    CHECK_FALSE(Contains(text, "Metallib"));
+}
+
 TEST_CASE("The emitted table is deterministic and describes the keys", "[shader_mint][permutations]")
 {
     Vector<BuiltModule> modules;

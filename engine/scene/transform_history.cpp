@@ -122,6 +122,12 @@ void TransformHistory::Snap(ecs::Entity entity)
     }
 }
 
+bool TransformHistory::Snapped(ecs::Entity entity) const
+{
+    return entity.IsValid() && entity.index < entries_.Size() && entries_[entity.index].entity == entity &&
+           entries_[entity.index].snap;
+}
+
 ecs::WorldTransform TransformHistory::Blend(ecs::Entity entity, const ecs::WorldTransform& current, f32 alpha)
 {
     drawn_ = true;

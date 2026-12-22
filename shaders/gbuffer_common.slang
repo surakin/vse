@@ -33,3 +33,12 @@ float3 SrgbToLinear(float3 c) {
     float3 high = pow((c + 0.055) / 1.055, float3(2.4, 2.4, 2.4));
     return float3(c.x <= 0.04045 ? low.x : high.x, c.y <= 0.04045 ? low.y : high.y, c.z <= 0.04045 ? low.z : high.z);
 }
+
+// The motion of a surface since the previous frame, current minus previous, in UV (0 to 1) of the target. The clip
+// positions are those of the engine's projection, whose Y already points down.
+float2 ScreenMotion(float4 now, float4 before) {
+    if (now.w <= 0.0 || before.w <= 0.0) {
+        return float2(0.0, 0.0);
+    }
+    return (now.xy / now.w - before.xy / before.w) * 0.5;
+}

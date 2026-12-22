@@ -46,12 +46,12 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Animation runtime](animation.md) | 4 | 104 |
 | [Database](database.md) | 9 | 161 |
 | [Storage](storage.md) | 18 | 430 |
-| [Scene bridge](scene.md) | 6 | 120 |
+| [Scene bridge](scene.md) | 6 | 121 |
 | [The UI Toolkit](ui.md) | 46 | 1421 |
 | [The UI Window Adapter](ui_window.md) | 2 | 26 |
 | [The Job System](jobs.md) | 13 | 206 |
 | [The Render Hardware Interface](rhi.md) | 21 | 871 |
-| [The renderer](renderer.md) | 41 | 1852 |
+| [The renderer](renderer.md) | 42 | 1884 |
 | [The Vulkan backend (loader, function tables, result helpers)](rhi-vulkan.md) | 17 | 458 |
 | [The Direct3D 12 backend (Windows)](rhi-dx12.md) | 12 | 323 |
 | [The Metal backend (macOS)](rhi-metal.md) | 1 | 1 |

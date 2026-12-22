@@ -74,7 +74,8 @@ int Usage()
         "                   [--metal-reflection FILE] [--metallib FILE --metallib-info FILE --metallib-out FILE]\n"
         "       shader_mint --compile --source-path FILE.slang --slangc-version vN.N.N --slangc PATH --work-dir DIR\n"
         "                   [--spirv-val PATH] [--precise] --spv-out FILE --refl-out FILE\n"
-        "                   [--manifest FILE --perm-out FILE]   (the name, stage and slangc arguments follow from the file)\n"
+        "                   [--manifest FILE --perm-out FILE [--spirv-only]]   (the name, stage and slangc arguments\n"
+        "                   follow from the file)\n"
         "       shader_mint --permute --name IDENT --source LABEL --source-path FILE --manifest FILE --compiler TEXT\n"
         "                   --slangc PATH [--slang-arg ARG]... [--spirv-val PATH] --work-dir DIR\n"
         "                   --spv-out FILE --refl-out FILE --perm-out FILE\n"
@@ -724,6 +725,7 @@ int main(int argc, char** argv)
                                                         {"metallib-out", true},
                                                         {"metal-mint", true},
                                                         {"precise", false},
+                                                        {"spirv-only", false},
                                                         {"slang-arg", true, true},
                                                         {"dxil-arg", true, true},
                                                         {"metal-arg", true, true}};
@@ -1199,7 +1201,8 @@ int main(int argc, char** argv)
     Vector<u32> key_module;
     shader_mint::DedupeModules(per_key, &modules, &key_module);
     const Text perm_text = shader_mint::EmitPermutationInc(base.View(), shader_file.View(), label, StringView(compiler),
-                                                           options, keys, key_module, modules);
+                                                           options, keys, key_module, modules,
+                                                           line.HasFlag("spirv-only"));
     Text dxil_text = MakeText();
     if (want_dxil)
     {
