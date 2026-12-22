@@ -145,16 +145,28 @@ TEST_CASE("Multisampling smooths the edge between the sky and a surface", "[rhi]
 
 TEST_CASE("Every method and render scale can be switched to and survives a reset", "[rhi][gpu][antialiasing]")
 {
+    u32 ran = 0;
     FOR_EACH_GPU_BACKEND(backend)
     {
-        gpu_test::BackendValidation validation(backend);
-        DeviceResources observed;
-        rhi::DeviceHost host;
-        host.AddObserver(&observed, 0);
+        // A machine may lack one of the backends (a hosted Windows runner has no Vulkan driver). Probed before the
+        // validation counter starts, which would count the loader's own complaint.
         rhi::DeviceCreateInfo info;
         info.backend = backend;
         info.validation = rhi::ValidationSetting::On;
         info.pipeline_cache = false;
+        if (rhi::CreateDevice(info) == nullptr)
+        {
+            if (gpu_test::GpuRequired())
+            {
+                FAIL("ENGINE_RHI_REQUIRE_GPU=1 but no " << gpu_test::BackendTag(backend) << " device");
+            }
+            continue;
+        }
+        ++ran;
+        gpu_test::BackendValidation validation(backend);
+        DeviceResources observed;
+        rhi::DeviceHost host;
+        host.AddObserver(&observed, 0);
         REQUIRE(host.Create(info, rhi::SwapchainDesc{}));
         rhi::Device* device = host.GetDevice();
         {
@@ -188,5 +200,9 @@ TEST_CASE("Every method and render scale can be switched to and survives a reset
             CHECK(device->Resources().pipelines == before.pipelines);
         }
         host.Destroy();
+    }
+    if (ran == 0)
+    {
+        SKIP("no GPU device on this machine");
     }
 }

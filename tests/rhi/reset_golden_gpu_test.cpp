@@ -271,8 +271,13 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
         // A leak per reset raises the low point by about one handle per reset. Direct3D 12's drift over 100 resets
         // ranged from -1 to 3 on the Radeon 860M (Day 172, five runs, one of them beside other tests; one reading
         // against one), Vulkan's stays at 0. The low points over resets 5-9 and the last five are compared, as memory
-        // is: on WARP a reading lands on a transient step of two or three handles.
-        CHECK(handle_drift <= (backend == rhi::Backend::Dx12 ? 4 : 2));
+        // is. A software device (WARP) keeps threads and events of its own for more resets than the short run covers
+        // (+8 and +6 over 20 resets on hosted runners, gone over 100), so there only the long run checks them.
+        const bool software = rig.host.GetDevice()->Adapter().kind == rhi::AdapterKind::Software;
+        if (!software || iterations >= 100)
+        {
+            CHECK(handle_drift <= (backend == rhi::Backend::Dx12 ? 4 : 2));
+        }
         // Metal's validation layer in assert mode grows the process by 8 to 13 MiB over the 100 resets (Phase 21 Day
         // 325, four runs), in its own completion handlers on Metal's thread; without it the drift is 1.4 to 3.4 MiB.
         // The test metal_autorelease_pools runs this test without validation, so the check still holds for the engine.
@@ -284,7 +289,6 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
         }
         // A software device (llvmpipe) keeps its render targets and caches in the process: the drift is its
         // allocator's, not a leak (the object counts and the registry, checked at every reset, still hold).
-        const bool software = rig.host.GetDevice()->Adapter().kind == rhi::AdapterKind::Software;
         if (software)
         {
             WARN("memory drift not checked: the device is a software implementation");
