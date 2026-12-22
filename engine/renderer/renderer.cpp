@@ -41,7 +41,7 @@ const RendererDesc& Checked(const RendererDesc& desc)
 }  // namespace
 
 Renderer::Renderer(const RendererDesc& desc)
-    : desc_(Checked(desc)), arena_(desc.arena_bytes), pool_(desc.device, desc.pool)
+    : desc_(Checked(desc)), arena_(desc.arena_bytes), pool_(desc.device, desc.pool), timer_(desc.device)
 {
     if (desc.initial_settings != nullptr)
     {
@@ -50,6 +50,10 @@ Renderer::Renderer(const RendererDesc& desc)
     if (!pool_.RegisterWith(desc.resources))
     {
         RenderLog(LogVerbosity::Error, "Renderer: the transient pool could not register with the device resources");
+    }
+    if (!timer_.RegisterWith(desc.resources))
+    {
+        RenderLog(LogVerbosity::Error, "Renderer: the GPU timer could not register with the device resources");
     }
     if (desc.initial_settings == nullptr)
     {
@@ -777,6 +781,15 @@ FrameStatus Renderer::RenderFrameImpl(const RenderScene* scene, const Camera* ca
         SetError("the graph did not compile: %s", graph.ErrorCount() > 0 ? graph.Error(0) : "(no message)");
         return Abandon(FrameStatus::Failed, acquired);
     }
+    const bool timed = settings_.GetBool(settings::kGpuTimings);
+    if (timed)
+    {
+        timer_.BeginFrame(&graph, frame_);
+    }
+    else if (timer_.Live())
+    {
+        timer_.Release();  // off: no queries are written and no old times are reported
+    }
     rhi::FenceValue fence = 0;
     if (!graph.ExecuteParallel(&pool_, device, desc_.scheduler, &fence))
     {
@@ -784,6 +797,10 @@ FrameStatus Renderer::RenderFrameImpl(const RenderScene* scene, const Camera* ca
         return Abandon(device->DeviceLost() ? FrameStatus::DeviceLost : FrameStatus::Failed, acquired);
     }
     stats_.last_fence = fence;
+    if (timed)
+    {
+        timer_.EndFrame(graph, frame_);
+    }
     pool_.EndFrame();
     device->EndFrame();
     FrameStatus result = FrameStatus::Ok;

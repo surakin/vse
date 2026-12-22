@@ -1293,3 +1293,43 @@ TEST_CASE("The indirect argument structs have the layout the three APIs read", "
     CHECK(reinterpret_cast<const vse::byte*>(&a.vertex_offset) - base == 12);
     CHECK(reinterpret_cast<const vse::byte*>(&a.first_instance) - base == 16);
 }
+
+TEST_CASE("Timestamp queries are reset, written once and read back in order", "[rhi][null][query]")
+{
+    Fixture f;
+    QueryPoolDesc pd;
+    pd.count = 4;
+    const QueryPoolHandle pool = f.dev->CreateQueryPool(pd);
+    REQUIRE(pool.IsValid());
+    CHECK(f.dev->Resources().query_pools == 1);
+    u64 ticks[2] = {};
+    CHECK_FALSE(f.dev->ReadTimestamps(pool, 0, 2, ticks));
+    CommandList* list = f.dev->CreateCommandList();
+    list->Begin();
+    list->ResetQueries(pool, 0, 2);
+    list->WriteTimestamp(pool, 0);
+    list->WriteTimestamp(pool, 1);
+    list->ResolveQueries(pool, 0, 2);
+    CHECK(f.dev->ErrorCount() == 0);
+    REQUIRE(f.dev->ReadTimestamps(pool, 0, 2, ticks));
+    CHECK(ticks[1] > ticks[0]);
+    CHECK_FALSE(f.dev->ReadTimestamps(pool, 3, 2, ticks));
+    list->WriteTimestamp(pool, 0);  // written twice
+    CHECK(f.dev->ErrorCount() == 1);
+    list->WriteTimestamp(pool, 2);  // never reset
+    CHECK(f.dev->ErrorCount() == 2);
+    list->ResetQueries(pool, 3, 2);  // outside the pool
+    CHECK(f.dev->ErrorCount() == 3);
+    list->End();
+    f.dev->DestroyQueryPool(pool);
+    CHECK(f.dev->Resources().query_pools == 0);
+    CHECK_FALSE(f.dev->CreateQueryPool(QueryPoolDesc{0, nullptr}).IsValid());
+}
+
+TEST_CASE("A device without timestamps makes no query pool", "[rhi][null][query]")
+{
+    NullDeviceOptions options;
+    options.caps.timestamp_period_ns = 0.0f;
+    Fixture f(options);
+    CHECK_FALSE(f.dev->CreateQueryPool(QueryPoolDesc{}).IsValid());
+}

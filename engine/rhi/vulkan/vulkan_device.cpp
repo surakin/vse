@@ -521,7 +521,7 @@ VulkanDevice::~VulkanDevice()
             DestroySwapchain(swapchain_.Get());  // takes its textures with it
         }
         user_leaks += buffers_.LiveCount() + textures_.LiveCount() + samplers_.LiveCount() + shaders_.LiveCount() +
-                      bind_group_layouts_.LiveCount() + pipelines_.LiveCount();
+                      bind_group_layouts_.LiveCount() + pipelines_.LiveCount() + query_pools_.LiveCount();
         bind_groups_.ForEachLive([&](BindGroupHandle, BindGroupRes& g)
                                  { user_leaks += g.transient ? 0 : 1; });  // transient ones end with their frame
         g_leaked_user_objects.FetchAdd(user_leaks, MemoryOrder::Relaxed);
@@ -538,6 +538,8 @@ VulkanDevice::~VulkanDevice()
                    "Vulkan: %zu texture(s) and %zu sampler(s) were still alive when the device was destroyed",
                    textures_.LiveCount(), samplers_.LiveCount());
         }
+        query_pools_.ForEachLive([&](QueryPoolHandle, QueryPoolRes& q)
+                                 { fns_.DestroyQueryPool(device_, q.pool, nullptr); });
         textures_.ForEachLive([&](TextureHandle, TextureRes& t) { DestroyTextureRes(&t); });
         samplers_.ForEachLive([&](SamplerHandle, SamplerRes& s) { fns_.DestroySampler(device_, s.sampler, nullptr); });
         if (shaders_.LiveCount() > 0)
@@ -614,6 +616,7 @@ ResourceCounts VulkanDevice::Resources() const
         c.buffers = buffers_.LiveCount();
         c.textures = textures_.LiveCount();
         c.samplers = samplers_.LiveCount();
+        c.query_pools = query_pools_.LiveCount();
         c.shaders = shaders_.LiveCount();
         c.bind_group_layouts = bind_group_layouts_.LiveCount();
         bind_groups_.ForEachLive([&](BindGroupHandle, const BindGroupRes& g)

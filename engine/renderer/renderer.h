@@ -11,6 +11,7 @@
 #include "debug/compiler.h"
 #include "mem/arena_allocator.h"
 #include "renderer/camera.h"
+#include "renderer/gpu_timer.h"
 #include "renderer/render_graph.h"
 #include "renderer/render_scene.h"
 #include "renderer/render_settings.h"
@@ -398,6 +399,12 @@ public:
     /// - Fails: never.
     RendererStats Stats() const { return stats_; }
 
+    /// Returns the GPU time of each pass of the newest frame whose times are in, while the `gpu_timings` setting is on.
+    ///
+    /// - Returns: empty when the setting is off, the device writes no timestamps, or no frame's times are in yet.
+    /// - Fails: never.
+    Span<const PassTiming> PassTimings() const { return timer_.Latest(); }
+
     /// Returns the transient pool, for its counters.
     /// - Fails: never.
     const TransientPool& Pool() const { return pool_; }
@@ -440,6 +447,7 @@ private:
     void* reset_user_ = nullptr;
     ArenaAllocator arena_;
     TransientPool pool_;
+    GpuTimer timer_;
     RendererStats stats_;
     u64 frame_ = 0;
     char error_[kGraphErrorLength] = {};

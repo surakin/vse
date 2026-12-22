@@ -56,6 +56,8 @@ struct ResourceCounts
     usize pipelines = 0;
     /// Live swapchains (0 or 1).
     usize swapchains = 0;
+    /// Live timestamp query pools.
+    usize query_pools = 0;
     /// Command lists handed out and not yet recycled (null backend; the Vulkan backend recycles its lists per frame and
     /// reports 0).
     usize command_lists = 0;
@@ -463,6 +465,47 @@ public:
     ///
     /// - Thread-safety: thread-safe.
     virtual ResourceCounts Resources() const = 0;
+
+    /// Creates a pool of timestamp queries.
+    ///
+    /// - Param desc: how many queries.
+    /// - Returns: the pool, or an invalid handle.
+    /// - Fails: returns an invalid handle for an invalid description, or on a device that cannot write timestamps
+    ///   (`Caps().timestamp_period_ns` is 0; not logged).
+    /// - Thread-safety: thread-safe.
+    virtual QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc)
+    {
+        static_cast<void>(desc);
+        return QueryPoolHandle{};
+    }
+
+    /// Destroys a pool once the GPU is done with it.
+    ///
+    /// - Param pool: a live pool.
+    /// - Aborts: the handle is invalid or already destroyed.
+    /// - Thread-safety: thread-safe.
+    virtual void DestroyQueryPool(QueryPoolHandle pool) { static_cast<void>(pool); }
+
+    /// Reads timestamps without waiting. Read a range after the submission that wrote it has finished (for a range
+    /// written in a frame: after the `BeginFrame` that reuses its frame slot); earlier, the values may be old ones.
+    ///
+    /// - Param pool: a live pool.
+    /// - Param first: the first query.
+    /// - Param count: how many; the range lies inside the pool.
+    /// - Param ticks: receives `count` values.
+    /// - Returns: true when every query of the range has a value.
+    /// - Fails: returns false, leaving `ticks` unspecified, when a value is not there, the handle is stale or the range
+    ///   is outside the pool.
+    /// - Thread-safety: thread-safe.
+    /// - Ownership: `ticks` is borrowed for the call.
+    virtual bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks)
+    {
+        static_cast<void>(pool);
+        static_cast<void>(first);
+        static_cast<void>(count);
+        static_cast<void>(ticks);
+        return false;
+    }
 
     /// Returns whether a frame is open (between `BeginFrame` and `EndFrame`).
     ///

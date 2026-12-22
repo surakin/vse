@@ -1784,6 +1784,56 @@ Dispatches compute work with the group counts read from a buffer by the GPU.
 | Parameter `offset` | byte offset of the record; a multiple of 4. |
 | Aborts | as for [`rhi::CommandList::Dispatch`](#rhi-commandlist-dispatch-u32-u32-u32), and `indirect_dispatch` is false, a stale handle, a missing usage flag, a misaligned offset or the record does not fit. The group counts the GPU reads are not checked against the device limit. |
 
+### `ResetQueries(QueryPoolHandle,u32,u32)` {#rhi-commandlist-resetqueries-querypoolhandle-u32-u32}
+
+`method rhi::CommandList::ResetQueries` — defined in `engine/rhi/command_list.h`
+
+```cpp
+virtual void ResetQueries(QueryPoolHandle pool, u32 first, u32 count);
+```
+
+Makes queries ready to be written again. Every query is reset before each write of it.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | a live pool of this device. |
+| Parameter `first` | the first query. |
+| Parameter `count` | how many; the range lies inside the pool. |
+| Aborts | outside `Begin`/`End`, inside a rendering pass, a stale handle or a range outside the pool. |
+
+### `WriteTimestamp(QueryPoolHandle,u32)` {#rhi-commandlist-writetimestamp-querypoolhandle-u32}
+
+`method rhi::CommandList::WriteTimestamp` — defined in `engine/rhi/command_list.h`
+
+```cpp
+virtual void WriteTimestamp(QueryPoolHandle pool, u32 index);
+```
+
+Writes the GPU's clock into a query once the commands before this one have finished. A tick is `DeviceCaps::timestamp_period_ns` nanoseconds. Only outside a rendering pass, which every backend can do.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | a live pool of this device. |
+| Parameter `index` | a query that was reset and not written since. |
+| Aborts | outside `Begin`/`End`, inside a rendering pass, a stale handle or an index outside the pool. |
+
+### `ResolveQueries(QueryPoolHandle,u32,u32)` {#rhi-commandlist-resolvequeries-querypoolhandle-u32-u32}
+
+`method rhi::CommandList::ResolveQueries` — defined in `engine/rhi/command_list.h`
+
+```cpp
+virtual void ResolveQueries(QueryPoolHandle pool, u32 first, u32 count);
+```
+
+Makes written queries readable by [`rhi::Device::ReadTimestamps`](#rhi-device-readtimestamps-querypoolhandle-u32-u32-u64-star); record it after the last write of the range, outside a rendering pass. Backends that need no such copy do nothing.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | a live pool of this device. |
+| Parameter `first` | the first query. |
+| Parameter `count` | how many; the range lies inside the pool. |
+| Aborts | as [`rhi::CommandList::ResetQueries`](#rhi-commandlist-resetqueries-querypoolhandle-u32-u32). |
+
 ### `PushDebugLabel(const char*)` {#rhi-commandlist-pushdebuglabel-const-char-star}
 
 `method rhi::CommandList::PushDebugLabel` — defined in `engine/rhi/command_list.h`
@@ -2033,6 +2083,68 @@ Checks the descriptor without a device.
 | Returns | null if the descriptor is acceptable, else the first problem. |
 | Fails | reported through the return value, never by aborting. |
 | Ownership | the returned string is static and is never freed by the caller. |
+
+## `kMaxQueriesPerPool` {#rhi-kmaxqueriesperpool}
+
+`variable rhi::kMaxQueriesPerPool` — defined in `engine/rhi/desc.h`
+
+```cpp
+inline constexpr u32 kMaxQueriesPerPool;
+```
+
+The most queries one pool holds.
+
+## `QueryPoolDesc` {#rhi-querypooldesc}
+
+`struct rhi::QueryPoolDesc` — defined in `engine/rhi/desc.h`
+
+```cpp
+struct QueryPoolDesc { ... }
+```
+
+Describes a pool of timestamp queries to create.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | `debug_name` is borrowed for the duration of the call. |
+
+### `count` {#rhi-querypooldesc-count}
+
+`variable rhi::QueryPoolDesc::count` — defined in `engine/rhi/desc.h`
+
+```cpp
+u32 count;
+```
+
+The number of queries, 1 to [`rhi::kMaxQueriesPerPool`](#rhi-kmaxqueriesperpool).
+
+### `debug_name` {#rhi-querypooldesc-debug-name}
+
+`variable rhi::QueryPoolDesc::debug_name` — defined in `engine/rhi/desc.h`
+
+```cpp
+const char* debug_name;
+```
+
+A name for debuggers; may be null.
+
+### `Validate()` {#rhi-querypooldesc-validate-const}
+
+`method rhi::QueryPoolDesc::Validate` — defined in `engine/rhi/desc.h`
+
+```cpp
+const char* Validate() const;
+```
+
+Checks the description.
+
+| Field | Value |
+|---|---|
+| Returns | null when it is valid, else what is wrong. |
+| Fails | never. |
+| Thread-safety | thread-safe. |
+| Ownership | the returned text is static. |
 
 ## `SamplerDesc` {#rhi-samplerdesc}
 
@@ -3604,6 +3716,16 @@ usize swapchains;
 
 Live swapchains (0 or 1).
 
+### `query_pools` {#rhi-resourcecounts-query-pools}
+
+`variable rhi::ResourceCounts::query_pools` — defined in `engine/rhi/device.h`
+
+```cpp
+usize query_pools;
+```
+
+Live timestamp query pools.
+
 ### `command_lists` {#rhi-resourcecounts-command-lists}
 
 `variable rhi::ResourceCounts::command_lists` — defined in `engine/rhi/device.h`
@@ -4384,6 +4506,60 @@ Returns the live object counts; see [`rhi::ResourceCounts`](#rhi-resourcecounts)
 | Field | Value |
 |---|---|
 | Thread-safety | thread-safe. |
+
+### `CreateQueryPool(const QueryPoolDesc&)` {#rhi-device-createquerypool-const-querypooldesc-amp}
+
+`method rhi::Device::CreateQueryPool` — defined in `engine/rhi/device.h`
+
+```cpp
+virtual QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc);
+```
+
+Creates a pool of timestamp queries.
+
+| Field | Value |
+|---|---|
+| Parameter `desc` | how many queries. |
+| Returns | the pool, or an invalid handle. |
+| Fails | returns an invalid handle for an invalid description, or on a device that cannot write timestamps (`Caps().timestamp_period_ns` is 0; not logged). |
+| Thread-safety | thread-safe. |
+
+### `DestroyQueryPool(QueryPoolHandle)` {#rhi-device-destroyquerypool-querypoolhandle}
+
+`method rhi::Device::DestroyQueryPool` — defined in `engine/rhi/device.h`
+
+```cpp
+virtual void DestroyQueryPool(QueryPoolHandle pool);
+```
+
+Destroys a pool once the GPU is done with it.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | a live pool. |
+| Aborts | the handle is invalid or already destroyed. |
+| Thread-safety | thread-safe. |
+
+### `ReadTimestamps(QueryPoolHandle,u32,u32,u64*)` {#rhi-device-readtimestamps-querypoolhandle-u32-u32-u64-star}
+
+`method rhi::Device::ReadTimestamps` — defined in `engine/rhi/device.h`
+
+```cpp
+virtual bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks);
+```
+
+Reads timestamps without waiting. Read a range after the submission that wrote it has finished (for a range written in a frame: after the `BeginFrame` that reuses its frame slot); earlier, the values may be old ones.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | a live pool. |
+| Parameter `first` | the first query. |
+| Parameter `count` | how many; the range lies inside the pool. |
+| Parameter `ticks` | receives `count` values. |
+| Returns | true when every query of the range has a value. |
+| Fails | returns false, leaving `ticks` unspecified, when a value is not there, the handle is stale or the range is outside the pool. |
+| Thread-safety | thread-safe. |
+| Ownership | `ticks` is borrowed for the call. |
 
 ### `InFrame()` {#rhi-device-inframe-const}
 
@@ -6096,6 +6272,30 @@ using BindGroupHandle = Handle<BindGroupTag>;
 
 Handle to a bind group.
 
+## `QueryPoolTag` {#rhi-querypooltag}
+
+`struct rhi::QueryPoolTag` — defined in `engine/rhi/handle.h`
+
+```cpp
+struct QueryPoolTag { ... }
+```
+
+Tag type distinguishing [`rhi::QueryPoolHandle`](#rhi-querypoolhandle) from the other handle kinds.
+
+| Field | Value |
+|---|---|
+| Thread-safety | immutable. |
+
+## `QueryPoolHandle` {#rhi-querypoolhandle}
+
+`alias rhi::QueryPoolHandle` — defined in `engine/rhi/handle.h`
+
+```cpp
+using QueryPoolHandle = Handle<QueryPoolTag>;
+```
+
+Handle to a pool of timestamp queries.
+
 ## `HandlePool` {#rhi-handlepool}
 
 `class rhi::HandlePool` — defined in `engine/rhi/handle_pool.h`
@@ -6916,6 +7116,42 @@ void DestroySampler(SamplerHandle sampler) override;
 Destroys a sampler.
 
 _Inherited from [`rhi::Device::DestroySampler(SamplerHandle)`](#rhi-device-destroysampler-samplerhandle)._
+
+### `CreateQueryPool(const QueryPoolDesc&)` {#rhi-nulldevice-createquerypool-const-querypooldesc-amp}
+
+`method rhi::NullDevice::CreateQueryPool` — defined in `engine/rhi/null/null_device.h`
+
+```cpp
+QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc) override;
+```
+
+Creates a pool of timestamp queries.
+
+_Inherited from [`rhi::Device::CreateQueryPool(const QueryPoolDesc&)`](#rhi-device-createquerypool-const-querypooldesc-amp)._
+
+### `DestroyQueryPool(QueryPoolHandle)` {#rhi-nulldevice-destroyquerypool-querypoolhandle}
+
+`method rhi::NullDevice::DestroyQueryPool` — defined in `engine/rhi/null/null_device.h`
+
+```cpp
+void DestroyQueryPool(QueryPoolHandle pool) override;
+```
+
+Destroys a pool once the GPU is done with it.
+
+_Inherited from [`rhi::Device::DestroyQueryPool(QueryPoolHandle)`](#rhi-device-destroyquerypool-querypoolhandle)._
+
+### `ReadTimestamps(QueryPoolHandle,u32,u32,u64*)` {#rhi-nulldevice-readtimestamps-querypoolhandle-u32-u32-u64-star}
+
+`method rhi::NullDevice::ReadTimestamps` — defined in `engine/rhi/null/null_device.h`
+
+```cpp
+bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks) override;
+```
+
+Reads timestamps without waiting. Read a range after the submission that wrote it has finished (for a range written in a frame: after the `BeginFrame` that reuses its frame slot); earlier, the values may be old ones.
+
+_Inherited from [`rhi::Device::ReadTimestamps(QueryPoolHandle,u32,u32,u64*)`](#rhi-device-readtimestamps-querypoolhandle-u32-u32-u64-star)._
 
 ### `CreateShader(const ShaderDesc&)` {#rhi-nulldevice-createshader-const-shaderdesc-amp}
 

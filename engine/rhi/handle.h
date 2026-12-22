@@ -99,4 +99,13 @@ using BindGroupLayoutHandle = Handle<BindGroupLayoutTag>;
 /// Handle to a bind group.
 using BindGroupHandle = Handle<BindGroupTag>;
 
+/// Tag type distinguishing [[rhi::QueryPoolHandle]] from the other handle kinds.
+///
+/// - Thread-safety: immutable.
+struct QueryPoolTag
+{
+};
+/// Handle to a pool of timestamp queries.
+using QueryPoolHandle = Handle<QueryPoolTag>;
+
 }  // namespace vse::rhi

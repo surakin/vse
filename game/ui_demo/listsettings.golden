@@ -28,6 +28,7 @@ renderer.backend                     auto           default auto         from de
 renderer.frames_in_flight            2              default 2            from defaults                           frames the CPU may record ahead of the GPU (1 to 3)
 renderer.fullscreen                  false          default false        from defaults                           fullscreen (needs the fullscreen capability)
 renderer.gbuffer_debug_layer         none           default none         from defaults                           show a G-buffer layer instead of the lit picture
+renderer.gpu_timings                 false          default false        from defaults                           measure the GPU time of each pass
 renderer.hdr                         off            default off          from defaults                           HDR output: off, scrgb or hdr10 (needs the hdr capability)
 renderer.height                      0              default 0            from defaults                           the window height in pixels (0: the default size)
 renderer.joint_palette_bytes         16777216       default 16777216     from defaults                           the room for skinned meshes' joint matrices per frame in bytes (48 per joint); objects that do not fit are not drawn

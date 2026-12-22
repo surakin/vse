@@ -215,6 +215,8 @@ inline constexpr SettingId kTerrainFirstRange{16};
 inline constexpr SettingId kTerrainMorphFraction{17};
 /// The distance beyond which terrain tiles are not drawn (`max_distance`; 0 to 1e6, 0 is no limit). `Dynamic`.
 inline constexpr SettingId kTerrainMaxDistance{18};
+/// Time each pass on the GPU ([[renderer::Renderer::PassTimings]]); default off. `Dynamic`.
+inline constexpr SettingId kGpuTimings{19};
 }  // namespace settings
 
 /// Registers the built-in settings (the ids in the `settings` namespace) into an empty registry, in id order.

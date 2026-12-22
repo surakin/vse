@@ -197,6 +197,15 @@ const char* TextureDesc::Validate() const
     return nullptr;
 }
 
+const char* QueryPoolDesc::Validate() const
+{
+    if (count == 0 || count > kMaxQueriesPerPool)
+    {
+        return "QueryPoolDesc: count must be 1 to 4096";
+    }
+    return nullptr;
+}
+
 const char* SamplerDesc::Validate() const
 {
     if (!(max_anisotropy >= 1.0f && max_anisotropy <= 16.0f))

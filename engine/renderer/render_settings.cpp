@@ -357,6 +357,7 @@ void RegisterBuiltinSettings(SettingsRegistry* registry)
         d.max_float = 1000000.0f;
         add(d, settings::kTerrainMaxDistance);
     }
+    add(MakeBool("gpu_timings", CostClass::Dynamic, false), settings::kGpuTimings);
 }
 
 RenderSettings::RenderSettings(const SettingsRegistry& registry) : registry_(&registry) {}

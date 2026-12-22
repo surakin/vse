@@ -32,6 +32,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 33 Day 610 implemented (2026-12-22):** GPU timestamp queries in the RHI (Vulkan, null), per-pass times from the renderer (`renderer.gpu_timings`). Tests not yet run (after Day 620).
+
 **Phase 33 Day 609 done (2026-12-22): spikes and setup; `CURRENT_PHASE` is 33.** Multisampled lighting runs on every sample (finding edge pixels does not pay); particles need a reactive mask under temporal anti-aliasing. GPU timestamp queries were then added as Day 610 (the user), the later days renumbered to 611-624. Next: Day 610.
 
 **Phase 33 planned (2026-12-22, planning only): anti-aliasing, Days 609-624**, one file a day under `plans/phase-33-anti-aliasing/`. Not started; next is Day 609.

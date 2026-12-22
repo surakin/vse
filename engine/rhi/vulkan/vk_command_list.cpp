@@ -594,6 +594,32 @@ void VulkanCommandList::DrawIndexed(u32 index_count, u32 instance_count, u32 fir
     }
 }
 
+void VulkanCommandList::ResetQueries(QueryPoolHandle pool, u32 first, u32 count)
+{
+    const bool usable = Recording("CommandList::ResetQueries: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::ResetQueries: not allowed inside a rendering pass");
+    VkQueryPool vk_pool = nullptr;
+    const bool live = device_->MarkQueries(pool, first, count, false, &vk_pool);
+    ENGINE_ASSERT(live, "CommandList::ResetQueries: a stale query pool or a range outside it");
+    if (usable && live && !in_rendering_ && count > 0)
+    {
+        device_->Fns().CmdResetQueryPool(buffer_, vk_pool, first, count);
+    }
+}
+
+void VulkanCommandList::WriteTimestamp(QueryPoolHandle pool, u32 index)
+{
+    const bool usable = Recording("CommandList::WriteTimestamp: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::WriteTimestamp: not allowed inside a rendering pass");
+    VkQueryPool vk_pool = nullptr;
+    const bool live = device_->MarkQueries(pool, index, 1, true, &vk_pool);
+    ENGINE_ASSERT(live, "CommandList::WriteTimestamp: a stale query pool or an index outside it");
+    if (usable && live && !in_rendering_)
+    {
+        device_->Fns().CmdWriteTimestamp2(buffer_, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, vk_pool, index);
+    }
+}
+
 void VulkanCommandList::Dispatch(u32 x, u32 y, u32 z)
 {
     const bool usable = Recording("CommandList::Dispatch: the list is not recording");

@@ -755,6 +755,7 @@ void VulkanDevice::CollectRetired(bool all)
     buffers_.CollectRetired(completed, [&](BufferRes& b) { DestroyRawBuffer(&b.raw); });
     textures_.CollectRetired(completed, [&](TextureRes& t) { DestroyTextureRes(&t); });
     samplers_.CollectRetired(completed, [&](SamplerRes& s) { fns_.DestroySampler(device_, s.sampler, nullptr); });
+    query_pools_.CollectRetired(completed, [&](QueryPoolRes& q) { fns_.DestroyQueryPool(device_, q.pool, nullptr); });
     shaders_.CollectRetired(completed, [&](ShaderRes& s) { fns_.DestroyShaderModule(device_, s.module, nullptr); });
     bind_groups_.CollectRetired(completed, [&](BindGroupRes& g) { ReleaseBindGroupLocked(&g); });
     pipelines_.CollectRetired(completed,

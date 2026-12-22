@@ -716,3 +716,26 @@ TEST_CASE("The frame counters add up to the frames begun", "[renderer][frame]")
     CHECK(s.frames_rendered + s.frames_skipped + s.frames_failed + s.frames_lost == r.renderer->FrameIndex());
     CHECK(s.frames_lost > 0);
 }
+
+TEST_CASE("Pass times are reported in the graph's order while gpu_timings is on", "[renderer][frame][query]")
+{
+    NullRenderer r(true);
+    RenderSettings on = r.renderer->Settings();
+    on.SetBool(settings::kGpuTimings, true);
+    r.renderer->ApplySettings(on);
+    for (int i = 0; i < 6; ++i)  // a slot is read when its turn comes again
+    {
+        REQUIRE(r.renderer->RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);
+    }
+    REQUIRE(r.renderer->PassTimings().Size() == 2);
+    CHECK(StringView(r.renderer->PassTimings()[0].name) == StringView("mid"));
+    CHECK(StringView(r.renderer->PassTimings()[1].name) == StringView("final"));
+    CHECK(r.renderer->PassTimings()[0].milliseconds > 0.0);
+    CHECK(r.device->ErrorCount() == 0);
+    CHECK(r.device->Resources().query_pools == 4);
+    RenderSettings off = r.renderer->Settings();
+    off.SetBool(settings::kGpuTimings, false);
+    r.renderer->ApplySettings(off);
+    REQUIRE(r.renderer->RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);
+    CHECK(r.renderer->PassTimings().Size() == 0);
+}

@@ -86,6 +86,29 @@ struct TextureDesc
     const char* Validate() const;
 };
 
+/// The most queries one pool holds.
+inline constexpr u32 kMaxQueriesPerPool = 4096;
+
+/// Describes a pool of timestamp queries to create.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: `debug_name` is borrowed for the duration of the call.
+struct QueryPoolDesc
+{
+    /// The number of queries, 1 to [[rhi::kMaxQueriesPerPool]].
+    u32 count = 64;
+    /// A name for debuggers; may be null.
+    const char* debug_name = nullptr;
+
+    /// Checks the description.
+    ///
+    /// - Returns: null when it is valid, else what is wrong.
+    /// - Fails: never.
+    /// - Thread-safety: thread-safe.
+    /// - Ownership: the returned text is static.
+    const char* Validate() const;
+};
+
 /// Describes a sampler to create.
 ///
 /// - Thread-safety: thread-compatible plain data.

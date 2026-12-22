@@ -373,6 +373,45 @@ public:
     ///   against the device limit.
     virtual void DispatchIndirect(BufferHandle buffer, u64 offset) = 0;
 
+    /// Makes queries ready to be written again. Every query is reset before each write of it.
+    ///
+    /// - Param pool: a live pool of this device.
+    /// - Param first: the first query.
+    /// - Param count: how many; the range lies inside the pool.
+    /// - Aborts: outside `Begin`/`End`, inside a rendering pass, a stale handle or a range outside the pool.
+    virtual void ResetQueries(QueryPoolHandle pool, u32 first, u32 count)
+    {
+        static_cast<void>(pool);
+        static_cast<void>(first);
+        static_cast<void>(count);
+    }
+
+    /// Writes the GPU's clock into a query once the commands before this one have finished. A tick is
+    /// `DeviceCaps::timestamp_period_ns` nanoseconds. Only outside a rendering pass, which every backend can do.
+    ///
+    /// - Param pool: a live pool of this device.
+    /// - Param index: a query that was reset and not written since.
+    /// - Aborts: outside `Begin`/`End`, inside a rendering pass, a stale handle or an index outside the pool.
+    virtual void WriteTimestamp(QueryPoolHandle pool, u32 index)
+    {
+        static_cast<void>(pool);
+        static_cast<void>(index);
+    }
+
+    /// Makes written queries readable by [[rhi::Device::ReadTimestamps]]; record it after the last write of the range,
+    /// outside a rendering pass. Backends that need no such copy do nothing.
+    ///
+    /// - Param pool: a live pool of this device.
+    /// - Param first: the first query.
+    /// - Param count: how many; the range lies inside the pool.
+    /// - Aborts: as [[rhi::CommandList::ResetQueries]].
+    virtual void ResolveQueries(QueryPoolHandle pool, u32 first, u32 count)
+    {
+        static_cast<void>(pool);
+        static_cast<void>(first);
+        static_cast<void>(count);
+    }
+
     /// Opens a named debug region shown in GPU debuggers.
     ///
     /// - Param name: the label; copied during the call.

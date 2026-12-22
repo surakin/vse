@@ -1169,6 +1169,10 @@ it (`(position - origin)` computed in `f64`, then narrowed), so a scene 100,000 
 Each frame the renderer stores its frame number in a crash state counter, so a report shows `frame: <n>` next to the `gpu:` line
 the RHI registers. Add your own counter with [[debug::CrashStateCounter]] and store to it as often as you like (one atomic store).
 
+## What a frame costs on the GPU
+
+With the `gpu_timings` setting on (`--set renderer.gpu_timings=true`), the renderer writes a timestamp before and after every pass of the graph and `Renderer::PassTimings()` gives the name and milliseconds of each, for the newest frame whose values are in (a few frames behind). It never waits for the GPU. `renderer_demo` logs them when it ends.
+
 ## Instanced meshes
 
 A set of instances, or a tree of them, is one `InstancedObject` in the `RenderScene`: the pass culls it in chunks (sets) or by subtree (trees), writes the visible records into the frame's instance buffer and draws one instanced draw per set or per (mesh, level, slot) run, with materials built with `GBufferOptions::instanced`. The full description is in [Instancing](instancing.md).

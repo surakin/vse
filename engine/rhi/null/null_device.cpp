@@ -221,6 +221,18 @@ namespace detail
 
 class NullCommandList;
 
+// A query is reset, then written once.
+struct QueryPoolRes
+{
+    struct Query
+    {
+        u64 ticks = 0;
+        bool reset = false;
+        bool written = false;
+    };
+    Vector<Query> queries;
+};
+
 struct NullDeviceState
 {
     NullDeviceOptions options;
@@ -229,6 +241,8 @@ struct NullDeviceState
     HandlePool<BufferRes, BufferTag> buffers;
     HandlePool<TextureRes, TextureTag> textures;
     HandlePool<SamplerRes, SamplerTag> samplers;
+    HandlePool<QueryPoolRes, QueryPoolTag> query_pools;
+    u64 clock = 0;  // each timestamp written is the next tick
     HandlePool<ShaderRes, ShaderTag> shaders;
     HandlePool<LayoutRes, BindGroupLayoutTag> layouts;
     HandlePool<GroupRes, BindGroupTag> groups;
@@ -867,6 +881,40 @@ public:
         CheckDraw("DrawIndexed", true);
     }
 
+    void ResetQueries(QueryPoolHandle pool, u32 first, u32 count) override
+    {
+        LockGuard<Mutex> lock(s_->mu);
+        QueryPoolRes* r = QueryRange("ResetQueries", pool, first, count);
+        for (u32 i = 0; r != nullptr && i < count; ++i)
+        {
+            r->queries[first + i] = QueryPoolRes::Query{0, true, false};
+        }
+    }
+
+    void WriteTimestamp(QueryPoolHandle pool, u32 index) override
+    {
+        LockGuard<Mutex> lock(s_->mu);
+        QueryPoolRes* r = QueryRange("WriteTimestamp", pool, index, 1);
+        if (r == nullptr)
+        {
+            return;
+        }
+        QueryPoolRes::Query& q = r->queries[index];
+        if (!q.reset || q.written)
+        {
+            s_->Error("WriteTimestamp: query %u was not reset since its last write", index);
+            return;
+        }
+        q.written = true;
+        q.ticks = ++s_->clock;
+    }
+
+    void ResolveQueries(QueryPoolHandle pool, u32 first, u32 count) override
+    {
+        LockGuard<Mutex> lock(s_->mu);
+        QueryRange("ResolveQueries", pool, first, count);
+    }
+
     void Dispatch(u32 x, u32 y, u32 z) override
     {
         LockGuard<Mutex> lock(s_->mu);
@@ -1074,6 +1122,32 @@ private:
         index_buffer_ = BufferHandle{};
         render_color_count_ = 0;
         render_depth_format_ = Format::Undefined;
+    }
+
+    // The pool when the list may touch queries [first, first + count) of it, else null with the reason reported.
+    QueryPoolRes* QueryRange(const char* what, QueryPoolHandle pool, u32 first, u32 count)
+    {
+        if (!Recording(what))
+        {
+            return nullptr;
+        }
+        if (in_rendering_)
+        {
+            s_->Error("%s: not allowed inside a rendering pass", what);
+            return nullptr;
+        }
+        QueryPoolRes* r = s_->query_pools.Get(pool);
+        if (r == nullptr)
+        {
+            s_->Error("%s: the query pool is invalid or destroyed", what);
+            return nullptr;
+        }
+        if (first > r->queries.Size() || count > r->queries.Size() - first)
+        {
+            s_->Error("%s: the range is outside the pool", what);
+            return nullptr;
+        }
+        return r;
     }
 
     bool Recording(const char* what)
@@ -1395,6 +1469,7 @@ ResourceCounts NullDevice::Resources() const
     c.buffers = s.buffers.LiveCount();
     c.textures = s.textures.LiveCount();
     c.samplers = s.samplers.LiveCount();
+    c.query_pools = s.query_pools.LiveCount();
     c.shaders = s.shaders.LiveCount();
     c.bind_group_layouts = s.layouts.LiveCount();
     c.bind_groups = s.groups.LiveCount();
@@ -1518,6 +1593,60 @@ void NullDevice::DestroyTexture(TextureHandle texture)
     {
         s.Error("DestroyTexture: handle is invalid or already destroyed");
     }
+}
+
+QueryPoolHandle NullDevice::CreateQueryPool(const QueryPoolDesc& desc)
+{
+    State& s = *state_;
+    const char* why = desc.Validate();
+    if (why != nullptr)
+    {
+        s.Error("CreateQueryPool: %s", why);
+        return QueryPoolHandle{};
+    }
+    LockGuard<Mutex> lock(s.mu);
+    if (!(s.options.caps.timestamp_period_ns > 0.0f))
+    {
+        return QueryPoolHandle{};
+    }
+    detail::QueryPoolRes res;
+    res.queries.Resize(desc.count);
+    QueryPoolHandle h = s.query_pools.Allocate(Move(res));
+    if (!h.IsValid())
+    {
+        s.Error("CreateQueryPool: out of query pool slots");
+    }
+    return h;
+}
+
+void NullDevice::DestroyQueryPool(QueryPoolHandle pool)
+{
+    State& s = *state_;
+    LockGuard<Mutex> lock(s.mu);
+    if (!s.query_pools.Retire(pool, s.frame))
+    {
+        s.Error("DestroyQueryPool: handle is invalid or already destroyed");
+    }
+}
+
+bool NullDevice::ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks)
+{
+    State& s = *state_;
+    LockGuard<Mutex> lock(s.mu);
+    const detail::QueryPoolRes* r = s.query_pools.Get(pool);
+    if (r == nullptr || ticks == nullptr || first > r->queries.Size() || count > r->queries.Size() - first)
+    {
+        return false;
+    }
+    for (u32 i = 0; i < count; ++i)
+    {
+        if (!r->queries[first + i].written)
+        {
+            return false;
+        }
+        ticks[i] = r->queries[first + i].ticks;
+    }
+    return true;
 }
 
 SamplerHandle NullDevice::CreateSampler(const SamplerDesc& desc)

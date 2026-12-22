@@ -824,6 +824,14 @@ bool RendererDemo::OnScreenshot(vse::Span<const byte>, u32, u32)
 
 void RendererDemo::OnShutdown()
 {
+    if (Gpu().Scene() != nullptr && Gpu().Scene()->GetRenderer() != nullptr)
+    {
+        // With `--set renderer.gpu_timings=true`: what each pass of the last measured frame cost on the GPU.
+        for (const PassTiming& pass : Gpu().Scene()->GetRenderer()->PassTimings())
+        {
+            RhiLogV(LogVerbosity::Info, "renderer_demo: pass %-16s %.3f ms", pass.name, pass.milliseconds);
+        }
+    }
     if (Window() != nullptr && ExitCode() == kExitOk && Frames() >= kMemoryCheckFrames)
     {
         if (rss_at_start_ == 0)

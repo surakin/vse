@@ -404,6 +404,24 @@ public:
     /// Returns the number of passes that remain after culling, in schedule order. Valid after a successful `Compile`.
     /// - Fails: never.
     u32 ScheduleCount() const { return schedule_count_; }
+
+    /// Has each pass that records something write a timestamp before and after it, into queries `2 p` and `2 p + 1` of
+    /// the pool for schedule position `p`. Set before executing.
+    ///
+    /// - Param pool: a pool of at least `2 * passes` queries; invalid for no timing.
+    /// - Param passes: the schedule positions to time, from 0.
+    void SetTimestampQueries(rhi::QueryPoolHandle pool, u32 passes)
+    {
+        timestamp_pool_ = pool;
+        timestamp_passes_ = passes;
+    }
+
+    /// Returns the name of the pass at a schedule position that was timed, or null if it records nothing.
+    ///
+    /// - Param position: below [[renderer::RenderGraph::ScheduleCount]] of an executed graph.
+    /// - Fails: returns null for a position that records nothing or is outside the schedule.
+    /// - Ownership: the name is the one given to `AddPass`, borrowed.
+    const char* TimedPassName(u32 position) const;
     /// Returns the pass at a schedule position.
     ///
     /// - Param position: below `ScheduleCount()`.
@@ -623,6 +641,8 @@ private:
     u32 dependency_count_ = 0;
     u32 edge_count_ = 0;
     u32 schedule_count_ = 0;
+    rhi::QueryPoolHandle timestamp_pool_;
+    u32 timestamp_passes_ = 0;
     u32 error_count_ = 0;
     u32 dropped_errors_ = 0;
     char (*errors_)[kGraphErrorLength] = nullptr;

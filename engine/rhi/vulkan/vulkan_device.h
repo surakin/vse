@@ -88,6 +88,9 @@ public:
     void DestroyTexture(TextureHandle texture) override;
     SamplerHandle CreateSampler(const SamplerDesc& desc) override;
     void DestroySampler(SamplerHandle sampler) override;
+    QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc) override;
+    void DestroyQueryPool(QueryPoolHandle pool) override;
+    bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks) override;
     ShaderHandle CreateShader(const ShaderDesc& desc) override;
     void DestroyShader(ShaderHandle shader) override;
     BindGroupLayoutHandle CreateBindGroupLayout(const BindGroupLayoutDesc& desc) override;
@@ -286,6 +289,18 @@ public:
     /// - Thread-safety: thread-safe.
     bool LookupSampler(SamplerHandle sampler, VkSampler* vk_sampler) const;
 
+    /// Checks a range of queries and gets the pool; marks them written or not.
+    ///
+    /// - Param pool: the handle.
+    /// - Param first: the first query.
+    /// - Param count: how many.
+    /// - Param written: what each query of the range is after the command being recorded.
+    /// - Param vk_pool: receives the `VkQueryPool`.
+    /// - Returns: true if the handle is live and the range is inside the pool.
+    /// - Fails: returns false otherwise.
+    /// - Thread-safety: thread-safe.
+    bool MarkQueries(QueryPoolHandle pool, u32 first, u32 count, bool written, VkQueryPool* vk_pool);
+
     /// Looks up a shader by handle.
     ///
     /// - Param shader: the handle.
@@ -444,6 +459,11 @@ private:
         VkSampler sampler = nullptr;
         SamplerDesc desc;  // normalized: anisotropy clamped, name dropped
         u32 refs = 0;
+    };
+    struct QueryPoolRes
+    {
+        VkQueryPool pool = nullptr;
+        Vector<u8> written;  // per query: a write was recorded since the last reset
     };
     struct ShaderRes
     {
@@ -629,6 +649,7 @@ private:
     HandlePool<BufferRes, BufferTag> buffers_;
     HandlePool<TextureRes, TextureTag> textures_;
     HandlePool<SamplerRes, SamplerTag> samplers_;
+    HandlePool<QueryPoolRes, QueryPoolTag> query_pools_;
     HandlePool<ShaderRes, ShaderTag> shaders_;
     HandlePool<BindGroupLayoutRes, BindGroupLayoutTag> bind_group_layouts_;
     HandlePool<PipelineRes, PipelineTag> pipelines_;

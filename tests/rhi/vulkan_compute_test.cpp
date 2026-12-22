@@ -109,3 +109,39 @@ TEST_CASE("Compute pipeline creation refuses bad input", "[rhi][vulkan][gpu][com
     CHECK_FALSE(t.device->CreateComputePipeline(cp).IsValid());  // the layout is gone
     t.device->DestroyShader(cs);
 }
+
+TEST_CASE("Timestamps written around work read back in order", "[rhi][vulkan][gpu][query]")
+{
+    ComputeDevice c;
+    if (!(c.device->Caps().timestamp_period_ns > 0.0f))
+    {
+        SKIP("the device writes no timestamps");
+    }
+    const QueryPoolHandle pool = c.device->CreateQueryPool(QueryPoolDesc{2, "test"});
+    REQUIRE(pool.IsValid());
+    BufferDesc bd;
+    bd.size = 16u << 20;
+    bd.usage = BufferUsage::CopySrc | BufferUsage::CopyDst;
+    const BufferHandle a = c.device->CreateBuffer(bd);
+    const BufferHandle b = c.device->CreateBuffer(bd);
+    c.device->BeginFrame();
+    CommandList* list = c.device->CreateCommandList();
+    list->Begin();
+    list->ResetQueries(pool, 0, 2);
+    list->WriteTimestamp(pool, 0);
+    list->Barrier(a, ResourceState::Undefined, ResourceState::CopySrc);
+    list->Barrier(b, ResourceState::Undefined, ResourceState::CopyDst);
+    list->CopyBuffer(a, b, 0, 0, bd.size);
+    list->WriteTimestamp(pool, 1);
+    list->ResolveQueries(pool, 0, 2);
+    list->End();
+    const FenceValue fence = c.device->Submit(&list, 1);
+    c.device->EndFrame();
+    REQUIRE(c.device->WaitFence(fence, 2'000'000'000ull));
+    u64 ticks[2] = {};
+    REQUIRE(c.device->ReadTimestamps(pool, 0, 2, ticks));
+    CHECK(ticks[1] > ticks[0]);
+    c.device->DestroyQueryPool(pool);
+    c.device->DestroyBuffer(a);
+    c.device->DestroyBuffer(b);
+}

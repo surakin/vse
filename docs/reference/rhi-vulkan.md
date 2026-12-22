@@ -534,6 +534,30 @@ Draws indexed primitives.
 
 _Inherited from [`rhi::CommandList::DrawIndexed(u32,u32,u32,i32,u32)`](rhi.md#rhi-commandlist-drawindexed-u32-u32-u32-i32-u32)._
 
+### `ResetQueries(QueryPoolHandle,u32,u32)` {#rhi-vulkan-vulkancommandlist-resetqueries-querypoolhandle-u32-u32}
+
+`method rhi::vulkan::VulkanCommandList::ResetQueries` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+void ResetQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+```
+
+Makes queries ready to be written again. Every query is reset before each write of it.
+
+_Inherited from [`rhi::CommandList::ResetQueries(QueryPoolHandle,u32,u32)`](rhi.md#rhi-commandlist-resetqueries-querypoolhandle-u32-u32)._
+
+### `WriteTimestamp(QueryPoolHandle,u32)` {#rhi-vulkan-vulkancommandlist-writetimestamp-querypoolhandle-u32}
+
+`method rhi::vulkan::VulkanCommandList::WriteTimestamp` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+void WriteTimestamp(QueryPoolHandle pool, u32 index) override;
+```
+
+Writes the GPU's clock into a query once the commands before this one have finished. A tick is `DeviceCaps::timestamp_period_ns` nanoseconds. Only outside a rendering pass, which every backend can do.
+
+_Inherited from [`rhi::CommandList::WriteTimestamp(QueryPoolHandle,u32)`](rhi.md#rhi-commandlist-writetimestamp-querypoolhandle-u32)._
+
 ### `Dispatch(u32,u32,u32)` {#rhi-vulkan-vulkancommandlist-dispatch-u32-u32-u32}
 
 `method rhi::vulkan::VulkanCommandList::Dispatch` — defined in `engine/rhi/vulkan/vk_command_list.h`
@@ -3897,6 +3921,42 @@ Destroys a sampler.
 
 _Inherited from [`rhi::Device::DestroySampler(SamplerHandle)`](rhi.md#rhi-device-destroysampler-samplerhandle)._
 
+### `CreateQueryPool(const QueryPoolDesc&)` {#rhi-vulkan-vulkandevice-createquerypool-const-querypooldesc-amp}
+
+`method rhi::vulkan::VulkanDevice::CreateQueryPool` — defined in `engine/rhi/vulkan/vulkan_device.h`
+
+```cpp
+QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc) override;
+```
+
+Creates a pool of timestamp queries.
+
+_Inherited from [`rhi::Device::CreateQueryPool(const QueryPoolDesc&)`](rhi.md#rhi-device-createquerypool-const-querypooldesc-amp)._
+
+### `DestroyQueryPool(QueryPoolHandle)` {#rhi-vulkan-vulkandevice-destroyquerypool-querypoolhandle}
+
+`method rhi::vulkan::VulkanDevice::DestroyQueryPool` — defined in `engine/rhi/vulkan/vulkan_device.h`
+
+```cpp
+void DestroyQueryPool(QueryPoolHandle pool) override;
+```
+
+Destroys a pool once the GPU is done with it.
+
+_Inherited from [`rhi::Device::DestroyQueryPool(QueryPoolHandle)`](rhi.md#rhi-device-destroyquerypool-querypoolhandle)._
+
+### `ReadTimestamps(QueryPoolHandle,u32,u32,u64*)` {#rhi-vulkan-vulkandevice-readtimestamps-querypoolhandle-u32-u32-u64-star}
+
+`method rhi::vulkan::VulkanDevice::ReadTimestamps` — defined in `engine/rhi/vulkan/vulkan_device.h`
+
+```cpp
+bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks) override;
+```
+
+Reads timestamps without waiting. Read a range after the submission that wrote it has finished (for a range written in a frame: after the `BeginFrame` that reuses its frame slot); earlier, the values may be old ones.
+
+_Inherited from [`rhi::Device::ReadTimestamps(QueryPoolHandle,u32,u32,u64*)`](rhi.md#rhi-device-readtimestamps-querypoolhandle-u32-u32-u64-star)._
+
 ### `CreateShader(const ShaderDesc&)` {#rhi-vulkan-vulkandevice-createshader-const-shaderdesc-amp}
 
 `method rhi::vulkan::VulkanDevice::CreateShader` — defined in `engine/rhi/vulkan/vulkan_device.h`
@@ -4788,6 +4848,27 @@ Looks up a sampler by handle.
 | Parameter `vk_sampler` | receives the `VkSampler` when the handle is live. |
 | Returns | true if the handle is live. |
 | Fails | returns false for an invalid or stale handle. |
+| Thread-safety | thread-safe. |
+
+### `MarkQueries(QueryPoolHandle,u32,u32,bool,VkQueryPool*)` {#rhi-vulkan-vulkandevice-markqueries-querypoolhandle-u32-u32-bool-vkquerypool-star}
+
+`method rhi::vulkan::VulkanDevice::MarkQueries` — defined in `engine/rhi/vulkan/vulkan_device.h`
+
+```cpp
+bool MarkQueries(QueryPoolHandle pool, u32 first, u32 count, bool written, VkQueryPool* vk_pool);
+```
+
+Checks a range of queries and gets the pool; marks them written or not.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | the handle. |
+| Parameter `first` | the first query. |
+| Parameter `count` | how many. |
+| Parameter `written` | what each query of the range is after the command being recorded. |
+| Parameter `vk_pool` | receives the `VkQueryPool`. |
+| Returns | true if the handle is live and the range is inside the pool. |
+| Fails | returns false otherwise. |
 | Thread-safety | thread-safe. |
 
 ### `LookupShader(ShaderHandle,ShaderInfo*)` {#rhi-vulkan-vulkandevice-lookupshader-shaderhandle-shaderinfo-star-const}

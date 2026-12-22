@@ -78,6 +78,8 @@ public:
     void Draw(u32 vertex_count, u32 instance_count, u32 first_vertex, u32 first_instance) override;
     void DrawIndexed(u32 index_count, u32 instance_count, u32 first_index, i32 vertex_offset,
                      u32 first_instance) override;
+    void ResetQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+    void WriteTimestamp(QueryPoolHandle pool, u32 index) override;
     void Dispatch(u32 x, u32 y, u32 z) override;
     void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
     void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;

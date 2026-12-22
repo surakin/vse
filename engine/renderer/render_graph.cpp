@@ -1341,6 +1341,15 @@ bool RenderGraph::PassHasWork(u32 position) const
     return passes_[schedule_[position]].execute != nullptr || barrier_start_[position + 1] > barrier_start_[position];
 }
 
+const char* RenderGraph::TimedPassName(u32 position) const
+{
+    if (position >= schedule_count_ || passes_[schedule_[position]].execute == nullptr)
+    {
+        return nullptr;
+    }
+    return passes_[schedule_[position]].name;
+}
+
 void RenderGraph::RecordPass(u32 position, rhi::CommandList* list) const
 {
     RecordBarriers(position, list);
@@ -1352,7 +1361,19 @@ void RenderGraph::RecordPass(u32 position, rhi::CommandList* list) const
         context.list = list;
         context.pass_index = pass_index;
         context.graph = this;
+        const bool timed = timestamp_pool_.IsValid() && position < timestamp_passes_;
+        if (timed)
+        {
+            // Reset and written by the list that records the pass, so recording in parallel needs no order.
+            list->ResetQueries(timestamp_pool_, 2 * position, 2);
+            list->WriteTimestamp(timestamp_pool_, 2 * position);
+        }
         pass.execute(context, pass.user);
+        if (timed)
+        {
+            list->WriteTimestamp(timestamp_pool_, 2 * position + 1);
+            list->ResolveQueries(timestamp_pool_, 2 * position, 2);
+        }
     }
 }
 

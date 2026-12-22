@@ -35,6 +35,7 @@ struct NullDeviceOptions
         caps.multi_draw_indirect = true;
         caps.draw_indirect_first_instance = true;
         caps.max_draw_indirect_count = 65535;
+        caps.timestamp_period_ns = 1.0f;
     }
 
     /// The limits the device reports and validates against.
@@ -136,6 +137,9 @@ public:
     void DestroyTexture(TextureHandle texture) override;
     SamplerHandle CreateSampler(const SamplerDesc& desc) override;
     void DestroySampler(SamplerHandle sampler) override;
+    QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc) override;
+    void DestroyQueryPool(QueryPoolHandle pool) override;
+    bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks) override;
     ShaderHandle CreateShader(const ShaderDesc& desc) override;
     void DestroyShader(ShaderHandle shader) override;
     BindGroupLayoutHandle CreateBindGroupLayout(const BindGroupLayoutDesc& desc) override;
