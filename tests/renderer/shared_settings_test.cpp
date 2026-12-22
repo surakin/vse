@@ -130,13 +130,13 @@ engine_test::Text Slurp(const io::Path& path)
 }  // namespace
 
 TEST_CASE(
-    "The 18 rendering settings are declared under renderer. with the same types, defaults, ranges and apply classes",
+    "The 20 rendering settings are declared under renderer. with the same types, defaults, ranges and apply classes",
     "[shared_settings]")
 {
     Rig rig;
     const rs::SettingsRegistry& builtin = rs::SettingsRegistry::Builtin();
     REQUIRE(rig.registry.Count() == builtin.Count());
-    CHECK(rig.registry.Count() == 18);
+    CHECK(rig.registry.Count() == 20);
     CHECK(rig.registry.SchemaVersion("renderer") == rs::kRendererSchemaVersion);
     for (u32 i = 1; i <= builtin.Count(); ++i)
     {

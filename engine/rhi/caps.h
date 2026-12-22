@@ -53,6 +53,8 @@ struct DeviceCaps
     Format depth_format = Format::D32_Float;
     /// Nanoseconds per GPU timestamp tick; 0 when timestamps are unsupported.
     f32 timestamp_period_ns = 0.0f;
+    /// The bits of a timestamp that count: a difference of two ticks is taken modulo 2 to this power.
+    u32 timestamp_valid_bits = 64;
     /// Whether `DrawIndirect` and `DrawIndexedIndirect` work.
     bool indirect_draw = false;
     /// Whether compute shaders run: true on the Vulkan, Direct3D 12 and Metal backends; false on the null device,

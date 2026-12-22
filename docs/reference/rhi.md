@@ -770,6 +770,16 @@ f32 timestamp_period_ns;
 
 Nanoseconds per GPU timestamp tick; 0 when timestamps are unsupported.
 
+### `timestamp_valid_bits` {#rhi-devicecaps-timestamp-valid-bits}
+
+`variable rhi::DeviceCaps::timestamp_valid_bits` — defined in `engine/rhi/caps.h`
+
+```cpp
+u32 timestamp_valid_bits;
+```
+
+The bits of a timestamp that count: a difference of two ticks is taken modulo 2 to this power.
+
 ### `indirect_draw` {#rhi-devicecaps-indirect-draw}
 
 `variable rhi::DeviceCaps::indirect_draw` — defined in `engine/rhi/caps.h`

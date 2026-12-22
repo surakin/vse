@@ -14136,16 +14136,17 @@ rhi::DeviceCaps::max_sampler_anisotropy	variable	rhi	rhi-devicecaps-max-sampler-
 rhi::DeviceCaps::max_compute_work_group_count	variable	rhi	rhi-devicecaps-max-compute-work-group-count	rhi.md	engine/rhi/caps.h:51
 rhi::DeviceCaps::depth_format	variable	rhi	rhi-devicecaps-depth-format	rhi.md	engine/rhi/caps.h:53
 rhi::DeviceCaps::timestamp_period_ns	variable	rhi	rhi-devicecaps-timestamp-period-ns	rhi.md	engine/rhi/caps.h:55
-rhi::DeviceCaps::indirect_draw	variable	rhi	rhi-devicecaps-indirect-draw	rhi.md	engine/rhi/caps.h:57
-rhi::DeviceCaps::compute	variable	rhi	rhi-devicecaps-compute	rhi.md	engine/rhi/caps.h:60
-rhi::DeviceCaps::indirect_dispatch	variable	rhi	rhi-devicecaps-indirect-dispatch	rhi.md	engine/rhi/caps.h:62
-rhi::DeviceCaps::multi_draw_indirect	variable	rhi	rhi-devicecaps-multi-draw-indirect	rhi.md	engine/rhi/caps.h:64
-rhi::DeviceCaps::draw_indirect_first_instance	variable	rhi	rhi-devicecaps-draw-indirect-first-instance	rhi.md	engine/rhi/caps.h:66
-rhi::DeviceCaps::max_draw_indirect_count	variable	rhi	rhi-devicecaps-max-draw-indirect-count	rhi.md	engine/rhi/caps.h:68
-rhi::DeviceCaps::supports_bindless	variable	rhi	rhi-devicecaps-supports-bindless	rhi.md	engine/rhi/caps.h:70
-rhi::DeviceCaps::shader_format	variable	rhi	rhi-devicecaps-shader-format	rhi.md	engine/rhi/caps.h:73
-rhi::DeviceCaps::cube_textures	variable	rhi	rhi-devicecaps-cube-textures	rhi.md	engine/rhi/caps.h:77
-rhi::DeviceCaps::object_index_stream	variable	rhi	rhi-devicecaps-object-index-stream	rhi.md	engine/rhi/caps.h:82
+rhi::DeviceCaps::timestamp_valid_bits	variable	rhi	rhi-devicecaps-timestamp-valid-bits	rhi.md	engine/rhi/caps.h:57
+rhi::DeviceCaps::indirect_draw	variable	rhi	rhi-devicecaps-indirect-draw	rhi.md	engine/rhi/caps.h:59
+rhi::DeviceCaps::compute	variable	rhi	rhi-devicecaps-compute	rhi.md	engine/rhi/caps.h:62
+rhi::DeviceCaps::indirect_dispatch	variable	rhi	rhi-devicecaps-indirect-dispatch	rhi.md	engine/rhi/caps.h:64
+rhi::DeviceCaps::multi_draw_indirect	variable	rhi	rhi-devicecaps-multi-draw-indirect	rhi.md	engine/rhi/caps.h:66
+rhi::DeviceCaps::draw_indirect_first_instance	variable	rhi	rhi-devicecaps-draw-indirect-first-instance	rhi.md	engine/rhi/caps.h:68
+rhi::DeviceCaps::max_draw_indirect_count	variable	rhi	rhi-devicecaps-max-draw-indirect-count	rhi.md	engine/rhi/caps.h:70
+rhi::DeviceCaps::supports_bindless	variable	rhi	rhi-devicecaps-supports-bindless	rhi.md	engine/rhi/caps.h:72
+rhi::DeviceCaps::shader_format	variable	rhi	rhi-devicecaps-shader-format	rhi.md	engine/rhi/caps.h:75
+rhi::DeviceCaps::cube_textures	variable	rhi	rhi-devicecaps-cube-textures	rhi.md	engine/rhi/caps.h:79
+rhi::DeviceCaps::object_index_stream	variable	rhi	rhi-devicecaps-object-index-stream	rhi.md	engine/rhi/caps.h:84
 rhi::Viewport	struct	rhi	rhi-viewport	rhi.md	engine/rhi/command_list.h:16
 rhi::Viewport::x	variable	rhi	rhi-viewport-x	rhi.md	engine/rhi/command_list.h:19
 rhi::Viewport::y	variable	rhi	rhi-viewport-y	rhi.md	engine/rhi/command_list.h:21
@@ -14944,6 +14945,16 @@ rhi::UniformRing::Flush()	function	rhi	rhi-uniformring-flush	rhi.md	engine/rhi/u
 rhi::UniformRing::BytesPerFrame() const	function	rhi	rhi-uniformring-bytesperframe-const	rhi.md	engine/rhi/uniform_ring.h:85
 rhi::UniformRing::BytesUsed() const	function	rhi	rhi-uniformring-bytesused-const	rhi.md	engine/rhi/uniform_ring.h:87
 rhi::UniformRing::Buffer() const	function	rhi	rhi-uniformring-buffer-const	rhi.md	engine/rhi/uniform_ring.h:89
+renderer::AntiAliasing	enum	renderer	renderer-antialiasing	renderer.md	engine/renderer/antialiasing.h:14
+renderer::AntiAliasing::Off	enumerator	renderer	renderer-antialiasing-off	renderer.md	engine/renderer/antialiasing.h:16
+renderer::AntiAliasing::Smaa	enumerator	renderer	renderer-antialiasing-smaa	renderer.md	engine/renderer/antialiasing.h:17
+renderer::AntiAliasing::Taa	enumerator	renderer	renderer-antialiasing-taa	renderer.md	engine/renderer/antialiasing.h:18
+renderer::AntiAliasing::Msaa2x	enumerator	renderer	renderer-antialiasing-msaa2x	renderer.md	engine/renderer/antialiasing.h:19
+renderer::AntiAliasing::Msaa4x	enumerator	renderer	renderer-antialiasing-msaa4x	renderer.md	engine/renderer/antialiasing.h:20
+renderer::AntiAliasing::Msaa8x	enumerator	renderer	renderer-antialiasing-msaa8x	renderer.md	engine/renderer/antialiasing.h:21
+renderer::SamplesOf(AntiAliasing)	function	renderer	renderer-samplesof-antialiasing	renderer.md	engine/renderer/antialiasing.h:29
+renderer::ScaledExtent(u32,f32,u32)	function	renderer	renderer-scaledextent-u32-f32-u32	renderer.md	engine/renderer/antialiasing.h:50
+renderer::ResolveAntiAliasing(AntiAliasing,const rhi::DeviceCaps&)	function	renderer	renderer-resolveantialiasing-antialiasing-const-rhi-devicecaps-amp	renderer.md	engine/renderer/antialiasing.h:58
 renderer::PerspectiveVulkan(f32,f32,f32,f32)	function	renderer	renderer-perspectivevulkan-f32-f32-f32-f32	renderer.md	engine/renderer/camera.h:30
 renderer::InversePerspectiveVulkan(f32,f32,f32,f32)	function	renderer	renderer-inverseperspectivevulkan-f32-f32-f32-f32	renderer.md	engine/renderer/camera.h:41
 renderer::LookAt(const Vec3&,const Vec3&,const Vec3&)	function	renderer	renderer-lookat-const-vec3-amp-const-vec3-amp-const-vec3-amp	renderer.md	engine/renderer/camera.h:51
@@ -16078,64 +16089,65 @@ renderer::settings::kTerrainFirstRange	variable	renderer	renderer-settings-kterr
 renderer::settings::kTerrainMorphFraction	variable	renderer	renderer-settings-kterrainmorphfraction	renderer.md	engine/renderer/render_settings.h:215
 renderer::settings::kTerrainMaxDistance	variable	renderer	renderer-settings-kterrainmaxdistance	renderer.md	engine/renderer/render_settings.h:217
 renderer::settings::kGpuTimings	variable	renderer	renderer-settings-kgputimings	renderer.md	engine/renderer/render_settings.h:219
-renderer::RegisterBuiltinSettings(SettingsRegistry*)	function	renderer	renderer-registerbuiltinsettings-settingsregistry-star	renderer.md	engine/renderer/render_settings.h:227
-renderer::SetStatus	enum	renderer	renderer-setstatus	renderer.md	engine/renderer/render_settings.h:230
-renderer::SetStatus::Ok	enumerator	renderer	renderer-setstatus-ok	renderer.md	engine/renderer/render_settings.h:232
-renderer::SetStatus::Clamped	enumerator	renderer	renderer-setstatus-clamped	renderer.md	engine/renderer/render_settings.h:233
-renderer::SetStatus::OutOfRange	enumerator	renderer	renderer-setstatus-outofrange	renderer.md	engine/renderer/render_settings.h:234
-renderer::SetStatus::WrongType	enumerator	renderer	renderer-setstatus-wrongtype	renderer.md	engine/renderer/render_settings.h:235
-renderer::SetStatus::UnknownId	enumerator	renderer	renderer-setstatus-unknownid	renderer.md	engine/renderer/render_settings.h:236
-renderer::SetStatus::BadText	enumerator	renderer	renderer-setstatus-badtext	renderer.md	engine/renderer/render_settings.h:237
-renderer::RenderSettings	class	renderer	renderer-rendersettings	renderer.md	engine/renderer/render_settings.h:247
-renderer::RenderSettings::RenderSettings(const SettingsRegistry&)	function	renderer	renderer-rendersettings-rendersettings-const-settingsregistry-amp	renderer.md	engine/renderer/render_settings.h:253
-renderer::RenderSettings::Registry() const	function	renderer	renderer-rendersettings-registry-const	renderer.md	engine/renderer/render_settings.h:257
-renderer::RenderSettings::GetBool(SettingId) const	function	renderer	renderer-rendersettings-getbool-settingid-const	renderer.md	engine/renderer/render_settings.h:263
-renderer::RenderSettings::GetInt(SettingId) const	function	renderer	renderer-rendersettings-getint-settingid-const	renderer.md	engine/renderer/render_settings.h:268
-renderer::RenderSettings::GetEnum(SettingId) const	function	renderer	renderer-rendersettings-getenum-settingid-const	renderer.md	engine/renderer/render_settings.h:273
-renderer::RenderSettings::GetFloat(SettingId) const	function	renderer	renderer-rendersettings-getfloat-settingid-const	renderer.md	engine/renderer/render_settings.h:278
-renderer::RenderSettings::GetText(SettingId) const	function	renderer	renderer-rendersettings-gettext-settingid-const	renderer.md	engine/renderer/render_settings.h:284
-renderer::RenderSettings::SetBool(SettingId,bool)	function	renderer	renderer-rendersettings-setbool-settingid-bool	renderer.md	engine/renderer/render_settings.h:290
-renderer::RenderSettings::SetInt(SettingId,i64)	function	renderer	renderer-rendersettings-setint-settingid-i64	renderer.md	engine/renderer/render_settings.h:295
-renderer::RenderSettings::SetEnum(SettingId,u32)	function	renderer	renderer-rendersettings-setenum-settingid-u32	renderer.md	engine/renderer/render_settings.h:300
-renderer::RenderSettings::SetFloat(SettingId,f32)	function	renderer	renderer-rendersettings-setfloat-settingid-f32	renderer.md	engine/renderer/render_settings.h:305
-renderer::RenderSettings::SetText(SettingId,const char*)	function	renderer	renderer-rendersettings-settext-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:312
-renderer::RenderSettings::SetFromString(SettingId,const char*)	function	renderer	renderer-rendersettings-setfromstring-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:320
-renderer::RenderSettings::ValueToString(SettingId,char*,usize) const	function	renderer	renderer-rendersettings-valuetostring-settingid-char-star-usize-const	renderer.md	engine/renderer/render_settings.h:330
-renderer::RenderSettings::Generation() const	function	renderer	renderer-rendersettings-generation-const	renderer.md	engine/renderer/render_settings.h:334
-renderer::RenderSettings::SetGeneration(u64)	function	renderer	renderer-rendersettings-setgeneration-u64	renderer.md	engine/renderer/render_settings.h:337
-renderer::RenderSettings::operator==(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-eq-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:343
-renderer::RenderSettings::operator!=(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-not-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:346
-renderer::Capabilities	class	renderer	renderer-capabilities	renderer.md	engine/renderer/render_settings.h:370
-renderer::Capabilities::Add(const char*)	function	renderer	renderer-capabilities-add-const-char-star	renderer.md	engine/renderer/render_settings.h:376
-renderer::Capabilities::Has(const char*) const	function	renderer	renderer-capabilities-has-const-char-star-const	renderer.md	engine/renderer/render_settings.h:380
-renderer::Capabilities::SetAdapterCount(u32)	function	renderer	renderer-capabilities-setadaptercount-u32	renderer.md	engine/renderer/render_settings.h:386
-renderer::Capabilities::AdapterCount() const	function	renderer	renderer-capabilities-adaptercount-const	renderer.md	engine/renderer/render_settings.h:388
-renderer::UnsupportedSetting	struct	renderer	renderer-unsupportedsetting	renderer.md	engine/renderer/render_settings.h:399
-renderer::UnsupportedSetting::id	variable	renderer	renderer-unsupportedsetting-id	renderer.md	engine/renderer/render_settings.h:402
-renderer::UnsupportedSetting::capability	variable	renderer	renderer-unsupportedsetting-capability	renderer.md	engine/renderer/render_settings.h:404
-renderer::SettingsChange	struct	renderer	renderer-settingschange	renderer.md	engine/renderer/render_settings.h:410
-renderer::SettingsChange::cost	variable	renderer	renderer-settingschange-cost	renderer.md	engine/renderer/render_settings.h:413
-renderer::SettingsChange::changed_count	variable	renderer	renderer-settingschange-changed-count	renderer.md	engine/renderer/render_settings.h:415
-renderer::SettingsChange::changed	variable	renderer	renderer-settingschange-changed	renderer.md	engine/renderer/render_settings.h:417
-renderer::SettingsChange::unsupported_count	variable	renderer	renderer-settingschange-unsupported-count	renderer.md	engine/renderer/render_settings.h:419
-renderer::SettingsChange::unsupported	variable	renderer	renderer-settingschange-unsupported	renderer.md	engine/renderer/render_settings.h:421
-renderer::SettingsChange::restart_count	variable	renderer	renderer-settingschange-restart-count	renderer.md	engine/renderer/render_settings.h:423
-renderer::SettingsChange::restart	variable	renderer	renderer-settingschange-restart	renderer.md	engine/renderer/render_settings.h:427
-renderer::SettingsChange::Any() const	function	renderer	renderer-settingschange-any-const	renderer.md	engine/renderer/render_settings.h:431
-renderer::DiffSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-diffsettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:443
-renderer::ResolveSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-resolvesettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:453
-renderer::SerializeSettings(const RenderSettings&,char*,usize)	function	renderer	renderer-serializesettings-const-rendersettings-amp-char-star-usize	renderer.md	engine/renderer/render_settings.h:467
-renderer::SettingsProblem	struct	renderer	renderer-settingsproblem	renderer.md	engine/renderer/render_settings.h:472
-renderer::SettingsProblem::line	variable	renderer	renderer-settingsproblem-line	renderer.md	engine/renderer/render_settings.h:475
-renderer::SettingsProblem::message	variable	renderer	renderer-settingsproblem-message	renderer.md	engine/renderer/render_settings.h:477
-renderer::SettingsParseReport	struct	renderer	renderer-settingsparsereport	renderer.md	engine/renderer/render_settings.h:483
-renderer::SettingsParseReport::version	variable	renderer	renderer-settingsparsereport-version	renderer.md	engine/renderer/render_settings.h:486
-renderer::SettingsParseReport::error_count	variable	renderer	renderer-settingsparsereport-error-count	renderer.md	engine/renderer/render_settings.h:488
-renderer::SettingsParseReport::errors	variable	renderer	renderer-settingsparsereport-errors	renderer.md	engine/renderer/render_settings.h:490
-renderer::SettingsParseReport::warning_count	variable	renderer	renderer-settingsparsereport-warning-count	renderer.md	engine/renderer/render_settings.h:492
-renderer::SettingsParseReport::warnings	variable	renderer	renderer-settingsparsereport-warnings	renderer.md	engine/renderer/render_settings.h:494
-renderer::SettingsKeyMigrationFn	alias	renderer	renderer-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:501
-renderer::ParseSettings(const char*,usize,RenderSettings*,SettingsParseReport*,SettingsKeyMigrationFn)	function	renderer	renderer-parsesettings-const-char-star-usize-rendersettings-star-settingsparsereport-star-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:518
+renderer::settings::kAntiAliasing	variable	renderer	renderer-settings-kantialiasing	renderer.md	engine/renderer/render_settings.h:221
+renderer::RegisterBuiltinSettings(SettingsRegistry*)	function	renderer	renderer-registerbuiltinsettings-settingsregistry-star	renderer.md	engine/renderer/render_settings.h:229
+renderer::SetStatus	enum	renderer	renderer-setstatus	renderer.md	engine/renderer/render_settings.h:232
+renderer::SetStatus::Ok	enumerator	renderer	renderer-setstatus-ok	renderer.md	engine/renderer/render_settings.h:234
+renderer::SetStatus::Clamped	enumerator	renderer	renderer-setstatus-clamped	renderer.md	engine/renderer/render_settings.h:235
+renderer::SetStatus::OutOfRange	enumerator	renderer	renderer-setstatus-outofrange	renderer.md	engine/renderer/render_settings.h:236
+renderer::SetStatus::WrongType	enumerator	renderer	renderer-setstatus-wrongtype	renderer.md	engine/renderer/render_settings.h:237
+renderer::SetStatus::UnknownId	enumerator	renderer	renderer-setstatus-unknownid	renderer.md	engine/renderer/render_settings.h:238
+renderer::SetStatus::BadText	enumerator	renderer	renderer-setstatus-badtext	renderer.md	engine/renderer/render_settings.h:239
+renderer::RenderSettings	class	renderer	renderer-rendersettings	renderer.md	engine/renderer/render_settings.h:249
+renderer::RenderSettings::RenderSettings(const SettingsRegistry&)	function	renderer	renderer-rendersettings-rendersettings-const-settingsregistry-amp	renderer.md	engine/renderer/render_settings.h:255
+renderer::RenderSettings::Registry() const	function	renderer	renderer-rendersettings-registry-const	renderer.md	engine/renderer/render_settings.h:259
+renderer::RenderSettings::GetBool(SettingId) const	function	renderer	renderer-rendersettings-getbool-settingid-const	renderer.md	engine/renderer/render_settings.h:265
+renderer::RenderSettings::GetInt(SettingId) const	function	renderer	renderer-rendersettings-getint-settingid-const	renderer.md	engine/renderer/render_settings.h:270
+renderer::RenderSettings::GetEnum(SettingId) const	function	renderer	renderer-rendersettings-getenum-settingid-const	renderer.md	engine/renderer/render_settings.h:275
+renderer::RenderSettings::GetFloat(SettingId) const	function	renderer	renderer-rendersettings-getfloat-settingid-const	renderer.md	engine/renderer/render_settings.h:280
+renderer::RenderSettings::GetText(SettingId) const	function	renderer	renderer-rendersettings-gettext-settingid-const	renderer.md	engine/renderer/render_settings.h:286
+renderer::RenderSettings::SetBool(SettingId,bool)	function	renderer	renderer-rendersettings-setbool-settingid-bool	renderer.md	engine/renderer/render_settings.h:292
+renderer::RenderSettings::SetInt(SettingId,i64)	function	renderer	renderer-rendersettings-setint-settingid-i64	renderer.md	engine/renderer/render_settings.h:297
+renderer::RenderSettings::SetEnum(SettingId,u32)	function	renderer	renderer-rendersettings-setenum-settingid-u32	renderer.md	engine/renderer/render_settings.h:302
+renderer::RenderSettings::SetFloat(SettingId,f32)	function	renderer	renderer-rendersettings-setfloat-settingid-f32	renderer.md	engine/renderer/render_settings.h:307
+renderer::RenderSettings::SetText(SettingId,const char*)	function	renderer	renderer-rendersettings-settext-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:314
+renderer::RenderSettings::SetFromString(SettingId,const char*)	function	renderer	renderer-rendersettings-setfromstring-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:322
+renderer::RenderSettings::ValueToString(SettingId,char*,usize) const	function	renderer	renderer-rendersettings-valuetostring-settingid-char-star-usize-const	renderer.md	engine/renderer/render_settings.h:332
+renderer::RenderSettings::Generation() const	function	renderer	renderer-rendersettings-generation-const	renderer.md	engine/renderer/render_settings.h:336
+renderer::RenderSettings::SetGeneration(u64)	function	renderer	renderer-rendersettings-setgeneration-u64	renderer.md	engine/renderer/render_settings.h:339
+renderer::RenderSettings::operator==(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-eq-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:345
+renderer::RenderSettings::operator!=(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-not-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:348
+renderer::Capabilities	class	renderer	renderer-capabilities	renderer.md	engine/renderer/render_settings.h:372
+renderer::Capabilities::Add(const char*)	function	renderer	renderer-capabilities-add-const-char-star	renderer.md	engine/renderer/render_settings.h:378
+renderer::Capabilities::Has(const char*) const	function	renderer	renderer-capabilities-has-const-char-star-const	renderer.md	engine/renderer/render_settings.h:382
+renderer::Capabilities::SetAdapterCount(u32)	function	renderer	renderer-capabilities-setadaptercount-u32	renderer.md	engine/renderer/render_settings.h:388
+renderer::Capabilities::AdapterCount() const	function	renderer	renderer-capabilities-adaptercount-const	renderer.md	engine/renderer/render_settings.h:390
+renderer::UnsupportedSetting	struct	renderer	renderer-unsupportedsetting	renderer.md	engine/renderer/render_settings.h:401
+renderer::UnsupportedSetting::id	variable	renderer	renderer-unsupportedsetting-id	renderer.md	engine/renderer/render_settings.h:404
+renderer::UnsupportedSetting::capability	variable	renderer	renderer-unsupportedsetting-capability	renderer.md	engine/renderer/render_settings.h:406
+renderer::SettingsChange	struct	renderer	renderer-settingschange	renderer.md	engine/renderer/render_settings.h:412
+renderer::SettingsChange::cost	variable	renderer	renderer-settingschange-cost	renderer.md	engine/renderer/render_settings.h:415
+renderer::SettingsChange::changed_count	variable	renderer	renderer-settingschange-changed-count	renderer.md	engine/renderer/render_settings.h:417
+renderer::SettingsChange::changed	variable	renderer	renderer-settingschange-changed	renderer.md	engine/renderer/render_settings.h:419
+renderer::SettingsChange::unsupported_count	variable	renderer	renderer-settingschange-unsupported-count	renderer.md	engine/renderer/render_settings.h:421
+renderer::SettingsChange::unsupported	variable	renderer	renderer-settingschange-unsupported	renderer.md	engine/renderer/render_settings.h:423
+renderer::SettingsChange::restart_count	variable	renderer	renderer-settingschange-restart-count	renderer.md	engine/renderer/render_settings.h:425
+renderer::SettingsChange::restart	variable	renderer	renderer-settingschange-restart	renderer.md	engine/renderer/render_settings.h:429
+renderer::SettingsChange::Any() const	function	renderer	renderer-settingschange-any-const	renderer.md	engine/renderer/render_settings.h:433
+renderer::DiffSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-diffsettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:445
+renderer::ResolveSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-resolvesettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:455
+renderer::SerializeSettings(const RenderSettings&,char*,usize)	function	renderer	renderer-serializesettings-const-rendersettings-amp-char-star-usize	renderer.md	engine/renderer/render_settings.h:469
+renderer::SettingsProblem	struct	renderer	renderer-settingsproblem	renderer.md	engine/renderer/render_settings.h:474
+renderer::SettingsProblem::line	variable	renderer	renderer-settingsproblem-line	renderer.md	engine/renderer/render_settings.h:477
+renderer::SettingsProblem::message	variable	renderer	renderer-settingsproblem-message	renderer.md	engine/renderer/render_settings.h:479
+renderer::SettingsParseReport	struct	renderer	renderer-settingsparsereport	renderer.md	engine/renderer/render_settings.h:485
+renderer::SettingsParseReport::version	variable	renderer	renderer-settingsparsereport-version	renderer.md	engine/renderer/render_settings.h:488
+renderer::SettingsParseReport::error_count	variable	renderer	renderer-settingsparsereport-error-count	renderer.md	engine/renderer/render_settings.h:490
+renderer::SettingsParseReport::errors	variable	renderer	renderer-settingsparsereport-errors	renderer.md	engine/renderer/render_settings.h:492
+renderer::SettingsParseReport::warning_count	variable	renderer	renderer-settingsparsereport-warning-count	renderer.md	engine/renderer/render_settings.h:494
+renderer::SettingsParseReport::warnings	variable	renderer	renderer-settingsparsereport-warnings	renderer.md	engine/renderer/render_settings.h:496
+renderer::SettingsKeyMigrationFn	alias	renderer	renderer-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:503
+renderer::ParseSettings(const char*,usize,RenderSettings*,SettingsParseReport*,SettingsKeyMigrationFn)	function	renderer	renderer-parsesettings-const-char-star-usize-rendersettings-star-settingsparsereport-star-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:520
 renderer::FrameStatus	enum	renderer	renderer-framestatus	renderer.md	engine/renderer/renderer.h:33
 renderer::FrameStatus::Ok	enumerator	renderer	renderer-framestatus-ok	renderer.md	engine/renderer/renderer.h:35
 renderer::FrameStatus::Skipped	enumerator	renderer	renderer-framestatus-skipped	renderer.md	engine/renderer/renderer.h:36
@@ -16239,74 +16251,86 @@ renderer::Renderer::FrameIndex() const	function	renderer	renderer-renderer-frame
 renderer::RendererName()	function	renderer	renderer-renderername	renderer.md	engine/renderer/renderer_info.h:13
 renderer::RenderLogV(LogVerbosity,const char*,...)	function	renderer	renderer-renderlogv-logverbosity-const-char-star	renderer.md	engine/renderer/renderer_log.h:23
 RenderLog	macro	renderer	renderlog	renderer.md	engine/renderer/renderer_log.h:46
-renderer::SceneFrameSetup	struct	renderer	renderer-sceneframesetup	renderer.md	engine/renderer/scene_frame.h:36
-renderer::SceneFrameSetup::device	variable	renderer	renderer-sceneframesetup-device	renderer.md	engine/renderer/scene_frame.h:39
-renderer::SceneFrameSetup::swapchain	variable	renderer	renderer-sceneframesetup-swapchain	renderer.md	engine/renderer/scene_frame.h:41
-renderer::SceneFrameSetup::max_objects	variable	renderer	renderer-sceneframesetup-max-objects	renderer.md	engine/renderer/scene_frame.h:43
-renderer::SceneFrameSetup::max_lights	variable	renderer	renderer-sceneframesetup-max-lights	renderer.md	engine/renderer/scene_frame.h:45
-renderer::SceneFrameSetup::max_joint_matrices	variable	renderer	renderer-sceneframesetup-max-joint-matrices	renderer.md	engine/renderer/scene_frame.h:48
-renderer::SceneFrameSetup::gbuffer_layer	variable	renderer	renderer-sceneframesetup-gbuffer-layer	renderer.md	engine/renderer/scene_frame.h:50
-renderer::SceneFrameSetup::exposure	variable	renderer	renderer-sceneframesetup-exposure	renderer.md	engine/renderer/scene_frame.h:52
-renderer::SceneFrameSetup::scheduler	variable	renderer	renderer-sceneframesetup-scheduler	renderer.md	engine/renderer/scene_frame.h:54
-renderer::SceneFrameSetup::resources	variable	renderer	renderer-sceneframesetup-resources	renderer.md	engine/renderer/scene_frame.h:56
-renderer::SceneFrameSetup::prewarm_pipelines	variable	renderer	renderer-sceneframesetup-prewarm-pipelines	renderer.md	engine/renderer/scene_frame.h:58
-renderer::SceneFrameSetup::host	variable	renderer	renderer-sceneframesetup-host	renderer.md	engine/renderer/scene_frame.h:60
-renderer::SceneFrameSetup::create_info	variable	renderer	renderer-sceneframesetup-create-info	renderer.md	engine/renderer/scene_frame.h:62
-renderer::SceneFrameSetup::initial_settings	variable	renderer	renderer-sceneframesetup-initial-settings	renderer.md	engine/renderer/scene_frame.h:64
-renderer::SceneFrameSetup::window	variable	renderer	renderer-sceneframesetup-window	renderer.md	engine/renderer/scene_frame.h:66
-renderer::SceneFrameSetup::recovery	variable	renderer	renderer-sceneframesetup-recovery	renderer.md	engine/renderer/scene_frame.h:68
-renderer::SceneFrameSetup::before_present	variable	renderer	renderer-sceneframesetup-before-present	renderer.md	engine/renderer/scene_frame.h:70
-renderer::SceneFrameSetup::before_present_user	variable	renderer	renderer-sceneframesetup-before-present-user	renderer.md	engine/renderer/scene_frame.h:72
-renderer::SceneFrameSetup::font_path	variable	renderer	renderer-sceneframesetup-font-path	renderer.md	engine/renderer/scene_frame.h:75
-renderer::SceneFrameCompose	struct	renderer	renderer-sceneframecompose	renderer.md	engine/renderer/scene_frame.h:82
-renderer::SceneFrameCompose::scene_target	variable	renderer	renderer-sceneframecompose-scene-target	renderer.md	engine/renderer/scene_frame.h:86
-renderer::SceneFrameCompose::after_lighting	variable	renderer	renderer-sceneframecompose-after-lighting	renderer.md	engine/renderer/scene_frame.h:91
-renderer::SceneFrameCompose::after_scene	variable	renderer	renderer-sceneframecompose-after-scene	renderer.md	engine/renderer/scene_frame.h:94
-renderer::SceneFrameCompose::user	variable	renderer	renderer-sceneframecompose-user	renderer.md	engine/renderer/scene_frame.h:96
-Hash<renderer::detail::LabelKey>	struct	renderer	hash-lt-renderer-detail-labelkey-gt	renderer.md	engine/renderer/scene_frame.h:137
-Hash<renderer::detail::LabelKey>::operator()(const renderer::detail::LabelKey&) const	function	renderer	hash-lt-renderer-detail-labelkey-gt-operator-call-const-renderer-detail-labelkey-amp-const	renderer.md	engine/renderer/scene_frame.h:140
-Hash<renderer::detail::LabelKeyView>	struct	renderer	hash-lt-renderer-detail-labelkeyview-gt	renderer.md	engine/renderer/scene_frame.h:148
-Hash<renderer::detail::LabelKeyView>::operator()(const renderer::detail::LabelKeyView&) const	function	renderer	hash-lt-renderer-detail-labelkeyview-gt-operator-call-const-renderer-detail-labelkeyview-amp-const	renderer.md	engine/renderer/scene_frame.h:151
-renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:168
-renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:172
-renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:174
-renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:175
-renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:176
-renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:182
-renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:186
-renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:188
-renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:194
-renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:199
-renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:201
-renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:204
-renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:206
-renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:217
-renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:229
-renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:240
-renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:246
-renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:250
-renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:253
-renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:256
-renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:259
-renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:261
-renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:268
-renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:272
-renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:276
-renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:279
-renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:281
-renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:288
-renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:292
-renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:296
-renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:303
-renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:307
-renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:311
-renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:316
-renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:318
-renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:320
-renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:322
-renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:324
-renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:326
-renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:330
+renderer::ScalePass	class	renderer	renderer-scalepass	renderer.md	engine/renderer/scale_pass.h:18
+renderer::ScalePass::ScalePass(rhi::Device*)	function	renderer	renderer-scalepass-scalepass-rhi-device-star	renderer.md	engine/renderer/scale_pass.h:26
+renderer::ScalePass::~ScalePass()	function	renderer	renderer-scalepass-tilde-scalepass	renderer.md	engine/renderer/scale_pass.h:28
+renderer::ScalePass::ScalePass(const ScalePass&)	function	renderer	renderer-scalepass-scalepass-const-scalepass-amp	renderer.md	engine/renderer/scale_pass.h:29
+renderer::ScalePass::operator=(const ScalePass&)	function	renderer	renderer-scalepass-operator-eq-const-scalepass-amp	renderer.md	engine/renderer/scale_pass.h:30
+renderer::ScalePass::RegisterWith(DeviceResources*)	function	renderer	renderer-scalepass-registerwith-deviceresources-star	renderer.md	engine/renderer/scale_pass.h:38
+renderer::ScalePass::Release()	function	renderer	renderer-scalepass-release	renderer.md	engine/renderer/scale_pass.h:40
+renderer::ScalePass::Recreate(rhi::Device*)	function	renderer	renderer-scalepass-recreate-rhi-device-star	renderer.md	engine/renderer/scale_pass.h:41
+renderer::ScalePass::Live() const	function	renderer	renderer-scalepass-live-const	renderer.md	engine/renderer/scale_pass.h:42
+renderer::ScalePass::RecreatableName() const	function	renderer	renderer-scalepass-recreatablename-const	renderer.md	engine/renderer/scale_pass.h:43
+renderer::ScalePass::Valid() const	function	renderer	renderer-scalepass-valid-const	renderer.md	engine/renderer/scale_pass.h:47
+renderer::ScalePass::AddToGraph(RenderGraph*,GraphResource,GraphResource,u32,u32,rhi::Format)	function	renderer	renderer-scalepass-addtograph-rendergraph-star-graphresource-graphresource-u32-u32-rhi-format	renderer.md	engine/renderer/scale_pass.h:59
+renderer::SceneFrameSetup	struct	renderer	renderer-sceneframesetup	renderer.md	engine/renderer/scene_frame.h:38
+renderer::SceneFrameSetup::device	variable	renderer	renderer-sceneframesetup-device	renderer.md	engine/renderer/scene_frame.h:41
+renderer::SceneFrameSetup::swapchain	variable	renderer	renderer-sceneframesetup-swapchain	renderer.md	engine/renderer/scene_frame.h:43
+renderer::SceneFrameSetup::max_objects	variable	renderer	renderer-sceneframesetup-max-objects	renderer.md	engine/renderer/scene_frame.h:45
+renderer::SceneFrameSetup::max_lights	variable	renderer	renderer-sceneframesetup-max-lights	renderer.md	engine/renderer/scene_frame.h:47
+renderer::SceneFrameSetup::max_joint_matrices	variable	renderer	renderer-sceneframesetup-max-joint-matrices	renderer.md	engine/renderer/scene_frame.h:50
+renderer::SceneFrameSetup::gbuffer_layer	variable	renderer	renderer-sceneframesetup-gbuffer-layer	renderer.md	engine/renderer/scene_frame.h:52
+renderer::SceneFrameSetup::exposure	variable	renderer	renderer-sceneframesetup-exposure	renderer.md	engine/renderer/scene_frame.h:54
+renderer::SceneFrameSetup::scheduler	variable	renderer	renderer-sceneframesetup-scheduler	renderer.md	engine/renderer/scene_frame.h:56
+renderer::SceneFrameSetup::resources	variable	renderer	renderer-sceneframesetup-resources	renderer.md	engine/renderer/scene_frame.h:58
+renderer::SceneFrameSetup::prewarm_pipelines	variable	renderer	renderer-sceneframesetup-prewarm-pipelines	renderer.md	engine/renderer/scene_frame.h:60
+renderer::SceneFrameSetup::host	variable	renderer	renderer-sceneframesetup-host	renderer.md	engine/renderer/scene_frame.h:62
+renderer::SceneFrameSetup::create_info	variable	renderer	renderer-sceneframesetup-create-info	renderer.md	engine/renderer/scene_frame.h:64
+renderer::SceneFrameSetup::initial_settings	variable	renderer	renderer-sceneframesetup-initial-settings	renderer.md	engine/renderer/scene_frame.h:66
+renderer::SceneFrameSetup::window	variable	renderer	renderer-sceneframesetup-window	renderer.md	engine/renderer/scene_frame.h:68
+renderer::SceneFrameSetup::recovery	variable	renderer	renderer-sceneframesetup-recovery	renderer.md	engine/renderer/scene_frame.h:70
+renderer::SceneFrameSetup::before_present	variable	renderer	renderer-sceneframesetup-before-present	renderer.md	engine/renderer/scene_frame.h:72
+renderer::SceneFrameSetup::before_present_user	variable	renderer	renderer-sceneframesetup-before-present-user	renderer.md	engine/renderer/scene_frame.h:74
+renderer::SceneFrameSetup::font_path	variable	renderer	renderer-sceneframesetup-font-path	renderer.md	engine/renderer/scene_frame.h:77
+renderer::SceneFrameCompose	struct	renderer	renderer-sceneframecompose	renderer.md	engine/renderer/scene_frame.h:84
+renderer::SceneFrameCompose::scene_target	variable	renderer	renderer-sceneframecompose-scene-target	renderer.md	engine/renderer/scene_frame.h:88
+renderer::SceneFrameCompose::after_lighting	variable	renderer	renderer-sceneframecompose-after-lighting	renderer.md	engine/renderer/scene_frame.h:93
+renderer::SceneFrameCompose::after_scene	variable	renderer	renderer-sceneframecompose-after-scene	renderer.md	engine/renderer/scene_frame.h:96
+renderer::SceneFrameCompose::user	variable	renderer	renderer-sceneframecompose-user	renderer.md	engine/renderer/scene_frame.h:98
+Hash<renderer::detail::LabelKey>	struct	renderer	hash-lt-renderer-detail-labelkey-gt	renderer.md	engine/renderer/scene_frame.h:139
+Hash<renderer::detail::LabelKey>::operator()(const renderer::detail::LabelKey&) const	function	renderer	hash-lt-renderer-detail-labelkey-gt-operator-call-const-renderer-detail-labelkey-amp-const	renderer.md	engine/renderer/scene_frame.h:142
+Hash<renderer::detail::LabelKeyView>	struct	renderer	hash-lt-renderer-detail-labelkeyview-gt	renderer.md	engine/renderer/scene_frame.h:150
+Hash<renderer::detail::LabelKeyView>::operator()(const renderer::detail::LabelKeyView&) const	function	renderer	hash-lt-renderer-detail-labelkeyview-gt-operator-call-const-renderer-detail-labelkeyview-amp-const	renderer.md	engine/renderer/scene_frame.h:153
+renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:170
+renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:174
+renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:176
+renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:177
+renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:178
+renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:184
+renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:188
+renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:190
+renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:196
+renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:201
+renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:203
+renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:206
+renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:208
+renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:219
+renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:231
+renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:242
+renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:248
+renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:252
+renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:255
+renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:258
+renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:261
+renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:263
+renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:270
+renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:274
+renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:278
+renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:281
+renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:283
+renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:290
+renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:294
+renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:298
+renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:305
+renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:309
+renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:313
+renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:318
+renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:320
+renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:322
+renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:324
+renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:326
+renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:328
+renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:332
 renderer::kMaxPermutationOptions	variable	renderer	renderer-kmaxpermutationoptions	renderer.md	engine/renderer/shader_permutation.h:19
 renderer::kMaxPermutationKeys	variable	renderer	renderer-kmaxpermutationkeys	renderer.md	engine/renderer/shader_permutation.h:21
 renderer::PermutationKey	struct	renderer	renderer-permutationkey	renderer.md	engine/renderer/shader_permutation.h:26
@@ -16807,12 +16831,13 @@ rhi::vulkan::VulkanCommandList::Draw(u32,u32,u32,u32)	function	rhi-vulkan	rhi-vu
 rhi::vulkan::VulkanCommandList::DrawIndexed(u32,u32,u32,i32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindexed-u32-u32-u32-i32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:79
 rhi::vulkan::VulkanCommandList::ResetQueries(QueryPoolHandle,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-resetqueries-querypoolhandle-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:81
 rhi::vulkan::VulkanCommandList::WriteTimestamp(QueryPoolHandle,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-writetimestamp-querypoolhandle-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:82
-rhi::vulkan::VulkanCommandList::Dispatch(u32,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-dispatch-u32-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:83
-rhi::vulkan::VulkanCommandList::DrawIndirect(BufferHandle,u64,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindirect-bufferhandle-u64-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:84
-rhi::vulkan::VulkanCommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindexedindirect-bufferhandle-u64-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:85
-rhi::vulkan::VulkanCommandList::DispatchIndirect(BufferHandle,u64)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-dispatchindirect-bufferhandle-u64	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:86
-rhi::vulkan::VulkanCommandList::PushDebugLabel(const char*)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-pushdebuglabel-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:87
-rhi::vulkan::VulkanCommandList::PopDebugLabel()	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-popdebuglabel	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:88
+rhi::vulkan::VulkanCommandList::ResolveQueries(QueryPoolHandle,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-resolvequeries-querypoolhandle-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:83
+rhi::vulkan::VulkanCommandList::Dispatch(u32,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-dispatch-u32-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:84
+rhi::vulkan::VulkanCommandList::DrawIndirect(BufferHandle,u64,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindirect-bufferhandle-u64-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:85
+rhi::vulkan::VulkanCommandList::DrawIndexedIndirect(BufferHandle,u64,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-drawindexedindirect-bufferhandle-u64-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:86
+rhi::vulkan::VulkanCommandList::DispatchIndirect(BufferHandle,u64)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-dispatchindirect-bufferhandle-u64	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:87
+rhi::vulkan::VulkanCommandList::PushDebugLabel(const char*)	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-pushdebuglabel-const-char-star	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:88
+rhi::vulkan::VulkanCommandList::PopDebugLabel()	function	rhi-vulkan	rhi-vulkan-vulkancommandlist-popdebuglabel	rhi-vulkan.md	engine/rhi/vulkan/vk_command_list.h:89
 rhi::vulkan::kMaxPhysicalDevices	variable	rhi-vulkan	rhi-vulkan-kmaxphysicaldevices	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:12
 rhi::vulkan::kMaxQueueFamilies	variable	rhi-vulkan	rhi-vulkan-kmaxqueuefamilies	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:14
 rhi::vulkan::GpuKind	enum	rhi-vulkan	rhi-vulkan-gpukind	rhi-vulkan.md	engine/rhi/vulkan/vk_device_select.h:17
@@ -17180,38 +17205,43 @@ rhi::vulkan::VulkanDevice::ShaderInfo::module	variable	rhi-vulkan	rhi-vulkan-vul
 rhi::vulkan::VulkanDevice::ShaderInfo::stage	variable	rhi-vulkan	rhi-vulkan-vulkandevice-shaderinfo-stage	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:278
 rhi::vulkan::VulkanDevice::ShaderInfo::entry	variable	rhi-vulkan	rhi-vulkan-vulkandevice-shaderinfo-entry	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:280
 rhi::vulkan::VulkanDevice::LookupSampler(SamplerHandle,VkSampler*) const	function	rhi-vulkan	rhi-vulkan-vulkandevice-lookupsampler-samplerhandle-vksampler-star-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:290
-rhi::vulkan::VulkanDevice::MarkQueries(QueryPoolHandle,u32,u32,bool,VkQueryPool*)	function	rhi-vulkan	rhi-vulkan-vulkandevice-markqueries-querypoolhandle-u32-u32-bool-vkquerypool-star	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:302
-rhi::vulkan::VulkanDevice::LookupShader(ShaderHandle,ShaderInfo*) const	function	rhi-vulkan	rhi-vulkan-vulkandevice-lookupshader-shaderhandle-shaderinfo-star-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:311
-rhi::vulkan::VulkanDevice::PipelineInfo	struct	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:317
-rhi::vulkan::VulkanDevice::PipelineInfo::pipeline	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-pipeline	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:320
-rhi::vulkan::VulkanDevice::PipelineInfo::layout	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-layout	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:322
-rhi::vulkan::VulkanDevice::PipelineInfo::compute	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-compute	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:324
-rhi::vulkan::VulkanDevice::PipelineInfo::layout_count	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-layout-count	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:326
-rhi::vulkan::VulkanDevice::PipelineInfo::layout_ids	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-layout-ids	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:328
-rhi::vulkan::VulkanDevice::PipelineInfo::push_bytes	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-push-bytes	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:330
-rhi::vulkan::VulkanDevice::PipelineInfo::push_stages	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-push-stages	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:332
-rhi::vulkan::VulkanDevice::PipelineInfo::color_count	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-color-count	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:334
-rhi::vulkan::VulkanDevice::PipelineInfo::color_formats	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-color-formats	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:336
-rhi::vulkan::VulkanDevice::PipelineInfo::depth_format	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-depth-format	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:338
-rhi::vulkan::VulkanDevice::BindGroupInfo	struct	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:347
-rhi::vulkan::VulkanDevice::BindGroupInfo::set	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-set	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:350
-rhi::vulkan::VulkanDevice::BindGroupInfo::layout_id	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-layout-id	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:352
-rhi::vulkan::VulkanDevice::BindGroupInfo::transient	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-transient	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:354
-rhi::vulkan::VulkanDevice::BindGroupInfo::frame	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-frame	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:356
-rhi::vulkan::VulkanDevice::BindGroupInfo::resources_live	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-resources-live	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:358
-rhi::vulkan::VulkanDevice::LookupBindGroup(BindGroupHandle,BindGroupInfo*) const	function	rhi-vulkan	rhi-vulkan-vulkandevice-lookupbindgroup-bindgrouphandle-bindgroupinfo-star-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:368
-rhi::vulkan::VulkanDevice::LookupPipeline(PipelineHandle,PipelineInfo*) const	function	rhi-vulkan	rhi-vulkan-vulkandevice-lookuppipeline-pipelinehandle-pipelineinfo-star-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:377
-rhi::vulkan::VulkanDevice::PipelineCacheStats	struct	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:382
-rhi::vulkan::VulkanDevice::PipelineCacheStats::enabled	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-enabled	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:385
-rhi::vulkan::VulkanDevice::PipelineCacheStats::loaded_bytes	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-loaded-bytes	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:387
-rhi::vulkan::VulkanDevice::PipelineCacheStats::rejected	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-rejected	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:389
-rhi::vulkan::VulkanDevice::PipelineCacheStats::saved_bytes	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-saved-bytes	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:391
-rhi::vulkan::VulkanDevice::PipelineCache() const	function	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecache-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:395
-rhi::vulkan::VulkanDevice::SavePipelineCache()	function	rhi-vulkan	rhi-vulkan-vulkandevice-savepipelinecache	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:403
-rhi::vulkan::VulkanDevice::PipelineCachePath() const	function	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachepath-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:406
-rhi::vulkan::VulkanDevice::ReportResult(VkResult)	function	rhi-vulkan	rhi-vulkan-vulkandevice-reportresult-vkresult	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:412
-rhi::vulkan::VulkanDevice::InjectSubmitFailure(VkResult)	function	rhi-vulkan	rhi-vulkan-vulkandevice-injectsubmitfailure-vkresult	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:418
-rhi::vulkan::VulkanDevice::CommandPoolCount() const	function	rhi-vulkan	rhi-vulkan-vulkandevice-commandpoolcount-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:424
+rhi::vulkan::VulkanDevice::QueryState	enum	rhi-vulkan	rhi-vulkan-vulkandevice-querystate	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:295
+rhi::vulkan::VulkanDevice::QueryState::Unreset	enumerator	rhi-vulkan	rhi-vulkan-vulkandevice-querystate-unreset	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:297
+rhi::vulkan::VulkanDevice::QueryState::Reset	enumerator	rhi-vulkan	rhi-vulkan-vulkandevice-querystate-reset	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:298
+rhi::vulkan::VulkanDevice::QueryState::Written	enumerator	rhi-vulkan	rhi-vulkan-vulkandevice-querystate-written	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:299
+rhi::vulkan::VulkanDevice::MarkQueries(QueryPoolHandle,u32,u32,QueryState,VkQueryPool*)	function	rhi-vulkan	rhi-vulkan-vulkandevice-markqueries-querypoolhandle-u32-u32-querystate-vkquerypool-star	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:312
+rhi::vulkan::VulkanDevice::QueriesInRange(QueryPoolHandle,u32,u32)	function	rhi-vulkan	rhi-vulkan-vulkandevice-queriesinrange-querypoolhandle-u32-u32	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:322
+rhi::vulkan::VulkanDevice::LookupShader(ShaderHandle,ShaderInfo*) const	function	rhi-vulkan	rhi-vulkan-vulkandevice-lookupshader-shaderhandle-shaderinfo-star-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:331
+rhi::vulkan::VulkanDevice::PipelineInfo	struct	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:337
+rhi::vulkan::VulkanDevice::PipelineInfo::pipeline	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-pipeline	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:340
+rhi::vulkan::VulkanDevice::PipelineInfo::layout	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-layout	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:342
+rhi::vulkan::VulkanDevice::PipelineInfo::compute	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-compute	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:344
+rhi::vulkan::VulkanDevice::PipelineInfo::layout_count	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-layout-count	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:346
+rhi::vulkan::VulkanDevice::PipelineInfo::layout_ids	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-layout-ids	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:348
+rhi::vulkan::VulkanDevice::PipelineInfo::push_bytes	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-push-bytes	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:350
+rhi::vulkan::VulkanDevice::PipelineInfo::push_stages	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-push-stages	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:352
+rhi::vulkan::VulkanDevice::PipelineInfo::color_count	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-color-count	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:354
+rhi::vulkan::VulkanDevice::PipelineInfo::color_formats	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-color-formats	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:356
+rhi::vulkan::VulkanDevice::PipelineInfo::depth_format	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelineinfo-depth-format	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:358
+rhi::vulkan::VulkanDevice::BindGroupInfo	struct	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:367
+rhi::vulkan::VulkanDevice::BindGroupInfo::set	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-set	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:370
+rhi::vulkan::VulkanDevice::BindGroupInfo::layout_id	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-layout-id	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:372
+rhi::vulkan::VulkanDevice::BindGroupInfo::transient	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-transient	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:374
+rhi::vulkan::VulkanDevice::BindGroupInfo::frame	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-frame	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:376
+rhi::vulkan::VulkanDevice::BindGroupInfo::resources_live	variable	rhi-vulkan	rhi-vulkan-vulkandevice-bindgroupinfo-resources-live	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:378
+rhi::vulkan::VulkanDevice::LookupBindGroup(BindGroupHandle,BindGroupInfo*) const	function	rhi-vulkan	rhi-vulkan-vulkandevice-lookupbindgroup-bindgrouphandle-bindgroupinfo-star-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:388
+rhi::vulkan::VulkanDevice::LookupPipeline(PipelineHandle,PipelineInfo*) const	function	rhi-vulkan	rhi-vulkan-vulkandevice-lookuppipeline-pipelinehandle-pipelineinfo-star-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:397
+rhi::vulkan::VulkanDevice::PipelineCacheStats	struct	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:402
+rhi::vulkan::VulkanDevice::PipelineCacheStats::enabled	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-enabled	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:405
+rhi::vulkan::VulkanDevice::PipelineCacheStats::loaded_bytes	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-loaded-bytes	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:407
+rhi::vulkan::VulkanDevice::PipelineCacheStats::rejected	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-rejected	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:409
+rhi::vulkan::VulkanDevice::PipelineCacheStats::saved_bytes	variable	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachestats-saved-bytes	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:411
+rhi::vulkan::VulkanDevice::PipelineCache() const	function	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecache-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:415
+rhi::vulkan::VulkanDevice::SavePipelineCache()	function	rhi-vulkan	rhi-vulkan-vulkandevice-savepipelinecache	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:423
+rhi::vulkan::VulkanDevice::PipelineCachePath() const	function	rhi-vulkan	rhi-vulkan-vulkandevice-pipelinecachepath-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:426
+rhi::vulkan::VulkanDevice::ReportResult(VkResult)	function	rhi-vulkan	rhi-vulkan-vulkandevice-reportresult-vkresult	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:432
+rhi::vulkan::VulkanDevice::InjectSubmitFailure(VkResult)	function	rhi-vulkan	rhi-vulkan-vulkandevice-injectsubmitfailure-vkresult	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:438
+rhi::vulkan::VulkanDevice::CommandPoolCount() const	function	rhi-vulkan	rhi-vulkan-vulkandevice-commandpoolcount-const	rhi-vulkan.md	engine/rhi/vulkan/vulkan_device.h:444
 rhi::vulkan::CreateWin32Surface(void*,void*,void*,void*,u64*)	function	rhi-vulkan	rhi-vulkan-createwin32surface-void-star-void-star-void-star-void-star-u64-star	rhi-vulkan.md	engine/rhi/vulkan/windows/vk_win32_surface.h:25
 rhi::dx12::ComRef	class	rhi-dx12	rhi-dx12-comref	rhi-dx12.md	engine/rhi/dx12/com_ref.h:16
 rhi::dx12::ComRef::ComRef()	function	rhi-dx12	rhi-dx12-comref-comref	rhi-dx12.md	engine/rhi/dx12/com_ref.h:20

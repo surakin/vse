@@ -51,7 +51,7 @@ void VulkanDevice::DestroyQueryPool(QueryPoolHandle pool)
     ENGINE_ASSERT(live, "DestroyQueryPool: handle is invalid or already destroyed");
 }
 
-bool VulkanDevice::MarkQueries(QueryPoolHandle pool, u32 first, u32 count, bool written, VkQueryPool* vk_pool)
+bool VulkanDevice::MarkQueries(QueryPoolHandle pool, u32 first, u32 count, QueryState state, VkQueryPool* vk_pool)
 {
     LockGuard<Mutex> lock(resource_mutex_);
     QueryPoolRes* res = query_pools_.Get(pool);
@@ -61,10 +61,24 @@ bool VulkanDevice::MarkQueries(QueryPoolHandle pool, u32 first, u32 count, bool 
     }
     for (u32 i = 0; i < count; ++i)
     {
-        res->written[first + i] = written ? 1 : 0;
+        if (state == QueryState::Written && res->written[first + i] != static_cast<u8>(QueryState::Reset))
+        {
+            return false;
+        }
+    }
+    for (u32 i = 0; i < count; ++i)
+    {
+        res->written[first + i] = static_cast<u8>(state);
     }
     *vk_pool = res->pool;
     return true;
+}
+
+bool VulkanDevice::QueriesInRange(QueryPoolHandle pool, u32 first, u32 count)
+{
+    LockGuard<Mutex> lock(resource_mutex_);
+    const QueryPoolRes* res = query_pools_.Get(pool);
+    return res != nullptr && first <= res->written.Size() && count <= res->written.Size() - first;
 }
 
 bool VulkanDevice::ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks)
@@ -78,7 +92,7 @@ bool VulkanDevice::ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u6
     }
     for (u32 i = 0; i < count; ++i)
     {
-        if (res->written[first + i] == 0)
+        if (res->written[first + i] != static_cast<u8>(QueryState::Written))
         {
             return false;  // asking Vulkan about a query nothing writes is an error
         }

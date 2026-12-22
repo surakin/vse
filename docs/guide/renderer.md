@@ -921,9 +921,9 @@ force and performs the **cheapest sufficient action**, the highest cost class am
 | Class | What the renderer does | Example settings |
 |---|---|---|
 | `None` | stores the value | a setting nothing reads yet |
-| `Dynamic` | stores it; the next frame reads it | `gbuffer_debug_layer`, `render_scale` |
+| `Dynamic` | stores it; the next frame reads it | `gbuffer_debug_layer`, `gpu_timings`, `render_scale` |
 | `Swapchain` | `ReconfigureSwapchain` (and a fullscreen request to the window) | `present_mode`, `width`, `height`, `fullscreen`, `swapchain_format`, `hdr` |
-| `PipelineRebuild` | releases and recreates the registry's tiers 3 and above (materials, passes); the device stays | `shader_quality` |
+| `PipelineRebuild` | releases and recreates the registry's tiers 3 and above (materials, passes); the device stays | `shader_quality`, `antialiasing` |
 | `DeviceReset` | `DeviceHost::Recreate`; every registered owner rebuilds (the sequence in the RHI guide) | `backend`, `adapter`, `validation`, `sync_validation`, `frames_in_flight` |
 
 **When it runs.** Called between frames it applies at once. Called inside a frame (from the build callback or a job) it is *queued* and

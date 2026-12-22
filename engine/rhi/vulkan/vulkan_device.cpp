@@ -439,6 +439,7 @@ void VulkanDevice::FillCaps()
     const bool timestamps = limits.timestampComputeAndGraphics &&
                             gpu_info_.families[queues_.graphics_family].timestamp_valid_bits > 0;
     caps_.timestamp_period_ns = timestamps ? limits.timestampPeriod : 0.0f;
+    caps_.timestamp_valid_bits = gpu_info_.families[queues_.graphics_family].timestamp_valid_bits;
 
     // The best depth format the device can attach, in order of preference.
     const Format candidates[] = {Format::D32_Float, Format::D24_UNorm_S8_UInt, Format::D32_Float_S8_UInt};

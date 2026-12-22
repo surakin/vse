@@ -739,3 +739,45 @@ TEST_CASE("Pass times are reported in the graph's order while gpu_timings is on"
     REQUIRE(r.renderer->RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);
     CHECK(r.renderer->PassTimings().Size() == 0);
 }
+
+TEST_CASE("A device reset with gpu_timings on remakes the query pools and leaks none", "[renderer][frame][query]")
+{
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(rhi::NullDeviceOptions{});
+    {
+        ThreePass scene;
+        RendererDesc rd;
+        rhi::SwapchainDesc sd;
+        sd.width = 64;
+        sd.height = 48;
+        rhi::Swapchain* swapchain = device->CreateSwapchain(sd);
+        DeviceResources resources;
+        RenderSettings settings;
+        settings.SetBool(settings::kGpuTimings, true);
+        rd.device = device.Get();
+        rd.swapchain = swapchain;
+        rd.build = &BuildThreePass;
+        rd.build_user = &scene;
+        rd.resources = &resources;
+        rd.initial_settings = &settings;
+        {
+            Renderer renderer(rd);
+            for (int i = 0; i < 5; ++i)
+            {
+                REQUIRE(renderer.RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);
+            }
+            const usize pools = device->Resources().query_pools;
+            CHECK(pools == 4);
+            resources.ReleaseFrom(0);
+            CHECK(device->Resources().query_pools == 0);
+            REQUIRE(resources.RecreateFrom(0));
+            for (int i = 0; i < 5; ++i)
+            {
+                REQUIRE(renderer.RenderFrame(nullptr, nullptr, nullptr) == FrameStatus::Ok);
+            }
+            CHECK(device->Resources().query_pools == pools);
+            CHECK(renderer.PassTimings().Size() == 2);
+            CHECK(device->ErrorCount() == 0);
+        }
+        device->DestroySwapchain(swapchain);
+    }
+}

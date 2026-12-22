@@ -31,7 +31,7 @@ const char* const kLevelNames[] = {"off", "on"};
 TEST_CASE("built-in settings have the ids, classes and defaults of the plan", "[render_settings]")
 {
     const SettingsRegistry& r = SettingsRegistry::Builtin();
-    REQUIRE(r.Count() == 18);
+    REQUIRE(r.Count() == 20);
     struct Row
     {
         SettingId id;
@@ -53,6 +53,8 @@ TEST_CASE("built-in settings have the ids, classes and defaults of the plan", "[
         {settings::kShaderQuality, "shader_quality", CostClass::PipelineRebuild},
         {settings::kGBufferDebugLayer, "gbuffer_debug_layer", CostClass::Dynamic},
         {settings::kRenderScale, "render_scale", CostClass::Dynamic},
+        {settings::kGpuTimings, "gpu_timings", CostClass::Dynamic},
+        {settings::kAntiAliasing, "antialiasing", CostClass::PipelineRebuild},
         {settings::kJointPaletteBytes, "joint_palette_bytes", CostClass::DeviceReset},
     };
     for (const Row& row : rows)
@@ -69,7 +71,7 @@ TEST_CASE("built-in settings have the ids, classes and defaults of the plan", "[
     CHECK(s.GetFloat(settings::kRenderScale) == 1.0f);
     CHECK(CStrCompare(s.GetText(settings::kAdapter), "") == 0);
     CHECK_FALSE(s.GetBool(settings::kFullscreen));
-    CHECK(r.Find(settings::kRenderScale)->mechanism_only);
+    CHECK_FALSE(r.Find(settings::kRenderScale)->mechanism_only);
     CHECK_FALSE(r.Find(settings::kBackend)->mechanism_only);
     CHECK(s.GetInt(settings::kJointPaletteBytes) == 16 * 1024 * 1024);
     CHECK(r.Find(settings::kJointPaletteBytes)->restart_required);

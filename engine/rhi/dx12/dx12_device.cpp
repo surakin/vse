@@ -371,7 +371,8 @@ void Dx12Device::FillCaps()
     UINT64 frequency = 0;
     if (queue_ && SUCCEEDED(queue_->GetTimestampFrequency(&frequency)) && frequency != 0)
     {
-        c.timestamp_period_ns = static_cast<f32>(1.0e9 / static_cast<f64>(frequency));
+        static_cast<void>(frequency);  // no query pools yet, so no period is reported
+        c.timestamp_period_ns = 0.0f;
     }
     c.supports_bindless = false;
     c.shader_format = ShaderFormat::Dxil;

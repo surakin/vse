@@ -549,3 +549,5 @@ test:asset_mint_*                                22   # the minting tool's scrip
 tests/asset/                                    22   # Phase 22 Day 313
 tests/animation/                                22   # Phase 22 Day 321
 tests/particles/debug_test.cpp 31
+tests/renderer/scale_test.cpp                      33
+tests/rhi/scale_gpu_test.cpp                       33

@@ -1,0 +1,110 @@
+#include "containers/vector.h"
+
+#include <catch2/catch_test_macros.hpp>
+
+#include "renderer/antialiasing.h"
+#include "renderer/render_scene.h"
+#include "renderer/scene_frame.h"
+#include "rhi/null/null_device.h"
+#include "rhi/rhi.h"
+
+using namespace vse;
+using namespace vse::renderer;
+
+TEST_CASE("The scaled size is rounded and stays between 1 and the device's limit", "[renderer][antialiasing]")
+{
+    CHECK(ScaledExtent(1920, 0.25f, 16384) == 480);
+    CHECK(ScaledExtent(1, 0.25f, 16384) == 1);
+    CHECK(ScaledExtent(1280, 2.0f, 16384) == 2560);
+    CHECK(ScaledExtent(1280, 2.0f, 2000) == 2000);
+    CHECK(ScaledExtent(3, 0.5f, 16384) == 2);
+}
+
+TEST_CASE("Multisampling methods have their sample counts, and no method runs before it exists",
+          "[renderer][antialiasing]")
+{
+    CHECK(SamplesOf(AntiAliasing::Off) == 1);
+    CHECK(SamplesOf(AntiAliasing::Smaa) == 1);
+    CHECK(SamplesOf(AntiAliasing::Taa) == 1);
+    CHECK(SamplesOf(AntiAliasing::Msaa2x) == 2);
+    CHECK(SamplesOf(AntiAliasing::Msaa4x) == 4);
+    CHECK(SamplesOf(AntiAliasing::Msaa8x) == 8);
+    const rhi::DeviceCaps caps;
+    CHECK(ResolveAntiAliasing(AntiAliasing::Off, caps) == AntiAliasing::Off);
+    CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, caps) == AntiAliasing::Off);
+    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, caps) == AntiAliasing::Off);
+}
+
+namespace
+{
+
+struct SizeHook
+{
+    u32 width = 0;
+    u32 height = 0;
+};
+
+void NoteSize(const FrameContext& context, void* user, const GBufferTargets&, GraphResource accum)
+{
+    SizeHook* hook = static_cast<SizeHook*>(user);
+    const rhi::TextureDesc& desc = context.graph->TextureDescOf(accum);
+    hook->width = desc.width;
+    hook->height = desc.height;
+}
+
+}  // namespace
+
+TEST_CASE("The scene is drawn at the render scale and the frame keeps no objects for it", "[renderer][antialiasing]")
+{
+    const f32 scales[] = {0.5f, 1.0f, 2.0f};
+    for (const f32 scale : scales)
+    {
+        rhi::NullDevicePtr device = rhi::CreateNullDevice(rhi::NullDeviceOptions{});
+        {
+            RenderSettings settings;
+            settings.SetFloat(settings::kRenderScale, scale);
+            SceneFrame frame;
+            SceneFrameSetup setup;
+            setup.device = device.Get();
+            setup.max_objects = 16;
+            setup.max_lights = 4;
+            setup.initial_settings = &settings;
+            REQUIRE(frame.Create(setup));
+            SizeHook hook;
+            SceneFrameCompose compose;
+            compose.after_lighting = &NoteSize;
+            compose.user = &hook;
+            frame.SetCompose(compose);
+            RenderScene scene(RenderSceneDesc{});
+            Camera camera = MakeLookAtCamera(Vec3(0, 0, 3), Vec3(0, 0, 0), Vec3(0, 1, 0));
+            rhi::TextureDesc td;
+            td.width = 64;
+            td.height = 48;
+            td.format = rhi::Format::RGBA8_SRGB;
+            td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
+            const rhi::TextureHandle target = device->CreateTexture(td);
+            FrameTarget ft;
+            ft.texture = target;
+            ft.width = 64;
+            ft.height = 48;
+            ft.format = rhi::Format::RGBA8_SRGB;
+            ft.initial = rhi::ResourceState::Undefined;
+            ft.final_state = rhi::ResourceState::CopySrc;
+            for (int i = 0; i < 3; ++i)
+            {
+                REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
+            }
+            CHECK(hook.width == static_cast<u32>(64.0f * scale));
+            CHECK(hook.height == static_cast<u32>(48.0f * scale));
+            const rhi::ResourceCounts before = device->Resources();
+            for (int i = 0; i < 3; ++i)
+            {
+                REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
+            }
+            CHECK(device->Resources().textures == before.textures);
+            CHECK(device->Resources().pipelines == before.pipelines);
+            CHECK(device->ErrorCount() == 0);
+            device->DestroyTexture(target);
+        }
+    }
+}

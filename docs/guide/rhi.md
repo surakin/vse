@@ -73,7 +73,7 @@ Full reference: [The Render Hardware Interface](../reference/rhi.md).
 
 ## Timestamp queries
 
-A query pool (`Device::CreateQueryPool`) holds GPU clock readings. A list resets the queries it will write (`CommandList::ResetQueries`), writes them between passes (`WriteTimestamp`: only outside a rendering pass, which all three graphics APIs can do) and resolves them (`ResolveQueries`). `Device::ReadTimestamps` never waits: it returns false until the values are there, so read a frame's queries when its frame slot comes round again. A tick is `Caps().timestamp_period_ns` nanoseconds; 0 means the device writes none and no pool is made. Vulkan and the null backend implement them; Direct3D 12 and Metal report 0.
+A query pool (`Device::CreateQueryPool`) holds GPU clock readings. A list resets the queries it will write (`CommandList::ResetQueries`), writes them between passes (`WriteTimestamp`: only outside a rendering pass, which all three graphics APIs can do) and resolves them (`ResolveQueries`). `Device::ReadTimestamps` never waits (read only queries whose list was submitted): it returns false until the values are there, so read a frame's queries when its frame slot comes round again. A tick is `Caps().timestamp_period_ns` nanoseconds; 0 means the device writes none and no pool is made. Vulkan and the null backend implement them; Direct3D 12 and Metal report 0.
 
 ## Guide
 

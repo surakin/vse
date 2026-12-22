@@ -85,9 +85,9 @@ void DeviceHost::DestroyDevice()
             RhiLog(
                 LogVerbosity::Error,
                 "DeviceHost: the device still holds %zu object(s) (buffers %zu, textures %zu, samplers %zu, shaders %zu, "
-                "layouts %zu, bind groups %zu, pipelines %zu) after the observers released",
+                "layouts %zu, bind groups %zu, pipelines %zu, query pools %zu) after the observers released",
                 leaked, counts.buffers, counts.textures, counts.samplers, counts.shaders, counts.bind_group_layouts,
-                counts.bind_groups, counts.pipelines);
+                counts.bind_groups, counts.pipelines, counts.query_pools);
         }
         device_.Reset();
     }

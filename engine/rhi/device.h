@@ -71,7 +71,7 @@ struct ResourceCounts
     usize UserObjects() const
     {
         return buffers + textures + samplers + shaders + bind_group_layouts + bind_groups + pipelines + swapchains +
-               command_lists;
+               command_lists + query_pools;
     }
 };
 

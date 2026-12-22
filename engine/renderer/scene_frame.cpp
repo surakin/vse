@@ -42,6 +42,7 @@ void SceneFrame::Destroy()
     sky_.Reset();
     terrain_.Reset();
     tonemap_.Reset();
+    scale_.Reset();
     lighting_.Reset();
     gbuffer_.Reset();
     frame_.Reset();
@@ -95,12 +96,13 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
     gbuffer_ = MakeUnique<GBufferPass>(setup.device, materials_.Get(), frame_.Get());
     lighting_ = MakeUnique<LightingPass>(setup.device, materials_.Get(), frame_.Get());
     tonemap_ = MakeUnique<TonemapPass>(setup.device);
+    scale_ = MakeUnique<ScalePass>(setup.device);
     sky_ = MakeUnique<SkyPass>(setup.device, materials_.Get(), frame_.Get());
     terrain_ = MakeUnique<TerrainPass>(setup.device, materials_.Get(), frame_.Get());
     debug_view_ = MakeUnique<GBufferDebugView>(setup.device);
     const bool registered = lighting_->RegisterWith(setup.resources) && tonemap_->RegisterWith(setup.resources) &&
                             sky_->RegisterWith(setup.resources) && terrain_->RegisterWith(setup.resources) &&
-                            debug_view_->RegisterWith(setup.resources);
+                            scale_->RegisterWith(setup.resources) && debug_view_->RegisterWith(setup.resources);
     if (!registered || !templates_.plain.IsValid() || !templates_.colored.IsValid() || !lighting_->Valid() ||
         !tonemap_->Valid() || !debug_view_->Valid())
     {
@@ -412,6 +414,31 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     {
         return false;
     }
+    const RenderSettings& wanted = self->renderer_->Settings();
+    const AntiAliasing requested = static_cast<AntiAliasing>(wanted.GetEnum(settings::kAntiAliasing));
+    const AntiAliasing method = ResolveAntiAliasing(requested, context.device->Caps());
+    if (requested != self->reported_antialiasing_)
+    {
+        self->reported_antialiasing_ = requested;
+        if (method != requested)
+        {
+            rhi::RhiLogV(LogVerbosity::Warn,
+                         "scene frame: the anti-aliasing method %u is not available; drawing without",
+                         static_cast<u32>(requested));
+        }
+    }
+    // The scene is drawn at the render scale and, if that is another size, filtered to the output after tone mapping.
+    const u32 output_width = scene_width;
+    const u32 output_height = scene_height;
+    const f32 render_scale = wanted.GetFloat(settings::kRenderScale);
+    const u32 limit = context.device->Caps().max_texture_dimension_2d;
+    bool scaled = false;
+    if (render_scale != 1.0f && self->scale_->Valid())
+    {
+        scene_width = ScaledExtent(output_width, render_scale, limit);
+        scene_height = ScaledExtent(output_height, render_scale, limit);
+        scaled = scene_width != output_width || scene_height != output_height;
+    }
     const FrameData data = MakeFrameData(*context.camera, scene_width, scene_height, self->time_, self->delta_,
                                          context.frame_index);
     self->frame_->WriteFrameData(data);
@@ -430,12 +457,22 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
 
     const GBufferTargets targets = self->gbuffer_->AddToGraph(context.graph, scene_width, scene_height);
     self->terrain_->AddToGraph(context.graph, targets);
+    GraphResource picture = scene_target;  // what the tone map or the debug view writes
+    if (scaled)
+    {
+        rhi::TextureDesc td;
+        td.width = scene_width;
+        td.height = scene_height;
+        td.format = scene_format;
+        td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled;
+        td.debug_name = "scaled_picture";
+        picture = context.graph->CreateTexture("scaled_picture", td);
+    }
     if (self->gbuffer_layer_ >= 0)
     {
         self->debug_view_->SetInverseViewProjection(data.inverse_view_projection);
-        self->debug_view_->AddToGraph(context.graph, targets, static_cast<GBufferLayer>(self->gbuffer_layer_),
-                                      scene_target, scene_format, context.camera->near_plane,
-                                      context.camera->far_plane);
+        self->debug_view_->AddToGraph(context.graph, targets, static_cast<GBufferLayer>(self->gbuffer_layer_), picture,
+                                      scene_format, context.camera->near_plane, context.camera->far_plane);
     }
     else
     {
@@ -445,7 +482,11 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         {
             self->compose_.after_lighting(context, self->compose_.user, targets, accum);
         }
-        self->tonemap_->AddToGraph(context.graph, accum, scene_target, scene_format, self->exposure_);
+        self->tonemap_->AddToGraph(context.graph, accum, picture, scene_format, self->exposure_);
+    }
+    if (scaled)
+    {
+        self->scale_->AddToGraph(context.graph, picture, scene_target, output_width, output_height, scene_format);
     }
     const bool has_labels = self->labels_.Size() != 0;
     if ((self->overlay_on_ || has_labels) && self->font_.IsOpen() && self->text_.Live())

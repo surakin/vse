@@ -217,6 +217,8 @@ inline constexpr SettingId kTerrainMorphFraction{17};
 inline constexpr SettingId kTerrainMaxDistance{18};
 /// Time each pass on the GPU ([[renderer::Renderer::PassTimings]]); default off. `Dynamic`.
 inline constexpr SettingId kGpuTimings{19};
+/// The anti-aliasing method ([[renderer::AntiAliasing]], in its order); default off. `PipelineRebuild`.
+inline constexpr SettingId kAntiAliasing{20};
 }  // namespace settings
 
 /// Registers the built-in settings (the ids in the `settings` namespace) into an empty registry, in id order.

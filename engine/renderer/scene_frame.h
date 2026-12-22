@@ -6,6 +6,8 @@
 
 #include "containers/hash_map.h"
 #include "containers/unique_ptr.h"
+#include "renderer/antialiasing.h"
+#include "renderer/scale_pass.h"
 #include "renderer/frame_data.h"
 #include "renderer/gbuffer.h"
 #include "renderer/lighting.h"
@@ -342,6 +344,8 @@ private:
     UniquePtr<GBufferPass> gbuffer_;
     UniquePtr<LightingPass> lighting_;
     UniquePtr<TonemapPass> tonemap_;
+    UniquePtr<ScalePass> scale_;
+    AntiAliasing reported_antialiasing_ = AntiAliasing::Off;  // the last request the fallback was logged for
     UniquePtr<SkyPass> sky_;
     UniquePtr<TerrainPass> terrain_;
     TerrainSelectSettings terrain_select_;

@@ -558,6 +558,18 @@ Writes the GPU's clock into a query once the commands before this one have finis
 
 _Inherited from [`rhi::CommandList::WriteTimestamp(QueryPoolHandle,u32)`](rhi.md#rhi-commandlist-writetimestamp-querypoolhandle-u32)._
 
+### `ResolveQueries(QueryPoolHandle,u32,u32)` {#rhi-vulkan-vulkancommandlist-resolvequeries-querypoolhandle-u32-u32}
+
+`method rhi::vulkan::VulkanCommandList::ResolveQueries` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+void ResolveQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+```
+
+Makes written queries readable by [`rhi::Device::ReadTimestamps`](rhi.md#rhi-device-readtimestamps-querypoolhandle-u32-u32-u64-star); record it after the last write of the range, outside a rendering pass. Backends that need no such copy do nothing.
+
+_Inherited from [`rhi::CommandList::ResolveQueries(QueryPoolHandle,u32,u32)`](rhi.md#rhi-commandlist-resolvequeries-querypoolhandle-u32-u32)._
+
 ### `Dispatch(u32,u32,u32)` {#rhi-vulkan-vulkancommandlist-dispatch-u32-u32-u32}
 
 `method rhi::vulkan::VulkanCommandList::Dispatch` — defined in `engine/rhi/vulkan/vk_command_list.h`
@@ -4850,12 +4862,32 @@ Looks up a sampler by handle.
 | Fails | returns false for an invalid or stale handle. |
 | Thread-safety | thread-safe. |
 
-### `MarkQueries(QueryPoolHandle,u32,u32,bool,VkQueryPool*)` {#rhi-vulkan-vulkandevice-markqueries-querypoolhandle-u32-u32-bool-vkquerypool-star}
+### `QueryState` {#rhi-vulkan-vulkandevice-querystate}
+
+`enum rhi::vulkan::VulkanDevice::QueryState` — defined in `engine/rhi/vulkan/vulkan_device.h`
+
+```cpp
+enum class QueryState : u8 { ... }
+```
+
+What a recorded command last did to a query.
+
+| Field | Value |
+|---|---|
+| Thread-safety | immutable. |
+
+| Enumerator | Value | Description |
+|---|---|---|
+| <a id="rhi-vulkan-vulkandevice-querystate-unreset"></a>`Unreset` |  | Never reset, so it may not be written. |
+| <a id="rhi-vulkan-vulkandevice-querystate-reset"></a>`Reset` |  | May be written once. |
+| <a id="rhi-vulkan-vulkandevice-querystate-written"></a>`Written` |  | May be read once its list is submitted. |
+
+### `MarkQueries(QueryPoolHandle,u32,u32,QueryState,VkQueryPool*)` {#rhi-vulkan-vulkandevice-markqueries-querypoolhandle-u32-u32-querystate-vkquerypool-star}
 
 `method rhi::vulkan::VulkanDevice::MarkQueries` — defined in `engine/rhi/vulkan/vulkan_device.h`
 
 ```cpp
-bool MarkQueries(QueryPoolHandle pool, u32 first, u32 count, bool written, VkQueryPool* vk_pool);
+bool MarkQueries(QueryPoolHandle pool, u32 first, u32 count, QueryState state, VkQueryPool* vk_pool);
 ```
 
 Checks a range of queries and gets the pool; marks them written or not.
@@ -4865,9 +4897,28 @@ Checks a range of queries and gets the pool; marks them written or not.
 | Parameter `pool` | the handle. |
 | Parameter `first` | the first query. |
 | Parameter `count` | how many. |
-| Parameter `written` | what each query of the range is after the command being recorded. |
+| Parameter `state` | what each query of the range is after the command being recorded. |
 | Parameter `vk_pool` | receives the `VkQueryPool`. |
-| Returns | true if the handle is live and the range is inside the pool. |
+| Returns | true if the handle is live, the range is inside the pool and, to write, every query of it is reset. |
+| Fails | returns false otherwise. |
+| Thread-safety | thread-safe. |
+
+### `QueriesInRange(QueryPoolHandle,u32,u32)` {#rhi-vulkan-vulkandevice-queriesinrange-querypoolhandle-u32-u32}
+
+`method rhi::vulkan::VulkanDevice::QueriesInRange` — defined in `engine/rhi/vulkan/vulkan_device.h`
+
+```cpp
+bool QueriesInRange(QueryPoolHandle pool, u32 first, u32 count);
+```
+
+Returns whether a range of queries is inside a live pool.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | the pool. |
+| Parameter `first` | the first query. |
+| Parameter `count` | how many. |
+| Returns | true if it is. |
 | Fails | returns false otherwise. |
 | Thread-safety | thread-safe. |
 

@@ -599,7 +599,7 @@ void VulkanCommandList::ResetQueries(QueryPoolHandle pool, u32 first, u32 count)
     const bool usable = Recording("CommandList::ResetQueries: the list is not recording");
     ENGINE_ASSERT(!in_rendering_, "CommandList::ResetQueries: not allowed inside a rendering pass");
     VkQueryPool vk_pool = nullptr;
-    const bool live = device_->MarkQueries(pool, first, count, false, &vk_pool);
+    const bool live = device_->MarkQueries(pool, first, count, VulkanDevice::QueryState::Reset, &vk_pool);
     ENGINE_ASSERT(live, "CommandList::ResetQueries: a stale query pool or a range outside it");
     if (usable && live && !in_rendering_ && count > 0)
     {
@@ -612,12 +612,21 @@ void VulkanCommandList::WriteTimestamp(QueryPoolHandle pool, u32 index)
     const bool usable = Recording("CommandList::WriteTimestamp: the list is not recording");
     ENGINE_ASSERT(!in_rendering_, "CommandList::WriteTimestamp: not allowed inside a rendering pass");
     VkQueryPool vk_pool = nullptr;
-    const bool live = device_->MarkQueries(pool, index, 1, true, &vk_pool);
-    ENGINE_ASSERT(live, "CommandList::WriteTimestamp: a stale query pool or an index outside it");
+    const bool live = device_->MarkQueries(pool, index, 1, VulkanDevice::QueryState::Written, &vk_pool);
+    ENGINE_ASSERT(live, "CommandList::WriteTimestamp: a stale query pool, an index outside it or a query not reset");
     if (usable && live && !in_rendering_)
     {
         device_->Fns().CmdWriteTimestamp2(buffer_, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, vk_pool, index);
     }
+}
+
+void VulkanCommandList::ResolveQueries(QueryPoolHandle pool, u32 first, u32 count)
+{
+    // Vulkan reads a pool directly, so there is nothing to record; misuse is refused as on the other backends.
+    Recording("CommandList::ResolveQueries: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::ResolveQueries: not allowed inside a rendering pass");
+    const bool live = device_->QueriesInRange(pool, first, count);
+    ENGINE_ASSERT(live, "CommandList::ResolveQueries: a stale query pool or a range outside it");
 }
 
 void VulkanCommandList::Dispatch(u32 x, u32 y, u32 z)

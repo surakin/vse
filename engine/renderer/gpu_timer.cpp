@@ -40,6 +40,8 @@ void GpuTimer::BeginFrame(RenderGraph* graph, u64 frame)
     if (slot.count > 0)
     {
         const f64 period_ms = static_cast<f64>(device_->Caps().timestamp_period_ns) / 1.0e6;
+        const u32 bits = device_->Caps().timestamp_valid_bits;
+        const u64 valid = bits >= 64 ? ~static_cast<u64>(0) : (static_cast<u64>(1) << bits) - 1;
         u32 read = 0;
         for (u32 i = 0; i < slot.count; ++i)
         {
@@ -49,7 +51,8 @@ void GpuTimer::BeginFrame(RenderGraph* graph, u64 frame)
                 continue;
             }
             latest_[read] = slot.passes[i];
-            latest_[read].milliseconds = static_cast<f64>(ticks[1] - ticks[0]) * period_ms;
+            latest_[read].milliseconds = static_cast<f64>((ticks[1] - ticks[0]) & valid) *
+                                         period_ms;  // the counter wraps
             ++read;
         }
         if (read > 0)

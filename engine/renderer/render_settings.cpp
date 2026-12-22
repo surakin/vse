@@ -103,6 +103,7 @@ const char* const kPresentNames[] = {"fifo", "mailbox", "immediate"};
 const char* const kFormatNames[] = {"auto", "srgb8", "rgba16f", "rgb10a2"};
 const char* const kHdrNames[] = {"off", "scrgb", "hdr10"};
 const char* const kQualityNames[] = {"low", "medium", "high"};
+const char* const kAntiAliasingNames[] = {"off", "smaa", "taa", "msaa2x", "msaa4x", "msaa8x"};
 const char* const kLayerNames[] = {"none", "albedo", "normal", "material", "depth", "worldpos", "emissive"};
 
 bool AllEnumNamesValid(const SettingDesc& desc)
@@ -325,7 +326,6 @@ void RegisterBuiltinSettings(SettingsRegistry* registry)
         d.name = "render_scale";
         d.type = SettingType::Float;
         d.cost = CostClass::Dynamic;
-        d.mechanism_only = true;
         d.default_float = 1.0f;
         d.min_float = 0.25f;
         d.max_float = 2.0f;
@@ -358,6 +358,7 @@ void RegisterBuiltinSettings(SettingsRegistry* registry)
         add(d, settings::kTerrainMaxDistance);
     }
     add(MakeBool("gpu_timings", CostClass::Dynamic, false), settings::kGpuTimings);
+    add(MakeEnum("antialiasing", CostClass::PipelineRebuild, kAntiAliasingNames, 0), settings::kAntiAliasing);
 }
 
 RenderSettings::RenderSettings(const SettingsRegistry& registry) : registry_(&registry) {}

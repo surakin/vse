@@ -346,6 +346,7 @@ void NullDeviceState::Collect(u64 completed)
     layouts.CollectRetired(completed, [](LayoutRes&) {});
     groups.CollectRetired(completed, [](GroupRes&) {});
     pipelines.CollectRetired(completed, [](PipelineRes&) {});
+    query_pools.CollectRetired(completed, [](detail::QueryPoolRes&) {});
 }
 
 // ---------------------------------------------------------------------------------------------------------
@@ -2760,7 +2761,7 @@ NullDeviceStats NullDevice::Statistics() const
     st.pipelines = s.pipelines.LiveCount();
     st.pending_destruction = s.buffers.RetiredCount() + s.textures.RetiredCount() + s.samplers.RetiredCount() +
                              s.shaders.RetiredCount() + s.layouts.RetiredCount() + s.groups.RetiredCount() +
-                             s.pipelines.RetiredCount();
+                             s.pipelines.RetiredCount() + s.query_pools.RetiredCount();
     st.command_lists = s.lists_in_use;
     return st;
 }

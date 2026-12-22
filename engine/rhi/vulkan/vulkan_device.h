@@ -289,17 +289,37 @@ public:
     /// - Thread-safety: thread-safe.
     bool LookupSampler(SamplerHandle sampler, VkSampler* vk_sampler) const;
 
+    /// What a recorded command last did to a query.
+    ///
+    /// - Thread-safety: immutable.
+    enum class QueryState : u8
+    {
+        Unreset,  ///< Never reset, so it may not be written.
+        Reset,    ///< May be written once.
+        Written,  ///< May be read once its list is submitted.
+    };
+
     /// Checks a range of queries and gets the pool; marks them written or not.
     ///
     /// - Param pool: the handle.
     /// - Param first: the first query.
     /// - Param count: how many.
-    /// - Param written: what each query of the range is after the command being recorded.
+    /// - Param state: what each query of the range is after the command being recorded.
     /// - Param vk_pool: receives the `VkQueryPool`.
-    /// - Returns: true if the handle is live and the range is inside the pool.
+    /// - Returns: true if the handle is live, the range is inside the pool and, to write, every query of it is reset.
     /// - Fails: returns false otherwise.
     /// - Thread-safety: thread-safe.
-    bool MarkQueries(QueryPoolHandle pool, u32 first, u32 count, bool written, VkQueryPool* vk_pool);
+    bool MarkQueries(QueryPoolHandle pool, u32 first, u32 count, QueryState state, VkQueryPool* vk_pool);
+
+    /// Returns whether a range of queries is inside a live pool.
+    ///
+    /// - Param pool: the pool.
+    /// - Param first: the first query.
+    /// - Param count: how many.
+    /// - Returns: true if it is.
+    /// - Fails: returns false otherwise.
+    /// - Thread-safety: thread-safe.
+    bool QueriesInRange(QueryPoolHandle pool, u32 first, u32 count);
 
     /// Looks up a shader by handle.
     ///
