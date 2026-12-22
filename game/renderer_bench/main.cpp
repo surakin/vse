@@ -13,6 +13,7 @@
 // and 50k objects; the device is idled after every frame, outside the timer, so the number is CPU work and not waiting
 // for the GPU.
 
+#include "cstr/format.h"
 #include "sync/atomic.h"
 #include "log/output.h"
 #include "os/console.h"
@@ -26,6 +27,7 @@
 #include "jobs/scheduler.h"
 #include "mem/arena_allocator.h"
 #include "os/os.h"
+#include "renderer/antialiasing.h"
 #include "renderer/render_graph.h"
 #include "renderer/text_renderer.h"
 #include "rhi/backends/backends.h"
@@ -763,7 +765,8 @@ constexpr u32 kAaPasses = 16;
 
 struct AaRun
 {
-    const char* names[kAaPasses] = {};
+    char names[kAaPasses][48] = {};  // copied: the renderer that reports them is gone when they are printed
+    char drawn[16] = {};             // the method the device ran, when it lacks the one asked for
     Samples passes[kAaPasses];
     u32 pass_count = 0;
     Samples total;
@@ -793,6 +796,13 @@ void RunAntiAliasing(const Options& o, u32 method, f32 scale, AaRun* run)
         settings.SetEnum(settings::kAntiAliasing, method);
         settings.SetFloat(settings::kRenderScale, scale);
         settings.SetBool(settings::kGpuTimings, true);
+        const AntiAliasing resolved = ResolveAntiAliasing(static_cast<AntiAliasing>(method), device->Caps());
+        if (resolved != static_cast<AntiAliasing>(method))
+        {
+            RenderSettings drawn = settings;
+            drawn.SetEnum(settings::kAntiAliasing, static_cast<u32>(resolved));
+            drawn.ValueToString(settings::kAntiAliasing, run->drawn, sizeof(run->drawn));
+        }
         renderer_demo::DemoFrame frame;
         renderer_demo::DemoScene scene;
         renderer_demo::FrameSetup fs;
@@ -840,7 +850,7 @@ void RunAntiAliasing(const Options& o, u32 method, f32 scale, AaRun* run)
                     }
                     if (at == run->pass_count)
                     {
-                        run->names[run->pass_count++] = pass.name;
+                        vse::FormatTo(run->names[run->pass_count++], sizeof(run->names[0]), "%s", pass.name);
                     }
                     run->passes[at].Add(pass.milliseconds);
                     total += pass.milliseconds;
@@ -887,6 +897,11 @@ void BenchAntiAliasing(const Options& o)
         if (base == 0)
         {
             base = run.memory;
+        }
+        if (run.drawn[0] != '\0')
+        {  // a row under another method's name would be read as that method's cost
+            out::Print("antialiasing  %-7s not on this device (it draws %s)\n", row.name, run.drawn);
+            continue;
         }
         out::Print("antialiasing  %-7s total %7.3f ms  memory %+7.1f MiB ", row.name, run.total.Median(),
                    (static_cast<f64>(run.memory) - static_cast<f64>(base)) / (1024.0 * 1024.0));
@@ -972,7 +987,7 @@ int main(int argc, char** argv)
         if (backend == nullptr)
         {
             out::PrintError("renderer_bench: %s\n", why);
-            return 1;
+            return StringView(o.section) == StringView("antialiasing") ? 77 : 1;
         }
         out::Print("# backend %s\n", backend->name);
     }
@@ -1006,6 +1021,12 @@ int main(int argc, char** argv)
     }
     if (Section(o, "antialiasing") && !o.null_device)
     {
+        rhi::NullDevicePtr null_holder;
+        if (MakeDevice(o, &null_holder) == nullptr && StringView(o.section) == StringView("antialiasing"))
+        {
+            out::PrintError("renderer_bench: no device\n");
+            return 77;  // a test reports it as skipped
+        }
         BenchAntiAliasing(o);
     }
     return 0;

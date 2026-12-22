@@ -101,7 +101,7 @@ key=value` and the declared flags; `args[0]` is the program name and is skipped)
 of the wrong type, a command-line error or a note from the load (an unknown key on the command line) is `ENGINE_ERROR_INVALID_ARGUMENT`, and either creates
 nothing. `setting_get` returns a setting's current value as text in a buffer.
 
-**Anti-aliasing of surfaces.** `renderer.antialiasing` and `renderer.render_scale` are the rendering settings a host has: `taa` by default, or `off`, `smaa`, `msaa2x`, `msaa4x` or `msaa8x`. A surface takes the value in force at each frame, as it does `renderer.render_scale` (the size the scene is drawn at, 0.25 to 2): `setting_set` of either changes every surface's next frame, with no device rebuild, and each surface keeps its own temporal history.
+**Anti-aliasing of surfaces.** A host has two rendering settings. `renderer.antialiasing` picks the method: `taa` (the default), `off`, `smaa`, `msaa2x`, `msaa4x` or `msaa8x`. `renderer.render_scale` (0.25 to 2) is the size the scene is drawn at, as a fraction of the surface's. `setting_set` of either takes effect at every surface's next frame, with no device rebuild, and each surface keeps its own temporal history.
 
 **The log callback** receives each line the engine emits, after the channel's own filter (the `log.<channel>.verbosity` settings decide what arrives), on the
 thread that logged, possibly from several threads at once. `ENGINE_CREATE_LOG_SUPPRESS_CONSOLE` keeps the lines off the console. It is made with

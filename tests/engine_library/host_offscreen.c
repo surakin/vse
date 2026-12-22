@@ -283,9 +283,12 @@ static void TestAntiAliasing(engine_handle engine, engine_handle surface, engine
     CHECK(Settled(engine, surface, pixels) == off);
     for (i = 0; i < sizeof(scales) / sizeof(scales[0]); ++i)
     {
+        unsigned long long scaled;
         CHECK_STATUS(SetText(engine, "renderer.render_scale", scales[i]), ENGINE_OK);
-        Settled(engine, surface, pixels);
+        scaled = Settled(engine, surface, pixels);
         CHECK(pixels->width == 160 && pixels->height == 120);
+        /* drawn at another size and filtered to the surface's: not the picture at scale 1 */
+        CHECK(strcmp(scales[i], "1") == 0 || scaled != off);
     }
     CHECK(Checksum(pixels) == off);
     CHECK_STATUS(SetText(engine, "renderer.antialiasing", "nonsense"), ENGINE_ERROR_INVALID_ARGUMENT);
