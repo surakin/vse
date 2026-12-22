@@ -210,8 +210,9 @@ struct MaterialSystemDesc
     u32 max_templates = 32;
     /// Most live materials.
     u32 max_materials = 1024;
-    /// Most pipelines in the cache.
-    u32 max_pipelines = 256;
+    /// Most pipelines in the cache. The sample count and the motion target are part of a pipeline's key, so a program
+    /// that switches between the anti-aliasing methods keeps one for each.
+    u32 max_pipelines = 1280;
     /// The registry to register with so the system survives a device reset; null for none.
     DeviceResources* resources = nullptr;
     /// Whether a recreate also rebuilds every pipeline the system had (eager); otherwise a pipeline is rebuilt the

@@ -16,6 +16,7 @@
 #include "renderer/lighting.h"
 #include "renderer/render_scene.h"
 #include "renderer/scene_frame.h"
+#include "rhi/null/null_device.h"
 
 using namespace vse;
 using namespace vse::particles_render;
@@ -1933,4 +1934,47 @@ TEST_CASE("Particle pass: a local-space emitter's particles are drawn where the 
         CHECK(frame.At(45, 32, 0) > 0.9f);
         pd.device->WaitIdle();
     }
+}
+
+TEST_CASE("Particle pass: a reset onto a device without the drawn sample count builds again", "[particles_render]")
+{
+    rhi::NullDeviceOptions options;
+    options.caps.sample_counts = 1 | 4 | 8;
+    rhi::NullDevicePtr first = rhi::CreateNullDevice(options);
+    options.caps.sample_counts = 1 | 4;
+    rhi::NullDevicePtr second = rhi::CreateNullDevice(options);
+    {
+        ParticlePass pass;
+        REQUIRE(pass.Init(nullptr, first.Get()) == particles::Status::Ok);
+        const HandParticle hand[1] = {{Vec3(0, 0, 0), 0.8f, 0.0f, {1, 1, 1, 1}}};
+        const particles::ParticleBuffer buffer = HandBuffer(hand, 1);
+        particles::EmitterDesc d;
+        d.capacity = 16;
+        ParticleDraw draw;
+        draw.desc = &d;
+        draw.cpu = &buffer;
+        pass.Prepare(MakeParticleView(FrontCamera(Vec3(0, 0, 5), Vec3(0, 0, 0))), &draw, 1, 0);
+
+        ArenaAllocator arena(1 << 20);
+        RenderGraph graph(&arena, RenderGraphDesc{});
+        rhi::TextureDesc td;
+        td.width = 16;
+        td.height = 16;
+        td.samples = 8;
+        td.format = rhi::Format::D32_Float;
+        td.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled;
+        GBufferTargets targets;
+        targets.samples = 8;
+        targets.depth = graph.CreateTexture("depth", td);
+        td.format = renderer::kLightAccumFormat;
+        td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled;
+        CHECK(pass.AddToGraph(&graph, targets, graph.CreateTexture("accum", td)));
+
+        pass.Release();
+        CHECK(pass.Recreate(second.Get()));
+        CHECK(pass.Live());
+        pass.Release();
+    }
+    CHECK(first->ErrorCount() == 0);
+    CHECK(second->ErrorCount() == 0);
 }

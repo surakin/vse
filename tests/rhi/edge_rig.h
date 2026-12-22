@@ -8,6 +8,7 @@
 #include "renderer/antialiasing.h"
 #include "renderer/device_resources.h"
 #include "renderer/scene_frame.h"
+#include "rhi/device_host.h"
 
 namespace edge_rig
 {
@@ -31,14 +32,21 @@ struct EdgeScene
     ObjectId object;
     MaterialId material;
 
-    bool Create(rhi::Device* d, AntiAliasing method)
+    // With a host and what made its device, settings changes that rebuild pipelines work.
+    bool Create(rhi::Device* d, AntiAliasing method, rhi::DeviceHost* host = nullptr,
+                const rhi::DeviceCreateInfo* info = nullptr, DeviceResources* registry = nullptr)
     {
         device = d;
         RenderSettings settings;
         settings.SetEnum(settings::kAntiAliasing, static_cast<u32>(method));
         SceneFrameSetup setup;
         setup.device = d;
-        setup.resources = &resources;
+        setup.resources = registry != nullptr ? registry : &resources;  // with a host, the one it tells
+        setup.host = host;
+        if (info != nullptr)
+        {
+            setup.create_info = *info;
+        }
         setup.max_objects = 16;
         setup.max_lights = 4;
         setup.initial_settings = &settings;

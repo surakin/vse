@@ -162,7 +162,7 @@ TEST_CASE("Application: a screenshot is drawn offscreen, the same again after a 
 
     {
         CubeProgram program(Desc());
-        REQUIRE(RunWith(program, first_arg.CStr(), "--frames=8") == 0);
+        REQUIRE(RunWith(program, first_arg.CStr(), "--frames=8", "--set=renderer.antialiasing=off") == 0);
         CHECK(program.had_device);
         CHECK(program.draws > 0);
         CHECK(program.resets == 0);
@@ -178,7 +178,7 @@ TEST_CASE("Application: a screenshot is drawn offscreen, the same again after a 
 
     CubeProgram again(Desc());
     again.reset_at = 4;
-    REQUIRE(RunWith(again, second_arg.CStr(), "--frames=8") == 0);
+    REQUIRE(RunWith(again, second_arg.CStr(), "--frames=8", "--set=renderer.antialiasing=off") == 0);
     CHECK(again.resets == 1);
     const Vector<byte> after = Read(second);
     REQUIRE(after.Size() == picture.Size());

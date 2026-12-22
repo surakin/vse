@@ -3205,7 +3205,7 @@ For tools and tests, for example `CopySrc` to read a layer back. The default is 
 
 | Field | Value |
 |---|---|
-| Parameter `usage` | flags to add to the four textures. |
+| Parameter `usage` | flags to add to the four textures; left out of multisampled ones, which cannot be copied or stored to. |
 | Fails | never. |
 
 ### `SetViewPosition(const Vec3&)` {#renderer-gbufferpass-setviewposition-const-vec3-amp}
@@ -7989,7 +7989,7 @@ Most live materials.
 u32 max_pipelines;
 ```
 
-Most pipelines in the cache.
+Most pipelines in the cache. The sample count and the motion target are part of a pipeline's key, so a program that switches between the anti-aliasing methods keeps one for each.
 
 ### `resources` {#renderer-materialsystemdesc-resources}
 

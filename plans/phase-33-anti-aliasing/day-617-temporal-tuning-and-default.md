@@ -28,7 +28,7 @@ Built 2026-12-22.
 
 **References:** `game/particles_demo/reference/night_taa.ppm` and `night_smaa.ppm` (tests `particles_demo_screenshot_taa` and `_smaa`; the second is the reference deferred from the SMAA day).
 
-Tests are written and compile; they are run once after Day 620 (the user).
+Tests are written and compile; they are run once after Day 620 (the user). Run 2026-12-22: see Day 620.
 
 **Code review of Days 615 and 616 (high):** eight findings, all fixed here: shared skin palettes were written once per material slot among the previous ones; a remade offscreen texture started a new history each time (`FrameTarget::view`, at most 8 views); history images stayed after the filter was turned off; particles tested against the jittered depth without the offset; a view could be released while still drawn (600 renders); the filter could drop out without a message; an abandoned frame left an unwritten history marked valid; a failed masked mesh pipeline hid the mesh.
 

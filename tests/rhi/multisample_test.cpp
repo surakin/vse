@@ -62,8 +62,9 @@ TEST_CASE("The null backend refuses what does not agree on a sample count", "[rh
     CHECK_FALSE(device.CreateBindGroup(gd).IsValid());
 
     const u64 errors = device.ErrorCount();
-    CommandList* list = device.CreateCommandList();
     device.BeginFrame();
+    CommandList* list = device.CreateCommandList();
+    REQUIRE(list != nullptr);
     list->Begin();
     list->Barrier(four, ResourceState::Undefined, ResourceState::ColorAttachment);
     list->Barrier(one, ResourceState::Undefined, ResourceState::ColorAttachment);

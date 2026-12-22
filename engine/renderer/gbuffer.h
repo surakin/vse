@@ -465,7 +465,8 @@ public:
     /// For tools and tests, for example `CopySrc` to read a layer back. The default is none beyond what the pass and
     /// the lighting need.
     ///
-    /// - Param usage: flags to add to the four textures.
+    /// - Param usage: flags to add to the four textures; left out of multisampled ones, which cannot be copied or
+    ///   stored to.
     /// - Fails: never.
     void SetExtraTargetUsage(rhi::TextureUsage usage) { extra_usage_ = usage; }
 

@@ -313,6 +313,11 @@ int Check(const CheckOptions& o)
                                     vsebuild::Concat({shader, ".slang"}).View(), "--source-path", slang_file.View(),
                                     "--manifest", manifest.View(), "--compiler", compiler_text.View(), "--slangc",
                                     slangc.View()});
+            // A shader committed without DXIL has its table minted for SPIR-V alone (`shaders/build.conf`).
+            if (!gates::PathExists(Join(o.shader_dir, vsebuild::Concat({shader, ".dxil.inc"}).View()).View()))
+            {
+                Add(&perm, "--spirv-only");
+            }
             for (const Text& a : slang_args)
             {
                 Add(&perm, "--slang-arg");

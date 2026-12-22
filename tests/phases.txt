@@ -72,6 +72,9 @@ flavors 31  macos: plain,asan,tsan
 flavors 32  linux: plain,asan,tsan # tests/loop (Day 599)
 flavors 32  windows: plain,asan
 flavors 32  macos: plain,asan,tsan
+flavors 33  linux: plain,asan,tsan # anti-aliasing (tests/renderer, tests/rhi)
+flavors 33  windows: plain,asan
+flavors 33  macos: plain,asan,tsan
 flavors 15  windows: plain,asan
 # What the Windows build has of each phase (Phase 13 ports one layer per day; each day updates its phases here; `none` = no tests yet).
 # MSVC has no ThreadSanitizer, so no Windows line lists tsan.

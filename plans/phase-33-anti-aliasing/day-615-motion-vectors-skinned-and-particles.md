@@ -20,4 +20,4 @@ Skinned meshes need last frame's joints. Particles write no motion.
 
 Built 2026-12-22. The previous palette is written after every current one, so it cannot push an object out of the palette; the history keeps a CPU copy of each drawn skinned object's palette, since the scene's matrices change in place. The mask is `GBufferTargets::reactive`, cleared by the scene frame and written by the particle pass with `particle_reactive` and `particle_lit_reactive` (both targets share one blend state, so no independent blending is needed).
 
-Tests are written and compile; they are run once after Day 620 (the user). Code review (high, with the other of Days 615-616): eight findings, all fixed with Day 617 and listed in its day file.
+Tests are written and compile; they are run once after Day 620 (the user). Run 2026-12-22: see Day 620. Code review (high, with the other of Days 615-616): eight findings, all fixed with Day 617 and listed in its day file.

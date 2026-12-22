@@ -259,6 +259,18 @@ void ParticlePass::ReleaseBuffers()
     }
 }
 
+bool ParticlePass::PipelinesValid() const
+{
+    for (u32 i = 0; i < 3; ++i)
+    {
+        if (!pipeline_[i].IsValid() || !trail_pipeline_[i].IsValid() || !lit_pipeline_[i].IsValid())
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 void ParticlePass::DestroyPipelines()
 {
     if (device_ == nullptr)
@@ -352,6 +364,7 @@ void ParticlePass::Release()
     {
         ReleaseBuffers();
         DestroyPipelines();
+        samples_ = 1;  // the next device may not have the old count
         if (reactive_fragment_.IsValid())
         {
             device_->DestroyShader(reactive_fragment_);
@@ -498,10 +511,7 @@ bool ParticlePass::Build(rhi::Device* device)
                            ? 1
                            : device->Caps().min_storage_buffer_offset_alignment,
                        sizeof(GpuLookParams));
-    bool ok = pipeline_[0].IsValid() && pipeline_[1].IsValid() && pipeline_[2].IsValid() && sampler_.IsValid() &&
-              white_.IsValid() && mesh_vertex_.IsValid() && trail_pipeline_[0].IsValid() &&
-              trail_pipeline_[1].IsValid() && trail_pipeline_[2].IsValid() && lit_pipeline_[0].IsValid() &&
-              lit_pipeline_[1].IsValid() && lit_pipeline_[2].IsValid();
+    bool ok = PipelinesValid() && sampler_.IsValid() && white_.IsValid() && mesh_vertex_.IsValid();
     for (u32 f = 0; ok && f < kFrames; ++f)
     {
         rhi::BufferDesc bd;
@@ -1022,6 +1032,10 @@ bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBuf
                 p.mesh_set = p.draw->mesh->Ready() ? MeshPipelines(*p.draw->mesh) : nullptr;
             }
         }
+    }
+    if (!PipelinesValid())
+    {
+        return false;  // logged when the pipelines were built
     }
     targets_ = targets;
     accum_ = accum;

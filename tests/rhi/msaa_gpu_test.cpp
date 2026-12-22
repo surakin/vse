@@ -160,34 +160,45 @@ TEST_CASE("Every method and render scale can be switched to and survives a reset
             continue;
         }
         gpu_test::BackendValidation validation(backend);
-        rhi::DevicePtr device = MakeDevice(backend);
-        EdgeScene scene;
-        REQUIRE(scene.Create(device.Get(), AntiAliasing::Off));
-        const AntiAliasing methods[] = {AntiAliasing::Off,    AntiAliasing::Smaa,   AntiAliasing::Taa,
-                                        AntiAliasing::Msaa2x, AntiAliasing::Msaa4x, AntiAliasing::Msaa8x};
-        const auto cycle = [&]
+        DeviceResources observed;
+        rhi::DeviceHost host;
+        host.AddObserver(&observed, 0);
+        rhi::DeviceCreateInfo info;
+        info.backend = backend;
+        info.validation = rhi::ValidationSetting::On;
+        info.pipeline_cache = false;
+        REQUIRE(host.Create(info, rhi::SwapchainDesc{}));
+        rhi::Device* device = host.GetDevice();
         {
-            for (const f32 scale : {0.5f, 1.0f, 2.0f})
+            EdgeScene scene;
+            REQUIRE(scene.Create(device, AntiAliasing::Off, &host, &info, &observed));
+            const AntiAliasing methods[] = {AntiAliasing::Off,    AntiAliasing::Smaa,   AntiAliasing::Taa,
+                                            AntiAliasing::Msaa2x, AntiAliasing::Msaa4x, AntiAliasing::Msaa8x};
+            const auto cycle = [&]
             {
-                for (const AntiAliasing method : methods)
+                for (const f32 scale : {0.5f, 1.0f, 2.0f})
                 {
-                    RenderSettings settings = scene.frame.GetRenderer()->Settings();
-                    settings.SetEnum(settings::kAntiAliasing, static_cast<u32>(method));
-                    settings.SetFloat(settings::kRenderScale, scale);
-                    REQUIRE(scene.frame.GetRenderer()->ApplySettings(settings).ok);
-                    CHECK(Highest(scene.Draw()) > 200);
+                    for (const AntiAliasing method : methods)
+                    {
+                        RenderSettings settings = scene.frame.GetRenderer()->Settings();
+                        settings.SetEnum(settings::kAntiAliasing, static_cast<u32>(method));
+                        settings.SetFloat(settings::kRenderScale, scale);
+                        REQUIRE(scene.frame.GetRenderer()->ApplySettings(settings).ok);
+                        CHECK(Highest(scene.Draw()) > 200);
+                    }
                 }
-            }
-        };
-        cycle();
-        const rhi::ResourceCounts before = device->Resources();
-        cycle();
-        CHECK(device->Resources().textures == before.textures);
-        CHECK(device->Resources().pipelines == before.pipelines);
-        scene.resources.OnDeviceReleasing(0);
-        REQUIRE(scene.resources.OnDeviceCreated(device.Get(), 1));
-        cycle();
-        CHECK(device->Resources().textures == before.textures);
-        CHECK(device->Resources().pipelines == before.pipelines);
+            };
+            cycle();
+            const rhi::ResourceCounts before = device->Resources();
+            cycle();
+            CHECK(device->Resources().textures == before.textures);
+            CHECK(device->Resources().pipelines == before.pipelines);
+            observed.OnDeviceReleasing(0);
+            REQUIRE(observed.OnDeviceCreated(device, 1));
+            cycle();
+            CHECK(device->Resources().textures == before.textures);
+            CHECK(device->Resources().pipelines == before.pipelines);
+        }
+        host.Destroy();
     }
 }

@@ -19,4 +19,4 @@ Jitter, reproject, clamp, blend. History belongs to a view.
 
 Built 2026-12-22. A view is the window or an offscreen target (`FrameContext::view`, or the texture a compose hook names). The object motion history moved out of the G-buffer pass into the view (`MotionHistory`), or two views would have erased each other's. `RenderGraph::ImportTexture` takes an optional description, so the tone map can size itself from the history.
 
-Tests are written and compile; they are run once after Day 620 (the user). Code review (high, with the other of Days 615-616): eight findings, all fixed with Day 617 and listed in its day file.
+Tests are written and compile; they are run once after Day 620 (the user). Run 2026-12-22: see Day 620. Code review (high, with the other of Days 615-616): eight findings, all fixed with Day 617 and listed in its day file.

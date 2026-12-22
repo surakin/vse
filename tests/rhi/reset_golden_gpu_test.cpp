@@ -224,14 +224,18 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
         // last five is what the longer run sees more finely.
         const int iterations = Sanitized() ? 20 : static_cast<int>(test_support::SoakCount(20, 100));
         // Warm the loop up before the baseline: driver caches and allocator pools settle in the first iterations.
-        // Memory is compared by its lowest reading over resets 5 to 9 and over the last five: a leak per reset raises
-        // the low point. On Windows (AMD Radeon 860M, Day 161) the process holds about 130 MiB more after some resets
-        // and gives it back a few resets later, while the device's own memory (checked by ExpectSameCounts) does not
-        // change, so one reading can land on a step.
+        // Memory is compared by its lowest reading over resets 5 to 9 and over the last five (twenty in the long run):
+        // a leak the low point. On Windows (AMD Radeon 860M, Day 161) the process holds about 130 MiB more after some
+        // resets and gives it back a few resets later, while the device's own memory (checked by ExpectSameCounts) does
+        // not change, so one reading can land on a step.
         i64 early_low = 0;
         i64 late_low = 0;
         i64 early_handles_low = 0;
         i64 late_handles_low = 0;
+        // The last readings are spread wider in the long run: with the NVIDIA driver on Linux the process has a step
+        // of about 14 MiB that lasts a dozen resets and goes away (seen at resets 96 to 107 of 400), and five readings
+        // can all land on it.
+        const int late_window = iterations >= 100 ? 20 : 5;
         for (int i = 0; i < iterations; ++i)
         {
             INFO("reset " << i);
@@ -246,7 +250,7 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
             }
             reset_rig::ExpectSameCounts(now, first);
             CHECK(rig.registry.Count() == owners);
-            if ((i >= 4 && i < 9) || i >= iterations - 5)
+            if ((i >= 4 && i < 9) || i >= iterations - late_window)
             {
                 const i64 resident = os::ResidentMemoryKiB();
                 i64& low = i < 9 ? early_low : late_low;
@@ -262,7 +266,7 @@ TEST_CASE("Resets in a loop on a real device leave the counts, memory and descri
         const i64 drift_kib = late_low - early_low;
         const i64 handle_drift = late_handles_low - early_handles_low;
         WARN("after " << iterations << " resets: lowest resident " << early_low << " KiB over resets 5-9, " << late_low
-                      << " KiB over the last five (drift " << drift_kib << " KiB), handle drift " << handle_drift
+                      << " KiB over the last ones (drift " << drift_kib << " KiB), handle drift " << handle_drift
                       << ", last reset " << rig.R().Stats().last_reset_ms << " ms");
         // A leak per reset raises the low point by about one handle per reset. Direct3D 12's drift over 100 resets
         // ranged from -1 to 3 on the Radeon 860M (Day 172, five runs, one of them beside other tests; one reading

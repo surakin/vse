@@ -62,6 +62,7 @@ tools/docgen        3,4
 game/net_demo       20
 tools/net_probe     20
 tools/audio_probe   26
+tools/asset_mcp     -   # a Python server with its own tests, which this build does not run
 tools/script_api_doc 27
 tools/embed_text 29   # runs in the script demo's build step
 tools/asset_mint    22

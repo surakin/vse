@@ -21,4 +21,4 @@ Sample counts on textures and pipelines; reads of single samples in shaders. No 
 
 Built 2026-12-22. `DeviceCaps::sample_counts` is a mask of the counts themselves. A sampled binding says `multisampled`; no runtime code reflects a shader's texture shapes, so that flag is what validation knows. The mismatched pass is tested on the null backend only: on Vulkan it is the validation layer's to report, and no test provokes it. Also fixed, from the Day 617 review: the two tests that compare pictures across frames set the filter off; C API surfaces got the program default joint palette (48 MiB each) and are back to a fixed 2048 matrices; history images were made before motion was known to be available; the compose hook's picture started a new history when its texture was remade; the setting's doc named the old default; the temporal pass kept a pointer into the view (now a shared flag).
 
-Tests are written and compile; they are run once after Day 620 (the user). Code review: see below when it reports.
+Tests are written and compile; they are run once after Day 620 (the user). Run 2026-12-22: see Day 620. Code review: see Day 620.

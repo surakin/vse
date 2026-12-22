@@ -683,7 +683,7 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
     constexpr u32 kPaletteCache = 8;
     PaletteShare palette_cache[kPaletteCache];
     u32 palette_next = 0;
-    PipelineTarget target = GBufferPipelineTarget(history_ != nullptr);
+    PipelineTarget target = GBufferPipelineTarget(history_ != nullptr && samples_ == 1);
     target.samples = samples_;
     for (u32 i = 0; i < visible; ++i)
     {
