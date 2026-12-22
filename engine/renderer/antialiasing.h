@@ -56,6 +56,17 @@ Vec2 TemporalJitter(u32 index);
 /// - Fails: never.
 u32 ScaledExtent(u32 output, f32 scale, u32 limit);
 
+/// Returns whether the shaders of the filters and of multisampling are minted in a format: SPIR-V and DXIL; the Metal
+/// libraries are not yet.
+///
+/// - Param format: the device's shader format.
+/// - Returns: true for SPIR-V and DXIL.
+/// - Fails: never.
+constexpr bool HasAntiAliasingShaders(rhi::ShaderFormat format)
+{
+    return format == rhi::ShaderFormat::Spirv || format == rhi::ShaderFormat::Dxil;
+}
+
 /// Returns the method that will run when one is asked for.
 ///
 /// - Param requested: the setting's value.

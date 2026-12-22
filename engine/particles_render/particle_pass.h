@@ -286,7 +286,7 @@ private:
     rhi::SamplerHandle sampler_;
     rhi::TextureHandle white_;  // the sprite of a draw without a texture
     rhi::PipelineHandle pipeline_[3];
-    // The same with the reactive mask as a second target (SPIR-V only so far); used together or not at all.
+    // The same with the reactive mask as a second target (SPIR-V and DXIL so far); used together or not at all.
     rhi::ShaderHandle reactive_fragment_;
     rhi::ShaderHandle lit_reactive_fragment_;
     rhi::PipelineHandle reactive_pipeline_[3];

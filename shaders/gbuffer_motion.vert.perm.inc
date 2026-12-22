@@ -2,6 +2,7 @@
 // compiler: slangc v2026.18.2
 #pragma once
 
+#include "gbuffer_motion.vert.dxil.inc"
 #include "gbuffer_motion.vert.refl.inc"
 #include "gbuffer_motion.vert.spv.inc"
 #include "renderer/shader_permutation.h"
@@ -1147,11 +1148,11 @@ inline constexpr u8 kGbufferMotionVertPerm4Refl[kGbufferMotionVertPerm4ReflByteC
 inline constexpr const char* kGbufferMotionVertOptions[3] = {"VERTEX_COLOR", "SKINNED", "INSTANCED", };
 
 inline constexpr renderer::PermutationModule kGbufferMotionVertModules[5] = {
-    {kGbufferMotionVertSpv, kGbufferMotionVertSpvWordCount, kGbufferMotionVertRefl, kGbufferMotionVertReflByteCount},
-    {kGbufferMotionVertPerm1Spv, kGbufferMotionVertPerm1SpvWordCount, kGbufferMotionVertPerm1Refl, kGbufferMotionVertPerm1ReflByteCount},
-    {kGbufferMotionVertPerm2Spv, kGbufferMotionVertPerm2SpvWordCount, kGbufferMotionVertPerm2Refl, kGbufferMotionVertPerm2ReflByteCount},
-    {kGbufferMotionVertPerm3Spv, kGbufferMotionVertPerm3SpvWordCount, kGbufferMotionVertPerm3Refl, kGbufferMotionVertPerm3ReflByteCount},
-    {kGbufferMotionVertPerm4Spv, kGbufferMotionVertPerm4SpvWordCount, kGbufferMotionVertPerm4Refl, kGbufferMotionVertPerm4ReflByteCount},
+    {kGbufferMotionVertSpv, kGbufferMotionVertSpvWordCount, kGbufferMotionVertRefl, kGbufferMotionVertReflByteCount, kGbufferMotionVertDxil, kGbufferMotionVertDxilByteCount, kGbufferMotionVertMetallib, kGbufferMotionVertMetallibByteCount, kGbufferMotionVertMetallibEntry, &kGbufferMotionVertMetallibSlots},
+    {kGbufferMotionVertPerm1Spv, kGbufferMotionVertPerm1SpvWordCount, kGbufferMotionVertPerm1Refl, kGbufferMotionVertPerm1ReflByteCount, kGbufferMotionVertPerm1Dxil, kGbufferMotionVertPerm1DxilByteCount, kGbufferMotionVertPerm1Metallib, kGbufferMotionVertPerm1MetallibByteCount, kGbufferMotionVertPerm1MetallibEntry, &kGbufferMotionVertPerm1MetallibSlots},
+    {kGbufferMotionVertPerm2Spv, kGbufferMotionVertPerm2SpvWordCount, kGbufferMotionVertPerm2Refl, kGbufferMotionVertPerm2ReflByteCount, kGbufferMotionVertPerm2Dxil, kGbufferMotionVertPerm2DxilByteCount, kGbufferMotionVertPerm2Metallib, kGbufferMotionVertPerm2MetallibByteCount, kGbufferMotionVertPerm2MetallibEntry, &kGbufferMotionVertPerm2MetallibSlots},
+    {kGbufferMotionVertPerm3Spv, kGbufferMotionVertPerm3SpvWordCount, kGbufferMotionVertPerm3Refl, kGbufferMotionVertPerm3ReflByteCount, kGbufferMotionVertPerm3Dxil, kGbufferMotionVertPerm3DxilByteCount, kGbufferMotionVertPerm3Metallib, kGbufferMotionVertPerm3MetallibByteCount, kGbufferMotionVertPerm3MetallibEntry, &kGbufferMotionVertPerm3MetallibSlots},
+    {kGbufferMotionVertPerm4Spv, kGbufferMotionVertPerm4SpvWordCount, kGbufferMotionVertPerm4Refl, kGbufferMotionVertPerm4ReflByteCount, kGbufferMotionVertPerm4Dxil, kGbufferMotionVertPerm4DxilByteCount, kGbufferMotionVertPerm4Metallib, kGbufferMotionVertPerm4MetallibByteCount, kGbufferMotionVertPerm4MetallibEntry, &kGbufferMotionVertPerm4MetallibSlots},
 };
 
 inline constexpr renderer::PermutationEntry kGbufferMotionVertEntries[5] = {

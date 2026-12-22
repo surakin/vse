@@ -1,11 +1,12 @@
 #include "renderer/lighting.h"
+#include "renderer/antialiasing.h"
 
 #include "lang/scalar.h"
 
 #include "fullscreen.vert.dxil.inc"
-#include "lighting_msaa.frag.spv.inc"
-#include "point_light_msaa.frag.spv.inc"
-#include "tonemap_msaa.frag.spv.inc"
+#include "lighting_msaa.frag.dxil.inc"
+#include "point_light_msaa.frag.dxil.inc"
+#include "tonemap_msaa.frag.dxil.inc"
 #include "lighting.frag.dxil.inc"
 #include "point_light.frag.dxil.inc"
 #include "point_light.vert.dxil.inc"
@@ -318,21 +319,14 @@ void LightingPass::BuildMulti(u32 samples)
 {
     ReleaseMulti();
     multi_.samples = samples;  // tried: a failure is not tried again every frame
-    if (device_->Caps().shader_format != rhi::ShaderFormat::Spirv || !vertex_.IsValid())
+    if (!HasAntiAliasingShaders(device_->Caps().shader_format) || !vertex_.IsValid())
     {
         return;
     }
-    auto module = [this](const u32* words, usize count, const char* name)
-    {
-        rhi::ShaderDesc sd;
-        sd.stage = rhi::ShaderStage::Fragment;
-        sd.SetCode(rhi::SpirvBlob(words, count));
-        sd.debug_name = name;
-        return device_->CreateShader(sd);
-    };
-    multi_.fragment = module(shaders::kLightingMsaaFragSpv, shaders::kLightingMsaaFragSpvWordCount, "lighting msaa");
-    multi_.volume_fragment = module(shaders::kPointLightMsaaFragSpv, shaders::kPointLightMsaaFragSpvWordCount,
-                                    "point light msaa");
+    multi_.fragment = rhi::CreateShaderFromSet(*device_, shaders::kLightingMsaaFragShader, rhi::ShaderStage::Fragment,
+                                               "lighting msaa");
+    multi_.volume_fragment = rhi::CreateShaderFromSet(*device_, shaders::kPointLightMsaaFragShader,
+                                                      rhi::ShaderStage::Fragment, "point light msaa");
     multi_.layout = CreateLayout(true);
     if (!multi_.fragment.IsValid() || !multi_.volume_fragment.IsValid() || !multi_.layout.IsValid())
     {
@@ -762,13 +756,10 @@ void TonemapPass::AddToGraph(RenderGraph* graph, GraphResource hdr, GraphResourc
     output_format_ = output_format;
     // The pipeline is built here, on the frame's thread, not inside the recording callback.
     const u32 samples = graph->TextureDescOf(hdr).samples > 1 ? graph->TextureDescOf(hdr).samples : 1;
-    if (samples > 1 && !multi_fragment_.IsValid() && device_->Caps().shader_format == rhi::ShaderFormat::Spirv)
+    if (samples > 1 && !multi_fragment_.IsValid() && HasAntiAliasingShaders(device_->Caps().shader_format))
     {
-        rhi::ShaderDesc sd;
-        sd.stage = rhi::ShaderStage::Fragment;
-        sd.SetCode(rhi::SpirvBlob(shaders::kTonemapMsaaFragSpv, shaders::kTonemapMsaaFragSpvWordCount));
-        sd.debug_name = "tonemap msaa";
-        multi_fragment_ = device_->CreateShader(sd);
+        multi_fragment_ = rhi::CreateShaderFromSet(*device_, shaders::kTonemapMsaaFragShader,
+                                                   rhi::ShaderStage::Fragment, "tonemap msaa");
         rhi::BindingDesc binding = {0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
         binding.multisampled = true;
         rhi::BindGroupLayoutDesc ld;

@@ -58,7 +58,7 @@ public:
     /// - Ownership: a static string.
     const char* RecreatableName() const override { return "motion background pass"; }
 
-    /// Says whether the pass can run; it has SPIR-V shaders only.
+    /// Says whether the pass can run; it has no Metal shaders yet.
     ///
     /// - Fails: never.
     bool Valid() const { return pipeline_.IsValid(); }

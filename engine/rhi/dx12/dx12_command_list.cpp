@@ -117,6 +117,7 @@ bool Dx12CommandList::Recycle(u64 frame)
     frame_ = frame;
     failed_ = false;
     label_depth_ = 0;
+    resolves_.Clear();
     buffers_.Clear();
     textures_.Clear();
     buffer_index_.Clear();
@@ -1053,6 +1054,43 @@ void Dx12CommandList::DispatchIndirect(BufferHandle buffer, u64 offset)
     }
     list_->ExecuteIndirect(device_->IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH), 1, resource, offset,
                            nullptr, 0);
+}
+
+void Dx12CommandList::ResetQueries(QueryPoolHandle pool, u32 first, u32 count)
+{
+    Recording("CommandList::ResetQueries: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::ResetQueries: not allowed inside a rendering pass");
+    // Nothing to record: a D3D12 query is simply written again. The state keeps the RHI's rule.
+    const bool live = device_->MarkQueries(pool, first, count, Dx12Device::QueryState::Reset) != nullptr;
+    ENGINE_ASSERT(live, "CommandList::ResetQueries: a stale query pool or a range outside it");
+}
+
+void Dx12CommandList::WriteTimestamp(QueryPoolHandle pool, u32 index)
+{
+    const bool usable = Recording("CommandList::WriteTimestamp: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::WriteTimestamp: not allowed inside a rendering pass");
+    ID3D12QueryHeap* heap = device_->MarkQueries(pool, index, 1, Dx12Device::QueryState::Written);
+    ENGINE_ASSERT(heap != nullptr,
+                  "CommandList::WriteTimestamp: a stale query pool, an index outside it or a query not reset");
+    if (usable && heap != nullptr && !in_rendering_)
+    {
+        list_->EndQuery(heap, D3D12_QUERY_TYPE_TIMESTAMP, index);
+    }
+}
+
+void Dx12CommandList::ResolveQueries(QueryPoolHandle pool, u32 first, u32 count)
+{
+    const bool usable = Recording("CommandList::ResolveQueries: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::ResolveQueries: not allowed inside a rendering pass");
+    ID3D12Resource* readback = nullptr;
+    ID3D12QueryHeap* heap = device_->MarkQueries(pool, first, count, Dx12Device::QueryState::None, &readback);
+    ENGINE_ASSERT(heap != nullptr, "CommandList::ResolveQueries: a stale query pool or a range outside it");
+    if (usable && heap != nullptr && !in_rendering_ && count > 0)
+    {
+        list_->ResolveQueryData(heap, D3D12_QUERY_TYPE_TIMESTAMP, first, count, readback,
+                                static_cast<u64>(first) * sizeof(u64));
+        resolves_.Push(QueryResolve{pool, first, count});
+    }
 }
 
 }  // namespace vse::rhi::dx12

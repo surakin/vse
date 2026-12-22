@@ -223,6 +223,22 @@ Returns one side of the size the scene is drawn at for an output side and a rend
 | Returns | `output * scale` rounded, at least 1 and at most `limit`. |
 | Fails | never. |
 
+## `HasAntiAliasingShaders(rhi::ShaderFormat)` {#renderer-hasantialiasingshaders-rhi-shaderformat}
+
+`function renderer::HasAntiAliasingShaders` — defined in `engine/renderer/antialiasing.h`
+
+```cpp
+constexpr bool HasAntiAliasingShaders(rhi::ShaderFormat format);
+```
+
+Returns whether the shaders of the filters and of multisampling are minted in a format: SPIR-V and DXIL; the Metal libraries are not yet.
+
+| Field | Value |
+|---|---|
+| Parameter `format` | the device's shader format. |
+| Returns | true for SPIR-V and DXIL. |
+| Fails | never. |
+
 ## `ResolveAntiAliasing(AntiAliasing,const rhi::DeviceCaps&)` {#renderer-resolveantialiasing-antialiasing-const-rhi-devicecaps-amp}
 
 `function renderer::ResolveAntiAliasing` — defined in `engine/renderer/antialiasing.h`
@@ -10873,7 +10889,7 @@ Names it in reports.
 bool Valid() const;
 ```
 
-Says whether the pass can run; it has SPIR-V shaders only.
+Says whether the pass can run; it has no Metal shaders yet.
 
 | Field | Value |
 |---|---|
@@ -19734,7 +19750,7 @@ Names it in reports.
 bool Valid() const;
 ```
 
-Says whether the pass can run; it has SPIR-V shaders only.
+Says whether the pass can run; it has no Metal shaders yet.
 
 | Field | Value |
 |---|---|

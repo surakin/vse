@@ -294,10 +294,18 @@ public:
     /// - Thread-safety: immutable.
     enum class QueryState : u8
     {
-        Unreset,  ///< Never reset, so it may not be written.
-        Reset,    ///< May be written once.
-        Written,  ///< May be read once its list is submitted.
+        Unreset,    ///< Never reset, so it may not be written.
+        Reset,      ///< May be written once.
+        Written,    ///< Written by a recorded list; asking Vulkan about it before the submission is an error.
+        Submitted,  ///< Its list was submitted: may be read.
     };
+
+    /// Notes that the list writing a query was submitted (the device, at submit). A query reset since is left alone.
+    ///
+    /// - Param pool: the pool; an unknown handle is ignored.
+    /// - Param index: the query.
+    /// - Thread-safety: thread-safe.
+    void NoteSubmitted(QueryPoolHandle pool, u32 index);
 
     /// Checks a range of queries and gets the pool; marks them written or not.
     ///

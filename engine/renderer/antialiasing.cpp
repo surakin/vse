@@ -46,13 +46,11 @@ AntiAliasing ResolveAntiAliasing(AntiAliasing requested, const rhi::DeviceCaps& 
     switch (requested)
     {
     case AntiAliasing::Smaa:
-    case AntiAliasing::Taa:
-        // The filters' shaders are SPIR-V only so far.
-        return caps.shader_format == rhi::ShaderFormat::Spirv ? requested : AntiAliasing::Off;
+    case AntiAliasing::Taa: return HasAntiAliasingShaders(caps.shader_format) ? requested : AntiAliasing::Off;
     case AntiAliasing::Msaa2x:
     case AntiAliasing::Msaa4x:
     case AntiAliasing::Msaa8x:
-        if (caps.shader_format != rhi::ShaderFormat::Spirv)
+        if (!HasAntiAliasingShaders(caps.shader_format))
         {
             return AntiAliasing::Off;
         }

@@ -1009,6 +1009,96 @@ Closes the innermost debug region.
 
 _Inherited from [`rhi::CommandList::PopDebugLabel()`](rhi.md#rhi-commandlist-popdebuglabel)._
 
+### `ResetQueries(QueryPoolHandle,u32,u32)` {#rhi-dx12-dx12commandlist-resetqueries-querypoolhandle-u32-u32}
+
+`method rhi::dx12::Dx12CommandList::ResetQueries` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+void ResetQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+```
+
+Makes queries ready to be written again. Every query is reset before each write of it.
+
+_Inherited from [`rhi::CommandList::ResetQueries(QueryPoolHandle,u32,u32)`](rhi.md#rhi-commandlist-resetqueries-querypoolhandle-u32-u32)._
+
+### `WriteTimestamp(QueryPoolHandle,u32)` {#rhi-dx12-dx12commandlist-writetimestamp-querypoolhandle-u32}
+
+`method rhi::dx12::Dx12CommandList::WriteTimestamp` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+void WriteTimestamp(QueryPoolHandle pool, u32 index) override;
+```
+
+Writes the GPU's clock into a query once the commands before this one have finished. A tick is `DeviceCaps::timestamp_period_ns` nanoseconds. Only outside a rendering pass, which every backend can do.
+
+_Inherited from [`rhi::CommandList::WriteTimestamp(QueryPoolHandle,u32)`](rhi.md#rhi-commandlist-writetimestamp-querypoolhandle-u32)._
+
+### `ResolveQueries(QueryPoolHandle,u32,u32)` {#rhi-dx12-dx12commandlist-resolvequeries-querypoolhandle-u32-u32}
+
+`method rhi::dx12::Dx12CommandList::ResolveQueries` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+void ResolveQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+```
+
+Makes written queries readable by [`rhi::Device::ReadTimestamps`](rhi.md#rhi-device-readtimestamps-querypoolhandle-u32-u32-u64-star); record it after the last write of the range, outside a rendering pass. Backends that need no such copy do nothing.
+
+_Inherited from [`rhi::CommandList::ResolveQueries(QueryPoolHandle,u32,u32)`](rhi.md#rhi-commandlist-resolvequeries-querypoolhandle-u32-u32)._
+
+### `QueryResolve` {#rhi-dx12-dx12commandlist-queryresolve}
+
+`struct rhi::dx12::Dx12CommandList::QueryResolve` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+struct QueryResolve { ... }
+```
+
+A range of queries the list resolves.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+#### `pool` {#rhi-dx12-dx12commandlist-queryresolve-pool}
+
+`variable rhi::dx12::Dx12CommandList::QueryResolve::pool` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+QueryPoolHandle pool;
+```
+
+The pool.
+
+#### `first` {#rhi-dx12-dx12commandlist-queryresolve-first}
+
+`variable rhi::dx12::Dx12CommandList::QueryResolve::first` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+u32 first;
+```
+
+The first query.
+
+#### `count` {#rhi-dx12-dx12commandlist-queryresolve-count}
+
+`variable rhi::dx12::Dx12CommandList::QueryResolve::count` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+u32 count;
+```
+
+How many.
+
+### `QueryResolves()` {#rhi-dx12-dx12commandlist-queryresolves-const}
+
+`method rhi::dx12::Dx12CommandList::QueryResolves` — defined in `engine/rhi/dx12/dx12_command_list.h`
+
+```cpp
+const Vector<QueryResolve>& QueryResolves() const;
+```
+
+Returns the ranges the list resolves. Ownership: borrowed until the next `Recycle`.
+
 ## `DebugMessageCounts` {#rhi-dx12-debugmessagecounts}
 
 `struct rhi::dx12::DebugMessageCounts` — defined in `engine/rhi/dx12/dx12_debug.h`
@@ -1752,6 +1842,101 @@ ResourceCounts Resources() const override;
 Returns the live object counts; see [`rhi::ResourceCounts`](rhi.md#rhi-resourcecounts).
 
 _Inherited from [`rhi::Device::Resources() const`](rhi.md#rhi-device-resources-const)._
+
+### `CreateQueryPool(const QueryPoolDesc&)` {#rhi-dx12-dx12device-createquerypool-const-querypooldesc-amp}
+
+`method rhi::dx12::Dx12Device::CreateQueryPool` — defined in `engine/rhi/dx12/dx12_device.h`
+
+```cpp
+QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc) override;
+```
+
+Creates a pool of timestamp queries.
+
+_Inherited from [`rhi::Device::CreateQueryPool(const QueryPoolDesc&)`](rhi.md#rhi-device-createquerypool-const-querypooldesc-amp)._
+
+### `DestroyQueryPool(QueryPoolHandle)` {#rhi-dx12-dx12device-destroyquerypool-querypoolhandle}
+
+`method rhi::dx12::Dx12Device::DestroyQueryPool` — defined in `engine/rhi/dx12/dx12_device.h`
+
+```cpp
+void DestroyQueryPool(QueryPoolHandle pool) override;
+```
+
+Destroys a pool once the GPU is done with it.
+
+_Inherited from [`rhi::Device::DestroyQueryPool(QueryPoolHandle)`](rhi.md#rhi-device-destroyquerypool-querypoolhandle)._
+
+### `ReadTimestamps(QueryPoolHandle,u32,u32,u64*)` {#rhi-dx12-dx12device-readtimestamps-querypoolhandle-u32-u32-u64-star}
+
+`method rhi::dx12::Dx12Device::ReadTimestamps` — defined in `engine/rhi/dx12/dx12_device.h`
+
+```cpp
+bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks) override;
+```
+
+Reads timestamps without waiting. Read a range after the submission that wrote it has finished (for a range written in a frame: after the `BeginFrame` that reuses its frame slot); earlier, the values may be old ones.
+
+_Inherited from [`rhi::Device::ReadTimestamps(QueryPoolHandle,u32,u32,u64*)`](rhi.md#rhi-device-readtimestamps-querypoolhandle-u32-u32-u64-star)._
+
+### `QueryState` {#rhi-dx12-dx12device-querystate}
+
+`enum rhi::dx12::Dx12Device::QueryState` — defined in `engine/rhi/dx12/dx12_device.h`
+
+```cpp
+enum class QueryState : u8 { ... }
+```
+
+Where a timestamp query is between its reset and its write.
+
+| Field | Value |
+|---|---|
+| Thread-safety | immutable. |
+
+| Enumerator | Value | Description |
+|---|---|---|
+| <a id="rhi-dx12-dx12device-querystate-none"></a>`None` |  | Neither. |
+| <a id="rhi-dx12-dx12device-querystate-reset"></a>`Reset` |  | Ready to be written. |
+| <a id="rhi-dx12-dx12device-querystate-written"></a>`Written` |  | Written by a recorded list. |
+
+### `MarkQueries(QueryPoolHandle,u32,u32,QueryState,ID3D12Resource**)` {#rhi-dx12-dx12device-markqueries-querypoolhandle-u32-u32-querystate-id3d12resource-star-star}
+
+`method rhi::dx12::Dx12Device::MarkQueries` — defined in `engine/rhi/dx12/dx12_device.h`
+
+```cpp
+ID3D12QueryHeap* MarkQueries(QueryPoolHandle pool, u32 first, u32 count, QueryState state, ID3D12Resource** readback = nullptr);
+```
+
+Checks a range of queries for a command list and marks it.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | the pool. |
+| Parameter `first` | the first query. |
+| Parameter `count` | how many. |
+| Parameter `state` | what the list does to them; `None` marks nothing. |
+| Parameter `readback` | receives the buffer they resolve into; may be null. |
+| Returns | the query heap, borrowed until the pool is destroyed and its frame has finished. |
+| Fails | null for a stale handle, a range outside the pool, or a write of a query that was not reset. |
+| Thread-safety | thread-safe. |
+
+### `NoteResolved(QueryPoolHandle,u32,u32,u64)` {#rhi-dx12-dx12device-noteresolved-querypoolhandle-u32-u32-u64}
+
+`method rhi::dx12::Dx12Device::NoteResolved` — defined in `engine/rhi/dx12/dx12_device.h`
+
+```cpp
+void NoteResolved(QueryPoolHandle pool, u32 first, u32 count, u64 fence);
+```
+
+Records the fence value after which resolved queries can be read (the device, at submit).
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | the pool; an unknown handle is ignored. |
+| Parameter `first` | the first query. |
+| Parameter `count` | how many. |
+| Parameter `fence` | the submission's fence value. |
+| Thread-safety | thread-safe. |
 
 ### `InFrame()` {#rhi-dx12-dx12device-inframe-const}
 

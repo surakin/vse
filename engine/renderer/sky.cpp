@@ -1,4 +1,5 @@
 #include "renderer/sky.h"
+#include "renderer/antialiasing.h"
 
 #include "fullscreen.vert.dxil.inc"
 #include "containers/shared_bytes.h"
@@ -9,8 +10,8 @@
 #include "renderer/lighting.h"
 #include "renderer/renderer_log.h"
 #include "sky.frag.dxil.inc"
-#include "sky_cube_msaa.frag.spv.inc"
-#include "sky_msaa.frag.spv.inc"
+#include "sky_cube_msaa.frag.dxil.inc"
+#include "sky_msaa.frag.dxil.inc"
 #include "sky_cube.frag.dxil.inc"
 
 namespace vse::renderer
@@ -343,19 +344,12 @@ void SkyPass::BuildMulti(u32 samples)
 {
     ReleaseMulti();
     multi_.samples = samples;  // tried: a failure is not tried again every frame
-    if (device_->Caps().shader_format != rhi::ShaderFormat::Spirv || !pipeline_.IsValid())
+    if (!HasAntiAliasingShaders(device_->Caps().shader_format) || !pipeline_.IsValid())
     {
         return;
     }
-    auto module = [this](const u32* words, usize count, const char* name)
-    {
-        rhi::ShaderDesc sd;
-        sd.stage = rhi::ShaderStage::Fragment;
-        sd.SetCode(rhi::SpirvBlob(words, count));
-        sd.debug_name = name;
-        return device_->CreateShader(sd);
-    };
-    multi_.fragment = module(shaders::kSkyMsaaFragSpv, shaders::kSkyMsaaFragSpvWordCount, "sky msaa");
+    multi_.fragment = rhi::CreateShaderFromSet(*device_, shaders::kSkyMsaaFragShader, rhi::ShaderStage::Fragment,
+                                               "sky msaa");
     rhi::BindingDesc bindings[3] = {{0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
                                     {1, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
                                     {2, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1}};
@@ -377,7 +371,8 @@ void SkyPass::BuildMulti(u32 samples)
     {
         return;
     }
-    multi_.cube_fragment = module(shaders::kSkyCubeMsaaFragSpv, shaders::kSkyCubeMsaaFragSpvWordCount, "sky cube msaa");
+    multi_.cube_fragment = rhi::CreateShaderFromSet(*device_, shaders::kSkyCubeMsaaFragShader,
+                                                    rhi::ShaderStage::Fragment, "sky cube msaa");
     ld.entries = rhi::Span<rhi::BindingDesc>(bindings, 3);
     multi_.cube_layout = device_->CreateBindGroupLayout(ld);
     if (multi_.cube_fragment.IsValid() && multi_.cube_layout.IsValid())

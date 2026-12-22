@@ -314,6 +314,13 @@ FenceValue VulkanDevice::Submit(CommandList* const* lists, usize count)
         return 0;
     }
     last_submit_value_ = value;
+    for (usize i = 0; i < count; ++i)
+    {
+        for (const VulkanCommandList::QueryWrite& w : static_cast<VulkanCommandList*>(lists[i])->QueryWrites())
+        {
+            NoteSubmitted(w.pool, w.index);
+        }
+    }
     return value;
 }
 

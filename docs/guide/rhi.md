@@ -73,7 +73,7 @@ Full reference: [The Render Hardware Interface](../reference/rhi.md).
 
 ## Timestamp queries
 
-A query pool (`Device::CreateQueryPool`) holds GPU clock readings. A list resets the queries it will write (`CommandList::ResetQueries`), writes them between passes (`WriteTimestamp`: only outside a rendering pass, which all three graphics APIs can do) and resolves them (`ResolveQueries`). `Device::ReadTimestamps` never waits (read only queries whose list was submitted): it returns false until the values are there, so read a frame's queries when its frame slot comes round again. A tick is `Caps().timestamp_period_ns` nanoseconds; 0 means the device writes none and no pool is made. Vulkan and the null backend implement them; Direct3D 12 and Metal report 0.
+A query pool (`Device::CreateQueryPool`) holds GPU clock readings. A list resets the queries it will write (`CommandList::ResetQueries`), writes them between passes (`WriteTimestamp`: only outside a rendering pass, which all three graphics APIs can do) and resolves them (`ResolveQueries`). `Device::ReadTimestamps` never waits (read only queries whose list was submitted): it returns false until the values are there, so read a frame's queries when its frame slot comes round again. A tick is `Caps().timestamp_period_ns` nanoseconds; 0 means the device writes none and no pool is made. Vulkan, Direct3D 12 and the null backend implement them (on Direct3D 12 a value is readable once the submission that resolved it has finished); Metal reports 0.
 
 ## Guide
 
@@ -1192,4 +1192,4 @@ mechanism as any ensure and need no Vulkan names outside `engine/rhi/vulkan`. To
 
 ## Multisampling
 
-`TextureDesc::samples` and `GraphicsPipelineDesc::samples` take 2, 4 or 8 where `DeviceCaps::sample_counts` has the count. A multisampled texture is a 2D colour or depth attachment of one level and one layer; it cannot be copied, uploaded, read back or be storage, and there is no hardware resolve: a shader reads it sample by sample (`Texture2DMS`, through a binding marked `multisampled`). Everything drawn in one pass has the same count, attachments and pipeline alike. A fragment shader that reads `SV_SampleIndex` runs once a sample. Vulkan and the null backend have it; Direct3D 12 and Metal report 1.
+`TextureDesc::samples` and `GraphicsPipelineDesc::samples` take 2, 4 or 8 where `DeviceCaps::sample_counts` has the count. A multisampled texture is a 2D colour or depth attachment of one level and one layer; it cannot be copied, uploaded, read back or be storage, and there is no hardware resolve: a shader reads it sample by sample (`Texture2DMS`, through a binding marked `multisampled`). Everything drawn in one pass has the same count, attachments and pipeline alike. A fragment shader that reads `SV_SampleIndex` runs once a sample. Vulkan, Direct3D 12 and the null backend have it; Metal reports 1.

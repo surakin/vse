@@ -86,6 +86,39 @@ public:
     u32 Epoch() const override { return epoch_; }
     const DeviceCaps& Caps() const override { return caps_; }
     ResourceCounts Resources() const override;
+    QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc) override;
+    void DestroyQueryPool(QueryPoolHandle pool) override;
+    bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks) override;
+
+    /// Where a timestamp query is between its reset and its write.
+    ///
+    /// - Thread-safety: immutable.
+    enum class QueryState : u8
+    {
+        None,     ///< Neither.
+        Reset,    ///< Ready to be written.
+        Written,  ///< Written by a recorded list.
+    };
+    /// Checks a range of queries for a command list and marks it.
+    ///
+    /// - Param pool: the pool.
+    /// - Param first: the first query.
+    /// - Param count: how many.
+    /// - Param state: what the list does to them; `None` marks nothing.
+    /// - Param readback: receives the buffer they resolve into; may be null.
+    /// - Returns: the query heap, borrowed until the pool is destroyed and its frame has finished.
+    /// - Fails: null for a stale handle, a range outside the pool, or a write of a query that was not reset.
+    /// - Thread-safety: thread-safe.
+    ID3D12QueryHeap* MarkQueries(QueryPoolHandle pool, u32 first, u32 count, QueryState state,
+                                 ID3D12Resource** readback = nullptr);
+    /// Records the fence value after which resolved queries can be read (the device, at submit).
+    ///
+    /// - Param pool: the pool; an unknown handle is ignored.
+    /// - Param first: the first query.
+    /// - Param count: how many.
+    /// - Param fence: the submission's fence value.
+    /// - Thread-safety: thread-safe.
+    void NoteResolved(QueryPoolHandle pool, u32 first, u32 count, u64 fence);
     bool InFrame() const override { return frame_open_.Load(MemoryOrder::Acquire); }
     void InjectDeviceLoss() override;
     bool DeviceLost() const override { return device_lost_.Load(MemoryOrder::Relaxed); }
@@ -543,6 +576,19 @@ private:
         bool external = false;  // a swapchain image (Day 169): the swapchain owns the resource
         u64 bytes = 0;
     };
+    struct Query
+    {
+        QueryState state = QueryState::None;
+        u64 fence = 0;  // the value of the submission that resolved it; 0 before
+    };
+    struct QueryPoolRes
+    {
+        ComRef<ID3D12QueryHeap> heap;
+        ComRef<ID3D12Resource> readback;
+        const u64* ticks = nullptr;  // the readback buffer, mapped for its life
+        Vector<Query> queries;
+        u64 bytes = 0;
+    };
     struct InternalList
     {
         ComRef<ID3D12CommandAllocator> allocator;
@@ -706,6 +752,7 @@ private:
 
     HandlePool<BufferRes, BufferTag> buffers_;
     HandlePool<TextureRes, TextureTag> textures_;
+    HandlePool<QueryPoolRes, QueryPoolTag> query_pools_;
     CpuDescriptorHeap view_heap_;  // CBV/SRV/UAV
     CpuDescriptorHeap rtv_heap_;
     CpuDescriptorHeap dsv_heap_;

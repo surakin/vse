@@ -184,6 +184,13 @@ FenceValue Dx12Device::Submit(CommandList* const* lists, usize count)
         }
     }
     const u64 value = SignalLocked();
+    for (usize i = 0; value != 0 && i < count; ++i)
+    {
+        for (const Dx12CommandList::QueryResolve& r : static_cast<Dx12CommandList*>(lists[i])->QueryResolves())
+        {
+            NoteResolved(r.pool, r.first, r.count, value);
+        }
+    }
     finish();
     return value;
 }

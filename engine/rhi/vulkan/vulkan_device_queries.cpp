@@ -74,6 +74,16 @@ bool VulkanDevice::MarkQueries(QueryPoolHandle pool, u32 first, u32 count, Query
     return true;
 }
 
+void VulkanDevice::NoteSubmitted(QueryPoolHandle pool, u32 index)
+{
+    LockGuard<Mutex> lock(resource_mutex_);
+    QueryPoolRes* res = query_pools_.Get(pool);
+    if (res != nullptr && index < res->written.Size() && res->written[index] == static_cast<u8>(QueryState::Written))
+    {
+        res->written[index] = static_cast<u8>(QueryState::Submitted);
+    }
+}
+
 bool VulkanDevice::QueriesInRange(QueryPoolHandle pool, u32 first, u32 count)
 {
     LockGuard<Mutex> lock(resource_mutex_);
@@ -92,9 +102,9 @@ bool VulkanDevice::ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u6
     }
     for (u32 i = 0; i < count; ++i)
     {
-        if (res->written[first + i] != static_cast<u8>(QueryState::Written))
+        if (res->written[first + i] != static_cast<u8>(QueryState::Submitted))
         {
-            return false;  // asking Vulkan about a query nothing writes is an error
+            return false;  // asking Vulkan about a query no submission writes is an error
         }
     }
     // No wait: VK_NOT_READY until the GPU has written every one.

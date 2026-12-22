@@ -95,9 +95,9 @@ TEST_CASE("Motion vectors give an object's and the camera's movement in the targ
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend != rhi::Backend::Vulkan)
+        if (backend == rhi::Backend::Metal)
         {
-            continue;  // the motion shaders have no DXIL or Metal build yet
+            continue;  // the Metal libraries are not minted yet
         }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
@@ -211,9 +211,9 @@ TEST_CASE("A bone turned between frames moves its tip, and an unchanged pose mov
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend != rhi::Backend::Vulkan)
+        if (backend == rhi::Backend::Metal)
         {
-            continue;
+            continue;  // the Metal libraries are not minted yet
         }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);

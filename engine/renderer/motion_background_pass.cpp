@@ -1,8 +1,9 @@
 #include "renderer/motion_background_pass.h"
+#include "renderer/antialiasing.h"
 
 #include "fullscreen.vert.dxil.inc"
 #include "log/assert.h"
-#include "motion_background.frag.spv.inc"
+#include "motion_background.frag.dxil.inc"
 #include "renderer/gbuffer.h"
 #include "renderer/renderer_log.h"
 
@@ -23,16 +24,13 @@ MotionBackgroundPass::~MotionBackgroundPass()
 
 void MotionBackgroundPass::Build()
 {
-    if (device_->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    if (!HasAntiAliasingShaders(device_->Caps().shader_format))
     {
-        return;  // SPIR-V only so far
+        return;
     }
     vertex_ = rhi::CreateShaderFromSet(*device_, shaders::kFullscreenVertShader, rhi::ShaderStage::Vertex);
-    rhi::ShaderDesc sd;
-    sd.stage = rhi::ShaderStage::Fragment;
-    sd.SetCode(rhi::SpirvBlob(shaders::kMotionBackgroundFragSpv, shaders::kMotionBackgroundFragSpvWordCount));
-    sd.debug_name = "motion_background.frag";
-    fragment_ = device_->CreateShader(sd);
+    fragment_ = rhi::CreateShaderFromSet(*device_, shaders::kMotionBackgroundFragShader, rhi::ShaderStage::Fragment,
+                                         "motion_background.frag");
     const rhi::BindingDesc bindings[] = {{0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1}};
     rhi::BindGroupLayoutDesc ld;
     ld.entries = rhi::Span<rhi::BindingDesc>(bindings, 1);

@@ -1,6 +1,7 @@
 // Dx12Device: creation, the debug layer, capabilities, frames, fences and submission (Phase 13 Day 164).
 
 #include "rhi/dx12/dx12_device.h"
+#include "rhi/dx12/dx12_format.h"
 
 #include "rhi/dx12/dx12_command_list.h"
 #include "rhi/dx12/dx12_swapchain.h"
@@ -368,6 +369,28 @@ void Dx12Device::FillCaps()
         n = D3D12_CS_DISPATCH_MAX_THREAD_GROUPS_PER_DIMENSION;  // 65535
     }
     c.depth_format = Format::D32_Float;
+    UINT64 frequency = 0;
+    if (queue_ && SUCCEEDED(queue_->GetTimestampFrequency(&frequency)) && frequency != 0)
+    {
+        c.timestamp_period_ns = static_cast<f32>(1.0e9 / static_cast<f64>(frequency));
+    }
+    // The counts every format of the G-buffer and the depth target can have.
+    for (u32 samples = 2; samples <= 8; samples *= 2)
+    {
+        bool all = true;
+        for (const Format format :
+             {Format::RGBA8_UNorm, Format::RGBA8_SRGB, Format::RGBA16_Float, Format::RG16_Float, Format::D32_Float})
+        {
+            D3D12_FEATURE_DATA_MULTISAMPLE_QUALITY_LEVELS levels{};
+            levels.Format = ToDxgi(format);
+            levels.SampleCount = samples;
+            all = all &&
+                  SUCCEEDED(device_->CheckFeatureSupport(D3D12_FEATURE_MULTISAMPLE_QUALITY_LEVELS, &levels,
+                                                         sizeof(levels))) &&
+                  levels.NumQualityLevels != 0;
+        }
+        c.sample_counts |= all ? samples : 0;
+    }
     c.supports_bindless = false;
     c.shader_format = ShaderFormat::Dxil;
     c.object_index_stream = true;  // D3D12 shaders have no base instance (shaders/target_common.slang)
@@ -693,6 +716,13 @@ void Dx12Device::CollectRetiredLocked(bool all)
     bind_groups_.CollectRetired(completed, [&](BindGroupRes& g) { ReleaseBindGroupLocked(g); });
     samplers_.CollectRetired(completed, [&](SamplerRes& s) { sampler_cpu_heap_.Free(s.cpu); });
     bind_group_layouts_.CollectRetired(completed, [](BindGroupLayoutRes&) {});
+    query_pools_.CollectRetired(completed,
+                                [&](QueryPoolRes& q)
+                                {
+                                    ReleaseResourceBytes(q.bytes);
+                                    q.readback.Reset();
+                                    q.heap.Reset();
+                                });
 }
 
 void Dx12Device::BeginFrame()
@@ -795,6 +825,7 @@ ResourceCounts Dx12Device::Resources() const
         LockGuard<Mutex> lock(resource_mutex_);
         c.buffers = buffers_.LiveCount();
         c.textures = textures_.LiveCount();
+        c.query_pools = query_pools_.LiveCount();
         c.samplers = samplers_.LiveCount();
         c.shaders = shaders_.LiveCount();
         c.pipelines = pipelines_.LiveCount();

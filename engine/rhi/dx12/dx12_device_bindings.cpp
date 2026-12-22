@@ -606,6 +606,14 @@ BindGroupHandle Dx12Device::CreateBindGroup(const BindGroupDesc& desc)
                            bd.binding);
                     return fail();
                 }
+                if ((tex->desc.samples > 1) != bd.multisampled)
+                {
+                    RhiLog(LogVerbosity::Error,
+                           "CreateBindGroup: binding %u: a multisampled texture goes to a multisampled binding and no "
+                           "other",
+                           bd.binding);
+                    return fail();
+                }
                 const D3D12_CPU_DESCRIPTOR_HANDLE src = sampled ? tex->srv : tex->uav;
                 if (src.ptr == 0)
                 {

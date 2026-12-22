@@ -182,6 +182,7 @@ test:docs_*                                     3
 # --- Phase 4: RHI ---
 tests/rhi/handle_pool_test.cpp                  4
 tests/rhi/null_device_test.cpp                  4
+tests/rhi/query_gpu_test.cpp                    33
 tests/rhi/shader_test.cpp                       4
 tests/rhi/smoke_test.cpp                        4
 tests/rhi/types_test.cpp                        4

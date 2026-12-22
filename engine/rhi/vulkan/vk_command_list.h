@@ -1,5 +1,6 @@
 #pragma once
 
+#include "containers/vector.h"
 #include "rhi/command_list.h"
 #include "rhi/vulkan/vk_functions.h"
 
@@ -88,6 +89,19 @@ public:
     void PushDebugLabel(const char* name) override;
     void PopDebugLabel() override;
 
+    /// A query the list writes.
+    ///
+    /// - Thread-safety: thread-compatible plain data.
+    struct QueryWrite
+    {
+        /// The pool.
+        QueryPoolHandle pool;
+        /// The query.
+        u32 index = 0;
+    };
+    /// Returns the queries the list writes. Ownership: borrowed until the next `Recycle`.
+    const Vector<QueryWrite>& QueryWrites() const { return query_writes_; }
+
 private:
     // Aborts unless recording; returns false if `Begin` failed, in which case the command is skipped.
     bool Recording(const char* what) const;
@@ -99,6 +113,7 @@ private:
     Phase phase_ = Phase::Initial;
     u64 frame_ = 0;
     u32 label_depth_ = 0;
+    Vector<QueryWrite> query_writes_;
     bool failed_ = false;
     bool in_rendering_ = false;
     // State of the pass and the bound pipeline, for the checks the draw commands make.

@@ -5,10 +5,11 @@
 #include "particle.frag.dxil.inc"
 #include "particle_debug.frag.dxil.inc"
 #include "particle_debug.vert.dxil.inc"
-#include "particle_lit_msaa.frag.spv.inc"
-#include "particle_lit_reactive.frag.spv.inc"
-#include "particle_msaa.frag.spv.inc"
-#include "particle_reactive.frag.spv.inc"
+#include "particle_lit_msaa.frag.dxil.inc"
+#include "renderer/antialiasing.h"
+#include "particle_lit_reactive.frag.dxil.inc"
+#include "particle_msaa.frag.dxil.inc"
+#include "particle_reactive.frag.dxil.inc"
 #include "particle_lit.frag.dxil.inc"
 #include "particle_lit.vert.refl.inc"
 #include "particle_lit.vert.dxil.inc"
@@ -462,20 +463,12 @@ bool ParticlePass::Build(rhi::Device* device)
     lvs.SetCode(shaders::kParticleLitVertShader.For(device->Caps().shader_format));
     lvs.debug_name = "particle_lit.vert";
     lit_vertex_ = device->CreateShader(lvs);
-    if (device->Caps().shader_format == rhi::ShaderFormat::Spirv)
+    if (renderer::HasAntiAliasingShaders(device->Caps().shader_format))
     {
-        auto reactive = [device](const u32* words, usize count, const char* name)
-        {
-            rhi::ShaderDesc sd;
-            sd.stage = rhi::ShaderStage::Fragment;
-            sd.SetCode(rhi::SpirvBlob(words, count));
-            sd.debug_name = name;
-            return device->CreateShader(sd);
-        };
-        reactive_fragment_ = reactive(shaders::kParticleReactiveFragSpv, shaders::kParticleReactiveFragSpvWordCount,
-                                      "particle_reactive.frag");
-        lit_reactive_fragment_ = reactive(shaders::kParticleLitReactiveFragSpv,
-                                          shaders::kParticleLitReactiveFragSpvWordCount, "particle_lit_reactive.frag");
+        reactive_fragment_ = rhi::CreateShaderFromSet(*device, shaders::kParticleReactiveFragShader,
+                                                      rhi::ShaderStage::Fragment, "particle_reactive.frag");
+        lit_reactive_fragment_ = rhi::CreateShaderFromSet(*device, shaders::kParticleLitReactiveFragShader,
+                                                          rhi::ShaderStage::Fragment, "particle_lit_reactive.frag");
     }
     reactive_ok_ = reactive_fragment_.IsValid() && lit_reactive_fragment_.IsValid();
     rhi::ShaderDesc dvs;
@@ -538,16 +531,14 @@ void ParticlePass::BuildPipelines()
     rhi::Device* device = device_;
     rhi::ShaderDesc lfs;
     lfs.stage = rhi::ShaderStage::Fragment;
-    lfs.SetCode(samples_ > 1
-                    ? (rhi::SpirvBlob(shaders::kParticleLitMsaaFragSpv, shaders::kParticleLitMsaaFragSpvWordCount))
-                    : rhi::ShaderBlob(shaders::kParticleLitFragShader.For(device->Caps().shader_format)));
+    lfs.SetCode((samples_ > 1 ? shaders::kParticleLitMsaaFragShader : shaders::kParticleLitFragShader)
+                    .For(device->Caps().shader_format));
     lfs.debug_name = "particle_lit.frag";
     lit_fragment_ = device->CreateShader(lfs);
     rhi::ShaderDesc fs;
     fs.stage = rhi::ShaderStage::Fragment;
-    fs.SetCode(samples_ > 1 ? rhi::ShaderBlob(
-                                  rhi::SpirvBlob(shaders::kParticleMsaaFragSpv, shaders::kParticleMsaaFragSpvWordCount))
-                            : rhi::ShaderBlob(shaders::kParticleFragShader.For(device->Caps().shader_format)));
+    fs.SetCode((samples_ > 1 ? shaders::kParticleMsaaFragShader : shaders::kParticleFragShader)
+                   .For(device->Caps().shader_format));
     fs.debug_name = "particle.frag";
     fragment_ = device->CreateShader(fs);
     rhi::BindingDesc entries[7] = {
@@ -1019,7 +1010,7 @@ bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBuf
     {
         return false;
     }
-    if (targets.samples != samples_ && device_->Caps().shader_format == rhi::ShaderFormat::Spirv)
+    if (targets.samples != samples_ && renderer::HasAntiAliasingShaders(device_->Caps().shader_format))
     {
         samples_ = targets.samples;
         DestroyPipelines();

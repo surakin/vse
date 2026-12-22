@@ -200,7 +200,7 @@ private:
     rhi::BindGroupLayoutHandle cube_layout_;
     rhi::PipelineHandle cube_pipeline_;
     rhi::SamplerHandle sampler_;
-    // The same pass over multisampled targets: made when a frame first asks for it, SPIR-V only so far.
+    // The same pass over multisampled targets: made when a frame first asks for it, SPIR-V and DXIL so far.
     struct Multi
     {
         u32 samples = 0;

@@ -115,6 +115,24 @@ public:
     void DispatchIndirect(BufferHandle buffer, u64 offset) override;
     void PushDebugLabel(const char* name) override;
     void PopDebugLabel() override;
+    void ResetQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+    void WriteTimestamp(QueryPoolHandle pool, u32 index) override;
+    void ResolveQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+
+    /// A range of queries the list resolves.
+    ///
+    /// - Thread-safety: thread-compatible plain data.
+    struct QueryResolve
+    {
+        /// The pool.
+        QueryPoolHandle pool;
+        /// The first query.
+        u32 first = 0;
+        /// How many.
+        u32 count = 0;
+    };
+    /// Returns the ranges the list resolves. Ownership: borrowed until the next `Recycle`.
+    const Vector<QueryResolve>& QueryResolves() const { return resolves_; }
 
 private:
     struct BufferState
@@ -150,6 +168,7 @@ private:
     bool failed_ = false;
     u32 label_depth_ = 0;
 
+    Vector<QueryResolve> resolves_;
     Vector<BufferState> buffers_;
     Vector<TextureUse> textures_;  // in first-use order: the submit prologue walks it
     // Where each resource's entry is in `buffers_` and `textures_` (container audit Day 12: a scan per use made a list

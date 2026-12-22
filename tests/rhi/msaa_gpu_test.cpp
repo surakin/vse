@@ -39,20 +39,20 @@ u32 Between(const Vector<u8>& red, u8 high)
 u32 FlatDifferences(const Vector<u8>& plain, const Vector<u8>& smooth)
 {
     u32 wrong = 0;
-    for (u32 y = 1; y + 1 < kSize; ++y)
+    for (u32 y = 1; y + 1 < kEdgeSize; ++y)
     {
-        for (u32 x = 1; x + 1 < kSize; ++x)
+        for (u32 x = 1; x + 1 < kEdgeSize; ++x)
         {
-            const i32 centre = plain[static_cast<usize>(y) * kSize + x];
+            const i32 centre = plain[static_cast<usize>(y) * kEdgeSize + x];
             bool flat = true;
             for (u32 dy = 0; dy < 3; ++dy)
             {
                 for (u32 dx = 0; dx < 3; ++dx)
                 {
-                    flat = flat && Abs(plain[static_cast<usize>(y + dy - 1) * kSize + x + dx - 1] - centre) <= 2;
+                    flat = flat && Abs(plain[static_cast<usize>(y + dy - 1) * kEdgeSize + x + dx - 1] - centre) <= 2;
                 }
             }
-            wrong += flat && Abs(smooth[static_cast<usize>(y) * kSize + x] - centre) > 2 ? 1u : 0u;
+            wrong += flat && Abs(smooth[static_cast<usize>(y) * kEdgeSize + x] - centre) > 2 ? 1u : 0u;
         }
     }
     return wrong;
@@ -66,9 +66,9 @@ TEST_CASE("Multisampling smooths edges and leaves the inside of faces alone", "[
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend != rhi::Backend::Vulkan)
+        if (backend == rhi::Backend::Metal)
         {
-            continue;  // the shaders have no DXIL or Metal build yet
+            continue;  // the Metal libraries are not minted yet
         }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
@@ -126,9 +126,9 @@ TEST_CASE("Multisampling smooths the edge between the sky and a surface", "[rhi]
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend != rhi::Backend::Vulkan)
+        if (backend == rhi::Backend::Metal)
         {
-            continue;
+            continue;  // the Metal libraries are not minted yet
         }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
@@ -155,9 +155,9 @@ TEST_CASE("Every method and render scale can be switched to and survives a reset
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend != rhi::Backend::Vulkan)
+        if (backend == rhi::Backend::Metal)
         {
-            continue;
+            continue;  // the Metal libraries are not minted yet
         }
         gpu_test::BackendValidation validation(backend);
         DeviceResources observed;

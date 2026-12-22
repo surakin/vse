@@ -2,6 +2,7 @@
 // compiler: slangc v2026.18.2
 #pragma once
 
+#include "gbuffer_motion.frag.dxil.inc"
 #include "gbuffer_motion.frag.refl.inc"
 #include "gbuffer_motion.frag.spv.inc"
 #include "renderer/shader_permutation.h"
@@ -2583,14 +2584,14 @@ inline constexpr u8 kGbufferMotionFragPerm7Refl[kGbufferMotionFragPerm7ReflByteC
 inline constexpr const char* kGbufferMotionFragOptions[3] = {"NORMAL_MAP", "ALPHA_TEST", "VERTEX_COLOR", };
 
 inline constexpr renderer::PermutationModule kGbufferMotionFragModules[8] = {
-    {kGbufferMotionFragSpv, kGbufferMotionFragSpvWordCount, kGbufferMotionFragRefl, kGbufferMotionFragReflByteCount},
-    {kGbufferMotionFragPerm1Spv, kGbufferMotionFragPerm1SpvWordCount, kGbufferMotionFragPerm1Refl, kGbufferMotionFragPerm1ReflByteCount},
-    {kGbufferMotionFragPerm2Spv, kGbufferMotionFragPerm2SpvWordCount, kGbufferMotionFragPerm2Refl, kGbufferMotionFragPerm2ReflByteCount},
-    {kGbufferMotionFragPerm3Spv, kGbufferMotionFragPerm3SpvWordCount, kGbufferMotionFragPerm3Refl, kGbufferMotionFragPerm3ReflByteCount},
-    {kGbufferMotionFragPerm4Spv, kGbufferMotionFragPerm4SpvWordCount, kGbufferMotionFragPerm4Refl, kGbufferMotionFragPerm4ReflByteCount},
-    {kGbufferMotionFragPerm5Spv, kGbufferMotionFragPerm5SpvWordCount, kGbufferMotionFragPerm5Refl, kGbufferMotionFragPerm5ReflByteCount},
-    {kGbufferMotionFragPerm6Spv, kGbufferMotionFragPerm6SpvWordCount, kGbufferMotionFragPerm6Refl, kGbufferMotionFragPerm6ReflByteCount},
-    {kGbufferMotionFragPerm7Spv, kGbufferMotionFragPerm7SpvWordCount, kGbufferMotionFragPerm7Refl, kGbufferMotionFragPerm7ReflByteCount},
+    {kGbufferMotionFragSpv, kGbufferMotionFragSpvWordCount, kGbufferMotionFragRefl, kGbufferMotionFragReflByteCount, kGbufferMotionFragDxil, kGbufferMotionFragDxilByteCount, kGbufferMotionFragMetallib, kGbufferMotionFragMetallibByteCount, kGbufferMotionFragMetallibEntry, &kGbufferMotionFragMetallibSlots},
+    {kGbufferMotionFragPerm1Spv, kGbufferMotionFragPerm1SpvWordCount, kGbufferMotionFragPerm1Refl, kGbufferMotionFragPerm1ReflByteCount, kGbufferMotionFragPerm1Dxil, kGbufferMotionFragPerm1DxilByteCount, kGbufferMotionFragPerm1Metallib, kGbufferMotionFragPerm1MetallibByteCount, kGbufferMotionFragPerm1MetallibEntry, &kGbufferMotionFragPerm1MetallibSlots},
+    {kGbufferMotionFragPerm2Spv, kGbufferMotionFragPerm2SpvWordCount, kGbufferMotionFragPerm2Refl, kGbufferMotionFragPerm2ReflByteCount, kGbufferMotionFragPerm2Dxil, kGbufferMotionFragPerm2DxilByteCount, kGbufferMotionFragPerm2Metallib, kGbufferMotionFragPerm2MetallibByteCount, kGbufferMotionFragPerm2MetallibEntry, &kGbufferMotionFragPerm2MetallibSlots},
+    {kGbufferMotionFragPerm3Spv, kGbufferMotionFragPerm3SpvWordCount, kGbufferMotionFragPerm3Refl, kGbufferMotionFragPerm3ReflByteCount, kGbufferMotionFragPerm3Dxil, kGbufferMotionFragPerm3DxilByteCount, kGbufferMotionFragPerm3Metallib, kGbufferMotionFragPerm3MetallibByteCount, kGbufferMotionFragPerm3MetallibEntry, &kGbufferMotionFragPerm3MetallibSlots},
+    {kGbufferMotionFragPerm4Spv, kGbufferMotionFragPerm4SpvWordCount, kGbufferMotionFragPerm4Refl, kGbufferMotionFragPerm4ReflByteCount, kGbufferMotionFragPerm4Dxil, kGbufferMotionFragPerm4DxilByteCount, kGbufferMotionFragPerm4Metallib, kGbufferMotionFragPerm4MetallibByteCount, kGbufferMotionFragPerm4MetallibEntry, &kGbufferMotionFragPerm4MetallibSlots},
+    {kGbufferMotionFragPerm5Spv, kGbufferMotionFragPerm5SpvWordCount, kGbufferMotionFragPerm5Refl, kGbufferMotionFragPerm5ReflByteCount, kGbufferMotionFragPerm5Dxil, kGbufferMotionFragPerm5DxilByteCount, kGbufferMotionFragPerm5Metallib, kGbufferMotionFragPerm5MetallibByteCount, kGbufferMotionFragPerm5MetallibEntry, &kGbufferMotionFragPerm5MetallibSlots},
+    {kGbufferMotionFragPerm6Spv, kGbufferMotionFragPerm6SpvWordCount, kGbufferMotionFragPerm6Refl, kGbufferMotionFragPerm6ReflByteCount, kGbufferMotionFragPerm6Dxil, kGbufferMotionFragPerm6DxilByteCount, kGbufferMotionFragPerm6Metallib, kGbufferMotionFragPerm6MetallibByteCount, kGbufferMotionFragPerm6MetallibEntry, &kGbufferMotionFragPerm6MetallibSlots},
+    {kGbufferMotionFragPerm7Spv, kGbufferMotionFragPerm7SpvWordCount, kGbufferMotionFragPerm7Refl, kGbufferMotionFragPerm7ReflByteCount, kGbufferMotionFragPerm7Dxil, kGbufferMotionFragPerm7DxilByteCount, kGbufferMotionFragPerm7Metallib, kGbufferMotionFragPerm7MetallibByteCount, kGbufferMotionFragPerm7MetallibEntry, &kGbufferMotionFragPerm7MetallibSlots},
 };
 
 inline constexpr renderer::PermutationEntry kGbufferMotionFragEntries[8] = {

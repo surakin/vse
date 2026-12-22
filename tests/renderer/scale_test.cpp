@@ -57,7 +57,7 @@ TEST_CASE("Multisampling methods have their sample counts, and no method runs be
     CHECK(ResolveAntiAliasing(AntiAliasing::Off, caps) == AntiAliasing::Off);
     CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, caps) == AntiAliasing::Smaa);
     rhi::DeviceCaps other;
-    other.shader_format = rhi::ShaderFormat::Dxil;
+    other.shader_format = rhi::ShaderFormat::MetalLib;
     CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, other) == AntiAliasing::Off);
     // A device without multisampling takes the filter; one with fewer samples takes the next lower count.
     CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, caps) == AntiAliasing::Smaa);

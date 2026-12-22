@@ -34,6 +34,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 33 Days 610-620 tested (2026-12-22, Linux):** `ran 14717 of 14717 tests (phases: all; flavors: all; ...)`, 14524 passed, 192 skipped, 1 failed (an intermittent X11 clipboard test, `KNOWN-ISSUES.md`), after fixing the 17 failures of the first run and the Days 619-620 review findings (Day 620 file). Days 621-624 are next.
 
+**Phase 33 Day 622 done (2026-12-22, the Windows PC): anti-aliasing on Direct3D 12.** DXIL minted; sample counts, multisampled pipelines and timestamp queries on Direct3D 12; a Vulkan `ReadTimestamps` bug fixed. MSVC and clang-cl build, unity on and off. Full run `ran 9850 of 10021 tests (phases: all; flavors: all; display: excluded; ...)`, 4 asan failures that pass alone; 96 headless demo runs clean but for one intermittent error. `/code-review high`: 4 findings, 3 fixed, 1 recorded. Open: the Mac (Day 623), the window tests (`KNOWN-ISSUES.md`).
+
 **Phase 33 Day 621 implemented (2026-12-22):** every demo runs under all six methods; C API surfaces follow `renderer.antialiasing` and `render_scale` while they draw; `renderer_bench --section antialiasing` and the cost table. `ran 1592 of 5699 tests (phases: 3 4 5 6 22 23 31 33; ...)`, 1557 passed, 35 skipped, none failed; docs tests 13 of 13. Code review: six findings, one a use after free in the new benchmark, all fixed.
 
 **Phase 33 Day 620 implemented (2026-12-22):** sky and particles draw at the targets' sample count; the G-buffer debug view is single-sampled; multisampling tests and an msaa4x reference picture. Tests not yet run (after Day 620).

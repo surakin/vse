@@ -95,6 +95,7 @@ bool Dx12Device::InitializeResources()
     const u32 seed = GenerationSeed(epoch_);
     buffers_.SeedGeneration(seed);
     textures_.SeedGeneration(seed);
+    query_pools_.SeedGeneration(seed);
     view_heap_.Initialize(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     rtv_heap_.Initialize(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     dsv_heap_.Initialize(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
@@ -160,6 +161,13 @@ void Dx12Device::ShutdownResources()
                 ReleaseResourceBytes(t.bytes);
             }
             t.resource.Reset();
+        });
+    query_pools_.ForEachLive(
+        [&](QueryPoolHandle, QueryPoolRes& q)
+        {
+            ReleaseResourceBytes(q.bytes);
+            q.readback.Reset();
+            q.heap.Reset();
         });
     internal_lists_.Clear();
     staging_ring_.Reset();

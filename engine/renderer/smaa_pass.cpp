@@ -2,11 +2,12 @@
 
 #include "fullscreen.vert.dxil.inc"
 #include "log/assert.h"
+#include "renderer/antialiasing.h"
 #include "renderer/renderer_log.h"
 #include "renderer/smaa_tables.inc"
-#include "smaa_blend.frag.spv.inc"
-#include "smaa_edges.frag.spv.inc"
-#include "smaa_weights.frag.spv.inc"
+#include "smaa_blend.frag.dxil.inc"
+#include "smaa_edges.frag.dxil.inc"
+#include "smaa_weights.frag.dxil.inc"
 
 namespace vse::renderer
 {
@@ -50,19 +51,13 @@ rhi::PipelineHandle SmaaPass::MakePipeline(const Stage& stage, rhi::Format forma
 void SmaaPass::Build()
 {
     rhi::Device* device = device_;
-    if (device->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    if (!HasAntiAliasingShaders(device->Caps().shader_format))
     {
-        return;  // SPIR-V only so far
+        return;
     }
     vertex_ = rhi::CreateShaderFromSet(*device, shaders::kFullscreenVertShader, rhi::ShaderStage::Vertex);
-    auto fragment = [device](const u32* words, usize count, const char* name)
-    {
-        rhi::ShaderDesc desc;
-        desc.stage = rhi::ShaderStage::Fragment;
-        desc.SetCode(rhi::SpirvBlob(words, count));
-        desc.debug_name = name;
-        return device->CreateShader(desc);
-    };
+    auto fragment = [device](const rhi::ShaderBlobSet& set, const char* name)
+    { return rhi::CreateShaderFromSet(*device, set, rhi::ShaderStage::Fragment, name); };
     auto layout = [device](const rhi::BindingDesc* bindings, u32 count)
     {
         rhi::BindGroupLayoutDesc desc;
@@ -78,12 +73,11 @@ void SmaaPass::Build()
     const rhi::BindingDesc blend_bindings[] = {{0, rhi::BindingType::SampledTexture, kStage, 1},
                                                {1, rhi::BindingType::SampledTexture, kStage, 1},
                                                {2, rhi::BindingType::Sampler, kStage, 1}};
-    edges_.fragment = fragment(shaders::kSmaaEdgesFragSpv, shaders::kSmaaEdgesFragSpvWordCount, "smaa_edges.frag");
+    edges_.fragment = fragment(shaders::kSmaaEdgesFragShader, "smaa_edges.frag");
     edges_.layout = layout(edge_bindings, 1);
-    weights_.fragment = fragment(shaders::kSmaaWeightsFragSpv, shaders::kSmaaWeightsFragSpvWordCount,
-                                 "smaa_weights.frag");
+    weights_.fragment = fragment(shaders::kSmaaWeightsFragShader, "smaa_weights.frag");
     weights_.layout = layout(weight_bindings, 4);
-    blend_.fragment = fragment(shaders::kSmaaBlendFragSpv, shaders::kSmaaBlendFragSpvWordCount, "smaa_blend.frag");
+    blend_.fragment = fragment(shaders::kSmaaBlendFragShader, "smaa_blend.frag");
     blend_.layout = layout(blend_bindings, 3);
     edges_.pipeline = MakePipeline(edges_, rhi::Format::RG8_UNorm, false, "smaa edges");
     weights_.pipeline = MakePipeline(weights_, rhi::Format::RGBA8_UNorm, true, "smaa weights");

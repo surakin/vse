@@ -1,10 +1,11 @@
 #include "renderer/temporal_pass.h"
+#include "renderer/antialiasing.h"
 
 #include "fullscreen.vert.dxil.inc"
 #include "log/assert.h"
 #include "renderer/lighting.h"
 #include "renderer/renderer_log.h"
-#include "taa_resolve.frag.spv.inc"
+#include "taa_resolve.frag.dxil.inc"
 
 namespace vse::renderer
 {
@@ -23,16 +24,13 @@ TemporalPass::~TemporalPass()
 
 void TemporalPass::Build()
 {
-    if (device_->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    if (!HasAntiAliasingShaders(device_->Caps().shader_format))
     {
-        return;  // SPIR-V only so far
+        return;
     }
     vertex_ = rhi::CreateShaderFromSet(*device_, shaders::kFullscreenVertShader, rhi::ShaderStage::Vertex);
-    rhi::ShaderDesc sd;
-    sd.stage = rhi::ShaderStage::Fragment;
-    sd.SetCode(rhi::SpirvBlob(shaders::kTaaResolveFragSpv, shaders::kTaaResolveFragSpvWordCount));
-    sd.debug_name = "taa_resolve.frag";
-    fragment_ = device_->CreateShader(sd);
+    fragment_ = rhi::CreateShaderFromSet(*device_, shaders::kTaaResolveFragShader, rhi::ShaderStage::Fragment,
+                                         "taa_resolve.frag");
     constexpr rhi::ShaderStage kStage = rhi::ShaderStage::Fragment;
     const rhi::BindingDesc bindings[] = {{0, rhi::BindingType::SampledTexture, kStage, 1},
                                          {1, rhi::BindingType::SampledTexture, kStage, 1},

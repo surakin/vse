@@ -18,6 +18,7 @@ void VulkanCommandList::Recycle(u64 frame)
     phase_ = Phase::Initial;
     frame_ = frame;
     label_depth_ = 0;
+    query_writes_.Clear();
     failed_ = false;
     in_rendering_ = false;
     pass_color_count_ = 0;
@@ -617,6 +618,7 @@ void VulkanCommandList::WriteTimestamp(QueryPoolHandle pool, u32 index)
     if (usable && live && !in_rendering_)
     {
         device_->Fns().CmdWriteTimestamp2(buffer_, VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT, vk_pool, index);
+        query_writes_.Push(QueryWrite{pool, index});
     }
 }
 

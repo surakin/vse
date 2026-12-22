@@ -1,9 +1,10 @@
 #include "renderer/scale_pass.h"
+#include "renderer/antialiasing.h"
 
 #include "fullscreen.vert.dxil.inc"
 #include "log/assert.h"
 #include "renderer/renderer_log.h"
-#include "scale.frag.spv.inc"
+#include "scale.frag.dxil.inc"
 
 namespace vse::renderer
 {
@@ -23,14 +24,11 @@ ScalePass::~ScalePass()
 void ScalePass::Build()
 {
     vertex_ = rhi::CreateShaderFromSet(*device_, shaders::kFullscreenVertShader, rhi::ShaderStage::Vertex);
-    // SPIR-V only so far: a device that wants another format refuses the shader, and the pass is not Valid().
-    rhi::ShaderDesc fs;
-    fs.stage = rhi::ShaderStage::Fragment;
-    fs.SetCode(rhi::SpirvBlob(shaders::kScaleFragSpv, shaders::kScaleFragSpvWordCount));
-    fs.debug_name = "scale.frag";
-    if (device_->Caps().shader_format == rhi::ShaderFormat::Spirv)
+    // Without a shader in the device's format the pass is not Valid().
+    if (HasAntiAliasingShaders(device_->Caps().shader_format))
     {
-        fragment_ = device_->CreateShader(fs);
+        fragment_ = rhi::CreateShaderFromSet(*device_, shaders::kScaleFragShader, rhi::ShaderStage::Fragment,
+                                             "scale.frag");
     }
     rhi::BindingDesc binding = {0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
     rhi::BindGroupLayoutDesc ld;

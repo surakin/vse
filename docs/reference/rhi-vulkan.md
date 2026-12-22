@@ -642,6 +642,50 @@ Closes the innermost debug region.
 
 _Inherited from [`rhi::CommandList::PopDebugLabel()`](rhi.md#rhi-commandlist-popdebuglabel)._
 
+### `QueryWrite` {#rhi-vulkan-vulkancommandlist-querywrite}
+
+`struct rhi::vulkan::VulkanCommandList::QueryWrite` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+struct QueryWrite { ... }
+```
+
+A query the list writes.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+#### `pool` {#rhi-vulkan-vulkancommandlist-querywrite-pool}
+
+`variable rhi::vulkan::VulkanCommandList::QueryWrite::pool` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+QueryPoolHandle pool;
+```
+
+The pool.
+
+#### `index` {#rhi-vulkan-vulkancommandlist-querywrite-index}
+
+`variable rhi::vulkan::VulkanCommandList::QueryWrite::index` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+u32 index;
+```
+
+The query.
+
+### `QueryWrites()` {#rhi-vulkan-vulkancommandlist-querywrites-const}
+
+`method rhi::vulkan::VulkanCommandList::QueryWrites` — defined in `engine/rhi/vulkan/vk_command_list.h`
+
+```cpp
+const Vector<QueryWrite>& QueryWrites() const;
+```
+
+Returns the queries the list writes. Ownership: borrowed until the next `Recycle`.
+
 ## `kMaxPhysicalDevices` {#rhi-vulkan-kmaxphysicaldevices}
 
 `variable rhi::vulkan::kMaxPhysicalDevices` — defined in `engine/rhi/vulkan/vk_device_select.h`
@@ -4890,7 +4934,24 @@ What a recorded command last did to a query.
 |---|---|---|
 | <a id="rhi-vulkan-vulkandevice-querystate-unreset"></a>`Unreset` |  | Never reset, so it may not be written. |
 | <a id="rhi-vulkan-vulkandevice-querystate-reset"></a>`Reset` |  | May be written once. |
-| <a id="rhi-vulkan-vulkandevice-querystate-written"></a>`Written` |  | May be read once its list is submitted. |
+| <a id="rhi-vulkan-vulkandevice-querystate-written"></a>`Written` |  | Written by a recorded list; asking Vulkan about it before the submission is an error. |
+| <a id="rhi-vulkan-vulkandevice-querystate-submitted"></a>`Submitted` |  | Its list was submitted: may be read. |
+
+### `NoteSubmitted(QueryPoolHandle,u32)` {#rhi-vulkan-vulkandevice-notesubmitted-querypoolhandle-u32}
+
+`method rhi::vulkan::VulkanDevice::NoteSubmitted` — defined in `engine/rhi/vulkan/vulkan_device.h`
+
+```cpp
+void NoteSubmitted(QueryPoolHandle pool, u32 index);
+```
+
+Notes that the list writing a query was submitted (the device, at submit). A query reset since is left alone.
+
+| Field | Value |
+|---|---|
+| Parameter `pool` | the pool; an unknown handle is ignored. |
+| Parameter `index` | the query. |
+| Thread-safety | thread-safe. |
 
 ### `MarkQueries(QueryPoolHandle,u32,u32,QueryState,VkQueryPool*)` {#rhi-vulkan-vulkandevice-markqueries-querypoolhandle-u32-u32-querystate-vkquerypool-star}
 

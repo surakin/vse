@@ -554,6 +554,7 @@ PipelineHandle Dx12Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& de
         d.RasterizerState.CullMode = Cull(desc.cull_mode);
         d.RasterizerState.FrontCounterClockwise = desc.front_face == FrontFace::CounterClockwise ? TRUE : FALSE;
         d.RasterizerState.DepthClipEnable = TRUE;
+        d.RasterizerState.MultisampleEnable = desc.samples > 1 ? TRUE : FALSE;
         d.BlendState.IndependentBlendEnable = desc.color_target_count > 1 ? TRUE : FALSE;
         for (u32 i = 0; i < desc.color_target_count; ++i)
         {
@@ -582,7 +583,7 @@ PipelineHandle Dx12Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& de
         d.DSVFormat = desc.depth_format != Format::Undefined ? ToDxgi(desc.depth_format) : DXGI_FORMAT_UNKNOWN;
         info.depth_format = desc.depth_format;
         d.SampleMask = UINT_MAX;
-        d.SampleDesc.Count = 1;
+        d.SampleDesc.Count = desc.samples;
         d.PrimitiveTopologyType = TopologyType(desc.topology);
         const bool cut = desc.primitive_restart && IsStrip(desc.topology);
         d.IBStripCutValue = cut ? D3D12_INDEX_BUFFER_STRIP_CUT_VALUE_0xFFFFFFFF

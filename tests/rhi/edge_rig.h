@@ -17,7 +17,7 @@ using namespace vse;
 using namespace vse::renderer;
 using namespace gbuffer_rig;
 
-constexpr u32 kSize = 64;
+constexpr u32 kEdgeSize = 64;
 
 // A turned white cube on black: slanted edges.
 struct EdgeScene
@@ -77,8 +77,8 @@ struct EdgeScene
         od.transform = ModelMatrix(Vec3(0, 0, 0), 1.0f, 0.4f);
         object = scene.AddObject(od);
         rhi::TextureDesc td;
-        td.width = kSize;
-        td.height = kSize;
+        td.width = kEdgeSize;
+        td.height = kEdgeSize;
         td.format = rhi::Format::RGBA8_SRGB;
         td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
         targets[0] = d->CreateTexture(td);
@@ -102,15 +102,15 @@ struct EdgeScene
     {
         FrameTarget ft;
         ft.texture = targets[view];
-        ft.width = kSize;
-        ft.height = kSize;
+        ft.width = kEdgeSize;
+        ft.height = kEdgeSize;
         ft.format = rhi::Format::RGBA8_SRGB;
         ft.initial = rhi::ResourceState::Undefined;
         ft.final_state = rhi::ResourceState::CopySrc;
         REQUIRE(frame.Render(&scene, &camera, &ft) == FrameStatus::Ok);
         device->WaitIdle();
         Vector<byte> pixels;
-        pixels.Resize(static_cast<usize>(kSize) * kSize * 4);
+        pixels.Resize(static_cast<usize>(kEdgeSize) * kEdgeSize * 4);
         REQUIRE(
             device->ReadbackTexture(targets[view], 0, 0, pixels.Data(), pixels.Size(), rhi::ResourceState::CopySrc));
         Vector<u8> red;

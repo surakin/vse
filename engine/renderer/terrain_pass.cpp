@@ -1,4 +1,5 @@
 #include "renderer/terrain_pass.h"
+#include "renderer/antialiasing.h"
 
 #include "containers/shared_bytes.h"
 #include "containers/vector.h"
@@ -8,8 +9,8 @@
 #include "renderer/renderer_log.h"
 #include "terrain.frag.dxil.inc"
 #include "terrain.vert.dxil.inc"
-#include "terrain_motion.frag.spv.inc"
-#include "terrain_motion.vert.spv.inc"
+#include "terrain_motion.frag.dxil.inc"
+#include "terrain_motion.vert.dxil.inc"
 
 namespace vse::renderer
 {
@@ -139,20 +140,12 @@ void TerrainPass::Build()
         Release();
         return;
     }
-    if (device->Caps().shader_format == rhi::ShaderFormat::Spirv && device->Caps().max_color_attachments >= 5)
+    if (HasAntiAliasingShaders(device->Caps().shader_format) && device->Caps().max_color_attachments >= 5)
     {
-        auto module = [device](const u32* words, usize count, rhi::ShaderStage stage)
-        {
-            rhi::ShaderDesc sd;
-            sd.stage = stage;
-            sd.SetCode(rhi::SpirvBlob(words, count));
-            sd.debug_name = "terrain motion";
-            return device->CreateShader(sd);
-        };
-        motion_vertex_ = module(shaders::kTerrainMotionVertSpv, shaders::kTerrainMotionVertSpvWordCount,
-                                rhi::ShaderStage::Vertex);
-        motion_fragment_ = module(shaders::kTerrainMotionFragSpv, shaders::kTerrainMotionFragSpvWordCount,
-                                  rhi::ShaderStage::Fragment);
+        motion_vertex_ = rhi::CreateShaderFromSet(*device, shaders::kTerrainMotionVertShader, rhi::ShaderStage::Vertex,
+                                                  "terrain motion");
+        motion_fragment_ = rhi::CreateShaderFromSet(*device, shaders::kTerrainMotionFragShader,
+                                                    rhi::ShaderStage::Fragment, "terrain motion");
         const PipelineTarget moving = GBufferPipelineTarget(true);
         for (u32 i = 0; i < moving.color_count; ++i)
         {

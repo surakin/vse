@@ -23,13 +23,13 @@ u32 Steps(const Vector<u8>& red)
     }
     const i32 limit = static_cast<i32>(high) * 7 / 10;
     u32 count = 0;
-    for (u32 y = 0; y + 1 < kSize; ++y)
+    for (u32 y = 0; y + 1 < kEdgeSize; ++y)
     {
-        for (u32 x = 0; x + 1 < kSize; ++x)
+        for (u32 x = 0; x + 1 < kEdgeSize; ++x)
         {
-            const i32 a = red[static_cast<usize>(y) * kSize + x];
-            count += Abs(a - red[static_cast<usize>(y) * kSize + x + 1]) > limit ? 1u : 0u;
-            count += Abs(a - red[static_cast<usize>(y + 1) * kSize + x]) > limit ? 1u : 0u;
+            const i32 a = red[static_cast<usize>(y) * kEdgeSize + x];
+            count += Abs(a - red[static_cast<usize>(y) * kEdgeSize + x + 1]) > limit ? 1u : 0u;
+            count += Abs(a - red[static_cast<usize>(y + 1) * kEdgeSize + x]) > limit ? 1u : 0u;
         }
     }
     return count;
@@ -41,9 +41,9 @@ TEST_CASE("The temporal filter smooths a still scene and starts again after a cu
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend != rhi::Backend::Vulkan)
+        if (backend == rhi::Backend::Metal)
         {
-            continue;  // the shaders have no DXIL or Metal build yet
+            continue;  // the Metal libraries are not minted yet
         }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
@@ -97,9 +97,9 @@ TEST_CASE("The temporal filter leaves no trail behind a moving object", "[rhi][g
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend != rhi::Backend::Vulkan)
+        if (backend == rhi::Backend::Metal)
         {
-            continue;
+            continue;  // the Metal libraries are not minted yet
         }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
