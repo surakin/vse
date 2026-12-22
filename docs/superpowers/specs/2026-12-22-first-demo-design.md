@@ -24,16 +24,16 @@ The power has failed and the station's machines and visitors are loose. Restart 
               [Reactor]
                   |  locked door (needs the key card)
 [Storage] ---- [Hub] ---- [Control]
- key card,       |          optional: rifle ammunition, health
+ key card,       |          optional: repeater ammunition, health
  crates          |
-             [Airlock]  start, pistol
+             [Airlock]  start, long rifle
 ```
 
-Rooms are joined by corridors. The rifle is in Storage, beside the key card. Taking the card sets off the alarm: enemies wake in the hub. At the reactor the player holds out for 30 seconds while it starts. **Win:** the reactor is running. **Lose:** health reaches zero; restart from the beginning or from the last save.
+Rooms are joined by corridors. The repeater is in Storage, beside the key card. Taking the card sets off the alarm: enemies wake in the hub. At the reactor the player holds out for 30 seconds while it starts. **Win:** the reactor is running. **Lose:** health reaches zero; restart from the beginning or from the last save.
 
 ### Weapons
 
-| | Pistol | Pulse rifle |
+| | Long rifle (`blaster-e`) | Repeater (`blaster-p`) |
 |---|---|---|
 | Hits by | physics ray (instant) | projectile (slow enough to see and dodge) |
 | Magazine / reserve | 12 / unlimited | 30 / found as pickups |
@@ -65,7 +65,7 @@ The user chose the station, character and weapon kits, to try (2026-12-22). The 
 |---|---|---|
 | Station, doors | 3D: Modular Space Kit (4 m corridors, 4.25 m high) | 1 |
 | Player and enemies | 3D: Mini Characters (`character-male-a`, robot, alien, soldier) | 2.4, giving about 1.8 m |
-| Weapons, crates | 3D: Blaster Kit (`blaster-b` pistol, `blaster-a` rifle) | 1 |
+| Weapons, crates | 3D: Blaster Kit (`blaster-e`, `blaster-p`, chosen by the user) | 1 |
 | Sounds, music | Audio: Sci-Fi Sounds, Impact Sounds, Interface Sounds, Music Loops | |
 | Particle textures | 2D: Particle Pack | |
 | Font, reticle, icons | Kenney Fonts, Crosshair Pack, Game Icons | |
