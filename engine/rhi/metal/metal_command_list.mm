@@ -717,21 +717,102 @@ void MetalCommandList::Dispatch(u32 x, u32 y, u32 z)
     }
 }
 
-// Indirect work is not implemented on this backend yet: DeviceCaps reports it unsupported, and a call is a contract
-// violation like any other call the device cannot do.
-void MetalCommandList::DrawIndirect(BufferHandle, u64, u32, u32)
+// ---- indirect work ----
+// The argument records of the RHI are the ones Metal reads (MTLDrawPrimitivesIndirectArguments,
+// MTLDrawIndexedPrimitivesIndirectArguments, MTLDispatchThreadgroupsIndirectArguments); a Metal indirect call is one
+// draw, so a count above one is not offered (`multi_draw_indirect` is off).
+
+namespace
 {
-    ENGINE_ASSERT(false, "CommandList::DrawIndirect: indirect draws are not supported on this backend yet");
+
+// The checks every indirect call shares; the buffer, or nil when the handle is stale (the call is then skipped).
+id<MTLBuffer> CheckedIndirectBuffer(MetalDevice* device, BufferHandle buffer, u64 offset, u64 record_bytes, u32 count,
+                                    u32 stride)
+{
+    id<MTLBuffer> b = device->BufferObject(buffer);
+    ENGINE_ASSERT(b != nil, "CommandList: stale or invalid indirect buffer handle");
+    if (b == nil)
+    {
+        return nil;
+    }
+    ENGINE_ASSERT(Has(device->BufferUsageOf(buffer), BufferUsage::Indirect),
+                  "CommandList: the buffer lacks Indirect usage");
+    ENGINE_ASSERT(offset % 4 == 0 && stride % 4 == 0, "CommandList: indirect offset or stride is not a multiple of 4");
+    ENGINE_ASSERT(count <= 1 || stride >= record_bytes, "CommandList: indirect stride is below the record size");
+    const u64 size = static_cast<u64>([b length]);
+    const u64 last = count == 0 ? 0 : static_cast<u64>(count - 1) * (count > 1 ? stride : 0) + record_bytes;
+    ENGINE_ASSERT(offset <= size && last <= size - offset,
+                  "CommandList: the indirect records do not fit in the buffer");
+    return b;
 }
 
-void MetalCommandList::DrawIndexedIndirect(BufferHandle, u64, u32, u32)
+}  // namespace
+
+void MetalCommandList::DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride)
 {
-    ENGINE_ASSERT(false, "CommandList::DrawIndexedIndirect: indirect draws are not supported on this backend yet");
+    @autoreleasepool
+    {
+        if (!Recording())
+        {
+            return;
+        }
+        ENGINE_ASSERT(device_->Caps().indirect_draw, "CommandList::DrawIndirect: not supported by the device");
+        ENGINE_ASSERT(draw_count <= device_->Caps().max_draw_indirect_count,
+                      "CommandList::DrawIndirect: the draw count exceeds the device limit");
+        id<MTLBuffer> b = CheckedIndirectBuffer(device_, buffer, offset, sizeof(IndirectDrawArgs), draw_count, stride);
+        if (!Recording() || b == nil || draw_count == 0 || !ApplyRender())
+        {
+            return;
+        }
+        [render_ drawPrimitives:graphics_.info.primitive indirectBuffer:b indirectBufferOffset:offset];
+    }
 }
 
-void MetalCommandList::DispatchIndirect(BufferHandle, u64)
+void MetalCommandList::DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride)
 {
-    ENGINE_ASSERT(false, "CommandList::DispatchIndirect: indirect dispatches are not supported on this backend yet");
+    @autoreleasepool
+    {
+        if (!Recording())
+        {
+            return;
+        }
+        ENGINE_ASSERT(index_buffer_ != nil, "DrawIndexedIndirect: no index buffer bound");
+        ENGINE_ASSERT(device_->Caps().indirect_draw, "CommandList::DrawIndexedIndirect: not supported by the device");
+        ENGINE_ASSERT(draw_count <= device_->Caps().max_draw_indirect_count,
+                      "CommandList::DrawIndexedIndirect: the draw count exceeds the device limit");
+        id<MTLBuffer> b = CheckedIndirectBuffer(device_, buffer, offset, sizeof(IndirectDrawIndexedArgs), draw_count,
+                                                stride);
+        if (!Recording() || b == nil || index_buffer_ == nil || draw_count == 0 || !ApplyRender())
+        {
+            return;
+        }
+        [render_ drawIndexedPrimitives:graphics_.info.primitive
+                             indexType:index_type_ == IndexType::UInt16 ? MTLIndexTypeUInt16 : MTLIndexTypeUInt32
+                           indexBuffer:index_buffer_
+                     indexBufferOffset:index_offset_
+                        indirectBuffer:b
+                  indirectBufferOffset:offset];
+    }
+}
+
+void MetalCommandList::DispatchIndirect(BufferHandle buffer, u64 offset)
+{
+    @autoreleasepool
+    {
+        if (!Recording())
+        {
+            return;
+        }
+        ENGINE_ASSERT(device_->Caps().indirect_dispatch, "CommandList::DispatchIndirect: not supported by the device");
+        id<MTLBuffer> b = CheckedIndirectBuffer(device_, buffer, offset, sizeof(IndirectDispatchArgs), 1, 0);
+        if (!Recording() || b == nil || !ApplyCompute())
+        {
+            return;
+        }
+        [compute_ dispatchThreadgroupsWithIndirectBuffer:b
+                                    indirectBufferOffset:offset
+                                   threadsPerThreadgroup:compute_bind_.info.threadgroup];
+    }
 }
 
 // ---- debug labels ----

@@ -34,14 +34,7 @@ struct OracleDevice
 {
     gpu_test::BackendValidation validation;
     rhi::DevicePtr device;
-    explicit OracleDevice(rhi::Backend backend) : validation(backend)
-    {
-        if (backend == rhi::Backend::Metal)
-        {
-            SKIP("the particle shaders have no Metal library yet");
-        }
-        device = gpu_test::CreateTestDevice(backend);
-    }
+    explicit OracleDevice(rhi::Backend backend) : validation(backend) { device = gpu_test::CreateTestDevice(backend); }
     ~OracleDevice()
     {
         if (device != nullptr)
@@ -654,10 +647,6 @@ TEST_CASE("GPU step: a device reset rebuilds the objects and a replay reproduces
     FOR_EACH_GPU_BACKEND(api)
     {
         gpu_test::BackendValidation validation(api);
-        if (api == rhi::Backend::Metal)
-        {
-            SKIP("the particle shaders have no Metal library yet");
-        }
         renderer::DeviceResources registry;
         rhi::DeviceHost host;
         host.AddObserver(&registry, 0);

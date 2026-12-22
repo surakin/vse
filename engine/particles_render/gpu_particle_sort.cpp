@@ -105,10 +105,6 @@ particles::Status GpuParticleSort::Init(renderer::DeviceResources* registry, rhi
     Release();
     registration_.Reset();
     made_ = false;
-    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
-    {
-        return particles::Status::Unsupported;
-    }
     buffer_ = buffer;
     if (!Build(device))
     {

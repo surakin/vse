@@ -402,10 +402,15 @@ int Check(const CheckOptions& o)
             {
                 for (const char* round : {"1", "2"})
                 {
-                    MustRun(vsebuild::Concat({"metal_mint failed on ", shader}).View(), o.metal_mint,
-                            Args({"--source", work(".metal").View(), "--stage", stage, "--out",
-                                  work(vsebuild::Concat({".", round, ".metallib"}).View()).View(), "--info",
-                                  work(".metallib.info").View()}));
+                    List<Text> mint_args = Args({"--source", work(".metal").View(), "--stage", stage, "--out",
+                                                 work(vsebuild::Concat({".", round, ".metallib"}).View()).View(),
+                                                 "--info", work(".metallib.info").View()});
+                    if (shader.StartsWith("particles_"))
+                    {
+                        // As the SPIR-V: no fast math and no fused multiply-add, so the GPU step reproduces the CPU.
+                        mint_args.Push(vsebuild::MakeText("--precise"));
+                    }
+                    MustRun(vsebuild::Concat({"metal_mint failed on ", shader}).View(), o.metal_mint, mint_args);
                 }
                 if (!SameBytes(work(".1.metallib").View(), work(".2.metallib").View()))
                 {

@@ -118,10 +118,6 @@ GpuParticleSimulator::~GpuParticleSimulator()
 
 bool GpuParticleSimulator::Build(rhi::Device* device)
 {
-    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
-    {
-        return false;
-    }
     rhi::ShaderDesc sd;
     sd.stage = rhi::ShaderStage::Compute;
     sd.SetCode(shaders::kParticlesSimCompShader.For(device->Caps().shader_format));
@@ -242,10 +238,6 @@ particles::Status GpuParticleSimulator::Init(renderer::DeviceResources* registry
     Release();
     registration_.Reset();
     made_ = false;
-    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
-    {
-        return particles::Status::Unsupported;
-    }
     if (!Build(device))
     {
         return particles::Status::Budget;

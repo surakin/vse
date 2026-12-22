@@ -506,10 +506,6 @@ particles::Status ParticlePass::Init(renderer::DeviceResources* registry, rhi::D
     registration_.Reset();
     Release();
     made_ = false;
-    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
-    {
-        return particles::Status::Unsupported;
-    }
     if (!Build(device))
     {
         return particles::Status::Budget;

@@ -3,7 +3,7 @@
 // (pending until they have a new Mac), the undocumented -[MTLLibrary serializeToURL:error:] of an ordinary library. It
 // is the one place that route is used, so a later route (Xcode's `metal`) replaces this file.
 //
-//   metal_mint --source FILE.metal --stage vertex|fragment|compute --out FILE.metallib --info FILE.info
+//   metal_mint --source FILE.metal --stage vertex|fragment|compute --out FILE.metallib --info FILE.info [--precise]
 //
 // The output is checked before it is written: it loads, it is an executable library, it exports exactly one function
 // and that function is of the stage's type. `--info` receives three lines that shader_mint records beside the blob:
@@ -37,7 +37,7 @@ namespace
 int Usage()
 {
     out::PrintErrorText(
-        "usage: metal_mint --source FILE.metal --stage vertex|fragment|compute --out FILE.metallib --info FILE.info\n");
+        "usage: metal_mint --source FILE.metal --stage vertex|fragment|compute --out FILE.metallib --info FILE.info [--precise]\n");
     return 2;
 }
 
@@ -102,9 +102,9 @@ int main(int argc, char** argv)
 {
     debug::InstallDiagnosticsHooks();
     static const os::CommandLineOption cli_options[] = {
-        {"source", true}, {"stage", true}, {"out", true}, {"info", true}};
+        {"source", true}, {"stage", true}, {"out", true}, {"info", true}, {"precise", false}};
     const os::CommandLine<HeapAllocator> line(HeapAllocator::Default(), argc, argv,
-                                              Span<const os::CommandLineOption>(cli_options, 4));
+                                              Span<const os::CommandLineOption>(cli_options, 5));
     StringView source_value;
     StringView stage_value;
     StringView out_value;
@@ -140,6 +140,22 @@ int main(int argc, char** argv)
         MTLCompileOptions* options = [[MTLCompileOptions alloc] init];
         options.languageVersion = MTLLanguageVersion3_0;  // macOS 13, the deployment target
         options.libraryType = MTLLibraryTypeExecutable;
+        if (line.HasFlag(StringView("precise")))
+        {
+            // The particle step must reproduce the CPU reference: no fast math (no reciprocal for a division, no
+            // reordering) and no fused multiply-add (`#pragma clang fp contract(off)` in the source: the options alone
+            // leave contraction on).
+            if (@available(macOS 15.0, *))
+            {
+                options.mathMode = MTLMathModeSafe;
+                options.mathFloatingPointFunctions = MTLMathFloatingPointFunctionsPrecise;
+            }
+            else
+            {
+                options.fastMathEnabled = NO;
+            }
+            msl = [@"#pragma clang fp contract(off)\n" stringByAppendingString:msl];
+        }
         NSError* error = nil;
         id<MTLLibrary> library = [device newLibraryWithSource:msl options:options error:&error];
         if (library == nil)

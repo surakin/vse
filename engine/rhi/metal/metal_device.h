@@ -308,6 +308,8 @@ public:
     bool ManagedStorage() const { return managed_; }
     // The Metal buffer of a live handle, nil for an invalid or stale one. Ownership: borrowed while the handle lives.
     id<MTLBuffer> BufferObject(BufferHandle buffer) const;
+    /// The usage flags a buffer was created with (`None` for a stale handle).
+    BufferUsage BufferUsageOf(BufferHandle buffer) const;
     // The Metal texture of a live handle, nil for an invalid or stale one. Ownership: borrowed while the handle lives.
     id<MTLTexture> TextureObject(TextureHandle texture) const;
     // The Metal sampler of a live handle, nil for an invalid or stale one. Ownership: borrowed while the handle lives.

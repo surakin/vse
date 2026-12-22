@@ -36,6 +36,17 @@
 #include "text.frag.dxil.inc"
 #include "ui.vert.dxil.inc"
 #include "ui.frag.dxil.inc"
+#include "particle.vert.metallib.inc"
+#include "particle.frag.metallib.inc"
+#include "particle_debug.vert.metallib.inc"
+#include "particle_debug.frag.metallib.inc"
+#include "particle_lit.vert.metallib.inc"
+#include "particle_lit.frag.metallib.inc"
+#include "particle_mesh.vert.metallib.inc"
+#include "particle_trail.vert.metallib.inc"
+#include "particles_sim.comp.metallib.inc"
+#include "particles_sort.comp.metallib.inc"
+#include "indirect_args.comp.metallib.inc"
 #include "rhi/desc.h"
 #include "string_view.h"
 
@@ -239,6 +250,47 @@ const MintedLibrary kLibraries[] = {
     {"morph.comp", rhi::ShaderStage::Compute, shaders::kMorphCompSpv, shaders::kMorphCompSpvWordCount,
      shaders::kMorphCompMetallib, shaders::kMorphCompMetallibByteCount, shaders::kMorphCompMetallibEntry,
      shaders::kMorphCompMetallibSpirvFnv},  // glTF coverage Day 7
+    {"particle.vert", rhi::ShaderStage::Vertex, shaders::kParticleVertSpv, shaders::kParticleVertSpvWordCount,
+     shaders::kParticleVertMetallib, shaders::kParticleVertMetallibByteCount, shaders::kParticleVertMetallibEntry,
+     shaders::kParticleVertMetallibSpirvFnv},
+    {"particle.frag", rhi::ShaderStage::Fragment, shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount,
+     shaders::kParticleFragMetallib, shaders::kParticleFragMetallibByteCount, shaders::kParticleFragMetallibEntry,
+     shaders::kParticleFragMetallibSpirvFnv},
+    {"particle_debug.vert", rhi::ShaderStage::Vertex, shaders::kParticleDebugVertSpv,
+     shaders::kParticleDebugVertSpvWordCount, shaders::kParticleDebugVertMetallib,
+     shaders::kParticleDebugVertMetallibByteCount, shaders::kParticleDebugVertMetallibEntry,
+     shaders::kParticleDebugVertMetallibSpirvFnv},
+    {"particle_debug.frag", rhi::ShaderStage::Fragment, shaders::kParticleDebugFragSpv,
+     shaders::kParticleDebugFragSpvWordCount, shaders::kParticleDebugFragMetallib,
+     shaders::kParticleDebugFragMetallibByteCount, shaders::kParticleDebugFragMetallibEntry,
+     shaders::kParticleDebugFragMetallibSpirvFnv},
+    {"particle_lit.vert", rhi::ShaderStage::Vertex, shaders::kParticleLitVertSpv, shaders::kParticleLitVertSpvWordCount,
+     shaders::kParticleLitVertMetallib, shaders::kParticleLitVertMetallibByteCount,
+     shaders::kParticleLitVertMetallibEntry, shaders::kParticleLitVertMetallibSpirvFnv},
+    {"particle_lit.frag", rhi::ShaderStage::Fragment, shaders::kParticleLitFragSpv,
+     shaders::kParticleLitFragSpvWordCount, shaders::kParticleLitFragMetallib,
+     shaders::kParticleLitFragMetallibByteCount, shaders::kParticleLitFragMetallibEntry,
+     shaders::kParticleLitFragMetallibSpirvFnv},
+    {"particle_mesh.vert", rhi::ShaderStage::Vertex, shaders::kParticleMeshVertSpv,
+     shaders::kParticleMeshVertSpvWordCount, shaders::kParticleMeshVertMetallib,
+     shaders::kParticleMeshVertMetallibByteCount, shaders::kParticleMeshVertMetallibEntry,
+     shaders::kParticleMeshVertMetallibSpirvFnv},
+    {"particle_trail.vert", rhi::ShaderStage::Vertex, shaders::kParticleTrailVertSpv,
+     shaders::kParticleTrailVertSpvWordCount, shaders::kParticleTrailVertMetallib,
+     shaders::kParticleTrailVertMetallibByteCount, shaders::kParticleTrailVertMetallibEntry,
+     shaders::kParticleTrailVertMetallibSpirvFnv},
+    {"particles_sim.comp", rhi::ShaderStage::Compute, shaders::kParticlesSimCompSpv,
+     shaders::kParticlesSimCompSpvWordCount, shaders::kParticlesSimCompMetallib,
+     shaders::kParticlesSimCompMetallibByteCount, shaders::kParticlesSimCompMetallibEntry,
+     shaders::kParticlesSimCompMetallibSpirvFnv},
+    {"particles_sort.comp", rhi::ShaderStage::Compute, shaders::kParticlesSortCompSpv,
+     shaders::kParticlesSortCompSpvWordCount, shaders::kParticlesSortCompMetallib,
+     shaders::kParticlesSortCompMetallibByteCount, shaders::kParticlesSortCompMetallibEntry,
+     shaders::kParticlesSortCompMetallibSpirvFnv},
+    {"indirect_args.comp", rhi::ShaderStage::Compute, shaders::kIndirectArgsCompSpv,
+     shaders::kIndirectArgsCompSpvWordCount, shaders::kIndirectArgsCompMetallib,
+     shaders::kIndirectArgsCompMetallibByteCount, shaders::kIndirectArgsCompMetallibEntry,
+     shaders::kIndirectArgsCompMetallibSpirvFnv},
 };
 
 }  // namespace

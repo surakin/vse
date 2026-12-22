@@ -496,6 +496,13 @@ id<MTLBuffer> MetalDevice::BufferObject(BufferHandle buffer) const
     return b != nullptr ? b->buffer : nil;
 }
 
+BufferUsage MetalDevice::BufferUsageOf(BufferHandle buffer) const
+{
+    LockGuard<Mutex> lock(resource_mutex_);
+    const BufferRes* b = buffers_.Get(buffer);
+    return b != nullptr ? b->desc.usage : BufferUsage::None;
+}
+
 void* MetalDevice::MapBuffer(BufferHandle buffer)
 {
     LockGuard<Mutex> lock(resource_mutex_);
