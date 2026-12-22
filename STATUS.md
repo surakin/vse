@@ -36,6 +36,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 33 complete (Day 624, 2026-12-22, Linux): anti-aliasing.** A guide page and a tutorial; the end-of-phase review's 9 findings (7 fixed, 1 declined, 1 left open for the Mac). Full run `ran 14724 of 14724 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 619 s`, 14531 passed, 192 skipped, 1 failed (an intermittent X11 clipboard test). The review's fixes are not yet built on Windows or macOS. Next is Phase 34, the first playable demo, which needs its day files first; `CURRENT_PHASE` stays 33 until then.
 
+**Phase 34 planned (2026-12-22, planning only): the first playable demo, Days 625-644**, one file a day under `plans/phase-34-first-playable-demo/`. Not started; next is Day 625.
+
 **Phase 33, the PC (2026-12-22): Day 624's fixes built and run.** Four trees clean; MSVC `ran 818 of 5373 tests (phases: 3 4 5 23 31 33; ...)`, asan 671 of 4652, clang-cl 812 of 5339, none failed; window tests and the reset-loop test left out.
 
 **Phase 33, the Mac (2026-12-22): Day 624's fixes built and run.** Four trees clean; `--affected` arm64 `ran 21 of 5408 tests (phases: 33; ...)`, x86-64 `ran 21 of 5407`, 0 failed; `-L docs` 12 of 12; Metal libraries current. Window tests skipped (console locked) (`KNOWN-ISSUES.md`).
