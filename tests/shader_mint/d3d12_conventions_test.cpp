@@ -273,3 +273,29 @@ TEST_CASE("The Metal build's slots go into the reflection by name, one resource 
     ShaderReflection agreeing = r;
     CHECK(ApplyMetalSlots(&agreeing, StringView(kFragmentJson), with_tint_at("0").View(), &error));
 }
+
+TEST_CASE("shader_mint refuses a DXIL build that lays a block out differently", "[shader_mint]")
+{
+    // A push block of a uint and then a struct: std430 puts the struct at 4, a D3D12 constant buffer at 16.
+    const char* spirv = R"({"parameters": [{"name": "push", "type": {"kind": "constantBuffer", "elementType":
+        {"kind": "struct", "fields": [{"name": "eye", "binding": {"kind": "uniform", "offset": 4},
+        "type": {"kind": "struct", "fields": []}}]}}}]})";
+    const char* moved = R"({"parameters": [{"name": "push", "type": {"kind": "constantBuffer", "elementType":
+        {"kind": "struct", "fields": [{"name": "eye", "binding": {"kind": "uniform", "offset": 16},
+        "type": {"kind": "struct", "fields": []}}]}}}]})";
+    Text error = MakeText();
+    CHECK(CheckD3D12Layout(StringView(spirv), StringView(spirv), &error));
+    CHECK_FALSE(CheckD3D12Layout(StringView(spirv), StringView(moved), &error));
+    CHECK(error.View().Contains("push.eye"));
+    CHECK_FALSE(CheckD3D12Layout(StringView(spirv), StringView("not json"), &error));
+    // A struct the D3D12 build spells as scalars is still compared, field by field.
+    const char* nested = R"({"parameters": [{"name": "push", "type": {"kind": "constantBuffer", "elementType":
+        {"kind": "struct", "fields": [{"name": "eye", "binding": {"kind": "uniform", "offset": 4},
+        "type": {"kind": "struct", "fields": [{"name": "x", "binding": {"kind": "uniform", "offset": 4},
+        "type": {"kind": "scalar"}}]}}]}}}]})";
+    const char* scalar = R"({"parameters": [{"name": "push", "type": {"kind": "constantBuffer", "elementType":
+        {"kind": "struct", "fields": [{"name": "eye_x", "binding": {"kind": "uniform", "offset": 16},
+        "type": {"kind": "scalar"}}]}}}]})";
+    CHECK_FALSE(CheckD3D12Layout(StringView(nested), StringView(scalar), &error));
+    CHECK(error.View().Contains("push.eye.x"));
+}

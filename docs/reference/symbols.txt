@@ -8655,34 +8655,34 @@ particles_render::GpuParticleSimulator::GpuParticleSimulator()	function	particle
 particles_render::GpuParticleSimulator::~GpuParticleSimulator()	function	particles_render	particles-render-gpuparticlesimulator-tilde-gpuparticlesimulator	particles_render.md	engine/particles_render/gpu_particle_simulator.h:91
 particles_render::GpuParticleSimulator::GpuParticleSimulator(const GpuParticleSimulator&)	function	particles_render	particles-render-gpuparticlesimulator-gpuparticlesimulator-const-gpuparticlesimulator-amp	particles_render.md	engine/particles_render/gpu_particle_simulator.h:92
 particles_render::GpuParticleSimulator::operator=(const GpuParticleSimulator&)	function	particles_render	particles-render-gpuparticlesimulator-operator-eq-const-gpuparticlesimulator-amp	particles_render.md	engine/particles_render/gpu_particle_simulator.h:93
-particles_render::GpuParticleSimulator::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:103
-particles_render::GpuParticleSimulator::Layout() const	function	particles_render	particles-render-gpuparticlesimulator-layout-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:108
-particles_render::GpuParticleSimulator::PlaceholderHeight() const	function	particles_render	particles-render-gpuparticlesimulator-placeholderheight-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:113
-particles_render::GpuParticleSimulator::Record(rhi::CommandList*,GpuParticleBuffer&,const SpawnRecord&,const GpuStepInputs&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-record-rhi-commandlist-star-gpuparticlebuffer-amp-const-spawnrecord-amp-const-gpustepinputs-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:131
-particles_render::GpuParticleSimulator::RecordInit(rhi::CommandList*,GpuParticleBuffer&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-recordinit-rhi-commandlist-star-gpuparticlebuffer-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:142
-particles_render::GpuParticleSimulator::RecordSpawn(rhi::CommandList*,GpuParticleBuffer&,GpuParticleBuffer&,const SpawnRecord&,const GpuSpawnLink&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-recordspawn-rhi-commandlist-star-gpuparticlebuffer-amp-gpuparticlebuffer-amp-const-spawnrecord-amp-const-gpuspawnlink-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:158
-particles_render::GpuParticleSimulator::PlaceholderEvents() const	function	particles_render	particles-render-gpuparticlesimulator-placeholderevents-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:164
-particles_render::GpuParticleSimulator::Release()	function	particles_render	particles-render-gpuparticlesimulator-release	particles_render.md	engine/particles_render/gpu_particle_simulator.h:166
-particles_render::GpuParticleSimulator::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:167
-particles_render::GpuParticleSimulator::Live() const	function	particles_render	particles-render-gpuparticlesimulator-live-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:168
-particles_render::GpuParticleSimulator::RecreatableName() const	function	particles_render	particles-render-gpuparticlesimulator-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:169
+particles_render::GpuParticleSimulator::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:104
+particles_render::GpuParticleSimulator::Layout() const	function	particles_render	particles-render-gpuparticlesimulator-layout-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:109
+particles_render::GpuParticleSimulator::PlaceholderHeight() const	function	particles_render	particles-render-gpuparticlesimulator-placeholderheight-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:114
+particles_render::GpuParticleSimulator::Record(rhi::CommandList*,GpuParticleBuffer&,const SpawnRecord&,const GpuStepInputs&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-record-rhi-commandlist-star-gpuparticlebuffer-amp-const-spawnrecord-amp-const-gpustepinputs-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:132
+particles_render::GpuParticleSimulator::RecordInit(rhi::CommandList*,GpuParticleBuffer&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-recordinit-rhi-commandlist-star-gpuparticlebuffer-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:143
+particles_render::GpuParticleSimulator::RecordSpawn(rhi::CommandList*,GpuParticleBuffer&,GpuParticleBuffer&,const SpawnRecord&,const GpuSpawnLink&,rhi::ResourceState) const	function	particles_render	particles-render-gpuparticlesimulator-recordspawn-rhi-commandlist-star-gpuparticlebuffer-amp-gpuparticlebuffer-amp-const-spawnrecord-amp-const-gpuspawnlink-amp-rhi-resourcestate-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:159
+particles_render::GpuParticleSimulator::PlaceholderEvents() const	function	particles_render	particles-render-gpuparticlesimulator-placeholderevents-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:165
+particles_render::GpuParticleSimulator::Release()	function	particles_render	particles-render-gpuparticlesimulator-release	particles_render.md	engine/particles_render/gpu_particle_simulator.h:167
+particles_render::GpuParticleSimulator::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesimulator-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_simulator.h:168
+particles_render::GpuParticleSimulator::Live() const	function	particles_render	particles-render-gpuparticlesimulator-live-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:169
+particles_render::GpuParticleSimulator::RecreatableName() const	function	particles_render	particles-render-gpuparticlesimulator-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_simulator.h:170
 particles_render::GpuParticleSort	class	particles_render	particles-render-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:28
 particles_render::GpuParticleSort::GpuParticleSort()	function	particles_render	particles-render-gpuparticlesort-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:31
 particles_render::GpuParticleSort::~GpuParticleSort()	function	particles_render	particles-render-gpuparticlesort-tilde-gpuparticlesort	particles_render.md	engine/particles_render/gpu_particle_sort.h:33
 particles_render::GpuParticleSort::GpuParticleSort(const GpuParticleSort&)	function	particles_render	particles-render-gpuparticlesort-gpuparticlesort-const-gpuparticlesort-amp	particles_render.md	engine/particles_render/gpu_particle_sort.h:34
 particles_render::GpuParticleSort::operator=(const GpuParticleSort&)	function	particles_render	particles-render-gpuparticlesort-operator-eq-const-gpuparticlesort-amp	particles_render.md	engine/particles_render/gpu_particle_sort.h:35
-particles_render::GpuParticleSort::Init(renderer::DeviceResources*,rhi::Device*,const GpuParticleBuffer*)	function	particles_render	particles-render-gpuparticlesort-init-renderer-deviceresources-star-rhi-device-star-const-gpuparticlebuffer-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:46
-particles_render::GpuParticleSort::Record(rhi::CommandList*,const SpawnRecord&,const particles::SortView&,rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-record-rhi-commandlist-star-const-spawnrecord-amp-const-particles-sortview-amp-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:64
-particles_render::GpuParticleSort::NoteIndicesState(rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-noteindicesstate-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:72
-particles_render::GpuParticleSort::IndicesToRead(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestoread-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:80
-particles_render::GpuParticleSort::IndicesToWrite(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestowrite-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:88
-particles_render::GpuParticleSort::Indices() const	function	particles_render	particles-render-gpuparticlesort-indices-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:93
-particles_render::GpuParticleSort::Keys() const	function	particles_render	particles-render-gpuparticlesort-keys-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:98
-particles_render::GpuParticleSort::Release()	function	particles_render	particles-render-gpuparticlesort-release	particles_render.md	engine/particles_render/gpu_particle_sort.h:100
-particles_render::GpuParticleSort::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesort-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:101
-particles_render::GpuParticleSort::Live() const	function	particles_render	particles-render-gpuparticlesort-live-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:102
-particles_render::GpuParticleSort::Usable() const	function	particles_render	particles-render-gpuparticlesort-usable-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:107
-particles_render::GpuParticleSort::RecreatableName() const	function	particles_render	particles-render-gpuparticlesort-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:108
+particles_render::GpuParticleSort::Init(renderer::DeviceResources*,rhi::Device*,const GpuParticleBuffer*)	function	particles_render	particles-render-gpuparticlesort-init-renderer-deviceresources-star-rhi-device-star-const-gpuparticlebuffer-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:47
+particles_render::GpuParticleSort::Record(rhi::CommandList*,const SpawnRecord&,const particles::SortView&,rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-record-rhi-commandlist-star-const-spawnrecord-amp-const-particles-sortview-amp-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:65
+particles_render::GpuParticleSort::NoteIndicesState(rhi::ResourceState)	function	particles_render	particles-render-gpuparticlesort-noteindicesstate-rhi-resourcestate	particles_render.md	engine/particles_render/gpu_particle_sort.h:73
+particles_render::GpuParticleSort::IndicesToRead(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestoread-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:81
+particles_render::GpuParticleSort::IndicesToWrite(rhi::CommandList*)	function	particles_render	particles-render-gpuparticlesort-indicestowrite-rhi-commandlist-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:89
+particles_render::GpuParticleSort::Indices() const	function	particles_render	particles-render-gpuparticlesort-indices-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:94
+particles_render::GpuParticleSort::Keys() const	function	particles_render	particles-render-gpuparticlesort-keys-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:99
+particles_render::GpuParticleSort::Release()	function	particles_render	particles-render-gpuparticlesort-release	particles_render.md	engine/particles_render/gpu_particle_sort.h:101
+particles_render::GpuParticleSort::Recreate(rhi::Device*)	function	particles_render	particles-render-gpuparticlesort-recreate-rhi-device-star	particles_render.md	engine/particles_render/gpu_particle_sort.h:102
+particles_render::GpuParticleSort::Live() const	function	particles_render	particles-render-gpuparticlesort-live-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:103
+particles_render::GpuParticleSort::Usable() const	function	particles_render	particles-render-gpuparticlesort-usable-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:108
+particles_render::GpuParticleSort::RecreatableName() const	function	particles_render	particles-render-gpuparticlesort-recreatablename-const	particles_render.md	engine/particles_render/gpu_particle_sort.h:109
 particles_render::kGpuMaxSolids	variable	particles_render	particles-render-kgpumaxsolids	particles_render.md	engine/particles_render/gpu_sim_params.h:15
 particles_render::GpuSimCurve	struct	particles_render	particles-render-gpusimcurve	particles_render.md	engine/particles_render/gpu_sim_params.h:20
 particles_render::GpuSimCurve::count	variable	particles_render	particles-render-gpusimcurve-count	particles_render.md	engine/particles_render/gpu_sim_params.h:22
@@ -8824,16 +8824,16 @@ particles_render::ParticlePass::ParticlePass()	function	particles_render	particl
 particles_render::ParticlePass::~ParticlePass()	function	particles_render	particles-render-particlepass-tilde-particlepass	particles_render.md	engine/particles_render/particle_pass.h:178
 particles_render::ParticlePass::ParticlePass(const ParticlePass&)	function	particles_render	particles-render-particlepass-particlepass-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:179
 particles_render::ParticlePass::operator=(const ParticlePass&)	function	particles_render	particles-render-particlepass-operator-eq-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:180
-particles_render::ParticlePass::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-particlepass-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:190
-particles_render::ParticlePass::Prepare(const ParticleView&,const ParticleDraw*,u32,u64)	function	particles_render	particles-render-particlepass-prepare-const-particleview-amp-const-particledraw-star-u32-u64	particles_render.md	engine/particles_render/particle_pass.h:201
-particles_render::ParticlePass::AddToGraph(renderer::RenderGraph*,const renderer::GBufferTargets&,renderer::GraphResource)	function	particles_render	particles-render-particlepass-addtograph-renderer-rendergraph-star-const-renderer-gbuffertargets-amp-renderer-graphresource	particles_render.md	engine/particles_render/particle_pass.h:212
-particles_render::ParticlePass::Stats() const	function	particles_render	particles-render-particlepass-stats-const	particles_render.md	engine/particles_render/particle_pass.h:218
-particles_render::ParticlePass::SetDebugView(bool)	function	particles_render	particles-render-particlepass-setdebugview-bool	particles_render.md	engine/particles_render/particle_pass.h:225
-particles_render::ParticlePass::Valid() const	function	particles_render	particles-render-particlepass-valid-const	particles_render.md	engine/particles_render/particle_pass.h:230
-particles_render::ParticlePass::Release()	function	particles_render	particles-render-particlepass-release	particles_render.md	engine/particles_render/particle_pass.h:232
-particles_render::ParticlePass::Recreate(rhi::Device*)	function	particles_render	particles-render-particlepass-recreate-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:233
-particles_render::ParticlePass::Live() const	function	particles_render	particles-render-particlepass-live-const	particles_render.md	engine/particles_render/particle_pass.h:234
-particles_render::ParticlePass::RecreatableName() const	function	particles_render	particles-render-particlepass-recreatablename-const	particles_render.md	engine/particles_render/particle_pass.h:235
+particles_render::ParticlePass::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-particlepass-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:191
+particles_render::ParticlePass::Prepare(const ParticleView&,const ParticleDraw*,u32,u64)	function	particles_render	particles-render-particlepass-prepare-const-particleview-amp-const-particledraw-star-u32-u64	particles_render.md	engine/particles_render/particle_pass.h:202
+particles_render::ParticlePass::AddToGraph(renderer::RenderGraph*,const renderer::GBufferTargets&,renderer::GraphResource)	function	particles_render	particles-render-particlepass-addtograph-renderer-rendergraph-star-const-renderer-gbuffertargets-amp-renderer-graphresource	particles_render.md	engine/particles_render/particle_pass.h:213
+particles_render::ParticlePass::Stats() const	function	particles_render	particles-render-particlepass-stats-const	particles_render.md	engine/particles_render/particle_pass.h:219
+particles_render::ParticlePass::SetDebugView(bool)	function	particles_render	particles-render-particlepass-setdebugview-bool	particles_render.md	engine/particles_render/particle_pass.h:226
+particles_render::ParticlePass::Valid() const	function	particles_render	particles-render-particlepass-valid-const	particles_render.md	engine/particles_render/particle_pass.h:231
+particles_render::ParticlePass::Release()	function	particles_render	particles-render-particlepass-release	particles_render.md	engine/particles_render/particle_pass.h:233
+particles_render::ParticlePass::Recreate(rhi::Device*)	function	particles_render	particles-render-particlepass-recreate-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:234
+particles_render::ParticlePass::Live() const	function	particles_render	particles-render-particlepass-live-const	particles_render.md	engine/particles_render/particle_pass.h:235
+particles_render::ParticlePass::RecreatableName() const	function	particles_render	particles-render-particlepass-recreatablename-const	particles_render.md	engine/particles_render/particle_pass.h:236
 particles_render::GpuTerrainCollider	struct	particles_render	particles-render-gputerraincollider	particles_render.md	engine/particles_render/terrain_collision.h:26
 particles_render::GpuTerrainCollider::origin	variable	particles_render	particles-render-gputerraincollider-origin	particles_render.md	engine/particles_render/terrain_collision.h:28
 particles_render::GpuTerrainCollider::cell	variable	particles_render	particles-render-gputerraincollider-cell	particles_render.md	engine/particles_render/terrain_collision.h:29
@@ -17151,86 +17151,87 @@ rhi::dx12::Dx12Device::BufferInfo::resource	variable	rhi-dx12	rhi-dx12-dx12devic
 rhi::dx12::Dx12Device::BufferInfo::gpu_address	variable	rhi-dx12	rhi-dx12-dx12device-bufferinfo-gpu-address	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:174
 rhi::dx12::Dx12Device::BufferInfo::desc	variable	rhi-dx12	rhi-dx12-dx12device-bufferinfo-desc	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:176
 rhi::dx12::Dx12Device::LookupBuffer(BufferHandle,BufferInfo*) const	function	rhi-dx12	rhi-dx12-dx12device-lookupbuffer-bufferhandle-bufferinfo-star-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:185
-rhi::dx12::Dx12Device::TextureInfo	struct	rhi-dx12	rhi-dx12-dx12device-textureinfo	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:192
-rhi::dx12::Dx12Device::TextureInfo::resource	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-resource	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:195
-rhi::dx12::Dx12Device::TextureInfo::desc	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-desc	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:197
-rhi::dx12::Dx12Device::TextureInfo::resource_format	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-resource-format	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:199
-rhi::dx12::Dx12Device::TextureInfo::rtv	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-rtv	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:201
-rhi::dx12::Dx12Device::TextureInfo::dsv	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-dsv	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:203
-rhi::dx12::Dx12Device::TextureInfo::srv	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-srv	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:205
-rhi::dx12::Dx12Device::TextureInfo::uav	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-uav	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:207
-rhi::dx12::Dx12Device::LookupTexture(TextureHandle,TextureInfo*) const	function	rhi-dx12	rhi-dx12-dx12device-lookuptexture-texturehandle-textureinfo-star-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:216
-rhi::dx12::Dx12Device::TextureState(TextureHandle) const	function	rhi-dx12	rhi-dx12-dx12device-texturestate-texturehandle-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:226
-rhi::dx12::Dx12Device::SetTextureState(TextureHandle,D3D12_RESOURCE_STATES)	function	rhi-dx12	rhi-dx12-dx12device-settexturestate-texturehandle-d3d12-resource-states	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:233
-rhi::dx12::Dx12Device::GroupBufferUse	struct	rhi-dx12	rhi-dx12-dx12device-groupbufferuse	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:240
-rhi::dx12::Dx12Device::GroupBufferUse::resource	variable	rhi-dx12	rhi-dx12-dx12device-groupbufferuse-resource	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:243
-rhi::dx12::Dx12Device::GroupBufferUse::state	variable	rhi-dx12	rhi-dx12-dx12device-groupbufferuse-state	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:245
-rhi::dx12::Dx12Device::BindGroupInfo	struct	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:253
-rhi::dx12::Dx12Device::BindGroupInfo::views	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-views	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:257
-rhi::dx12::Dx12Device::BindGroupInfo::view_count	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-view-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:259
-rhi::dx12::Dx12Device::BindGroupInfo::samplers	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-samplers	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:261
-rhi::dx12::Dx12Device::BindGroupInfo::sampler_count	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-sampler-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:263
-rhi::dx12::Dx12Device::BindGroupInfo::layout_id	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-layout-id	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:265
-rhi::dx12::Dx12Device::BindGroupInfo::transient	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-transient	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:267
-rhi::dx12::Dx12Device::BindGroupInfo::frame	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-frame	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:269
-rhi::dx12::Dx12Device::BindGroupInfo::resources_live	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-resources-live	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:271
-rhi::dx12::Dx12Device::BindGroupInfo::buffer_uses	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-buffer-uses	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:273
-rhi::dx12::Dx12Device::BindGroupInfo::buffer_use_count	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-buffer-use-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:275
-rhi::dx12::Dx12Device::LookupBindGroup(BindGroupHandle,BindGroupInfo*) const	function	rhi-dx12	rhi-dx12-dx12device-lookupbindgroup-bindgrouphandle-bindgroupinfo-star-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:284
-rhi::dx12::Dx12Device::RootLayout	struct	rhi-dx12	rhi-dx12-dx12device-rootlayout	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:290
-rhi::dx12::Dx12Device::RootLayout::signature	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-signature	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:293
-rhi::dx12::Dx12Device::RootLayout::view_param	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-view-param	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:295
-rhi::dx12::Dx12Device::RootLayout::sampler_param	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-sampler-param	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:297
-rhi::dx12::Dx12Device::RootLayout::push_param	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-push-param	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:299
-rhi::dx12::Dx12Device::RootLayout::push_values	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-push-values	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:301
-rhi::dx12::Dx12Device::RootLayout::layout_ids	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-layout-ids	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:303
-rhi::dx12::Dx12Device::RootLayout::layout_count	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-layout-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:305
-rhi::dx12::Dx12Device::RootLayout::content_hash	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-content-hash	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:308
-rhi::dx12::Dx12Device::RootSignatureFor(const BindGroupLayoutHandle*,u32,u32,ShaderStage,bool,RootLayout*)	function	rhi-dx12	rhi-dx12-dx12device-rootsignaturefor-const-bindgrouplayouthandle-star-u32-u32-shaderstage-bool-rootlayout-star	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:324
-rhi::dx12::Dx12Device::PipelineInfo	struct	rhi-dx12	rhi-dx12-dx12device-pipelineinfo	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:331
-rhi::dx12::Dx12Device::PipelineInfo::state	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-state	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:334
-rhi::dx12::Dx12Device::PipelineInfo::state_cut16	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-state-cut16	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:337
-rhi::dx12::Dx12Device::PipelineInfo::root	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-root	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:339
-rhi::dx12::Dx12Device::PipelineInfo::compute	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-compute	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:341
-rhi::dx12::Dx12Device::PipelineInfo::topology	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-topology	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:343
-rhi::dx12::Dx12Device::PipelineInfo::vertex_strides	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-vertex-strides	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:345
-rhi::dx12::Dx12Device::PipelineInfo::vertex_binding_count	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-vertex-binding-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:347
-rhi::dx12::Dx12Device::PipelineInfo::color_formats	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-color-formats	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:349
-rhi::dx12::Dx12Device::PipelineInfo::color_count	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-color-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:351
-rhi::dx12::Dx12Device::PipelineInfo::depth_format	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-depth-format	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:353
-rhi::dx12::Dx12Device::PipelineInfo::push_bytes	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-push-bytes	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:355
-rhi::dx12::Dx12Device::LookupPipeline(PipelineHandle,PipelineInfo*) const	function	rhi-dx12	rhi-dx12-dx12device-lookuppipeline-pipelinehandle-pipelineinfo-star-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:364
-rhi::dx12::Dx12Device::PipelineCacheStats	struct	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:369
-rhi::dx12::Dx12Device::PipelineCacheStats::enabled	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-enabled	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:372
-rhi::dx12::Dx12Device::PipelineCacheStats::loaded_bytes	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-loaded-bytes	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:374
-rhi::dx12::Dx12Device::PipelineCacheStats::rejected	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-rejected	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:376
-rhi::dx12::Dx12Device::PipelineCacheStats::hits	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-hits	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:378
-rhi::dx12::Dx12Device::PipelineCacheStats::misses	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-misses	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:380
-rhi::dx12::Dx12Device::PipelineCacheStats::saved_bytes	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-saved-bytes	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:382
-rhi::dx12::Dx12Device::PipelineCache() const	function	rhi-dx12	rhi-dx12-dx12device-pipelinecache-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:387
-rhi::dx12::Dx12Device::SavePipelineCache()	function	rhi-dx12	rhi-dx12-dx12device-savepipelinecache	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:394
-rhi::dx12::Dx12Device::PipelineCachePath() const	function	rhi-dx12	rhi-dx12-dx12device-pipelinecachepath-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:396
-rhi::dx12::Dx12Device::MipPipeline	struct	rhi-dx12	rhi-dx12-dx12device-mippipeline	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:404
-rhi::dx12::Dx12Device::MipPipeline::root	variable	rhi-dx12	rhi-dx12-dx12device-mippipeline-root	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:407
-rhi::dx12::Dx12Device::MipPipeline::state	variable	rhi-dx12	rhi-dx12-dx12device-mippipeline-state	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:409
-rhi::dx12::Dx12Device::MipPipelineFor(MipPipeline*)	function	rhi-dx12	rhi-dx12-dx12device-mippipelinefor-mippipeline-star	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:417
-rhi::dx12::Dx12Device::MipGenCapable(const TextureDesc&) const	function	rhi-dx12	rhi-dx12-dx12device-mipgencapable-const-texturedesc-amp-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:426
-rhi::dx12::Dx12Device::MipStorageFormat(Format)	function	rhi-dx12	rhi-dx12-dx12device-mipstorageformat-format	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:433
-rhi::dx12::Dx12Device::WaitForGpu()	function	rhi-dx12	rhi-dx12-dx12device-waitforgpu	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:440
-rhi::dx12::Dx12Device::Window() const	function	rhi-dx12	rhi-dx12-dx12device-window-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:442
-rhi::dx12::Dx12Device::RegisterSwapchainImage(ComRef<ID3D12Resource>,Format,u32,u32)	function	rhi-dx12	rhi-dx12-dx12device-registerswapchainimage-comref-lt-id3d12resource-gt-format-u32-u32	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:453
-rhi::dx12::Dx12Device::ReleaseSwapchainImage(TextureHandle)	function	rhi-dx12	rhi-dx12-dx12device-releaseswapchainimage-texturehandle	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:458
-rhi::dx12::Dx12Device::CountPresent()	function	rhi-dx12	rhi-dx12-dx12device-countpresent	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:463
-rhi::dx12::Dx12Device::PresentSwapchain(IDXGISwapChain3*,UINT,UINT)	function	rhi-dx12	rhi-dx12-dx12device-presentswapchain-idxgiswapchain3-star-uint-uint	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:472
-rhi::dx12::Dx12Device::ViewRing()	function	rhi-dx12	rhi-dx12-dx12device-viewring	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:475
-rhi::dx12::Dx12Device::SamplerHeap() const	function	rhi-dx12	rhi-dx12-dx12device-samplerheap-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:477
-rhi::dx12::Dx12Device::FreeSamplerDescriptors() const	function	rhi-dx12	rhi-dx12-dx12device-freesamplerdescriptors-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:479
-rhi::dx12::Dx12Device::RootSignatureCount() const	function	rhi-dx12	rhi-dx12-dx12device-rootsignaturecount-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:481
-rhi::dx12::Dx12Device::LeakCounts	struct	rhi-dx12	rhi-dx12-dx12device-leakcounts	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:486
-rhi::dx12::Dx12Device::LeakCounts::user_objects	variable	rhi-dx12	rhi-dx12-dx12device-leakcounts-user-objects	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:489
-rhi::dx12::Dx12Device::LeakCounts::live_d3d12_objects	variable	rhi-dx12	rhi-dx12-dx12device-leakcounts-live-d3d12-objects	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:491
-rhi::dx12::Dx12Device::GetLeakCounts()	function	rhi-dx12	rhi-dx12-dx12device-getleakcounts	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:495
-rhi::dx12::Dx12Device::ResetLeakCounts()	function	rhi-dx12	rhi-dx12-dx12device-resetleakcounts	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:497
+rhi::dx12::Dx12Device::IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE) const	function	rhi-dx12	rhi-dx12-dx12device-indirectsignature-d3d12-indirect-argument-type-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:192
+rhi::dx12::Dx12Device::TextureInfo	struct	rhi-dx12	rhi-dx12-dx12device-textureinfo	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:204
+rhi::dx12::Dx12Device::TextureInfo::resource	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-resource	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:207
+rhi::dx12::Dx12Device::TextureInfo::desc	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-desc	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:209
+rhi::dx12::Dx12Device::TextureInfo::resource_format	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-resource-format	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:211
+rhi::dx12::Dx12Device::TextureInfo::rtv	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-rtv	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:213
+rhi::dx12::Dx12Device::TextureInfo::dsv	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-dsv	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:215
+rhi::dx12::Dx12Device::TextureInfo::srv	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-srv	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:217
+rhi::dx12::Dx12Device::TextureInfo::uav	variable	rhi-dx12	rhi-dx12-dx12device-textureinfo-uav	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:219
+rhi::dx12::Dx12Device::LookupTexture(TextureHandle,TextureInfo*) const	function	rhi-dx12	rhi-dx12-dx12device-lookuptexture-texturehandle-textureinfo-star-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:228
+rhi::dx12::Dx12Device::TextureState(TextureHandle) const	function	rhi-dx12	rhi-dx12-dx12device-texturestate-texturehandle-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:238
+rhi::dx12::Dx12Device::SetTextureState(TextureHandle,D3D12_RESOURCE_STATES)	function	rhi-dx12	rhi-dx12-dx12device-settexturestate-texturehandle-d3d12-resource-states	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:245
+rhi::dx12::Dx12Device::GroupBufferUse	struct	rhi-dx12	rhi-dx12-dx12device-groupbufferuse	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:252
+rhi::dx12::Dx12Device::GroupBufferUse::resource	variable	rhi-dx12	rhi-dx12-dx12device-groupbufferuse-resource	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:255
+rhi::dx12::Dx12Device::GroupBufferUse::state	variable	rhi-dx12	rhi-dx12-dx12device-groupbufferuse-state	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:257
+rhi::dx12::Dx12Device::BindGroupInfo	struct	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:265
+rhi::dx12::Dx12Device::BindGroupInfo::views	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-views	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:269
+rhi::dx12::Dx12Device::BindGroupInfo::view_count	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-view-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:271
+rhi::dx12::Dx12Device::BindGroupInfo::samplers	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-samplers	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:273
+rhi::dx12::Dx12Device::BindGroupInfo::sampler_count	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-sampler-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:275
+rhi::dx12::Dx12Device::BindGroupInfo::layout_id	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-layout-id	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:277
+rhi::dx12::Dx12Device::BindGroupInfo::transient	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-transient	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:279
+rhi::dx12::Dx12Device::BindGroupInfo::frame	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-frame	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:281
+rhi::dx12::Dx12Device::BindGroupInfo::resources_live	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-resources-live	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:283
+rhi::dx12::Dx12Device::BindGroupInfo::buffer_uses	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-buffer-uses	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:285
+rhi::dx12::Dx12Device::BindGroupInfo::buffer_use_count	variable	rhi-dx12	rhi-dx12-dx12device-bindgroupinfo-buffer-use-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:287
+rhi::dx12::Dx12Device::LookupBindGroup(BindGroupHandle,BindGroupInfo*) const	function	rhi-dx12	rhi-dx12-dx12device-lookupbindgroup-bindgrouphandle-bindgroupinfo-star-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:296
+rhi::dx12::Dx12Device::RootLayout	struct	rhi-dx12	rhi-dx12-dx12device-rootlayout	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:302
+rhi::dx12::Dx12Device::RootLayout::signature	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-signature	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:305
+rhi::dx12::Dx12Device::RootLayout::view_param	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-view-param	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:307
+rhi::dx12::Dx12Device::RootLayout::sampler_param	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-sampler-param	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:309
+rhi::dx12::Dx12Device::RootLayout::push_param	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-push-param	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:311
+rhi::dx12::Dx12Device::RootLayout::push_values	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-push-values	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:313
+rhi::dx12::Dx12Device::RootLayout::layout_ids	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-layout-ids	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:315
+rhi::dx12::Dx12Device::RootLayout::layout_count	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-layout-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:317
+rhi::dx12::Dx12Device::RootLayout::content_hash	variable	rhi-dx12	rhi-dx12-dx12device-rootlayout-content-hash	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:320
+rhi::dx12::Dx12Device::RootSignatureFor(const BindGroupLayoutHandle*,u32,u32,ShaderStage,bool,RootLayout*)	function	rhi-dx12	rhi-dx12-dx12device-rootsignaturefor-const-bindgrouplayouthandle-star-u32-u32-shaderstage-bool-rootlayout-star	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:336
+rhi::dx12::Dx12Device::PipelineInfo	struct	rhi-dx12	rhi-dx12-dx12device-pipelineinfo	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:343
+rhi::dx12::Dx12Device::PipelineInfo::state	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-state	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:346
+rhi::dx12::Dx12Device::PipelineInfo::state_cut16	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-state-cut16	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:349
+rhi::dx12::Dx12Device::PipelineInfo::root	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-root	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:351
+rhi::dx12::Dx12Device::PipelineInfo::compute	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-compute	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:353
+rhi::dx12::Dx12Device::PipelineInfo::topology	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-topology	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:355
+rhi::dx12::Dx12Device::PipelineInfo::vertex_strides	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-vertex-strides	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:357
+rhi::dx12::Dx12Device::PipelineInfo::vertex_binding_count	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-vertex-binding-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:359
+rhi::dx12::Dx12Device::PipelineInfo::color_formats	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-color-formats	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:361
+rhi::dx12::Dx12Device::PipelineInfo::color_count	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-color-count	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:363
+rhi::dx12::Dx12Device::PipelineInfo::depth_format	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-depth-format	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:365
+rhi::dx12::Dx12Device::PipelineInfo::push_bytes	variable	rhi-dx12	rhi-dx12-dx12device-pipelineinfo-push-bytes	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:367
+rhi::dx12::Dx12Device::LookupPipeline(PipelineHandle,PipelineInfo*) const	function	rhi-dx12	rhi-dx12-dx12device-lookuppipeline-pipelinehandle-pipelineinfo-star-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:376
+rhi::dx12::Dx12Device::PipelineCacheStats	struct	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:381
+rhi::dx12::Dx12Device::PipelineCacheStats::enabled	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-enabled	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:384
+rhi::dx12::Dx12Device::PipelineCacheStats::loaded_bytes	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-loaded-bytes	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:386
+rhi::dx12::Dx12Device::PipelineCacheStats::rejected	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-rejected	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:388
+rhi::dx12::Dx12Device::PipelineCacheStats::hits	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-hits	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:390
+rhi::dx12::Dx12Device::PipelineCacheStats::misses	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-misses	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:392
+rhi::dx12::Dx12Device::PipelineCacheStats::saved_bytes	variable	rhi-dx12	rhi-dx12-dx12device-pipelinecachestats-saved-bytes	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:394
+rhi::dx12::Dx12Device::PipelineCache() const	function	rhi-dx12	rhi-dx12-dx12device-pipelinecache-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:399
+rhi::dx12::Dx12Device::SavePipelineCache()	function	rhi-dx12	rhi-dx12-dx12device-savepipelinecache	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:406
+rhi::dx12::Dx12Device::PipelineCachePath() const	function	rhi-dx12	rhi-dx12-dx12device-pipelinecachepath-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:408
+rhi::dx12::Dx12Device::MipPipeline	struct	rhi-dx12	rhi-dx12-dx12device-mippipeline	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:416
+rhi::dx12::Dx12Device::MipPipeline::root	variable	rhi-dx12	rhi-dx12-dx12device-mippipeline-root	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:419
+rhi::dx12::Dx12Device::MipPipeline::state	variable	rhi-dx12	rhi-dx12-dx12device-mippipeline-state	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:421
+rhi::dx12::Dx12Device::MipPipelineFor(MipPipeline*)	function	rhi-dx12	rhi-dx12-dx12device-mippipelinefor-mippipeline-star	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:429
+rhi::dx12::Dx12Device::MipGenCapable(const TextureDesc&) const	function	rhi-dx12	rhi-dx12-dx12device-mipgencapable-const-texturedesc-amp-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:438
+rhi::dx12::Dx12Device::MipStorageFormat(Format)	function	rhi-dx12	rhi-dx12-dx12device-mipstorageformat-format	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:445
+rhi::dx12::Dx12Device::WaitForGpu()	function	rhi-dx12	rhi-dx12-dx12device-waitforgpu	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:452
+rhi::dx12::Dx12Device::Window() const	function	rhi-dx12	rhi-dx12-dx12device-window-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:454
+rhi::dx12::Dx12Device::RegisterSwapchainImage(ComRef<ID3D12Resource>,Format,u32,u32)	function	rhi-dx12	rhi-dx12-dx12device-registerswapchainimage-comref-lt-id3d12resource-gt-format-u32-u32	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:465
+rhi::dx12::Dx12Device::ReleaseSwapchainImage(TextureHandle)	function	rhi-dx12	rhi-dx12-dx12device-releaseswapchainimage-texturehandle	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:470
+rhi::dx12::Dx12Device::CountPresent()	function	rhi-dx12	rhi-dx12-dx12device-countpresent	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:475
+rhi::dx12::Dx12Device::PresentSwapchain(IDXGISwapChain3*,UINT,UINT)	function	rhi-dx12	rhi-dx12-dx12device-presentswapchain-idxgiswapchain3-star-uint-uint	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:484
+rhi::dx12::Dx12Device::ViewRing()	function	rhi-dx12	rhi-dx12-dx12device-viewring	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:487
+rhi::dx12::Dx12Device::SamplerHeap() const	function	rhi-dx12	rhi-dx12-dx12device-samplerheap-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:489
+rhi::dx12::Dx12Device::FreeSamplerDescriptors() const	function	rhi-dx12	rhi-dx12-dx12device-freesamplerdescriptors-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:491
+rhi::dx12::Dx12Device::RootSignatureCount() const	function	rhi-dx12	rhi-dx12-dx12device-rootsignaturecount-const	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:493
+rhi::dx12::Dx12Device::LeakCounts	struct	rhi-dx12	rhi-dx12-dx12device-leakcounts	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:498
+rhi::dx12::Dx12Device::LeakCounts::user_objects	variable	rhi-dx12	rhi-dx12-dx12device-leakcounts-user-objects	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:501
+rhi::dx12::Dx12Device::LeakCounts::live_d3d12_objects	variable	rhi-dx12	rhi-dx12-dx12device-leakcounts-live-d3d12-objects	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:503
+rhi::dx12::Dx12Device::GetLeakCounts()	function	rhi-dx12	rhi-dx12-dx12device-getleakcounts	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:507
+rhi::dx12::Dx12Device::ResetLeakCounts()	function	rhi-dx12	rhi-dx12-dx12device-resetleakcounts	rhi-dx12.md	engine/rhi/dx12/dx12_device.h:509
 rhi::dx12::ToDxgi(Format)	function	rhi-dx12	rhi-dx12-todxgi-format	rhi-dx12.md	engine/rhi/dx12/dx12_format.h:19
 rhi::dx12::ToDxgiResource(Format,TextureUsage)	function	rhi-dx12	rhi-dx12-todxgiresource-format-textureusage	rhi-dx12.md	engine/rhi/dx12/dx12_format.h:30
 rhi::dx12::ToDxgiShaderView(Format)	function	rhi-dx12	rhi-dx12-todxgishaderview-format	rhi-dx12.md	engine/rhi/dx12/dx12_format.h:39

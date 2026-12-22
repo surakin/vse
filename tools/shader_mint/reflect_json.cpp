@@ -880,6 +880,77 @@ static void CollectUniformOffsets(const json& type, const std::string& prefix,
     }
 }
 
+// The D3D12 build declares `eye_x` where the SPIR-V build has `eye.x`: one field, compared as one.
+static std::string ScalarName(std::string path)
+{
+    for (char& c : path)
+    {
+        if (c == '.')
+        {
+            c = '_';
+        }
+    }
+    return path;
+}
+
+static bool CheckD3D12LayoutImpl(const std::string& spirv_json, const std::string& dxil_json, std::string* error)
+{
+    const json spirv = json::parse(spirv_json, nullptr, /*allow_exceptions=*/false);
+    const json dxil = json::parse(dxil_json, nullptr, /*allow_exceptions=*/false);
+    const json* spirv_parameters = spirv.is_object() ? Field(spirv, "parameters") : nullptr;
+    const json* parameters = dxil.is_object() ? Field(dxil, "parameters") : nullptr;
+    if (spirv_parameters == nullptr || !spirv_parameters->is_array() || parameters == nullptr ||
+        !parameters->is_array())
+    {
+        *error = "the SPIR-V or DXIL reflection file is not valid JSON or has no parameter list";
+        return false;
+    }
+    for (const json& q : *spirv_parameters)
+    {
+        const json* spirv_type = Field(q, "type");
+        const json* dxil_type = nullptr;
+        for (const json& p : *parameters)
+        {
+            if (JsonText(p, "name") == JsonText(q, "name"))
+            {
+                dxil_type = Field(p, "type");
+            }
+        }
+        if (spirv_type == nullptr || dxil_type == nullptr)
+        {
+            continue;
+        }
+        std::vector<std::pair<std::string, u32>> spirv_offsets;
+        std::vector<std::pair<std::string, u32>> dxil_offsets;
+        CollectUniformOffsets(*spirv_type, JsonText(q, "name"), &spirv_offsets);
+        CollectUniformOffsets(*dxil_type, JsonText(q, "name"), &dxil_offsets);
+        for (const auto& a : spirv_offsets)
+        {
+            for (const auto& b : dxil_offsets)
+            {
+                if (ScalarName(a.first) == ScalarName(b.first) && a.second != b.second)
+                {
+                    *error = "'" + a.first + "' is at offset " + std::to_string(a.second) +
+                             " in the SPIR-V build but " + std::to_string(b.second) +
+                             " in the DXIL build (a D3D12 constant buffer starts a struct on 16 bytes and keeps a "
+                             "vector inside 16: declare scalars for the DXIL build)";
+                    return false;
+                }
+            }
+        }
+    }
+    return true;
+}
+
+bool CheckD3D12Layout(StringView spirv_json, StringView dxil_json, Text* error)
+{
+    std::string message;
+    const bool ok = CheckD3D12LayoutImpl(std::string(spirv_json.Data(), spirv_json.Length()),
+                                         std::string(dxil_json.Data(), dxil_json.Length()), &message);
+    *error = MakeText(StringView(message.data(), message.size()));
+    return ok;
+}
+
 // The Metal build's slots (Phase 21 Day 299): each binding of the SPIR-V reflection, matched by name, gets the index
 // slangc gave it in the Metal build, in the argument table its type implies (a buffer is a "constantBuffer", a texture
 // a "shaderResource" or an "unorderedAccess", a sampler a "samplerState"); the push-constant block (named in the SPIR-V
@@ -1020,7 +1091,7 @@ static bool ApplyMetalSlotsImpl(renderer::ShaderReflection* out, const std::stri
         {
             for (const auto& b : metal_offsets)
             {
-                if (a.first == b.first && a.second != b.second)
+                if (ScalarName(a.first) == ScalarName(b.first) && a.second != b.second)
                 {
                     *error = "'" + a.first + "' is at offset " + std::to_string(a.second) +
                              " in the SPIR-V build but " + std::to_string(b.second) +

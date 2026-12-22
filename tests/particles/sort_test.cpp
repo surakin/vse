@@ -1,6 +1,7 @@
 // The drawing order of a buffer's particles: the key, the modes, stability and the order of a large random set.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "particles/particle_sort.h"
 
 using namespace vse;
@@ -35,9 +36,9 @@ TEST_CASE("The sort key orders depths, and a depth that is not a number is last"
         CHECK(SortKeyOfDepth(depths[i]) >= SortKeyOfDepth(depths[i + 1]));  // a larger depth has a smaller key
     }
     CHECK(SortKeyOfDepth(1.0f) < SortKeyOfDepth(-1.0f));
-    CHECK(SortKeyOfDepth(0.0f / 0.0f) == 0xFFFFFFFEu);
-    CHECK(SortKeyOfDepth(1.0f / 0.0f) == 0xFFFFFFFEu);
-    CHECK(SortKeyOfDepth(-1.0f / 0.0f) == 0xFFFFFFFEu);
+    CHECK(SortKeyOfDepth(Limits<f32>::QuietNaN()) == 0xFFFFFFFEu);
+    CHECK(SortKeyOfDepth(Limits<f32>::Infinity()) == 0xFFFFFFFEu);
+    CHECK(SortKeyOfDepth(-Limits<f32>::Infinity()) == 0xFFFFFFFEu);
     CHECK(SortKeyOfDepth(-3.0e38f) < 0xFFFFFFFEu);
     CHECK(SortKeyOfDepth(-0.0f) == SortKeyOfDepth(0.0f));  // one depth: spawn order decides
 }

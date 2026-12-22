@@ -95,8 +95,9 @@ public:
     /// Creates the shader, the layout and the pipeline, and registers the owner.
     ///
     /// - Param registry: the reset registry; null for an owner that does not survive a reset.
-    /// - Param device: a device that takes SPIR-V compute shaders.
-    /// - Returns: `Ok`, `Unsupported` when the device takes no SPIR-V, or `Budget` when it refuses an object.
+    /// - Param device: a device that takes SPIR-V or DXIL compute shaders.
+    /// - Returns: `Ok`, `Unsupported` when the device takes Metal libraries (none is minted), or `Budget` when it
+    /// refuses an object.
     /// - Ownership: the registry and the device are borrowed.
     /// - Aborts: `device` is null.
     /// - Fails: as returned; nothing stays allocated or registered.

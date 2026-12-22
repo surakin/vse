@@ -1748,7 +1748,7 @@ The buffer holds `draw_count` [`rhi::IndirectDrawArgs`](#rhi-indirectdrawargs) r
 | Parameter `offset` | byte offset of the first record; a multiple of 4. |
 | Parameter `draw_count` | number of draws, 0 to `max_draw_indirect_count` (above 1 needs `multi_draw_indirect`); 0 draws nothing. |
 | Parameter `stride` | bytes between records, a multiple of 4 and at least `sizeof(IndirectDrawArgs)` when `draw_count` is above 1. |
-| Aborts | as for [`rhi::CommandList::Draw`](#rhi-commandlist-draw-u32-u32-u32-u32), and `indirect_draw` is false, a stale handle, a missing usage flag, a misaligned offset or stride, a count over the limit, or the records do not fit in the buffer. Direct3D 12 and Metal abort until they implement it. |
+| Aborts | as for [`rhi::CommandList::Draw`](#rhi-commandlist-draw-u32-u32-u32-u32), and `indirect_draw` is false, a stale handle, a missing usage flag, a misaligned offset or stride, a count over the limit, or the records do not fit in the buffer. Metal aborts until it implements it. |
 
 ### `DrawIndexedIndirect(BufferHandle,u64,u32,u32)` {#rhi-commandlist-drawindexedindirect-bufferhandle-u64-u32-u32}
 

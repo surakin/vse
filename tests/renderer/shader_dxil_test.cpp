@@ -35,6 +35,17 @@
 #include "text.frag.dxil.inc"
 #include "ui.vert.dxil.inc"
 #include "ui.frag.dxil.inc"
+#include "indirect_args.comp.dxil.inc"
+#include "particles_sim.comp.dxil.inc"
+#include "particles_sort.comp.dxil.inc"
+#include "particle.vert.dxil.inc"
+#include "particle.frag.dxil.inc"
+#include "particle_debug.vert.dxil.inc"
+#include "particle_debug.frag.dxil.inc"
+#include "particle_lit.vert.dxil.inc"
+#include "particle_lit.frag.dxil.inc"
+#include "particle_mesh.vert.dxil.inc"
+#include "particle_trail.vert.dxil.inc"
 #include "rhi/desc.h"
 #include "string_view.h"
 
@@ -194,6 +205,36 @@ const MintedModule kModules[] = {
     {"morph.comp", rhi::ShaderStage::Compute, shaders::kMorphCompSpv, shaders::kMorphCompSpvWordCount,
      shaders::kMorphCompDxil, shaders::kMorphCompDxilByteCount,
      shaders::kMorphCompDxilSpirvFnv},  // glTF coverage Day 7
+    {"indirect_args.comp", rhi::ShaderStage::Compute, shaders::kIndirectArgsCompSpv,
+     shaders::kIndirectArgsCompSpvWordCount, shaders::kIndirectArgsCompDxil, shaders::kIndirectArgsCompDxilByteCount,
+     shaders::kIndirectArgsCompDxilSpirvFnv},
+    {"particles_sim.comp", rhi::ShaderStage::Compute, shaders::kParticlesSimCompSpv,
+     shaders::kParticlesSimCompSpvWordCount, shaders::kParticlesSimCompDxil, shaders::kParticlesSimCompDxilByteCount,
+     shaders::kParticlesSimCompDxilSpirvFnv},
+    {"particles_sort.comp", rhi::ShaderStage::Compute, shaders::kParticlesSortCompSpv,
+     shaders::kParticlesSortCompSpvWordCount, shaders::kParticlesSortCompDxil, shaders::kParticlesSortCompDxilByteCount,
+     shaders::kParticlesSortCompDxilSpirvFnv},
+    {"particle.vert", rhi::ShaderStage::Vertex, shaders::kParticleVertSpv, shaders::kParticleVertSpvWordCount,
+     shaders::kParticleVertDxil, shaders::kParticleVertDxilByteCount, shaders::kParticleVertDxilSpirvFnv},
+    {"particle.frag", rhi::ShaderStage::Fragment, shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount,
+     shaders::kParticleFragDxil, shaders::kParticleFragDxilByteCount, shaders::kParticleFragDxilSpirvFnv},
+    {"particle_debug.vert", rhi::ShaderStage::Vertex, shaders::kParticleDebugVertSpv,
+     shaders::kParticleDebugVertSpvWordCount, shaders::kParticleDebugVertDxil, shaders::kParticleDebugVertDxilByteCount,
+     shaders::kParticleDebugVertDxilSpirvFnv},
+    {"particle_debug.frag", rhi::ShaderStage::Fragment, shaders::kParticleDebugFragSpv,
+     shaders::kParticleDebugFragSpvWordCount, shaders::kParticleDebugFragDxil, shaders::kParticleDebugFragDxilByteCount,
+     shaders::kParticleDebugFragDxilSpirvFnv},
+    {"particle_lit.vert", rhi::ShaderStage::Vertex, shaders::kParticleLitVertSpv, shaders::kParticleLitVertSpvWordCount,
+     shaders::kParticleLitVertDxil, shaders::kParticleLitVertDxilByteCount, shaders::kParticleLitVertDxilSpirvFnv},
+    {"particle_lit.frag", rhi::ShaderStage::Fragment, shaders::kParticleLitFragSpv,
+     shaders::kParticleLitFragSpvWordCount, shaders::kParticleLitFragDxil, shaders::kParticleLitFragDxilByteCount,
+     shaders::kParticleLitFragDxilSpirvFnv},
+    {"particle_mesh.vert", rhi::ShaderStage::Vertex, shaders::kParticleMeshVertSpv,
+     shaders::kParticleMeshVertSpvWordCount, shaders::kParticleMeshVertDxil, shaders::kParticleMeshVertDxilByteCount,
+     shaders::kParticleMeshVertDxilSpirvFnv},
+    {"particle_trail.vert", rhi::ShaderStage::Vertex, shaders::kParticleTrailVertSpv,
+     shaders::kParticleTrailVertSpvWordCount, shaders::kParticleTrailVertDxil, shaders::kParticleTrailVertDxilByteCount,
+     shaders::kParticleTrailVertDxilSpirvFnv},
 };
 
 }  // namespace

@@ -1,6 +1,7 @@
 // Collision on the CPU reference: the analytic set, the responses, the radius, the batch and a hostile world.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "lang/scalar.h"
 #include "particles/particles.h"
 
@@ -142,8 +143,8 @@ TEST_CASE("Collision: the set refuses bad solids and counts its limit", "[partic
 {
     AnalyticCollision w;
     CHECK(w.AddPlane(Vec3(0, 0, 0), 0.0f) == Status::InvalidParam);
-    CHECK(w.AddPlane(Vec3(0.0f / 0.0f, 1, 0), 0.0f) == Status::InvalidParam);
-    CHECK(w.AddPlane(Vec3(0, 1, 0), 1.0e30f * 1.0e30f) == Status::InvalidParam);
+    CHECK(w.AddPlane(Vec3(Limits<f32>::QuietNaN(), 1, 0), 0.0f) == Status::InvalidParam);
+    CHECK(w.AddPlane(Vec3(0, 1, 0), Limits<f32>::Infinity()) == Status::InvalidParam);
     CHECK(w.AddSphere(Vec3(0, 0, 0), 0.0f) == Status::InvalidParam);
     CHECK(w.AddSphere(Vec3(0, 0, 0), -1.0f) == Status::InvalidParam);
     CHECK(w.AddBox(Vec3(0, 0, 0), Vec3(1, 0, 1)) == Status::InvalidParam);
@@ -153,7 +154,7 @@ TEST_CASE("Collision: the set refuses bad solids and counts its limit", "[partic
     }
     CHECK(w.AddSphere(Vec3(0, 0, 0), 1.0f) == Status::Budget);
     // A segment with a NaN end answers no hit.
-    CHECK(!Query(w, Vec3(0.0f / 0.0f, 0, 0), Vec3(1, 0, 0)).hit);
+    CHECK(!Query(w, Vec3(Limits<f32>::QuietNaN(), 0, 0), Vec3(1, 0, 0)).hit);
 }
 
 TEST_CASE("Collision: a bouncing particle returns to the closed-form height", "[particles][collision]")
@@ -301,7 +302,7 @@ TEST_CASE("Collision: the modes decide which worlds are asked", "[particles][col
 
 TEST_CASE("Collision: a world that answers nonsense kills the particle and is counted", "[particles][collision]")
 {
-    const f32 nan = 0.0f / 0.0f;
+    const f32 nan = Limits<f32>::QuietNaN();
     for (u32 which = 0; which < 4; ++which)
     {
         ScriptedWorld world;
@@ -338,7 +339,7 @@ TEST_CASE("Collision: validation refuses a local emitter that collides and bad n
     d.collision.friction = -0.1f;
     CHECK(d.Validate() == Status::InvalidParam);
     d.collision = CollisionDesc();
-    d.collision.radius = 0.0f / 0.0f;
+    d.collision.radius = Limits<f32>::QuietNaN();
     CHECK(d.Validate() == Status::InvalidParam);
     d.collision = CollisionDesc();
     d.collision.lifetime_loss = 2.0f;

@@ -379,6 +379,11 @@ void Dx12Device::FillCaps()
     c.max_texture_dimension_cube = D3D12_REQ_TEXTURECUBE_DIMENSION;  // 16384
     c.cube_textures = true;  // a 6-slice 2D array resource with a TextureCube view (Phase 28 Day 502)
     c.compute = true;
+    c.indirect_draw = true;
+    c.indirect_dispatch = true;
+    c.multi_draw_indirect = true;  // recorded as one ExecuteIndirect per record: any stride
+    c.draw_indirect_first_instance = true;
+    c.max_draw_indirect_count = 1u << 20;
     caps_ = c;
 }
 

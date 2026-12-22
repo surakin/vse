@@ -184,6 +184,18 @@ public:
     /// - Thread-safety: thread-safe.
     bool LookupBuffer(BufferHandle buffer, BufferInfo* out) const;
 
+    /// The command signature `ExecuteIndirect` takes for one kind of argument record.
+    ///
+    /// - Param type: draw, indexed draw or dispatch.
+    /// - Returns: the signature, borrowed from the device; never null on a device that was created.
+    /// - Thread-safety: thread-safe (made once when the device is created).
+    ID3D12CommandSignature* IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE type) const
+    {
+        return type == D3D12_INDIRECT_ARGUMENT_TYPE_DRAW           ? draw_signature_.Get()
+               : type == D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED ? draw_indexed_signature_.Get()
+                                                                   : dispatch_signature_.Get();
+    }
+
     /// What command recording needs to know about a live texture.
     ///
     /// - Thread-safety: thread-compatible plain data (a snapshot).
@@ -697,6 +709,10 @@ private:
     CpuDescriptorHeap view_heap_;  // CBV/SRV/UAV
     CpuDescriptorHeap rtv_heap_;
     CpuDescriptorHeap dsv_heap_;
+    // One command signature per kind of indirect argument record (dx12_device_resources.cpp).
+    ComRef<ID3D12CommandSignature> draw_signature_;
+    ComRef<ID3D12CommandSignature> draw_indexed_signature_;
+    ComRef<ID3D12CommandSignature> dispatch_signature_;
     ComRef<ID3D12Resource> staging_;
     u64 staging_bytes_ = 0;
     u8* staging_mapped_ = nullptr;

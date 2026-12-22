@@ -6,6 +6,10 @@
 //   fragment input location 1: float4 quad.xy quad.xy (particle_debug.vert)
 
 struct FragmentInput {
+#ifdef ENGINE_TARGET_D3D12
+    // D3D12 links the stages by register: the vertex shader's first output has to be declared for uv to be the second.
+    [[vk::location(0)]] float4 colour : TEXCOORD0;
+#endif
     [[vk::location(1)]] float4 uv : TEXCOORD1;
 };
 

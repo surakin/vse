@@ -1583,8 +1583,8 @@ Creates the shader, the layout and the pipeline, and registers the owner.
 | Field | Value |
 |---|---|
 | Parameter `registry` | the reset registry; null for an owner that does not survive a reset. |
-| Parameter `device` | a device that takes SPIR-V compute shaders. |
-| Returns | `Ok`, `Unsupported` when the device takes no SPIR-V, or `Budget` when it refuses an object. |
+| Parameter `device` | a device that takes SPIR-V or DXIL compute shaders. |
+| Returns | `Ok`, `Unsupported` when the device takes Metal libraries (none is minted), or `Budget` when it refuses an object. |
 | Fails | as returned; nothing stays allocated or registered. |
 | Aborts | `device` is null. |
 | Ownership | the registry and the device are borrowed. |
@@ -1816,9 +1816,9 @@ Creates the objects for a buffer and registers the owner.
 | Field | Value |
 |---|---|
 | Parameter `registry` | the reset registry; null for an owner that does not survive a reset. |
-| Parameter `device` | a device that takes SPIR-V compute shaders. |
+| Parameter `device` | a device that takes SPIR-V or DXIL compute shaders. |
 | Parameter `buffer` | the particles to sort; must be live, and outlive this object. |
-| Returns | `Ok`, `Unsupported` when the device takes no SPIR-V, or `Budget` when it refuses an object. |
+| Returns | `Ok`, `Unsupported` when the device takes Metal libraries (none is minted), or `Budget` when it refuses an object. |
 | Fails | as returned; nothing stays allocated or registered. |
 | Aborts | `device` or `buffer` is null. |
 | Ownership | all three are borrowed. |
@@ -3555,8 +3555,8 @@ Creates the shaders, the layout and a pipeline per blend mode, and registers the
 | Field | Value |
 |---|---|
 | Parameter `registry` | the reset registry, or null. |
-| Parameter `device` | a device that takes SPIR-V shaders. |
-| Returns | `Ok`, `Unsupported` when the device takes no SPIR-V, or `Budget` when it refuses an object. |
+| Parameter `device` | a device that takes SPIR-V or DXIL shaders. |
+| Returns | `Ok`, `Unsupported` when the device takes Metal libraries (none is minted), or `Budget` when it refuses an object. |
 | Fails | as returned; nothing stays allocated or registered. |
 | Aborts | `device` is null. |
 | Ownership | both are borrowed. |

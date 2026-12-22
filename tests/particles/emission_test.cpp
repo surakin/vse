@@ -1,6 +1,7 @@
 // Emission on the CPU reference: the shapes, the spread, the mesh surface, the schedule, prewarm and the spaces.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "lang/scalar.h"
 #include "particles/particles.h"
 
@@ -73,7 +74,7 @@ TEST_CASE("Emission: the sine table is within 2e-5 of libm and wraps", "[particl
     f32 c2 = 0.0f;
     SinCosTurn(2.25f, &s2, &c2);  // whole turns are dropped
     CHECK(s2 == s);
-    SinCosTurn(0.0f / 0.0f, &s2, &c2);
+    SinCosTurn(Limits<f32>::QuietNaN(), &s2, &c2);
     CHECK(s2 == 0.0f);
     SinCosTurn(-3.0f, &s2, &c2);
     CHECK(s2 == 0.0f);
@@ -305,7 +306,7 @@ TEST_CASE("Emission: a surface table refuses bad meshes", "[particles][emission]
     CHECK(SurfaceSampler::Build(pos, 0, ok, 3, &s) == Status::InvalidParam);
     CHECK(SurfaceSampler::Build(nullptr, 9, ok, 3, &s) == Status::InvalidParam);
     f32 bad[9] = {0, 0, 0, 1, 0, 0, 0, 0, 1};
-    bad[4] = 0.0f / 0.0f;
+    bad[4] = Limits<f32>::QuietNaN();
     CHECK(SurfaceSampler::Build(bad, 9, ok, 3, &s) == Status::InvalidParam);
     bad[4] = 1.0e30f;
     CHECK(SurfaceSampler::Build(bad, 9, ok, 3, &s) == Status::InvalidParam);

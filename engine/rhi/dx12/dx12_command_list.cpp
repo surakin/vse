@@ -969,21 +969,90 @@ void Dx12CommandList::Dispatch(u32 x, u32 y, u32 z)
     list_->Dispatch(x, y, z);
 }
 
-// Indirect work is not implemented on this backend yet: DeviceCaps reports it unsupported, and a call is a contract
-// violation like any other call the device cannot do.
-void Dx12CommandList::DrawIndirect(BufferHandle, u64, u32, u32)
+// The checks every indirect call shares; false when the buffer handle is stale (the call is then skipped).
+bool Dx12CommandList::CheckIndirectBuffer(BufferHandle buffer, u64 offset, u64 record_bytes, u32 count, u32 stride,
+                                          ID3D12Resource** out)
 {
-    ENGINE_ASSERT(false, "CommandList::DrawIndirect: indirect draws are not supported on this backend yet");
+    Dx12Device::BufferInfo info;
+    const bool found = device_->LookupBuffer(buffer, &info);
+    ENGINE_ASSERT(found, "CommandList: stale or invalid indirect buffer handle");
+    if (!found)
+    {
+        return false;
+    }
+    ENGINE_ASSERT(Has(info.desc.usage, BufferUsage::Indirect), "CommandList: the buffer lacks Indirect usage");
+    ENGINE_ASSERT(offset % 4 == 0 && stride % 4 == 0, "CommandList: indirect offset or stride is not a multiple of 4");
+    ENGINE_ASSERT(count <= 1 || stride >= record_bytes, "CommandList: indirect stride is below the record size");
+    const u64 last = count == 0 ? 0 : static_cast<u64>(count - 1) * stride + record_bytes;
+    ENGINE_ASSERT(offset <= info.desc.size && last <= info.desc.size - offset,
+                  "CommandList: the indirect records do not fit in the buffer");
+    *out = info.resource;
+    return true;
 }
 
-void Dx12CommandList::DrawIndexedIndirect(BufferHandle, u64, u32, u32)
+void Dx12CommandList::DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride)
 {
-    ENGINE_ASSERT(false, "CommandList::DrawIndexedIndirect: indirect draws are not supported on this backend yet");
+    const bool usable = Recording("CommandList::DrawIndirect: the list is not recording");
+    ENGINE_ASSERT(in_rendering_ && pipeline_bound_ && !pipeline_.compute,
+                  "CommandList::DrawIndirect: needs a rendering pass with a graphics pipeline bound");
+    ENGINE_ASSERT(draw_count <= device_->Caps().max_draw_indirect_count,
+                  "CommandList::DrawIndirect: the draw count exceeds the device limit");
+    ID3D12Resource* resource = nullptr;
+    const bool buffer_ok = CheckIndirectBuffer(buffer, offset, sizeof(IndirectDrawArgs), draw_count, stride, &resource);
+    if (!usable || !buffer_ok ||
+        !FlushBindGroups("CommandList::DrawIndirect: the pipeline declares a bind group for a slot that has none"))
+    {
+        return;
+    }
+    FlushVertexBuffers();
+    FlushIndexedState(false);
+    ID3D12CommandSignature* signature = device_->IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE_DRAW);
+    for (u32 i = 0; i < draw_count; ++i)
+    {
+        list_->ExecuteIndirect(signature, 1, resource, offset + static_cast<u64>(i) * stride, nullptr, 0);
+    }
 }
 
-void Dx12CommandList::DispatchIndirect(BufferHandle, u64)
+void Dx12CommandList::DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride)
 {
-    ENGINE_ASSERT(false, "CommandList::DispatchIndirect: indirect dispatches are not supported on this backend yet");
+    const bool usable = Recording("CommandList::DrawIndexedIndirect: the list is not recording");
+    ENGINE_ASSERT(in_rendering_ && pipeline_bound_ && !pipeline_.compute,
+                  "CommandList::DrawIndexedIndirect: needs a rendering pass with a graphics pipeline bound");
+    ENGINE_ASSERT(index_bound_, "CommandList::DrawIndexedIndirect: no index buffer is bound");
+    ENGINE_ASSERT(draw_count <= device_->Caps().max_draw_indirect_count,
+                  "CommandList::DrawIndexedIndirect: the draw count exceeds the device limit");
+    ID3D12Resource* resource = nullptr;
+    const bool buffer_ok = CheckIndirectBuffer(buffer, offset, sizeof(IndirectDrawIndexedArgs), draw_count, stride,
+                                               &resource);
+    if (!usable || !buffer_ok ||
+        !FlushBindGroups(
+            "CommandList::DrawIndexedIndirect: the pipeline declares a bind group for a slot that has none"))
+    {
+        return;
+    }
+    FlushVertexBuffers();
+    FlushIndexedState(true);
+    ID3D12CommandSignature* signature = device_->IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED);
+    for (u32 i = 0; i < draw_count; ++i)
+    {
+        list_->ExecuteIndirect(signature, 1, resource, offset + static_cast<u64>(i) * stride, nullptr, 0);
+    }
+}
+
+void Dx12CommandList::DispatchIndirect(BufferHandle buffer, u64 offset)
+{
+    const bool usable = Recording("CommandList::DispatchIndirect: the list is not recording");
+    ENGINE_ASSERT(!in_rendering_, "CommandList::DispatchIndirect: not allowed inside a rendering pass");
+    ENGINE_ASSERT(pipeline_bound_ && pipeline_.compute, "CommandList::DispatchIndirect: no compute pipeline is bound");
+    ID3D12Resource* resource = nullptr;
+    const bool buffer_ok = CheckIndirectBuffer(buffer, offset, sizeof(IndirectDispatchArgs), 1, 0, &resource);
+    if (!usable || !buffer_ok ||
+        !FlushBindGroups("CommandList::DispatchIndirect: the pipeline declares a bind group for a slot that has none"))
+    {
+        return;
+    }
+    list_->ExecuteIndirect(device_->IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH), 1, resource, offset,
+                           nullptr, 0);
 }
 
 }  // namespace vse::rhi::dx12

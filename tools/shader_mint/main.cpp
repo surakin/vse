@@ -295,7 +295,7 @@ u64 SpirvFnv(const Vector<u32>& words)
 // Reads the DXIL slangc wrote, checks the container and the register rule of its reflection. Prints why and returns
 // false on any problem.
 bool ReadDxil(const char* dxil_path, const char* json_path, const renderer::ShaderReflection& reflection,
-              const char* source, Vector<u8>* out)
+              const char* spirv_json_path, const char* source, Vector<u8>* out)
 {
     Vector<byte> bytes;
     Vector<byte> json_bytes;
@@ -333,6 +333,17 @@ bool ReadDxil(const char* dxil_path, const char* json_path, const renderer::Shad
     }
     Text error = MakeText();
     if (!shader_mint::CheckD3D12Registers(reflection, ToStringView(json_bytes), &error))
+    {
+        out::PrintError("shader_mint: %s: %s\n", source, error.CStr());
+        return false;
+    }
+    Vector<byte> spirv_json;
+    if (!ReadAll(spirv_json_path, &spirv_json))
+    {
+        out::PrintError("shader_mint: cannot read %s\n", spirv_json_path);
+        return false;
+    }
+    if (!shader_mint::CheckD3D12Layout(ToStringView(spirv_json), ToStringView(json_bytes), &error))
     {
         out::PrintError("shader_mint: %s: %s\n", source, error.CStr());
         return false;
@@ -952,7 +963,7 @@ int main(int argc, char** argv)
         {
             return 1;
         }
-        if (want_dxil && !ReadDxil(dxil_path, dxil_json_path, plain.reflection, source, &plain.dxil))
+        if (want_dxil && !ReadDxil(dxil_path, dxil_json_path, plain.reflection, json_path, source, &plain.dxil))
         {
             return 1;
         }
@@ -1088,7 +1099,7 @@ int main(int argc, char** argv)
                                     shader_mint::DescribeKey(options, key).CStr());
                     return 1;
                 }
-                if (!ReadDxil(dxil_file.CStr(), dxil_json.CStr(), m.reflection, source, &m.dxil))
+                if (!ReadDxil(dxil_file.CStr(), dxil_json.CStr(), m.reflection, json_file.CStr(), source, &m.dxil))
                 {
                     out::PrintError("shader_mint: (while minting the DXIL of key %s)\n",
                                     shader_mint::DescribeKey(options, key).CStr());

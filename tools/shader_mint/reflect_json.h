@@ -23,6 +23,12 @@ bool CrossCheckSpirv(const renderer::ShaderReflection& reflection, const u32* wo
 // is the whole `slangc -target dxil -reflection-json` file. Returns false with the reason in `error`.
 bool CheckD3D12Registers(const renderer::ShaderReflection& reflection, StringView dxil_json, Text* error);
 
+// Checks that every field of every block and structured buffer is at the same offset in the DXIL build as in the SPIR-V
+// build, whose offsets the CPU writes at. A Direct3D 12 constant buffer packs differently: a struct starts on 16 bytes
+// and a vector may not cross 16. Both arguments are whole `slangc -reflection-json` files. Returns false with the
+// reason in `error`.
+bool CheckD3D12Layout(StringView spirv_json, StringView dxil_json, Text* error);
+
 // Fills the Metal slots of `reflection` (Phase 21 Day 299) from the Metal build's reflection (`metal_json`, the whole
 // `slangc -target metal -reflection-json` file), matching bindings by name; `spirv_json` (the SPIR-V build's file)
 // names the push-constant block. Sets `has_metal_slots` and validates the result (no two resources in one Metal slot).

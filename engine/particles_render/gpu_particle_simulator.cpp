@@ -3,7 +3,7 @@
 #include "cstr/mem_ops.h"
 #include "log/assert.h"
 #include "particles_sim.comp.refl.inc"
-#include "particles_sim.comp.spv.inc"
+#include "particles_sim.comp.dxil.inc"
 
 namespace vse::particles_render
 {
@@ -118,26 +118,28 @@ GpuParticleSimulator::~GpuParticleSimulator()
 
 bool GpuParticleSimulator::Build(rhi::Device* device)
 {
-    if (device->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
     {
         return false;
     }
     rhi::ShaderDesc sd;
     sd.stage = rhi::ShaderStage::Compute;
-    sd.SetCode(rhi::SpirvBlob(shaders::kParticlesSimCompSpv, shaders::kParticlesSimCompSpvWordCount));
+    sd.SetCode(shaders::kParticlesSimCompShader.For(device->Caps().shader_format));
     sd.debug_name = "particles_sim";
     shader_ = device->CreateShader(sd);
-    rhi::BindingDesc entries[6] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
-                                   {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
-                                   {2, rhi::BindingType::SampledTexture, rhi::ShaderStage::Compute, 1},
-                                   {3, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
-                                   {4, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
-                                   {5, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1}};
+    rhi::BindingDesc entries[6] = {
+        {0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1, 4},
+        {1, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Compute, 1, sizeof(GpuSimParams)},
+        {2, rhi::BindingType::SampledTexture, rhi::ShaderStage::Compute, 1},
+        {3, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1, 4},
+        {4, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1, 4},
+        {5, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1, 4}};
     rhi::BindGroupLayoutDesc ld;
     ld.entries = rhi::Span<rhi::BindingDesc>(entries, 6);
     layout_ = device->CreateBindGroupLayout(ld);
-    rhi::BindingDesc depth_entries[2] = {{0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Compute, 1},
-                                         {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1}};
+    rhi::BindingDesc depth_entries[2] = {
+        {0, rhi::BindingType::SampledTexture, rhi::ShaderStage::Compute, 1},
+        {1, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Compute, 1, sizeof(GpuDepthView)}};
     rhi::BindGroupLayoutDesc dld;
     dld.entries = rhi::Span<rhi::BindingDesc>(depth_entries, 2);
     depth_layout_ = device->CreateBindGroupLayout(dld);
@@ -186,7 +188,12 @@ bool GpuParticleSimulator::Build(rhi::Device* device)
     const u64 align = device->Caps().min_storage_buffer_offset_alignment == 0
                           ? 1
                           : device->Caps().min_storage_buffer_offset_alignment;
-    view_stride_ = (sizeof(GpuDepthView) + align - 1) / align * align;
+    // A structured view starts on a whole element, and a storage binding on the device's alignment: both.
+    view_stride_ = align;
+    while (view_stride_ % sizeof(GpuDepthView) != 0)
+    {
+        view_stride_ += align;
+    }
     views_frame_ = ~0ull;
     views_used_ = 0;
     bool views_ok = dummy_depth_.IsValid() && device->UploadTexture(dummy_depth_, 0, 0, &sky, 0).ok;
@@ -235,7 +242,7 @@ particles::Status GpuParticleSimulator::Init(renderer::DeviceResources* registry
     Release();
     registration_.Reset();
     made_ = false;
-    if (device->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
     {
         return particles::Status::Unsupported;
     }

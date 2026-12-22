@@ -37,9 +37,10 @@ public:
     /// Creates the objects for a buffer and registers the owner.
     ///
     /// - Param registry: the reset registry; null for an owner that does not survive a reset.
-    /// - Param device: a device that takes SPIR-V compute shaders.
+    /// - Param device: a device that takes SPIR-V or DXIL compute shaders.
     /// - Param buffer: the particles to sort; must be live, and outlive this object.
-    /// - Returns: `Ok`, `Unsupported` when the device takes no SPIR-V, or `Budget` when it refuses an object.
+    /// - Returns: `Ok`, `Unsupported` when the device takes Metal libraries (none is minted), or `Budget` when it
+    /// refuses an object.
     /// - Ownership: all three are borrowed.
     /// - Aborts: `device` or `buffer` is null.
     /// - Fails: as returned; nothing stays allocated or registered.

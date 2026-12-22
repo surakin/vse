@@ -2,18 +2,18 @@
 
 #include "cstr/mem_ops.h"
 #include "log/assert.h"
-#include "particle.frag.spv.inc"
-#include "particle_debug.frag.spv.inc"
-#include "particle_debug.vert.spv.inc"
-#include "particle_lit.frag.spv.inc"
+#include "particle.frag.dxil.inc"
+#include "particle_debug.frag.dxil.inc"
+#include "particle_debug.vert.dxil.inc"
+#include "particle_lit.frag.dxil.inc"
 #include "particle_lit.vert.refl.inc"
-#include "particle_lit.vert.spv.inc"
+#include "particle_lit.vert.dxil.inc"
 #include "particle.vert.refl.inc"
-#include "particle.vert.spv.inc"
+#include "particle.vert.dxil.inc"
 #include "particle_trail.vert.refl.inc"
-#include "particle_trail.vert.spv.inc"
+#include "particle_trail.vert.dxil.inc"
 #include "particle_mesh.vert.refl.inc"
-#include "particle_mesh.vert.spv.inc"
+#include "particle_mesh.vert.dxil.inc"
 #include "renderer/lighting.h"
 #include "renderer/renderer_log.h"
 
@@ -360,51 +360,52 @@ bool ParticlePass::Build(rhi::Device* device)
     device_ = device;
     rhi::ShaderDesc vs;
     vs.stage = rhi::ShaderStage::Vertex;
-    vs.SetCode(rhi::SpirvBlob(shaders::kParticleVertSpv, shaders::kParticleVertSpvWordCount));
+    vs.SetCode(shaders::kParticleVertShader.For(device->Caps().shader_format));
     vs.debug_name = "particle.vert";
     vertex_ = device->CreateShader(vs);
     rhi::ShaderDesc mvs;
     mvs.stage = rhi::ShaderStage::Vertex;
-    mvs.SetCode(rhi::SpirvBlob(shaders::kParticleMeshVertSpv, shaders::kParticleMeshVertSpvWordCount));
+    mvs.SetCode(shaders::kParticleMeshVertShader.For(device->Caps().shader_format));
     mvs.debug_name = "particle_mesh.vert";
     mesh_vertex_ = device->CreateShader(mvs);
     rhi::ShaderDesc tvs;
     tvs.stage = rhi::ShaderStage::Vertex;
-    tvs.SetCode(rhi::SpirvBlob(shaders::kParticleTrailVertSpv, shaders::kParticleTrailVertSpvWordCount));
+    tvs.SetCode(shaders::kParticleTrailVertShader.For(device->Caps().shader_format));
     tvs.debug_name = "particle_trail.vert";
     trail_vertex_ = device->CreateShader(tvs);
     rhi::ShaderDesc lvs;
     lvs.stage = rhi::ShaderStage::Vertex;
-    lvs.SetCode(rhi::SpirvBlob(shaders::kParticleLitVertSpv, shaders::kParticleLitVertSpvWordCount));
+    lvs.SetCode(shaders::kParticleLitVertShader.For(device->Caps().shader_format));
     lvs.debug_name = "particle_lit.vert";
     lit_vertex_ = device->CreateShader(lvs);
     rhi::ShaderDesc lfs;
     lfs.stage = rhi::ShaderStage::Fragment;
-    lfs.SetCode(rhi::SpirvBlob(shaders::kParticleLitFragSpv, shaders::kParticleLitFragSpvWordCount));
+    lfs.SetCode(shaders::kParticleLitFragShader.For(device->Caps().shader_format));
     lfs.debug_name = "particle_lit.frag";
     lit_fragment_ = device->CreateShader(lfs);
     rhi::ShaderDesc fs;
     fs.stage = rhi::ShaderStage::Fragment;
-    fs.SetCode(rhi::SpirvBlob(shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount));
+    fs.SetCode(shaders::kParticleFragShader.For(device->Caps().shader_format));
     fs.debug_name = "particle.frag";
     fragment_ = device->CreateShader(fs);
     rhi::ShaderDesc dvs;
     dvs.stage = rhi::ShaderStage::Vertex;
-    dvs.SetCode(rhi::SpirvBlob(shaders::kParticleDebugVertSpv, shaders::kParticleDebugVertSpvWordCount));
+    dvs.SetCode(shaders::kParticleDebugVertShader.For(device->Caps().shader_format));
     dvs.debug_name = "particle_debug.vert";
     debug_vertex_ = device->CreateShader(dvs);
     rhi::ShaderDesc dfs;
     dfs.stage = rhi::ShaderStage::Fragment;
-    dfs.SetCode(rhi::SpirvBlob(shaders::kParticleDebugFragSpv, shaders::kParticleDebugFragSpvWordCount));
+    dfs.SetCode(shaders::kParticleDebugFragShader.For(device->Caps().shader_format));
     dfs.debug_name = "particle_debug.frag";
     debug_fragment_ = device->CreateShader(dfs);
-    rhi::BindingDesc entries[7] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
-                                   {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
-                                   {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
-                                   {3, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
-                                   {4, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1},
-                                   {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
-                                   {6, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Fragment, 1}};
+    rhi::BindingDesc entries[7] = {
+        {0, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
+        {1, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
+        {2, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, sizeof(GpuLookParams)},
+        {3, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+        {4, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1},
+        {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
+        {6, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Fragment, 1, sizeof(LightingBlock)}};
     rhi::BindGroupLayoutDesc ld;
     ld.entries = rhi::Span<rhi::BindingDesc>(entries, 7);
     layout_ = device->CreateBindGroupLayout(ld);
@@ -505,7 +506,7 @@ particles::Status ParticlePass::Init(renderer::DeviceResources* registry, rhi::D
     registration_.Reset();
     Release();
     made_ = false;
-    if (device->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
     {
         return particles::Status::Unsupported;
     }
@@ -816,12 +817,12 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
                     ticks[i] = b.ticks[order_[i]];
                 }
                 const f32* samples[3] = {b.trail_x.Data(), b.trail_y.Data(), b.trail_z.Data()};
-                for (u32 k = 0; k < p.trail_points; ++k)
+                for (u32 point = 0; point < p.trail_points; ++point)
                 {
                     for (u32 c = 0; c < 3; ++c)
                     {
-                        u32* out = words_.Data() + static_cast<usize>(kGpuTrailFirst + 3 * k + c) * stride;
-                        const f32* from = samples[c] + static_cast<usize>(k) * b.capacity;
+                        u32* out = words_.Data() + static_cast<usize>(kGpuTrailFirst + 3 * point + c) * stride;
+                        const f32* from = samples[c] + static_cast<usize>(point) * b.capacity;
                         for (u32 i = 0; i < count; ++i)
                         {
                             out[i] = BitsOf(from[order_[i]]);

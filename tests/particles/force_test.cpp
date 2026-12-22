@@ -1,6 +1,7 @@
 // The forces, the noise field and the curves over life on the CPU reference.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "lang/scalar.h"
 #include "log/output.h"
 #include "os/os.h"
@@ -296,7 +297,7 @@ TEST_CASE("Noise: value noise is bounded, continuous, seeded and varies", "[part
     CHECK(ValueNoise(5, 0, 1.3f, 2.1f, 3.9f) != ValueNoise(6, 0, 1.3f, 2.1f, 3.9f));
     CHECK(ValueNoise(5, 0, 1.3f, 2.1f, 3.9f) != ValueNoise(5, 1, 1.3f, 2.1f, 3.9f));
     // Hostile coordinates give a number, not undefined behaviour.
-    CHECK(Abs(ValueNoise(1, 0, 1.0e30f, -1.0e30f, 0.0f / 0.0f)) <= 1.0f);
+    CHECK(Abs(ValueNoise(1, 0, 1.0e30f, -1.0e30f, Limits<f32>::QuietNaN())) <= 1.0f);
     // At a lattice point the value is the lattice's own.
     CHECK(Abs(ValueNoise(5, 0, 3.0f, 4.0f, 5.0f)) <= 1.0f);
 }
@@ -423,7 +424,7 @@ TEST_CASE("Force: validation refuses a bad force", "[particles][force]")
     d.forces[0].radius = 0.0f;
     CHECK(d.Validate() == Status::InvalidParam);
     d.forces[0] = Force(ForceKind::Drag);
-    d.forces[0].strength = 0.0f / 0.0f;
+    d.forces[0].strength = Limits<f32>::QuietNaN();
     CHECK(d.Validate() == Status::InvalidParam);
     d.forces[0] = Force(ForceKind::Vortex);
     d.forces[0].vector = Vec3(0, 0, 0);

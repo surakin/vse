@@ -25,14 +25,32 @@ struct Push {
     uint k;
     uint j;
     uint stride;
+#ifdef ENGINE_TARGET_D3D12
+    float eye_x, eye_y, eye_z;
+#else
     V3 eye;
+#endif
+#ifdef ENGINE_TARGET_D3D12
+    float forward_x, forward_y, forward_z;
+#else
     V3 forward;
+#endif
 };
 
 [[vk::binding(0, 0)]] StructuredBuffer<uint> ring ENGINE_REGISTER(t0, space0);
 [[vk::binding(1, 0)]] RWStructuredBuffer<uint> keys ENGINE_REGISTER(u1, space0);
 [[vk::binding(2, 0)]] RWStructuredBuffer<uint> indices ENGINE_REGISTER(u2, space0);
 [[vk::push_constant]] ConstantBuffer<Push> push ENGINE_REGISTER(b0, space15);
+
+// The vectors of the push block. A D3D12 constant buffer starts a struct on 16 bytes, so its build declares the
+// scalars: every field then sits where the SPIR-V build (and the CPU) has it.
+#ifdef ENGINE_TARGET_D3D12
+#define PUSH_EYE float3(push.eye_x, push.eye_y, push.eye_z)
+#define PUSH_FORWARD float3(push.forward_x, push.forward_y, push.forward_z)
+#else
+#define PUSH_EYE float3(push.eye.x, push.eye.y, push.eye.z)
+#define PUSH_FORWARD float3(push.forward.x, push.forward.y, push.forward.z)
+#endif
 
 static const uint kPositionX = 0;
 static const uint kPositionY = 1;
@@ -71,9 +89,9 @@ void main(uint3 id : SV_DispatchThreadID) {
             keys[t] = 0xFFFFFFFFu;
             return;
         }
-        const float depth = (Load(kPositionX, slot) - push.eye.x) * push.forward.x +
-                            (Load(kPositionY, slot) - push.eye.y) * push.forward.y +
-                            (Load(kPositionZ, slot) - push.eye.z) * push.forward.z;
+        const float depth = (Load(kPositionX, slot) - PUSH_EYE.x) * PUSH_FORWARD.x +
+                            (Load(kPositionY, slot) - PUSH_EYE.y) * PUSH_FORWARD.y +
+                            (Load(kPositionZ, slot) - PUSH_EYE.z) * PUSH_FORWARD.z;
         keys[t] = KeyOfDepth(depth);
         return;
     }

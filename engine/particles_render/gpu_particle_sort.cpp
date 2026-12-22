@@ -2,7 +2,7 @@
 
 #include "log/assert.h"
 #include "particles_sort.comp.refl.inc"
-#include "particles_sort.comp.spv.inc"
+#include "particles_sort.comp.dxil.inc"
 
 namespace vse::particles_render
 {
@@ -47,12 +47,12 @@ bool GpuParticleSort::Build(rhi::Device* device)
 {
     rhi::ShaderDesc sd;
     sd.stage = rhi::ShaderStage::Compute;
-    sd.SetCode(rhi::SpirvBlob(shaders::kParticlesSortCompSpv, shaders::kParticlesSortCompSpvWordCount));
+    sd.SetCode(shaders::kParticlesSortCompShader.For(device->Caps().shader_format));
     sd.debug_name = "particles_sort";
     shader_ = device->CreateShader(sd);
-    rhi::BindingDesc entries[3] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
-                                   {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1},
-                                   {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1}};
+    rhi::BindingDesc entries[3] = {{0, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Compute, 1, 4},
+                                   {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1, 4},
+                                   {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Compute, 1, 4}};
     rhi::BindGroupLayoutDesc ld;
     ld.entries = rhi::Span<rhi::BindingDesc>(entries, 3);
     layout_ = device->CreateBindGroupLayout(ld);
@@ -105,7 +105,7 @@ particles::Status GpuParticleSort::Init(renderer::DeviceResources* registry, rhi
     Release();
     registration_.Reset();
     made_ = false;
-    if (device->Caps().shader_format != rhi::ShaderFormat::Spirv)
+    if (device->Caps().shader_format == rhi::ShaderFormat::MetalLib)  // no Metal library of these shaders yet
     {
         return particles::Status::Unsupported;
     }

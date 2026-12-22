@@ -331,7 +331,7 @@ static int RedPixels(engine_handle engine, engine_handle surface)
     return count;
 }
 
-/* Particles are drawn by the Vulkan backend; the other backends draw none. */
+/* Particles are drawn by the Vulkan and Direct3D 12 backends; Metal draws none. */
 #ifdef HOST_PARTICLES_NO_DRAW
 #define DRAWN(engine, surface) (void)RedPixels(engine, surface)
 #else

@@ -1,6 +1,7 @@
 // The particle world: handles, the throttle and the budgets, the clamps, and equal hashes at any thread count.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "containers/unique_ptr.h"
 #include "containers/vector.h"
 #include "jobs/scheduler.h"
@@ -196,7 +197,7 @@ TEST_CASE("World: the budgets refuse before allocating", "[particles][world][bud
     bad.lifetime = {-1.0f, 1.0f};
     CHECK(v.Create(bad, EmitterOptions(), &h) == Status::InvalidParam);
     EmitterOptions o;
-    o.position = Vec3(0.0f / 0.0f, 0, 0);
+    o.position = Vec3(Limits<f32>::QuietNaN(), 0, 0);
     CHECK(v.Create(WorldDesc(1, 10), o, &h) == Status::InvalidParam);
 }
 
@@ -267,7 +268,7 @@ TEST_CASE("World: stop, play, burst, quality and the clamps", "[particles][world
     w.Update(kWorldFrame);
     CHECK(w.State(h)->stats.spawned > live + 25);
     CHECK(w.Burst(h, kMaxEmitterParticles + 1) == Status::InvalidParam);
-    CHECK(w.SetTransform(h, Vec3(0.0f / 0.0f, 0, 0), Vec3(0, 0, 0)) == Status::InvalidParam);
+    CHECK(w.SetTransform(h, Vec3(Limits<f32>::QuietNaN(), 0, 0), Vec3(0, 0, 0)) == Status::InvalidParam);
 
     // Low quality halves the rate.
     ParticleConfig low = cfg;
@@ -330,7 +331,7 @@ TEST_CASE("World: SetParameter validates again and keeps the particles", "[parti
     w.Update(kWorldFrame * 3);
     const u32 before = w.State(h)->buffer.count;
     EmitterDesc bad = WorldDesc(1);
-    bad.spread = 0.0f / 0.0f;
+    bad.spread = Limits<f32>::QuietNaN();
     CHECK(w.SetParameter(h, bad) == Status::InvalidParam);
     CHECK(w.SetParameter(h, WorldDesc(1, 301)) == Status::InvalidParam);  // another capacity
     EmitterDesc ok = WorldDesc(1);

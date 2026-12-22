@@ -320,7 +320,7 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
     for (u32 i = 0; i < t->emitters.Size(); ++i)
     {
         f32 chain = 0.0f;
-        u32 at = i;
+        u32 current = i;
         for (u32 step = 1; step < kMaxSubEmitterDepth; ++step)
         {
             bool found = false;
@@ -329,19 +329,19 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
                 for (u32 k = 0; k < view.Emitter(p).link_count && !found; ++k)
                 {
                     const SubEmitterLink& link = view.Emitter(p).links[k];
-                    if (link.emitter == at)
+                    if (link.emitter == current)
                     {
                         const EmitterDesc parent = PsDesc(view.Emitter(p), component);
-                        const EmitterDesc child = PsDesc(view.Emitter(at), component);
+                        const EmitterDesc child = PsDesc(view.Emitter(current), component);
                         chain += EmitterReach(parent) + view.Emitter(p).offset.Length() * scale * stretch +
                                  Abs(link.inherit) * PsSpeed(parent) * child.lifetime.max;
-                        at = p;
+                        current = p;
                         found = true;
                     }
                 }
             }
         }
-        if (at != i)
+        if (current != i)
         {
             const f32 own = EmitterReach(PsDesc(view.Emitter(i), component));
             reach = chain + own > reach ? chain + own : reach;

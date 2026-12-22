@@ -1,6 +1,7 @@
 // The GPU particle storage: its layout, the spawn plan, the spawn record upload and the reset rule, on the null device.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "particles/particle_types.h"
 #include "particles/particle_world.h"
 #include "particles_render/gpu_world_backend.h"
@@ -86,7 +87,7 @@ TEST_CASE("GpuParticleBuffer: creation checks its numbers and its budget", "[par
     c.steps_per_second = 5;
     CHECK(b.Init(&rig.registry, device, c) == Status::InvalidParam);
     c = GpuBufferConfig(100);
-    c.lifetime_max = 0.0f / 0.0f;
+    c.lifetime_max = Limits<f32>::QuietNaN();
     CHECK(b.Init(&rig.registry, device, c) == Status::InvalidParam);
     c = GpuBufferConfig(100);
     c.lifetime_max = 0.0f;

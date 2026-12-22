@@ -108,9 +108,21 @@ struct V3 {
 struct Push {
     Record rec;
     uint stride;
+#ifdef ENGINE_TARGET_D3D12
+    float gravity_x, gravity_y, gravity_z;
+#else
     V3 gravity;
+#endif
+#ifdef ENGINE_TARGET_D3D12
+    float epos_x, epos_y, epos_z;
+#else
     V3 epos;
+#endif
+#ifdef ENGINE_TARGET_D3D12
+    float evel_x, evel_y, evel_z;
+#else
     V3 evel;
+#endif
     // What the dispatch does (engine/particles_render/gpu_particle_simulator.cpp): 0 a step, 1 a step that notes its
     // events, 2 empties the event list, 3 sizes a child's spawn, 4 spawns it (indirect), 5 empties a child's ring.
     uint mode;
@@ -133,6 +145,18 @@ struct Push {
 [[vk::binding(0, 1)]] Texture2D<float> depth_tex ENGINE_REGISTER(t0, space1);
 [[vk::binding(1, 1)]] StructuredBuffer<DepthView> depth_view ENGINE_REGISTER(t1, space1);
 [[vk::push_constant]] ConstantBuffer<Push> push ENGINE_REGISTER(b0, space15);
+
+// The vectors of the push block. A D3D12 constant buffer starts a struct on 16 bytes, so its build declares the
+// scalars: every field then sits where the SPIR-V build (and the CPU) has it.
+#ifdef ENGINE_TARGET_D3D12
+#define PUSH_GRAVITY float3(push.gravity_x, push.gravity_y, push.gravity_z)
+#define PUSH_EPOS float3(push.epos_x, push.epos_y, push.epos_z)
+#define PUSH_EVEL float3(push.evel_x, push.evel_y, push.evel_z)
+#else
+#define PUSH_GRAVITY float3(push.gravity.x, push.gravity.y, push.gravity.z)
+#define PUSH_EPOS float3(push.epos.x, push.epos.y, push.epos.z)
+#define PUSH_EVEL float3(push.evel.x, push.evel.y, push.evel.z)
+#endif
 
 static const uint kPositionX = 0;
 static const uint kPositionY = 1;
@@ -986,11 +1010,11 @@ void Update(SimParams p, uint slot) {
     }
     float3 vel = float3(Load(kVelocityX, slot), Load(kVelocityY, slot), Load(kVelocityZ, slot));
     float3 pos = float3(Load(kPositionX, slot), Load(kPositionY, slot), Load(kPositionZ, slot));
-    vel.x += push.gravity.x * dt;
-    vel.y += push.gravity.y * dt;
-    vel.z += push.gravity.z * dt;
+    vel.x += PUSH_GRAVITY.x * dt;
+    vel.y += PUSH_GRAVITY.y * dt;
+    vel.z += PUSH_GRAVITY.z * dt;
     const float time = float(push.rec.step) * dt;
-    const float3 offset = p.world_space != 0 ? float3(push.epos.x, push.epos.y, push.epos.z) : float3(0.0f, 0.0f, 0.0f);
+    const float3 offset = p.world_space != 0 ? PUSH_EPOS : float3(0.0f, 0.0f, 0.0f);
     for (uint k = 0; k < p.force_count; ++k) {
         ApplyForce(p.forces[k], p.seed, dt, time, offset, slot, pos, vel);
     }
@@ -1026,9 +1050,9 @@ void SpawnFromEvent(SimParams p, uint i) {
         return;
     }
     // `epos` is the step from the parent's space to the child's.
-    const float3 origin = float3(asfloat(parent_events[base + 0]) + push.epos.x,
-                                 asfloat(parent_events[base + 1]) + push.epos.y,
-                                 asfloat(parent_events[base + 2]) + push.epos.z);
+    const float3 origin = float3(asfloat(parent_events[base + 0]) + PUSH_EPOS.x,
+                                 asfloat(parent_events[base + 1]) + PUSH_EPOS.y,
+                                 asfloat(parent_events[base + 2]) + PUSH_EPOS.z);
     const float3 inherited = float3(asfloat(parent_events[base + 3]) * push.inherit_part,
                                     asfloat(parent_events[base + 4]) * push.inherit_part,
                                     asfloat(parent_events[base + 5]) * push.inherit_part);
@@ -1089,9 +1113,9 @@ void main(uint3 id : SV_DispatchThreadID) {
     const uint slot = index % push.rec.capacity;
     if (index - push.rec.first_index < push.rec.count) {
         const bool world = p.world_space != 0;
-        const float3 origin = world ? float3(push.epos.x, push.epos.y, push.epos.z) : float3(0.0f, 0.0f, 0.0f);
+        const float3 origin = world ? PUSH_EPOS : float3(0.0f, 0.0f, 0.0f);
         const float3 inherited = world
-                                     ? float3(push.evel.x * p.inherit, push.evel.y * p.inherit, push.evel.z * p.inherit)
+                                     ? float3(PUSH_EVEL.x * p.inherit, PUSH_EVEL.y * p.inherit, PUSH_EVEL.z * p.inherit)
                                      : float3(0.0f, 0.0f, 0.0f);
         Spawn(p, slot, index, origin, inherited);
     } else {

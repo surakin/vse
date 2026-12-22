@@ -138,6 +138,10 @@ target can ask (SPIR-V, DXIL) the count is also bounded by the buffers' lengths.
   `#pragma pack_matrix(column_major)` and keeps `mul(M, v)`; the Metal output declares column-major storage structs
   (`_MatrixStorage_float4x4_ColMajor...`). `row-major` flips both (`#pragma pack_matrix(row_major)`) and would transpose every
   matrix, so never drop the flag.
+- **A D3D12 constant buffer starts a struct on 16 bytes and keeps a vector inside 16.** A struct (or a `float3`) after a
+  `uint` in a push block therefore moves, and every later field with it: declare scalars for the DXIL build
+  (`#ifdef ENGINE_TARGET_D3D12`, as `particles_sim.comp` does). `shader_mint` refuses a DXIL build whose fields are not at
+  the SPIR-V offsets.
 - **A `float3` in a block takes 16 bytes in Metal.** std140 (SPIR-V, and what the CPU writes) puts a scalar in the 4 bytes after
   a `float3`; Metal's layout does not, so the scalar moves and every later field with it. Put a `float3` before a 16-byte aligned
   member (a `float4`, a matrix, the block's end), never before a scalar: `material_test.frag` had `roughness` at 28 against

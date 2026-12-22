@@ -1182,9 +1182,9 @@ void ParticleWorld::Update(u64 frame_nanos)
     }
     if (pending_.Size() > kMaxWorldEvents)
     {
-        const usize over = pending_.Size() - kMaxWorldEvents;
-        events_dropped_ += over;
-        pending_.RemoveRange(0, over);
+        const usize excess = pending_.Size() - kMaxWorldEvents;
+        events_dropped_ += excess;
+        pending_.RemoveRange(0, excess);
     }
 }
 

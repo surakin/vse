@@ -183,7 +183,7 @@ tests/rhi/vulkan_bindings_test.cpp              4
 tests/rhi/vulkan_buffer_test.cpp                4
 tests/rhi/vulkan_commands_test.cpp              4
 tests/rhi/vulkan_compute_test.cpp               4
-tests/rhi/vulkan_indirect_test.cpp              31  # Phase 31 Day 577
+tests/rhi/indirect_test.cpp                     31  # Phase 31 Day 577
 tests/rhi/compute_test.cpp                      4   # once per GPU backend (Phase 13 Day 170)
 tests/rhi/cube_test.cpp                         4
 tests/rhi/cube_texture_test.cpp                 28  # cube textures in the RHI (Phase 28 Day 479)

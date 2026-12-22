@@ -1,6 +1,7 @@
 // The particle system over an ECS world: emitter entities play, follow, sleep, wake, drain and are saved.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "asset/cpu_loaders.h"
 #include "asset/memory_backend.h"
 #include "asset/resource_manager.h"
@@ -367,7 +368,7 @@ TEST_CASE("Particle system: the culling box follows the entity's scale, and boun
     CHECK(world.Get<spatial::SpatialBounds>(big)->local.max.x == world.Get<ParticleBounds>(big)->max.x);
     CHECK(world.Get<spatial::SpatialBounds>(big)->local.max.x != reach);
 
-    world.Get<ParticleEmitter>(big)->scale = 0.0f / 0.0f;  // counts as 1, and is not made again every frame
+    world.Get<ParticleEmitter>(big)->scale = Limits<f32>::QuietNaN();  // counts as 1, and is not made again every frame
     Run(player, world, 2);
     CHECK(player.Events().Empty());
     CHECK(world.Get<ParticleState>(big)->status != ParticleEntityStatus::Refused);

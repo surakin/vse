@@ -139,6 +139,8 @@ private:
     bool FlushBindGroups(const char* what);
     void FlushVertexBuffers();
     void FlushIndexedState(bool indexed);
+    bool CheckIndirectBuffer(BufferHandle buffer, u64 offset, u64 record_bytes, u32 count, u32 stride,
+                             ID3D12Resource** out);
 
     Dx12Device* device_;
     ComRef<ID3D12CommandAllocator> allocator_;

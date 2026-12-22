@@ -2,6 +2,7 @@
 // particle emitter bouncing on a physics floor.
 #include <catch2/catch_test_macros.hpp>
 
+#include "lang/limits.h"
 #include "lang/scalar.h"
 #include "particles/particles.h"
 #include "particles_physics/physics_collision.h"
@@ -60,7 +61,7 @@ TEST_CASE("PhysicsCollision: no world and bad segments hit nothing", "[particles
     PhysBox(world, Vec3(5, 0, 0), Vec3(1, 1, 1));
     const PhysicsCollision q(&world);
     CHECK(!PhysQuery(q, Vec3(1, 1, 1), Vec3(1, 1, 1)).hit);
-    const f32 nan = 0.0f / 0.0f;
+    const f32 nan = Limits<f32>::QuietNaN();
     CHECK(!PhysQuery(q, Vec3(nan, 0, 0), Vec3(10, 0, 0)).hit);
 }
 

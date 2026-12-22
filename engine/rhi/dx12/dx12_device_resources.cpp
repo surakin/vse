@@ -99,6 +99,31 @@ bool Dx12Device::InitializeResources()
     rtv_heap_.Initialize(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
     dsv_heap_.Initialize(device_.Get(), D3D12_DESCRIPTOR_HEAP_TYPE_DSV);
     FillFormatSupport();
+    const struct
+    {
+        D3D12_INDIRECT_ARGUMENT_TYPE type;
+        UINT bytes;
+        ComRef<ID3D12CommandSignature>* out;
+    } signatures[] = {
+        {D3D12_INDIRECT_ARGUMENT_TYPE_DRAW, sizeof(IndirectDrawArgs), &draw_signature_},
+        {D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED, sizeof(IndirectDrawIndexedArgs), &draw_indexed_signature_},
+        {D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH, sizeof(IndirectDispatchArgs), &dispatch_signature_},
+    };
+    for (const auto& signature : signatures)
+    {
+        D3D12_INDIRECT_ARGUMENT_DESC argument{};
+        argument.Type = signature.type;
+        D3D12_COMMAND_SIGNATURE_DESC desc{};
+        desc.ByteStride = signature.bytes;
+        desc.NumArgumentDescs = 1;
+        desc.pArgumentDescs = &argument;
+        if (!Check(device_->CreateCommandSignature(&desc, nullptr, __uuidof(ID3D12CommandSignature),
+                                                   signature.out->PutVoid()),
+                   "CreateCommandSignature"))
+        {
+            return false;
+        }
+    }
     if (!CreateCommitted(D3D12_HEAP_TYPE_UPLOAD, BufferResourceDesc(kStagingBytes, D3D12_RESOURCE_FLAG_NONE),
                          D3D12_RESOURCE_STATE_GENERIC_READ, "engine staging ring", &staging_, &staging_bytes_))
     {
@@ -115,6 +140,9 @@ bool Dx12Device::InitializeResources()
 
 void Dx12Device::ShutdownResources()
 {
+    draw_signature_.Reset();
+    draw_indexed_signature_.Reset();
+    dispatch_signature_.Reset();
     // Every user resource is collected by now (the destructor's WaitIdle and collection); what is left was leaked by
     // the application and is released here with the device.
     buffers_.ForEachLive(

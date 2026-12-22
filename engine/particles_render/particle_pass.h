@@ -182,8 +182,9 @@ public:
     /// Creates the shaders, the layout and a pipeline per blend mode, and registers the owner.
     ///
     /// - Param registry: the reset registry, or null.
-    /// - Param device: a device that takes SPIR-V shaders.
-    /// - Returns: `Ok`, `Unsupported` when the device takes no SPIR-V, or `Budget` when it refuses an object.
+    /// - Param device: a device that takes SPIR-V or DXIL shaders.
+    /// - Returns: `Ok`, `Unsupported` when the device takes Metal libraries (none is minted), or `Budget` when it
+    /// refuses an object.
     /// - Ownership: both are borrowed.
     /// - Aborts: `device` is null.
     /// - Fails: as returned; nothing stays allocated or registered.

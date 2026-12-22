@@ -2378,6 +2378,22 @@ Looks up a live buffer.
 | Fails | false for an invalid or stale handle. |
 | Thread-safety | thread-safe. |
 
+### `IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE)` {#rhi-dx12-dx12device-indirectsignature-d3d12-indirect-argument-type-const}
+
+`method rhi::dx12::Dx12Device::IndirectSignature` — defined in `engine/rhi/dx12/dx12_device.h`
+
+```cpp
+ID3D12CommandSignature* IndirectSignature(D3D12_INDIRECT_ARGUMENT_TYPE type) const;
+```
+
+The command signature `ExecuteIndirect` takes for one kind of argument record.
+
+| Field | Value |
+|---|---|
+| Parameter `type` | draw, indexed draw or dispatch. |
+| Returns | the signature, borrowed from the device; never null on a device that was created. |
+| Thread-safety | thread-safe (made once when the device is created). |
+
 ### `TextureInfo` {#rhi-dx12-dx12device-textureinfo}
 
 `struct rhi::dx12::Dx12Device::TextureInfo` — defined in `engine/rhi/dx12/dx12_device.h`
