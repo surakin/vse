@@ -353,6 +353,8 @@ private:
     UniquePtr<MotionBackgroundPass> motion_background_;
     // The camera of the previous frame that had motion.
     bool has_previous_camera_ = false;
+    GraphResource reactive_;
+    static void ClearReactive(const PassExecuteContext& context, void* user);
     bool reported_smaa_ = false;
     Mat4 previous_view_projection_ = Mat4::Identity();
     Vec3 previous_camera_position_ = Vec3(0, 0, 0);

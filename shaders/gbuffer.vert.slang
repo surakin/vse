@@ -170,9 +170,27 @@ VertexOutput main(VertexInput input) {
     output.uv = input.uv;
     output.tangent = float4(mul((float3x3)object.world, tangent), input.tangent.w);
 #ifdef ENGINE_MOTION
-    float4x4 previous_world = objects[uint(frame.motion.x) + input.instance].world;
+    ObjectData previous = objects[uint(frame.motion.x) + input.instance];
+    float4x4 previous_world = previous.world;
+    float3 previous_position = position;
+#ifdef SKINNED
+    // The previous pose's palette is named like the current one, in the previous record's normal matrix.
+    uint previous_base = (uint)(mul(previous.normal, float4(0.0, 0.0, 0.0, 1.0)).x + 0.5);
+    float4 before_row0 = float4(0.0, 0.0, 0.0, 0.0);
+    float4 before_row1 = float4(0.0, 0.0, 0.0, 0.0);
+    float4 before_row2 = float4(0.0, 0.0, 0.0, 0.0);
+    for (uint k = 0; k < 4; ++k) {
+        float w = input.joint_weights[k];
+        JointMatrix m = joints[previous_base + input.joint_indices[k]];
+        before_row0 += w * m.row0;
+        before_row1 += w * m.row1;
+        before_row2 += w * m.row2;
+    }
+    previous_position = float3(dot(before_row0, float4(input.position, 1.0)), dot(before_row1, float4(input.position, 1.0)),
+                               dot(before_row2, float4(input.position, 1.0)));
+#endif
     output.motion_now = mul(frame.motion_view_projection, mul(object.world, float4(position, 1.0)));
-    output.motion_before = mul(frame.previous_view_projection, mul(previous_world, float4(position, 1.0)));
+    output.motion_before = mul(frame.previous_view_projection, mul(previous_world, float4(previous_position, 1.0)));
 #endif
 #ifdef VERTEX_COLOR
     output.color = input.color;

@@ -290,10 +290,10 @@ u32 FrameResources::WriteObjects(const RenderScene& scene, const u32* slots, u32
     return count;
 }
 
-void FrameResources::WritePreviousWorld(u32 object, const Mat4& world)
+void FrameResources::WritePreviousWorld(u32 object, const Mat4& world, u32 joint_offset)
 {
     ENGINE_ASSERT(begun_ && object < max_objects_, "FrameResources::WritePreviousWorld: not begun or out of range");
-    WriteRecord(max_objects_ + object, world);
+    WriteRecord(max_objects_ + object, world, joint_offset);
 }
 
 u32 FrameResources::WriteSetMotion(u32 set, const Mat4& previous_from_current)
@@ -315,11 +315,12 @@ u32 FrameResources::StillSetMotion()
     return 2 * max_objects_;
 }
 
-void FrameResources::WriteRecord(u32 at, const Mat4& world)
+void FrameResources::WriteRecord(u32 at, const Mat4& world, u32 joint_offset)
 {
     ObjectData data;
     data.world = world;
     data.normal = Mat4::Identity();
+    data.normal.col[3].x = static_cast<f32>(joint_offset);  // as in WriteObjects
     MemCopy(object_mapped_ + object_stride_ * slot_ + static_cast<usize>(at) * sizeof(ObjectData), &data,
             sizeof(ObjectData));
     motion_written_ = true;

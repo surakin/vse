@@ -5,6 +5,8 @@
 #include "particle.frag.dxil.inc"
 #include "particle_debug.frag.dxil.inc"
 #include "particle_debug.vert.dxil.inc"
+#include "particle_lit_reactive.frag.spv.inc"
+#include "particle_reactive.frag.spv.inc"
 #include "particle_lit.frag.dxil.inc"
 #include "particle_lit.vert.refl.inc"
 #include "particle_lit.vert.dxil.inc"
@@ -44,6 +46,17 @@ static_assert(sizeof(DrawPush) == shaders::kParticleTrailVertPushSize, "the push
 static_assert(sizeof(Mat4) == 64, "a matrix is sixteen floats");
 
 constexpr u32 kModeSorted = 256;
+
+// `gp` drawing into the light accumulation alone becomes one that also writes the reactive mask, with `fragment`. Both
+// targets take the same blend state (a device without independent blending allows no other).
+rhi::PipelineHandle MakeMasked(rhi::Device* device, rhi::GraphicsPipelineDesc gp, rhi::ShaderHandle fragment)
+{
+    gp.fragment_shader = fragment;
+    gp.color_targets[1].format = renderer::kGBufferReactiveFormat;
+    gp.color_targets[1].blend = gp.color_targets[0].blend;
+    gp.color_target_count = 2;
+    return device->CreateGraphicsPipeline(gp);
+}
 
 // particle.frag's Lighting block.
 struct LightingBlock
@@ -270,6 +283,25 @@ void ParticlePass::Release()
                 device_->DestroyPipeline(lit_pipeline_[i]);
             }
         }
+        for (u32 i = 0; i < 3; ++i)
+        {
+            for (const rhi::PipelineHandle pipeline :
+                 {reactive_pipeline_[i], reactive_trail_pipeline_[i], reactive_lit_pipeline_[i]})
+            {
+                if (pipeline.IsValid())
+                {
+                    device_->DestroyPipeline(pipeline);
+                }
+            }
+        }
+        if (reactive_fragment_.IsValid())
+        {
+            device_->DestroyShader(reactive_fragment_);
+        }
+        if (lit_reactive_fragment_.IsValid())
+        {
+            device_->DestroyShader(lit_reactive_fragment_);
+        }
         if (debug_pipeline_.IsValid())
         {
             device_->DestroyPipeline(debug_pipeline_);
@@ -301,6 +333,10 @@ void ParticlePass::Release()
                 if (set.pipeline[i].IsValid())
                 {
                     device_->DestroyPipeline(set.pipeline[i]);
+                }
+                if (set.reactive[i].IsValid())
+                {
+                    device_->DestroyPipeline(set.reactive[i]);
                 }
             }
         }
@@ -334,7 +370,14 @@ void ParticlePass::Release()
         pipeline_[i] = rhi::PipelineHandle();
         trail_pipeline_[i] = rhi::PipelineHandle();
         lit_pipeline_[i] = rhi::PipelineHandle();
+        reactive_pipeline_[i] = rhi::PipelineHandle();
+        reactive_trail_pipeline_[i] = rhi::PipelineHandle();
+        reactive_lit_pipeline_[i] = rhi::PipelineHandle();
     }
+    reactive_fragment_ = rhi::ShaderHandle();
+    lit_reactive_fragment_ = rhi::ShaderHandle();
+    reactive_ok_ = false;
+    masked_ = false;
     debug_pipeline_ = rhi::PipelineHandle();
     debug_vertex_ = rhi::ShaderHandle();
     debug_fragment_ = rhi::ShaderHandle();
@@ -388,6 +431,22 @@ bool ParticlePass::Build(rhi::Device* device)
     fs.SetCode(shaders::kParticleFragShader.For(device->Caps().shader_format));
     fs.debug_name = "particle.frag";
     fragment_ = device->CreateShader(fs);
+    if (device->Caps().shader_format == rhi::ShaderFormat::Spirv)
+    {
+        auto reactive = [device](const u32* words, usize count, const char* name)
+        {
+            rhi::ShaderDesc sd;
+            sd.stage = rhi::ShaderStage::Fragment;
+            sd.SetCode(rhi::SpirvBlob(words, count));
+            sd.debug_name = name;
+            return device->CreateShader(sd);
+        };
+        reactive_fragment_ = reactive(shaders::kParticleReactiveFragSpv, shaders::kParticleReactiveFragSpvWordCount,
+                                      "particle_reactive.frag");
+        lit_reactive_fragment_ = reactive(shaders::kParticleLitReactiveFragSpv,
+                                          shaders::kParticleLitReactiveFragSpvWordCount, "particle_lit_reactive.frag");
+    }
+    reactive_ok_ = reactive_fragment_.IsValid() && lit_reactive_fragment_.IsValid();
     rhi::ShaderDesc dvs;
     dvs.stage = rhi::ShaderStage::Vertex;
     dvs.SetCode(shaders::kParticleDebugVertShader.For(device->Caps().shader_format));
@@ -431,11 +490,21 @@ bool ParticlePass::Build(rhi::Device* device)
             gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
             gp.debug_name = names[i];
             pipeline_[i] = device->CreateGraphicsPipeline(gp);
+            if (reactive_ok_)
+            {
+                reactive_pipeline_[i] = MakeMasked(device, gp, reactive_fragment_);
+                reactive_ok_ = reactive_pipeline_[i].IsValid();
+            }
             if (trail_vertex_.IsValid())
             {
                 gp.vertex_shader = trail_vertex_;
                 gp.debug_name = "particle trails";
                 trail_pipeline_[i] = device->CreateGraphicsPipeline(gp);
+                if (reactive_ok_)
+                {
+                    reactive_trail_pipeline_[i] = MakeMasked(device, gp, reactive_fragment_);
+                    reactive_ok_ = reactive_trail_pipeline_[i].IsValid();
+                }
             }
             if (lit_vertex_.IsValid() && lit_fragment_.IsValid())
             {
@@ -443,6 +512,11 @@ bool ParticlePass::Build(rhi::Device* device)
                 gp.fragment_shader = lit_fragment_;
                 gp.debug_name = "particles lit";
                 lit_pipeline_[i] = device->CreateGraphicsPipeline(gp);
+                if (reactive_ok_)
+                {
+                    reactive_lit_pipeline_[i] = MakeMasked(device, gp, lit_reactive_fragment_);
+                    reactive_ok_ = reactive_lit_pipeline_[i].IsValid();
+                }
             }
             if (modes[i] == particles::BlendMode::Additive && debug_vertex_.IsValid() && debug_fragment_.IsValid())
             {
@@ -638,7 +712,11 @@ const ParticlePass::MeshPipelineSet* ParticlePass::MeshPipelines(const renderer:
         gp.push_constant_stages = rhi::ShaderStage::Vertex | rhi::ShaderStage::Fragment;
         gp.debug_name = names[i];
         free_set->pipeline[i] = device_->CreateGraphicsPipeline(gp);
-        if (!free_set->pipeline[i].IsValid())
+        if (reactive_ok_)
+        {
+            free_set->reactive[i] = MakeMasked(device_, gp, reactive_fragment_);
+        }
+        if (!free_set->pipeline[i].IsValid() || (reactive_ok_ && !free_set->reactive[i].IsValid()))
         {
             for (u32 k = 0; k < 3; ++k)
             {
@@ -647,6 +725,11 @@ const ParticlePass::MeshPipelineSet* ParticlePass::MeshPipelines(const renderer:
                     device_->DestroyPipeline(free_set->pipeline[k]);
                 }
                 free_set->pipeline[k] = rhi::PipelineHandle();
+                if (free_set->reactive[k].IsValid())
+                {
+                    device_->DestroyPipeline(free_set->reactive[k]);
+                }
+                free_set->reactive[k] = rhi::PipelineHandle();
             }
             if (!mesh_trouble_logged_)
             {
@@ -883,9 +966,13 @@ bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBuf
     }
     targets_ = targets;
     accum_ = accum;
-    graph->AddPass("particles", &ParticlePass::Record, this)
-        .Read(targets.depth, renderer::GraphUsage::Sampled)
-        .ReadWrite(accum, renderer::GraphUsage::ColorAttachment);
+    masked_ = targets.reactive.IsValid() && reactive_ok_ && !debug_view_;
+    renderer::PassBuilder pass = graph->AddPass("particles", &ParticlePass::Record, this);
+    pass.Read(targets.depth, renderer::GraphUsage::Sampled).ReadWrite(accum, renderer::GraphUsage::ColorAttachment);
+    if (masked_)
+    {
+        pass.ReadWrite(targets.reactive, renderer::GraphUsage::ColorAttachment);
+    }
     return true;
 }
 
@@ -932,6 +1019,12 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
     rd.color_count = 1;
     rd.color[0].texture = context.graph->ResolvedTexture(self->accum_);
     rd.color[0].load = rhi::LoadOp::Load;
+    if (self->masked_)
+    {
+        rd.color_count = 2;
+        rd.color[1].texture = context.graph->ResolvedTexture(self->targets_.reactive);
+        rd.color[1].load = rhi::LoadOp::Load;
+    }
     list->BeginRendering(rd);
     list->SetViewport(
         rhi::Viewport{0.0f, 0.0f, static_cast<f32>(desc.width), static_cast<f32>(desc.height), 0.0f, 1.0f});
@@ -995,7 +1088,7 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
             {
                 continue;  // released or made again with another layout since Prepare
             }
-            list->SetPipeline(p.mesh_set->pipeline[BlendIndex(p.blend)]);
+            list->SetPipeline((self->masked_ ? p.mesh_set->reactive : p.mesh_set->pipeline)[BlendIndex(p.blend)]);
             list->SetBindGroup(0, group);
             list->SetPushConstants(0, &push, sizeof(push));
             list->SetVertexBuffer(0, d.mesh->VertexBuffer(), 0);
@@ -1006,6 +1099,11 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         const bool trail = p.trail_points > 0;  // two triangles per sample, else one quad
         const rhi::PipelineHandle* set = trail ? self->trail_pipeline_
                                                : (p.lit ? self->lit_pipeline_ : self->pipeline_);
+        if (self->masked_)
+        {
+            set = trail ? self->reactive_trail_pipeline_
+                        : (p.lit ? self->reactive_lit_pipeline_ : self->reactive_pipeline_);
+        }
         const bool debug = self->debug_view_ && !trail && self->debug_pipeline_.IsValid();
         list->SetPipeline(debug ? self->debug_pipeline_ : set[BlendIndex(p.blend)]);
         list->SetBindGroup(0, group);

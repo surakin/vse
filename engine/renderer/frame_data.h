@@ -235,8 +235,9 @@ public:
     ///
     /// - Param object: the object's index in the list given to `WriteObjects`.
     /// - Param world: its previous transform.
+    /// - Param joint_offset: where its previous palette starts, for a skinned object.
     /// - Aborts: `BeginFrame` was not called or `object` is out of range.
-    void WritePreviousWorld(u32 object, const Mat4& world);
+    void WritePreviousWorld(u32 object, const Mat4& world, u32 joint_offset = 0);
 
     /// Writes the matrix that carries a moving instanced set's positions back to the previous frame.
     ///
@@ -359,7 +360,7 @@ private:
     u64 object_stride_ = 0;  // bytes between the object regions
     // A region holds this frame's objects, their previous transforms, an identity and the moving sets.
     u64 ObjectRecords() const { return 2 * static_cast<u64>(max_objects_) + 1 + kMaxMovingSets; }
-    void WriteRecord(u32 at, const Mat4& world);
+    void WriteRecord(u32 at, const Mat4& world, u32 joint_offset = 0);
     bool motion_written_ = false;
     u32 max_objects_ = 0;
     rhi::BufferHandle joint_buffer_;

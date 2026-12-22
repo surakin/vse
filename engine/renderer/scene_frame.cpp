@@ -413,6 +413,17 @@ void SceneFrame::PrepareTerrains(const RenderScene& scene, const Camera& camera,
     }
 }
 
+void SceneFrame::ClearReactive(const PassExecuteContext& context, void* user)
+{
+    const SceneFrame* self = static_cast<const SceneFrame*>(user);
+    rhi::RenderingDesc rd;
+    rd.color_count = 1;
+    rd.color[0].texture = context.graph->ResolvedTexture(self->reactive_);
+    rd.color[0].load = rhi::LoadOp::Clear;  // the clear color is zero
+    context.list->BeginRendering(rd);
+    context.list->EndRendering();
+}
+
 bool SceneFrame::Build(const FrameContext& context, void* user)
 {
     SceneFrame* self = static_cast<SceneFrame*>(user);
@@ -506,12 +517,22 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     self->sky_->Prepare(self->sky_settings_);
     self->frame_->Flush();
 
-    const GBufferTargets targets = self->gbuffer_->AddToGraph(context.graph, scene_width, scene_height);
+    GBufferTargets targets = self->gbuffer_->AddToGraph(context.graph, scene_width, scene_height);
     self->terrain_->AddToGraph(context.graph, targets);
     if (targets.motion.IsValid())
     {
         self->motion_background_->AddToGraph(context.graph, targets.depth, targets.motion, scene_width, scene_height,
                                              background_reproject);
+        rhi::TextureDesc mask;
+        mask.width = scene_width;
+        mask.height = scene_height;
+        mask.format = kGBufferReactiveFormat;
+        mask.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::Sampled;
+        mask.debug_name = "reactive_mask";
+        targets.reactive = context.graph->CreateTexture("reactive_mask", mask);
+        self->reactive_ = targets.reactive;
+        context.graph->AddPass("reactive_clear", &SceneFrame::ClearReactive, self)
+            .Write(targets.reactive, GraphUsage::ColorAttachment);
     }
     // The debug view shows the G-buffer's values, so no filter touches it.
     const bool wants_smaa = method == AntiAliasing::Smaa && self->gbuffer_layer_ < 0;

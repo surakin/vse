@@ -92,6 +92,9 @@ float3 ParticleLight(FragmentInput input) {
 
 struct FragmentOutput {
     [[vk::location(0)]] float4 colour : SV_Target0;
+#ifdef ENGINE_PARTICLE_REACTIVE
+    [[vk::location(1)]] float4 reactive : SV_Target1;
+#endif
 };
 
 [shader("fragment")]
@@ -123,5 +126,16 @@ FragmentOutput main(FragmentInput input) {
     } else {
         output.colour = float4(rgb * tex.rgb * (tex.a * fade), input.colour.a * tex.a * fade);
     }
+#ifdef ENGINE_PARTICLE_REACTIVE
+    // The mask's red channel accumulates coverage under each blend mode's own state: alpha blending weighs the source
+    // by its alpha, the other two add it as it is.
+    float coverage = saturate(input.colour.a * tex.a * fade);
+    if (input.soft.w < 0.5f) {
+        output.reactive = float4(1.0, 0.0, 0.0, coverage);
+    } else {
+        coverage = max(coverage, saturate(max(output.colour.r, max(output.colour.g, output.colour.b))));
+        output.reactive = float4(coverage, 0.0, 0.0, coverage);
+    }
+#endif
     return output;
 }

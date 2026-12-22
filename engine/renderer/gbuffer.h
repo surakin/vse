@@ -46,6 +46,8 @@ inline constexpr rhi::Format kGBufferEmissiveFormat = rhi::Format::RGBA16_Float;
 inline constexpr rhi::Format kGBufferDepthFormat = rhi::Format::D32_Float;
 /// The motion target's format: current minus previous position of the surface, in UV (0 to 1) of the target.
 inline constexpr rhi::Format kGBufferMotionFormat = rhi::Format::RG16_Float;
+/// The reactive mask's format.
+inline constexpr rhi::Format kGBufferReactiveFormat = rhi::Format::R8_UNorm;
 /// The bit of a G-buffer material's `flags` parameter that makes it unlit: the pixel shows its base colour (albedo)
 /// with no ambient, light or emissive term, and the point lights add nothing to it (glTF's `KHR_materials_unlit`). The
 /// other bits are free.
@@ -298,6 +300,9 @@ struct GBufferTargets
     GraphResource depth;
     /// Screen motion since the previous frame; no resource unless the pass was asked for it.
     GraphResource motion;
+    /// Coverage of what writes no motion (particles), cleared to 0; the temporal filter trusts its history less there.
+    /// No resource unless there is a motion target.
+    GraphResource reactive;
 };
 
 /// What a prepared G-buffer pass will draw, and what went wrong.
@@ -455,7 +460,16 @@ private:
         u64 frame = 0;  // the `Prepare` that wrote it
         Mat4 world = Mat4::Identity();
     };
+    // A skinned object's palette as it was drawn, a copy: the scene's matrices change in place.
+    struct DrawnPalette
+    {
+        u64 key = 0;
+        u64 frame = 0;
+        Vector<f32> matrices;
+    };
     Mat4 Previous(Vector<Drawn>* history, u32 slot, u64 key, const Mat4& world);
+    // Writes each drawn object's previous transform and, for a skinned one, its previous palette.
+    void WriteMotion(const RenderScene& scene, u32 count);
     u32 SetMotionRecord(u32 slot, const RenderScene& scene, const InstancedObject& obj);
     struct Draw
     {
@@ -531,6 +545,7 @@ private:
     const RenderScene* history_scene_ = nullptr;
     Vector<Drawn> object_history_;
     Vector<Drawn> set_history_;
+    Vector<DrawnPalette> palette_history_;
     u32 moving_sets_ = 0;
     u32 set_record_ = 0;  // the motion record the instances of the set being written name
     GBufferStats stats_;

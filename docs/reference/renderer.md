@@ -1660,12 +1660,12 @@ Writes one [`renderer::ObjectData`](#renderer-objectdata) per listed object, in 
 | Aborts | `BeginFrame` was not called, `count` exceeds the capacity, or a slot is dead. |
 | Ownership | `slots` is borrowed for the call. |
 
-### `WritePreviousWorld(u32,const Mat4&)` {#renderer-frameresources-writepreviousworld-u32-const-mat4-amp}
+### `WritePreviousWorld(u32,const Mat4&,u32)` {#renderer-frameresources-writepreviousworld-u32-const-mat4-amp-u32}
 
 `method renderer::FrameResources::WritePreviousWorld` — defined in `engine/renderer/frame_data.h`
 
 ```cpp
-void WritePreviousWorld(u32 object, const Mat4& world);
+void WritePreviousWorld(u32 object, const Mat4& world, u32 joint_offset = 0);
 ```
 
 Writes the transform a drawn object had in the previous frame, for motion vectors.
@@ -1674,6 +1674,7 @@ Writes the transform a drawn object had in the previous frame, for motion vector
 |---|---|
 | Parameter `object` | the object's index in the list given to `WriteObjects`. |
 | Parameter `world` | its previous transform. |
+| Parameter `joint_offset` | where its previous palette starts, for a skinned object. |
 | Aborts | `BeginFrame` was not called or `object` is out of range. |
 
 ### `WriteSetMotion(u32,const Mat4&)` {#renderer-frameresources-writesetmotion-u32-const-mat4-amp}
@@ -2001,6 +2002,16 @@ inline constexpr rhi::Format kGBufferMotionFormat;
 ```
 
 The motion target's format: current minus previous position of the surface, in UV (0 to 1) of the target.
+
+## `kGBufferReactiveFormat` {#renderer-kgbufferreactiveformat}
+
+`variable renderer::kGBufferReactiveFormat` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+inline constexpr rhi::Format kGBufferReactiveFormat;
+```
+
+The reactive mask's format.
 
 ## `kMaterialFlagUnlit` {#renderer-kmaterialflagunlit}
 
@@ -2635,6 +2646,16 @@ GraphResource motion;
 ```
 
 Screen motion since the previous frame; no resource unless the pass was asked for it.
+
+### `reactive` {#renderer-gbuffertargets-reactive}
+
+`variable renderer::GBufferTargets::reactive` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+GraphResource reactive;
+```
+
+Coverage of what writes no motion (particles), cleared to 0; the temporal filter trusts its history less there. No resource unless there is a motion target.
 
 ## `GBufferStats` {#renderer-gbufferstats}
 
@@ -14203,7 +14224,7 @@ Render scale, 0.25 to 2. `Dynamic`; mechanism only until the targets read it.
 inline constexpr SettingId kJointPaletteBytes;
 ```
 
-The joint palette's room per frame in bytes (default 16 MiB, about 350,000 joints; 48 to 768 MiB): read when the program makes its `FrameResources`, so a change takes effect at the next start. `DeviceReset`, restart required.
+The joint palette's room per frame in bytes (default 16 MiB, about 350,000 joints; 48 to 768 MiB): read when the program makes its `FrameResources`, so a change takes effect at the next start. `DeviceReset`, restart required. Motion vectors (the temporal filter) keep each skinned object's previous palette here too: twice the need.
 
 ## `kTerrainFirstRange` {#renderer-settings-kterrainfirstrange}
 

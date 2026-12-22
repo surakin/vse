@@ -203,3 +203,84 @@ TEST_CASE("Motion vectors give an object's and the camera's movement in the targ
         }
     }
 }
+
+TEST_CASE("A bone turned between frames moves its tip, and an unchanged pose moves nothing",
+          "[rhi][gpu][antialiasing][animation]")
+{
+    FOR_EACH_GPU_BACKEND(backend)
+    {
+        if (backend != rhi::Backend::Vulkan)
+        {
+            continue;
+        }
+        gpu_test::BackendValidation validation(backend);
+        rhi::DevicePtr device = MakeDevice(backend);
+        {
+            // A bar along x from -2 to 2 whose half at x > 0 follows the second joint.
+            MeshData data;
+            REQUIRE(MakePlaneMesh(4.0f, 0.5f, 8, 1, &data) == nullptr);
+            Vector<u8> skin;
+            skin.Resize(static_cast<usize>(data.VertexCount()) * kSkinVertexBytes);
+            for (u32 i = 0; i < data.VertexCount(); ++i)
+            {
+                u8* e = skin.Data() + static_cast<usize>(i) * kSkinVertexBytes;
+                MemSet(e, 0, kSkinVertexBytes);
+                e[0] = data.PositionAt(i)[0] > 0.0f ? 1 : 0;
+                e[4] = 255;
+            }
+            REQUIRE(data.SetSkin(skin.Data(), 2) == nullptr);
+            for (const u32 palette_matrices : {64u, 2u})
+            {
+                Rig rig;
+                REQUIRE(rig.Create(device.Get()));
+                rig.frame_owner = MakeUnique<FrameResources>(device.Get(), 64, 64, palette_matrices);
+                rig.frame = rig.frame_owner.Get();
+                GpuMesh bar;
+                REQUIRE(bar.Create(device.Get(), data, "bar"));
+                rig.Prepare(&bar);
+                GBufferOptions options;
+                options.skinned = true;
+                const MaterialId material = CreateGBufferMaterial(rig.sys, rig.templates, options, "bar");
+                REQUIRE(material.IsValid());
+                f32 palette[24] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+                RenderScene scene(RenderSceneDesc{});
+                RenderObjectDesc od;
+                od.mesh = &bar;
+                od.material = material.index;
+                od.joint_matrices = palette;
+                od.joint_count = 2;
+                scene.AddObject(od);
+                const Camera camera = TopDownCamera();
+                GBufferPass pass(device.Get(), rig.sys, rig.frame);
+                pass.SetExtraTargetUsage(rhi::TextureUsage::CopySrc);
+                const Pixel tip = Project(camera, Vec3(1.8f, 0.0f, 0.0f));
+                Frame(&rig, &pass, scene, camera, camera);
+                const MotionImage still = Frame(&rig, &pass, scene, camera, camera);
+                CHECK(Abs(still.X(tip.x, tip.y)) < 0.1f / kW);
+                CHECK(Abs(still.Y(tip.x, tip.y)) < 0.1f / kH);
+
+                // The second joint turns a little about y: its tip moves toward -z, up on the screen.
+                const f32 angle = 0.05f;
+                palette[12] = Cos(angle);
+                palette[14] = Sin(angle);
+                palette[20] = -Sin(angle);
+                palette[22] = Cos(angle);
+                const MotionImage turned = Frame(&rig, &pass, scene, camera, camera);
+                // Where the pixel's point was a frame ago: turned back, then projected.
+                const Vec3 now(1.8f * Cos(angle), 0.0f, -1.8f * Sin(angle));
+                const Pixel at = Project(camera, now);
+                const Vec4 a = camera.ViewProjection() * Vec4(now.x, now.y, now.z, 1.0f);
+                const Vec4 b = camera.ViewProjection() * Vec4(1.8f, 0.0f, 0.0f, 1.0f);
+                const f32 expected = (a.y / a.w - b.y / b.w) * 0.5f;
+                if (palette_matrices == 2)  // no room for the previous palette: the transform's motion only
+                {
+                    CHECK(Abs(turned.Y(at.x, at.y)) < 0.1f / kH);
+                }
+                else
+                {
+                    CHECK(Abs(turned.Y(at.x, at.y) - expected) < 0.1f / kH);
+                }
+            }
+        }
+    }
+}

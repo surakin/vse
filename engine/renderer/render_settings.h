@@ -206,6 +206,7 @@ inline constexpr SettingId kGBufferDebugLayer{13};
 inline constexpr SettingId kRenderScale{14};
 /// The joint palette's room per frame in bytes (default 16 MiB, about 350,000 joints; 48 to 768 MiB): read when the
 /// program makes its `FrameResources`, so a change takes effect at the next start. `DeviceReset`, restart required.
+/// Motion vectors (the temporal filter) keep each skinned object's previous palette here too: twice the need.
 inline constexpr SettingId kJointPaletteBytes{15};
 /// The terrain's finest level range in metres (`TerrainSelectSettings::first_range`; 16 to 100000, default 128), read
 /// by the frame each time it draws terrains. `Dynamic`.

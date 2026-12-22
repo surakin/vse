@@ -540,6 +540,47 @@ Mat4 GBufferPass::Previous(Vector<Drawn>* history, u32 slot, u64 key, const Mat4
     return previous;
 }
 
+void GBufferPass::WriteMotion(const RenderScene& scene, u32 count)
+{
+    // The previous palettes come after every current one, so they never take an object's room: an object whose previous
+    // palette does not fit has its transform's motion only.
+    u32 last_current = kNoJoints;
+    u32 last_previous = 0;
+    for (u32 i = 0; i < count; ++i)
+    {
+        const u32 slot = slots_[i];
+        const RenderObject& object = scene.ObjectAt(slot);
+        const u64 key = scene.ObjectMotionKey(slot);
+        const u32 current = joint_offsets_[i];
+        u32 previous = current == kNoJoints ? 0 : current;
+        if (current != kNoJoints)
+        {
+            if (palette_history_.Size() <= slot)
+            {
+                palette_history_.Resize(slot + 1);
+            }
+            DrawnPalette& drawn = palette_history_[slot];
+            const usize floats = static_cast<usize>(object.joint_count) * (kJointMatrixBytes / sizeof(f32));
+            if (current == last_current)
+            {
+                previous = last_previous;  // the objects of one entity share a palette
+            }
+            else if (drawn.key == key && drawn.frame + 1 == prepares_ && drawn.matrices.Size() == floats)
+            {
+                const u32 written = frame_->WriteJoints(drawn.matrices.Data(), object.joint_count);
+                previous = written == kNoJoints ? current : written;
+            }
+            last_current = current;
+            last_previous = previous;
+            drawn.key = key;
+            drawn.frame = prepares_;
+            drawn.matrices.Resize(floats);
+            MemCopy(drawn.matrices.Data(), object.joint_matrices, floats * sizeof(f32));
+        }
+        frame_->WritePreviousWorld(i, Previous(&object_history_, slot, key, object.transform), previous);
+    }
+}
+
 u32 GBufferPass::SetMotionRecord(u32 slot, const RenderScene& scene, const InstancedObject& obj)
 {
     if (!motion_)
@@ -892,11 +933,9 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
             frame_->MaxJointMatrices(), stats_.skinned_dropped);
     }
     frame_->WriteObjects(scene, slots_.Data(), entry_count, joint_offsets_.Data());
-    for (u32 i = 0; motion_ && i < entry_count; ++i)
+    if (motion_)
     {
-        const u32 slot = slots_[i];
-        frame_->WritePreviousWorld(
-            i, Previous(&object_history_, slot, scene.ObjectMotionKey(slot), scene.ObjectAt(slot).transform));
+        WriteMotion(scene, entry_count);
     }
 
     // Runs of the same material and mesh become one instanced draw; the object data is in the same order, so the

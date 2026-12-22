@@ -242,6 +242,7 @@ private:
         u32 position_offset = 0;
         u32 uv_offset = 0;
         rhi::PipelineHandle pipeline[3];
+        rhi::PipelineHandle reactive[3];
     };
     struct Prepared
     {
@@ -281,6 +282,14 @@ private:
     rhi::SamplerHandle sampler_;
     rhi::TextureHandle white_;  // the sprite of a draw without a texture
     rhi::PipelineHandle pipeline_[3];
+    // The same with the reactive mask as a second target (SPIR-V only so far); used together or not at all.
+    rhi::ShaderHandle reactive_fragment_;
+    rhi::ShaderHandle lit_reactive_fragment_;
+    rhi::PipelineHandle reactive_pipeline_[3];
+    rhi::PipelineHandle reactive_trail_pipeline_[3];
+    rhi::PipelineHandle reactive_lit_pipeline_[3];
+    bool reactive_ok_ = false;
+    bool masked_ = false;  // this frame writes the mask
     rhi::ShaderHandle debug_vertex_;
     rhi::ShaderHandle debug_fragment_;
     rhi::PipelineHandle debug_pipeline_;
