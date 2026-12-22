@@ -4,13 +4,20 @@ Status: windows, input, settings and drawing (`engine/app`).
 
 `app::Application` is the base class of a program. It is a [main loop](main-loop.md) that also owns the window, the input, the settings, the job scheduler and the set-up of the crash handler. A program derives from it, fills in the hooks it needs and calls `Main`.
 
-```cpp
+A program does not write a loop, and it does not choose the order of a frame. It says what it is (`ApplicationDesc`), fills in the functions it needs, and is called: input, then as many ticks of fixed length as the time that passed asks for, then one drawing. The simulation belongs in the ticks, so that it does not depend on the frame rate; everything that only shows it belongs after them. [Your First Application](../tutorials/your-first-application.md) builds two programs step by step.
+
+```cpp compile standalone
+#include "app/application.h"
+#include "platform/entry_point.h"
+
+using namespace vse;
+
 struct Game : app::Application
 {
     using app::Application::Application;
 
     bool OnStart() override { return true; }
-    void OnTick(const loop::TickInfo& tick, const app::Input& input) override {}
+    void OnTick(const loop::TickInfo&, const app::Input&) override {}
 };
 
 int EngineMain(int argc, char** argv)

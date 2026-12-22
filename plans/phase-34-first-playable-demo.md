@@ -34,6 +34,11 @@ Recorded as ideas, not yet as decisions or tasks: the day files are written when
 - **Platforms:** Linux and Windows, as the definition of done says; macOS joins if its day is cheap.
 - **Out of scope for the first cut (candidates for a later pass):** multiplayer (the networking layer exists, a networked shooter is another project), a level editor (Phase 35), procedural levels, a large campaign, vehicles.
 
+## Entry points from Phase 32
+
+The game derives from `app::Application` (`engine/app`, `docs/guide/application.md`, `docs/tutorials/your-first-application.md`) and writes no loop of its own. The simulation runs in `OnTick` through `sim::Tick` over a `sim::SystemStages` (`engine/simulation`), with `ApplicationDesc::fixed_tick_rate` when physics needs one step length; drawing is in `OnRender`, between ticks
+with `scene::TransformHistory`; a press that must act once is read from the input edges; pause and single step are the loop's. A view switch and the menus belong in `OnInput`. `game/physics_demo`, `game/particles_demo` and `game/navigation_demo` are working examples.
+
 ## Notes / open questions
 
 - **Particles (added 2026-12-19):** effects (fire, smoke, sparks, rain, impacts) use `engine/particles` (Phase 31), not a private particle loop; the day files get its entry points when they are written, and `game/particles_demo` is the working example.

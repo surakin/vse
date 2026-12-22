@@ -197,7 +197,7 @@ i32 Application::Main(int argc, char** argv)
     const u64 cap = read("app.frame_cap");
     config.frame_cap_nanos = cap != 0 ? kNanosPerSecond / cap : 0;
     loop::TimeSource* time = desc_.time;
-    if (headless_ && desc_.input_source == nullptr && time == nullptr)
+    if (headless_ && time == nullptr)
     {
         // Nothing paces a program without a window: counted frames run on a clock of their own, a tick each, and an
         // open-ended run sleeps out each tick.

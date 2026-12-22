@@ -56,6 +56,7 @@ app::ApplicationDesc Desc()
 {
     app::ApplicationDesc desc;
     desc.name = "physics_demo";
+    desc.headless_option = false;  // it only draws
     desc.usage = kUsage;
     desc.options = vse::Span<const os::CommandLineOption>(kOptions, sizeof(kOptions) / sizeof(kOptions[0]));
     desc.drawing = app::DrawingLevel::Scene;
@@ -117,11 +118,6 @@ void PhysicsDemo::OnSceneSetup(SceneFrameSetup& setup)
 
 bool PhysicsDemo::OnStart()
 {
-    if (Gpu().Device() == nullptr)
-    {
-        out::PrintError("physics_demo: there is nothing to draw to (--headless has no use here)\n");
-        return false;
-    }
     SceneOptions so;
     so.max_bodies = static_cast<u32>(options_.bodies);
     so.seed = static_cast<u32>(options_.seed);
@@ -162,6 +158,11 @@ void PhysicsDemo::OnFrame(f64 seconds)
     if (Window() == nullptr)
     {
         return;
+    }
+    if (Window()->IsMinimized())
+    {
+        // Nothing is drawn, but the render stage still has to run: it is what ends the world's frame.
+        scene_.Sync(1.0f);
     }
     const f32 dt = static_cast<f32>(seconds < 0.1 ? seconds : 0.1);
     const os::KeyboardState& keyboard = InputNow().keyboard;

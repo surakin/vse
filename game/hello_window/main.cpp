@@ -123,7 +123,7 @@ public:
     HelloWindow() : app::Application(Desc()) { SetWindowTitle(StringView("Visual Storm Engine")); }
 
 protected:
-    // Arguments are welcome: the program echoes them.
+    // Positional arguments are free and echoed like the flags; a flag the program does not declare is refused.
     bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
     bool OnStart() override
     {

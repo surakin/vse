@@ -2,7 +2,11 @@
 
 Status: written. Terms are in alphabetical order; each points to the page that explains it.
 
+**Alpha.** How far through the last tick a frame draws, from 0 to 1: drawing blends the last two ticks by it. See [Main loop](main-loop.md).
+
 **Allocator.** An object that hands out memory; the engine's containers take one as an argument instead of using a global heap. See [Memory](foundation-memory.md).
+
+**Application.** The base class of a program (`app::Application`): it runs the main loop and owns the window, input, settings, jobs and device. See [Application](application.md).
 
 **Archetype.** The set of component types an entity has. Entities with the same archetype are stored together in chunks. See [ECS](ecs.md).
 
@@ -151,6 +155,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 **System.** A function that the ECS schedule runs over entities, declaring which components it reads and writes so the scheduler can overlap it with others. See [ECS](ecs.md).
 
 **Task (script).** A pure function run over indices on every core (`task.run`, `task.map`, `task.parallel_for`); it sees no world, only its arguments. See [Scripting](scripting.md), "Script tasks".
+
+**Tick.** One step of the simulation, always of the same length; a frame runs none, one or several. See [Main loop](main-loop.md).
 
 **Tile.** One square piece of the terrain's quadtree, drawn with a fixed 32 by 32 grid whatever its level. See [Terrain](terrain.md).
 

@@ -146,6 +146,22 @@ TEST_CASE("Application: a counted headless run is that many ticks, with no windo
     CHECK(probe.trail.View() == StringView("sx"));
 }
 
+TEST_CASE("Application: a counted headless run with scripted input counts ticks too", "[app]")
+{
+    Script script;  // no time source: the application's own clock has to pace it
+    for (u32 i = 0; i < 100; ++i)
+    {
+        script.Add(0);
+    }
+    app::ApplicationDesc desc;
+    desc.name = "probe";
+    desc.window = false;
+    desc.input_source = &script;
+    Probe probe(desc);
+    CHECK(RunWith(probe, {"--frames", "20"}) == 0);
+    CHECK(probe.ticks == 20);
+}
+
 TEST_CASE("Application: --headless takes the window away from a program that has one", "[app]")
 {
     app::ApplicationDesc desc = Headless();

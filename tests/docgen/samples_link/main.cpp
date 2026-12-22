@@ -3,6 +3,7 @@
 // and libraries, `${compile_flags:...}` and
 // `${link_args:...}`). It does nothing; it is built, not run.
 #include "animation/components.h"
+#include "app/application.h"
 #include "asset/asset_module.h"
 #include "database/database.h"
 #include "ecs/archetype.h"
