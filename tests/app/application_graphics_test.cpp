@@ -326,7 +326,7 @@ struct VerdictProgram : ClearProgram
     }
     bool OnStart() override
     {
-        threads = Jobs().ParticipantCount();
+        threads = static_cast<u32>(Jobs().ParticipantCount());
         return true;
     }
     void OnTick(const loop::TickInfo&, const app::Input&) override { ++ticks; }
