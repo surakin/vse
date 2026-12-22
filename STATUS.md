@@ -32,6 +32,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 33 planned (2026-12-22, planning only): anti-aliasing, Days 609-623**, one file a day under `plans/phase-33-anti-aliasing/`. Not started; next is Day 609.
+
 **Phase 32 complete on Linux (Day 608, 2026-12-22).** A tutorial (`docs/tutorials/your-first-application.md`) and the guide; end-of-phase review: 6 findings, all fixed. Full run: `ran 14652 of 14652 tests (phases: all; flavors: all; ...)`, 0 failed. Waiting: the same full run on Windows and macOS. Next: Phase 33 (anti-aliasing), whose days are still to be planned.
 
 **Phase 32 Day 607 done (2026-12-22): the PC's part too.** MSVC and clang-cl build (unity on and off), the demos run on Direct3D 12 and Vulkan in each mode and survive scripted resize, minimise and reset. Fixed: one MSVC warning in a test; the frame-count test's Direct3D 12 form (`renderer_demo_frames_d3d12`). `ran 3633 of 9960 tests` (MSVC plain + asan) before the merge with the Mac's commits; not the full suite, no window tests. Review: 1 finding, fixed. **Next:** Day 608 (docs and closing).

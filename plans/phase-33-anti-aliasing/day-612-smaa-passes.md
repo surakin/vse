@@ -1,0 +1,20 @@
+# Phase 33 / Day 612 — SMAA Passes
+
+**Phase:** [Phase 33 — Anti-Aliasing](../phase-33-anti-aliasing.md)
+**Depends on:** Day 611.
+
+Three fullscreen passes on the tone-mapped image, before the scale to the window.
+
+## Tasks
+
+- [ ] `shaders/smaa_edges.frag.slang` (luma, threshold 0.1), `smaa_weights.frag.slang` (16 search steps, no diagonal or corner features unless the spec says otherwise), `smaa_blend.frag.slang`.
+- [ ] `engine/renderer/smaa_pass.{h,cpp}`: a `Recreatable` owner of the pipelines and the two table textures (CPU source: the include file), with the graph passes `smaa_edges`, `smaa_weights`, `smaa_blend`.
+- [ ] `SceneFrame` adds them when `antialiasing` resolves to `smaa`.
+- [ ] Tests: an image test of thin slanted bright lines on black counts hard steps (neighbour difference above 200) and finds at most half as many as `off`; a flat picture is unchanged byte for byte; switch `off`/`smaa` 10 times and reset the device with resource counts unchanged.
+- [ ] A reference image (Vulkan) and the guide's paragraph.
+
+**Done:** `smaa` smooths edges on Vulkan, survives a switch and a reset, and leaves text untouched.
+
+## Post-implementation code review
+
+(To be filled in when the day is done.)
