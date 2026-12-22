@@ -37,10 +37,10 @@ FragmentOutput main(FragmentInput input) {
     // Each sample is mapped by itself and the results are averaged: averaging the light first would let one very
     // bright sample decide the whole pixel, and the edge would be hard again.
     uint width, height, samples;
-    hdr_tex.GetDimensions(width, height, samples);
+    ENGINE_SCENE_DIMENSIONS(hdr_tex, width, height, samples);
     float3 sum = float3(0.0, 0.0, 0.0);
     for (uint i = 0u; i < samples; ++i) {
-        float3 v = hdr_tex.Load(int2(input.position.xy), int(i)).rgb * push.exposure;
+        float3 v = ENGINE_SCENE_LOAD(hdr_tex, int2(input.position.xy), int(i)).rgb * push.exposure;
         sum += saturate((v * (2.51 * v + 0.03)) / (v * (2.43 * v + 0.59) + 0.14));
     }
     float3 mapped = sum / float(samples);

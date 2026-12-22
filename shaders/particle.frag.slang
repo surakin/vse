@@ -106,7 +106,7 @@ FragmentOutput main(FragmentInput input) {
     }
     const float scene = 
 #ifdef ENGINE_MSAA
-        scene_depth.Load(int2(int(input.position.x), int(input.position.y)), 0)
+        ENGINE_LOAD_MS(scene_depth, int2(int(input.position.x), int(input.position.y)), 0)
 #else
         scene_depth.Load(int3(int(input.position.x), int(input.position.y), 0))
 #endif

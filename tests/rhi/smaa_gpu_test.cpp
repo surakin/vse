@@ -113,10 +113,6 @@ TEST_CASE("SMAA softens the steps of slanted lines and leaves a flat picture alo
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == rhi::Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = gpu_test::CreateTestDevice(backend);
         Vector<u8> original;

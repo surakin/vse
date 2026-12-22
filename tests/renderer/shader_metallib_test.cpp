@@ -47,6 +47,34 @@
 #include "particles_sim.comp.metallib.inc"
 #include "particles_sort.comp.metallib.inc"
 #include "indirect_args.comp.metallib.inc"
+#include "cube_sample.comp.metallib.inc"
+#include "gbuffer_motion.frag.perm.inc"
+#include "gbuffer_motion.vert.perm.inc"
+#include "lighting_msaa.frag.metallib.inc"
+#include "mipgen.comp.metallib.inc"
+#include "motion_background.frag.metallib.inc"
+#include "msaa_read.comp.metallib.inc"
+#include "msaa_test.frag.metallib.inc"
+#include "msaa_test.vert.metallib.inc"
+#include "particle_lit_msaa.frag.metallib.inc"
+#include "particle_lit_reactive.frag.metallib.inc"
+#include "particle_msaa.frag.metallib.inc"
+#include "particle_reactive.frag.metallib.inc"
+#include "point_light_msaa.frag.metallib.inc"
+#include "scale.frag.metallib.inc"
+#include "sky.frag.metallib.inc"
+#include "sky_cube.frag.metallib.inc"
+#include "sky_cube_msaa.frag.metallib.inc"
+#include "sky_msaa.frag.metallib.inc"
+#include "smaa_blend.frag.metallib.inc"
+#include "smaa_edges.frag.metallib.inc"
+#include "smaa_weights.frag.metallib.inc"
+#include "taa_resolve.frag.metallib.inc"
+#include "terrain.frag.metallib.inc"
+#include "terrain.vert.metallib.inc"
+#include "terrain_motion.frag.metallib.inc"
+#include "terrain_motion.vert.metallib.inc"
+#include "tonemap_msaa.frag.metallib.inc"
 #include "rhi/desc.h"
 #include "string_view.h"
 
@@ -89,6 +117,11 @@ static_assert(sizeof(shaders::kGbufferVertModules) / sizeof(shaders::kGbufferVer
               "gbuffer.vert has another module count: update this list");
 static_assert(sizeof(shaders::kGbufferFragModules) / sizeof(shaders::kGbufferFragModules[0]) == 8,
               "gbuffer.frag has another module count: update this list");
+
+static_assert(sizeof(shaders::kGbufferMotionFragModules) / sizeof(shaders::kGbufferMotionFragModules[0]) == 8,
+              "gbuffer_motion.frag has another module count: update this list");
+static_assert(sizeof(shaders::kGbufferMotionVertModules) / sizeof(shaders::kGbufferMotionVertModules[0]) == 5,
+              "gbuffer_motion.vert has another module count: update this list");
 
 const MintedLibrary kLibraries[] = {
     {"triangle.vert", rhi::ShaderStage::Vertex, shaders::kTriangleVertSpv, shaders::kTriangleVertSpvWordCount,
@@ -291,6 +324,148 @@ const MintedLibrary kLibraries[] = {
      shaders::kIndirectArgsCompSpvWordCount, shaders::kIndirectArgsCompMetallib,
      shaders::kIndirectArgsCompMetallibByteCount, shaders::kIndirectArgsCompMetallibEntry,
      shaders::kIndirectArgsCompMetallibSpirvFnv},
+    {"cube_sample.comp", rhi::ShaderStage::Compute, shaders::kCubeSampleCompSpv, shaders::kCubeSampleCompSpvWordCount,
+     shaders::kCubeSampleCompMetallib, shaders::kCubeSampleCompMetallibByteCount, shaders::kCubeSampleCompMetallibEntry,
+     shaders::kCubeSampleCompMetallibSpirvFnv},
+    {"gbuffer_motion.frag", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragSpv,
+     shaders::kGbufferMotionFragSpvWordCount, shaders::kGbufferMotionFragMetallib,
+     shaders::kGbufferMotionFragMetallibByteCount, shaders::kGbufferMotionFragMetallibEntry,
+     shaders::kGbufferMotionFragMetallibSpirvFnv},
+    {"gbuffer_motion.frag module 1", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragModules[1].words,
+     shaders::kGbufferMotionFragModules[1].word_count, shaders::kGbufferMotionFragModules[1].metallib,
+     shaders::kGbufferMotionFragModules[1].metallib_size, shaders::kGbufferMotionFragModules[1].metallib_entry,
+     shaders::kGbufferMotionFragPerm1MetallibSpirvFnv},
+    {"gbuffer_motion.frag module 2", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragModules[2].words,
+     shaders::kGbufferMotionFragModules[2].word_count, shaders::kGbufferMotionFragModules[2].metallib,
+     shaders::kGbufferMotionFragModules[2].metallib_size, shaders::kGbufferMotionFragModules[2].metallib_entry,
+     shaders::kGbufferMotionFragPerm2MetallibSpirvFnv},
+    {"gbuffer_motion.frag module 3", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragModules[3].words,
+     shaders::kGbufferMotionFragModules[3].word_count, shaders::kGbufferMotionFragModules[3].metallib,
+     shaders::kGbufferMotionFragModules[3].metallib_size, shaders::kGbufferMotionFragModules[3].metallib_entry,
+     shaders::kGbufferMotionFragPerm3MetallibSpirvFnv},
+    {"gbuffer_motion.frag module 4", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragModules[4].words,
+     shaders::kGbufferMotionFragModules[4].word_count, shaders::kGbufferMotionFragModules[4].metallib,
+     shaders::kGbufferMotionFragModules[4].metallib_size, shaders::kGbufferMotionFragModules[4].metallib_entry,
+     shaders::kGbufferMotionFragPerm4MetallibSpirvFnv},
+    {"gbuffer_motion.frag module 5", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragModules[5].words,
+     shaders::kGbufferMotionFragModules[5].word_count, shaders::kGbufferMotionFragModules[5].metallib,
+     shaders::kGbufferMotionFragModules[5].metallib_size, shaders::kGbufferMotionFragModules[5].metallib_entry,
+     shaders::kGbufferMotionFragPerm5MetallibSpirvFnv},
+    {"gbuffer_motion.frag module 6", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragModules[6].words,
+     shaders::kGbufferMotionFragModules[6].word_count, shaders::kGbufferMotionFragModules[6].metallib,
+     shaders::kGbufferMotionFragModules[6].metallib_size, shaders::kGbufferMotionFragModules[6].metallib_entry,
+     shaders::kGbufferMotionFragPerm6MetallibSpirvFnv},
+    {"gbuffer_motion.frag module 7", rhi::ShaderStage::Fragment, shaders::kGbufferMotionFragModules[7].words,
+     shaders::kGbufferMotionFragModules[7].word_count, shaders::kGbufferMotionFragModules[7].metallib,
+     shaders::kGbufferMotionFragModules[7].metallib_size, shaders::kGbufferMotionFragModules[7].metallib_entry,
+     shaders::kGbufferMotionFragPerm7MetallibSpirvFnv},
+    {"gbuffer_motion.vert", rhi::ShaderStage::Vertex, shaders::kGbufferMotionVertSpv,
+     shaders::kGbufferMotionVertSpvWordCount, shaders::kGbufferMotionVertMetallib,
+     shaders::kGbufferMotionVertMetallibByteCount, shaders::kGbufferMotionVertMetallibEntry,
+     shaders::kGbufferMotionVertMetallibSpirvFnv},
+    {"gbuffer_motion.vert module 1", rhi::ShaderStage::Vertex, shaders::kGbufferMotionVertModules[1].words,
+     shaders::kGbufferMotionVertModules[1].word_count, shaders::kGbufferMotionVertModules[1].metallib,
+     shaders::kGbufferMotionVertModules[1].metallib_size, shaders::kGbufferMotionVertModules[1].metallib_entry,
+     shaders::kGbufferMotionVertPerm1MetallibSpirvFnv},
+    {"gbuffer_motion.vert module 2", rhi::ShaderStage::Vertex, shaders::kGbufferMotionVertModules[2].words,
+     shaders::kGbufferMotionVertModules[2].word_count, shaders::kGbufferMotionVertModules[2].metallib,
+     shaders::kGbufferMotionVertModules[2].metallib_size, shaders::kGbufferMotionVertModules[2].metallib_entry,
+     shaders::kGbufferMotionVertPerm2MetallibSpirvFnv},
+    {"gbuffer_motion.vert module 3", rhi::ShaderStage::Vertex, shaders::kGbufferMotionVertModules[3].words,
+     shaders::kGbufferMotionVertModules[3].word_count, shaders::kGbufferMotionVertModules[3].metallib,
+     shaders::kGbufferMotionVertModules[3].metallib_size, shaders::kGbufferMotionVertModules[3].metallib_entry,
+     shaders::kGbufferMotionVertPerm3MetallibSpirvFnv},
+    {"gbuffer_motion.vert module 4", rhi::ShaderStage::Vertex, shaders::kGbufferMotionVertModules[4].words,
+     shaders::kGbufferMotionVertModules[4].word_count, shaders::kGbufferMotionVertModules[4].metallib,
+     shaders::kGbufferMotionVertModules[4].metallib_size, shaders::kGbufferMotionVertModules[4].metallib_entry,
+     shaders::kGbufferMotionVertPerm4MetallibSpirvFnv},
+    {"lighting_msaa.frag", rhi::ShaderStage::Fragment, shaders::kLightingMsaaFragSpv,
+     shaders::kLightingMsaaFragSpvWordCount, shaders::kLightingMsaaFragMetallib,
+     shaders::kLightingMsaaFragMetallibByteCount, shaders::kLightingMsaaFragMetallibEntry,
+     shaders::kLightingMsaaFragMetallibSpirvFnv},
+    {"mipgen.comp", rhi::ShaderStage::Compute, shaders::kMipgenCompSpv, shaders::kMipgenCompSpvWordCount,
+     shaders::kMipgenCompMetallib, shaders::kMipgenCompMetallibByteCount, shaders::kMipgenCompMetallibEntry,
+     shaders::kMipgenCompMetallibSpirvFnv},
+    {"motion_background.frag", rhi::ShaderStage::Fragment, shaders::kMotionBackgroundFragSpv,
+     shaders::kMotionBackgroundFragSpvWordCount, shaders::kMotionBackgroundFragMetallib,
+     shaders::kMotionBackgroundFragMetallibByteCount, shaders::kMotionBackgroundFragMetallibEntry,
+     shaders::kMotionBackgroundFragMetallibSpirvFnv},
+    {"msaa_read.comp", rhi::ShaderStage::Compute, shaders::kMsaaReadCompSpv, shaders::kMsaaReadCompSpvWordCount,
+     shaders::kMsaaReadCompMetallib, shaders::kMsaaReadCompMetallibByteCount, shaders::kMsaaReadCompMetallibEntry,
+     shaders::kMsaaReadCompMetallibSpirvFnv},
+    {"msaa_test.frag", rhi::ShaderStage::Fragment, shaders::kMsaaTestFragSpv, shaders::kMsaaTestFragSpvWordCount,
+     shaders::kMsaaTestFragMetallib, shaders::kMsaaTestFragMetallibByteCount, shaders::kMsaaTestFragMetallibEntry,
+     shaders::kMsaaTestFragMetallibSpirvFnv},
+    {"msaa_test.vert", rhi::ShaderStage::Vertex, shaders::kMsaaTestVertSpv, shaders::kMsaaTestVertSpvWordCount,
+     shaders::kMsaaTestVertMetallib, shaders::kMsaaTestVertMetallibByteCount, shaders::kMsaaTestVertMetallibEntry,
+     shaders::kMsaaTestVertMetallibSpirvFnv},
+    {"particle_lit_msaa.frag", rhi::ShaderStage::Fragment, shaders::kParticleLitMsaaFragSpv,
+     shaders::kParticleLitMsaaFragSpvWordCount, shaders::kParticleLitMsaaFragMetallib,
+     shaders::kParticleLitMsaaFragMetallibByteCount, shaders::kParticleLitMsaaFragMetallibEntry,
+     shaders::kParticleLitMsaaFragMetallibSpirvFnv},
+    {"particle_lit_reactive.frag", rhi::ShaderStage::Fragment, shaders::kParticleLitReactiveFragSpv,
+     shaders::kParticleLitReactiveFragSpvWordCount, shaders::kParticleLitReactiveFragMetallib,
+     shaders::kParticleLitReactiveFragMetallibByteCount, shaders::kParticleLitReactiveFragMetallibEntry,
+     shaders::kParticleLitReactiveFragMetallibSpirvFnv},
+    {"particle_msaa.frag", rhi::ShaderStage::Fragment, shaders::kParticleMsaaFragSpv,
+     shaders::kParticleMsaaFragSpvWordCount, shaders::kParticleMsaaFragMetallib,
+     shaders::kParticleMsaaFragMetallibByteCount, shaders::kParticleMsaaFragMetallibEntry,
+     shaders::kParticleMsaaFragMetallibSpirvFnv},
+    {"particle_reactive.frag", rhi::ShaderStage::Fragment, shaders::kParticleReactiveFragSpv,
+     shaders::kParticleReactiveFragSpvWordCount, shaders::kParticleReactiveFragMetallib,
+     shaders::kParticleReactiveFragMetallibByteCount, shaders::kParticleReactiveFragMetallibEntry,
+     shaders::kParticleReactiveFragMetallibSpirvFnv},
+    {"point_light_msaa.frag", rhi::ShaderStage::Fragment, shaders::kPointLightMsaaFragSpv,
+     shaders::kPointLightMsaaFragSpvWordCount, shaders::kPointLightMsaaFragMetallib,
+     shaders::kPointLightMsaaFragMetallibByteCount, shaders::kPointLightMsaaFragMetallibEntry,
+     shaders::kPointLightMsaaFragMetallibSpirvFnv},
+    {"scale.frag", rhi::ShaderStage::Fragment, shaders::kScaleFragSpv, shaders::kScaleFragSpvWordCount,
+     shaders::kScaleFragMetallib, shaders::kScaleFragMetallibByteCount, shaders::kScaleFragMetallibEntry,
+     shaders::kScaleFragMetallibSpirvFnv},
+    {"sky.frag", rhi::ShaderStage::Fragment, shaders::kSkyFragSpv, shaders::kSkyFragSpvWordCount,
+     shaders::kSkyFragMetallib, shaders::kSkyFragMetallibByteCount, shaders::kSkyFragMetallibEntry,
+     shaders::kSkyFragMetallibSpirvFnv},
+    {"sky_cube.frag", rhi::ShaderStage::Fragment, shaders::kSkyCubeFragSpv, shaders::kSkyCubeFragSpvWordCount,
+     shaders::kSkyCubeFragMetallib, shaders::kSkyCubeFragMetallibByteCount, shaders::kSkyCubeFragMetallibEntry,
+     shaders::kSkyCubeFragMetallibSpirvFnv},
+    {"sky_cube_msaa.frag", rhi::ShaderStage::Fragment, shaders::kSkyCubeMsaaFragSpv,
+     shaders::kSkyCubeMsaaFragSpvWordCount, shaders::kSkyCubeMsaaFragMetallib,
+     shaders::kSkyCubeMsaaFragMetallibByteCount, shaders::kSkyCubeMsaaFragMetallibEntry,
+     shaders::kSkyCubeMsaaFragMetallibSpirvFnv},
+    {"sky_msaa.frag", rhi::ShaderStage::Fragment, shaders::kSkyMsaaFragSpv, shaders::kSkyMsaaFragSpvWordCount,
+     shaders::kSkyMsaaFragMetallib, shaders::kSkyMsaaFragMetallibByteCount, shaders::kSkyMsaaFragMetallibEntry,
+     shaders::kSkyMsaaFragMetallibSpirvFnv},
+    {"smaa_blend.frag", rhi::ShaderStage::Fragment, shaders::kSmaaBlendFragSpv, shaders::kSmaaBlendFragSpvWordCount,
+     shaders::kSmaaBlendFragMetallib, shaders::kSmaaBlendFragMetallibByteCount, shaders::kSmaaBlendFragMetallibEntry,
+     shaders::kSmaaBlendFragMetallibSpirvFnv},
+    {"smaa_edges.frag", rhi::ShaderStage::Fragment, shaders::kSmaaEdgesFragSpv, shaders::kSmaaEdgesFragSpvWordCount,
+     shaders::kSmaaEdgesFragMetallib, shaders::kSmaaEdgesFragMetallibByteCount, shaders::kSmaaEdgesFragMetallibEntry,
+     shaders::kSmaaEdgesFragMetallibSpirvFnv},
+    {"smaa_weights.frag", rhi::ShaderStage::Fragment, shaders::kSmaaWeightsFragSpv,
+     shaders::kSmaaWeightsFragSpvWordCount, shaders::kSmaaWeightsFragMetallib,
+     shaders::kSmaaWeightsFragMetallibByteCount, shaders::kSmaaWeightsFragMetallibEntry,
+     shaders::kSmaaWeightsFragMetallibSpirvFnv},
+    {"taa_resolve.frag", rhi::ShaderStage::Fragment, shaders::kTaaResolveFragSpv, shaders::kTaaResolveFragSpvWordCount,
+     shaders::kTaaResolveFragMetallib, shaders::kTaaResolveFragMetallibByteCount, shaders::kTaaResolveFragMetallibEntry,
+     shaders::kTaaResolveFragMetallibSpirvFnv},
+    {"terrain.frag", rhi::ShaderStage::Fragment, shaders::kTerrainFragSpv, shaders::kTerrainFragSpvWordCount,
+     shaders::kTerrainFragMetallib, shaders::kTerrainFragMetallibByteCount, shaders::kTerrainFragMetallibEntry,
+     shaders::kTerrainFragMetallibSpirvFnv},
+    {"terrain.vert", rhi::ShaderStage::Vertex, shaders::kTerrainVertSpv, shaders::kTerrainVertSpvWordCount,
+     shaders::kTerrainVertMetallib, shaders::kTerrainVertMetallibByteCount, shaders::kTerrainVertMetallibEntry,
+     shaders::kTerrainVertMetallibSpirvFnv},
+    {"terrain_motion.frag", rhi::ShaderStage::Fragment, shaders::kTerrainMotionFragSpv,
+     shaders::kTerrainMotionFragSpvWordCount, shaders::kTerrainMotionFragMetallib,
+     shaders::kTerrainMotionFragMetallibByteCount, shaders::kTerrainMotionFragMetallibEntry,
+     shaders::kTerrainMotionFragMetallibSpirvFnv},
+    {"terrain_motion.vert", rhi::ShaderStage::Vertex, shaders::kTerrainMotionVertSpv,
+     shaders::kTerrainMotionVertSpvWordCount, shaders::kTerrainMotionVertMetallib,
+     shaders::kTerrainMotionVertMetallibByteCount, shaders::kTerrainMotionVertMetallibEntry,
+     shaders::kTerrainMotionVertMetallibSpirvFnv},
+    {"tonemap_msaa.frag", rhi::ShaderStage::Fragment, shaders::kTonemapMsaaFragSpv,
+     shaders::kTonemapMsaaFragSpvWordCount, shaders::kTonemapMsaaFragMetallib,
+     shaders::kTonemapMsaaFragMetallibByteCount, shaders::kTonemapMsaaFragMetallibEntry,
+     shaders::kTonemapMsaaFragMetallibSpirvFnv},
 };
 
 }  // namespace

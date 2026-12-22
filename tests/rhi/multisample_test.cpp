@@ -10,7 +10,6 @@
 #include "rhi/null/null_device.h"
 #include "rhi/rhi.h"
 #include "rhi/rhi_log.h"
-#include "rhi/vulkan/vulkan_device.h"
 
 using namespace vse;
 using namespace vse::rhi;
@@ -84,10 +83,6 @@ TEST_CASE("A 4x target keeps each sample's own colour", "[rhi][gpu][multisample]
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         DevicePtr device = gpu_test::CreateTestDevice(backend);
         if ((device->Caps().sample_counts & 4) == 0)

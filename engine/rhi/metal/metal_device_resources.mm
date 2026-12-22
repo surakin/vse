@@ -108,6 +108,7 @@ bool MetalDevice::InitializeResources()
     pipelines_.SeedGeneration(seed);
     bind_group_layouts_.SeedGeneration(seed);
     bind_groups_.SeedGeneration(seed);
+    query_pools_.SeedGeneration(seed);
 #if ENGINE_PLATFORM_MACOS
     managed_ = !device_.hasUnifiedMemory || g_force_managed.Load(MemoryOrder::Acquire);
 #else
@@ -146,6 +147,12 @@ void MetalDevice::ShutdownResources()
             t.texture = nil;
         });
     samplers_.ForEachLive([](SamplerHandle, SamplerRes& s) { s.state = nil; });
+    query_pools_.ForEachLive(
+        [](QueryPoolHandle, QueryPoolRes& q)
+        {
+            q.buffer = nil;
+            q.scratch = nil;
+        });
     pipelines_.ForEachLive([](PipelineHandle, PipelineRes& p) { p.info = MetalPipelineInfo{}; });
     shaders_.ForEachLive(
         [](ShaderHandle, ShaderRes& s)
@@ -179,6 +186,12 @@ void MetalDevice::CollectRetiredLocked(bool all)
         bind_groups_.CollectRetired(completed, [](BindGroupRes&) {});
         bind_group_layouts_.CollectRetired(completed, [](BindGroupLayoutRes&) {});
         samplers_.CollectRetired(completed, [](SamplerRes& s) { s.state = nil; });
+        query_pools_.CollectRetired(completed,
+                                    [](QueryPoolRes& q)
+                                    {
+                                        q.buffer = nil;
+                                        q.scratch = nil;
+                                    });
         buffers_.CollectRetired(completed,
                                 [&](BufferRes& b)
                                 {

@@ -323,7 +323,15 @@ void MetalDevice::FillCaps()
     caps_.buffer_texture_copy_row_pitch_alignment = 1;  // nothing beyond the texel size
     caps_.max_sampler_anisotropy = 16.0f;
     caps_.depth_format = Format::D32_Float;
-    caps_.timestamp_period_ns = 0.0f;
+    caps_.timestamp_period_ns = TimestampPeriodNs(device_);  // 0 on a GPU that cannot sample at encoder boundaries
+    caps_.sample_counts = 1;
+    for (const u32 samples : {2u, 4u, 8u})
+    {
+        if ([device_ supportsTextureSampleCount:samples])
+        {
+            caps_.sample_counts |= samples;
+        }
+    }
     caps_
         .supports_bindless = false;  // argument-buffer tier 1 on this Mac (decision 9): bind groups are direct bindings
     caps_.shader_format = ShaderFormat::MetalLib;
@@ -675,6 +683,7 @@ ResourceCounts MetalDevice::Resources() const
         c.pipelines = pipelines_.LiveCount();
         c.swapchains = swapchain_live_.Load(MemoryOrder::Acquire);
         c.bind_group_layouts = bind_group_layouts_.LiveCount();
+        c.query_pools = query_pools_.LiveCount();
         bind_groups_.ForEachLive([&](BindGroupHandle, const BindGroupRes& g)
                                  { c.bind_groups += g.transient ? 0 : 1; });  // transient groups end with their frame
     }

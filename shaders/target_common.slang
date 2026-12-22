@@ -41,11 +41,51 @@
 #define ENGINE_REGISTER(r, s)
 #endif
 
+// A multisampled texture, which Slang's Metal output spells with calls Metal Shading Language does not have (`read` with
+// signed coordinates, `get_width` with a mip level): these two spell the calls the language does have. ENGINE_LOAD_MS
+// is one sample's texel of a `Texture2DMS<float4>`, ENGINE_DIMENSIONS_MS the width, height and sample count.
+#ifdef ENGINE_TARGET_METAL
+float4 EngineLoadMS(Texture2DMS<float4> t, int2 p, uint s)
+{
+    __target_switch
+    {
+    case metal:
+        __intrinsic_asm "$0.read(uint2($1), $2)";
+    default:
+        return t.Load(p, s);
+    }
+}
+uint3 EngineDimensionsMS(Texture2DMS<float4> t)
+{
+    __target_switch
+    {
+    case metal:
+        __intrinsic_asm "uint3($0.get_width(), $0.get_height(), $0.get_num_samples())";
+    default:
+        uint w, h, n;
+        t.GetDimensions(w, h, n);
+        return uint3(w, h, n);
+    }
+}
+#define ENGINE_LOAD_MS(tex, pixel, index) EngineLoadMS(tex, pixel, index)
+#define ENGINE_DIMENSIONS_MS(tex, w, h, n) \
+    {                                      \
+        uint3 dimensions_ = EngineDimensionsMS(tex); \
+        w = dimensions_.x;                 \
+        h = dimensions_.y;                 \
+        n = dimensions_.z;                 \
+    }
+#else
+#define ENGINE_LOAD_MS(tex, pixel, index) tex.Load(pixel, index)
+#define ENGINE_DIMENSIONS_MS(tex, w, h, n) tex.GetDimensions(w, h, n)
+#endif
+
 // A target of the scene that has several samples a pixel under multisampling (the `_msaa` wrappers define
 // ENGINE_MSAA): the texture's type, and one sample's texel.
 #ifdef ENGINE_MSAA
 #define ENGINE_SCENE_TEXTURE Texture2DMS<float4>
-#define ENGINE_SCENE_LOAD(tex, pixel, index) tex.Load(pixel, index)
+#define ENGINE_SCENE_LOAD(tex, pixel, index) ENGINE_LOAD_MS(tex, pixel, index)
+#define ENGINE_SCENE_DIMENSIONS(tex, w, h, n) ENGINE_DIMENSIONS_MS(tex, w, h, n)
 #else
 #define ENGINE_SCENE_TEXTURE Texture2D<float4>
 #define ENGINE_SCENE_LOAD(tex, pixel, index) tex.Load(int3(pixel, 0))

@@ -113,7 +113,12 @@ FenceValue MetalDevice::Submit(CommandList* const* lists, usize count)
         }
         finish();
         // One signal after the batch: a separate command buffer, ordered after the lists by the queue.
-        return SignalLocked();
+        const u64 fence = SignalLocked();
+        for (usize i = 0; i < count; ++i)
+        {
+            NoteQueriesSubmitted(static_cast<MetalCommandList*>(lists[i])->QueryTouches(), fence);
+        }
+        return fence;
     }
 }
 

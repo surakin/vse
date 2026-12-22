@@ -41,10 +41,6 @@ TEST_CASE("The temporal filter smooths a still scene and starts again after a cu
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == rhi::Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
         {
@@ -97,10 +93,6 @@ TEST_CASE("The temporal filter leaves no trail behind a moving object", "[rhi][g
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == rhi::Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
         EdgeScene taa;

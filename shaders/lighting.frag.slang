@@ -91,7 +91,7 @@ FragmentOutput main(FragmentInput input) {
     uint width, height;
 #ifdef ENGINE_MSAA
     uint sample_count;
-    depth_tex.GetDimensions(width, height, sample_count);
+    ENGINE_SCENE_DIMENSIONS(depth_tex, width, height, sample_count);
 #else
     depth_tex.GetDimensions(width, height);
 #endif

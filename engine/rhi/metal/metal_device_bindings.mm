@@ -379,6 +379,14 @@ BindGroupHandle MetalDevice::CreateBindGroup(const BindGroupDesc& desc)
                            need == TextureUsage::Storage ? "Storage" : "Sampled");
                     return {};
                 }
+                if ((tex->desc.samples > 1) != bd.multisampled)
+                {
+                    RhiLog(LogVerbosity::Error,
+                           "CreateBindGroup: binding %u: a multisampled texture goes to a multisampled binding and no "
+                           "other",
+                           bd.binding);
+                    return {};
+                }
                 entry.texture = found->texture;
                 break;
             }

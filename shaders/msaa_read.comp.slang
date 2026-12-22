@@ -9,5 +9,5 @@
 [shader("compute")]
 [numthreads(4, 1, 1)]
 void main(uint3 id : SV_DispatchThreadID) {
-    out_buf[id.x] = uint(source.Load(int2(0, 0), int(id.x)).r * 255.0 + 0.5);
+    out_buf[id.x] = uint(ENGINE_LOAD_MS(source, int2(0, 0), int(id.x)).r * 255.0 + 0.5);
 }

@@ -71,7 +71,7 @@ public:
     /// - Ownership: a static string.
     const char* RecreatableName() const override { return "temporal pass"; }
 
-    /// Says whether the pass can run; it has no Metal shaders yet.
+    /// Says whether the pass can run: its pipeline was made.
     ///
     /// - Fails: never.
     bool Valid() const { return pipeline_.IsValid(); }

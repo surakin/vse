@@ -14959,7 +14959,7 @@ renderer::SamplesOf(AntiAliasing)	function	renderer	renderer-samplesof-antialias
 renderer::TemporalJitter(u32)	function	renderer	renderer-temporaljitter-u32	renderer.md	engine/renderer/antialiasing.h:49
 renderer::ScaledExtent(u32,f32,u32)	function	renderer	renderer-scaledextent-u32-f32-u32	renderer.md	engine/renderer/antialiasing.h:57
 renderer::HasAntiAliasingShaders(rhi::ShaderFormat)	function	renderer	renderer-hasantialiasingshaders-rhi-shaderformat	renderer.md	engine/renderer/antialiasing.h:65
-renderer::ResolveAntiAliasing(AntiAliasing,const rhi::DeviceCaps&)	function	renderer	renderer-resolveantialiasing-antialiasing-const-rhi-devicecaps-amp	renderer.md	engine/renderer/antialiasing.h:76
+renderer::ResolveAntiAliasing(AntiAliasing,const rhi::DeviceCaps&)	function	renderer	renderer-resolveantialiasing-antialiasing-const-rhi-devicecaps-amp	renderer.md	engine/renderer/antialiasing.h:77
 renderer::PerspectiveVulkan(f32,f32,f32,f32)	function	renderer	renderer-perspectivevulkan-f32-f32-f32-f32	renderer.md	engine/renderer/camera.h:30
 renderer::InversePerspectiveVulkan(f32,f32,f32,f32)	function	renderer	renderer-inverseperspectivevulkan-f32-f32-f32-f32	renderer.md	engine/renderer/camera.h:41
 renderer::LookAt(const Vec3&,const Vec3&,const Vec3&)	function	renderer	renderer-lookat-const-vec3-amp-const-vec3-amp-const-vec3-amp	renderer.md	engine/renderer/camera.h:51

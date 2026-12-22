@@ -56,9 +56,11 @@ TEST_CASE("Multisampling methods have their sample counts, and no method runs be
     const rhi::DeviceCaps caps;
     CHECK(ResolveAntiAliasing(AntiAliasing::Off, caps) == AntiAliasing::Off);
     CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, caps) == AntiAliasing::Smaa);
-    rhi::DeviceCaps other;
-    other.shader_format = rhi::ShaderFormat::MetalLib;
-    CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, other) == AntiAliasing::Off);
+    rhi::DeviceCaps metal = caps;  // every shader format has the filters' shaders
+    metal.shader_format = rhi::ShaderFormat::MetalLib;
+    metal.max_color_attachments = 8;  // the temporal filter needs five
+    CHECK(ResolveAntiAliasing(AntiAliasing::Smaa, metal) == AntiAliasing::Smaa);
+    CHECK(ResolveAntiAliasing(AntiAliasing::Taa, metal) == AntiAliasing::Taa);
     // A device without multisampling takes the filter; one with fewer samples takes the next lower count.
     CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, caps) == AntiAliasing::Smaa);
     rhi::DeviceCaps four = caps;
@@ -66,7 +68,8 @@ TEST_CASE("Multisampling methods have their sample counts, and no method runs be
     CHECK(ResolveAntiAliasing(AntiAliasing::Msaa8x, four) == AntiAliasing::Msaa4x);
     CHECK(ResolveAntiAliasing(AntiAliasing::Msaa4x, four) == AntiAliasing::Msaa4x);
     CHECK(ResolveAntiAliasing(AntiAliasing::Msaa2x, four) == AntiAliasing::Smaa);
-    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa4x, other) == AntiAliasing::Off);
+    metal.sample_counts = 1 | 2 | 4;
+    CHECK(ResolveAntiAliasing(AntiAliasing::Msaa4x, metal) == AntiAliasing::Msaa4x);
 }
 
 namespace

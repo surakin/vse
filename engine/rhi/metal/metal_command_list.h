@@ -10,6 +10,7 @@
 // since encoders are ordered.
 
 #include "containers/array.h"
+#include "containers/vector.h"
 #include "rhi/command_list.h"
 #include "rhi/metal/metal_device.h"
 
@@ -56,6 +57,8 @@ public:
     void DrawIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
     void DrawIndexedIndirect(BufferHandle buffer, u64 offset, u32 draw_count, u32 stride) override;
     void DispatchIndirect(BufferHandle buffer, u64 offset) override;
+    void ResetQueries(QueryPoolHandle pool, u32 first, u32 count) override;
+    void WriteTimestamp(QueryPoolHandle pool, u32 index) override;
     void PushDebugLabel(const char* name) override;
     void PopDebugLabel() override;
 
@@ -68,6 +71,8 @@ public:
     bool Failed() const { return failed_; }
     // Makes the list ready to record again in `frame` (its slot's earlier frame has finished).
     void Recycle(u64 frame);
+    // The queries this recording reset or wrote, for Submit to make readable once the GPU is through.
+    const Vector<MetalDevice::QueryTouch>& QueryTouches() const { return query_touches_; }
     // The recorded command buffer, for Submit to commit; nil before Begin.
     id<MTLCommandBuffer> Buffer() const { return buffer_; }
 
@@ -93,6 +98,10 @@ private:
     };
     bool Recording();  // asserts Begin/End; false also once a command failed
     void EndEncoder();
+    // From the first timestamp on, the encoders of the list run one after the other (a fence from each to the next), so
+    // a timestamp is taken where the commands before it have finished and those after it have not begun.
+    void ChainWait();
+    void ChainUpdate();
     id<MTLCommandEncoder> CurrentEncoder() const;  // nil when none is open
     id<MTLBlitCommandEncoder> Blit();
     id<MTLComputeCommandEncoder> Compute();
@@ -137,6 +146,9 @@ private:
     u64 index_offset_ = 0;
     IndexType index_type_ = IndexType::UInt16;
     MetalBinder binder_;
+    Vector<MetalDevice::QueryTouch> query_touches_;
+    bool chained_ = false;
+    id<MTLFence> chain_ = nil;  // updated by the last encoder that ended
     Counts counts_;
 
     // Debug labels: Metal's groups belong to an encoder, so the open ones are closed at an encoder's end and opened

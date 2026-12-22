@@ -66,10 +66,6 @@ TEST_CASE("Multisampling smooths edges and leaves the inside of faces alone", "[
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == rhi::Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
         for (const AntiAliasing method : kMultisampled)
@@ -126,10 +122,6 @@ TEST_CASE("Multisampling smooths the edge between the sky and a surface", "[rhi]
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == rhi::Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
         if ((device->Caps().sample_counts & 4) == 0)
@@ -155,10 +147,6 @@ TEST_CASE("Every method and render scale can be switched to and survives a reset
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == rhi::Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         DeviceResources observed;
         rhi::DeviceHost host;

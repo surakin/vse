@@ -91,10 +91,6 @@ TEST_CASE("Drawn at twice the size a checkerboard comes out grey, and at the sam
 {
     FOR_EACH_GPU_BACKEND(backend)
     {
-        if (backend == rhi::Backend::Metal)
-        {
-            continue;  // the Metal libraries are not minted yet
-        }
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = gpu_test::CreateTestDevice(backend);
         const Vector<byte> half = Scaled(device.Get(), kChecker / 2);

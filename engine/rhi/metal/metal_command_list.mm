@@ -46,6 +46,9 @@ void MetalCommandList::Recycle(u64 frame)
         frame_ = frame;
         failed_ = false;
         buffer_ = nil;
+        query_touches_.Clear();
+        chained_ = false;
+        chain_ = nil;
     }
 }
 
@@ -123,6 +126,7 @@ void MetalCommandList::EndEncoder()
         [encoder popDebugGroup];
     }
     labels_on_encoder_ = 0;
+    ChainUpdate();
     [encoder endEncoding];
     render_ = nil;
     blit_ = nil;
@@ -136,6 +140,38 @@ void MetalCommandList::EndEncoder()
         point->groups_dirty = ~0u;
         point->push_dirty = point->push_size != 0;
     }
+}
+
+void MetalCommandList::ChainWait()
+{
+    if (!chained_ || chain_ == nil)
+    {
+        return;
+    }
+    switch (kind_)
+    {
+    case EncoderKind::Render: [render_ waitForFence:chain_ beforeStages:MTLRenderStageVertex]; break;
+    case EncoderKind::Blit: [blit_ waitForFence:chain_]; break;
+    case EncoderKind::Compute: [compute_ waitForFence:chain_]; break;
+    case EncoderKind::None: break;
+    }
+}
+
+void MetalCommandList::ChainUpdate()
+{
+    if (!chained_ || kind_ == EncoderKind::None)
+    {
+        return;
+    }
+    id<MTLFence> fence = [device_->Mtl() newFence];
+    switch (kind_)
+    {
+    case EncoderKind::Render: [render_ updateFence:fence afterStages:MTLRenderStageFragment]; break;
+    case EncoderKind::Blit: [blit_ updateFence:fence]; break;
+    case EncoderKind::Compute: [compute_ updateFence:fence]; break;
+    case EncoderKind::None: break;
+    }
+    chain_ = fence;
 }
 
 void MetalCommandList::ReplayLabels()
@@ -162,6 +198,7 @@ id<MTLBlitCommandEncoder> MetalCommandList::Blit()
         }
         kind_ = EncoderKind::Blit;
         ++counts_.blit_encoders;
+        ChainWait();
         ReplayLabels();
     }
     return blit_;
@@ -178,6 +215,7 @@ id<MTLComputeCommandEncoder> MetalCommandList::Compute()
         }
         kind_ = EncoderKind::Compute;
         ++counts_.compute_encoders;
+        ChainWait();
         ReplayLabels();
     }
     return compute_;
@@ -439,6 +477,7 @@ void MetalCommandList::BeginRendering(const RenderingDesc& desc)
         ++counts_.render_encoders;
         pass_width_ = width;
         pass_height_ = height;
+        ChainWait();
         ReplayLabels();  // bind groups and push constants are applied at the first draw (EndEncoder marked them)
         // The default viewport and scissor are the attachments' extent (Metal's default too).
     }
@@ -813,6 +852,59 @@ void MetalCommandList::DispatchIndirect(BufferHandle buffer, u64 offset)
                                     indirectBufferOffset:offset
                                    threadsPerThreadgroup:compute_bind_.info.threadgroup];
     }
+}
+
+// ---- timestamp queries ----
+
+void MetalCommandList::ResetQueries(QueryPoolHandle pool, u32 first, u32 count)
+{
+    if (!Recording())
+    {
+        return;
+    }
+    ENGINE_ASSERT(!in_pass_, "ResetQueries: inside a rendering pass");
+    ENGINE_ASSERT(device_->RecordQueries(pool, first, count) != nil,
+                  "ResetQueries: the pool is invalid or destroyed, or the range lies outside it");
+    for (u32 i = 0; i < count; ++i)
+    {
+        query_touches_.Push(MetalDevice::QueryTouch{pool, first + i, false});
+    }
+}
+
+void MetalCommandList::WriteTimestamp(QueryPoolHandle pool, u32 index)
+{
+    if (!Recording())
+    {
+        return;
+    }
+    ENGINE_ASSERT(!in_pass_, "WriteTimestamp: inside a rendering pass");
+    id<MTLBuffer> scratch = nil;
+    id<MTLCounterSampleBuffer> samples = device_->RecordQueries(pool, index, 1, &scratch);
+    ENGINE_ASSERT(samples != nil, "WriteTimestamp: the pool is invalid or destroyed, or the index lies outside it");
+    if (samples == nil)
+    {
+        return;
+    }
+    // Apple GPUs sample counters at an encoder's start or end, and an encoder without a command is dropped: a blit
+    // encoder of its own that fills a scratch buffer and samples at its end stands for the point in the commands. It
+    // waits for the encoder before it and the one after it waits for it (the chain of fences), so the sample is taken
+    // between the two.
+    chained_ = true;
+    EndEncoder();  // the first timestamp starts the chain: this updates the fence the next encoder waits for
+    @autoreleasepool
+    {
+        MTLBlitPassDescriptor* pass = [MTLBlitPassDescriptor blitPassDescriptor];
+        pass.sampleBufferAttachments[0].sampleBuffer = samples;
+        pass.sampleBufferAttachments[0].startOfEncoderSampleIndex = MTLCounterDontSample;
+        pass.sampleBufferAttachments[0].endOfEncoderSampleIndex = index;
+        blit_ = [buffer_ blitCommandEncoderWithDescriptor:pass];
+        kind_ = EncoderKind::Blit;
+        ++counts_.blit_encoders;
+        ChainWait();
+        [blit_ fillBuffer:scratch range:NSMakeRange(0, 4) value:0];
+        EndEncoder();
+    }
+    query_touches_.Push(MetalDevice::QueryTouch{pool, index, true});
 }
 
 // ---- debug labels ----

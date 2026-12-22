@@ -28,6 +28,10 @@
 namespace vse::rhi::metal
 {
 
+// Nanoseconds a GPU timestamp tick lasts on `device`, measured against the CPU clock (a few milliseconds); 0 when the
+// GPU cannot sample counters at encoder boundaries, the one place Apple GPUs take timestamps.
+f32 TimestampPeriodNs(id<MTLDevice> device);
+
 class MetalDevice;
 class MetalCommandList;
 class MetalSwapchain;
@@ -249,6 +253,27 @@ public:
     // Day 304 (metal_device_commands.mm, metal_command_list.mm).
     CommandList* CreateCommandList() override;
     FenceValue Submit(CommandList* const* lists, usize count) override;
+
+    // Timestamp queries (metal_device_queries.mm): a counter sample buffer a pool, sampled at the end of a blit
+    // encoder of its own (Apple GPUs sample at encoder boundaries only).
+    QueryPoolHandle CreateQueryPool(const QueryPoolDesc& desc) override;
+    void DestroyQueryPool(QueryPoolHandle pool) override;
+    bool ReadTimestamps(QueryPoolHandle pool, u32 first, u32 count, u64* ticks) override;
+
+    // A query a list recorded, which Submit turns into one the GPU's fence makes readable.
+    struct QueryTouch
+    {
+        QueryPoolHandle pool;
+        u32 index = 0;
+        bool write = false;
+    };
+    // The list's side of the queries: marks `count` queries from `first` as recorded (not readable until the list's
+    // submission has finished) and returns the pool's sample buffer (and, asked for, its scratch buffer); nil for a
+    // stale handle or a range outside it.
+    id<MTLCounterSampleBuffer> RecordQueries(QueryPoolHandle pool, u32 first, u32 count,
+                                             id<MTLBuffer> __strong* scratch = nullptr);
+    // Submit's side: the queries a list touched are readable once the timeline reaches `fence`.
+    void NoteQueriesSubmitted(const Vector<QueryTouch>& touches, u64 fence);
 
     // Day 305 (metal_device_swapchain.mm, metal_swapchain.mm).
     Swapchain* CreateSwapchain(const SwapchainDesc& desc) override;
@@ -504,6 +529,27 @@ private:
     };
     mutable Mutex list_mutex_;
     Array<ListPool, kFrameSlots> list_pools_;  // under list_mutex_
+
+    // Timestamp queries, under resource_mutex_. A query is recorded (reset or written by a list not yet finished: not
+    // readable), or written with the fence of its submission (readable once the timeline reaches it), or neither.
+    struct QueryState
+    {
+        enum class Kind : u8
+        {
+            None,
+            Recorded,
+            Written,
+        };
+        Kind kind = Kind::None;
+        u64 fence = 0;
+    };
+    struct QueryPoolRes
+    {
+        id<MTLCounterSampleBuffer> buffer = nil;
+        id<MTLBuffer> scratch = nil;  // what a timestamp's encoder writes, so that the encoder is not empty
+        Vector<QueryState> states;
+    };
+    HandlePool<QueryPoolRes, QueryPoolTag> query_pools_;
 
     // Shaders and pipelines (Day 303), under resource_mutex_.
     HandlePool<ShaderRes, ShaderTag> shaders_;

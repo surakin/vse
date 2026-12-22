@@ -231,12 +231,12 @@ Returns one side of the size the scene is drawn at for an output side and a rend
 constexpr bool HasAntiAliasingShaders(rhi::ShaderFormat format);
 ```
 
-Returns whether the shaders of the filters and of multisampling are minted in a format: SPIR-V and DXIL; the Metal libraries are not yet.
+Returns whether the shaders of the filters and of multisampling are minted in a format: SPIR-V, DXIL and Metal libraries all are.
 
 | Field | Value |
 |---|---|
 | Parameter `format` | the device's shader format. |
-| Returns | true for SPIR-V and DXIL. |
+| Returns | true for every format a device reports. |
 | Fails | never. |
 
 ## `ResolveAntiAliasing(AntiAliasing,const rhi::DeviceCaps&)` {#renderer-resolveantialiasing-antialiasing-const-rhi-devicecaps-amp}
@@ -10889,7 +10889,7 @@ Names it in reports.
 bool Valid() const;
 ```
 
-Says whether the pass can run; it has no Metal shaders yet.
+Says whether the pass can run: its pipeline was made.
 
 | Field | Value |
 |---|---|
@@ -19750,7 +19750,7 @@ Names it in reports.
 bool Valid() const;
 ```
 
-Says whether the pass can run; it has no Metal shaders yet.
+Says whether the pass can run: its pipeline was made.
 
 | Field | Value |
 |---|---|
