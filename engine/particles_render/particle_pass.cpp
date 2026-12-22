@@ -3,6 +3,8 @@
 #include "cstr/mem_ops.h"
 #include "log/assert.h"
 #include "particle.frag.spv.inc"
+#include "particle_debug.frag.spv.inc"
+#include "particle_debug.vert.spv.inc"
 #include "particle_lit.frag.spv.inc"
 #include "particle_lit.vert.refl.inc"
 #include "particle_lit.vert.spv.inc"
@@ -268,6 +270,18 @@ void ParticlePass::Release()
                 device_->DestroyPipeline(lit_pipeline_[i]);
             }
         }
+        if (debug_pipeline_.IsValid())
+        {
+            device_->DestroyPipeline(debug_pipeline_);
+        }
+        if (debug_vertex_.IsValid())
+        {
+            device_->DestroyShader(debug_vertex_);
+        }
+        if (debug_fragment_.IsValid())
+        {
+            device_->DestroyShader(debug_fragment_);
+        }
         if (lit_vertex_.IsValid())
         {
             device_->DestroyShader(lit_vertex_);
@@ -321,6 +335,9 @@ void ParticlePass::Release()
         trail_pipeline_[i] = rhi::PipelineHandle();
         lit_pipeline_[i] = rhi::PipelineHandle();
     }
+    debug_pipeline_ = rhi::PipelineHandle();
+    debug_vertex_ = rhi::ShaderHandle();
+    debug_fragment_ = rhi::ShaderHandle();
     lit_vertex_ = rhi::ShaderHandle();
     lit_fragment_ = rhi::ShaderHandle();
     trail_vertex_ = rhi::ShaderHandle();
@@ -371,6 +388,16 @@ bool ParticlePass::Build(rhi::Device* device)
     fs.SetCode(rhi::SpirvBlob(shaders::kParticleFragSpv, shaders::kParticleFragSpvWordCount));
     fs.debug_name = "particle.frag";
     fragment_ = device->CreateShader(fs);
+    rhi::ShaderDesc dvs;
+    dvs.stage = rhi::ShaderStage::Vertex;
+    dvs.SetCode(rhi::SpirvBlob(shaders::kParticleDebugVertSpv, shaders::kParticleDebugVertSpvWordCount));
+    dvs.debug_name = "particle_debug.vert";
+    debug_vertex_ = device->CreateShader(dvs);
+    rhi::ShaderDesc dfs;
+    dfs.stage = rhi::ShaderStage::Fragment;
+    dfs.SetCode(rhi::SpirvBlob(shaders::kParticleDebugFragSpv, shaders::kParticleDebugFragSpvWordCount));
+    dfs.debug_name = "particle_debug.frag";
+    debug_fragment_ = device->CreateShader(dfs);
     rhi::BindingDesc entries[7] = {{0, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
                                    {1, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
                                    {2, rhi::BindingType::StorageBuffer, rhi::ShaderStage::Vertex, 1},
@@ -415,6 +442,13 @@ bool ParticlePass::Build(rhi::Device* device)
                 gp.fragment_shader = lit_fragment_;
                 gp.debug_name = "particles lit";
                 lit_pipeline_[i] = device->CreateGraphicsPipeline(gp);
+            }
+            if (modes[i] == particles::BlendMode::Additive && debug_vertex_.IsValid() && debug_fragment_.IsValid())
+            {
+                gp.vertex_shader = debug_vertex_;
+                gp.fragment_shader = debug_fragment_;
+                gp.debug_name = "particles debug view";
+                debug_pipeline_ = device->CreateGraphicsPipeline(gp);
             }
         }
     }
@@ -730,10 +764,6 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
                     p.sorted = false;  // one sorter makes one order a frame: a second emitter keeps the ring's order
                 }
             }
-            if (p.sorted)
-            {
-                ++stats_.sorted_draws;
-            }
         }
         else
         {
@@ -837,6 +867,11 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         stats_.trail_draws += p.trail_points > 0 ? 1 : 0;
         stats_.lit_draws += p.lit ? 1 : 0;
         stats_.instances += p.instances;
+        if (p.sorted || (p.cpu && mode != particles::SortMode::None))
+        {
+            ++stats_.sorted_draws;
+            stats_.sorted_instances += p.instances;
+        }
         prepared_[prepared_count_++] = p;
     }
 }
@@ -974,7 +1009,8 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         const bool trail = p.trail_points > 0;  // two triangles per sample, else one quad
         const rhi::PipelineHandle* set = trail ? self->trail_pipeline_
                                                : (p.lit ? self->lit_pipeline_ : self->pipeline_);
-        list->SetPipeline(set[BlendIndex(p.blend)]);
+        const bool debug = self->debug_view_ && !trail && self->debug_pipeline_.IsValid();
+        list->SetPipeline(debug ? self->debug_pipeline_ : set[BlendIndex(p.blend)]);
         list->SetBindGroup(0, group);
         list->SetPushConstants(0, &push, sizeof(push));
         list->Draw(trail ? 6 * p.trail_points : 6, p.instances, 0, 0);

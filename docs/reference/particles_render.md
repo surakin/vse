@@ -3417,6 +3417,16 @@ u32 sorted_draws;
 
 Emitters whose order was made this frame.
 
+### `sorted_instances` {#particles-render-particleframestats-sorted-instances}
+
+`variable particles_render::ParticleFrameStats::sorted_instances` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+u64 sorted_instances;
+```
+
+Particles in them.
+
 ### `bytes_uploaded` {#particles-render-particleframestats-bytes-uploaded}
 
 `variable particles_render::ParticleFrameStats::bytes_uploaded` — defined in `engine/particles_render/particle_pass.h`
@@ -3603,6 +3613,21 @@ Returns what the last `Prepare` did.
 | Field | Value |
 |---|---|
 | Fails | never. |
+
+### `SetDebugView(bool)` {#particles-render-particlepass-setdebugview-bool}
+
+`method particles_render::ParticlePass::SetDebugView` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+void SetDebugView(bool on);
+```
+
+Draws every quad as its outline over a sum of how often each pixel is shaded (dim red, then yellow, then white), for finding a fill-rate problem. Meshes and ribbons are drawn as usual.
+
+| Field | Value |
+|---|---|
+| Parameter `on` | whether to; off when the pass is made. |
+| Fails | a device that could not make the debug pipeline draws as usual. |
 
 ### `Valid()` {#particles-render-particlepass-valid-const}
 

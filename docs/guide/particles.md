@@ -293,3 +293,14 @@ The rule for choosing the simulator: an emitter that must hit physics bodies is 
 Lengths are metres, times are seconds, angles are radians. A colour is linear RGBA and its components may exceed 1 (HDR), which is how an effect glows.
 
 A host of the engine library plays effects through the C API (`particles_*`; [Particles in the engine library](engine-library.md#particles)).
+
+## Seeing what is going on
+
+**Lines.** `particles::DebugDraw` (`particles/particle_debug.h`) appends `spatial::DebugLine` segments for a world: each emitter's spawn shape, a box round its live particles (round all they could reach for a GPU emitter, whose positions the CPU does not have), an upright bar of 1 m whose coloured part is the live count against the capacity, the velocity of a sample of particles (CPU emitters only) and the planes, spheres and boxes they collide with. `ParticleDebugOptions` turns each on and off; the colour says which simulator runs the emitter. The program draws the lines with its line pass.
+
+**Figures.** `GatherStats` takes the figures of a frame from the world, what `Stats()` said a frame earlier and a `ParticleRenderNumbers` the program fills from `GpuWorldBackend::Record` (the steps recorded) and `ParticlePass::Stats()` (draws, sorted emitters and particles, bytes uploaded). `StatsText` writes them as four lines for an overlay drawn with the text renderer.
+
+**Fill rate.** `ParticlePass::SetDebugView(true)` draws every quad as its outline over a sum of how often each pixel is shaded: dim red for once, through yellow to white. Quads the scene hides are counted too, since they are paid for. Meshes and ribbons are drawn as usual.
+
+**The minter.** `asset_mint particles-info EFFECT.blob` lists the emitters with the most particles each can hold as authored and the memory their particles take on either simulator. `asset_mint particles-verify EFFECT.blob [TEXTURE_OR_MESH.blob...]` opens the effect, checks its hash and, when the blobs of its textures and meshes are given, that each one it names is among them, of its kind and whole. Both exit with 0, or 1 for a failure (64 for a wrong command line).
+

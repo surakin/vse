@@ -1,5 +1,7 @@
 #include "particles/particle_system.h"
 
+#include "particles/particle_debug.h"
+
 #include "algorithm.h"
 #include "ecs/query.h"
 #include "ecs/transform.h"
@@ -90,38 +92,11 @@ f32 PsPeak(const Curve& curve)
     return peak;
 }
 
-// How far from its birth a particle of the description can be: a generous box, not a tight one.
-f32 PsReach(const EmitterDesc& d)
-{
-    const f32 life = d.lifetime.max;
-    f32 speed = Abs(d.speed.max) > Abs(d.speed.min) ? Abs(d.speed.max) : Abs(d.speed.min);
-    speed *= PsPeak(d.speed_over_life);
-    f32 pull = 9.81f;  // the world's gravity
-    for (u32 i = 0; i < d.force_count; ++i)
-    {
-        const ForceDesc& f = d.forces[i];
-        if (f.kind == ForceKind::Gravity)
-        {
-            pull += f.vector.Length() * Abs(f.strength);
-        }
-        else if (f.kind == ForceKind::Wind)
-        {
-            speed += f.vector.Length() * (1.0f + Abs(f.rate));
-        }
-        else if (f.kind != ForceKind::Drag)
-        {
-            pull += Abs(f.strength);
-        }
-    }
-    const f32 size = d.size.max * PsPeak(d.size_over_life) * PsPeak(d.size_y_over_life);
-    return speed * life + 0.5f * pull * life * life + d.shape.radius + d.shape.extent.Length() + size;
-}
-
 // The fastest a particle of the description can go.
 f32 PsSpeed(const EmitterDesc& d)
 {
     const f32 speed = Abs(d.speed.max) > Abs(d.speed.min) ? Abs(d.speed.max) : Abs(d.speed.min);
-    return speed * PsPeak(d.speed_over_life) + 2.0f * PsReach(d) / d.lifetime.max;
+    return speed * PsPeak(d.speed_over_life) + 2.0f * EmitterReach(d) / d.lifetime.max;
 }
 
 // The longest axis of the entity's matrix: how much it stretches the offsets.
@@ -325,7 +300,7 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
             }
         }
         t->looping = t->looping || (desc.spawn.looping && !child);  // a child has no schedule of its own
-        const f32 r = PsReach(desc) + entry.offset.Length() * scale * stretch;
+        const f32 r = EmitterReach(desc) + entry.offset.Length() * scale * stretch;
         reach = r > reach ? r : reach;
         // A moving emitter gives its velocity to births and leaves world-space particles behind.
         const f32 behind = (Abs(desc.inherit_velocity) + 1.0f) * desc.lifetime.max;
@@ -358,7 +333,7 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
                     {
                         const EmitterDesc parent = PsDesc(view.Emitter(p), component);
                         const EmitterDesc child = PsDesc(view.Emitter(at), component);
-                        chain += PsReach(parent) + view.Emitter(p).offset.Length() * scale * stretch +
+                        chain += EmitterReach(parent) + view.Emitter(p).offset.Length() * scale * stretch +
                                  Abs(link.inherit) * PsSpeed(parent) * child.lifetime.max;
                         at = p;
                         found = true;
@@ -368,7 +343,7 @@ void ParticleSystem::Make(ecs::World& world, Tracked* t, const ParticleEmitter& 
         }
         if (at != i)
         {
-            const f32 own = PsReach(PsDesc(view.Emitter(i), component));
+            const f32 own = EmitterReach(PsDesc(view.Emitter(i), component));
             reach = chain + own > reach ? chain + own : reach;
         }
     }

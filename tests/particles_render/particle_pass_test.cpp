@@ -453,7 +453,7 @@ TEST_CASE("Particle pass: alpha particles are drawn back to front, from either s
         cpu_draw.cpu = &cpu;
         const PassFrame from_cpu = RenderParticles(rig, scene, cam, pass, &cpu_draw, 1);
         REQUIRE(from_cpu.added);
-        CHECK(from_cpu.stats.sorted_draws == 0);
+        CHECK(from_cpu.stats.sorted_draws == 1);  // sorted on the CPU, which counts too
         ParticleDraw gpu_draw;
         gpu_draw.desc = &d;
         gpu_draw.blend = particles::BlendMode::Alpha;
@@ -517,6 +517,58 @@ TEST_CASE("Particle pass: the ground hides the particles below it, and the draw 
     const Pixel below = Project(cam, hand[1].position);
     CHECK(frame.At(above.x, above.y, 0) > 0.9f);
     CHECK(frame.At(below.x, below.y, 0) == 0.0f);
+    pd.device->WaitIdle();
+}
+
+TEST_CASE("Particle pass: the debug view counts hidden quads too and outlines them", "[particles_render][gpu]")
+{
+    PassDevice pd;
+    Rig rig;
+    REQUIRE(rig.Create(pd.device.Get()));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, pd.device.Get()) == particles::Status::Ok);
+    MeshData md;
+    REQUIRE(MakePlaneMesh(40.0f, 40.0f, 1, 1, &md) == nullptr);
+    GpuMesh plane;
+    REQUIRE(plane.Create(pd.device.Get(), md, "ground"));
+    rig.Prepare(&plane);
+    const MaterialId m = CreateGBufferMaterial(rig.sys, rig.templates, GBufferOptions{}, "m");
+    rig.sys->SetVec4(m, "base_color", Vec4(0.0f, 0.0f, 0.0f, 1.0f));
+    RenderScene scene(RenderSceneDesc{});
+    RenderObjectDesc od;
+    od.mesh = &plane;
+    od.material = m.index;
+    scene.AddObject(od);  // black ground at y = 0, nothing lit: the accumulation is black
+
+    // The camera looks down from above; the left particle floats above the ground, the right one is buried.
+    Camera cam = MakeLookAtCamera(Vec3(0, 6, 0.01f), Vec3(0, 0, 0), Vec3(0, 0, -1));
+    cam.aspect = 1.0f;
+    cam.near_plane = 0.1f;
+    cam.far_plane = 100.0f;
+    const HandParticle hand[2] = {{Vec3(-1.5f, 1.0f, 0), 1.0f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}},
+                                  {Vec3(1.5f, -1.0f, 0), 1.0f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 2);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Additive;
+    draw.cpu = &buffer;
+    pass.SetDebugView(true);
+    const PassFrame frame = RenderParticles(rig, scene, cam, pass, &draw, 1);
+    REQUIRE(frame.added);
+    const Pixel above = Project(cam, hand[0].position);
+    const Pixel below = Project(cam, hand[1].position);
+    // One layer of the heat colour, above the ground and below it.
+    CHECK(Abs(frame.At(above.x, above.y, 0) - 0.1f) < 0.01f);
+    CHECK(Abs(frame.At(below.x, below.y, 0) - 0.1f) < 0.01f);
+    // Walking left from the middle of a quad meets its outline.
+    bool outline = false;
+    for (u32 x = above.x; x > 0 && frame.At(x, above.y, 0) > 0.0f; --x)
+    {
+        outline = outline || frame.At(x, above.y, 0) > 0.4f;
+    }
+    CHECK(outline);
     pd.device->WaitIdle();
 }
 

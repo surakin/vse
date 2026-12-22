@@ -84,7 +84,7 @@ int Usage()
         "       asset_mint nav-verify NAV.blob\n"
         "       asset_mint bake-particles SOURCE.particles.src OUTPUT.blob [--target=N]\n"
         "       asset_mint particles-info PARTICLES.blob\n"
-        "       asset_mint particles-verify PARTICLES.blob\n"
+        "       asset_mint particles-verify PARTICLES.blob [TEXTURE_OR_MESH.blob...]\n"
         "       asset_mint mint-instances SOURCE.inst.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-instance-tree SOURCE.itree.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-material SOURCE.mat.src OUTPUT.blob [--target=N]\n"
@@ -967,25 +967,55 @@ int BakeParticlesCommand(const Line& line)
     return 0;
 }
 
+bool ReadBlobArgument(const char* path, u64 most_bytes, Vector<byte>* out)
+{
+    Vector<u8> file;
+    if (!ReadWholeFile(path, most_bytes, &file))
+    {
+        out::PrintError("asset_mint: the blob could not be read: %s\n", path);
+        return false;
+    }
+    out->Resize(file.Size());
+    if (file.Size() != 0)
+    {
+        MemCopy(out->Data(), file.Data(), file.Size());
+    }
+    return true;
+}
+
 int ParticlesBlobCommand(const Line& line, bool verify)
 {
-    if (line.ArgCount() != 2 || !OnlyOptions(line, nullptr, 0))
+    if ((verify ? line.ArgCount() < 2 : line.ArgCount() != 2) || !OnlyOptions(line, nullptr, 0))
     {
         return Usage();
     }
-    Vector<u8> file;
-    if (!ReadWholeFile(line.Arg(1).Data(), u64{1} << 26, &file))
+    Vector<byte> bytes;
+    if (!ReadBlobArgument(line.Arg(1).Data(), u64{1} << 26, &bytes))
     {
-        out::PrintError("asset_mint: the blob could not be read\n");
         return 1;
     }
-    Vector<byte> bytes;
-    bytes.Resize(file.Size());
-    if (file.Size() != 0)
+    if (!verify)
     {
-        MemCopy(bytes.Data(), file.Data(), file.Size());
+        return asset_mint::ParticlesInfo(bytes);
     }
-    return verify ? asset_mint::ParticlesVerify(bytes) : asset_mint::ParticlesInfo(bytes);
+    Vector<Vector<byte>> assets;
+    for (u32 i = 2; i < line.ArgCount(); ++i)
+    {
+        Vector<byte> asset_bytes;
+        if (!ReadBlobArgument(line.Arg(i).Data(), u64{1} << 30, &asset_bytes))
+        {
+            return 1;
+        }
+        asset::TypeRegistry types;
+        asset::BlobReader reader;
+        if (reader.Open(ByteSpan(asset_bytes.Data(), asset_bytes.Size()), types).Failed())
+        {
+            out::PrintError("asset_mint: not a blob, or damaged: %s\n", line.Arg(i).Data());
+            return 1;
+        }
+        assets.Push(Move(asset_bytes));
+    }
+    return asset_mint::ParticlesVerify(bytes, Span<const Vector<byte>>(assets.Data(), assets.Size()));
 }
 
 int NavBlobCommand(const Line& line, bool verify)

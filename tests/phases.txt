@@ -418,6 +418,7 @@ tests/physics/                                  25   # Phase 25 Day 386
 tests/navigation/                               30   # Phase 30 Day 542
 tests/particles/                                31   # Phase 31 Day 570
 test:particles_sample_*                          31   # the sample effects minted at build time verify (Phase 31 Day 571)
+test:particles_info_*                            31   # particles-info on a minted sample (Phase 31 Day 593)
 tests/navigation_physics/                       30   # Phase 30 Day 543
 tests/navigation_demo/                           30   # Phase 30 Day 565: the demonstration level at several thread counts
 tests/audio/                                    26   # Phase 26 Day 415
@@ -536,3 +537,4 @@ test:asset_mint_*                                22   # the minting tool's scrip
 # --- Phase 22: asset pipeline and resource system ---
 tests/asset/                                    22   # Phase 22 Day 313
 tests/animation/                                22   # Phase 22 Day 321
+tests/particles/debug_test.cpp 31

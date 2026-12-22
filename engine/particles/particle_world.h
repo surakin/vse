@@ -288,6 +288,17 @@ public:
     /// - Fails: a non-finite value is ignored.
     void SetGravity(const Vec3& gravity);
 
+    /// Returns the gravity `SetGravity` set.
+    ///
+    /// - Fails: never.
+    Vec3 Gravity() const { return gravity_; }
+
+    /// Returns how fast an emitter was last said to move (`SetTransform`), or zero for an unknown one.
+    ///
+    /// - Param handle: the emitter.
+    /// - Fails: never.
+    Vec3 Velocity(ParticleHandle handle) const;
+
     /// Sets the worlds particles with collision hit; both may be null.
     ///
     /// - Param planes: the analytic set.
@@ -306,6 +317,20 @@ public:
     /// - Param frame_nanos: the frame's length.
     /// - Fails: never.
     void Update(u64 frame_nanos);
+
+    /// Appends the handles of all emitters, in slot order.
+    ///
+    /// - Param out: the handles are appended.
+    /// - Fails: never.
+    /// - Ownership: borrowed for the call.
+    void Handles(Vector<ParticleHandle>* out) const;
+
+    /// Returns the planes, spheres and boxes the particles collide with, or null when there are none to list (no
+    /// collision world, or one that is not analytic).
+    ///
+    /// - Fails: never.
+    /// - Ownership: borrowed from the collision world the host set.
+    const AnalyticCollision* CollisionSolids() const { return Planes(); }
 
     /// Returns the number of emitters.
     ///
@@ -333,7 +358,8 @@ public:
     /// - Fails: never.
     u64 Hash() const;
 
-    /// Returns the totals over the live emitters, summed in slot order.
+    /// Returns the totals of the counters, those of destroyed emitters included, and how many emitters each simulator
+    /// runs now.
     ///
     /// - Fails: never.
     WorldStats Stats() const;
@@ -392,6 +418,7 @@ private:
     void SendLinks(u32 slot);
     void Unify(u32 slot);
     static void Raise(Emitter* e, const ParticleEvent& event);
+    static void AddCounters(const EmitterStats& from, WorldStats* to);
     static void StepRange(void* user, usize begin, usize end);
     StepParams ParamsOf(const Emitter& e) const;
     static void Remember(Emitter* e, const HistoryStep& step);
@@ -424,6 +451,7 @@ private:
     Vector<ParticleEvent> delivered_;  ///< Raised in the one before: what `Events` returns.
     bool keep_history_ = false;
     u64 events_dropped_ = 0;
+    WorldStats retired_;  ///< The counters of the emitters destroyed: the totals never go down with them.
 };
 
 }  // namespace vse::particles

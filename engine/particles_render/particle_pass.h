@@ -154,11 +154,12 @@ struct ParticleFrameStats
     u32 draws = 0;         ///< Emitters drawn.
     u32 instances = 0;     ///< Quads submitted (the window sizes of the GPU emitters, the live count of the CPU ones).
     u32 sorted_draws = 0;  ///< Emitters whose order was made this frame.
-    u64 bytes_uploaded = 0;  ///< Bytes the CPU wrote for the GPU: the CPU emitters' particles and the look blocks.
-    u32 skipped = 0;         ///< Draws left out (a bad source, a full pass, no particles).
-    u32 mesh_draws = 0;      ///< Of the emitters drawn, the ones drawn as meshes.
-    u32 lit_draws = 0;       ///< Of the emitters drawn, the ones drawn lit.
-    u32 trail_draws = 0;     ///< Of the emitters drawn, the ones drawn as ribbons.
+    u64 sorted_instances = 0;  ///< Particles in them.
+    u64 bytes_uploaded = 0;    ///< Bytes the CPU wrote for the GPU: the CPU emitters' particles and the look blocks.
+    u32 skipped = 0;           ///< Draws left out (a bad source, a full pass, no particles).
+    u32 mesh_draws = 0;        ///< Of the emitters drawn, the ones drawn as meshes.
+    u32 lit_draws = 0;         ///< Of the emitters drawn, the ones drawn lit.
+    u32 trail_draws = 0;       ///< Of the emitters drawn, the ones drawn as ribbons.
 };
 
 /// Draws the particles of the frame's emitters.
@@ -216,6 +217,13 @@ public:
     /// - Fails: never.
     const ParticleFrameStats& Stats() const { return stats_; }
 
+    /// Draws every quad as its outline over a sum of how often each pixel is shaded (dim red, then yellow, then white),
+    /// for finding a fill-rate problem. Meshes and ribbons are drawn as usual.
+    ///
+    /// - Param on: whether to; off when the pass is made.
+    /// - Fails: a device that could not make the debug pipeline draws as usual.
+    void SetDebugView(bool on) { debug_view_ = on; }
+
     /// Returns whether the pipelines exist.
     ///
     /// - Fails: never.
@@ -272,6 +280,10 @@ private:
     rhi::SamplerHandle sampler_;
     rhi::TextureHandle white_;  // the sprite of a draw without a texture
     rhi::PipelineHandle pipeline_[3];
+    rhi::ShaderHandle debug_vertex_;
+    rhi::ShaderHandle debug_fragment_;
+    rhi::PipelineHandle debug_pipeline_;
+    bool debug_view_ = false;
     rhi::ShaderHandle trail_vertex_;
     rhi::PipelineHandle trail_pipeline_[3];
     rhi::ShaderHandle lit_vertex_;

@@ -144,7 +144,11 @@ VertexOutput main(VertexInput input) {
     const float2 uv0 = FrameUv(style, f0, uv);
     const float2 uv1 = FrameUv(style, f1, uv);
     output.colour = ParticleColour(look, slot, t);
+#ifdef ENGINE_PARTICLE_DEBUG
+    output.uv = float4(uv, uv);
+#else
     output.uv = float4(uv0, uv1);
+#endif
     output.soft = float4(mixw, style.soft_distance, output.position.w, float(push.mode & 255u));
     return output;
 }

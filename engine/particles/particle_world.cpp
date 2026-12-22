@@ -755,6 +755,23 @@ bool ParticleWorld::Finished(ParticleHandle handle) const
     return self->Find(e->parent) != nullptr ? Count(handle) == 0 : e->finished && Count(handle) == 0;
 }
 
+void ParticleWorld::Handles(Vector<ParticleHandle>* out) const
+{
+    for (u32 i = 0; i < slots_.Size(); ++i)
+    {
+        if (slots_[i].emitter)
+        {
+            out->Push({i, slots_[i].generation});
+        }
+    }
+}
+
+Vec3 ParticleWorld::Velocity(ParticleHandle handle) const
+{
+    const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
+    return e != nullptr ? e->velocity : Vec3(0.0f, 0.0f, 0.0f);
+}
+
 u32 ParticleWorld::Count(ParticleHandle handle) const
 {
     const Emitter* e = const_cast<ParticleWorld*>(this)->Find(handle);
@@ -891,6 +908,7 @@ Status ParticleWorld::Destroy(ParticleHandle handle)
         backend_->Destroy(handle.index);
     }
     trail_total_ -= static_cast<u64>(e->desc.capacity) * e->desc.trail.points;
+    AddCounters(e->state.stats, &retired_);
     slot.emitter.Reset();
     ++slot.generation;
     if (slot.generation == 0)
@@ -1207,9 +1225,19 @@ u64 ParticleWorld::Hash() const
     return h.Value();
 }
 
+void ParticleWorld::AddCounters(const EmitterStats& from, WorldStats* to)
+{
+    to->spawned += from.spawned;
+    to->dropped += from.dropped;
+    to->throttled += from.throttled;
+    to->skipped_steps += from.skipped_steps;
+    to->collisions += from.collisions;
+    to->bad_hits += from.bad_hits;
+}
+
 WorldStats ParticleWorld::Stats() const
 {
-    WorldStats total;
+    WorldStats total = retired_;
     for (u32 i = 0; i < slots_.Size(); ++i)
     {
         if (slots_[i].emitter)
@@ -1217,12 +1245,7 @@ WorldStats ParticleWorld::Stats() const
             const EmitterStats& s = slots_[i].emitter->state.stats;
             total.gpu_emitters += slots_[i].emitter->simulator == SimulatorKind::Gpu ? 1 : 0;
             total.cpu_emitters += slots_[i].emitter->simulator == SimulatorKind::Cpu ? 1 : 0;
-            total.spawned += s.spawned;
-            total.dropped += s.dropped;
-            total.throttled += s.throttled;
-            total.skipped_steps += s.skipped_steps;
-            total.collisions += s.collisions;
-            total.bad_hits += s.bad_hits;
+            AddCounters(s, &total);
         }
     }
     return total;
