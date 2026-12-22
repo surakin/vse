@@ -4,6 +4,7 @@
 //! resource manager of its own that makes the world's meshes and materials resident on that device. Internal to the
 //! module `engine_c`.
 
+#include "renderer/render_settings.h"
 #include "containers/dense_map.h"
 #include "asset/content_hash.h"
 #include "asset/cpu_loaders.h"
@@ -55,7 +56,8 @@ public:
     /// - Param before_present: called with the swapchain image of a frame that presents, before the present.
     /// - Fails: reported through `Valid`.
     SurfaceScene(rhi::Device* device, rhi::Swapchain* swapchain, ResourceHost* resources,
-                 renderer::BeforePresentFn before_present, void* before_present_user);
+                 const renderer::RenderSettings* settings, renderer::BeforePresentFn before_present,
+                 void* before_present_user);
     ~SurfaceScene();
     SurfaceScene(const SurfaceScene&) = delete;
     SurfaceScene& operator=(const SurfaceScene&) = delete;

@@ -2677,6 +2677,16 @@ GraphResource reactive;
 
 Coverage of what writes no motion (particles), cleared to 0; the temporal filter trusts its history less there. No resource unless there is a motion target.
 
+### `jitter` {#renderer-gbuffertargets-jitter}
+
+`variable renderer::GBufferTargets::jitter` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+Vec2 jitter;
+```
+
+The offset the frame's projection was drawn with, in clip space: what tests against `depth` adds it too.
+
 ## `GBufferStats` {#renderer-gbufferstats}
 
 `struct renderer::GBufferStats` — defined in `engine/renderer/gbuffer.h`
@@ -15284,6 +15294,16 @@ rhi::ResourceState final_state;
 
 The state the frame must leave it in (for example `CopySrc` to read it back).
 
+### `view` {#renderer-frametarget-view}
+
+`variable renderer::FrameTarget::view` — defined in `engine/renderer/renderer.h`
+
+```cpp
+u64 view;
+```
+
+Names the picture for what is kept from frame to frame, so that it survives the texture being made again at another size; 0: the texture itself names it.
+
 ## `FrameContext` {#renderer-framecontext}
 
 `struct renderer::FrameContext` — defined in `engine/renderer/renderer.h`
@@ -18700,6 +18720,24 @@ Declares the built-in rendering settings in `registry` as `renderer.<name>` and 
 | Aborts | the registry is frozen, or already holds one of the keys. |
 | Thread-safety | not-thread-safe; call at start-up before any other thread uses the registry. |
 | Ownership | the registry borrows the setting names (static strings of the renderer). |
+
+## `RegisterSharedSetting(::vse::settings::Registry*,SettingId)` {#renderer-registersharedsetting-vse-settings-registry-star-settingid}
+
+`function renderer::RegisterSharedSetting` — defined in `engine/renderer/shared_settings.h`
+
+```cpp
+void RegisterSharedSetting(::vse::settings::Registry* registry, SettingId id);
+```
+
+Declares one built-in rendering setting, for a program that offers only that one.
+
+| Field | Value |
+|---|---|
+| Parameter `registry` | an unfrozen registry without that key. |
+| Parameter `id` | a built-in setting. |
+| Aborts | the registry is frozen or holds the key, or `id` is not built in. |
+| Thread-safety | not-thread-safe; call at start-up before any other thread uses the registry. |
+| Ownership | the registry borrows the setting's name. |
 
 ## `AddRendererMigrations(::vse::settings::MigrationSet*)` {#renderer-addrenderermigrations-vse-settings-migrationset-star}
 
@@ -23127,6 +23165,16 @@ bool image_valid;
 
 Whether that image holds a picture to blend with.
 
+### `written` {#renderer-viewhistory-written}
+
+`variable renderer::ViewHistory::written` — defined in `engine/renderer/view_history.h`
+
+```cpp
+bool written;
+```
+
+Set when the resolve ran: an abandoned frame leaves it false.
+
 ### `jitter_index` {#renderer-viewhistory-jitter-index}
 
 `variable renderer::ViewHistory::jitter_index` — defined in `engine/renderer/view_history.h`
@@ -23224,7 +23272,17 @@ The histories of the views one scene frame draws.
 static constexpr u64 kUnusedFrames;
 ```
 
-The most frames a view may go undrawn before its history is released.
+The most frames (of any view) a view may go undrawn before its history is released.
+
+### `kMaxViews` {#renderer-viewhistories-kmaxviews}
+
+`variable renderer::ViewHistories::kMaxViews` — defined in `engine/renderer/view_history.h`
+
+```cpp
+static constexpr usize kMaxViews;
+```
+
+The most views kept; a further one takes the place of the one drawn longest ago.
 
 ### `ViewHistories(rhi::Device*)` {#renderer-viewhistories-viewhistories-rhi-device-star}
 
@@ -23383,6 +23441,22 @@ Gives a view images of a size; a change of size drops the picture.
 | Parameter `height` | the height. |
 | Returns | false when an image could not be made. |
 | Fails | by return value. |
+| Ownership | `view` is borrowed for the call. |
+
+### `DropImages(ViewHistory*)` {#renderer-viewhistories-dropimages-viewhistory-star}
+
+`method renderer::ViewHistories::DropImages` — defined in `engine/renderer/view_history.h`
+
+```cpp
+void DropImages(ViewHistory* view);
+```
+
+Destroys a view's images, for a view that is not filtered; they are made again when asked for.
+
+| Field | Value |
+|---|---|
+| Parameter `view` | one of these views. |
+| Fails | never. |
 | Ownership | `view` is borrowed for the call. |
 
 ### `Cut()` {#renderer-viewhistories-cut}

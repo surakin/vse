@@ -15162,66 +15162,67 @@ renderer::GBufferTargets::emissive	variable	renderer	renderer-gbuffertargets-emi
 renderer::GBufferTargets::depth	variable	renderer	renderer-gbuffertargets-depth	renderer.md	engine/renderer/gbuffer.h:300
 renderer::GBufferTargets::motion	variable	renderer	renderer-gbuffertargets-motion	renderer.md	engine/renderer/gbuffer.h:302
 renderer::GBufferTargets::reactive	variable	renderer	renderer-gbuffertargets-reactive	renderer.md	engine/renderer/gbuffer.h:305
-renderer::GBufferStats	struct	renderer	renderer-gbufferstats	renderer.md	engine/renderer/gbuffer.h:311
-renderer::GBufferStats::visible	variable	renderer	renderer-gbufferstats-visible	renderer.md	engine/renderer/gbuffer.h:314
-renderer::GBufferStats::drawn_objects	variable	renderer	renderer-gbufferstats-drawn-objects	renderer.md	engine/renderer/gbuffer.h:316
-renderer::GBufferStats::draws	variable	renderer	renderer-gbufferstats-draws	renderer.md	engine/renderer/gbuffer.h:318
-renderer::GBufferStats::rejected	variable	renderer	renderer-gbufferstats-rejected	renderer.md	engine/renderer/gbuffer.h:320
-renderer::GBufferStats::pipeline_binds	variable	renderer	renderer-gbufferstats-pipeline-binds	renderer.md	engine/renderer/gbuffer.h:322
-renderer::GBufferStats::material_binds	variable	renderer	renderer-gbufferstats-material-binds	renderer.md	engine/renderer/gbuffer.h:324
-renderer::GBufferStats::skinned_dropped	variable	renderer	renderer-gbufferstats-skinned-dropped	renderer.md	engine/renderer/gbuffer.h:327
-renderer::GBufferStats::morphed_objects	variable	renderer	renderer-gbufferstats-morphed-objects	renderer.md	engine/renderer/gbuffer.h:331
-renderer::GBufferStats::morph_targets_dropped	variable	renderer	renderer-gbufferstats-morph-targets-dropped	renderer.md	engine/renderer/gbuffer.h:336
-renderer::GBufferStats::instanced_sets	variable	renderer	renderer-gbufferstats-instanced-sets	renderer.md	engine/renderer/gbuffer.h:338
-renderer::GBufferStats::instances_visible	variable	renderer	renderer-gbufferstats-instances-visible	renderer.md	engine/renderer/gbuffer.h:340
-renderer::GBufferStats::instance_trees	variable	renderer	renderer-gbufferstats-instance-trees	renderer.md	engine/renderer/gbuffer.h:342
-renderer::GBufferStats::instance_tree_runs	variable	renderer	renderer-gbufferstats-instance-tree-runs	renderer.md	engine/renderer/gbuffer.h:344
-renderer::GBufferStats::instance_tree_nodes	variable	renderer	renderer-gbufferstats-instance-tree-nodes	renderer.md	engine/renderer/gbuffer.h:346
-renderer::GBufferStats::instances_dropped	variable	renderer	renderer-gbufferstats-instances-dropped	renderer.md	engine/renderer/gbuffer.h:350
-renderer::GBufferStats::instance_chunks_tested	variable	renderer	renderer-gbufferstats-instance-chunks-tested	renderer.md	engine/renderer/gbuffer.h:352
-renderer::GBufferStats::instance_chunks_skipped	variable	renderer	renderer-gbufferstats-instance-chunks-skipped	renderer.md	engine/renderer/gbuffer.h:354
-renderer::GBufferStats::instance_chunks_accepted	variable	renderer	renderer-gbufferstats-instance-chunks-accepted	renderer.md	engine/renderer/gbuffer.h:356
-renderer::GBufferStats::instances_tested	variable	renderer	renderer-gbufferstats-instances-tested	renderer.md	engine/renderer/gbuffer.h:358
-renderer::MotionHistory	struct	renderer	renderer-motionhistory	renderer.md	engine/renderer/gbuffer.h:364
-renderer::MotionHistory::Drawn	struct	renderer	renderer-motionhistory-drawn	renderer.md	engine/renderer/gbuffer.h:369
-renderer::MotionHistory::Drawn::key	variable	renderer	renderer-motionhistory-drawn-key	renderer.md	engine/renderer/gbuffer.h:371
-renderer::MotionHistory::Drawn::frame	variable	renderer	renderer-motionhistory-drawn-frame	renderer.md	engine/renderer/gbuffer.h:372
-renderer::MotionHistory::Drawn::world	variable	renderer	renderer-motionhistory-drawn-world	renderer.md	engine/renderer/gbuffer.h:373
-renderer::MotionHistory::DrawnPalette	struct	renderer	renderer-motionhistory-drawnpalette	renderer.md	engine/renderer/gbuffer.h:378
-renderer::MotionHistory::DrawnPalette::key	variable	renderer	renderer-motionhistory-drawnpalette-key	renderer.md	engine/renderer/gbuffer.h:380
-renderer::MotionHistory::DrawnPalette::frame	variable	renderer	renderer-motionhistory-drawnpalette-frame	renderer.md	engine/renderer/gbuffer.h:381
-renderer::MotionHistory::DrawnPalette::matrices	variable	renderer	renderer-motionhistory-drawnpalette-matrices	renderer.md	engine/renderer/gbuffer.h:382
-renderer::MotionHistory::frames	variable	renderer	renderer-motionhistory-frames	renderer.md	engine/renderer/gbuffer.h:384
-renderer::MotionHistory::scene	variable	renderer	renderer-motionhistory-scene	renderer.md	engine/renderer/gbuffer.h:385
-renderer::MotionHistory::objects	variable	renderer	renderer-motionhistory-objects	renderer.md	engine/renderer/gbuffer.h:386
-renderer::MotionHistory::sets	variable	renderer	renderer-motionhistory-sets	renderer.md	engine/renderer/gbuffer.h:387
-renderer::MotionHistory::palettes	variable	renderer	renderer-motionhistory-palettes	renderer.md	engine/renderer/gbuffer.h:388
-renderer::GBufferPass	class	renderer	renderer-gbufferpass	renderer.md	engine/renderer/gbuffer.h:396
-renderer::GBufferPass::GBufferPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-gbufferpass-gbufferpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/gbuffer.h:406
-renderer::GBufferPass::~GBufferPass()	function	renderer	renderer-gbufferpass-tilde-gbufferpass	renderer.md	engine/renderer/gbuffer.h:408
-renderer::GBufferPass::GBufferPass(const GBufferPass&)	function	renderer	renderer-gbufferpass-gbufferpass-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:409
-renderer::GBufferPass::operator=(const GBufferPass&)	function	renderer	renderer-gbufferpass-operator-eq-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:410
-renderer::GBufferPass::Prepare(const RenderScene&,const Frustum&)	function	renderer	renderer-gbufferpass-prepare-const-renderscene-amp-const-frustum-amp	renderer.md	engine/renderer/gbuffer.h:426
-renderer::GBufferPass::AddToGraph(RenderGraph*,u32,u32)	function	renderer	renderer-gbufferpass-addtograph-rendergraph-star-u32-u32	renderer.md	engine/renderer/gbuffer.h:437
-renderer::GBufferPass::SetMotion(MotionHistory*,const Vec3&)	function	renderer	renderer-gbufferpass-setmotion-motionhistory-star-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:447
-renderer::GBufferPass::SetExtraTargetUsage(rhi::TextureUsage)	function	renderer	renderer-gbufferpass-setextratargetusage-rhi-textureusage	renderer.md	engine/renderer/gbuffer.h:460
-renderer::GBufferPass::SetViewPosition(const Vec3&)	function	renderer	renderer-gbufferpass-setviewposition-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:467
-renderer::GBufferPass::SetScheduler(jobs::Scheduler*)	function	renderer	renderer-gbufferpass-setscheduler-jobs-scheduler-star	renderer.md	engine/renderer/gbuffer.h:476
-renderer::GBufferPass::LastError() const	function	renderer	renderer-gbufferpass-lasterror-const	renderer.md	engine/renderer/gbuffer.h:481
-renderer::GBufferPass::Stats() const	function	renderer	renderer-gbufferpass-stats-const	renderer.md	engine/renderer/gbuffer.h:484
-renderer::GBufferDebugView	class	renderer	renderer-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:575
-renderer::GBufferDebugView::GBufferDebugView(rhi::Device*)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:583
-renderer::GBufferDebugView::~GBufferDebugView()	function	renderer	renderer-gbufferdebugview-tilde-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:585
-renderer::GBufferDebugView::GBufferDebugView(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:586
-renderer::GBufferDebugView::operator=(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-operator-eq-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:587
-renderer::GBufferDebugView::RegisterWith(DeviceResources*)	function	renderer	renderer-gbufferdebugview-registerwith-deviceresources-star	renderer.md	engine/renderer/gbuffer.h:595
-renderer::GBufferDebugView::Release()	function	renderer	renderer-gbufferdebugview-release	renderer.md	engine/renderer/gbuffer.h:598
-renderer::GBufferDebugView::Recreate(rhi::Device*)	function	renderer	renderer-gbufferdebugview-recreate-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:606
-renderer::GBufferDebugView::Live() const	function	renderer	renderer-gbufferdebugview-live-const	renderer.md	engine/renderer/gbuffer.h:607
-renderer::GBufferDebugView::RecreatableName() const	function	renderer	renderer-gbufferdebugview-recreatablename-const	renderer.md	engine/renderer/gbuffer.h:608
-renderer::GBufferDebugView::Valid() const	function	renderer	renderer-gbufferdebugview-valid-const	renderer.md	engine/renderer/gbuffer.h:612
-renderer::GBufferDebugView::SetInverseViewProjection(const Mat4&)	function	renderer	renderer-gbufferdebugview-setinverseviewprojection-const-mat4-amp	renderer.md	engine/renderer/gbuffer.h:620
-renderer::GBufferDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,GBufferLayer,GraphResource,rhi::Format,f32,f32)	function	renderer	renderer-gbufferdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-gbufferlayer-graphresource-rhi-format-f32-f32	renderer.md	engine/renderer/gbuffer.h:643
+renderer::GBufferTargets::jitter	variable	renderer	renderer-gbuffertargets-jitter	renderer.md	engine/renderer/gbuffer.h:307
+renderer::GBufferStats	struct	renderer	renderer-gbufferstats	renderer.md	engine/renderer/gbuffer.h:313
+renderer::GBufferStats::visible	variable	renderer	renderer-gbufferstats-visible	renderer.md	engine/renderer/gbuffer.h:316
+renderer::GBufferStats::drawn_objects	variable	renderer	renderer-gbufferstats-drawn-objects	renderer.md	engine/renderer/gbuffer.h:318
+renderer::GBufferStats::draws	variable	renderer	renderer-gbufferstats-draws	renderer.md	engine/renderer/gbuffer.h:320
+renderer::GBufferStats::rejected	variable	renderer	renderer-gbufferstats-rejected	renderer.md	engine/renderer/gbuffer.h:322
+renderer::GBufferStats::pipeline_binds	variable	renderer	renderer-gbufferstats-pipeline-binds	renderer.md	engine/renderer/gbuffer.h:324
+renderer::GBufferStats::material_binds	variable	renderer	renderer-gbufferstats-material-binds	renderer.md	engine/renderer/gbuffer.h:326
+renderer::GBufferStats::skinned_dropped	variable	renderer	renderer-gbufferstats-skinned-dropped	renderer.md	engine/renderer/gbuffer.h:329
+renderer::GBufferStats::morphed_objects	variable	renderer	renderer-gbufferstats-morphed-objects	renderer.md	engine/renderer/gbuffer.h:333
+renderer::GBufferStats::morph_targets_dropped	variable	renderer	renderer-gbufferstats-morph-targets-dropped	renderer.md	engine/renderer/gbuffer.h:338
+renderer::GBufferStats::instanced_sets	variable	renderer	renderer-gbufferstats-instanced-sets	renderer.md	engine/renderer/gbuffer.h:340
+renderer::GBufferStats::instances_visible	variable	renderer	renderer-gbufferstats-instances-visible	renderer.md	engine/renderer/gbuffer.h:342
+renderer::GBufferStats::instance_trees	variable	renderer	renderer-gbufferstats-instance-trees	renderer.md	engine/renderer/gbuffer.h:344
+renderer::GBufferStats::instance_tree_runs	variable	renderer	renderer-gbufferstats-instance-tree-runs	renderer.md	engine/renderer/gbuffer.h:346
+renderer::GBufferStats::instance_tree_nodes	variable	renderer	renderer-gbufferstats-instance-tree-nodes	renderer.md	engine/renderer/gbuffer.h:348
+renderer::GBufferStats::instances_dropped	variable	renderer	renderer-gbufferstats-instances-dropped	renderer.md	engine/renderer/gbuffer.h:352
+renderer::GBufferStats::instance_chunks_tested	variable	renderer	renderer-gbufferstats-instance-chunks-tested	renderer.md	engine/renderer/gbuffer.h:354
+renderer::GBufferStats::instance_chunks_skipped	variable	renderer	renderer-gbufferstats-instance-chunks-skipped	renderer.md	engine/renderer/gbuffer.h:356
+renderer::GBufferStats::instance_chunks_accepted	variable	renderer	renderer-gbufferstats-instance-chunks-accepted	renderer.md	engine/renderer/gbuffer.h:358
+renderer::GBufferStats::instances_tested	variable	renderer	renderer-gbufferstats-instances-tested	renderer.md	engine/renderer/gbuffer.h:360
+renderer::MotionHistory	struct	renderer	renderer-motionhistory	renderer.md	engine/renderer/gbuffer.h:366
+renderer::MotionHistory::Drawn	struct	renderer	renderer-motionhistory-drawn	renderer.md	engine/renderer/gbuffer.h:371
+renderer::MotionHistory::Drawn::key	variable	renderer	renderer-motionhistory-drawn-key	renderer.md	engine/renderer/gbuffer.h:373
+renderer::MotionHistory::Drawn::frame	variable	renderer	renderer-motionhistory-drawn-frame	renderer.md	engine/renderer/gbuffer.h:374
+renderer::MotionHistory::Drawn::world	variable	renderer	renderer-motionhistory-drawn-world	renderer.md	engine/renderer/gbuffer.h:375
+renderer::MotionHistory::DrawnPalette	struct	renderer	renderer-motionhistory-drawnpalette	renderer.md	engine/renderer/gbuffer.h:380
+renderer::MotionHistory::DrawnPalette::key	variable	renderer	renderer-motionhistory-drawnpalette-key	renderer.md	engine/renderer/gbuffer.h:382
+renderer::MotionHistory::DrawnPalette::frame	variable	renderer	renderer-motionhistory-drawnpalette-frame	renderer.md	engine/renderer/gbuffer.h:383
+renderer::MotionHistory::DrawnPalette::matrices	variable	renderer	renderer-motionhistory-drawnpalette-matrices	renderer.md	engine/renderer/gbuffer.h:384
+renderer::MotionHistory::frames	variable	renderer	renderer-motionhistory-frames	renderer.md	engine/renderer/gbuffer.h:386
+renderer::MotionHistory::scene	variable	renderer	renderer-motionhistory-scene	renderer.md	engine/renderer/gbuffer.h:387
+renderer::MotionHistory::objects	variable	renderer	renderer-motionhistory-objects	renderer.md	engine/renderer/gbuffer.h:388
+renderer::MotionHistory::sets	variable	renderer	renderer-motionhistory-sets	renderer.md	engine/renderer/gbuffer.h:389
+renderer::MotionHistory::palettes	variable	renderer	renderer-motionhistory-palettes	renderer.md	engine/renderer/gbuffer.h:390
+renderer::GBufferPass	class	renderer	renderer-gbufferpass	renderer.md	engine/renderer/gbuffer.h:398
+renderer::GBufferPass::GBufferPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-gbufferpass-gbufferpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/gbuffer.h:408
+renderer::GBufferPass::~GBufferPass()	function	renderer	renderer-gbufferpass-tilde-gbufferpass	renderer.md	engine/renderer/gbuffer.h:410
+renderer::GBufferPass::GBufferPass(const GBufferPass&)	function	renderer	renderer-gbufferpass-gbufferpass-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:411
+renderer::GBufferPass::operator=(const GBufferPass&)	function	renderer	renderer-gbufferpass-operator-eq-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:412
+renderer::GBufferPass::Prepare(const RenderScene&,const Frustum&)	function	renderer	renderer-gbufferpass-prepare-const-renderscene-amp-const-frustum-amp	renderer.md	engine/renderer/gbuffer.h:428
+renderer::GBufferPass::AddToGraph(RenderGraph*,u32,u32)	function	renderer	renderer-gbufferpass-addtograph-rendergraph-star-u32-u32	renderer.md	engine/renderer/gbuffer.h:439
+renderer::GBufferPass::SetMotion(MotionHistory*,const Vec3&)	function	renderer	renderer-gbufferpass-setmotion-motionhistory-star-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:449
+renderer::GBufferPass::SetExtraTargetUsage(rhi::TextureUsage)	function	renderer	renderer-gbufferpass-setextratargetusage-rhi-textureusage	renderer.md	engine/renderer/gbuffer.h:462
+renderer::GBufferPass::SetViewPosition(const Vec3&)	function	renderer	renderer-gbufferpass-setviewposition-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:469
+renderer::GBufferPass::SetScheduler(jobs::Scheduler*)	function	renderer	renderer-gbufferpass-setscheduler-jobs-scheduler-star	renderer.md	engine/renderer/gbuffer.h:478
+renderer::GBufferPass::LastError() const	function	renderer	renderer-gbufferpass-lasterror-const	renderer.md	engine/renderer/gbuffer.h:483
+renderer::GBufferPass::Stats() const	function	renderer	renderer-gbufferpass-stats-const	renderer.md	engine/renderer/gbuffer.h:486
+renderer::GBufferDebugView	class	renderer	renderer-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:577
+renderer::GBufferDebugView::GBufferDebugView(rhi::Device*)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:585
+renderer::GBufferDebugView::~GBufferDebugView()	function	renderer	renderer-gbufferdebugview-tilde-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:587
+renderer::GBufferDebugView::GBufferDebugView(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:588
+renderer::GBufferDebugView::operator=(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-operator-eq-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:589
+renderer::GBufferDebugView::RegisterWith(DeviceResources*)	function	renderer	renderer-gbufferdebugview-registerwith-deviceresources-star	renderer.md	engine/renderer/gbuffer.h:597
+renderer::GBufferDebugView::Release()	function	renderer	renderer-gbufferdebugview-release	renderer.md	engine/renderer/gbuffer.h:600
+renderer::GBufferDebugView::Recreate(rhi::Device*)	function	renderer	renderer-gbufferdebugview-recreate-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:608
+renderer::GBufferDebugView::Live() const	function	renderer	renderer-gbufferdebugview-live-const	renderer.md	engine/renderer/gbuffer.h:609
+renderer::GBufferDebugView::RecreatableName() const	function	renderer	renderer-gbufferdebugview-recreatablename-const	renderer.md	engine/renderer/gbuffer.h:610
+renderer::GBufferDebugView::Valid() const	function	renderer	renderer-gbufferdebugview-valid-const	renderer.md	engine/renderer/gbuffer.h:614
+renderer::GBufferDebugView::SetInverseViewProjection(const Mat4&)	function	renderer	renderer-gbufferdebugview-setinverseviewprojection-const-mat4-amp	renderer.md	engine/renderer/gbuffer.h:622
+renderer::GBufferDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,GBufferLayer,GraphResource,rhi::Format,f32,f32)	function	renderer	renderer-gbufferdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-gbufferlayer-graphresource-rhi-format-f32-f32	renderer.md	engine/renderer/gbuffer.h:645
 renderer::GlyphAtlasTexture	class	renderer	renderer-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:28
 renderer::GlyphAtlasTexture::GlyphAtlasTexture()	function	renderer	renderer-glyphatlastexture-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:31
 renderer::GlyphAtlasTexture::~GlyphAtlasTexture()	function	renderer	renderer-glyphatlastexture-tilde-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:33
@@ -16209,94 +16210,95 @@ renderer::FrameTarget::height	variable	renderer	renderer-frametarget-height	rend
 renderer::FrameTarget::format	variable	renderer	renderer-frametarget-format	renderer.md	engine/renderer/renderer.h:63
 renderer::FrameTarget::initial	variable	renderer	renderer-frametarget-initial	renderer.md	engine/renderer/renderer.h:65
 renderer::FrameTarget::final_state	variable	renderer	renderer-frametarget-final-state	renderer.md	engine/renderer/renderer.h:67
-renderer::FrameContext	struct	renderer	renderer-framecontext	renderer.md	engine/renderer/renderer.h:73
-renderer::FrameContext::graph	variable	renderer	renderer-framecontext-graph	renderer.md	engine/renderer/renderer.h:76
-renderer::FrameContext::target	variable	renderer	renderer-framecontext-target	renderer.md	engine/renderer/renderer.h:78
-renderer::FrameContext::width	variable	renderer	renderer-framecontext-width	renderer.md	engine/renderer/renderer.h:80
-renderer::FrameContext::height	variable	renderer	renderer-framecontext-height	renderer.md	engine/renderer/renderer.h:82
-renderer::FrameContext::format	variable	renderer	renderer-framecontext-format	renderer.md	engine/renderer/renderer.h:84
-renderer::FrameContext::scene	variable	renderer	renderer-framecontext-scene	renderer.md	engine/renderer/renderer.h:86
-renderer::FrameContext::camera	variable	renderer	renderer-framecontext-camera	renderer.md	engine/renderer/renderer.h:88
-renderer::FrameContext::device	variable	renderer	renderer-framecontext-device	renderer.md	engine/renderer/renderer.h:90
-renderer::FrameContext::frame_index	variable	renderer	renderer-framecontext-frame-index	renderer.md	engine/renderer/renderer.h:92
-renderer::FrameContext::view	variable	renderer	renderer-framecontext-view	renderer.md	engine/renderer/renderer.h:95
-renderer::FrameBuildFn	alias	renderer	renderer-framebuildfn	renderer.md	engine/renderer/renderer.h:99
-renderer::BeforePresentFn	alias	renderer	renderer-beforepresentfn	renderer.md	engine/renderer/renderer.h:106
-renderer::RecoveryPolicy	struct	renderer	renderer-recoverypolicy	renderer.md	engine/renderer/renderer.h:114
-renderer::RecoveryPolicy::max_attempts	variable	renderer	renderer-recoverypolicy-max-attempts	renderer.md	engine/renderer/renderer.h:117
-renderer::RecoveryPolicy::delay_frames	variable	renderer	renderer-recoverypolicy-delay-frames	renderer.md	engine/renderer/renderer.h:120
-renderer::RecoveryPolicy::max_delay_frames	variable	renderer	renderer-recoverypolicy-max-delay-frames	renderer.md	engine/renderer/renderer.h:122
-renderer::RecoveryPolicy::fallback_adapter	variable	renderer	renderer-recoverypolicy-fallback-adapter	renderer.md	engine/renderer/renderer.h:125
-renderer::RendererDesc	struct	renderer	renderer-rendererdesc	renderer.md	engine/renderer/renderer.h:131
-renderer::RendererDesc::device	variable	renderer	renderer-rendererdesc-device	renderer.md	engine/renderer/renderer.h:134
-renderer::RendererDesc::swapchain	variable	renderer	renderer-rendererdesc-swapchain	renderer.md	engine/renderer/renderer.h:136
-renderer::RendererDesc::scheduler	variable	renderer	renderer-rendererdesc-scheduler	renderer.md	engine/renderer/renderer.h:138
-renderer::RendererDesc::arena_bytes	variable	renderer	renderer-rendererdesc-arena-bytes	renderer.md	engine/renderer/renderer.h:140
-renderer::RendererDesc::graph	variable	renderer	renderer-rendererdesc-graph	renderer.md	engine/renderer/renderer.h:142
-renderer::RendererDesc::pool	variable	renderer	renderer-rendererdesc-pool	renderer.md	engine/renderer/renderer.h:144
-renderer::RendererDesc::host	variable	renderer	renderer-rendererdesc-host	renderer.md	engine/renderer/renderer.h:149
-renderer::RendererDesc::create_info	variable	renderer	renderer-rendererdesc-create-info	renderer.md	engine/renderer/renderer.h:153
-renderer::RendererDesc::recovery	variable	renderer	renderer-rendererdesc-recovery	renderer.md	engine/renderer/renderer.h:155
-renderer::RendererDesc::window	variable	renderer	renderer-rendererdesc-window	renderer.md	engine/renderer/renderer.h:157
-renderer::RendererDesc::initial_settings	variable	renderer	renderer-rendererdesc-initial-settings	renderer.md	engine/renderer/renderer.h:160
-renderer::RendererDesc::resources	variable	renderer	renderer-rendererdesc-resources	renderer.md	engine/renderer/renderer.h:163
-renderer::RendererDesc::build	variable	renderer	renderer-rendererdesc-build	renderer.md	engine/renderer/renderer.h:165
-renderer::RendererDesc::build_user	variable	renderer	renderer-rendererdesc-build-user	renderer.md	engine/renderer/renderer.h:167
-renderer::RendererDesc::before_present	variable	renderer	renderer-rendererdesc-before-present	renderer.md	engine/renderer/renderer.h:170
-renderer::RendererDesc::before_present_user	variable	renderer	renderer-rendererdesc-before-present-user	renderer.md	engine/renderer/renderer.h:172
-renderer::RendererStats	struct	renderer	renderer-rendererstats	renderer.md	engine/renderer/renderer.h:178
-renderer::RendererStats::frames_rendered	variable	renderer	renderer-rendererstats-frames-rendered	renderer.md	engine/renderer/renderer.h:181
-renderer::RendererStats::frames_skipped	variable	renderer	renderer-rendererstats-frames-skipped	renderer.md	engine/renderer/renderer.h:183
-renderer::RendererStats::frames_failed	variable	renderer	renderer-rendererstats-frames-failed	renderer.md	engine/renderer/renderer.h:185
-renderer::RendererStats::frames_lost	variable	renderer	renderer-rendererstats-frames-lost	renderer.md	engine/renderer/renderer.h:187
-renderer::RendererStats::swapchain_recreations	variable	renderer	renderer-rendererstats-swapchain-recreations	renderer.md	engine/renderer/renderer.h:189
-renderer::RendererStats::applies	variable	renderer	renderer-rendererstats-applies	renderer.md	engine/renderer/renderer.h:191
-renderer::RendererStats::resets	variable	renderer	renderer-rendererstats-resets	renderer.md	engine/renderer/renderer.h:193
-renderer::RendererStats::rollbacks	variable	renderer	renderer-rendererstats-rollbacks	renderer.md	engine/renderer/renderer.h:195
-renderer::RendererStats::recoveries	variable	renderer	renderer-rendererstats-recoveries	renderer.md	engine/renderer/renderer.h:197
-renderer::RendererStats::recovery_failures	variable	renderer	renderer-rendererstats-recovery-failures	renderer.md	engine/renderer/renderer.h:199
-renderer::RendererStats::last_reset_ms	variable	renderer	renderer-rendererstats-last-reset-ms	renderer.md	engine/renderer/renderer.h:201
-renderer::RendererStats::last_fence	variable	renderer	renderer-rendererstats-last-fence	renderer.md	engine/renderer/renderer.h:203
-renderer::BackendForSetting(u32,const char**)	function	renderer	renderer-backendforsetting-u32-const-char-star-star	renderer.md	engine/renderer/renderer.h:214
-renderer::MakeDeviceCreateInfo(const RenderSettings&,const rhi::DeviceCreateInfo&,char*,rhi::DeviceCreateInfo*)	function	renderer	renderer-makedevicecreateinfo-const-rendersettings-amp-const-rhi-devicecreateinfo-amp-char-star-rhi-devicecreateinfo-star	renderer.md	engine/renderer/renderer.h:225
-renderer::MakeSwapchainDesc(const RenderSettings&)	function	renderer	renderer-makeswapchaindesc-const-rendersettings-amp	renderer.md	engine/renderer/renderer.h:232
-renderer::ApplyResult	struct	renderer	renderer-applyresult	renderer.md	engine/renderer/renderer.h:237
-renderer::ApplyResult::ok	variable	renderer	renderer-applyresult-ok	renderer.md	engine/renderer/renderer.h:240
-renderer::ApplyResult::queued	variable	renderer	renderer-applyresult-queued	renderer.md	engine/renderer/renderer.h:243
-renderer::ApplyResult::rolled_back	variable	renderer	renderer-applyresult-rolled-back	renderer.md	engine/renderer/renderer.h:245
-renderer::ApplyResult::device_lost	variable	renderer	renderer-applyresult-device-lost	renderer.md	engine/renderer/renderer.h:247
-renderer::ApplyResult::performed	variable	renderer	renderer-applyresult-performed	renderer.md	engine/renderer/renderer.h:249
-renderer::ApplyResult::change	variable	renderer	renderer-applyresult-change	renderer.md	engine/renderer/renderer.h:251
-renderer::ApplyResult::reason	variable	renderer	renderer-applyresult-reason	renderer.md	engine/renderer/renderer.h:253
-renderer::ApplyResult::total_ms	variable	renderer	renderer-applyresult-total-ms	renderer.md	engine/renderer/renderer.h:255
-renderer::ApplyResult::release_ms	variable	renderer	renderer-applyresult-release-ms	renderer.md	engine/renderer/renderer.h:257
-renderer::ApplyResult::device_ms	variable	renderer	renderer-applyresult-device-ms	renderer.md	engine/renderer/renderer.h:259
-renderer::ApplyResult::swapchain_ms	variable	renderer	renderer-applyresult-swapchain-ms	renderer.md	engine/renderer/renderer.h:261
-renderer::ApplyResult::rebuild_ms	variable	renderer	renderer-applyresult-rebuild-ms	renderer.md	engine/renderer/renderer.h:263
-renderer::ApplyResult::reset	variable	renderer	renderer-applyresult-reset	renderer.md	engine/renderer/renderer.h:266
-renderer::ResetBeginFn	alias	renderer	renderer-resetbeginfn	renderer.md	engine/renderer/renderer.h:270
-renderer::ResetEndFn	alias	renderer	renderer-resetendfn	renderer.md	engine/renderer/renderer.h:273
-renderer::Renderer	class	renderer	renderer-renderer	renderer.md	engine/renderer/renderer.h:283
-renderer::Renderer::Renderer(const RendererDesc&)	function	renderer	renderer-renderer-renderer-const-rendererdesc-amp	renderer.md	engine/renderer/renderer.h:291
-renderer::Renderer::Renderer(const Renderer&)	function	renderer	renderer-renderer-renderer-const-renderer-amp	renderer.md	engine/renderer/renderer.h:292
-renderer::Renderer::operator=(const Renderer&)	function	renderer	renderer-renderer-operator-eq-const-renderer-amp	renderer.md	engine/renderer/renderer.h:293
-renderer::Renderer::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-renderer-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/renderer.h:304
-renderer::Renderer::ApplySettings(const RenderSettings&)	function	renderer	renderer-renderer-applysettings-const-rendersettings-amp	renderer.md	engine/renderer/renderer.h:322
-renderer::Renderer::ForceDeviceReset()	function	renderer	renderer-renderer-forcedevicereset	renderer.md	engine/renderer/renderer.h:330
-renderer::Renderer::Settings() const	function	renderer	renderer-renderer-settings-const	renderer.md	engine/renderer/renderer.h:334
-renderer::Renderer::LastApply() const	function	renderer	renderer-renderer-lastapply-const	renderer.md	engine/renderer/renderer.h:338
-renderer::Renderer::GetCapabilities() const	function	renderer	renderer-renderer-getcapabilities-const	renderer.md	engine/renderer/renderer.h:342
-renderer::Renderer::SetResetCallbacks(ResetBeginFn,ResetEndFn,void*)	function	renderer	renderer-renderer-setresetcallbacks-resetbeginfn-resetendfn-void-star	renderer.md	engine/renderer/renderer.h:351
-renderer::Renderer::GetDevice() const	function	renderer	renderer-renderer-getdevice-const	renderer.md	engine/renderer/renderer.h:363
-renderer::Renderer::GetSwapchain() const	function	renderer	renderer-renderer-getswapchain-const	renderer.md	engine/renderer/renderer.h:368
-renderer::Renderer::IsRecovering() const	function	renderer	renderer-renderer-isrecovering-const	renderer.md	engine/renderer/renderer.h:373
-renderer::Renderer::IsBroken() const	function	renderer	renderer-renderer-isbroken-const	renderer.md	engine/renderer/renderer.h:377
-renderer::Renderer::RenderFrame(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-renderer-renderframe-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/renderer.h:394
-renderer::Renderer::LastError() const	function	renderer	renderer-renderer-lasterror-const	renderer.md	engine/renderer/renderer.h:399
-renderer::Renderer::Stats() const	function	renderer	renderer-renderer-stats-const	renderer.md	engine/renderer/renderer.h:403
-renderer::Renderer::PassTimings() const	function	renderer	renderer-renderer-passtimings-const	renderer.md	engine/renderer/renderer.h:409
-renderer::Renderer::Pool() const	function	renderer	renderer-renderer-pool-const	renderer.md	engine/renderer/renderer.h:413
-renderer::Renderer::FrameIndex() const	function	renderer	renderer-renderer-frameindex-const	renderer.md	engine/renderer/renderer.h:417
+renderer::FrameTarget::view	variable	renderer	renderer-frametarget-view	renderer.md	engine/renderer/renderer.h:70
+renderer::FrameContext	struct	renderer	renderer-framecontext	renderer.md	engine/renderer/renderer.h:76
+renderer::FrameContext::graph	variable	renderer	renderer-framecontext-graph	renderer.md	engine/renderer/renderer.h:79
+renderer::FrameContext::target	variable	renderer	renderer-framecontext-target	renderer.md	engine/renderer/renderer.h:81
+renderer::FrameContext::width	variable	renderer	renderer-framecontext-width	renderer.md	engine/renderer/renderer.h:83
+renderer::FrameContext::height	variable	renderer	renderer-framecontext-height	renderer.md	engine/renderer/renderer.h:85
+renderer::FrameContext::format	variable	renderer	renderer-framecontext-format	renderer.md	engine/renderer/renderer.h:87
+renderer::FrameContext::scene	variable	renderer	renderer-framecontext-scene	renderer.md	engine/renderer/renderer.h:89
+renderer::FrameContext::camera	variable	renderer	renderer-framecontext-camera	renderer.md	engine/renderer/renderer.h:91
+renderer::FrameContext::device	variable	renderer	renderer-framecontext-device	renderer.md	engine/renderer/renderer.h:93
+renderer::FrameContext::frame_index	variable	renderer	renderer-framecontext-frame-index	renderer.md	engine/renderer/renderer.h:95
+renderer::FrameContext::view	variable	renderer	renderer-framecontext-view	renderer.md	engine/renderer/renderer.h:98
+renderer::FrameBuildFn	alias	renderer	renderer-framebuildfn	renderer.md	engine/renderer/renderer.h:102
+renderer::BeforePresentFn	alias	renderer	renderer-beforepresentfn	renderer.md	engine/renderer/renderer.h:109
+renderer::RecoveryPolicy	struct	renderer	renderer-recoverypolicy	renderer.md	engine/renderer/renderer.h:117
+renderer::RecoveryPolicy::max_attempts	variable	renderer	renderer-recoverypolicy-max-attempts	renderer.md	engine/renderer/renderer.h:120
+renderer::RecoveryPolicy::delay_frames	variable	renderer	renderer-recoverypolicy-delay-frames	renderer.md	engine/renderer/renderer.h:123
+renderer::RecoveryPolicy::max_delay_frames	variable	renderer	renderer-recoverypolicy-max-delay-frames	renderer.md	engine/renderer/renderer.h:125
+renderer::RecoveryPolicy::fallback_adapter	variable	renderer	renderer-recoverypolicy-fallback-adapter	renderer.md	engine/renderer/renderer.h:128
+renderer::RendererDesc	struct	renderer	renderer-rendererdesc	renderer.md	engine/renderer/renderer.h:134
+renderer::RendererDesc::device	variable	renderer	renderer-rendererdesc-device	renderer.md	engine/renderer/renderer.h:137
+renderer::RendererDesc::swapchain	variable	renderer	renderer-rendererdesc-swapchain	renderer.md	engine/renderer/renderer.h:139
+renderer::RendererDesc::scheduler	variable	renderer	renderer-rendererdesc-scheduler	renderer.md	engine/renderer/renderer.h:141
+renderer::RendererDesc::arena_bytes	variable	renderer	renderer-rendererdesc-arena-bytes	renderer.md	engine/renderer/renderer.h:143
+renderer::RendererDesc::graph	variable	renderer	renderer-rendererdesc-graph	renderer.md	engine/renderer/renderer.h:145
+renderer::RendererDesc::pool	variable	renderer	renderer-rendererdesc-pool	renderer.md	engine/renderer/renderer.h:147
+renderer::RendererDesc::host	variable	renderer	renderer-rendererdesc-host	renderer.md	engine/renderer/renderer.h:152
+renderer::RendererDesc::create_info	variable	renderer	renderer-rendererdesc-create-info	renderer.md	engine/renderer/renderer.h:156
+renderer::RendererDesc::recovery	variable	renderer	renderer-rendererdesc-recovery	renderer.md	engine/renderer/renderer.h:158
+renderer::RendererDesc::window	variable	renderer	renderer-rendererdesc-window	renderer.md	engine/renderer/renderer.h:160
+renderer::RendererDesc::initial_settings	variable	renderer	renderer-rendererdesc-initial-settings	renderer.md	engine/renderer/renderer.h:163
+renderer::RendererDesc::resources	variable	renderer	renderer-rendererdesc-resources	renderer.md	engine/renderer/renderer.h:166
+renderer::RendererDesc::build	variable	renderer	renderer-rendererdesc-build	renderer.md	engine/renderer/renderer.h:168
+renderer::RendererDesc::build_user	variable	renderer	renderer-rendererdesc-build-user	renderer.md	engine/renderer/renderer.h:170
+renderer::RendererDesc::before_present	variable	renderer	renderer-rendererdesc-before-present	renderer.md	engine/renderer/renderer.h:173
+renderer::RendererDesc::before_present_user	variable	renderer	renderer-rendererdesc-before-present-user	renderer.md	engine/renderer/renderer.h:175
+renderer::RendererStats	struct	renderer	renderer-rendererstats	renderer.md	engine/renderer/renderer.h:181
+renderer::RendererStats::frames_rendered	variable	renderer	renderer-rendererstats-frames-rendered	renderer.md	engine/renderer/renderer.h:184
+renderer::RendererStats::frames_skipped	variable	renderer	renderer-rendererstats-frames-skipped	renderer.md	engine/renderer/renderer.h:186
+renderer::RendererStats::frames_failed	variable	renderer	renderer-rendererstats-frames-failed	renderer.md	engine/renderer/renderer.h:188
+renderer::RendererStats::frames_lost	variable	renderer	renderer-rendererstats-frames-lost	renderer.md	engine/renderer/renderer.h:190
+renderer::RendererStats::swapchain_recreations	variable	renderer	renderer-rendererstats-swapchain-recreations	renderer.md	engine/renderer/renderer.h:192
+renderer::RendererStats::applies	variable	renderer	renderer-rendererstats-applies	renderer.md	engine/renderer/renderer.h:194
+renderer::RendererStats::resets	variable	renderer	renderer-rendererstats-resets	renderer.md	engine/renderer/renderer.h:196
+renderer::RendererStats::rollbacks	variable	renderer	renderer-rendererstats-rollbacks	renderer.md	engine/renderer/renderer.h:198
+renderer::RendererStats::recoveries	variable	renderer	renderer-rendererstats-recoveries	renderer.md	engine/renderer/renderer.h:200
+renderer::RendererStats::recovery_failures	variable	renderer	renderer-rendererstats-recovery-failures	renderer.md	engine/renderer/renderer.h:202
+renderer::RendererStats::last_reset_ms	variable	renderer	renderer-rendererstats-last-reset-ms	renderer.md	engine/renderer/renderer.h:204
+renderer::RendererStats::last_fence	variable	renderer	renderer-rendererstats-last-fence	renderer.md	engine/renderer/renderer.h:206
+renderer::BackendForSetting(u32,const char**)	function	renderer	renderer-backendforsetting-u32-const-char-star-star	renderer.md	engine/renderer/renderer.h:217
+renderer::MakeDeviceCreateInfo(const RenderSettings&,const rhi::DeviceCreateInfo&,char*,rhi::DeviceCreateInfo*)	function	renderer	renderer-makedevicecreateinfo-const-rendersettings-amp-const-rhi-devicecreateinfo-amp-char-star-rhi-devicecreateinfo-star	renderer.md	engine/renderer/renderer.h:228
+renderer::MakeSwapchainDesc(const RenderSettings&)	function	renderer	renderer-makeswapchaindesc-const-rendersettings-amp	renderer.md	engine/renderer/renderer.h:235
+renderer::ApplyResult	struct	renderer	renderer-applyresult	renderer.md	engine/renderer/renderer.h:240
+renderer::ApplyResult::ok	variable	renderer	renderer-applyresult-ok	renderer.md	engine/renderer/renderer.h:243
+renderer::ApplyResult::queued	variable	renderer	renderer-applyresult-queued	renderer.md	engine/renderer/renderer.h:246
+renderer::ApplyResult::rolled_back	variable	renderer	renderer-applyresult-rolled-back	renderer.md	engine/renderer/renderer.h:248
+renderer::ApplyResult::device_lost	variable	renderer	renderer-applyresult-device-lost	renderer.md	engine/renderer/renderer.h:250
+renderer::ApplyResult::performed	variable	renderer	renderer-applyresult-performed	renderer.md	engine/renderer/renderer.h:252
+renderer::ApplyResult::change	variable	renderer	renderer-applyresult-change	renderer.md	engine/renderer/renderer.h:254
+renderer::ApplyResult::reason	variable	renderer	renderer-applyresult-reason	renderer.md	engine/renderer/renderer.h:256
+renderer::ApplyResult::total_ms	variable	renderer	renderer-applyresult-total-ms	renderer.md	engine/renderer/renderer.h:258
+renderer::ApplyResult::release_ms	variable	renderer	renderer-applyresult-release-ms	renderer.md	engine/renderer/renderer.h:260
+renderer::ApplyResult::device_ms	variable	renderer	renderer-applyresult-device-ms	renderer.md	engine/renderer/renderer.h:262
+renderer::ApplyResult::swapchain_ms	variable	renderer	renderer-applyresult-swapchain-ms	renderer.md	engine/renderer/renderer.h:264
+renderer::ApplyResult::rebuild_ms	variable	renderer	renderer-applyresult-rebuild-ms	renderer.md	engine/renderer/renderer.h:266
+renderer::ApplyResult::reset	variable	renderer	renderer-applyresult-reset	renderer.md	engine/renderer/renderer.h:269
+renderer::ResetBeginFn	alias	renderer	renderer-resetbeginfn	renderer.md	engine/renderer/renderer.h:273
+renderer::ResetEndFn	alias	renderer	renderer-resetendfn	renderer.md	engine/renderer/renderer.h:276
+renderer::Renderer	class	renderer	renderer-renderer	renderer.md	engine/renderer/renderer.h:286
+renderer::Renderer::Renderer(const RendererDesc&)	function	renderer	renderer-renderer-renderer-const-rendererdesc-amp	renderer.md	engine/renderer/renderer.h:294
+renderer::Renderer::Renderer(const Renderer&)	function	renderer	renderer-renderer-renderer-const-renderer-amp	renderer.md	engine/renderer/renderer.h:295
+renderer::Renderer::operator=(const Renderer&)	function	renderer	renderer-renderer-operator-eq-const-renderer-amp	renderer.md	engine/renderer/renderer.h:296
+renderer::Renderer::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-renderer-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/renderer.h:307
+renderer::Renderer::ApplySettings(const RenderSettings&)	function	renderer	renderer-renderer-applysettings-const-rendersettings-amp	renderer.md	engine/renderer/renderer.h:325
+renderer::Renderer::ForceDeviceReset()	function	renderer	renderer-renderer-forcedevicereset	renderer.md	engine/renderer/renderer.h:333
+renderer::Renderer::Settings() const	function	renderer	renderer-renderer-settings-const	renderer.md	engine/renderer/renderer.h:337
+renderer::Renderer::LastApply() const	function	renderer	renderer-renderer-lastapply-const	renderer.md	engine/renderer/renderer.h:341
+renderer::Renderer::GetCapabilities() const	function	renderer	renderer-renderer-getcapabilities-const	renderer.md	engine/renderer/renderer.h:345
+renderer::Renderer::SetResetCallbacks(ResetBeginFn,ResetEndFn,void*)	function	renderer	renderer-renderer-setresetcallbacks-resetbeginfn-resetendfn-void-star	renderer.md	engine/renderer/renderer.h:354
+renderer::Renderer::GetDevice() const	function	renderer	renderer-renderer-getdevice-const	renderer.md	engine/renderer/renderer.h:366
+renderer::Renderer::GetSwapchain() const	function	renderer	renderer-renderer-getswapchain-const	renderer.md	engine/renderer/renderer.h:371
+renderer::Renderer::IsRecovering() const	function	renderer	renderer-renderer-isrecovering-const	renderer.md	engine/renderer/renderer.h:376
+renderer::Renderer::IsBroken() const	function	renderer	renderer-renderer-isbroken-const	renderer.md	engine/renderer/renderer.h:380
+renderer::Renderer::RenderFrame(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-renderer-renderframe-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/renderer.h:397
+renderer::Renderer::LastError() const	function	renderer	renderer-renderer-lasterror-const	renderer.md	engine/renderer/renderer.h:402
+renderer::Renderer::Stats() const	function	renderer	renderer-renderer-stats-const	renderer.md	engine/renderer/renderer.h:406
+renderer::Renderer::PassTimings() const	function	renderer	renderer-renderer-passtimings-const	renderer.md	engine/renderer/renderer.h:412
+renderer::Renderer::Pool() const	function	renderer	renderer-renderer-pool-const	renderer.md	engine/renderer/renderer.h:416
+renderer::Renderer::FrameIndex() const	function	renderer	renderer-renderer-frameindex-const	renderer.md	engine/renderer/renderer.h:420
 renderer::RendererName()	function	renderer	renderer-renderername	renderer.md	engine/renderer/renderer_info.h:13
 renderer::RenderLogV(LogVerbosity,const char*,...)	function	renderer	renderer-renderlogv-logverbosity-const-char-star	renderer.md	engine/renderer/renderer_log.h:23
 RenderLog	macro	renderer	renderlog	renderer.md	engine/renderer/renderer_log.h:46
@@ -16501,12 +16503,13 @@ renderer::VertexLayoutData::skin_stride	variable	renderer	renderer-vertexlayoutd
 renderer::BuildVertexLayout(const ShaderReflection&,u32,VertexLayoutData*,ReflectionError*)	function	renderer	renderer-buildvertexlayout-const-shaderreflection-amp-u32-vertexlayoutdata-star-reflectionerror-star	renderer.md	engine/renderer/shader_reflection.h:325
 renderer::kRendererSchemaVersion	variable	renderer	renderer-krendererschemaversion	renderer.md	engine/renderer/shared_settings.h:26
 renderer::RegisterSharedSettings(::vse::settings::Registry*)	function	renderer	renderer-registersharedsettings-vse-settings-registry-star	renderer.md	engine/renderer/shared_settings.h:35
-renderer::AddRendererMigrations(::vse::settings::MigrationSet*)	function	renderer	renderer-addrenderermigrations-vse-settings-migrationset-star	renderer.md	engine/renderer/shared_settings.h:41
-renderer::RenderSettingsFromSnapshot(const::vse::settings::Registry&,const::vse::settings::SettingsSnapshot&)	function	renderer	renderer-rendersettingsfromsnapshot-const-vse-settings-registry-amp-const-vse-settings-settingssnapshot-amp	renderer.md	engine/renderer/shared_settings.h:48
-renderer::RenderSettingsToChanges(const RenderSettings&,const::vse::settings::Registry&,Vector<::vse::settings::ChangeRequest>*)	function	renderer	renderer-rendersettingstochanges-const-rendersettings-amp-const-vse-settings-registry-amp-vector-lt-vse-settings-changerequest-gt-star	renderer.md	engine/renderer/shared_settings.h:55
-renderer::ApplySharedChange(void*,const::vse::settings::ChangeEvent&)	function	renderer	renderer-applysharedchange-void-star-const-vse-settings-changeevent-amp	renderer.md	engine/renderer/shared_settings.h:73
-renderer::SyncSharedFromRenderer(Renderer*,::vse::settings::Settings*)	function	renderer	renderer-syncsharedfromrenderer-renderer-star-vse-settings-settings-star	renderer.md	engine/renderer/shared_settings.h:83
-renderer::RendererCapability(void*,const char*)	function	renderer	renderer-renderercapability-void-star-const-char-star	renderer.md	engine/renderer/shared_settings.h:92
+renderer::RegisterSharedSetting(::vse::settings::Registry*,SettingId)	function	renderer	renderer-registersharedsetting-vse-settings-registry-star-settingid	renderer.md	engine/renderer/shared_settings.h:44
+renderer::AddRendererMigrations(::vse::settings::MigrationSet*)	function	renderer	renderer-addrenderermigrations-vse-settings-migrationset-star	renderer.md	engine/renderer/shared_settings.h:49
+renderer::RenderSettingsFromSnapshot(const::vse::settings::Registry&,const::vse::settings::SettingsSnapshot&)	function	renderer	renderer-rendersettingsfromsnapshot-const-vse-settings-registry-amp-const-vse-settings-settingssnapshot-amp	renderer.md	engine/renderer/shared_settings.h:56
+renderer::RenderSettingsToChanges(const RenderSettings&,const::vse::settings::Registry&,Vector<::vse::settings::ChangeRequest>*)	function	renderer	renderer-rendersettingstochanges-const-rendersettings-amp-const-vse-settings-registry-amp-vector-lt-vse-settings-changerequest-gt-star	renderer.md	engine/renderer/shared_settings.h:63
+renderer::ApplySharedChange(void*,const::vse::settings::ChangeEvent&)	function	renderer	renderer-applysharedchange-void-star-const-vse-settings-changeevent-amp	renderer.md	engine/renderer/shared_settings.h:81
+renderer::SyncSharedFromRenderer(Renderer*,::vse::settings::Settings*)	function	renderer	renderer-syncsharedfromrenderer-renderer-star-vse-settings-settings-star	renderer.md	engine/renderer/shared_settings.h:91
+renderer::RendererCapability(void*,const char*)	function	renderer	renderer-renderercapability-void-star-const-char-star	renderer.md	engine/renderer/shared_settings.h:100
 renderer::SkyMode	enum	renderer	renderer-skymode	renderer.md	engine/renderer/sky.h:25
 renderer::SkyMode::None	enumerator	renderer	renderer-skymode-none	renderer.md	engine/renderer/sky.h:27
 renderer::SkyMode::Color	enumerator	renderer	renderer-skymode-color	renderer.md	engine/renderer/sky.h:28
@@ -16851,28 +16854,31 @@ renderer::ViewHistory::width	variable	renderer	renderer-viewhistory-width	render
 renderer::ViewHistory::height	variable	renderer	renderer-viewhistory-height	renderer.md	engine/renderer/view_history.h:28
 renderer::ViewHistory::current	variable	renderer	renderer-viewhistory-current	renderer.md	engine/renderer/view_history.h:29
 renderer::ViewHistory::image_valid	variable	renderer	renderer-viewhistory-image-valid	renderer.md	engine/renderer/view_history.h:30
-renderer::ViewHistory::jitter_index	variable	renderer	renderer-viewhistory-jitter-index	renderer.md	engine/renderer/view_history.h:31
-renderer::ViewHistory::has_camera	variable	renderer	renderer-viewhistory-has-camera	renderer.md	engine/renderer/view_history.h:32
-renderer::ViewHistory::view_projection	variable	renderer	renderer-viewhistory-view-projection	renderer.md	engine/renderer/view_history.h:33
-renderer::ViewHistory::camera_position	variable	renderer	renderer-viewhistory-camera-position	renderer.md	engine/renderer/view_history.h:34
-renderer::ViewHistory::origin	variable	renderer	renderer-viewhistory-origin	renderer.md	engine/renderer/view_history.h:35
-renderer::ViewHistory::motion	variable	renderer	renderer-viewhistory-motion	renderer.md	engine/renderer/view_history.h:36
-renderer::ViewHistory::DropImage()	function	renderer	renderer-viewhistory-dropimage	renderer.md	engine/renderer/view_history.h:41
-renderer::ViewHistories	class	renderer	renderer-viewhistories	renderer.md	engine/renderer/view_history.h:52
-renderer::ViewHistories::kUnusedFrames	variable	renderer	renderer-viewhistories-kunusedframes	renderer.md	engine/renderer/view_history.h:56
-renderer::ViewHistories::ViewHistories(rhi::Device*)	function	renderer	renderer-viewhistories-viewhistories-rhi-device-star	renderer.md	engine/renderer/view_history.h:63
-renderer::ViewHistories::~ViewHistories()	function	renderer	renderer-viewhistories-tilde-viewhistories	renderer.md	engine/renderer/view_history.h:65
-renderer::ViewHistories::ViewHistories(const ViewHistories&)	function	renderer	renderer-viewhistories-viewhistories-const-viewhistories-amp	renderer.md	engine/renderer/view_history.h:66
-renderer::ViewHistories::operator=(const ViewHistories&)	function	renderer	renderer-viewhistories-operator-eq-const-viewhistories-amp	renderer.md	engine/renderer/view_history.h:67
-renderer::ViewHistories::RegisterWith(DeviceResources*)	function	renderer	renderer-viewhistories-registerwith-deviceresources-star	renderer.md	engine/renderer/view_history.h:75
-renderer::ViewHistories::Release()	function	renderer	renderer-viewhistories-release	renderer.md	engine/renderer/view_history.h:80
-renderer::ViewHistories::Recreate(rhi::Device*)	function	renderer	renderer-viewhistories-recreate-rhi-device-star	renderer.md	engine/renderer/view_history.h:87
-renderer::ViewHistories::Live() const	function	renderer	renderer-viewhistories-live-const	renderer.md	engine/renderer/view_history.h:91
-renderer::ViewHistories::RecreatableName() const	function	renderer	renderer-viewhistories-recreatablename-const	renderer.md	engine/renderer/view_history.h:96
-renderer::ViewHistories::View(u64,u64)	function	renderer	renderer-viewhistories-view-u64-u64	renderer.md	engine/renderer/view_history.h:104
-renderer::ViewHistories::EnsureImages(ViewHistory*,u32,u32)	function	renderer	renderer-viewhistories-ensureimages-viewhistory-star-u32-u32	renderer.md	engine/renderer/view_history.h:114
-renderer::ViewHistories::Cut()	function	renderer	renderer-viewhistories-cut	renderer.md	engine/renderer/view_history.h:119
-renderer::ViewHistories::Count() const	function	renderer	renderer-viewhistories-count-const	renderer.md	engine/renderer/view_history.h:124
+renderer::ViewHistory::written	variable	renderer	renderer-viewhistory-written	renderer.md	engine/renderer/view_history.h:31
+renderer::ViewHistory::jitter_index	variable	renderer	renderer-viewhistory-jitter-index	renderer.md	engine/renderer/view_history.h:32
+renderer::ViewHistory::has_camera	variable	renderer	renderer-viewhistory-has-camera	renderer.md	engine/renderer/view_history.h:33
+renderer::ViewHistory::view_projection	variable	renderer	renderer-viewhistory-view-projection	renderer.md	engine/renderer/view_history.h:34
+renderer::ViewHistory::camera_position	variable	renderer	renderer-viewhistory-camera-position	renderer.md	engine/renderer/view_history.h:35
+renderer::ViewHistory::origin	variable	renderer	renderer-viewhistory-origin	renderer.md	engine/renderer/view_history.h:36
+renderer::ViewHistory::motion	variable	renderer	renderer-viewhistory-motion	renderer.md	engine/renderer/view_history.h:37
+renderer::ViewHistory::DropImage()	function	renderer	renderer-viewhistory-dropimage	renderer.md	engine/renderer/view_history.h:42
+renderer::ViewHistories	class	renderer	renderer-viewhistories	renderer.md	engine/renderer/view_history.h:53
+renderer::ViewHistories::kUnusedFrames	variable	renderer	renderer-viewhistories-kunusedframes	renderer.md	engine/renderer/view_history.h:57
+renderer::ViewHistories::kMaxViews	variable	renderer	renderer-viewhistories-kmaxviews	renderer.md	engine/renderer/view_history.h:59
+renderer::ViewHistories::ViewHistories(rhi::Device*)	function	renderer	renderer-viewhistories-viewhistories-rhi-device-star	renderer.md	engine/renderer/view_history.h:66
+renderer::ViewHistories::~ViewHistories()	function	renderer	renderer-viewhistories-tilde-viewhistories	renderer.md	engine/renderer/view_history.h:68
+renderer::ViewHistories::ViewHistories(const ViewHistories&)	function	renderer	renderer-viewhistories-viewhistories-const-viewhistories-amp	renderer.md	engine/renderer/view_history.h:69
+renderer::ViewHistories::operator=(const ViewHistories&)	function	renderer	renderer-viewhistories-operator-eq-const-viewhistories-amp	renderer.md	engine/renderer/view_history.h:70
+renderer::ViewHistories::RegisterWith(DeviceResources*)	function	renderer	renderer-viewhistories-registerwith-deviceresources-star	renderer.md	engine/renderer/view_history.h:78
+renderer::ViewHistories::Release()	function	renderer	renderer-viewhistories-release	renderer.md	engine/renderer/view_history.h:83
+renderer::ViewHistories::Recreate(rhi::Device*)	function	renderer	renderer-viewhistories-recreate-rhi-device-star	renderer.md	engine/renderer/view_history.h:90
+renderer::ViewHistories::Live() const	function	renderer	renderer-viewhistories-live-const	renderer.md	engine/renderer/view_history.h:94
+renderer::ViewHistories::RecreatableName() const	function	renderer	renderer-viewhistories-recreatablename-const	renderer.md	engine/renderer/view_history.h:99
+renderer::ViewHistories::View(u64,u64)	function	renderer	renderer-viewhistories-view-u64-u64	renderer.md	engine/renderer/view_history.h:107
+renderer::ViewHistories::EnsureImages(ViewHistory*,u32,u32)	function	renderer	renderer-viewhistories-ensureimages-viewhistory-star-u32-u32	renderer.md	engine/renderer/view_history.h:117
+renderer::ViewHistories::DropImages(ViewHistory*)	function	renderer	renderer-viewhistories-dropimages-viewhistory-star	renderer.md	engine/renderer/view_history.h:124
+renderer::ViewHistories::Cut()	function	renderer	renderer-viewhistories-cut	renderer.md	engine/renderer/view_history.h:129
+renderer::ViewHistories::Count() const	function	renderer	renderer-viewhistories-count-const	renderer.md	engine/renderer/view_history.h:134
 renderer::ViewportTargetDesc	struct	renderer	renderer-viewporttargetdesc	renderer.md	engine/renderer/viewport_target.h:19
 renderer::ViewportTargetDesc::color_format	variable	renderer	renderer-viewporttargetdesc-color-format	renderer.md	engine/renderer/viewport_target.h:23
 renderer::ViewportTargetDesc::with_depth	variable	renderer	renderer-viewporttargetdesc-with-depth	renderer.md	engine/renderer/viewport_target.h:26

@@ -358,7 +358,7 @@ void RegisterBuiltinSettings(SettingsRegistry* registry)
         add(d, settings::kTerrainMaxDistance);
     }
     add(MakeBool("gpu_timings", CostClass::Dynamic, false), settings::kGpuTimings);
-    add(MakeEnum("antialiasing", CostClass::PipelineRebuild, kAntiAliasingNames, 0), settings::kAntiAliasing);
+    add(MakeEnum("antialiasing", CostClass::PipelineRebuild, kAntiAliasingNames, 2), settings::kAntiAliasing);
 }
 
 RenderSettings::RenderSettings(const SettingsRegistry& registry) : registry_(&registry) {}

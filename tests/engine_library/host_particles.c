@@ -13,6 +13,7 @@
 
 #include "engine/engine_c.h"
 #include "host_surface_api.h"
+#include "plain_pictures.h"
 
 #define SPRAY_ID 0x9a7100000000ac01ull
 #define POPS_ID 0x9a7100000000ac02ull
@@ -460,13 +461,15 @@ int main(void)
     create.flags = ENGINE_CREATE_LOG_SUPPRESS_CONSOLE;
     {
         /* The `particles.*` settings are the engine's: a host gives them like any other. */
-        static engine_setting_entry settings[1];
+        static engine_setting_entry settings[2];
+        static const engine_setting_entry plain = PLAIN_PICTURES_ENTRY;
+        settings[1] = plain;
         settings[0].key.data = "particles.quality";
         settings[0].key.length = 17;
         settings[0].value.data = "high";
         settings[0].value.length = 4;
         create.settings = settings;
-        create.setting_count = 1;
+        create.setting_count = 2;
     }
     memset(&engine, 0, sizeof(engine));
     memset(&world, 0, sizeof(world));

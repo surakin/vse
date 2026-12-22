@@ -10,6 +10,7 @@
 
 #include "engine/engine_c.h"
 #include "host_surface_api.h"
+#include "plain_pictures.h"
 
 #define W 64u
 #define H 48u
@@ -420,6 +421,11 @@ int main(void)
     memset(&create, 0, sizeof(create));
     create.struct_size = sizeof(create);
     create.flags = ENGINE_CREATE_LOG_SUPPRESS_CONSOLE;
+    {
+        static const engine_setting_entry plain = PLAIN_PICTURES_ENTRY;
+        create.settings = &plain;
+        create.setting_count = 1;
+    }
     memset(&engine, 0, sizeof(engine));
     CHECK_STATUS(g_api->create(&create, &engine), ENGINE_OK);
     Api(engine);

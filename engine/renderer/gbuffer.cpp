@@ -3,6 +3,7 @@
 #include "renderer/gbuffer.h"
 
 #include "algorithm.h"
+#include "containers/hash_map.h"
 
 #include "lang/scalar.h"
 #include "cstr/varargs.h"
@@ -544,8 +545,8 @@ void GBufferPass::WriteMotion(const RenderScene& scene, u32 count)
 {
     // The previous palettes come after every current one, so they never take an object's room: an object whose previous
     // palette does not fit has its transform's motion only.
-    u32 last_current = kNoJoints;
-    u32 last_previous = 0;
+    // Objects of one entity share a palette, and need not be next to each other in the list.
+    HashMap<u32, u32, HeapAllocator> previous_of{HeapAllocator::Default()};
     for (u32 i = 0; i < count; ++i)
     {
         const u32 slot = slots_[i];
@@ -561,17 +562,16 @@ void GBufferPass::WriteMotion(const RenderScene& scene, u32 count)
             }
             MotionHistory::DrawnPalette& drawn = history_->palettes[slot];
             const usize floats = static_cast<usize>(object.joint_count) * (kJointMatrixBytes / sizeof(f32));
-            if (current == last_current)
+            if (const u32* shared = previous_of.Find(current))
             {
-                previous = last_previous;  // the objects of one entity share a palette
+                previous = *shared;
             }
             else if (drawn.key == key && drawn.frame + 1 == history_->frames && drawn.matrices.Size() == floats)
             {
                 const u32 written = frame_->WriteJoints(drawn.matrices.Data(), object.joint_count);
                 previous = written == kNoJoints ? current : written;
             }
-            last_current = current;
-            last_previous = previous;
+            previous_of.Insert(u32{current}, u32{previous});
             drawn.key = key;
             drawn.frame = history_->frames;
             drawn.matrices.Resize(floats);

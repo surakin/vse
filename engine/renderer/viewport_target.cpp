@@ -208,6 +208,7 @@ FrameTarget ViewportTarget::AsFrameTarget()
     target.format = desc_.color_format;
     target.initial = color_state_;
     target.final_state = rhi::ResourceState::ShaderRead;
+    target.view = static_cast<u64>(reinterpret_cast<usize>(this));
     color_state_ = rhi::ResourceState::ShaderRead;
     return target;
 }

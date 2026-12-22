@@ -62,95 +62,107 @@ sset::Type MapType(SettingType t)
     return sset::Type::Bool;
 }
 
+void RegisterOne(sset::Registry* registry, u32 i)
+{
+    const SettingsRegistry& builtin = SettingsRegistry::Builtin();
+    const SettingDesc& d = *builtin.Find(SettingId{static_cast<u16>(i + 1)});
+    sset::SettingDesc s;
+    s.key = SharedKey(i);
+    s.type = MapType(d.type);
+    s.apply_class = static_cast<u8>(d.cost);
+    if (d.restart_required)
+    {
+        s.flags |= sset::kRestartRequired;
+    }
+    s.capability = d.capability;
+    s.policy = d.range_policy == RangePolicy::Reject ? sset::RangePolicy::Reject : sset::RangePolicy::Clamp;
+    switch (d.type)
+    {
+    case SettingType::Bool: s.default_value = sset::Value::FromBool(d.default_int != 0); break;
+    case SettingType::Enum:
+        s.default_value = sset::Value::FromEnum(static_cast<u32>(d.default_int));
+        s.enum_names = d.enum_names;
+        s.enum_count = d.enum_count;
+        break;
+    case SettingType::Int:
+        s.default_value = sset::Value::FromInt(d.default_int);
+        s.min_int = d.min_int;
+        s.max_int = d.max_int;
+        break;
+    case SettingType::Float:
+        s.default_value = sset::Value::FromFloat(static_cast<f64>(d.default_float));
+        s.min_float = static_cast<f64>(d.min_float);
+        s.max_float = static_cast<f64>(d.max_float);
+        break;
+    case SettingType::Text:
+        s.max_text = kSettingTextBytes - 1;
+        s.default_value = sset::Value::FromText(d.default_text == nullptr ? StringView() : StringView(d.default_text));
+        break;
+    }
+    // What a user sees in --list-settings and --help, and the environment variables and flags that were already
+    // there.
+    static const struct
+    {
+        const char* name;
+        const char* description;
+        const char* env;
+        const char* flag;
+    } kInfo[] = {
+        {"backend",
+         "the graphics backend: auto (the preferred one this program has and this machine runs), null (no GPU), vulkan, dx12 or metal",
+         nullptr, "rhi"},
+        {"adapter", "the GPU: an id from --list-gpus, an index, or part of the name (empty: the best one)",
+         "ENGINE_RHI_GPU", "gpu"},
+        {"validation", "the validation layer: auto, off or on", nullptr, nullptr},
+        {"sync_validation", "also run synchronization validation", "ENGINE_RHI_VALIDATION_SYNC", nullptr},
+        {"frames_in_flight", "frames the CPU may record ahead of the GPU (1 to 3)", nullptr, nullptr},
+        {"present_mode", "how frames reach the display: fifo (vsync), mailbox or immediate", nullptr, nullptr},
+        {"width", "the window width in pixels (0: the default size)", nullptr, nullptr},
+        {"height", "the window height in pixels (0: the default size)", nullptr, nullptr},
+        {"fullscreen", "fullscreen (needs the fullscreen capability)", nullptr, nullptr},
+        {"swapchain_format", "the swapchain format: auto, srgb8, rgba16f or rgb10a2", nullptr, nullptr},
+        {"hdr", "HDR output: off, scrgb or hdr10 (needs the hdr capability)", nullptr, nullptr},
+        {"shader_quality", "shader quality: low, medium or high", nullptr, nullptr},
+        {"gbuffer_debug_layer", "show a G-buffer layer instead of the lit picture", nullptr, nullptr},
+        {"render_scale", "the internal resolution as a fraction of the window", nullptr, nullptr},
+        {"antialiasing", "anti-aliasing: off, smaa, taa, msaa2x, msaa4x or msaa8x", nullptr, nullptr},
+        {"gpu_timings", "measure the GPU time of each pass", nullptr, nullptr},
+        {"joint_palette_bytes",
+         "the room for skinned meshes' joint matrices per frame in bytes (48 per joint); objects that do not fit are not drawn",
+         nullptr, nullptr},
+    };
+    for (const auto& info : kInfo)
+    {
+        if (CStrCompare(info.name, d.name) == 0)
+        {
+            s.description = info.description;
+            s.env = info.env;
+            s.flag = info.flag;
+            s.group = "renderer";
+        }
+    }
+    sset::RegisterError error = sset::RegisterError::None;
+    const sset::SettingId id = registry->Register(s, &error);
+    ENGINE_ASSERT(
+        id.IsValid(),
+        "renderer::RegisterSharedSettings: a rendering setting could not be declared (duplicate key or bad declaration)");
+}
+
 }  // namespace
+
+void RegisterSharedSetting(sset::Registry* registry, SettingId id)
+{
+    ENGINE_ASSERT(id.value >= 1 && id.value <= SettingsRegistry::Builtin().Count(),
+                  "renderer::RegisterSharedSetting: not a built-in setting");
+    RegisterOne(registry, id.value - 1u);
+}
 
 void RegisterSharedSettings(sset::Registry* registry)
 {
     const SettingsRegistry& builtin = SettingsRegistry::Builtin();
     for (u32 i = 0; i < builtin.Count(); ++i)
     {
-        const SettingDesc& d = *builtin.Find(SettingId{static_cast<u16>(i + 1)});
-        sset::SettingDesc s;
-        s.key = SharedKey(i);
-        s.type = MapType(d.type);
-        s.apply_class = static_cast<u8>(d.cost);
-        if (d.restart_required)
-        {
-            s.flags |= sset::kRestartRequired;
-        }
-        s.capability = d.capability;
-        s.policy = d.range_policy == RangePolicy::Reject ? sset::RangePolicy::Reject : sset::RangePolicy::Clamp;
-        switch (d.type)
-        {
-        case SettingType::Bool: s.default_value = sset::Value::FromBool(d.default_int != 0); break;
-        case SettingType::Enum:
-            s.default_value = sset::Value::FromEnum(static_cast<u32>(d.default_int));
-            s.enum_names = d.enum_names;
-            s.enum_count = d.enum_count;
-            break;
-        case SettingType::Int:
-            s.default_value = sset::Value::FromInt(d.default_int);
-            s.min_int = d.min_int;
-            s.max_int = d.max_int;
-            break;
-        case SettingType::Float:
-            s.default_value = sset::Value::FromFloat(static_cast<f64>(d.default_float));
-            s.min_float = static_cast<f64>(d.min_float);
-            s.max_float = static_cast<f64>(d.max_float);
-            break;
-        case SettingType::Text:
-            s.max_text = kSettingTextBytes - 1;
-            s.default_value = sset::Value::FromText(d.default_text == nullptr ? StringView()
-                                                                              : StringView(d.default_text));
-            break;
-        }
-        // What a user sees in --list-settings and --help, and the environment variables and flags that were already
-        // there.
-        static const struct
-        {
-            const char* name;
-            const char* description;
-            const char* env;
-            const char* flag;
-        } kInfo[] = {
-            {"backend",
-             "the graphics backend: auto (the preferred one this program has and this machine runs), null (no GPU), vulkan, dx12 or metal",
-             nullptr, "rhi"},
-            {"adapter", "the GPU: an id from --list-gpus, an index, or part of the name (empty: the best one)",
-             "ENGINE_RHI_GPU", "gpu"},
-            {"validation", "the validation layer: auto, off or on", nullptr, nullptr},
-            {"sync_validation", "also run synchronization validation", "ENGINE_RHI_VALIDATION_SYNC", nullptr},
-            {"frames_in_flight", "frames the CPU may record ahead of the GPU (1 to 3)", nullptr, nullptr},
-            {"present_mode", "how frames reach the display: fifo (vsync), mailbox or immediate", nullptr, nullptr},
-            {"width", "the window width in pixels (0: the default size)", nullptr, nullptr},
-            {"height", "the window height in pixels (0: the default size)", nullptr, nullptr},
-            {"fullscreen", "fullscreen (needs the fullscreen capability)", nullptr, nullptr},
-            {"swapchain_format", "the swapchain format: auto, srgb8, rgba16f or rgb10a2", nullptr, nullptr},
-            {"hdr", "HDR output: off, scrgb or hdr10 (needs the hdr capability)", nullptr, nullptr},
-            {"shader_quality", "shader quality: low, medium or high", nullptr, nullptr},
-            {"gbuffer_debug_layer", "show a G-buffer layer instead of the lit picture", nullptr, nullptr},
-            {"render_scale", "the internal resolution as a fraction of the window", nullptr, nullptr},
-            {"antialiasing", "anti-aliasing: off, smaa, taa, msaa2x, msaa4x or msaa8x", nullptr, nullptr},
-            {"gpu_timings", "measure the GPU time of each pass", nullptr, nullptr},
-            {"joint_palette_bytes",
-             "the room for skinned meshes' joint matrices per frame in bytes (48 per joint); objects that do not fit are not drawn",
-             nullptr, nullptr},
-        };
-        for (const auto& info : kInfo)
-        {
-            if (CStrCompare(info.name, d.name) == 0)
-            {
-                s.description = info.description;
-                s.env = info.env;
-                s.flag = info.flag;
-                s.group = "renderer";
-            }
-        }
-        sset::RegisterError error = sset::RegisterError::None;
-        const sset::SettingId id = registry->Register(s, &error);
-        ENGINE_ASSERT(
-            id.IsValid(),
-            "renderer::RegisterSharedSettings: a rendering setting could not be declared (duplicate key or bad declaration)");
+        RegisterOne(registry, i);
     }
     static_assert(kRendererSchemaVersion == 2,
                   "update the literal below with the constant: the settings_fixtures check reads the literal");

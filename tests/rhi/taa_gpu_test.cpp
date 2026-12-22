@@ -27,6 +27,7 @@ struct TaaScene
     RenderScene scene{RenderSceneDesc{}};
     Camera camera = MakeLookAtCamera(Vec3(0, 0, 3), Vec3(0, 0, 0), Vec3(0, 1, 0));
     rhi::TextureHandle targets[2];
+    ObjectId object;
 
     bool Create(rhi::Device* d, AntiAliasing method)
     {
@@ -65,7 +66,7 @@ struct TaaScene
         od.mesh = &cube;
         od.material = material.index;
         od.transform = ModelMatrix(Vec3(0, 0, 0), 1.0f, 0.4f);
-        scene.AddObject(od);
+        object = scene.AddObject(od);
         rhi::TextureDesc td;
         td.width = kSize;
         td.height = kSize;
@@ -189,5 +190,45 @@ TEST_CASE("The temporal filter smooths a still scene and starts again after a cu
             CHECK(device->Resources().pipelines == before.pipelines);
             CHECK(device->Resources().textures == before.textures);
         }
+    }
+}
+
+TEST_CASE("The temporal filter leaves no trail behind a moving object", "[rhi][gpu][antialiasing]")
+{
+    FOR_EACH_GPU_BACKEND(backend)
+    {
+        if (backend != rhi::Backend::Vulkan)
+        {
+            continue;
+        }
+        gpu_test::BackendValidation validation(backend);
+        rhi::DevicePtr device = MakeDevice(backend);
+        TaaScene taa;
+        REQUIRE(taa.Create(device.Get(), AntiAliasing::Taa));
+        // Far enough to the left and the right that the two places do not overlap.
+        const Mat4 left = ModelMatrix(Vec3(-1.2f, 0, 0), 0.6f, 0.4f);
+        const Mat4 right = ModelMatrix(Vec3(1.2f, 0, 0), 0.6f, 0.4f);
+        taa.scene.SetTransform(taa.object, left);
+        Vector<u8> before;
+        for (int i = 0; i < 8; ++i)
+        {
+            before = taa.Draw();
+        }
+        taa.scene.SetTransform(taa.object, right);
+        Vector<u8> after;
+        for (int i = 0; i < 4; ++i)
+        {
+            after = taa.Draw();
+        }
+        u32 was_bright = 0;
+        for (usize i = 0; i < before.Size(); ++i)
+        {
+            if (before[i] > 128)
+            {
+                ++was_bright;
+                CHECK(after[i] <= 8);
+            }
+        }
+        CHECK(was_bright > 20);
     }
 }

@@ -502,6 +502,10 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         view_key = (static_cast<u64>(texture.generation) << 32) | (texture.index + 1u);
     }
     ViewHistory* view = self->views_->View(view_key, ++self->view_frame_);
+    if (view->image_valid && !view->written)
+    {
+        view->DropImage();  // the frame that was to write it never ran
+    }
     bool temporal = method == AntiAliasing::Taa && self->gbuffer_layer_ < 0 && self->temporal_->Valid() &&
                     self->views_->EnsureImages(view, scene_width, scene_height);
     // Motion is asked for by the temporal filter or by a pass of the program's; the debug view does without.
@@ -511,10 +515,17 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     temporal = temporal && motion;
     if (!temporal)
     {
-        view->DropImage();
+        self->views_->DropImages(view);
+        if (method == AntiAliasing::Taa && self->gbuffer_layer_ < 0 && !self->reported_taa_)
+        {
+            self->reported_taa_ = true;
+            rhi::RhiLogV(LogVerbosity::Warn,
+                         "scene frame: the temporal filter cannot run; drawing without anti-aliasing");
+        }
     }
     Vec3 origin_shift(0.0f, 0.0f, 0.0f);
     Mat4 background_reproject = Mat4::Identity();
+    Vec2 jitter_offset(0.0f, 0.0f);
     if (motion)
     {
         const Vec3d origin = context.scene->RenderOrigin();
@@ -544,9 +555,13 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     if (temporal)
     {
         // Each frame samples another place in every pixel. Motion and culling use the camera without the offset.
-        const Vec2 jitter = TemporalJitter(view->jitter_index++);
+        // The first frame has nothing to blend with, so it is drawn without the offset: one picture on its own is the
+        // picture without the filter.
+        const Vec2 jitter = view->jitter_index == 0 ? Vec2(0.0f, 0.0f) : TemporalJitter(view->jitter_index - 1);
+        ++view->jitter_index;
         const Vec3 offset(2.0f * jitter.x / static_cast<f32>(scene_width),
                           2.0f * jitter.y / static_cast<f32>(scene_height), 0.0f);
+        jitter_offset = Vec2(offset.x, offset.y);
         data.projection = Translation(offset) * data.projection;
         data.view_projection = Translation(offset) * data.view_projection;
         data.inverse_view_projection = data.inverse_view_projection * Translation(offset * -1.0f);
@@ -566,6 +581,7 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     self->frame_->Flush();
 
     GBufferTargets targets = self->gbuffer_->AddToGraph(context.graph, scene_width, scene_height);
+    targets.jitter = jitter_offset;
     self->terrain_->AddToGraph(context.graph, targets);
     if (targets.motion.IsValid())
     {

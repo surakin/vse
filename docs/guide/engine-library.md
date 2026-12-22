@@ -101,6 +101,8 @@ key=value` and the declared flags; `args[0]` is the program name and is skipped)
 of the wrong type, a command-line error or a note from the load (an unknown key on the command line) is `ENGINE_ERROR_INVALID_ARGUMENT`, and either creates
 nothing. `setting_get` returns a setting's current value as text in a buffer.
 
+**Anti-aliasing of surfaces.** `renderer.antialiasing` is the one rendering setting a host has: `taa` by default, or `off` or `smaa`. A surface takes the value the engine was created with when it starts drawing a world.
+
 **The log callback** receives each line the engine emits, after the channel's own filter (the `log.<channel>.verbosity` settings decide what arrives), on the
 thread that logged, possibly from several threads at once. `ENGINE_CREATE_LOG_SUPPRESS_CONSOLE` keeps the lines off the console. It is made with
 `SetLogObserver` (`log/log.h`), which waits for callbacks in flight when it is removed, so `destroy` returns only when none is running. A callback may call

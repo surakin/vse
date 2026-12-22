@@ -28,7 +28,8 @@ bool IsHidden(const ecs::World& world, ecs::Entity entity);
 }  // namespace
 
 SurfaceScene::SurfaceScene(rhi::Device* device, rhi::Swapchain* swapchain, ResourceHost* resources,
-                           renderer::BeforePresentFn before_present, void* before_present_user)
+                           const renderer::RenderSettings* settings, renderer::BeforePresentFn before_present,
+                           void* before_present_user)
     : device_(device), resources_(resources)
 {
     renderer::SceneFrameSetup setup;
@@ -36,6 +37,7 @@ SurfaceScene::SurfaceScene(rhi::Device* device, rhi::Swapchain* swapchain, Resou
     setup.swapchain = swapchain;
     setup.max_objects = kMaxObjects;
     setup.max_lights = kMaxLights;
+    setup.initial_settings = settings;
     setup.before_present = before_present;
     setup.before_present_user = before_present_user;
     if (!frame_.Create(setup))

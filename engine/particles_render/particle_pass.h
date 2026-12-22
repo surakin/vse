@@ -289,7 +289,8 @@ private:
     rhi::PipelineHandle reactive_trail_pipeline_[3];
     rhi::PipelineHandle reactive_lit_pipeline_[3];
     bool reactive_ok_ = false;
-    bool masked_ = false;  // this frame writes the mask
+    Mat4 jitter_ = Mat4::Identity();  // the frame's sub-pixel offset, so that particles meet the depth they test
+    bool masked_ = false;             // this frame writes the mask
     rhi::ShaderHandle debug_vertex_;
     rhi::ShaderHandle debug_fragment_;
     rhi::PipelineHandle debug_pipeline_;

@@ -17,6 +17,7 @@
 #if IMPORT_DYNAMIC
 #include "engine/engine_loader.h"
 #endif
+#include "plain_pictures.h"
 
 static int g_failures = 0;
 static const engine_api* g_api = NULL;
@@ -298,6 +299,11 @@ static engine_handle NewEngine(void)
     memset(&info, 0, sizeof(info));
     info.struct_size = sizeof(info);
     info.flags = ENGINE_CREATE_LOG_SUPPRESS_CONSOLE;
+    {
+        static const engine_setting_entry plain = PLAIN_PICTURES_ENTRY;
+        info.settings = &plain;
+        info.setting_count = 1;
+    }
     memset(&engine, 0, sizeof(engine));
     CHECK_STATUS(g_api->create(&info, &engine), ENGINE_OK);
     return engine;
@@ -1607,6 +1613,7 @@ static void TestResourceCache(const Bytes* gltf)
         char budget[32];
         size_t total = 0;
         engine_setting_entry entry;
+        engine_setting_entry entries[2];
         engine_create_info create;
         for (i = 0; i < count; ++i)
         {
@@ -1618,8 +1625,13 @@ static void TestResourceCache(const Bytes* gltf)
         create.flags = ENGINE_CREATE_LOG_SUPPRESS_CONSOLE;
         entry.key = S("assets.memory_backend_bytes");
         entry.value = S(budget);
-        create.settings = &entry;
-        create.setting_count = 1;
+        {
+            static const engine_setting_entry plain = PLAIN_PICTURES_ENTRY;
+            entries[0] = entry;
+            entries[1] = plain;
+        }
+        create.settings = entries;
+        create.setting_count = 2;
         memset(&engine, 0, sizeof(engine));
         CHECK_STATUS(g_api->create(&create, &engine), ENGINE_OK);
         failed = 99;

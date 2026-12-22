@@ -2,6 +2,7 @@
 //! The runtime of one engine: its worlds, its counters and its job system, behind the functions of
 //! the C API's table that make and use them. Internal to the module `engine_c`: nothing here reaches the host but
 //! through `engine_c.h`.
+#include "renderer/render_settings.h"
 #include "asset/content_hash.h"
 #include "containers/shared_ptr.h"
 #include "containers/unique_ptr.h"
@@ -410,6 +411,8 @@ struct ResourceConfig
 class Runtime
 {
 public:
+    /// What surfaces' scenes are drawn with; written once, before the host has a handle.
+    renderer::RenderSettings render_settings;
     Runtime();
     ~Runtime();
     Runtime(const Runtime&) = delete;

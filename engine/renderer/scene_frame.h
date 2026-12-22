@@ -364,6 +364,7 @@ private:
     GraphResource reactive_;
     static void ClearReactive(const PassExecuteContext& context, void* user);
     bool reported_smaa_ = false;
+    bool reported_taa_ = false;
     AntiAliasing reported_antialiasing_ = AntiAliasing::Off;  // the last request the fallback was logged for
     bool reported_scale_ = false;                             // that the render scale is ignored was logged
     UniquePtr<SkyPass> sky_;

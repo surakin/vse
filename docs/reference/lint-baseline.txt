@@ -46,7 +46,7 @@ module	ui	1401	1401
 module	ui_window	26	26
 module	jobs	178	178
 module	rhi	859	859
-module	renderer	1880	1880
+module	renderer	1886	1886
 module	rhi-vulkan	450	450
 module	rhi-dx12	314	314
 module	rhi-metal	1	1

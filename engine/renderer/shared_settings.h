@@ -34,6 +34,14 @@ inline constexpr u32 kRendererSchemaVersion = 2;
 /// - Thread-safety: not-thread-safe; call at start-up before any other thread uses the registry.
 void RegisterSharedSettings(::vse::settings::Registry* registry);
 
+/// Declares one built-in rendering setting, for a program that offers only that one.
+///
+/// - Param registry: an unfrozen registry without that key.
+/// - Param id: a built-in setting.
+/// - Aborts: the registry is frozen or holds the key, or `id` is not built in.
+/// - Ownership: the registry borrows the setting's name.
+/// - Thread-safety: not-thread-safe; call at start-up before any other thread uses the registry.
+void RegisterSharedSetting(::vse::settings::Registry* registry, SettingId id);
 /// Adds the migration from the flat-key file of schema 1 (`width = 1920`, no section) to the `renderer.` keys.
 ///
 /// - Ownership: the steps borrow static strings.

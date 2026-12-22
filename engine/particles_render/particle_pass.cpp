@@ -716,7 +716,11 @@ const ParticlePass::MeshPipelineSet* ParticlePass::MeshPipelines(const renderer:
         {
             free_set->reactive[i] = MakeMasked(device_, gp, reactive_fragment_);
         }
-        if (!free_set->pipeline[i].IsValid() || (reactive_ok_ && !free_set->reactive[i].IsValid()))
+        if (reactive_ok_ && !free_set->reactive[i].IsValid())
+        {
+            reactive_ok_ = false;  // as for the other looks: particles then draw without the mask
+        }
+        if (!free_set->pipeline[i].IsValid())
         {
             for (u32 k = 0; k < 3; ++k)
             {
@@ -966,6 +970,9 @@ bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBuf
     }
     targets_ = targets;
     accum_ = accum;
+    Mat4 offset = Mat4::Identity();
+    offset.col[3] = Vec4(targets.jitter.x, targets.jitter.y, 0.0f, 1.0f);
+    jitter_ = offset;
     masked_ = targets.reactive.IsValid() && reactive_ok_ && !debug_view_;
     renderer::PassBuilder pass = graph->AddPass("particles", &ParticlePass::Record, this);
     pass.Read(targets.depth, renderer::GraphUsage::Sampled).ReadWrite(accum, renderer::GraphUsage::ColorAttachment);
@@ -1062,7 +1069,8 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
             continue;
         }
         DrawPush push = {};
-        MemCopy(push.view_projection, &self->view_.view_projection, sizeof(push.view_projection));
+        const Mat4 view_projection = self->jitter_ * self->view_.view_projection;
+        MemCopy(push.view_projection, &view_projection, sizeof(push.view_projection));
         push.right[0] = self->view_.right.x;
         push.right[1] = self->view_.right.y;
         push.right[2] = self->view_.right.z;

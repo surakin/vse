@@ -359,13 +359,14 @@ void PollRing(SurfaceObject* s);
 // Makes the scene a bound world is drawn with, on the surface's device and swapchain.
 engine_status MakeScene(SurfaceObject* s, ResourceHost* resources)
 {
-    s->scene = MakeUnique<SurfaceScene>(s->device.Get(), s->swapchain, resources, &BeforePresent, s);
+    Runtime* runtime = CurrentRuntime();
+    s->scene = MakeUnique<SurfaceScene>(s->device.Get(), s->swapchain, resources,
+                                        runtime != nullptr ? &runtime->render_settings : nullptr, &BeforePresent, s);
     if (!s->scene->Valid())
     {
         s->scene.Reset();
         return Fail(ENGINE_ERROR_UNSUPPORTED, "the device cannot draw a scene on this surface");
     }
-    Runtime* runtime = CurrentRuntime();
     s->scene->AttachRuntime(runtime);
     return ENGINE_OK;
 }
@@ -1651,6 +1652,7 @@ void SurfaceHost::RenderAll(Runtime& runtime, f32 delta_seconds)
             frame_target.format = rhi::Format::RGBA8_SRGB;
             frame_target.initial = rhi::ResourceState::Undefined;
             frame_target.final_state = rhi::ResourceState::CopySrc;
+            frame_target.view = static_cast<u64>(reinterpret_cast<usize>(s));
         }
         if (s->scene != nullptr)
         {

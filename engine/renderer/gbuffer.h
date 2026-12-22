@@ -303,6 +303,8 @@ struct GBufferTargets
     /// Coverage of what writes no motion (particles), cleared to 0; the temporal filter trusts its history less there.
     /// No resource unless there is a motion target.
     GraphResource reactive;
+    /// The offset the frame's projection was drawn with, in clip space: what tests against `depth` adds it too.
+    Vec2 jitter = Vec2(0.0f, 0.0f);
 };
 
 /// What a prepared G-buffer pass will draw, and what went wrong.

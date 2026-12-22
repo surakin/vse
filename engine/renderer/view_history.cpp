@@ -75,8 +75,22 @@ ViewHistory* ViewHistories::View(u64 key, u64 frame)
     views_.Resize(kept);
     if (found == nullptr)
     {
-        views_.Push(MakeUnique<ViewHistory>());
-        found = views_[views_.Size() - 1].Get();
+        if (views_.Size() >= kMaxViews)
+        {
+            usize oldest = 0;
+            for (usize i = 1; i < views_.Size(); ++i)
+            {
+                oldest = views_[i]->used < views_[oldest]->used ? i : oldest;
+            }
+            DestroyImages(views_[oldest].Get());
+            views_[oldest] = MakeUnique<ViewHistory>();
+            found = views_[oldest].Get();
+        }
+        else
+        {
+            views_.Push(MakeUnique<ViewHistory>());
+            found = views_[views_.Size() - 1].Get();
+        }
         found->key = key;
     }
     found->used = frame;

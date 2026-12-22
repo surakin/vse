@@ -65,6 +65,9 @@ struct FrameTarget
     rhi::ResourceState initial = rhi::ResourceState::Undefined;
     /// The state the frame must leave it in (for example `CopySrc` to read it back).
     rhi::ResourceState final_state = rhi::ResourceState::CopySrc;
+    /// Names the picture for what is kept from frame to frame, so that it survives the texture being made again at
+    /// another size; 0: the texture itself names it.
+    u64 view = 0;
 };
 
 /// What the frame callback is given.

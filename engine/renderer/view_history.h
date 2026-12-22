@@ -28,6 +28,7 @@ struct ViewHistory
     u32 height = 0;                                 ///< Their height.
     u32 current = 0;                                ///< The image the last frame wrote.
     bool image_valid = false;                       ///< Whether that image holds a picture to blend with.
+    bool written = false;                           ///< Set when the resolve ran: an abandoned frame leaves it false.
     u32 jitter_index = 0;                           ///< Frames since the image was last invalid.
     bool has_camera = false;                        ///< Whether the previous frame's camera is below.
     Mat4 view_projection = Mat4::Identity();        ///< The previous frame's, without jitter.
@@ -52,8 +53,10 @@ struct ViewHistory
 class ViewHistories final : public Recreatable
 {
 public:
-    /// The most frames a view may go undrawn before its history is released.
-    static constexpr u64 kUnusedFrames = 60;
+    /// The most frames (of any view) a view may go undrawn before its history is released.
+    static constexpr u64 kUnusedFrames = 600;
+    /// The most views kept; a further one takes the place of the one drawn longest ago.
+    static constexpr usize kMaxViews = 8;
 
     /// Makes an empty set.
     ///
@@ -112,6 +115,13 @@ public:
     /// - Fails: by return value.
     /// - Ownership: `view` is borrowed for the call.
     bool EnsureImages(ViewHistory* view, u32 width, u32 height);
+
+    /// Destroys a view's images, for a view that is not filtered; they are made again when asked for.
+    ///
+    /// - Param view: one of these views.
+    /// - Fails: never.
+    /// - Ownership: `view` is borrowed for the call.
+    void DropImages(ViewHistory* view) { DestroyImages(view); }
 
     /// Forgets every view's picture and previous frame: a camera cut.
     ///

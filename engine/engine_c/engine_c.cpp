@@ -2,6 +2,7 @@
 // are the comment at the top of engine_c.h. Nothing here lets a C++ type, an exception or an allocation cross the
 // boundary: every function checks its arguments and its handle, turns the engine's own result types into an
 // `engine_status` (status_map.h) and keeps the text of a failure for `last_error`.
+#include "renderer/shared_settings.h"
 #include "build_defs.h"
 #include "asset/asset_settings.h"
 #include "asset/resource_manager.h"
@@ -306,6 +307,7 @@ engine_status CreateFn(const engine_create_info* info, engine_handle* out)
     engine_c::RegisterHostTextureSettings(&engine->registry);
     physics::RegisterPhysicsSettings(&engine->registry);
     particles::RegisterParticleSettings(&engine->registry);
+    renderer::RegisterSharedSetting(&engine->registry, renderer::settings::kAntiAliasing);
     engine_c::RegisterScriptSettingsInEngine(&engine->registry);
     {
         settings::SettingDesc dump = settings::MakeText("crash.dump_directory", "");
@@ -380,6 +382,9 @@ engine_status CreateFn(const engine_create_info* info, engine_handle* out)
     {  // an unknown key is a note: a typo in a host's entry must not pass silently
         return FailWithProblem(report.notes[0]);
     }
+    // Read now, as the resource host's: a surface's scene is made with these.
+    engine->runtime->render_settings = renderer::RenderSettingsFromSnapshot(engine->registry,
+                                                                            *engine->settings->Snapshot());
     {  // what the resource host will be made from, read now (a later setting_set does not change a host that exists)
         ResourceConfig& config = engine->runtime->resource_config;
         config.memory_bytes = asset::MemoryBackendBytesFromSettings(engine->registry);
