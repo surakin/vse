@@ -378,6 +378,70 @@ TEST_CASE("UiLayer: a listener may stop the interface", "[app][ui]")
     CHECK(program.presses == 1);
 }
 
+namespace
+{
+
+// Stops the interface from inside the delivery of a drag, which the window adapter calls at once.
+struct StopOnDrag final : ui::Widget
+{
+    app::UiLayer* layer = nullptr;
+    u32* entered = nullptr;
+
+    StopOnDrag() : ui::Widget(StringView("drop")) {}
+    ui::DragAction CanAccept(const ui::DragPayload&, ui::Point) override { return ui::DragAction::Copy; }
+    void OnDragEnter(const ui::DragPayload&, ui::Point) override
+    {
+        ++*entered;
+        layer->Stop();
+    }
+};
+
+struct DropProgram : app::Application
+{
+    using app::Application::Application;
+    app::UiLayer ui;
+    u32 entered = 0;
+
+    bool OnStart() override
+    {
+        app::UiLayerDesc desc;
+        desc.font_file = StringView(build_paths::LIBERATION_SANS_FONT_FILE);
+        if (!ui.Start(*this, desc))
+        {
+            return false;
+        }
+        auto drop = MakeUnique<StopOnDrag>();
+        drop->layer = &ui;
+        drop->entered = &entered;
+        ui::LayoutProps fill;
+        fill.fill_parent = true;
+        drop->SetProps(fill);
+        ui.Surface().Root()->AddChild(UniquePtr<ui::Widget>(drop.Release()));
+        return true;
+    }
+};
+
+}  // namespace
+
+TEST_CASE("UiLayer: a listener reached while the window's event is posted may stop the interface", "[app][ui][window]")
+{
+    UiScript script;
+    os::InputEvent drag;
+    drag.type = os::InputEventType::DragEnter;
+    drag.drag_formats = os::kDropText;
+    drag.drag_actions = static_cast<u8>(os::DragAction::Copy);
+    drag.x = 20;
+    drag.y = 20;
+    script.Add(drag);
+    script.steps.Push(UiStep());
+    app::ApplicationDesc desc = UiDesc(&script);
+    desc.drawing = app::DrawingLevel::None;
+    desc.headless_option = true;
+    DropProgram program(desc);
+    REQUIRE(RunUi(program, "--frames=3") == 0);
+    CHECK(program.entered == 1);
+}
+
 TEST_CASE("UiLayer: started while a key is held, the program keeps it", "[app][ui]")
 {
     UiScript script;

@@ -75,9 +75,9 @@ void UiLayer::Stop()
     {
         return;
     }
-    if (in_frame_)
+    if (inside_ > 0)
     {
-        stop_wanted_ = true;  // the surface is dispatching: `RunFrame` comes back here
+        stop_wanted_ = true;  // the surface is dispatching: whoever is inside comes back here
         return;
     }
     stop_wanted_ = false;
@@ -133,9 +133,9 @@ bool UiLayer::OverControl(ui::Point point) const
 
 bool UiLayer::RunFrame(f32 seconds)
 {
-    in_frame_ = true;
+    ++inside_;
     surface_->Frame(seconds, &list_, &atlas_);
-    in_frame_ = false;
+    --inside_;
     if (stop_wanted_)
     {
         Stop();
@@ -156,6 +156,9 @@ bool UiLayer::Takes(const os::InputEvent& event)
     const ui::Widget* focus = surface_->Focus();
     const bool typing = focus != nullptr && focus->AcceptsText();
     const u64 handled_before = surface_->HandledCount();
+    // Listeners run both while the event is posted (a drag, a resize) and in the frame. One may stop the layer: the
+    // event it was given was the interface's.
+    ++inside_;
     if (os::Window* window = app_->Window())
     {
         adapter_.Post(*window, *surface_, event);
@@ -164,12 +167,9 @@ bool UiLayer::Takes(const os::InputEvent& event)
     {
         adapter_.PostInput(*surface_, event);
     }
-    // A listener may stop the layer here: the event it was given was the interface's.
-    ui::Surface* surface = surface_.Get();
-    in_frame_ = true;
-    surface->Frame(0.0f, &list_, &atlas_);
-    in_frame_ = false;
-    const bool taken = Judge(event, blocking, typing, surface->HandledCount() != handled_before);
+    surface_->Frame(0.0f, &list_, &atlas_);
+    --inside_;
+    const bool taken = Judge(event, blocking, typing, surface_->HandledCount() != handled_before);
     if (stop_wanted_)
     {
         Stop();
@@ -279,9 +279,9 @@ void UiLayer::Draw(const renderer::FrameContext& context, void* user)
     }
     // What the ticks changed since `Update`. A listener that stops the layer here waits for the next frame's `Update`:
     // the renderer is in the middle of building its graph.
-    self.in_frame_ = true;
+    ++self.inside_;
     self.surface_->Frame(0.0f, &self.list_, &self.atlas_);
-    self.in_frame_ = false;
+    --self.inside_;
     self.renderer_.AddToGraph(context.graph, &self.list_, context.target, context.format, context.width,
                               context.height);
 }

@@ -122,7 +122,7 @@ private:
     u32 program_buttons_ = 0;
     f64 taken_scroll_x_ = 0.0;  // the wheel turns kept this frame
     f64 taken_scroll_y_ = 0.0;
-    bool in_frame_ = false;
+    u32 inside_ = 0;  // calls into the surface under way, in which `Stop` waits
     bool stop_wanted_ = false;
     ui::Point pointer_;
 };
