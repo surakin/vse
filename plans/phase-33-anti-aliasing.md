@@ -3,7 +3,7 @@
 **Depends on:** Phase 5 (the deferred renderer and render graph), Phase 8 (run-time settings and RHI reset), Phase 11 (settings), Phases 13 and 21 (the Direct3D 12 and Metal backends), Phase 31 (particles, which blend against the
 scene's depth) and Phase 32 (the application loop, which every demo draws through).
 
-**Status: planned (2026-12-22, Days 609-623), not started.**
+**Status: in progress (2026-12-22, Days 609-623). Day 609 done.**
 
 **Goal:** the renderer has no anti-aliasing. Add all four kinds (the user, 2026-12-22): a post-process filter, supersampling through the render scale, temporal anti-aliasing and multisampling, on every backend, chosen
 by settings and changeable at run time.
@@ -16,7 +16,7 @@ images cover each.
 2. **Render scale:** the `render_scale` setting (0.25 to 2) is declared but nothing reads it. The scene targets follow it and the image is resolved to the window's size; above 1 it is supersampling.
 3. **Temporal anti-aliasing:** projection jitter, per-pixel motion vectors (camera, moving, instanced and skinned objects; what particles and transparent surfaces write is to decide), a history image with rejection, and a reset
    of the history on a camera cut, a resize and a device reset.
-4. **Multisampling:** sample counts in the RHI and its three backends (the engine resolves in its own shaders), multisampled G-buffer targets, per-sample lighting on edge pixels only, and what reads the scene's depth (soft particles, the sky).
+4. **Multisampling:** sample counts in the RHI and its three backends (the engine resolves in its own shaders), multisampled G-buffer targets, per-sample lighting (on every sample: Day 609 measured that finding the edge pixels does not pay), and what reads the scene's depth (soft particles, the sky).
 5. One setting, `renderer.antialiasing`, that picks one method (`off`, `smaa`, `taa`, `msaa2x`, `msaa4x`, `msaa8x`); the render scale works with any of them.
 6. Benchmarks of each method's frame cost and memory, reference images, and the closing documentation.
 

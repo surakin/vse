@@ -54,12 +54,12 @@ Three passes on the tone-mapped image: edges (luma), blend weights, neighbourhoo
 - **Motion:** an extra G-buffer target (RG16 float), present only under `taa`, holding the pixel's screen motion since the previous *frame* without the jitter. The camera keeps its previous view-projection; the render scene keeps each object's previous-frame transform; skinned objects keep the previous palette. Instances move with their set's previous transform only; terrain and sky move with the camera only; morph targets give no motion of their own. `TransformHistory` (previous *tick*) is not used for this: what is drawn each frame already includes its blend.
 - **History:** reprojected, clamped to the neighbourhood's colour range, weighted toward the new frame where motion or disocclusion says so. Reset on a camera cut (a call on the camera or view), a resize, a scale or method change, and a device reset.
 - **Per view:** history belongs to a view, not to the renderer, so two viewports do not share one.
-- **Particles** write no motion. They mark a reactive mask that lowers the history's weight. The spike may show the clamp alone is enough; then the mask is dropped.
+- **Particles** write no motion. They mark a reactive mask that lowers the history's weight (needed: spike 2 below).
 
 ## Multisampling
 
 - The RHI gains sample counts on textures and pipelines, a capability query, and multisampled reads in shaders, in all backends and the null device. **No hardware resolve**: the engine resolves in its own shaders, so none is added.
-- Under `msaaNx` the G-buffer, depth and light accumulation targets have N samples. Lighting finds edge pixels (samples whose depth or normal differ) and lights those per sample, the rest once. Sky and particles draw into the multisampled accumulation, so their edges need no special case; soft particles read the first depth sample.
+- Under `msaaNx` the G-buffer, depth and light accumulation targets have N samples. The lighting shaders run once for every sample (sample-rate shading); there is no edge classification (spike 1 below). Sky and particles draw into the multisampled accumulation, so their edges need no special case; soft particles read the first depth sample.
 - The tone map pass tone maps each sample and then averages, so a bright edge does not alias.
 - Every pipeline that draws into these targets (G-buffer, terrain, lighting, sky, particles, debug lines) takes the sample count.
 
@@ -71,10 +71,24 @@ Three passes on the tone-mapped image: edges (luma), blend weights, neighbourhoo
 - Each method switched at run time and across a device reset (`tests/renderer/reset_rig.h`), resource counts unchanged.
 - A benchmark of frame time and GPU memory for each method.
 
-## Spikes (first day)
+## Spikes (first day): results
 
-1. The cost of multisampled deferred lighting at 4x with edge detection, against lighting every sample.
-2. Whether neighbourhood clamping alone keeps particles from trailing.
+**1. Multisampled deferred lighting at 4x** (a throwaway raw Vulkan program; RTX 3060, 1920x1080, the engine's G-buffer formats, one directional light plus point lights looped in the shader, which stands in for the light volumes; median of 100 frames, milliseconds):
+
+| Scene | Edge pixels | Lighting 1x | 4x, every sample | 4x, edges only, two draws | 4x, averaged into a 1x target |
+|---|---|---|---|---|---|
+| 540 large cubes, no point lights | 3.2% | 0.06 | 0.26 | 0.47 | 0.19 |
+| 540 large cubes, 8 point lights | 3.2% | 0.19 | 0.79 | 0.77 | 0.66 |
+| 20000 small cubes, no point lights | 16.8% | 0.08 | 0.31 | 0.57 | 0.30 |
+| 20000 small cubes, 8 point lights | 16.8% | 0.29 | 1.07 | 1.39 | 1.35 |
+
+The G-buffer pass took 0.21 / 0.66 ms (large cubes) and 0.55 / 4.67 ms (small cubes) at 1x / 4x. G-buffer and depth are 51 MiB at 1x and 191 MiB at 4x; the accumulation target 17 and 64 MiB.
+
+**Decision: light every sample.** Finding the edges costs what it saves (it loads every sample to decide), and a fragment shader cannot write differing samples in one draw without running per sample anyway. Averaging in the shader also loses the tone-map-then-average resolve and puts sky and particle edges back. One permutation of each lighting shader, no classification. A tiled GPU (Apple) is measured again on the macOS day.
+
+**2. Particles under a clamped history** (`particles_demo --impact`, 40 consecutive frames blended offline, 0.1 of the new frame, clamped to the 3x3 range in YCoCg; still camera, so reprojection is the identity): trails are small (0.16% of pixels), but thin moving particles **nearly vanish**: each frame's rain covers new pixels, where the history is background inside the clamp's range, so it shows at about a tenth of its brightness. With the new frame weighted 0.8 around changed pixels (a stand-in for the mask) the picture matches the current frame. **Decision: the particle pass writes the reactive mask.**
+
+**Baseline** (debug build, `renderer_bench`, 1280x720): a whole GPU frame without point lights is 1.2 ms at 1000 objects and 8.0 ms at 10000. The RHI has no GPU timestamp queries, so per-pass times of the engine could not be taken.
 
 ## Days (proposed)
 

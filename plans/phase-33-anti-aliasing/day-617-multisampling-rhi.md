@@ -9,6 +9,7 @@ Sample counts on textures and pipelines; reads of single samples in shaders. No 
 
 - [ ] `DeviceCaps::sample_counts`: a bit mask of supported counts for both a colour and a depth target (bit 0: 1).
 - [ ] `TextureDesc::samples` and `GraphicsPipelineDesc::samples` accept 1, 2, 4, 8 within the caps; a multisampled texture is 2D, one mip, one layer, never `Storage`. `Validate` says which rule failed.
+- [ ] Sample-rate shading: a fragment shader that reads `SV_SampleIndex` runs once a sample; the Vulkan device enables `sampleRateShading` and a device without it reports only 1 sample.
 - [ ] A rendering pass requires equal sample counts across attachments and pipeline; shader reflection and bind group validation know multisampled textures (`Texture2DMS`).
 - [ ] Vulkan and null backends; the Direct3D 12 and Metal backends report only 1 until Days 621 and 622.
 - [ ] Transient pool and render graph carry `samples` (the pool key already compares it).
