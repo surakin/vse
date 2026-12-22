@@ -1,3 +1,4 @@
+#include "cstr/cstr.h"
 #include "app/application.h"
 
 #include "cstr/format.h"
@@ -81,7 +82,15 @@ bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
 {
     *exit_code = kExitUsage;
     String<HeapAllocator> usage(HeapAllocator::Default(), StringView(desc_.usage));
-    usage.Append("  --frames N      stop after N frames\n  --headless      run without a window\n");
+    // A program that describes one of these itself, saying more about it, is not repeated.
+    if (CStrFind(desc_.usage, "\n  --frames ") == nullptr)
+    {
+        usage.Append("  --frames N      stop after N frames\n");
+    }
+    if (desc_.headless_option && CStrFind(desc_.usage, "\n  --headless ") == nullptr)
+    {
+        usage.Append("  --headless      run without a window\n");
+    }
     SettingsContext context{&desc_};
     if (!settings_.Begin(desc_.name, usage.CStr(), argc, argv, &RegisterAppSettings, &context))
     {
@@ -89,7 +98,10 @@ bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
     }
     Vector<os::CommandLineOption> options;
     options.Push({"frames", true});
-    options.Push({"headless", false});
+    if (desc_.headless_option)
+    {
+        options.Push({"headless", false});
+    }
     options.Push(debug::kCrashHandlerOption);
     options.Push(debug::kCrashTestOption);
     if (desc_.drawing != DrawingLevel::None)
@@ -118,7 +130,7 @@ bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
         out::PrintError("%s: --frames takes a count\n", desc_.name);
         return false;
     }
-    headless_ = !desc_.window || line.HasFlag("headless");
+    headless_ = !desc_.window || (desc_.headless_option && line.HasFlag("headless"));
     if (line.TryGetOption("screenshot", value))
     {
         if (value.Empty())
@@ -143,14 +155,15 @@ bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
         *exit_code = code;
         return false;
     }
-    return true;
+    return !OnCommandOnly(exit_code);
 }
 
 bool Application::OpenWindow()
 {
     const ProgramSettings::Effective effective = settings_.ReadEffective();
-    if (!window_host_.Open(os::ParseWindowBackend(StringView(effective.window_backend)), desc_.name, desc_.width,
-                           desc_.height, &window_input_))
+    if (!window_host_.Open(os::ParseWindowBackend(StringView(effective.window_backend)),
+                           title_.Length() != 0 ? title_.CStr() : desc_.name, desc_.width, desc_.height,
+                           &window_input_))
     {
         out::PrintError("%s: could not open a window\n", desc_.name);
         return false;
@@ -253,10 +266,15 @@ bool Application::StartGraphics()
     graphics.scheduler = &Jobs();
     graphics.target_width = desc_.screenshot_width;
     graphics.target_height = desc_.screenshot_height;
+    graphics.target_format = desc_.screenshot_format;
     graphics.user = this;
     graphics.setup = [](renderer::SceneFrameSetup& setup, void* user)
     { static_cast<Application*>(user)->OnSceneSetup(setup); };
     graphics.reset = [](rhi::Device* device, void* user) { static_cast<Application*>(user)->OnDeviceReset(device); };
+    graphics.device_setup = [](rhi::DeviceCreateInfo& info, void* user)
+    { static_cast<Application*>(user)->OnDeviceSetup(info); };
+    graphics.reset_begin = [](const char* stage, void* user) { static_cast<Application*>(user)->OnResetBegin(stage); };
+    graphics.reset_end = [](bool ok, void* user) { static_cast<Application*>(user)->OnResetEnd(ok); };
     return graphics_.Create(graphics);
 }
 

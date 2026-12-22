@@ -48,6 +48,16 @@ public:
     /// Drains `window.PollEvent` into `surface.Post`, in order. Does not call `window.PumpEvents`.
     /// - Returns: the number of events posted to the surface (a resize is applied at once and not counted).
     usize PumpInto(os::Window& window, Surface& surface);
+    /// Posts one event to the surface as `PumpInto` does, for a program whose events something else reads from the
+    /// window.
+    ///
+    /// - Param window: the window the event came from.
+    /// - Param surface: the surface to post to.
+    /// - Param event: the event.
+    /// - Returns: whether it was posted; a resize, a clipboard or a drag event is applied at once and not counted.
+    /// - Fails: never.
+    /// - Ownership: borrows all three for the call.
+    bool Post(os::Window& window, Surface& surface, const os::InputEvent& event);
 
     /// Asks the surface for the cursor shape ([[ui::Surface::RequestedCursor]]) and calls `window.SetCursor` when it
     /// differs from the last one set through this adapter (the window starts as Arrow).
@@ -89,6 +99,7 @@ private:
         u32 id = 0;
         os::ClipboardFormat format = os::ClipboardFormat::Text;
     };
+    void FollowScale(os::Window& window, Surface& surface);
     void TryHandOff(os::Window& window, Surface& surface);
     void StartDrop(os::Window& window, Surface& surface, const os::InputEvent& in, Point position);
     void FinishDropData(os::Window& window, Surface& surface, u32 request_id);

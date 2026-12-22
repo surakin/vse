@@ -205,7 +205,7 @@ box->AddChild(MakeButton("Go"));                                     // its pref
 ui::WindowAdapter adapter;
 while (!window.ShouldClose()) {
     window.PumpEvents();
-    adapter.PumpInto(window, surface);
+    adapter.PumpInto(window, surface);  // or adapter.Post(window, surface, event), for events something else reads
     surface.Frame(dt, &list, &atlas);
     adapter.UpdateCursor(window, surface);
 }

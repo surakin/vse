@@ -23,8 +23,9 @@ public:
         registration_.Reset();
         Release();
     }
-    bool Create(rhi::Device* device, renderer::DeviceResources* registry, u32 width, u32 height)
+    bool Create(rhi::Device* device, renderer::DeviceResources* registry, u32 width, u32 height, rhi::Format format)
     {
+        format_ = format;
         width_ = width;
         height_ = height;
         return Recreate(device) && registration_.Attach(registry, this, renderer::tiers::kPasses);
@@ -43,7 +44,7 @@ public:
         rhi::TextureDesc desc;
         desc.width = width_;
         desc.height = height_;
-        desc.format = rhi::Format::RGBA8_SRGB;
+        desc.format = format_;
         desc.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
         texture_ = device->CreateTexture(desc);
         state = rhi::ResourceState::Undefined;
@@ -52,6 +53,13 @@ public:
     bool Live() const override { return texture_.IsValid(); }
     const char* RecreatableName() const override { return "screenshot texture"; }
     rhi::TextureHandle Handle() const { return texture_; }
+    bool Resize(u32 width, u32 height)
+    {
+        Release();
+        width_ = width;
+        height_ = height;
+        return Recreate(device_);
+    }
 
     rhi::ResourceState state = rhi::ResourceState::Undefined;  // what the last frame left it in
 
@@ -60,6 +68,7 @@ private:
     rhi::TextureHandle texture_;
     u32 width_ = 0;
     u32 height_ = 0;
+    rhi::Format format_ = rhi::Format::RGBA8_SRGB;
     renderer::ScopedRegistration registration_;
 };
 
@@ -88,6 +97,10 @@ bool Graphics::Create(const GraphicsDesc& desc)
     rhi::DeviceCreateInfo base;
     desc.settings->FillDeviceCreateInfo(&base);
     base.window = desc.window;
+    if (desc.device_setup != nullptr)
+    {
+        desc.device_setup(base, desc.user);
+    }
     renderer::MakeDeviceCreateInfo(settings_, base, adapter_, &info_);
     host_.AddObserver(&registry_, 0);
     if (!host_.Create(info_, renderer::MakeSwapchainDesc(settings_)))
@@ -100,7 +113,7 @@ bool Graphics::Create(const GraphicsDesc& desc)
         width_ = desc.target_width;
         height_ = desc.target_height;
         target_ = MakeUnique<ScreenshotTexture>();
-        if (!target_->Create(host_.GetDevice(), &registry_, width_, height_))
+        if (!target_->Create(host_.GetDevice(), &registry_, width_, height_, desc.target_format))
         {
             out::PrintError("could not create a %u by %u target\n", width_, height_);
             return false;
@@ -137,13 +150,15 @@ bool Graphics::Create(const GraphicsDesc& desc)
 
 void Graphics::ResetBegin(void* user, const char* stage)
 {
-    static_cast<void>(user);
-    static_cast<void>(stage);
+    const Graphics& self = *static_cast<const Graphics*>(user);
+    if (self.desc_.reset_begin != nullptr)
+    {
+        self.desc_.reset_begin(stage, self.desc_.user);
+    }
 }
 
 void Graphics::ResetEnd(void* user, bool ok)
 {
-    static_cast<void>(ok);
     Graphics& self = *static_cast<Graphics*>(user);
     renderer::Renderer& renderer = *self.frame_->GetRenderer();
     rhi::Device* device = renderer.GetDevice();
@@ -160,6 +175,10 @@ void Graphics::ResetEnd(void* user, bool ok)
         {
             self.desc_.reset(device, self.desc_.user);
         }
+    }
+    if (self.desc_.reset_end != nullptr)
+    {
+        self.desc_.reset_end(ok, self.desc_.user);
     }
 }
 
@@ -181,6 +200,28 @@ bool Graphics::Recover()
         desc_.reset(device, desc_.user);
     }
     return ok;
+}
+
+bool Graphics::ResizeTarget(u32 width, u32 height)
+{
+    if (target_ == nullptr || !target_->Live())
+    {
+        out::PrintError("screenshot: there is no target to resize\n");
+        return false;
+    }
+    if (width == width_ && height == height_)
+    {
+        return true;
+    }
+    WaitIdle();
+    width_ = width;
+    height_ = height;
+    if (!target_->Resize(width, height))
+    {
+        out::PrintError("could not create a %u by %u target\n", width, height);
+        return false;
+    }
+    return true;
 }
 
 void Graphics::TargetDrawn()
@@ -211,7 +252,7 @@ renderer::FrameStatus Graphics::Draw(const renderer::RenderScene& scene, const r
     target.texture = target_->Handle();
     target.width = width_;
     target.height = height_;
-    target.format = rhi::Format::RGBA8_SRGB;
+    target.format = desc_.target_format;
     target.initial = target_->state;
     target.final_state = rhi::ResourceState::CopySrc;
     const renderer::FrameStatus status = frame_->Render(&scene, &camera, &target);

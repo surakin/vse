@@ -260,6 +260,25 @@ Drains `window.PollEvent` into `surface.Post`, in order. Does not call `window.P
 |---|---|
 | Returns | the number of events posted to the surface (a resize is applied at once and not counted). |
 
+### `Post(os::Window&,Surface&,const os::InputEvent&)` {#ui-windowadapter-post-os-window-amp-surface-amp-const-os-inputevent-amp}
+
+`method ui::WindowAdapter::Post` — defined in `engine/ui_window/window_adapter.h`
+
+```cpp
+bool Post(os::Window& window, Surface& surface, const os::InputEvent& event);
+```
+
+Posts one event to the surface as `PumpInto` does, for a program whose events something else reads from the window.
+
+| Field | Value |
+|---|---|
+| Parameter `window` | the window the event came from. |
+| Parameter `surface` | the surface to post to. |
+| Parameter `event` | the event. |
+| Returns | whether it was posted; a resize, a clipboard or a drag event is applied at once and not counted. |
+| Fails | never. |
+| Ownership | borrows all three for the call. |
+
 ### `UpdateCursor(os::Window&,const Surface&)` {#ui-windowadapter-updatecursor-os-window-amp-const-surface-amp}
 
 `method ui::WindowAdapter::UpdateCursor` — defined in `engine/ui_window/window_adapter.h`

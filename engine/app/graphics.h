@@ -34,17 +34,24 @@ enum class DrawingLevel : u8
 /// - Ownership: borrows everything it points to.
 struct GraphicsDesc
 {
-    DrawingLevel level = DrawingLevel::None;  ///< What to make.
-    os::Window* window = nullptr;             ///< Null draws to a texture only.
-    ProgramSettings* settings = nullptr;      ///< The backend, the GPU and the renderer's settings.
-    jobs::Scheduler* scheduler = nullptr;     ///< For command recording; may be null.
-    u32 target_width = 0;                     ///< With no window: the texture's width.
-    u32 target_height = 0;                    ///< With no window: its height.
+    DrawingLevel level = DrawingLevel::None;              ///< What to make.
+    os::Window* window = nullptr;                         ///< Null draws to a texture only.
+    ProgramSettings* settings = nullptr;                  ///< The backend, the GPU and the renderer's settings.
+    jobs::Scheduler* scheduler = nullptr;                 ///< For command recording; may be null.
+    u32 target_width = 0;                                 ///< With no window: the texture's width.
+    u32 target_height = 0;                                ///< With no window: its height.
+    rhi::Format target_format = rhi::Format::RGBA8_SRGB;  ///< With no window: its format, four bytes a pixel.
     /// Lets the program complete the frame's set-up (font, object counts) before it is made; may be null.
     void (*setup)(renderer::SceneFrameSetup& setup, void* user) = nullptr;
+    /// Completes the device's description before the device is made (faults to inject); may be null.
+    void (*device_setup)(rhi::DeviceCreateInfo& info, void* user) = nullptr;
+    /// The renderer is about to change something, naming the stage; may be null.
+    void (*reset_begin)(const char* stage, void* user) = nullptr;
+    /// The change ended, after `reset` if the device was made again; `ok` is false when it was rolled back.
+    void (*reset_end)(bool ok, void* user) = nullptr;
     /// Called after the device was made again, before the frame takes it up; `device` is null when there is none.
     void (*reset)(rhi::Device* device, void* user) = nullptr;
-    void* user = nullptr;  ///< Passed to `setup` and `reset`.
+    void* user = nullptr;  ///< Passed to each callback.
 };
 
 /// The device and what draws with it.
@@ -94,6 +101,14 @@ public:
     /// - Returns: false, after logging why, when no device could be had; `Device()` is then null.
     /// - Fails: returns false, as described, and at any other level.
     bool Recover();
+
+    /// Makes the screenshot texture again at another size; what was drawn is gone. Call between frames.
+    ///
+    /// - Param width: in pixels.
+    /// - Param height: in pixels.
+    /// - Returns: false, after logging why.
+    /// - Fails: returns false when there is no screenshot texture or it could not be made.
+    bool ResizeTarget(u32 width, u32 height);
 
     /// Says that the screenshot texture was drawn and left in the `CopySrc` state; for a program at level `Device`.
     ///

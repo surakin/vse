@@ -378,3 +378,15 @@ TEST_CASE("Application: input made while paused is not replayed to the tick afte
     CHECK(probe.ticks > 0);
     CHECK(probe.tick_presses == 0);
 }
+
+TEST_CASE("Application: a program without --headless refuses it", "[app]")
+{
+    app::ApplicationDesc desc;
+    desc.name = "app_test";
+    desc.headless_option = false;
+    app::Application application(desc);
+    char name[] = "app_test";
+    char flag[] = "--headless";
+    char* argv[] = {name, flag};
+    CHECK(application.Main(2, argv) == app::Application::kExitUsage);
+}

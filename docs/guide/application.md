@@ -29,6 +29,8 @@ ENGINE_WINDOWED_PROGRAM(EngineMain)
 | Hook | When |
 |---|---|
 | `OnCommandLine(line)` | before anything is opened: the program's own options (copy the strings to keep: the line goes with the call) |
+| `OnCommandOnly(exit_code)` | once the settings are read, before any window or device: true ends the program there (a list of the GPUs, a file that cannot be read) |
+| `OnDeviceSetup(info)` | before the device is made: complete its description |
 | `OnStart()` | once, with the window open; false ends the program |
 | `OnEvent(event)` | each event of a frame |
 | `OnInput(input)` | once a frame, before the ticks |
@@ -39,7 +41,7 @@ ENGINE_WINDOWED_PROGRAM(EngineMain)
 
 The order is fixed. `Quit(code)` ends the run: the frame it is called in has no further ticks, no `OnFrame` and no `OnRender`, and `Main` returns the code; closing the window quits with 0. A failed start or a failed frame is 1, a bad command line 2, a GPU that was lost and could not be had back 3.
 
-A program may also override `OnSchedulerConfig` (a `--threads` option), call `SetFrames` in `OnCommandLine` (a count of its own, such as `--steps`), and call `Fail` in `OnShutdown` to end with a failure code. A program has one job system: hand `Jobs()` to whatever needs a scheduler.
+A window shows more than the program's name with `SetWindowTitle`, called in `OnCommandLine`. A program may also override `OnSchedulerConfig` (a `--threads` option), call `SetFrames` in `OnCommandLine` (a count of its own, such as `--steps`), and call `Fail` in `OnShutdown` to end with a failure code. A program has one job system: hand `Jobs()` to whatever needs a scheduler.
 
 A tick that can cost more than its length needs `max_ticks_per_frame = 1`: catching up would only make each frame slower.
 
@@ -63,13 +65,15 @@ void OnRender(f32 alpha) override
 
 - `OnSceneSetup` completes the frame's set-up (the font, object counts) before it is made.
 - Upload meshes with `Gpu().Upload(meshes)`. Make them recreatable (`MakeRecreatable(&Gpu().Resources(), ...)`), so that a reset brings them back ([renderer](renderer.md), "Surviving a reset").
+- `DrawAt(scene, camera, seconds, delta)` draws with a time of the program's own for what animates in the shaders.
+- `OnResetBegin(stage)` and `OnResetEnd(ok)` surround a change the renderer makes.
 - `OnDeviceReset(device)` is for what holds handles without registering, such as a scene's bindings.
 - A program may release GPU objects in `OnShutdown` or leave them to its own destructor: the device is destroyed after the derived class's members.
 - A resized window is followed by the renderer, a minimised one is not drawn, and drawing goes on while the system holds the thread during a resize, and while the loop is paused.
 - Settings changes at run time go through `Gpu().Scene()->GetRenderer()->ApplySettings`.
 - Several views: `Draw` for the window, and `Gpu().Scene()->Render` with a `renderer::FrameTarget` for each further one (a `renderer::ViewportTarget` owns a texture that survives a reset). A frame with a target of its own presents nothing.
 
-`--screenshot FILE` draws with no window to a texture, on a clock of its own, and writes the picture after `--frames` ticks (240 without) as a binary PPM. `OnScreenshot(rgba, width, height)` is given the picture after it is written, to compare or measure it; returning false fails the run. A level `Device` program calls `Gpu().TargetDrawn()` once it has drawn into `Gpu().Target()`; a run that drew nothing fails. A `--headless` run has no device: `Gpu().Device()` is null.
+`--screenshot FILE` draws with no window to a texture, on a clock of its own, and writes the picture after `--frames` ticks (`ApplicationDesc::screenshot_frames`, 240 by default) as a binary PPM. The texture's size and format are `screenshot_width`, `screenshot_height` and `screenshot_format`, and `Gpu().ResizeTarget` changes the size during a run. `OnScreenshot(rgba, width, height)` is given the picture after it is written, to compare or measure it; returning false fails the run. A level `Device` program calls `Gpu().TargetDrawn()` once it has drawn into `Gpu().Target()`; a run that drew nothing fails. A `--headless` run has no device: `Gpu().Device()` is null.
 
 ## Input
 
@@ -77,7 +81,7 @@ void OnRender(f32 alpha) override
 
 ## Command line and settings
 
-`--frames N` stops after `N` frames. `--headless` opens no window; with `--frames N` the program then runs on a clock of its own and stops after `N` ticks (frames, while paused), and without it it keeps real time. `--help`, `--set`, `--settings` and the other settings options are read too ([settings](settings.md)).
+`--frames N` stops after `N` frames. `--headless` opens no window (a program that can only draw sets `ApplicationDesc::headless_option` to false and has no such option); with `--frames N` the program then runs on a clock of its own and stops after `N` ticks (frames, while paused), and without it it keeps real time. `--help`, `--set`, `--settings` and the other settings options are read too ([settings](settings.md)).
 
 | Setting | Default | Meaning |
 |---|---|---|

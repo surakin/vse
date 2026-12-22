@@ -54,6 +54,9 @@ struct ApplicationDesc
     u32 width = 1280;              ///< The window's width.
     u32 height = 720;              ///< The window's height.
     bool window = true;            ///< Whether there is a window; `--headless` removes it.
+    /// Whether `--headless` is an option. A program that can only draw says false: it then runs without a window for
+    /// a `--screenshot` alone.
+    bool headless_option = true;
     u32 tick_rate = 60;            ///< The default of `app.tick_rate`.
     bool fixed_tick_rate = false;  ///< The simulation is built for `tick_rate`: another `app.tick_rate` is refused.
     u32 max_ticks_per_frame = 4;   ///< The default of `app.max_ticks_per_frame`. A program whose tick can cost more
@@ -62,7 +65,9 @@ struct ApplicationDesc
                                                 ///< `--screenshot FILE`.
     u32 screenshot_width = 960;                 ///< The size of a screenshot.
     u32 screenshot_height = 540;                ///< Its height.
-    u32 screenshot_frames = 240;                ///< The ticks before it is taken, without `--frames`.
+    /// The format of the screenshot texture, four bytes a pixel.
+    rhi::Format screenshot_format = rhi::Format::RGBA8_SRGB;
+    u32 screenshot_frames = 240;  ///< The ticks before it is taken, without `--frames`.
     /// The program's own options, beside `--frames`, `--headless`, `--help` and the settings'.
     Span<const os::CommandLineOption> options;
     /// Registers the program's own settings; may be null.
@@ -81,10 +86,11 @@ struct ApplicationDesc
 /// The sequence is not a program's to change.
 ///
 /// The settings are `app.tick_rate` (`--tick-rate`), `app.max_ticks_per_frame` and `app.frame_cap`. Options: `--frames
-/// N` stops after `N` frames and `--headless` opens no window. A headless program given `--frames N` runs on a clock of
-/// its own, a tick a frame and as fast as it can, and stops after `N` ticks (its first frame has no time behind it and
-/// runs none). Without `--frames` it keeps real time, sleeping out each tick.
-/// While paused, such a run counts frames instead.
+/// N` stops after `N` frames and `--headless` opens no window (`ApplicationDesc::headless_option`). `--help` leaves
+/// out the line of either when the program's `usage` has its own. A headless program given `--frames N` runs on a clock
+/// of its own, a tick a frame and as fast as it can, and stops after `N` ticks (its first frame has no time behind it
+/// and runs none). Without `--frames` it keeps real time, sleeping out each tick. While paused, such a run counts
+/// frames instead.
 ///
 /// A frame in which something calls `Quit` has no further ticks, no `OnFrame` and no `OnRender`.
 ///
@@ -158,6 +164,16 @@ public:
     /// - Returns: the renderer's status.
     /// - Fails: returns the status; see `Graphics::Draw`.
     renderer::FrameStatus Draw(const renderer::RenderScene& scene, const renderer::Camera& camera);
+    /// Draws like `Draw`, with a time of the program's own for what animates in the shaders.
+    ///
+    /// - Param scene: the objects and lights.
+    /// - Param camera: the view.
+    /// - Param seconds: the frame's time.
+    /// - Param delta: the seconds since the last frame.
+    /// - Returns: the renderer's status.
+    /// - Fails: as `Draw`.
+    renderer::FrameStatus DrawAt(const renderer::RenderScene& scene, const renderer::Camera& camera, f32 seconds,
+                                 f32 delta);
     /// Whether the program runs without a window.
     ///
     /// - Fails: never.
@@ -180,6 +196,34 @@ protected:
     /// - Returns: false to stop with `kExitUsage`, having said why.
     /// - Fails: returns false, as described.
     virtual bool OnCommandLine(const os::CommandLine<HeapAllocator>& line);
+    /// For what ends a program before any window or device, called once the settings are read: an option that answers
+    /// a question (a list of the GPUs), or a file the program cannot do without. `--help` and `--list-settings` end
+    /// before it.
+    ///
+    /// - Param exit_code: what to end with.
+    /// - Returns: true to end the program here.
+    /// - Fails: never.
+    virtual bool OnCommandOnly(i32* exit_code)
+    {
+        static_cast<void>(exit_code);
+        return false;
+    }
+    /// Completes the description of the device before it is made: faults to inject. The renderer makes later devices
+    /// from the same description.
+    ///
+    /// - Param info: the description, with the settings and the window filled in.
+    /// - Fails: never.
+    virtual void OnDeviceSetup(rhi::DeviceCreateInfo& info) { static_cast<void>(info); }
+    /// The renderer is about to change something (level `Scene`), naming the stage; the window keeps its last picture.
+    ///
+    /// - Param stage: what is changing.
+    /// - Fails: never.
+    virtual void OnResetBegin(const char* stage) { static_cast<void>(stage); }
+    /// The change ended, after `OnDeviceReset` if the device was made again.
+    ///
+    /// - Param ok: false when it did not work and the previous settings are back.
+    /// - Fails: never.
+    virtual void OnResetEnd(bool ok) { static_cast<void>(ok); }
     /// Makes what the program runs, with the window open.
     ///
     /// - Returns: false to stop with `kExitFailure`, having said why; `OnShutdown` is then not called.
@@ -258,6 +302,11 @@ protected:
     ///
     /// - Fails: never.
     u64 Frames() const { return frames_wanted_; }
+    /// Titles the window with more than the program's name, such as the file shown; call from `OnCommandLine`.
+    ///
+    /// - Param title: copied.
+    /// - Fails: never.
+    void SetWindowTitle(StringView title) { title_ = String<HeapAllocator>(HeapAllocator::Default(), title); }
     /// Makes the run end with a failure code, without stopping it: for `OnShutdown`, where `Quit` is too late.
     ///
     /// - Param code: the exit code, unless the run already failed.
@@ -301,6 +350,7 @@ private:
     Graphics graphics_;  // after the window and the scheduler, which it uses
     VirtualTime virtual_time_;
     String<HeapAllocator> screenshot_{HeapAllocator::Default()};
+    String<HeapAllocator> title_{HeapAllocator::Default()};  // empty: the program's name
     f64 frame_seconds_ = 0.0;
     f32 alpha_ = 1.0f;
     u64 frames_wanted_ = 0;  // 0: until something quits
@@ -415,8 +465,13 @@ inline renderer::FrameStatus Application::Draw(const renderer::RenderScene& scen
     const u32 rate = Clock().Config().tick_rate;
     const f64 seconds = (static_cast<f64>(Clock().Ticks()) + alpha_ - 1.0) / static_cast<f64>(rate);
     const f64 delta = Screenshot() ? 1.0 / static_cast<f64>(rate) : frame_seconds_;
-    const renderer::FrameStatus status = graphics_.Draw(scene, camera, static_cast<f32>(seconds > 0 ? seconds : 0),
-                                                        static_cast<f32>(delta));
+    return DrawAt(scene, camera, static_cast<f32>(seconds > 0 ? seconds : 0), static_cast<f32>(delta));
+}
+
+inline renderer::FrameStatus Application::DrawAt(const renderer::RenderScene& scene, const renderer::Camera& camera,
+                                                 f32 seconds, f32 delta)
+{
+    const renderer::FrameStatus status = graphics_.Draw(scene, camera, seconds, delta);
     if (status == renderer::FrameStatus::DeviceLost)
     {
         const renderer::Renderer& renderer = *graphics_.Scene()->GetRenderer();

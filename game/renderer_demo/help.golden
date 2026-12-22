@@ -23,10 +23,13 @@ Settings:
   --settings FILE         read settings from FILE (above the project file, below the environment)
   --save-settings[=FILE]  write the settings that differ from their defaults to FILE (default: the user's settings file) and exit
   --list-settings         print every setting: its value, default, where it came from and what it is for, and exit
+  --tick-rate N           app.tick_rate: simulation ticks a second
   --backend NAME          platform.window_backend: the display backend: wayland or x11 on Linux, win32 on Windows, cocoa on macOS (auto picks Wayland, then X11, on Linux)
   --gpu TEXT              renderer.adapter: the GPU: an id from --list-gpus, an index, or part of the name (empty: the best one)
   --rhi NAME              renderer.backend: the graphics backend: auto (the preferred one this program has and this machine runs), null (no GPU), vulkan, dx12 or metal
 Environment: ENGINE_SETTING_<KEY> sets any setting (the key in capitals, dots written as __, e.g. ENGINE_SETTING_RENDERER__PRESENT_MODE); also:
+  ENGINE_APP_FRAME_CAP                  app.frame_cap
+  ENGINE_APP_TICK_RATE                  app.tick_rate
   ENGINE_WINDOW_BACKEND                 platform.window_backend
   ENGINE_RHI_GPU                        renderer.adapter
   ENGINE_RHI_VALIDATION_SYNC            renderer.sync_validation

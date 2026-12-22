@@ -123,6 +123,16 @@ bool window;
 
 Whether there is a window; `--headless` removes it.
 
+### `headless_option` {#app-applicationdesc-headless-option}
+
+`variable app::ApplicationDesc::headless_option` — defined in `engine/app/application.h`
+
+```cpp
+bool headless_option;
+```
+
+Whether `--headless` is an option. A program that can only draw says false: it then runs without a window for a `--screenshot` alone.
+
 ### `tick_rate` {#app-applicationdesc-tick-rate}
 
 `variable app::ApplicationDesc::tick_rate` — defined in `engine/app/application.h`
@@ -182,6 +192,16 @@ u32 screenshot_height;
 ```
 
 Its height.
+
+### `screenshot_format` {#app-applicationdesc-screenshot-format}
+
+`variable app::ApplicationDesc::screenshot_format` — defined in `engine/app/application.h`
+
+```cpp
+rhi::Format screenshot_format;
+```
+
+The format of the screenshot texture, four bytes a pixel.
 
 ### `screenshot_frames` {#app-applicationdesc-screenshot-frames}
 
@@ -255,7 +275,7 @@ A program: derive from it, override the hooks and call `Main`.
 
 A run is: the command line and the settings, `OnCommandLine`, the window, `OnStart`, then frames until something quits, then `OnShutdown`. A frame is: the window's events (`OnEvent` each), `OnInput`, `OnTick` for each tick due, `OnFrame`, and `OnRender` when there is a window that is not minimised, or a screenshot is being made. While the system holds the thread (a window being resized or moved) `OnRender` is also called on its own, so it only draws. The sequence is not a program's to change.
 
-The settings are `app.tick_rate` (`--tick-rate`), `app.max_ticks_per_frame` and `app.frame_cap`. Options: `--frames N` stops after `N` frames and `--headless` opens no window. A headless program given `--frames N` runs on a clock of its own, a tick a frame and as fast as it can, and stops after `N` ticks (its first frame has no time behind it and runs none). Without `--frames` it keeps real time, sleeping out each tick. While paused, such a run counts frames instead.
+The settings are `app.tick_rate` (`--tick-rate`), `app.max_ticks_per_frame` and `app.frame_cap`. Options: `--frames N` stops after `N` frames and `--headless` opens no window (`ApplicationDesc::headless_option`). `--help` leaves out the line of either when the program's `usage` has its own. A headless program given `--frames N` runs on a clock of its own, a tick a frame and as fast as it can, and stops after `N` ticks (its first frame has no time behind it and runs none). Without `--frames` it keeps real time, sleeping out each tick. While paused, such a run counts frames instead.
 
 A frame in which something calls `Quit` has no further ticks, no `OnFrame` and no `OnRender`.
 
@@ -447,6 +467,25 @@ Draws a scene to the window or the screenshot. A lost or failed frame ends the r
 | Returns | the renderer's status. |
 | Fails | returns the status; see `Graphics::Draw`. |
 
+### `DrawAt(const renderer::RenderScene&,const renderer::Camera&,f32,f32)` {#app-application-drawat-const-renderer-renderscene-amp-const-renderer-camera-amp-f32-f32}
+
+`method app::Application::DrawAt` — defined in `engine/app/application.h`
+
+```cpp
+renderer::FrameStatus DrawAt(const renderer::RenderScene& scene, const renderer::Camera& camera, f32 seconds, f32 delta);
+```
+
+Draws like `Draw`, with a time of the program's own for what animates in the shaders.
+
+| Field | Value |
+|---|---|
+| Parameter `scene` | the objects and lights. |
+| Parameter `camera` | the view. |
+| Parameter `seconds` | the frame's time. |
+| Parameter `delta` | the seconds since the last frame. |
+| Returns | the renderer's status. |
+| Fails | as `Draw`. |
+
 ### `Headless()` {#app-application-headless-const}
 
 `method app::Application::Headless` — defined in `engine/app/application.h`
@@ -569,6 +608,16 @@ u32 target_height;
 
 With no window: its height.
 
+### `target_format` {#app-graphicsdesc-target-format}
+
+`variable app::GraphicsDesc::target_format` — defined in `engine/app/graphics.h`
+
+```cpp
+rhi::Format target_format;
+```
+
+With no window: its format, four bytes a pixel.
+
 ### `setup` {#app-graphicsdesc-setup}
 
 `variable app::GraphicsDesc::setup` — defined in `engine/app/graphics.h`
@@ -578,6 +627,36 @@ void (*setup)(renderer::SceneFrameSetup& setup, void* user);
 ```
 
 Lets the program complete the frame's set-up (font, object counts) before it is made; may be null.
+
+### `device_setup` {#app-graphicsdesc-device-setup}
+
+`variable app::GraphicsDesc::device_setup` — defined in `engine/app/graphics.h`
+
+```cpp
+void (*device_setup)(rhi::DeviceCreateInfo& info, void* user);
+```
+
+Completes the device's description before the device is made (faults to inject); may be null.
+
+### `reset_begin` {#app-graphicsdesc-reset-begin}
+
+`variable app::GraphicsDesc::reset_begin` — defined in `engine/app/graphics.h`
+
+```cpp
+void (*reset_begin)(const char* stage, void* user);
+```
+
+The renderer is about to change something, naming the stage; may be null.
+
+### `reset_end` {#app-graphicsdesc-reset-end}
+
+`variable app::GraphicsDesc::reset_end` — defined in `engine/app/graphics.h`
+
+```cpp
+void (*reset_end)(bool ok, void* user);
+```
+
+The change ended, after `reset` if the device was made again; `ok` is false when it was rolled back.
 
 ### `reset` {#app-graphicsdesc-reset}
 
@@ -597,7 +676,7 @@ Called after the device was made again, before the frame takes it up; `device` i
 void* user;
 ```
 
-Passed to `setup` and `reset`.
+Passed to each callback.
 
 ## `Graphics` {#app-graphics}
 
@@ -714,6 +793,23 @@ Makes the device and swapchain again, for a program at level `Device` that finds
 |---|---|
 | Returns | false, after logging why, when no device could be had; `Device()` is then null. |
 | Fails | returns false, as described, and at any other level. |
+
+### `ResizeTarget(u32,u32)` {#app-graphics-resizetarget-u32-u32}
+
+`method app::Graphics::ResizeTarget` — defined in `engine/app/graphics.h`
+
+```cpp
+bool ResizeTarget(u32 width, u32 height);
+```
+
+Makes the screenshot texture again at another size; what was drawn is gone. Call between frames.
+
+| Field | Value |
+|---|---|
+| Parameter `width` | in pixels. |
+| Parameter `height` | in pixels. |
+| Returns | false, after logging why. |
+| Fails | returns false when there is no screenshot texture or it could not be made. |
 
 ### `TargetDrawn()` {#app-graphics-targetdrawn}
 

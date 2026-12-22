@@ -32,6 +32,9 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 31 plan change (2026-12-21, planning only): Day 585 split at the user's word.** Mesh particles stay Day 585; the ribbon trails (the position history ring on both simulators, the strip shader, the budgets) are a new Day 586. Days 586-596 became 587-597 (files, links, plan, PLAN.md, KNOWN-ISSUES.md and the design spec renumbered); the phase now ends on Day 597.
 
+**Phase 32 Day 605 done** (2026-12-22, Linux): `renderer_demo`, `render_features_demo`, `model_viewer`, `ui_demo` and `rhi_demo` derive from `app::Application`; their screenshots are pixel-identical to the old programs'. Review: 8 findings, 7 fixed, 1 declined (`KNOWN-ISSUES.md`: no animation while a
+resize holds the thread). Scoped run: `ran 4651 of 14647 tests`, all passed. Next: Day 606 (the remaining demos and an editor-shaped sample).
+
 **Phase 32 Day 604 done** (2026-12-22, Linux): `particles_demo`, `physics_demo`, `navigation_demo` and `script_demo` derive from `app::Application`; hashes and reference images unchanged. A program can declare its tick rate fixed; `script_demo`'s window tests use 400 bodies. Review: 4 findings, all fixed. Scoped run `ran 3769 of 14640 tests (phases: 3 25 27 30 31 32)`, all passed.
 
 **Phase 33, anti-aliasing, added on 2026-12-22 (the user; planning only, no day plans yet):** post-process filter, render scale, temporal and multisample anti-aliasing. Later phases +1: the first playable demo is Phase 34, the editor 35, Unreal import 36-37, feature parity 38.

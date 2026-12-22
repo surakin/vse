@@ -2,33 +2,29 @@
 // sun, drawn by the deferred renderer (G-buffer, light volumes, ACES tonemap) into a window (Wayland, X11 or Win32), or
 // offscreen. Tab switches between the orbit and fly cameras. See README.md for the options and controls.
 
+#include "app/application.h"
+#include "containers/unique_ptr.h"
+#include "debug/program_setup.h"
 #include "lang/scalar.h"
 #include "log/output.h"
 
 #include "os/console.h"
 #include "cstr/cstr.h"
 
-#include "settings_main.h"
 #include "renderer/shared_settings.h"
 #include "textures.h"
-#include "io/file.h"
 #include "io/file_system.h"
-#include "debug/program_setup.h"
 #include "containers/vector.h"
 #include "demo_frame.h"
 #include "demo_scene.h"
 #include "os/os.h"
 #include "platform/entry_point.h"
 #include "platform/input.h"
-#include "platform/window_host.h"
 #include "renderer/camera.h"
-#include "renderer/device_resources.h"
 #include "renderer/render_settings.h"
 #include "renderer/renderer.h"
 #include "rhi/backend_registry.h"
-#include "rhi/backends/backends.h"
 #include "rhi/adapter.h"
-#include "rhi/device_host.h"
 #include "rhi/rhi.h"
 #include "rhi/rhi_log.h"
 #include "cstr/format.h"
@@ -45,9 +41,8 @@ namespace
 {
 
 constexpr int kExitOk = 0;
-constexpr int kExitFailure = 1;  // the device, window, swapchain or a frame failed, or memory grew
-constexpr int kExitUsage = 2;
-constexpr int kExitDeviceLost = 3;  // the GPU device was lost; the demo stopped cleanly
+constexpr int kExitFailure = 1;  // the backend or its GPUs could not be listed
+// (3: the GPU device was lost; app::Application::kExitDeviceLost)
 
 // Memory must not grow by more than this between frame 100 and the last frame of a run of at least kMemoryCheckFrames
 // frames.
@@ -60,10 +55,6 @@ constexpr u32 kShotHeight = 360;
 
 struct Options
 {
-    long frames = 0;                   // 0: until the window closes
-    const char* screenshot = nullptr;  // render offscreen to this PPM and exit
-    const char*
-        backend = "auto";  // the display backend: auto, wayland, x11 or win32 (the setting platform.window_backend)
     bool no_vsync = false;
     bool validation = false;
     long objects = 540;
@@ -72,12 +63,14 @@ struct Options
     int gbuffer_layer = -1;
     long inject_device_loss = 0;
     long inject_oom = 0;
-    const char* gpu = nullptr;     // --gpu: an adapter id, an index or part of a name
-    bool list_gpus = false;        // --list-gpus
-    bool prewarm = false;          // --prewarm: rebuild every pipeline inside a reset instead of on first use
-    const char* script = nullptr;  // --script: the live paths without a keyboard
-    const char* text = nullptr;    // --text: the overlay's greeting (default "Hello, world!"); in --screenshot it also
-                                   // switches the overlay on
+    // Copies: the command line's strings go when it has been read.
+    String<HeapAllocator> gpu{HeapAllocator::Default()};     // --gpu: an adapter id, an index or part of a name
+    String<HeapAllocator> script{HeapAllocator::Default()};  // --script: the live paths without a keyboard
+    String<HeapAllocator> text{
+        HeapAllocator::Default()};  // --text: the overlay's greeting (default "Hello, world!"); in
+    bool has_text = false;          // --screenshot it also switches the overlay on
+    bool list_gpus = false;         // --list-gpus
+    bool prewarm = false;           // --prewarm: rebuild every pipeline inside a reset instead of on first use
 };
 
 double NowSeconds()
@@ -210,26 +203,6 @@ private:
     f64 drag_y_ = 0.0;
 };
 
-bool WritePpm(const char* path, u32 width, u32 height, const Vector<byte>& rgba)
-{
-    io::Path file;
-    return io::Path::Parse(StringView(path), io::NativePathStyle(), &file) &&
-           demo::WritePpm(file, width, height, rgba.Data()).Ok();
-}
-
-demo::DemoSettings*
-    g_demo_settings = nullptr;  // the settings of this run: the device description, the F keys and the script
-
-DeviceCreateInfo DeviceInfo(const Options& options)
-{
-    DeviceCreateInfo info;
-    g_demo_settings->FillDeviceCreateInfo(&info);  // the backend, the validation layer, the GPU, the pipeline cache and
-                                                   // the frames in flight come from the settings
-    info.faults.lose_device_at_frame = static_cast<u32>(options.inject_device_loss);
-    info.faults.fail_allocations_from = static_cast<u32>(options.inject_oom);
-    return info;
-}
-
 SceneOptions SceneOptionsFor(const Options& options)
 {
     SceneOptions so;
@@ -240,44 +213,10 @@ SceneOptions SceneOptionsFor(const Options& options)
     return so;
 }
 
-FrameSetup SetupFor(const Options& options, const SceneOptions& so, Device* device, Swapchain* swapchain)
-{
-    FrameSetup fs;
-    fs.device = device;
-    fs.swapchain = swapchain;
-    fs.max_objects = so.objects + 16;
-    fs.max_lights = so.lights + 2;
-    fs.gbuffer_layer = options.gbuffer_layer;
-    fs.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
-    return fs;
-}
-
-// ---- settings
-// ----------------------------------------------------------------------------------------------------------
-
-// The rendering settings the flags describe (the demo has no settings file or generic setting option yet; see
-// KNOWN-ISSUES.md).
-void BuildSettings(const Options& options, RenderSettings* settings)
-{
-    if (options.no_vsync)
-    {
-        settings->SetEnum(renderer::settings::kPresentMode, 2);
-    }
-    if (options.validation)
-    {
-        settings->SetEnum(renderer::settings::kValidation, 2);
-        settings->SetBool(renderer::settings::kSyncValidation, true);
-    }
-    if (options.gpu != nullptr)
-    {
-        settings->SetText(renderer::settings::kAdapter, options.gpu);
-    }
-}
-
-int ListGpus()
+int ListGpus(app::ProgramSettings& program_settings)
 {
     DeviceCreateInfo info;                         // headless: the list does not depend on a window
-    g_demo_settings->FillDeviceCreateInfo(&info);  // the backend
+    program_settings.FillDeviceCreateInfo(&info);  // the backend
     char why[256] = {};
     const BackendDescriptor* backend = ResolveBackend(info.backend, why, sizeof(why));
     if (backend == nullptr)
@@ -381,100 +320,6 @@ void LogApply(const char* what, const ApplyResult& r)
     }
 }
 
-// Renders `frames` frames offscreen (no window) with a fixed camera and time, and saves the last one.
-int RunScreenshot(const Options& options, const RenderSettings& settings)
-{
-    char adapter_buffer[64];
-    DeviceCreateInfo device_info;
-    MakeDeviceCreateInfo(settings, DeviceInfo(options), adapter_buffer, &device_info);
-    DevicePtr device = CreateDevice(device_info);
-    if (device == nullptr)
-    {
-        RhiLogV(LogVerbosity::Error, "renderer_demo: no %s device", demo::BackendLabel(device_info.backend));
-        return kExitFailure;
-    }
-    TextureDesc td;
-    td.width = kShotWidth;
-    td.height = kShotHeight;
-    td.format = Format::RGBA8_SRGB;
-    td.usage = TextureUsage::ColorAttachment | TextureUsage::CopySrc;
-    const TextureHandle target = device->CreateTexture(td);
-    int exit_code = kExitFailure;
-    {
-        DemoFrame frame;
-        DemoScene scene;
-        const SceneOptions so = SceneOptionsFor(options);
-        const FrameSetup fs = SetupFor(options, so, device.Get(), nullptr);
-        if (target.IsValid() && frame.Create(fs) &&
-            scene.Create(device.Get(), frame.Materials(), frame.Templates(), so))
-        {
-            if (options.text != nullptr)
-            {
-                frame.SetOverlay(true, StringView(options.text, CStrLength(options.text)), StringView("screenshot"));
-            }
-            scene.Animate(0.5f);
-            Camera camera = scene.OverviewCamera(static_cast<f32>(kShotWidth) / static_cast<f32>(kShotHeight));
-            FitCameraDepthRange(scene.Scene(), &camera, 0.1f);
-            FrameTarget ft;
-            ft.texture = target;
-            ft.width = kShotWidth;
-            ft.height = kShotHeight;
-            ft.format = Format::RGBA8_SRGB;
-            ft.initial = ResourceState::Undefined;
-            ft.final_state = ResourceState::CopySrc;
-            FrameStatus status = FrameStatus::Ok;
-            for (long i = 0; i < (options.frames > 0 ? options.frames : 1) && status == FrameStatus::Ok; ++i)
-            {
-                frame.SetTime(0.5f, 0.016f);
-                status = frame.Render(&scene.Scene(), &camera, &ft);
-                ft.initial = ResourceState::CopySrc;  // the next frame starts where this one ended
-            }
-            Vector<byte> pixels;
-            pixels.Resize(static_cast<usize>(kShotWidth) * kShotHeight * 4);
-            device->WaitIdle();
-            if (status == FrameStatus::DeviceLost || device->DeviceLost())
-            {
-                RhiLogV(LogVerbosity::Error, "renderer_demo: the GPU device was lost; stopping");
-                exit_code = kExitDeviceLost;
-            }
-            else if (status != FrameStatus::Ok)
-            {
-                RhiLogV(LogVerbosity::Error, "renderer_demo: a frame failed: %s", frame.LastError());
-            }
-            else if (!frame.LastGBufferOk())
-            {
-                RhiLogV(LogVerbosity::Error, "renderer_demo: some objects could not be drawn");
-            }
-            else if (!device->ReadbackTexture(target, 0, 0, pixels.Data(), pixels.Size(), ResourceState::CopySrc))
-            {
-                RhiLogV(LogVerbosity::Error, "renderer_demo: could not read the image back");
-            }
-            else if (!WritePpm(options.screenshot, kShotWidth, kShotHeight, pixels))
-            {
-                RhiLogV(LogVerbosity::Error, "renderer_demo: could not write %s", options.screenshot);
-            }
-            else
-            {
-                RhiLogV(LogVerbosity::Info,
-                        "renderer_demo: wrote %s (%u objects, %u point lights, %u light volume draws)",
-                        options.screenshot, scene.ObjectCount(), frame.Lights().point_count, frame.PointDraws());
-                exit_code = kExitOk;
-            }
-        }
-        else
-        {
-            RhiLogV(LogVerbosity::Error, "renderer_demo: could not create the target or the scene");
-        }
-        device->WaitIdle();
-    }
-    if (target.IsValid())
-    {
-        device->DestroyTexture(target);
-    }
-    device.Reset();
-    return exit_code;
-}
-
 // Splits the script into words and runs them one at a time: `frame:N` runs until N frames were drawn, `set:key=value`
 // applies a setting, `reset` forces a device reset, `gpu:next` moves to the next adapter, `loss` loses the device,
 // `quit` stops.
@@ -511,470 +356,500 @@ struct Script
     }
 };
 
-int RunWindow(const Options& options, RenderSettings settings)
+app::ApplicationDesc Desc();
+
+class RendererDemo final : public app::Application
 {
-    os::InputState input;
-    os::PlatformWindowHost window_host;
-    if (!window_host.Open(os::ParseWindowBackend(StringView(options.backend)), "renderer_demo", 1280, 720, &input))
+public:
+    RendererDemo() : app::Application(Desc()) {}
+
+protected:
+    bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override;
+    bool OnCommandOnly(i32* exit_code) override;
+    void OnDeviceSetup(DeviceCreateInfo& info) override;
+    void OnSceneSetup(SceneFrameSetup& setup) override;
+    bool OnStart() override;
+    jobs::Scheduler::Config OnSchedulerConfig() override
     {
-        RhiLogV(LogVerbosity::Error, "renderer_demo: could not open a window");
-        return kExitFailure;
+        jobs::Scheduler::Config config;
+        config.pin = false;  // a demo shares the machine
+        return config;
     }
-    os::Window* window = window_host.Get();
-    DeviceCreateInfo base = DeviceInfo(options);
-    base.window = window;
-    char adapter_buffer[64];
-    DeviceCreateInfo info;
-    MakeDeviceCreateInfo(settings, base, adapter_buffer, &info);
-    DeviceResources registry;  // destroyed after the host and everything that registered with it
-    DeviceHost host;
-    host.AddObserver(&registry, 0);
-    if (!host.Create(info, MakeSwapchainDesc(settings)))
-    {
-        RhiLogV(LogVerbosity::Error, "renderer_demo: no %s device can present to this window (%s)",
-                demo::BackendLabel(info.backend), host.LastError());
-        return kExitFailure;
+    void OnResetBegin(const char* stage) override;
+    void OnResetEnd(bool ok) override;
+    void OnDeviceReset(Device* device) override { scene_.Rebind(device); }  // also null: it must not keep the old one
+    void OnInput(const app::Input& input) override;
+    void OnFrame(f64 seconds) override;
+    void OnRender(f32 alpha) override;
+    bool OnScreenshot(vse::Span<const byte> rgba, u32 width, u32 height) override;
+    void OnShutdown() override;
+
+private:
+    void Apply(const char* what, const RenderSettings& wanted);
+    void RunScript();
+    void SetOverlay();
+
+    Options options_;
+    DemoScene scene_;  // destroyed before the frame, whose materials it uses
+    UniquePtr<CameraController> controller_;
+    Script script_;
+    char status_line_[384] = {};
+    double start_ = 0.0;
+    double previous_ = 0.0;
+    double window_start_ = 0.0;
+    double measure_start_ = 0.0;
+    u64 window_frames_ = 0;
+    long frames_ = 0;
+    long rss_at_start_ = 0;
+    bool overlay_on_ = true;
+    bool measure_next_frame_ = false;
+    bool lost_ = false;  // the last frame lost the device for good
+};
+
+void RendererDemo::SetOverlay()
+{
+    const char* greeting = options_.has_text ? options_.text.CStr() : "Hello, world!";
+    Gpu().Scene()->SetOverlay(overlay_on_, StringView(greeting, CStrLength(greeting)),
+                              StringView(status_line_, CStrLength(status_line_)));
+}
+
+void RendererDemo::Apply(const char* what, const RenderSettings& wanted)
+{
+    Renderer& renderer = *Gpu().Scene()->GetRenderer();
+    const double t = NowSeconds();
+    // Through the settings system: the change is validated, layered (and so saved by --save-settings style
+    // code), announced, and the renderer applies it with the cheapest sufficient action; a failure rolls
+    // the setting back.
+    Vector<vse::settings::ChangeRequest> requests;
+    renderer::RenderSettingsToChanges(wanted, Settings().GetRegistry(), &requests);
+    Settings().Get().SetCapabilityCheck(&renderer::RendererCapability, &renderer);
+    const vse::settings::SetResult set = Settings().Get().Apply(requests.Data(), requests.Size(),
+                                                                &renderer::ApplySharedChange, &renderer);
+    if (set.error == vse::settings::SetError::ApplyFailed)
+    {  // the renderer was asked and said no; the setting is rolled back
+        LogApply(what, renderer.LastApply());
+        return;
     }
-    int exit_code = kExitOk;
+    if (!set.Ok())
+    {  // refused before the renderer was asked (a missing capability, a value outside the range): say why,
+       // change nothing
+        RhiLogV(LogVerbosity::Warn, "renderer_demo: %s: the settings system refused the change (error %d, value %s)",
+                what, static_cast<int>(set.error), vse::settings::ValueErrorName(set.value));
+        return;
+    }
+    ApplyResult unchanged;  // nothing differed: the renderer reports "ok, nothing to do"
+    if (set.Ok() && set.changed == 0)
     {
-        DemoFrame frame;
-        DemoScene scene;
-        const SceneOptions so_base = SceneOptionsFor(options);
-        SceneOptions so = so_base;
-        so.resources = &registry;
-        FrameSetup fs = SetupFor(options, so, host.GetDevice(), host.GetSwapchain());
-        fs.resources = &registry;
-        fs.host = &host;
-        fs.create_info = base;
-        fs.initial_settings = &settings;
-        fs.window = window;
-        fs.prewarm_pipelines = options.prewarm;
-        if (options.inject_device_loss != 0)
+        unchanged = renderer.ApplySettings(wanted);
+    }
+    const ApplyResult& r = set.Ok() && set.changed == 0 ? unchanged : renderer.LastApply();
+    LogApply(what, r);
+    if (r.ok && r.performed >= CostClass::Swapchain)
+    {
+        measure_next_frame_ = true;
+        measure_start_ = t;
+    }
+}
+
+void RendererDemo::RunScript()
+{
+    Renderer& renderer = *Gpu().Scene()->GetRenderer();
+    // Script words that are due.
+    while (script_.next < script_.count && frames_ >= script_.wait_until)
+    {
+        const char* word = script_.words[script_.next++];
+        if (CStrCompareN(word, "frame:", 6) == 0)
         {
-            fs.recovery.max_attempts = 0;  // the injected loss is the terminal kind the tests expect
+            script_.wait_until = CStrToLong(word + 6);
         }
-        if (!frame.Create(fs) || !scene.Create(host.GetDevice(), frame.Materials(), frame.Templates(), so))
+        else if (CStrCompareN(word, "set:", 4) == 0)
         {
-            RhiLogV(LogVerbosity::Error, "renderer_demo: could not create the scene");
-            host.GetDevice()->WaitIdle();
-            exit_code = kExitFailure;
+            RenderSettings wanted = renderer.Settings();
+            const char* eq = CStrFindChar(word + 4, '=');
+            char key[64];
+            bool applied = false;
+            if (eq != nullptr && static_cast<usize>(eq - (word + 4)) < sizeof(key))
+            {
+                MemCopy(key, word + 4, static_cast<usize>(eq - (word + 4)));
+                key[eq - (word + 4)] = '\0';
+                const SettingId id = wanted.Registry().FindByName(key);
+                if (id.IsValid())
+                {
+                    const SetStatus status = wanted.SetFromString(id, eq + 1);
+                    if (status == SetStatus::Ok || status == SetStatus::Clamped)
+                    {
+                        Apply(word, wanted);
+                        applied = true;
+                    }
+                }
+            }
+            if (!applied)
+            {
+                RhiLogV(LogVerbosity::Error, "renderer_demo: script: bad setting '%s' (use set:key=value)", word + 4);
+            }
+        }
+        else if (CStrCompare(word, "reset") == 0)
+        {
+            const double t = NowSeconds();
+            const ApplyResult r = renderer.ForceDeviceReset();
+            LogApply("reset", r);
+            if (r.ok)
+            {
+                measure_next_frame_ = true;
+                measure_start_ = t;
+            }
+        }
+        else if (CStrCompare(word, "gpu:next") == 0)
+        {
+            char id[64];
+            if (renderer.GetDevice() == nullptr)
+            {
+                RhiLogV(LogVerbosity::Warn, "renderer_demo: script: gpu:next skipped (no device right now)");
+            }
+            else if (NextAdapterId(*renderer.GetDevice(), id, sizeof(id)))
+            {
+                RenderSettings wanted = renderer.Settings();
+                wanted.SetText(renderer::settings::kAdapter, id);
+                Apply("gpu:next", wanted);
+            }
+        }
+        else if (CStrCompare(word, "loss") == 0)
+        {
+            if (renderer.GetDevice() != nullptr)
+            {
+                renderer.GetDevice()->InjectDeviceLoss();
+            }
+            else
+            {
+                RhiLogV(LogVerbosity::Warn, "renderer_demo: script: loss skipped (no device right now)");
+            }
+        }
+        else if (CStrCompareN(word, "crash:", 6) == 0)
+        {
+            // A crash in the middle of a run that already reset the device: the report must show the epoch
+            // and the reset count.
+            const char* kind = word + 6;
+            vse::debug::RunCrashTest(CStrCompare(kind, "segv") == 0     ? vse::debug::CrashTestKind::Segv
+                                     : CStrCompare(kind, "assert") == 0 ? vse::debug::CrashTestKind::Assert
+                                                                        : vse::debug::CrashTestKind::Abort);
+        }
+        else if (CStrCompare(word, "overlay") == 0)
+        {  // the F11 key, for scripts: toggles the text overlay
+            overlay_on_ = !overlay_on_;
+            SetOverlay();
+            RhiLogV(LogVerbosity::Info, "renderer_demo: the text overlay is %s", overlay_on_ ? "on" : "off");
+        }
+        else if (CStrCompare(word, "quit") == 0)
+        {
+            Quit(kExitOk);
         }
         else
         {
-            Renderer& renderer = *frame.GetRenderer();
-            struct ResetParts
-            {
-                DemoFrame* frame;
-                DemoScene* scene;
-            } parts{&frame, &scene};
-            renderer.SetResetCallbacks(
-                [](void*, const char* stage)
-                {
-                    RhiLogV(LogVerbosity::Info,
-                            "renderer_demo: changing settings (%s): the window keeps its last picture", stage);
-                },
-                [](void* user, bool ok)
-                {
-                    auto* p = static_cast<ResetParts*>(user);
-                    Renderer* r = p->frame->GetRenderer();
-                    p->scene->Rebind(r->GetDevice());  // also when there is no device: it must not keep the old one
-                    if (r->GetDevice() != nullptr)
-                    {
-                        p->frame->Rebind(r->GetDevice(), r->GetSwapchain());
-                    }
-                    if (!ok)
-                    {
-                        RhiLogV(LogVerbosity::Warn,
-                                "renderer_demo: the change did not work; the previous settings are back");
-                    }
-                },
-                &parts);
-
-            Script script;
-            if (options.script != nullptr)
-            {
-                script.Parse(options.script);
-            }
-            RhiLogV(
-                LogVerbosity::Info,
-                "renderer_demo keys: F1 vsync, F2 validation, F3 next GPU, F4 render scale, F5 fullscreen, F6 swapchain format, F7 shader quality, F9 force reset, F10 lose the device, F11 text overlay");
-            bool previous_keys[11] = {};
-            bool overlay_on = true;
-            char status_line[384] = {};
-            auto set_overlay = [&]
-            {
-                const char* greeting = options.text != nullptr ? options.text : "Hello, world!";
-                frame.SetOverlay(overlay_on, StringView(greeting, CStrLength(greeting)),
-                                 StringView(status_line, CStrLength(status_line)));
-            };
-            set_overlay();
-            bool measure_next_frame = false;
-            double measure_start = 0.0;
-
-            CameraController controller(scene);
-            const double start = NowSeconds();
-            double window_start = start;
-            double previous = start;
-            u64 window_frames = 0;
-            long frames = 0;
-            long rss_at_start = 0;
-            bool quit = false;
-            auto apply = [&](const char* what, const RenderSettings& wanted)
-            {
-                const double t = NowSeconds();
-                // Through the settings system: the change is validated, layered (and so saved by --save-settings style
-                // code), announced, and the renderer applies it with the cheapest sufficient action; a failure rolls
-                // the setting back.
-                Vector<vse::settings::ChangeRequest> requests;
-                renderer::RenderSettingsToChanges(wanted, g_demo_settings->GetRegistry(), &requests);
-                g_demo_settings->Get().SetCapabilityCheck(&renderer::RendererCapability, &renderer);
-                const vse::settings::SetResult set = g_demo_settings->Get().Apply(
-                    requests.Data(), requests.Size(), &renderer::ApplySharedChange, &renderer);
-                if (set.error == vse::settings::SetError::ApplyFailed)
-                {  // the renderer was asked and said no; the setting is rolled back
-                    LogApply(what, renderer.LastApply());
-                    return;
-                }
-                if (!set.Ok())
-                {  // refused before the renderer was asked (a missing capability, a value outside the range): say why,
-                   // change nothing
-                    RhiLogV(LogVerbosity::Warn,
-                            "renderer_demo: %s: the settings system refused the change (error %d, value %s)", what,
-                            static_cast<int>(set.error), vse::settings::ValueErrorName(set.value));
-                    return;
-                }
-                ApplyResult unchanged;  // nothing differed: the renderer reports "ok, nothing to do"
-                if (set.Ok() && set.changed == 0)
-                {
-                    unchanged = renderer.ApplySettings(wanted);
-                }
-                const ApplyResult& r = set.Ok() && set.changed == 0 ? unchanged : renderer.LastApply();
-                LogApply(what, r);
-                if (r.ok && r.performed >= CostClass::Swapchain)
-                {
-                    measure_next_frame = true;
-                    measure_start = t;
-                }
-            };
-            bool stop = false;  // set by a frame that failed or lost the device for good; the run ends after it
-            // One frame with the scene and the camera as they are. The loop below calls it, and so does the window
-            // while Windows holds the thread in its own loop (the user dragging the window's frame), so the picture
-            // follows the size while the frame is dragged.
-            auto draw = [&]()
-            {
-                if (stop || (options.frames > 0 && frames >= options.frames))
-                {
-                    return;  // (the window's loop may call again after the run ended)
-                }
-                const double now_time = NowSeconds();
-                const f32 dt = static_cast<f32>(now_time - previous < 0.1 ? now_time - previous : 0.1);
-                previous = now_time;
-                controller.Update(input, dt);
-                const f32 seconds = static_cast<f32>(now_time - start);
-                scene.Animate(seconds);
-                rhi::Swapchain* swapchain = renderer.GetSwapchain();
-                const f32 aspect = swapchain != nullptr && swapchain->Height() > 0
-                                       ? static_cast<f32>(swapchain->Width()) / static_cast<f32>(swapchain->Height())
-                                       : 1.0f;
-                Camera camera = controller.Get(aspect);
-                FitCameraDepthRange(scene.Scene(), &camera, 0.1f);
-                frame.SetTime(seconds, dt);
-                frame.SetOverlayScale(window->ContentScale());  // the display's scale, which changes when the window
-                                                                // moves to another monitor
-                const FrameStatus status = frame.Render(&scene.Scene(), &camera, nullptr);
-                if (status == FrameStatus::DeviceLost)
-                {
-                    if (renderer.IsBroken() || options.inject_device_loss != 0)
-                    {
-                        RhiLogV(LogVerbosity::Error, "renderer_demo: the GPU device was lost; stopping");
-                        exit_code = kExitDeviceLost;
-                        stop = true;
-                        return;
-                    }
-                    RhiLogV(LogVerbosity::Warn, "renderer_demo: the GPU device was lost; recovering");
-                    ++frames;
-                    return;
-                }
-                if (status == FrameStatus::Failed)
-                {
-                    RhiLogV(LogVerbosity::Error, "renderer_demo: a frame failed: %s", frame.LastError());
-                    exit_code = kExitFailure;
-                    stop = true;
-                    return;
-                }
-                if (status == FrameStatus::Skipped)
-                {  // minimized or recovering: wait without spinning; it still counts toward --frames
-                    ++frames;
-                    os::SleepNanos(10 * 1000 * 1000);
-                    return;
-                }
-                if (measure_next_frame)
-                {
-                    RhiLogV(LogVerbosity::Info,
-                            "renderer_demo: first good frame %.2f ms after the change was asked for",
-                            (NowSeconds() - measure_start) * 1000.0);
-                    measure_next_frame = false;
-                }
-                ++frames;
-                ++window_frames;
-                if (rss_at_start == 0 && frames >= kMemoryCheckStart)
-                {
-                    rss_at_start = static_cast<long>(os::ResidentMemoryKiB());
-                }
-                const double now = NowSeconds();
-                if (now - window_start >= 1.0)
-                {
-                    RhiLogV(
-                        LogVerbosity::Info,
-                        "renderer_demo: %llu frames, %.3f ms/frame, %u objects drawn in %u draws, %u point lights (%u culled, %u dropped), %u volume draws",
-                        static_cast<unsigned long long>(window_frames),
-                        (now - window_start) * 1000.0 / static_cast<double>(window_frames),
-                        frame.GBufferStatistics().drawn_objects, frame.GBufferStatistics().draws,
-                        frame.Lights().point_count, frame.Lights().point_culled, frame.Lights().dropped,
-                        frame.PointDraws());
-                    if (renderer.GetDevice() != nullptr)
-                    {
-                        FormatTo(status_line, sizeof(status_line), "%.2f ms/frame | %s | %s",
-                                 (now - window_start) * 1000.0 / static_cast<double>(window_frames),
-                                 renderer.GetDevice()->Adapter().name, renderer.GetDevice()->BackendName());
-                        set_overlay();
-                    }
-                    window_start = now;
-                    window_frames = 0;
-                }
-            };
-            using Draw = decltype(draw);
-            window->SetModalLoopCallback(
-                [](void* user)
-                {
-                    Draw& frame_once = *static_cast<Draw*>(user);
-                    frame_once();
-                },
-                &draw);
-            while (!quit && !stop && !window->ShouldClose() && (options.frames <= 0 || frames < options.frames))
-            {
-                input.BeginFrame();
-                window->PumpEvents();  // may draw frames itself (above), and so end the run
-                if (stop)
-                {
-                    break;
-                }
-                // Script words that are due.
-                while (script.next < script.count && frames >= script.wait_until)
-                {
-                    const char* word = script.words[script.next++];
-                    if (CStrCompareN(word, "frame:", 6) == 0)
-                    {
-                        script.wait_until = CStrToLong(word + 6);
-                    }
-                    else if (CStrCompareN(word, "set:", 4) == 0)
-                    {
-                        RenderSettings wanted = renderer.Settings();
-                        const char* eq = CStrFindChar(word + 4, '=');
-                        char key[64];
-                        bool applied = false;
-                        if (eq != nullptr && static_cast<usize>(eq - (word + 4)) < sizeof(key))
-                        {
-                            MemCopy(key, word + 4, static_cast<usize>(eq - (word + 4)));
-                            key[eq - (word + 4)] = '\0';
-                            const SettingId id = wanted.Registry().FindByName(key);
-                            if (id.IsValid())
-                            {
-                                const SetStatus status = wanted.SetFromString(id, eq + 1);
-                                if (status == SetStatus::Ok || status == SetStatus::Clamped)
-                                {
-                                    apply(word, wanted);
-                                    applied = true;
-                                }
-                            }
-                        }
-                        if (!applied)
-                        {
-                            RhiLogV(LogVerbosity::Error, "renderer_demo: script: bad setting '%s' (use set:key=value)",
-                                    word + 4);
-                        }
-                    }
-                    else if (CStrCompare(word, "reset") == 0)
-                    {
-                        const double t = NowSeconds();
-                        const ApplyResult r = renderer.ForceDeviceReset();
-                        LogApply("reset", r);
-                        if (r.ok)
-                        {
-                            measure_next_frame = true;
-                            measure_start = t;
-                        }
-                    }
-                    else if (CStrCompare(word, "gpu:next") == 0)
-                    {
-                        char id[64];
-                        if (renderer.GetDevice() == nullptr)
-                        {
-                            RhiLogV(LogVerbosity::Warn,
-                                    "renderer_demo: script: gpu:next skipped (no device right now)");
-                        }
-                        else if (NextAdapterId(*renderer.GetDevice(), id, sizeof(id)))
-                        {
-                            RenderSettings wanted = renderer.Settings();
-                            wanted.SetText(renderer::settings::kAdapter, id);
-                            apply("gpu:next", wanted);
-                        }
-                    }
-                    else if (CStrCompare(word, "loss") == 0)
-                    {
-                        if (renderer.GetDevice() != nullptr)
-                        {
-                            renderer.GetDevice()->InjectDeviceLoss();
-                        }
-                        else
-                        {
-                            RhiLogV(LogVerbosity::Warn, "renderer_demo: script: loss skipped (no device right now)");
-                        }
-                    }
-                    else if (CStrCompareN(word, "crash:", 6) == 0)
-                    {
-                        // A crash in the middle of a run that already reset the device: the report must show the epoch
-                        // and the reset count.
-                        const char* kind = word + 6;
-                        vse::debug::RunCrashTest(CStrCompare(kind, "segv") == 0     ? vse::debug::CrashTestKind::Segv
-                                                 : CStrCompare(kind, "assert") == 0 ? vse::debug::CrashTestKind::Assert
-                                                                                    : vse::debug::CrashTestKind::Abort);
-                    }
-                    else if (CStrCompare(word, "overlay") == 0)
-                    {  // the F11 key, for scripts: toggles the text overlay
-                        overlay_on = !overlay_on;
-                        set_overlay();
-                        RhiLogV(LogVerbosity::Info, "renderer_demo: the text overlay is %s", overlay_on ? "on" : "off");
-                    }
-                    else if (CStrCompare(word, "quit") == 0)
-                    {
-                        quit = true;
-                    }
-                    else
-                    {
-                        RhiLogV(LogVerbosity::Error, "renderer_demo: script: unknown word '%s'", word);
-                    }
-                }
-                // The live keys: one action per press.
-                const os::Key function_keys[] = {os::Key::F1, os::Key::F2,  os::Key::F3, os::Key::F4,
-                                                 os::Key::F5, os::Key::F6,  os::Key::F7, os::Key::F8,
-                                                 os::Key::F9, os::Key::F10, os::Key::F11};
-                if (options.script == nullptr)
-                {
-                    for (int k = 0; k < 11; ++k)
-                    {
-                        const bool down = input.keyboard.IsDown(function_keys[k]);
-                        if (down && !previous_keys[k])
-                        {
-                            RenderSettings wanted = renderer.Settings();
-                            char id[64];
-                            switch (k)
-                            {
-                            case 0:
-                                wanted.SetEnum(renderer::settings::kPresentMode,
-                                               wanted.GetEnum(renderer::settings::kPresentMode) == 0 ? 2 : 0);
-                                apply("F1 vsync", wanted);
-                                break;
-                            case 1:
-                                wanted.SetEnum(renderer::settings::kValidation,
-                                               wanted.GetEnum(renderer::settings::kValidation) == 2 ? 1 : 2);
-                                wanted.SetBool(renderer::settings::kSyncValidation,
-                                               wanted.GetEnum(renderer::settings::kValidation) == 2);
-                                apply("F2 validation", wanted);
-                                break;
-                            case 2:
-                                if (renderer.GetDevice() != nullptr &&
-                                    NextAdapterId(*renderer.GetDevice(), id, sizeof(id)))
-                                {
-                                    wanted.SetText(renderer::settings::kAdapter, id);
-                                    apply("F3 next GPU", wanted);
-                                }
-                                break;
-                            case 3:
-                                wanted.SetFloat(renderer::settings::kRenderScale,
-                                                wanted.GetFloat(renderer::settings::kRenderScale) >= 2.0f
-                                                    ? 0.5f
-                                                    : wanted.GetFloat(renderer::settings::kRenderScale) * 2.0f);
-                                apply("F4 render scale", wanted);
-                                break;
-                            case 4:
-                                wanted.SetBool(renderer::settings::kFullscreen,
-                                               !wanted.GetBool(renderer::settings::kFullscreen));
-                                apply("F5 fullscreen", wanted);
-                                break;
-                            case 5:
-                                CycleEnum(&wanted, renderer::settings::kSwapchainFormat);
-                                apply("F6 swapchain format", wanted);
-                                break;
-                            case 6:
-                                CycleEnum(&wanted, renderer::settings::kShaderQuality);
-                                apply("F7 shader quality", wanted);
-                                break;
-                            case 8:
-                            {
-                                const double t = NowSeconds();
-                                const ApplyResult r = renderer.ForceDeviceReset();
-                                LogApply("F9 force reset", r);
-                                if (r.ok)
-                                {
-                                    measure_next_frame = true;
-                                    measure_start = t;
-                                }
-                                break;
-                            }
-                            case 9:
-                                if (renderer.GetDevice() != nullptr)
-                                {
-                                    renderer.GetDevice()->InjectDeviceLoss();
-                                    RhiLogV(LogVerbosity::Info, "renderer_demo: F10: the device was told it is lost");
-                                }
-                                break;
-                            case 10:
-                                overlay_on = !overlay_on;
-                                set_overlay();
-                                RhiLogV(LogVerbosity::Info, "renderer_demo: the text overlay is %s",
-                                        overlay_on ? "on" : "off");
-                                break;
-                            default: break;
-                            }
-                        }
-                        previous_keys[k] = down;
-                    }
-                }
-                draw();
-            }
-            window->SetModalLoopCallback(nullptr, nullptr);  // `draw` ends with this scope
-            if (exit_code == kExitOk && options.frames >= kMemoryCheckFrames && rss_at_start == 0)
-            {
-                RhiLogV(LogVerbosity::Warn,
-                        "renderer_demo: the memory check did not run (fewer than %ld frames were drawn)",
-                        kMemoryCheckStart);
-            }
-            if (exit_code == kExitOk && options.frames >= kMemoryCheckFrames && rss_at_start > 0)
-            {
-                const long rss_at_end = static_cast<long>(os::ResidentMemoryKiB());
-                RhiLogV(
-                    LogVerbosity::Info,
-                    "renderer_demo: resident memory %ld KiB at frame %ld, %ld KiB at frame %ld; %lld open handles; %llu resets",
-                    rss_at_start, kMemoryCheckStart, rss_at_end, frames, static_cast<long long>(os::OpenHandleCount()),
-                    static_cast<unsigned long long>(renderer.Stats().resets));
-                if (rss_at_end - rss_at_start > kMemoryGrowthLimitKiB && options.script == nullptr)
-                {  // a script resets devices on purpose: report only
-                    RhiLogV(LogVerbosity::Error, "renderer_demo: memory grew by %ld KiB over the run",
-                            rss_at_end - rss_at_start);
-                    exit_code = kExitFailure;
-                }
-            }
-            if (host.GetDevice() != nullptr)
-            {
-                host.GetDevice()->WaitIdle();
-            }
-            scene.Destroy();
-            frame.Destroy();
+            RhiLogV(LogVerbosity::Error, "renderer_demo: script: unknown word '%s'", word);
         }
     }
-    host.Destroy();
-    return exit_code;
+}
+
+bool RendererDemo::OnCommandOnly(i32* exit_code)
+{
+    if (!options_.list_gpus)
+    {
+        return false;
+    }
+    *exit_code = ListGpus(Settings());
+    return true;
+}
+
+void RendererDemo::OnDeviceSetup(DeviceCreateInfo& info)
+{
+    info.faults.lose_device_at_frame = static_cast<u32>(options_.inject_device_loss);
+    info.faults.fail_allocations_from = static_cast<u32>(options_.inject_oom);
+}
+
+void RendererDemo::OnSceneSetup(SceneFrameSetup& setup)
+{
+    const SceneOptions so = SceneOptionsFor(options_);
+    setup.max_objects = so.objects + 16;
+    setup.max_lights = so.lights + 2;
+    setup.gbuffer_layer = options_.gbuffer_layer;
+    setup.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
+    setup.prewarm_pipelines = options_.prewarm;
+    if (options_.inject_device_loss != 0)
+    {
+        setup.recovery.max_attempts = 0;  // the injected loss is the terminal kind the tests expect
+    }
+}
+
+bool RendererDemo::OnStart()
+{
+    SceneOptions so = SceneOptionsFor(options_);
+    so.resources = &Gpu().Resources();
+    if (!scene_.Create(Gpu().Device(), Gpu().Scene()->Materials(), Gpu().Scene()->Templates(), so))
+    {
+        RhiLogV(LogVerbosity::Error, "renderer_demo: could not create the target or the scene");
+        return false;
+    }
+    if (Screenshot())
+    {
+        if (options_.has_text)
+        {
+            Gpu().Scene()->SetOverlay(true, options_.text.View(), StringView("screenshot"));
+        }
+        return true;
+    }
+    if (options_.script.Length() != 0)
+    {
+        script_.Parse(options_.script.CStr());
+    }
+    RhiLogV(
+        LogVerbosity::Info,
+        "renderer_demo keys: F1 vsync, F2 validation, F3 next GPU, F4 render scale, F5 fullscreen, F6 swapchain format, F7 shader quality, F9 force reset, F10 lose the device, F11 text overlay");
+    SetOverlay();
+    controller_ = MakeUnique<CameraController>(scene_);
+    start_ = NowSeconds();
+    window_start_ = start_;
+    previous_ = start_;
+    return true;
+}
+
+void RendererDemo::OnResetBegin(const char* stage)
+{
+    RhiLogV(LogVerbosity::Info, "renderer_demo: changing settings (%s): the window keeps its last picture", stage);
+}
+
+void RendererDemo::OnResetEnd(bool ok)
+{
+    scene_.Rebind(Gpu().Device());
+    if (!ok)
+    {
+        RhiLogV(LogVerbosity::Warn, "renderer_demo: the change did not work; the previous settings are back");
+    }
+}
+
+void RendererDemo::OnInput(const app::Input& input)
+{
+    if (Window() == nullptr || options_.script.Length() != 0)
+    {
+        return;
+    }
+    Renderer& renderer = *Gpu().Scene()->GetRenderer();
+    // The live keys: one action per press.
+    const os::Key function_keys[] = {os::Key::F1, os::Key::F2, os::Key::F3, os::Key::F4,  os::Key::F5, os::Key::F6,
+                                     os::Key::F7, os::Key::F8, os::Key::F9, os::Key::F10, os::Key::F11};
+    for (int k = 0; k < 11; ++k)
+    {
+        if (input.edges.Pressed(function_keys[k]))
+        {
+            RenderSettings wanted = renderer.Settings();
+            char id[64];
+            switch (k)
+            {
+            case 0:
+                wanted.SetEnum(renderer::settings::kPresentMode,
+                               wanted.GetEnum(renderer::settings::kPresentMode) == 0 ? 2 : 0);
+                Apply("F1 vsync", wanted);
+                break;
+            case 1:
+                wanted.SetEnum(renderer::settings::kValidation,
+                               wanted.GetEnum(renderer::settings::kValidation) == 2 ? 1 : 2);
+                wanted.SetBool(renderer::settings::kSyncValidation,
+                               wanted.GetEnum(renderer::settings::kValidation) == 2);
+                Apply("F2 validation", wanted);
+                break;
+            case 2:
+                if (renderer.GetDevice() != nullptr && NextAdapterId(*renderer.GetDevice(), id, sizeof(id)))
+                {
+                    wanted.SetText(renderer::settings::kAdapter, id);
+                    Apply("F3 next GPU", wanted);
+                }
+                break;
+            case 3:
+                wanted.SetFloat(renderer::settings::kRenderScale,
+                                wanted.GetFloat(renderer::settings::kRenderScale) >= 2.0f
+                                    ? 0.5f
+                                    : wanted.GetFloat(renderer::settings::kRenderScale) * 2.0f);
+                Apply("F4 render scale", wanted);
+                break;
+            case 4:
+                wanted.SetBool(renderer::settings::kFullscreen, !wanted.GetBool(renderer::settings::kFullscreen));
+                Apply("F5 fullscreen", wanted);
+                break;
+            case 5:
+                CycleEnum(&wanted, renderer::settings::kSwapchainFormat);
+                Apply("F6 swapchain format", wanted);
+                break;
+            case 6:
+                CycleEnum(&wanted, renderer::settings::kShaderQuality);
+                Apply("F7 shader quality", wanted);
+                break;
+            case 8:
+            {
+                const double t = NowSeconds();
+                const ApplyResult r = renderer.ForceDeviceReset();
+                LogApply("F9 force reset", r);
+                if (r.ok)
+                {
+                    measure_next_frame_ = true;
+                    measure_start_ = t;
+                }
+                break;
+            }
+            case 9:
+                if (renderer.GetDevice() != nullptr)
+                {
+                    renderer.GetDevice()->InjectDeviceLoss();
+                    RhiLogV(LogVerbosity::Info, "renderer_demo: F10: the device was told it is lost");
+                }
+                break;
+            case 10:
+                overlay_on_ = !overlay_on_;
+                SetOverlay();
+                RhiLogV(LogVerbosity::Info, "renderer_demo: the text overlay is %s", overlay_on_ ? "on" : "off");
+                break;
+            default: break;
+            }
+        }
+    }
+}
+
+void RendererDemo::OnFrame(f64)
+{
+    if (Window() != nullptr)
+    {
+        RunScript();
+        if (Window()->IsMinimized())
+        {
+            ++frames_;  // nothing is drawn, but the script's frames go on
+        }
+    }
+}
+
+void RendererDemo::OnRender(f32)
+{
+    if (Frames() != 0 && static_cast<u64>(frames_) >= Frames())
+    {
+        return;  // --frames is a number of pictures, neither more nor fewer
+    }
+    if (Screenshot())
+    {
+        // A fixed moment and camera, so the picture is the same each run.
+        scene_.Animate(0.5f);
+        Camera camera = scene_.OverviewCamera(Gpu().AspectRatio());
+        FitCameraDepthRange(scene_.Scene(), &camera, 0.1f);
+        DrawAt(scene_.Scene(), camera, 0.5f, 0.016f);
+        ++frames_;
+        return;
+    }
+    if (lost_)
+    {
+        return;
+    }
+    Renderer& renderer = *Gpu().Scene()->GetRenderer();
+    const double now_time = NowSeconds();
+    const f32 dt = static_cast<f32>(now_time - previous_ < 0.1 ? now_time - previous_ : 0.1);
+    previous_ = now_time;
+    controller_->Update(InputNow(), dt);
+    const f32 seconds = static_cast<f32>(now_time - start_);
+    scene_.Animate(seconds);
+    Camera camera = controller_->Get(Gpu().AspectRatio());
+    FitCameraDepthRange(scene_.Scene(), &camera, 0.1f);
+    // The display's scale changes when the window moves to another monitor.
+    Gpu().Scene()->SetOverlayScale(Window()->ContentScale());
+    const FrameStatus status = DrawAt(scene_.Scene(), camera, seconds, dt);
+    if (status == FrameStatus::DeviceLost)
+    {
+        lost_ = Quitting();
+        if (!lost_)
+        {
+            RhiLogV(LogVerbosity::Warn, "renderer_demo: the GPU device was lost; recovering");
+            ++frames_;
+        }
+        return;
+    }
+    if (status == FrameStatus::Failed)
+    {
+        return;
+    }
+    if (status == FrameStatus::Skipped)
+    {  // minimized or recovering; it still counts toward --frames
+        ++frames_;
+        return;
+    }
+    if (measure_next_frame_)
+    {
+        RhiLogV(LogVerbosity::Info, "renderer_demo: first good frame %.2f ms after the change was asked for",
+                (NowSeconds() - measure_start_) * 1000.0);
+        measure_next_frame_ = false;
+    }
+    ++frames_;
+    ++window_frames_;
+    if (rss_at_start_ == 0 && frames_ >= kMemoryCheckStart)
+    {
+        rss_at_start_ = static_cast<long>(os::ResidentMemoryKiB());
+    }
+    const double now = NowSeconds();
+    if (now - window_start_ >= 1.0)
+    {
+        const DemoFrame& frame = *Gpu().Scene();
+        const double ms = (now - window_start_) * 1000.0 / static_cast<double>(window_frames_);
+        RhiLogV(
+            LogVerbosity::Info,
+            "renderer_demo: %llu frames, %.3f ms/frame, %u objects drawn in %u draws, %u point lights (%u culled, %u dropped), %u volume draws",
+            static_cast<unsigned long long>(window_frames_), ms, frame.GBufferStatistics().drawn_objects,
+            frame.GBufferStatistics().draws, frame.Lights().point_count, frame.Lights().point_culled,
+            frame.Lights().dropped, frame.PointDraws());
+        if (renderer.GetDevice() != nullptr)
+        {
+            FormatTo(status_line_, sizeof(status_line_), "%.2f ms/frame | %s | %s", ms,
+                     renderer.GetDevice()->Adapter().name, renderer.GetDevice()->BackendName());
+            SetOverlay();
+        }
+        window_start_ = now;
+        window_frames_ = 0;
+    }
+}
+
+bool RendererDemo::OnScreenshot(vse::Span<const byte>, u32, u32)
+{
+    const DemoFrame& frame = *Gpu().Scene();
+    if (!frame.LastGBufferOk())
+    {
+        RhiLogV(LogVerbosity::Error, "renderer_demo: some objects could not be drawn");
+        return false;
+    }
+    RhiLogV(LogVerbosity::Info, "renderer_demo: wrote %s (%u objects, %u point lights, %u light volume draws)",
+            ScreenshotPath(), scene_.ObjectCount(), frame.Lights().point_count, frame.PointDraws());
+    return true;
+}
+
+void RendererDemo::OnShutdown()
+{
+    if (Window() != nullptr && ExitCode() == kExitOk && Frames() >= kMemoryCheckFrames)
+    {
+        if (rss_at_start_ == 0)
+        {
+            RhiLogV(LogVerbosity::Warn,
+                    "renderer_demo: the memory check did not run (fewer than %ld frames were drawn)",
+                    kMemoryCheckStart);
+        }
+        else
+        {
+            const long rss_at_end = static_cast<long>(os::ResidentMemoryKiB());
+            RhiLogV(
+                LogVerbosity::Info,
+                "renderer_demo: resident memory %ld KiB at frame %ld, %ld KiB at frame %ld; %lld open handles; %llu resets",
+                rss_at_start_, kMemoryCheckStart, rss_at_end, frames_, static_cast<long long>(os::OpenHandleCount()),
+                static_cast<unsigned long long>(Gpu().Scene()->GetRenderer()->Stats().resets));
+            if (rss_at_end - rss_at_start_ > kMemoryGrowthLimitKiB && options_.script.Length() == 0)
+            {  // a script resets devices on purpose: report only
+                RhiLogV(LogVerbosity::Error, "renderer_demo: memory grew by %ld KiB over the run",
+                        rss_at_end - rss_at_start_);
+                Fail();
+            }
+        }
+    }
+    Gpu().WaitIdle();
+    scene_.Destroy();
 }
 
 bool ParseCount(const char* text, long* out, long max = 0x7fffffffL)
@@ -1025,17 +900,124 @@ const char kUsageFormat[] =
     "  --inject-device-loss F  fault injection: lose the GPU device at frame F (exit code 3)\n"
     "  --inject-oom N    fault injection: fail device-memory allocation number N and every one after it\n";
 
-int Usage(const char* program, int code)
+const os::CommandLineOption kCliOptions[] = {{"no-vsync", false},
+                                             {"validation", false},
+                                             {"objects", true},
+                                             {"lights", true},
+                                             {"origin-offset", true},
+                                             {"gbuffer", true},
+                                             {"inject-device-loss", true},
+                                             {"inject-oom", true},
+                                             {"gpu", true},
+                                             {"prewarm", false},
+                                             {"list-gpus", false},
+                                             {"script", true},
+                                             {"text", true}};
+
+app::ApplicationDesc Desc()
 {
-    if (code == kExitOk)
+    static char usage_text[4096];
+    FormatTo(usage_text, sizeof(usage_text), kUsageFormat, "PROGRAM");
+    app::ApplicationDesc desc;
+    desc.name = "renderer_demo";
+    desc.headless_option = false;
+    desc.usage = usage_text;
+    desc.options = vse::Span<const os::CommandLineOption>(kCliOptions, sizeof(kCliOptions) / sizeof(kCliOptions[0]));
+    desc.drawing = app::DrawingLevel::Scene;
+    desc.screenshot_width = kShotWidth;
+    desc.screenshot_height = kShotHeight;
+    desc.screenshot_frames = 1;
+    return desc;
+}
+
+bool UsageError()
+{
+    out::PrintError(kUsageFormat, "renderer_demo");
+    return false;
+}
+
+bool RendererDemo::OnCommandLine(const os::CommandLine<HeapAllocator>& line)
+{
+    const char* frames_env = os::GetEnvironment("RENDERER_DEMO_FRAMES");
+    StringView given;
+    if (frames_env != nullptr && !line.TryGetOption("frames", given))
     {
-        out::Print(kUsageFormat, program);
+        const long frames = CStrToLong(frames_env);
+        SetFrames(frames > 0 ? static_cast<u64>(frames) : Frames());
     }
-    else
+    if (line.ArgCount() != 0)
     {
-        out::PrintError(kUsageFormat, program);
+        return UsageError();
     }
-    return code;
+    StringView value;
+    options_.no_vsync = line.HasFlag("no-vsync");
+    options_.validation = line.HasFlag("validation");
+    if (line.TryGetOption("objects", value) &&
+        (!ParseCount(value.Data(), &options_.objects, 20000) || options_.objects < 64))
+    {
+        return UsageError();
+    }
+    if (line.TryGetOption("lights", value) && !ParseCount(value.Data(), &options_.lights, 16000))
+    {
+        return UsageError();
+    }
+    if (line.TryGetOption("origin-offset", value))
+    {
+        const char* text = value.Data();
+        const ParseDoubleResult parsed = ParseDoubleExact(text, text + CStrLength(text));
+        if (!parsed.ok || parsed.end != text + CStrLength(text) || !(parsed.value >= 0.0) || parsed.value > 1.0e12)
+        {
+            return UsageError();
+        }
+        options_.origin_offset = parsed.value;
+    }
+    if (line.TryGetOption("gbuffer", value))
+    {
+        options_.gbuffer_layer = ParseLayer(value.Data());
+        if (options_.gbuffer_layer < 0)
+        {
+            return UsageError();
+        }
+    }
+    if (line.TryGetOption("inject-device-loss", value) && !ParseCount(value.Data(), &options_.inject_device_loss))
+    {
+        return UsageError();
+    }
+    if (line.TryGetOption("inject-oom", value) && !ParseCount(value.Data(), &options_.inject_oom))
+    {
+        return UsageError();
+    }
+    if (line.TryGetOption("gpu", value))
+    {
+        options_.gpu = String<HeapAllocator>(HeapAllocator::Default(), value);
+    }
+    options_.prewarm = line.HasFlag("prewarm");
+    options_.list_gpus = line.HasFlag("list-gpus");
+    if (line.TryGetOption("script", value))
+    {
+        options_.script = String<HeapAllocator>(HeapAllocator::Default(), value);
+    }
+    if (line.TryGetOption("text", value))
+    {
+        options_.text = String<HeapAllocator>(HeapAllocator::Default(), value);
+        options_.has_text = true;
+    }
+    // The flags of this program that are settings: put them into the settings, so --list-settings and --save-settings
+    // show them.
+    if (options_.no_vsync)
+    {
+        Settings().SetLegacy("renderer.present_mode", "immediate", "--no-vsync");
+    }
+    if (options_.validation)
+    {
+        Settings().SetLegacy("renderer.validation", "on", "--validation");
+        Settings().SetLegacy("renderer.sync_validation", "true", "--validation");
+    }
+    if (options_.gpu.Length() != 0)
+    {
+        Settings().SetLegacy("renderer.adapter", options_.gpu.CStr(), "--gpu");
+    }
+    return true;
 }
 
 }  // namespace
@@ -1044,161 +1026,9 @@ int Usage(const char* program, int code)
 // Linux and `wWinMain` (the Windows subsystem, no console window of its own) on Windows.
 int EngineMain(int argc, char** argv)
 {
-    ::vse::rhi::RegisterCompiledBackends();  // before any device: the backends this build has
-    const vse::debug::ProgramDebugSetup debug_setup = vse::debug::StartProgramDebugging(argc, argv);
-    vse::debug::RunCrashTest(
-        debug_setup.crash_test);              // --crash-test=segv|abort|assert|ensure, before any window or device
     LogRhi.SetVerbosity(LogVerbosity::Info);  // the frame-time line is Info
-    demo::DemoSettings demo_settings;
-    char usage_text[4096];
-    const os::CommandLine<HeapAllocator> native(HeapAllocator::Default(), argc, argv);
-    FormatTo(usage_text, sizeof(usage_text), kUsageFormat, native.ProgramName().Data());
-    if (!demo_settings.Begin("renderer_demo", usage_text, argc, argv))
-    {
-        return kExitUsage;
-    }
-    g_demo_settings = &demo_settings;
-    // What the settings system did not take: --set, --settings, --gpu, --backend, ... are handled there.
-    static const os::CommandLineOption kCliOptions[] = {{"frames", true},
-                                                        {"screenshot", true},
-                                                        {"backend", true},
-                                                        {"no-vsync", false},
-                                                        {"validation", false},
-                                                        {"objects", true},
-                                                        {"lights", true},
-                                                        {"origin-offset", true},
-                                                        {"gbuffer", true},
-                                                        {"inject-device-loss", true},
-                                                        {"inject-oom", true},
-                                                        {"gpu", true},
-                                                        {"prewarm", false},
-                                                        {"list-gpus", false},
-                                                        {"script", true},
-                                                        {"text", true},
-                                                        {"help", false},
-                                                        {"-h", false},
-                                                        vse::debug::kCrashHandlerOption,
-                                                        vse::debug::kCrashTestOption};
-    const os::CommandLine<HeapAllocator> line(HeapAllocator::Default(), demo_settings.RestCount(),
-                                              demo_settings.RestArgs(),
-                                              vse::Span<const os::CommandLineOption>(kCliOptions, 20));
-    const char* program = line.ProgramName().Data();
-    Options options;
-    const char* frames_env = os::GetEnvironment("RENDERER_DEMO_FRAMES");
-    options.frames = frames_env != nullptr ? CStrToLong(frames_env) : 0;
-    if (line.HasFlag("help") || line.HasFlag("-h"))
-    {
-        return Usage(program, kExitOk);
-    }
-    if (!line.Ok() || line.ArgCount() != 0)
-    {
-        out::PrintError("%s: %s\n", program, line.Ok() ? "unexpected argument" : line.Error().Data());
-        return Usage(program, kExitUsage);
-    }
-    StringView value;
-    if (line.TryGetOption("frames", value) && !ParseCount(value.Data(), &options.frames))
-    {
-        return Usage(program, kExitUsage);
-    }
-    if (line.TryGetOption("screenshot", value))
-    {
-        options.screenshot = value.Data();
-    }
-    if (line.TryGetOption("backend", value))
-    {
-        options.backend = value.Data();
-    }
-    options.no_vsync = line.HasFlag("no-vsync");
-    options.validation = line.HasFlag("validation");
-    if (line.TryGetOption("objects", value) &&
-        (!ParseCount(value.Data(), &options.objects, 20000) || options.objects < 64))
-    {
-        return Usage(program, kExitUsage);
-    }
-    if (line.TryGetOption("lights", value) && !ParseCount(value.Data(), &options.lights, 16000))
-    {
-        return Usage(program, kExitUsage);
-    }
-    if (line.TryGetOption("origin-offset", value))
-    {
-        const char* text = value.Data();
-        const ParseDoubleResult parsed = ParseDoubleExact(text, text + CStrLength(text));
-        if (!parsed.ok || parsed.end != text + CStrLength(text) || !(parsed.value >= 0.0) || parsed.value > 1.0e12)
-        {
-            return Usage(program, kExitUsage);
-        }
-        options.origin_offset = parsed.value;
-    }
-    if (line.TryGetOption("gbuffer", value))
-    {
-        options.gbuffer_layer = ParseLayer(value.Data());
-        if (options.gbuffer_layer < 0)
-        {
-            return Usage(program, kExitUsage);
-        }
-    }
-    if (line.TryGetOption("inject-device-loss", value) && !ParseCount(value.Data(), &options.inject_device_loss))
-    {
-        return Usage(program, kExitUsage);
-    }
-    if (line.TryGetOption("inject-oom", value) && !ParseCount(value.Data(), &options.inject_oom))
-    {
-        return Usage(program, kExitUsage);
-    }
-    if (line.TryGetOption("gpu", value))
-    {
-        options.gpu = value.Data();
-    }
-    options.prewarm = line.HasFlag("prewarm");
-    options.list_gpus = line.HasFlag("list-gpus");
-    if (line.TryGetOption("script", value))
-    {
-        options.script = value.Data();
-    }
-    if (line.TryGetOption("text", value))
-    {
-        options.text = value.Data();
-    }
-    // The flags of this program that are settings: put them into the settings, so --list-settings and --save-settings
-    // show them.
-    if (options.no_vsync)
-    {
-        demo_settings.SetLegacy("renderer.present_mode", "immediate", "--no-vsync");
-    }
-    if (options.validation)
-    {
-        demo_settings.SetLegacy("renderer.validation", "on", "--validation");
-        demo_settings.SetLegacy("renderer.sync_validation", "true", "--validation");
-    }
-    {
-        const int code = demo_settings.Finish();
-        if (code >= 0)
-        {
-            return code;
-        }
-    }
-    // And what the settings say (a file, --set, the environment) is what the program does.
-    static demo::DemoSettings::Effective effective;
-    effective = demo_settings.ReadEffective();
-    if (effective.gpu[0] != '\0')
-    {
-        options.gpu = effective.gpu;
-    }
-    options.no_vsync = effective.immediate;
-    options.validation = effective.validation;
-    options.backend = effective.window_backend;  // --backend, ENGINE_WINDOW_BACKEND or a file, through the settings
-    if (options.list_gpus)
-    {
-        return ListGpus();
-    }
-    RenderSettings settings = renderer::RenderSettingsFromSnapshot(demo_settings.GetRegistry(),
-                                                                   *demo_settings.Get().Snapshot());
-    BuildSettings(options, &settings);
-    if (options.screenshot != nullptr)
-    {
-        return RunScreenshot(options, settings);
-    }
-    return RunWindow(options, settings);
+    RendererDemo demo;
+    return demo.Main(argc, argv);
 }
 
 ENGINE_WINDOWED_PROGRAM(EngineMain)

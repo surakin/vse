@@ -205,6 +205,7 @@ struct ClearProgram : app::Application
     u32 recover_at = 0;
     u32 resets = 0;
     bool recovered = false;
+    f32 red = 0.0f;
 
     void OnTick(const loop::TickInfo& tick, const app::Input&) override
     {
@@ -224,6 +225,7 @@ struct ClearProgram : app::Application
         list->Barrier(Gpu().Target(), rhi::ResourceState::Undefined, rhi::ResourceState::ColorAttachment);
         rhi::RenderingDesc pass;
         pass.color[0].texture = Gpu().Target();
+        pass.color[0].clear_color[0] = red;
         pass.color[0].clear_color[1] = 1.0f;
         pass.color_count = 1;
         list->BeginRendering(pass);
@@ -367,4 +369,34 @@ TEST_CASE("Application: a program's own frame count, threads and verdict on the 
         program.fail_at_shutdown = true;
         CHECK(RunWith(program, arg.CStr()) == 7);
     }
+}
+
+namespace
+{
+
+struct ResizingProgram : ClearProgram
+{
+    using ClearProgram::ClearProgram;
+    bool OnStart() override { return Gpu().ResizeTarget(32, 16); }
+};
+
+}  // namespace
+
+TEST_CASE("Application: the screenshot texture has the format the program asks for", "[app][gpu]")
+{
+    io_test::TempDir dir;
+    String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
+    const io::Path file = dir.Path().Join("a.ppm");
+    arg.Append(file.View());
+    app::ApplicationDesc desc = Desc();
+    desc.drawing = app::DrawingLevel::Device;
+    desc.screenshot_format = rhi::Format::RGBA8_UNorm;
+    ResizingProgram program(desc);
+    program.red = 0.5f;
+    REQUIRE(RunWith(program, arg.CStr()) == 0);
+    const Vector<byte> picture = Read(file);
+    CHECK(picture.Size() == StringView("P6\n32 16\n255\n").Length() + 32 * 16 * 3);
+    const u32 red = static_cast<u32>(picture[picture.Size() - 3]);
+    CHECK(red >= 127);  // an sRGB texture would hold about 188
+    CHECK(red <= 128);
 }
