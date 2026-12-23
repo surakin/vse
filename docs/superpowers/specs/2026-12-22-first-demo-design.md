@@ -53,7 +53,7 @@ Senses: sight (distance, angle, a physics ray) and hearing (gunshots as events).
 
 WASD move, Shift sprint, mouse aim, left button fire, R reload, 1 and 2 weapons, E use, V switch view, F5 save, F9 load, Esc pause.
 
-- **Top-down:** WASD follows the screen; the player faces the point under the pointer, on a plane at gun height. Walls between camera and player are not drawn.
+- **Top-down:** WASD follows the screen; the player faces the point under the pointer, on a plane at gun height. Walls between camera and player are not drawn: the camera's near plane stands just short of the player and cuts them low (the rooms are single meshes, so a wall cannot be hidden on its own).
 - **First-person:** WASD follows the facing; the pointer is locked.
 - A switch keeps the facing; first-person pitch starts level.
 

@@ -33,6 +33,7 @@ include-dir .
 include-dir demos/common
 include-dir demos/renderer_demo
 include-dir demos/physics_demo
+include-dir game
 include-dir demos/script_demo
 include-dir demos/navigation_demo
 include-dir demos/model_viewer
@@ -280,6 +281,8 @@ module benches/rhi_bench/ benches/rhi_bench 14
 module benches/ecs_bench/ benches/ecs_bench 14
 module benches/physics_bench/ benches/physics_bench 14
 module benches/audio_bench/ benches/audio_bench 14
+# 14 game (Phase 34 Day 632): the engine's game; a program, above everything it uses
+module game/ game 14
 module demos/physics_demo/ demos/physics_demo 14
 module demos/render_features_demo/ demos/render_features_demo 14
 module demos/particles_demo/ demos/particles_demo 14

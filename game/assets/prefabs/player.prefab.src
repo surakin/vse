@@ -1,0 +1,21 @@
+# The player as drawn (a prefab: a group of entities the game spawns at the level's start): the character of the mini characters kit, both of its skins, at the game's scale.
+id b1ac0b0000000003
+entity player_visual
+  component local_transform
+    scale = 2.4 2.4 2.4
+entity player_body
+  parent player_visual
+  component local_transform
+  component mesh_reference
+    mesh = /models/character-male-a/meshes/body-mesh
+    material = /models/character-male-a/materials/colormap
+  skeleton /models/character-male-a/skeletons/skin0
+  animation /models/character-male-a/clips/idle_skin0 loop
+entity player_head
+  parent player_visual
+  component local_transform
+  component mesh_reference
+    mesh = /models/character-male-a/meshes/head-mesh
+    material = /models/character-male-a/materials/colormap
+  skeleton /models/character-male-a/skeletons/skin1
+  animation /models/character-male-a/clips/idle_skin1 loop

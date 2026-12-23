@@ -213,7 +213,7 @@ void CollectAssets(const io::Path& directory, Vector<String<HeapAllocator>>* out
         else if (name.EndsWith(StringView(".glb")) || name.EndsWith(StringView(".gltf")) ||
                  name.EndsWith(StringView(".png")) || name.EndsWith(StringView(".audio.src")) ||
                  name.EndsWith(StringView(".particles.src")) || name.EndsWith(StringView(".nav.src")) ||
-                 name.EndsWith(StringView(".level.src")))
+                 name.EndsWith(StringView(".level.src")) || name.EndsWith(StringView(".prefab.src")))
         {
             out->Push(String<HeapAllocator>(HeapAllocator::Default(), path.View()));
         }

@@ -73,7 +73,7 @@ int Usage()
         "       asset_mint import-gltf FILE.gltf|FILE.glb --out=DIRECTORY [--manifest=FILE] [--prefix=/PATH] [--scale=X]\n"
         "                  [--clip-rate=HZ] [--flat-normals] [--drop-morph-targets] [--emit-level] [--loop=NAME]...\n"
         "       asset_mint pack DIRECTORY OUTPUT.pak [--target=N] [--no-names]\n"
-        "       asset_mint pack-files OUTPUT.pak FILE.glb|FILE.gltf|FILE.png|FILE.audio.src|FILE.particles.src|FILE.nav.src|FILE.level.src... [--loop=NAME]...\n"
+        "       asset_mint pack-files OUTPUT.pak FILE.glb|FILE.gltf|FILE.png|FILE.audio.src|FILE.particles.src|FILE.nav.src|FILE.level.src|FILE.prefab.src... [--loop=NAME]...\n"
         "       asset_mint mint-skeleton SOURCE.skel.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-hull SOURCE.hull.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-audio SOURCE.audio.src OUTPUT.blob [--target=N]\n"
@@ -2258,11 +2258,35 @@ private:
     const Vector<UniquePtr<PackedBlob>>& blobs_;
 };
 
-// A `.nav.src` under `/navigation/<name>` or a `.level.src` under `/levels/<name>`, with the id the source gives. A
-// level's references are resolved against the blobs already in `blobs`.
-bool PackWorldFile(const io::Path& file_path, StringView stem, bool level, const TypeRegistry& types,
+// The files in the level format: a level is a place, a prefab a group of entities a program spawns into one.
+struct LevelKind
+{
+    StringView suffix;
+    StringView directory;
+};
+
+// The kind of the level-format file `name`, or null.
+const LevelKind* LevelKindOf(StringView name)
+{
+    static const LevelKind kinds[] = {{StringView(".level.src"), StringView("/levels/")},
+                                      {StringView(".prefab.src"), StringView("/prefabs/")}};
+    for (const LevelKind& kind : kinds)
+    {
+        if (name.EndsWith(kind.suffix))
+        {
+            return &kind;
+        }
+    }
+    return nullptr;
+}
+
+// A `.nav.src` under `/navigation/<name>`, a `.level.src` under `/levels/<name>` or a `.prefab.src` under
+// `/prefabs/<name>`, with the id the source gives. A level's references are resolved against the blobs already in
+// `blobs`.
+bool PackWorldFile(const io::Path& file_path, StringView stem, StringView directory, const TypeRegistry& types,
                    Vector<UniquePtr<PackedBlob>>* blobs)
 {
+    const bool level = directory != StringView("/navigation/");
     const String<HeapAllocator> shown(HeapAllocator::Default(), file_path.View());
     Vector<u8> text;
     if (!ReadWholeFilePath(file_path, u64{1} << 26, &text))
@@ -2272,7 +2296,7 @@ bool PackWorldFile(const io::Path& file_path, StringView stem, bool level, const
     }
     const StringView view(reinterpret_cast<const char*>(text.Data()), text.Size());
     UniquePtr<PackedBlob> packed = MakeUnique<PackedBlob>();
-    packed->path = ResourcePath(level ? StringView("/levels/") : StringView("/navigation/"), stem);
+    packed->path = ResourcePath(directory, stem);
     if (level)
     {
         storage::ComponentRegistry registry;
@@ -2361,7 +2385,8 @@ bool OrderByIncludes(const Line& line, Vector<usize>* order)
     for (const usize f : *order)
     {
         const StringView argument(line.Arg(f).Data());
-        if (!argument.EndsWith(StringView(".level.src")))
+        const LevelKind* kind = LevelKindOf(argument);
+        if (kind == nullptr)
         {
             sorted.Push(f);
             continue;
@@ -2373,7 +2398,7 @@ bool OrderByIncludes(const Line& line, Vector<usize>* order)
             return false;
         }
         levels.Push(f);
-        paths.Push(ResourcePath(StringView("/levels/"), StemOf(file_path.FileName(), StringView(".level.src"))));
+        paths.Push(ResourcePath(kind->directory, StemOf(file_path.FileName(), kind->suffix)));
         includes.Push(Move(included));
     }
     Vector<bool> done;
@@ -2434,7 +2459,7 @@ int PackFilesCommand(const Line& line)
     {
         for (usize f = 2; f < line.ArgCount(); ++f)
         {
-            if (StringView(line.Arg(f).Data()).EndsWith(StringView(".level.src")) == levels)
+            if ((LevelKindOf(StringView(line.Arg(f).Data())) != nullptr) == levels)
             {
                 order.Push(f);
             }
@@ -2453,13 +2478,14 @@ int PackFilesCommand(const Line& line)
         }
         const StringView name = file_path.FileName();
         bool ok = false;
-        if (name.EndsWith(StringView(".level.src")))
+        if (const LevelKind* kind = LevelKindOf(name); kind != nullptr)
         {
-            ok = PackWorldFile(file_path, StemOf(name, StringView(".level.src")), true, types, &blobs);
+            ok = PackWorldFile(file_path, StemOf(name, kind->suffix), kind->directory, types, &blobs);
         }
         else if (name.EndsWith(StringView(".nav.src")))
         {
-            ok = PackWorldFile(file_path, StemOf(name, StringView(".nav.src")), false, types, &blobs);
+            ok = PackWorldFile(file_path, StemOf(name, StringView(".nav.src")), StringView("/navigation/"), types,
+                               &blobs);
         }
         else if (name.EndsWith(StringView(".glb")))
         {
