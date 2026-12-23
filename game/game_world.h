@@ -15,6 +15,8 @@
 #include "ecs/schedule.h"
 #include "ecs/world.h"
 #include "jobs/scheduler.h"
+#include "navigation/nav_mesh.h"
+#include "navigation/nav_system.h"
 #include "physics/character_set.h"
 #include "renderer/camera.h"
 #include "renderer/device_resources.h"
@@ -26,7 +28,11 @@
 #include "script/backend.h"
 #include "script/bindings.h"
 #include "script/component_catalog.h"
+#include "script/script_assets.h"
 #include "script/script_runtime.h"
+#include "script_navigation/nav_script.h"
+#include "script_physics/physics_bindings.h"
+#include "script_physics/physics_layers.h"
 #include "storage/component_registry.h"
 #include "storage/identity.h"
 #include "string/string.h"
@@ -91,6 +97,7 @@ struct Cue
         WallHit,
         BodyHit,
         Death,
+        Alert,  // an enemy noticed something
         Footstep,
         Pickup,
     };
@@ -163,6 +170,8 @@ public:
     Vec3 EnemyPosition(u32 enemy) const { return enemies_[enemy]->position; }
     /// 0 when dead.
     i32 EnemyHealth(u32 enemy) const { return enemies_[enemy]->health; }
+    f32 EnemyYaw(u32 enemy) const;     // which way it faces: forward is (sin yaw, 0, cos yaw)
+    bool EnemyAware(u32 enemy) const;  // it has seen or heard something and attends to it
 
     /// Where the drawn character is: its mesh's place in the world after the last tick.
     Vec3 DrawnPosition() const;
@@ -193,6 +202,8 @@ private:
         u32 model = 0;
         EnemyKind kind = EnemyKind::Drone;
         Gait gait = Gait::Idle;
+        f32 yaw = 0.0f;      // which way an enemy faces
+        bool aware = false;  // its script has seen or heard something
         i32 health = 0;
         Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  // the feet
     };
@@ -219,6 +230,12 @@ private:
     bool SpawnActor(Actor* actor, const char* prefab, const Vec3& feet, i32 health);
     bool SpawnThings();
     bool LoadClips();
+    bool LoadNavigation();
+    bool LoadEnemyScripts();
+    // Puts its navigation agent, its mind and its script on an enemy's body; `route` is what it walks, in turn.
+    bool GiveMind(u32 number, const Vector<Vec3>& route);
+    void DriveEnemies();              // after the scripts: each body walks as its agent wants
+    void FollowEnemies(f32 seconds);  // after the step: where each is, faces and how it moves
     void Show(Prop* prop, bool shown);
     void Place(Prop* prop, const Vec3& at, const Quaternion& rotation);
     void Animate(Actor* actor, Gait gait);
@@ -255,6 +272,12 @@ private:
     UniquePtr<script::ComponentCatalog> catalog_;
     UniquePtr<script::Backend> script_backend_;
     UniquePtr<script::ScriptRuntime> runtime_;
+    UniquePtr<script::ScriptAssets> scripts_;
+    nav::NavMesh nav_mesh_;
+    UniquePtr<nav::NavSystem> navigation_;
+    script_physics::PhysicsLayers layers_;
+    script_physics::PhysicsScriptServices physics_services_;
+    script_navigation::NavScriptServices nav_services_;
     scene::TransformHistory history_;
     scene::SpawnedLevel station_;
     Vector<asset::Handle<asset::ClipView>> clips_;

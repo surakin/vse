@@ -73,7 +73,7 @@ int Usage()
         "       asset_mint import-gltf FILE.gltf|FILE.glb --out=DIRECTORY [--manifest=FILE] [--prefix=/PATH] [--scale=X]\n"
         "                  [--clip-rate=HZ] [--flat-normals] [--drop-morph-targets] [--emit-level] [--loop=NAME]...\n"
         "       asset_mint pack DIRECTORY OUTPUT.pak [--target=N] [--no-names]\n"
-        "       asset_mint pack-files OUTPUT.pak FILE.glb|FILE.gltf|FILE.png|FILE.audio.src|FILE.particles.src|FILE.nav.src|FILE.level.src|FILE.prefab.src... [--loop=NAME]...\n"
+        "       asset_mint pack-files OUTPUT.pak FILE.glb|FILE.gltf|FILE.png|FILE.audio.src|FILE.particles.src|FILE.script.src|FILE.nav.src|FILE.level.src|FILE.prefab.src... [--loop=NAME]...\n"
         "       asset_mint mint-skeleton SOURCE.skel.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-hull SOURCE.hull.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-audio SOURCE.audio.src OUTPUT.blob [--target=N]\n"
@@ -462,6 +462,62 @@ bool LoadScriptModule(void* context, StringView name, ResourceId expected, Scrip
 }
 #endif
 
+#if ASSET_MINT_HAVE_LUAJIT
+// The script source at `source_path` and the Lua file it names, checked and minted; the modules it requires are looked
+// for under `search_directory`. A failure is printed.
+bool MintScriptSource(const io::Path& source_path, const io::Path& search_directory, const ScriptMintOptions& asked,
+                      u32 target, ScriptSource* source, Vector<byte>* blob)
+{
+    const String<HeapAllocator> in_path(HeapAllocator::Default(), source_path.View());
+    Vector<u8> text;
+    if (!ReadTextFile(source_path, &text))
+    {
+        out::PrintError("asset_mint: %s: the source file could not be read\n", in_path.CStr());
+        return false;
+    }
+    ScriptSourceError error;
+    if (ParseScriptSource(StringView(reinterpret_cast<const char*>(text.Data()), text.Size()), source, &error).Failed())
+    {
+        out::PrintError("asset_mint: %s:%u: %s\n", in_path.CStr(), static_cast<unsigned>(error.line),
+                        error.message.Data());
+        return false;
+    }
+    ScriptSearch search;
+    search.directory = search_directory;
+    const StringView file_name = source_path.FileName();
+    const usize dot = file_name.Find(StringView("."));
+    const StringView root_name = file_name.Substring(0, dot < file_name.Length() ? dot : file_name.Length());
+    if (CheckScriptGraph(root_name, *source, &LoadScriptModule, &search, &error, nullptr).Failed())
+    {
+        out::PrintError("asset_mint: %s: %s\n", in_path.CStr(), error.message.Data());
+        return false;
+    }
+    io::Path script_relative;
+    io::Path script_path;
+    Vector<u8> lua;
+    if (!io::Path::Parse(source->lua.View(), io::NativePathStyle(), &script_relative) ||
+        !source_path.Parent().TryJoin(script_relative, &script_path) || !ReadTextFile(script_path, &lua))
+    {
+        out::PrintError("asset_mint: %s: the lua file could not be read\n", in_path.CStr());
+        return false;
+    }
+    script::luajit::LuaJitOptions backend_options;
+    UniquePtr<script::Backend> backend = script::luajit::CreateLuaJitBackend(backend_options);
+    ScriptMintOptions options = asked;
+    options.backend = backend.Get();
+    TypeRegistry types;
+    if (MintScript(*source, StringView(reinterpret_cast<const char*>(lua.Data()), lua.Size()), types, options, blob,
+                   &error, target)
+            .Failed())
+    {
+        out::PrintError("asset_mint: %s:%u: %s\n", source->lua.CStr(), static_cast<unsigned>(error.line),
+                        error.message.Data());
+        return false;
+    }
+    return true;
+}
+#endif
+
 // Mints a script source and the Lua file it names into a blob (Phase 27 Day 462).
 int MintScriptCommand(const Line& line)
 {
@@ -481,67 +537,20 @@ int MintScriptCommand(const Line& line)
     {
         return Usage();
     }
-    ScriptSearch search;
-    search.directory = source_path.Parent();
+    io::Path search_directory = source_path.Parent();
     StringView search_text;
     if (line.TryGetOption(StringView("search"), search_text) &&
-        !io::Path::Parse(search_text, io::NativePathStyle(), &search.directory))
+        !io::Path::Parse(search_text, io::NativePathStyle(), &search_directory))
     {
         return Usage();
     }
-    Vector<u8> text;
-    if (!ReadTextFile(source_path, &text))
-    {
-        out::PrintError("asset_mint: the source file could not be read\n");
-        return 1;
-    }
-    ScriptSource source;
-    ScriptSourceError error;
-    if (ParseScriptSource(StringView(reinterpret_cast<const char*>(text.Data()), text.Size()), &source, &error)
-            .Failed())
-    {
-        out::PrintError("asset_mint: %s:%u: %s\n", in_path, static_cast<unsigned>(error.line), error.message.Data());
-        return 1;
-    }
-    StringView root_name(in_path, CStrLength(in_path));
-    for (usize i = root_name.Length(); i > 0; --i)
-    {
-        if (root_name[i - 1] == '/' || root_name[i - 1] == '\\')
-        {
-            root_name = root_name.Substring(i, root_name.Length() - i);
-            break;
-        }
-    }
-    const usize dot = root_name.Find(StringView("."));
-    root_name = root_name.Substring(0, dot < root_name.Length() ? dot : root_name.Length());
-    if (CheckScriptGraph(root_name, source, &LoadScriptModule, &search, &error, nullptr).Failed())
-    {
-        out::PrintError("asset_mint: %s: %s\n", in_path, error.message.Data());
-        return 1;
-    }
-    io::Path script_relative;
-    io::Path script_path;
-    Vector<u8> lua;
-    if (!io::Path::Parse(source.lua.View(), io::NativePathStyle(), &script_relative) ||
-        !source_path.Parent().TryJoin(script_relative, &script_path) || !ReadTextFile(script_path, &lua))
-    {
-        out::PrintError("asset_mint: %s: the lua file could not be read\n", in_path);
-        return 1;
-    }
-    script::luajit::LuaJitOptions backend_options;
-    UniquePtr<script::Backend> backend = script::luajit::CreateLuaJitBackend(backend_options);
     ScriptMintOptions options;
-    options.backend = backend.Get();
     options.bytecode = line.HasFlag("bytecode");
     options.check_entries = !line.HasFlag("no-run");
-    TypeRegistry types;
+    ScriptSource source;
     Vector<byte> blob;
-    if (MintScript(source, StringView(reinterpret_cast<const char*>(lua.Data()), lua.Size()), types, options, &blob,
-                   &error, target)
-            .Failed())
+    if (!MintScriptSource(source_path, search_directory, options, target, &source, &blob))
     {
-        out::PrintError("asset_mint: %s:%u: %s\n", source.lua.CStr(), static_cast<unsigned>(error.line),
-                        error.message.Data());
         return 1;
     }
     io::FilePtr file;
@@ -2208,6 +2217,32 @@ bool PackSourceFile(const io::Path& file_path, StringView stem, bool audio, cons
     return true;
 }
 
+// A `.script.src` under `/scripts/<name>`, with the id the source gives; its modules are looked for beside it.
+bool PackScriptFile(const io::Path& file_path, StringView stem, Vector<UniquePtr<PackedBlob>>* blobs)
+{
+#if ASSET_MINT_HAVE_LUAJIT
+    UniquePtr<PackedBlob> packed = MakeUnique<PackedBlob>();
+    ScriptSource source;
+    if (!MintScriptSource(file_path, file_path.Parent(), ScriptMintOptions(), 0, &source, &packed->blob))
+    {
+        return false;
+    }
+    packed->path = ResourcePath(StringView("/scripts/"), stem);
+    packed->id = source.id;
+    char id_text[17];
+    asset::FormatResourceId(packed->id, id_text);
+    out::Print("%s %s\n", packed->path.CStr(), id_text);
+    blobs->Push(Move(packed));
+    return true;
+#else
+    static_cast<void>(file_path);
+    static_cast<void>(stem);
+    static_cast<void>(blobs);
+    out::PrintError("asset_mint: scripts cannot be minted in this build (no LuaJIT on this platform)\n");
+    return false;
+#endif
+}
+
 // The blobs being packed, as a level's references see them.
 class PackedResolver final : public LevelReferenceResolver
 {
@@ -2504,6 +2539,10 @@ int PackFilesCommand(const Line& line)
         else if (name.EndsWith(StringView(".audio.src")))
         {
             ok = PackSourceFile(file_path, StemOf(name, StringView(".audio.src")), true, types, &blobs);
+        }
+        else if (name.EndsWith(StringView(".script.src")))
+        {
+            ok = PackScriptFile(file_path, StemOf(name, StringView(".script.src")), &blobs);
         }
         else if (name.EndsWith(StringView(".particles.src")))
         {

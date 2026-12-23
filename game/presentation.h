@@ -58,8 +58,8 @@ public:
     u32 Effects() const { return static_cast<u32>(effects_.Size()); }
     u64 Particles() const { return particles_->LiveParticles(); }
     Vec3 Ears() const { return ears_; }
-    /// The most any live sound is muffled, 0 to 1.
-    f32 MostOcclusion() const;
+    /// The most any live sound is muffled, 0 to 1. The calls of enemies, who may be behind walls, can be left out.
+    f32 MostOcclusion(bool alerts = true) const;
     const char* Error() const { return error_; }
 
 private:
@@ -70,6 +70,7 @@ private:
         WallHit,
         BodyHit,
         Death,
+        Alert,
         Footstep,
         Pickup,
         Count,
@@ -88,6 +89,7 @@ private:
         ecs::Entity entity;
         f32 left = 0.0f;     // seconds
         bool heard = false;  // had its first update
+        Sound sound = Sound::Count;
     };
 
     bool Fail(const char* what);

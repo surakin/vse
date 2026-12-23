@@ -184,6 +184,8 @@ TEST_CASE("Game assets: every sound, texture and effect of the game is in the pa
     {
         has(name, asset::types::kParticles);
     }
+    has("/scripts/enemy", asset::types::kScript);
+    has("/navigation/station", asset::types::kNavMesh);
     for (const char* name : {"/textures/crosshair", "/textures/plus", "/textures/target", "/textures/locked",
                              "/textures/pause", "/textures/scorch_01"})
     {
@@ -213,7 +215,8 @@ void CollectAssets(const io::Path& directory, Vector<String<HeapAllocator>>* out
         else if (name.EndsWith(StringView(".glb")) || name.EndsWith(StringView(".gltf")) ||
                  name.EndsWith(StringView(".png")) || name.EndsWith(StringView(".audio.src")) ||
                  name.EndsWith(StringView(".particles.src")) || name.EndsWith(StringView(".nav.src")) ||
-                 name.EndsWith(StringView(".level.src")) || name.EndsWith(StringView(".prefab.src")))
+                 name.EndsWith(StringView(".level.src")) || name.EndsWith(StringView(".prefab.src")) ||
+                 name.EndsWith(StringView(".script.src")))
         {
             out->Push(String<HeapAllocator>(HeapAllocator::Default(), path.View()));
         }

@@ -15,9 +15,9 @@ namespace game
 namespace
 {
 
-constexpr const char* kSoundNames[] = {"/audio/blaster_rifle", "/audio/blaster_repeater", "/audio/hit_wall",
-                                       "/audio/hit_body",      "/audio/enemy_die",        "/audio/footstep",
-                                       "/audio/pickup"};
+constexpr const char* kSoundNames[] = {
+    "/audio/blaster_rifle", "/audio/blaster_repeater", "/audio/hit_wall", "/audio/hit_body",
+    "/audio/enemy_die",     "/audio/enemy_alert",      "/audio/footstep", "/audio/pickup"};
 constexpr const char* kMusicName = "/audio/music_explore";
 constexpr const char* kEffectNames[] = {"/effects/muzzle_flash", "/effects/impact", "/effects/sparks", "/effects/hit",
                                         "/effects/smoke"};
@@ -197,7 +197,7 @@ void Presentation::Play(Sound sound, const Vec3& at, bool own, f32 gain)
     source.attenuation.max_distance = 60.0f;  // as far as the rifle reaches
     if (entities_.Add(entity, Move(source)) == ecs::Status::Ok)
     {
-        sounds_.Push(Live{entity, 0.0f});
+        sounds_.Push(Live{entity, 0.0f, false, sound});
     }
 }
 
@@ -252,6 +252,7 @@ void Presentation::Tick(const renderer::Camera& listener, const Vec3& ears, f32 
             Play(Sound::Death, cue.position, false, 1.0f);
             Show(Effect::Smoke, cue.position, 1.5f);
             break;
+        case Cue::Kind::Alert: Play(Sound::Alert, cue.position, false, 0.7f); break;
         case Cue::Kind::Footstep: Play(Sound::Footstep, cue.position, cue.own, 0.5f); break;
         case Cue::Kind::Pickup: Play(Sound::Pickup, cue.position, cue.own, 0.7f); break;
         }
@@ -297,12 +298,12 @@ void Presentation::Tick(const renderer::Camera& listener, const Vec3& ears, f32 
     }
 }
 
-f32 Presentation::MostOcclusion() const
+f32 Presentation::MostOcclusion(bool alerts) const
 {
     f32 most = 0.0f;
     for (const Live& live : sounds_)
     {
-        const f32 occlusion = spatial_.OcclusionOf(live.entity);
+        const f32 occlusion = alerts || live.sound != Sound::Alert ? spatial_.OcclusionOf(live.entity) : 0.0f;
         most = occlusion > most ? occlusion : most;
     }
     return most;

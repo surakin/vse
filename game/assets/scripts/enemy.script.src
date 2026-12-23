@@ -1,0 +1,3 @@
+# What an enemy notices and where it walks: minted into the game's pak by `pack-files`.
+id b1ac0b0000000100
+lua enemy.lua

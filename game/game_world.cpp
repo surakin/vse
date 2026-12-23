@@ -1,6 +1,9 @@
 // The game's world. See game_world.h.
 #include "game_world.h"
 
+#include "actor_components.h"
+#include "actor_shape.h"
+
 #include "script/value.h"
 #include "script/luajit/luajit_backend.h"
 #include "script/event_bus.h"
@@ -36,7 +39,6 @@ namespace game
 namespace
 {
 
-constexpr f32 kHalfHeight = 0.9f;  // the character's capsule is 1.8 m
 constexpr f32 kWalkSpeed = 3.2f;
 constexpr f32 kSprintSpeed = 5.5f;
 constexpr f32 kFadeSeconds = 0.2f;
@@ -105,7 +107,9 @@ GameWorld::~GameWorld()
         }
         scene::DestroyLevel(&station_, *world_, index_);
     }
+    scripts_.Reset();  // before what it loaded from
     runtime_.Reset();
+    navigation_.Reset();
     animation_.Reset();
     resolver_.Reset();
     clips_.Clear();
@@ -139,7 +143,8 @@ bool GameWorld::Load(StringView pak, rhi::Device* device, renderer::MaterialSyst
     if (storage::RegisterBuiltinComponents(&registry_).Failed() ||
         asset::RegisterLevelComponents(&registry_).Failed() ||
         animation::RegisterAnimationComponents(&registry_).Failed() ||
-        scene::RegisterSceneComponents(&registry_).Failed() || !nav::RegisterNavComponents(&registry_))
+        scene::RegisterSceneComponents(&registry_).Failed() || !nav::RegisterNavComponents(&registry_) ||
+        !RegisterActorComponents(&registry_))
     {
         return Fail("the components could not be registered");
     }
@@ -201,7 +206,9 @@ bool GameWorld::Load(StringView pak, rhi::Device* device, renderer::MaterialSyst
     animation_ = MakeUnique<animation::AnimationSystem>(resolver_.Get());
     catalog_ = MakeUnique<script::ComponentCatalog>(&registry_);
     script_backend_ = script::luajit::CreateLuaJitBackend();
-    if (!script::RegisterStandardBindings(&bindings_))
+    script_navigation::RegisterNavValidators(catalog_.Get());
+    if (!script::RegisterStandardBindings(&bindings_) || !script_physics::RegisterPhysicsBindings(&bindings_) ||
+        !script_navigation::RegisterNavBindings(&bindings_))
     {
         return Fail("the script bindings could not be registered");
     }
@@ -210,7 +217,19 @@ bool GameWorld::Load(StringView pak, rhi::Device* device, renderer::MaterialSyst
     scripts.bindings = &bindings_;
     scripts.components = catalog_.Get();
     runtime_ = MakeUnique<script::ScriptRuntime>(scripts);
-    if (!LoadClips() || !SpawnColliders() || !SpawnThings())
+    if (!script_physics::RegisterPhysicsCommandKinds(&runtime_->Kinds()) ||
+        !script_navigation::RegisterNavCommandKinds(&runtime_->Kinds()))
+    {
+        return Fail("the script commands could not be registered");
+    }
+    String<HeapAllocator> why(HeapAllocator::Default());
+    if (!layers_.Parse(StringView("default,wall"), &why))  // "wall" is `kWallLayer`
+    {
+        return Fail("the physics layers could not be named");
+    }
+    physics_services_ = script_physics::PhysicsScriptServices{&physics, &layers_, characters_.Get()};
+    runtime_->Services().extensions[script::kServicePhysics] = &physics_services_;
+    if (!LoadNavigation() || !LoadEnemyScripts() || !LoadClips() || !SpawnColliders() || !SpawnThings())
     {
         return false;
     }
@@ -358,6 +377,10 @@ bool GameWorld::SpawnActor(Actor* actor, const char* prefab, const Vec3& feet, i
     }
     actor->health = health;
     actor->position = feet;
+    if (world_->Add(actor->body, ActorBody{0.0f, health}) != ecs::Status::Ok)
+    {
+        return Fail("a character could not be described");
+    }
     Place(actor->prop.Get(), feet, Quaternion::Identity());
     return true;
 }
@@ -381,7 +404,7 @@ bool GameWorld::SpawnThings()
     // By name, so that the order does not rest on how the world keeps them.
     Sort(places, [](const Named& a, const Named& b) { return a.name.View().Compare(b.name.View()) < 0; });
 
-    // Who stands where until the enemies have minds of their own; the waves come later.
+    // Who stands where at the start; the waves come later.
     const struct
     {
         const char* place;
@@ -390,6 +413,7 @@ bool GameWorld::SpawnThings()
                     {"enemy_storage_1", EnemyKind::Skitterer}, {"enemy_control_1", EnemyKind::Trooper},
                     {"enemy_reactor_1", EnemyKind::Trooper},   {"enemy_reactor_2", EnemyKind::Skitterer}};
     bool started = false;
+    Vector<Vector<Vec3>> routes;  // of each enemy
     for (const Named& place : places)
     {
         const StringView name = place.name.View();
@@ -412,11 +436,37 @@ bool GameWorld::SpawnThings()
                 UniquePtr<Actor> enemy = MakeUnique<Actor>();
                 enemy->kind = stand.kind;
                 enemy->model = kind + 1;
+                // `enemy_<route>_<n>` walks the points `patrol_<route>_<n>`; one with no points stands.
+                const StringView place_name = name.Substring(6, name.Length() - 6);
+                String<HeapAllocator> prefix(HeapAllocator::Default(), StringView("patrol_"));
+                prefix.Append(place_name.Substring(0, place_name.LastIndexOf('_') + 1));
+                Vector<Vec3> route;
+                Vector<const Named*> points;
+                for (const Named& point : places)
+                {
+                    if (point.name.View().StartsWith(prefix.View()))
+                    {
+                        points.Push(&point);
+                    }
+                }
+                // In the order of their numbers: of two numbers, the shorter is the smaller.
+                Sort(points,
+                     [](const Named* a, const Named* b)
+                     {
+                         const usize first = a->name.View().Length();
+                         const usize second = b->name.View().Length();
+                         return first != second ? first < second : a->name.View().Compare(b->name.View()) < 0;
+                     });
+                for (const Named* point : points)
+                {
+                    route.Push(point->at);
+                }
                 if (!SpawnActor(enemy.Get(), kEnemyPrefabs[kind], floor, kEnemyHealth[kind]))
                 {
                     return false;
                 }
                 enemies_.Push(Move(enemy));
+                routes.Push(Move(route));
             }
         }
         const bool health = name.StartsWith(StringView("pickup_health"));
@@ -440,6 +490,14 @@ bool GameWorld::SpawnThings()
     if (!started)
     {
         return Fail("the level has no place for the player to start");
+    }
+    // Once the player is there to be looked for.
+    for (u32 i = 0; i < enemies_.Size(); ++i)
+    {
+        if (!GiveMind(i, routes[i]))
+        {
+            return false;
+        }
     }
     for (u32 i = 0; i < kProjectilePool; ++i)
     {
@@ -626,9 +684,19 @@ void GameWorld::Hit(Actor* enemy, i32 damage, Weapon weapon)
     {
         return;
     }
-    // The dead fall where they stand, and stop nothing.
+    // The dead fall where they stand, stop nothing, and think no more.
     characters_->Remove(enemy->body);
+    world_->Remove<script::ScriptComponent>(enemy->body);
+    world_->Remove<nav::NavAgent>(enemy->body);
+    world_->Remove<nav::NavGoal>(enemy->body);
+    world_->Remove<nav::NavAgentState>(enemy->body);
     Animate(enemy, Gait::Dead);
+    enemy->aware = false;
+    if (ActorBody* self = world_->Get<ActorBody>(enemy->body))
+    {
+        self->health = 0;
+    }
+    world_->Remove<EnemyMind>(enemy->body);
     AddCue(Cue::Kind::Death, enemy->position + Vec3(0.0f, 0.8f, 0.0f), kUp, false);
     script::Value dead = script::Value::MakeMap();
     dead.Set("target", script::Value::FromEntity(enemy->body));
@@ -641,6 +709,11 @@ void GameWorld::Shoot(const PlayerControls& controls)
     const WeaponSpec& spec = SpecOf(weapon);
     const Vec3 from = position_ + Vec3(0.0f, controls.shot_height, 0.0f);
     const Vec3 direction = Heading(yaw_, controls.pitch);
+    // Heard by whoever listens, at the next tick.
+    script::Value heard = script::Value::MakeMap();
+    heard.Set("position", script::Value::FromVec3(position_));
+    heard.Set("weapon", script::Value::FromInt(static_cast<i64>(weapon) + 1));
+    runtime_->Events().Emit(StringView("shot"), Move(heard), 0);
     AddCue(weapon == Weapon::Rifle ? Cue::Kind::RifleShot : Cue::Kind::RepeaterShot, from + direction * 0.8f, direction,
            true);
     if (spec.speed == 0.0f)
@@ -775,13 +848,25 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
 
     world_->Resource<physics::PhysicsWorld>().SetScheduler(scheduler);
     sim::TickWorld systems;
+    systems.navigation = navigation_.Get();
     systems.world = world_.Get();
     systems.schedule = schedule_.Get();
     systems.animation = animation_.Get();
     systems.scripts = runtime_.Get();
     systems.characters = characters_.Get();
     systems.scheduler = scheduler;
-    sim::SystemStages stages(systems);
+    // After the scripts, so that what they asked the crowd for last tick is what the bodies do now.
+    struct Stages : sim::SystemStages
+    {
+        Stages(const sim::TickWorld& world, GameWorld& game) : sim::SystemStages(world), game_(game) {}
+        void PhysicsFollow(const sim::TickTime& time) override
+        {
+            sim::SystemStages::PhysicsFollow(time);
+            game_.DriveEnemies();
+        }
+        GameWorld& game_;
+    };
+    Stages stages(systems, *this);
     sim::Tick(stages, sim::TickTime{seconds, nanos, true});
 
     previous_ = position_;
@@ -821,6 +906,7 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
         yaw_ = Atan2(toward.x, toward.z);
     }
 
+    FollowEnemies(static_cast<f32>(seconds));
     if (player_.health != 0 && arsenal_.Tick(controls.select, controls.fire, controls.reload))
     {
         Shoot(controls);
@@ -837,6 +923,10 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
         {
             Place(pickup.prop.Get(), pickup.position + Vec3(0.0f, 0.5f, 0.0f), Quaternion::FromAxisAngle(kUp, spin_));
         }
+    }
+    if (ActorBody* self = world_->Get<ActorBody>(player_.body))
+    {
+        *self = ActorBody{yaw_, player_.health};
     }
     transforms_->RunSimulation(*world_, static_cast<f32>(seconds));
 }
@@ -973,7 +1063,10 @@ u64 GameWorld::StateHash() const
     for (const UniquePtr<Actor>& enemy : enemies_)
     {
         actor(*enemy);
+        hash = Mix(Mix(hash, enemy->yaw), enemy->aware ? 1.0 : 0.0);
     }
+    const u64 crowd = navigation_->StateHash();
+    hash = Mix(Mix(hash, static_cast<f64>(crowd >> 32)), static_cast<f64>(crowd & 0xFFFFFFFFu));
     for (u32 weapon = 0; weapon < kWeapons; ++weapon)
     {
         const Weapon w = static_cast<Weapon>(weapon);

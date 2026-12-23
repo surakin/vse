@@ -189,7 +189,8 @@ TEST_CASE("Game: a sound in the open is not muffled by the player's own body", "
     for (u32 i = 0; i < 20; ++i)
     {
         show.Run(Shooting(false), 1);
-        most = show.presentation.MostOcclusion() > most ? show.presentation.MostOcclusion() : most;
+        const f32 now = show.presentation.MostOcclusion(false);
+        most = now > most ? now : most;
     }
     CHECK(most == 0.0f);
 }
