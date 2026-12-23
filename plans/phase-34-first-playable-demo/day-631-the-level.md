@@ -19,3 +19,5 @@ One hand-authored level that can be walked through.
 ## Post-implementation code review
 
 `/code-review high` (2026-12-23): eight findings, all fixed: the C API could not spawn a level with a `nav_obstacle` (test added); `pack-files` minted an including level before the included one when listed first; crate colliders were three times as high as the crates; flying a level moved at the level's radius a second; the overlay said 0 meshes for a pak; the collider test checked one direction only; `STATUS.md` and the task boxes.
+
+Afterwards the user had the crates scaled to 2.4, the characters' factor (about 0.84 m high); three moved so that none overlaps another or a named place. Reviewed: one finding (nothing tied a crate's collider to its drawn size), fixed with a test.

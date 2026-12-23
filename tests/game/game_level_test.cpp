@@ -4,6 +4,7 @@
 #include "asset/cpu_loaders.h"
 #include "asset/gpu_loaders.h"
 #include "asset/level.h"
+#include "asset/mesh.h"
 #include "asset/pak.h"
 #include "asset/pak_backend.h"
 #include "asset/resource_manager.h"
@@ -433,4 +434,72 @@ TEST_CASE("Game level: a host spawns it through the C API", "[game][level]")
     CHECK(total > 200);
     REQUIRE(api->world_destroy(world) == ENGINE_OK);
     REQUIRE(api->destroy(engine) == ENGINE_OK);
+}
+
+TEST_CASE("Game level: each crate's collider is the size of the crate that is drawn", "[game][level]")
+{
+    Station station;
+    REQUIRE(station.Load());
+    u32 checked = 0;
+    for (u32 n = 0; n < 10; ++n)
+    {
+        Array<char, 32> names[3];
+        FormatTo(names[0].Data(), names[0].Size(), "crate%02u", n);
+        FormatTo(names[1].Data(), names[1].Size(), "crate%02u_lid", n);
+        FormatTo(names[2].Data(), names[2].Size(), "crate%02u_block", n);
+        ecs::LocalTransform at[3];
+        asset::ResourceId meshes[2];
+        asset::StaticCollider collider;
+        u32 found = 0;
+        station.world.Query<ecs::Read<asset::EntityName>, ecs::Read<ecs::LocalTransform>>().ForEach(
+            [&](ecs::Entity entity, const asset::EntityName& name, const ecs::LocalTransform& t)
+            {
+                for (u32 i = 0; i < 3; ++i)
+                {
+                    if (name.name.View() == StringView(names[i].Data()))
+                    {
+                        at[i] = t;
+                        ++found;
+                        if (i < 2)
+                        {
+                            meshes[i] = asset::ResourceId::FromValue(
+                                station.world.Peek<asset::MeshReference>(entity)->mesh.id);
+                        }
+                        else
+                        {
+                            collider = *station.world.Peek<asset::StaticCollider>(entity);
+                        }
+                    }
+                }
+            });
+        REQUIRE(found == 3);
+        // The drawn crate's box in its own space: the body and the lid, which is its child.
+        Vec3 lo(1e9f, 1e9f, 1e9f);
+        Vec3 hi(-1e9f, -1e9f, -1e9f);
+        for (u32 i = 0; i < 2; ++i)
+        {
+            UniquePtr<asset::ResourceReader> resource;
+            REQUIRE(station.backend->Open(meshes[i], &resource).Ok());
+            Vector<byte> blob;
+            blob.Resize(static_cast<usize>(resource->Size()));
+            REQUIRE(resource->ReadAt(0, blob.Data(), blob.Size()).Ok());
+            asset::MeshView mesh;
+            REQUIRE(mesh.Open(ByteSpan(blob.Data(), blob.Size()), station.types).Ok());
+            const Vec3 offset = i == 0 ? Vec3(0, 0, 0)
+                                       : Vec3(static_cast<f32>(at[1].position.x), static_cast<f32>(at[1].position.y),
+                                              static_cast<f32>(at[1].position.z));
+            const Vec3 a = offset + Vec3(mesh.BoundsMin()[0], mesh.BoundsMin()[1], mesh.BoundsMin()[2]);
+            const Vec3 b = offset + Vec3(mesh.BoundsMax()[0], mesh.BoundsMax()[1], mesh.BoundsMax()[2]);
+            lo = Vec3(Min(lo.x, a.x), Min(lo.y, a.y), Min(lo.z, a.z));
+            hi = Vec3(Max(hi.x, b.x), Max(hi.y, b.y), Max(hi.z, b.z));
+        }
+        INFO(names[0].Data());
+        const f32 scale = at[0].scale.x;
+        CHECK(Abs(collider.half_extents.x - (hi.x - lo.x) * 0.5f * scale) < 0.1f);
+        CHECK(Abs(collider.half_extents.y - (hi.y - lo.y) * 0.5f * scale) < 0.1f);
+        CHECK(Abs(collider.half_extents.z - (hi.z - lo.z) * 0.5f * scale) < 0.1f);
+        CHECK(Abs(static_cast<f32>(at[2].position.y) - collider.half_extents.y) < 0.01f);  // it stands on the floor
+        ++checked;
+    }
+    CHECK(checked == 10);
 }

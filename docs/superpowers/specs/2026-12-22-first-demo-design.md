@@ -65,7 +65,7 @@ The user chose the station, character and weapon kits, to try (2026-12-22). The 
 |---|---|---|
 | Station, doors | 3D: Modular Space Kit (4 m corridors, 4.25 m high) | 1 |
 | Player and enemies | 3D: Mini Characters (`character-male-a`, robot, alien, soldier) | 2.4, giving about 1.8 m |
-| Weapons, crates | 3D: Blaster Kit (`blaster-e`, `blaster-p`, chosen by the user) | 1 |
+| Weapons, crates | 3D: Blaster Kit (`blaster-e`, `blaster-p`, chosen by the user) | weapons 1; crates 2.4, about waist high (the user, 2026-12-23) |
 | Sounds, music | Audio: Sci-Fi Sounds, Impact Sounds, Interface Sounds, Music Loops | |
 | Particle textures | 2D: Particle Pack | |
 | Font, reticle, icons | Kenney Fonts, Crosshair Pack, Game Icons | |

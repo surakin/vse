@@ -1273,6 +1273,7 @@ entity crate00
   component local_transform
     position = -33 0 -3.2
     rotation = 0 0.7071 0 0.7071
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-wide/meshes/crate-wide
     material = /models/crate-wide/materials/colormap
@@ -1285,17 +1286,18 @@ entity crate00_lid
     material = /models/crate-wide/materials/colormap
 entity crate00_block
   component local_transform
-    position = -33 0.175 -3.2
+    position = -33 0.42 -3.2
     rotation = 0 0.7071 0 0.7071
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
 entity crate01
   component local_transform
-    position = -31.5 0 -3.2
+    position = -30 0 -3.2
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-medium/meshes/crate-medium
     material = /models/crate-medium/materials/colormap
@@ -1308,17 +1310,18 @@ entity crate01_lid
     material = /models/crate-medium/materials/colormap
 entity crate01_block
   component local_transform
-    position = -31.5 0.175 -3.2
+    position = -30 0.42 -3.2
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.5
+    half_extents = 0.672 0.42 1.2
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.5
+    half_extents = 0.672 0.42 1.2
 entity crate02
   component local_transform
     position = -34 0 3.4
     rotation = 0 0.7071 0 0.7071
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-medium/meshes/crate-medium
     material = /models/crate-medium/materials/colormap
@@ -1331,18 +1334,19 @@ entity crate02_lid
     material = /models/crate-medium/materials/colormap
 entity crate02_block
   component local_transform
-    position = -34 0.175 3.4
+    position = -34 0.42 3.4
     rotation = 0 0.7071 0 0.7071
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.5
+    half_extents = 0.672 0.42 1.2
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.5
+    half_extents = 0.672 0.42 1.2
 entity crate03
   component local_transform
     position = -23 0 3.4
     rotation = 0 0.7071 0 0.7071
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-small/meshes/crate-small
     material = /models/crate-small/materials/colormap
@@ -1355,17 +1359,18 @@ entity crate03_lid
     material = /models/crate-small/materials/colormap
 entity crate03_block
   component local_transform
-    position = -23 0.175 3.4
+    position = -23 0.42 3.4
     rotation = 0 0.7071 0 0.7071
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.4
+    half_extents = 0.672 0.42 0.96
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.4
+    half_extents = 0.672 0.42 0.96
 entity crate04
   component local_transform
     position = -6 0 -6
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-wide/meshes/crate-wide
     material = /models/crate-wide/materials/colormap
@@ -1378,17 +1383,18 @@ entity crate04_lid
     material = /models/crate-wide/materials/colormap
 entity crate04_block
   component local_transform
-    position = -6 0.175 -6
+    position = -6 0.42 -6
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
 entity crate05
   component local_transform
     position = 6 0 5
     rotation = 0 0.7071 0 0.7071
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-medium/meshes/crate-medium
     material = /models/crate-medium/materials/colormap
@@ -1401,17 +1407,18 @@ entity crate05_lid
     material = /models/crate-medium/materials/colormap
 entity crate05_block
   component local_transform
-    position = 6 0.175 5
+    position = 6 0.42 5
     rotation = 0 0.7071 0 0.7071
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.5
+    half_extents = 0.672 0.42 1.2
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.5
+    half_extents = 0.672 0.42 1.2
 entity crate06
   component local_transform
-    position = 5.2 0 6.2
+    position = 3.4 0 6.4
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-small/meshes/crate-small
     material = /models/crate-small/materials/colormap
@@ -1424,16 +1431,17 @@ entity crate06_lid
     material = /models/crate-small/materials/colormap
 entity crate06_block
   component local_transform
-    position = 5.2 0.175 6.2
+    position = 3.4 0.42 6.4
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.4
+    half_extents = 0.672 0.42 0.96
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.4
+    half_extents = 0.672 0.42 0.96
 entity crate07
   component local_transform
     position = 21 0 3
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-small/meshes/crate-small
     material = /models/crate-small/materials/colormap
@@ -1446,17 +1454,18 @@ entity crate07_lid
     material = /models/crate-small/materials/colormap
 entity crate07_block
   component local_transform
-    position = 21 0.175 3
+    position = 21 0.42 3
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.4
+    half_extents = 0.672 0.42 0.96
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.4
+    half_extents = 0.672 0.42 0.96
 entity crate08
   component local_transform
-    position = -6 0 -33
+    position = -4.5 0 -33.5
     rotation = 0 0.7071 0 0.7071
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-wide/meshes/crate-wide
     material = /models/crate-wide/materials/colormap
@@ -1469,18 +1478,19 @@ entity crate08_lid
     material = /models/crate-wide/materials/colormap
 entity crate08_block
   component local_transform
-    position = -6 0.175 -33
+    position = -4.5 0.42 -33.5
     rotation = 0 0.7071 0 0.7071
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
 entity crate09
   component local_transform
     position = 6 0 -23
     rotation = 0 0.7071 0 0.7071
+    scale = 2.4 2.4 2.4
   component mesh_reference
     mesh = /models/crate-wide/meshes/crate-wide
     material = /models/crate-wide/materials/colormap
@@ -1493,14 +1503,14 @@ entity crate09_lid
     material = /models/crate-wide/materials/colormap
 entity crate09_block
   component local_transform
-    position = 6 0.175 -23
+    position = 6 0.42 -23
     rotation = 0 0.7071 0 0.7071
   component static_collider
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
   component nav_obstacle
     shape = 1
-    half_extents = 0.3 0.175 0.6
+    half_extents = 0.672 0.42 1.44
 entity cables_hub
   component local_transform
     position = -5 0.02 4
