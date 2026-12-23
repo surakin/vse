@@ -295,7 +295,6 @@ SpinBox::SpinBox(StringView name) : Widget(name)
     field_->SetFrame(false);
     field_->SetValidator(&SpinBox::Accepts, this);
     field_->OnSubmit().Connect(&SpinBox::Submitted, this);
-    field_->OnCancel().Connect(&SpinBox::Cancelled, this);
     field_->OnFocusLost().Connect(&SpinBox::FocusLeft, this);
     SyncText();
 }
@@ -457,11 +456,6 @@ void SpinBox::Submitted(void* user, TextField*)
     static_cast<SpinBox*>(user)->Commit();
 }
 
-void SpinBox::Cancelled(void* user, TextField*)
-{
-    static_cast<SpinBox*>(user)->SyncText();
-}
-
 void SpinBox::FocusLeft(void* user, TextField*)
 {
     static_cast<SpinBox*>(user)->Commit();
@@ -578,6 +572,14 @@ void SpinBox::OnEvent(Event& event)
         case Key::PageDown:
             UserSet(value_ - Step() * kPageSteps);
             event.handled = true;
+            break;
+        case Key::Escape:
+            // Typed and not taken: the value comes back. With nothing typed it is for what the box is in.
+            if (field_->Text() != ValueText().View())
+            {
+                SyncText();
+                event.handled = true;
+            }
             break;
         default: break;
         }

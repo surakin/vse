@@ -238,10 +238,7 @@ void Graphics::SetOverlay(void (*overlay)(const renderer::FrameContext& context,
     {
         return;
     }
-    renderer::SceneFrameCompose compose;
-    compose.after_scene = overlay;
-    compose.user = user;
-    frame_->SetCompose(compose);
+    frame_->SetFrameOverlay(overlay, user);
 }
 
 renderer::FrameStatus Graphics::Draw(const renderer::RenderScene& scene, const renderer::Camera& camera, f32 seconds,

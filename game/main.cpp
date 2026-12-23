@@ -1,6 +1,6 @@
 // The game: the station, with the player walking in it, seen from above or from the player's eyes. WASD or the arrows
 // move, Shift sprints, the pointer aims (from above) or looks (first person), the left button fires, R reloads, 1 and
-// 2 choose the weapon, V changes view, Escape quits.
+// 2 choose the weapon, V changes view, E uses, Escape pauses.
 
 #include "app/application.h"
 #include "audio/audio_settings.h"
@@ -8,7 +8,11 @@
 #include "build_paths.h"
 #include "containers/array.h"
 #include "cstr/format.h"
+#include "app_ui/ui_layer.h"
+#include "game_ui.h"
 #include "game_world.h"
+#include "renderer/shared_settings.h"
+#include "renderer/ui_renderer.h"
 #include "log/log.h"
 #include "log/output.h"
 #include "os/os.h"
@@ -31,7 +35,7 @@ const char kUsage[] =
     "  --frames N      stop after N frames\n"
     "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
     "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims or looks, the left button fires,\n"
-    "      R reloads, 1 and 2 choose the weapon, V changes view, Escape quits.\n";
+    "      R reloads, 1 and 2 choose the weapon, V changes view, E uses, Escape pauses.\n";
 
 void RegisterGameSettings(settings::Registry* registry, void*)
 {
@@ -41,6 +45,7 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     pak.label = "Game assets";
     pak.description = "the pak the game loads its assets from";
     pak.group = "game";
+    pak.flags = settings::kAdvanced | settings::kRestartRequired;  // read once, at start
     registry->Register(pak);
 
     settings::SettingDesc scripts = settings::MakeText("game.scripts", "");
@@ -49,7 +54,7 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     scripts.label = "Script sources";
     scripts.description = "a folder of the game's Lua sources, taken up again when they change (none when empty)";
     scripts.group = "game";
-    scripts.flags = settings::kAdvanced;
+    scripts.flags = settings::kAdvanced | settings::kRestartRequired;
     registry->Register(scripts);
 
     settings::SettingDesc view = settings::MakeEnum("game.view", kViews, 2, 0);
@@ -60,11 +65,11 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     view.group = "game";
     registry->Register(view);
 
-    settings::SettingDesc look = settings::MakeFloat("game.mouse_sensitivity", 0.0025, 0.0001, 0.02);
+    settings::SettingDesc look = settings::MakeFloat("game.mouse_sensitivity", 1.0, 0.1, 5.0);
     look.env = "ENGINE_GAME_MOUSE_SENSITIVITY";
     look.flag = "mouse-sensitivity";
     look.label = "Mouse sensitivity";
-    look.description = "radians the first-person view turns for a pixel of the mouse";
+    look.description = "how far the first-person view turns for a movement of the mouse";
     look.group = "game";
     registry->Register(look);
 
@@ -83,6 +88,7 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     mute.label = "No sound";
     mute.description = "opens no sound device; the game mixes into nothing";
     mute.group = "game";
+    mute.flags = settings::kRestartRequired;
     registry->Register(mute);
 
     settings::SettingDesc effects = settings::MakeFloat("game.sound_volume", 1.0, 0.0, 1.0);
@@ -104,6 +110,14 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     audio::RegisterAudioSettings(registry);
     particles::RegisterParticleSettings(registry);
 
+    settings::SettingDesc skip = settings::MakeBool("game.skip_title", false);
+    skip.env = "ENGINE_GAME_SKIP_TITLE";
+    skip.flag = "skip-title";
+    skip.label = "Start in the level";
+    skip.description = "starts playing without the title menu";
+    skip.group = "game";
+    skip.flags = settings::kAdvanced;
+    registry->Register(skip);
     settings::SettingDesc every = settings::MakeInt("game.switch_every", 0, 0, 100000);
     every.env = "ENGINE_GAME_SWITCH_EVERY";
     every.flag = "switch-every";
@@ -145,19 +159,18 @@ protected:
 
     void OnActions(app::InputActions& actions) override
     {
-        forward_ = actions.Add("input.forward", "w,up");
-        back_ = actions.Add("input.back", "s,down");
-        left_ = actions.Add("input.left", "a,left");
-        right_ = actions.Add("input.right", "d,right");
-        sprint_ = actions.Add("input.sprint", "leftshift,rightshift");
-        quit_ = actions.Add("input.pause", "escape");
-        switch_ = actions.Add("input.switch_view", "v");
-        fire_ = actions.Add("input.fire", "mouse_left");
-        reload_ = actions.Add("input.reload", "r");
-        rifle_ = actions.Add("input.weapon_1", "1");
-        repeater_ = actions.Add("input.weapon_2", "2");
-        use_ = actions.Add("input.use", "e");
-        restart_ = actions.Add("input.restart", "enter");
+        forward_ = actions.Add("input.forward", "w,up", "Move forward");
+        back_ = actions.Add("input.back", "s,down", "Move back");
+        left_ = actions.Add("input.left", "a,left", "Move left");
+        right_ = actions.Add("input.right", "d,right", "Move right");
+        sprint_ = actions.Add("input.sprint", "leftshift,rightshift", "Sprint");
+        quit_ = actions.Add("input.pause", "escape", "Pause");
+        switch_ = actions.Add("input.switch_view", "v", "Change view");
+        fire_ = actions.Add("input.fire", "mouse_left", "Fire");
+        reload_ = actions.Add("input.reload", "r", "Reload");
+        rifle_ = actions.Add("input.weapon_1", "1", "Rifle");
+        repeater_ = actions.Add("input.weapon_2", "2", "Repeater");
+        use_ = actions.Add("input.use", "e", "Use");
     }
 
     void OnSceneSetup(renderer::SceneFrameSetup& setup) override
@@ -183,9 +196,19 @@ protected:
         sound.kind = Setting("game.mute").AsBool() || Screenshot() ? audio::DeviceKind::Null
                                                                    : audio::DeviceKind::Platform;
         sound_.Init(sound, os::MonotonicTimeNanos());
-        if (!StartLevel())
+        app::UiLayerDesc ui;
+        ui.font_file = StringView(GAME_ASSETS_DIR "/fonts/Kenney Future.ttf");
+        if (!ui_.Start(*this, ui) || !StartLevel())
         {
             return false;
+        }
+        renderer::Renderer* renderer = frame.GetRenderer();
+        Settings().Get().SetCapabilityCheck(&renderer::RendererCapability, renderer);
+        screens_ = MakeUnique<game::GameUi>(ui_.Surface(), ui_.Root(), &Settings().Get(), &renderer::ApplySharedChange,
+                                            renderer);
+        if (!Setting("game.skip_title").AsBool())
+        {
+            screens_->Show(game::Screen::Title);
         }
         ApplyView();
         switches_ = 0;  // the view it starts in is no change
@@ -194,18 +217,42 @@ protected:
 
     void OnInput(const app::Input& input) override
     {
-        if (Actions().Pressed(switch_, input))
+        screens_->Update();
+        switch (screens_->TakeCommand())
+        {
+        case game::UiCommand::Quit: Quit(0); return;
+        case game::UiCommand::Restart:
+            if (!StartLevel())
+            {
+                Quit(1);
+                return;
+            }
+            Gpu().Scene()->CutHistory();  // nothing of the old level is blended into the new one
+            break;
+        case game::UiCommand::Play:
+        case game::UiCommand::None: break;
+        }
+        const bool playing = !screens_->Blocking();
+        if (playing && Actions().Pressed(quit_, input))
+        {
+            screens_->Show(game::Screen::Paused);
+        }
+        else if (playing && Actions().Pressed(switch_, input))
         {
             SwitchView();
         }
         ApplyView();
         const f64 sensitivity = Setting("game.mouse_sensitivity").AsFloat();
-        view_.Look(input.edges.MotionX(), input.edges.MotionY(), static_cast<f32>(sensitivity));
+        view_.Look(input.edges.MotionX(), input.edges.MotionY(), static_cast<f32>(sensitivity) * kRadiansPerPixel);
         if (Window() != nullptr && Window()->Width() != 0 && Window()->Height() != 0)
         {
-            view_.Pointer(input.state.pointer_inside, static_cast<f32>(input.state.mouse_x / Window()->Width()),
-                          static_cast<f32>(input.state.mouse_y / Window()->Height()));
+            const f32 x = static_cast<f32>(input.state.mouse_x / Window()->Width());
+            const f32 y = static_cast<f32>(input.state.mouse_y / Window()->Height());
+            view_.Pointer(input.state.pointer_inside, x, y);
+            pointer_ = ui::Point{x * ui_.Surface().Width(), y * ui_.Surface().Height()};
+            pointer_inside_ = input.state.pointer_inside;
         }
+        ShowHud();
     }
 
     void OnDeviceReset(rhi::Device* device) override
@@ -219,25 +266,18 @@ protected:
 
     void OnTick(const loop::TickInfo& tick, const app::Input& input) override
     {
-        if (Actions().Pressed(quit_, input))
+        show_->SetVolumes(static_cast<f32>(Setting("game.sound_volume").AsFloat()),
+                          static_cast<f32>(Setting("game.music_volume").AsFloat()));
+        sound_.Update(os::MonotonicTimeNanos());
+        if (Frozen())
         {
-            Quit(0);
+            return;
         }
         const i64 every = Setting("game.switch_every").AsInt();
         if (every > 0 && tick.index > 0 && tick.index % static_cast<u64>(every) == 0)
         {
             SwitchView();
             ApplyView();
-        }
-        const bool over = world_->Phase() == game::LevelPhase::Won || world_->Phase() == game::LevelPhase::Lost;
-        if (over && Actions().Pressed(restart_, input))
-        {
-            if (!StartLevel())
-            {
-                Quit(1);
-                return;
-            }
-            Gpu().Scene()->CutHistory();  // nothing of the old level is blended into the new one
         }
         game::PlayerControls controls = view_.Controls(
             Actions().Axis(left_, right_, input), Actions().Axis(back_, forward_, input),
@@ -256,16 +296,19 @@ protected:
         const renderer::Camera listener = view_.Camera(world_->PlayerPosition(), Gpu().AspectRatio());
         // From above, the camera is far over the station: it hears from the player's head, turned as the camera is.
         const Vec3 ears = view_.FirstPerson() ? listener.position : world_->PlayerPosition() + Vec3(0.0f, 1.6f, 0.0f);
-        show_->SetVolumes(static_cast<f32>(Setting("game.sound_volume").AsFloat()),
-                          static_cast<f32>(Setting("game.music_volume").AsFloat()));
         show_->Tick(listener, ears, static_cast<f32>(tick.dt), tick.nanos);
-        sound_.Update(os::MonotonicTimeNanos());
-        ShowStatus();
+        // The end is seen for a moment before its screen covers it.
+        const bool over = world_->Phase() == game::LevelPhase::Won || world_->Phase() == game::LevelPhase::Lost;
+        over_ticks_ = over ? over_ticks_ + 1 : 0;
+        if (over_ticks_ == kEndDelayTicks && !screens_->Blocking())
+        {
+            screens_->Show(world_->Phase() == game::LevelPhase::Won ? game::Screen::Won : game::Screen::Lost);
+        }
     }
 
     void OnRender(f32 alpha) override
     {
-        if (Screenshot())
+        if (Screenshot() || Frozen())
         {
             alpha = 1.0f;
         }
@@ -277,6 +320,13 @@ protected:
 
     void OnShutdown() override
     {
+        // Closed from the settings screen: what was changed there is kept, as by its Back button.
+        if (screens_.Get() != nullptr && screens_->Current() == game::Screen::Settings)
+        {
+            screens_->Save();
+        }
+        screens_.Reset();  // before the layer whose widgets they are
+        ui_.Stop();
         show_.Reset();  // before the device and the sound it uses
         sound_.Shutdown();
         if (Window() != nullptr)
@@ -295,11 +345,59 @@ protected:
     }
 
 private:
+    static constexpr u32 kEndDelayTicks = 90;
+    static constexpr f32 kRadiansPerPixel = 0.0025f;  // of the mouse, at a sensitivity of 1
+
+    // Whether a menu holds the game still.
+    bool Frozen() const
+    {
+        const game::Screen screen = screens_->Current();
+        return screen == game::Screen::Title || screen == game::Screen::Paused || screen == game::Screen::Settings;
+    }
+
+    // The HUD's pictures, from the world's pak: they go and come with the world.
+    bool LoadImages()
+    {
+        constexpr struct
+        {
+            ui::ImageId id;
+            const char* name;
+        } kImages[] = {{game::kImageHealth, "/textures/plus"},
+                       {game::kImageCrosshair, "/textures/crosshair"},
+                       {game::kImageReticle, "/textures/target"}};
+        for (const auto& wanted : kImages)
+        {
+            asset::ResourceId id;
+            const usize slot = wanted.id - 1;
+            if (!world_->Find(wanted.name, &id) ||
+                !world_->Assets().Load<asset::GpuTextureAsset>(id, &textures_[slot]).Ok())
+            {
+                out::PrintError("game: %s could not be loaded\n", wanted.name);
+                return false;
+            }
+            images_[slot] = MakeUnique<renderer::GpuTextureImage>(textures_[slot].Get()->texture.Get());
+            ui_.SetImage(wanted.id, images_[slot].Get());
+        }
+        return true;
+    }
+
+    void DropImages()
+    {
+        for (usize i = 0; i < 3; ++i)
+        {
+            ui_.SetImage(static_cast<ui::ImageId>(i + 1), nullptr);
+            images_[i].Reset();
+            textures_[i] = {};
+        }
+    }
+
     // A fresh world and what shows it: at the start, and again after a level is won or lost.
     bool StartLevel()
     {
         renderer::SceneFrame& frame = *Gpu().Scene();
+        over_ticks_ = 0;
         show_.Reset();
+        DropImages();
         world_.Reset();
         world_ = MakeUnique<game::GameWorld>();
         if (!world_->Load(pak_.View(), Gpu().Device(), frame.Materials(), frame.Templates(), &Gpu().Resources()))
@@ -321,45 +419,44 @@ private:
             return false;
         }
         show_->StartMusic();
-        return true;
+        return LoadImages();
     }
 
-    void ShowStatus()
+    void ShowHud()
     {
         const game::Arsenal& weapons = world_->Weapons();
         const game::Weapon current = weapons.Current();
         const char* reloading = weapons.Reloading() ? " (reloading)" : "";
-        Array<char, 96> text;
+        Array<char, 64> weapon;
         if (weapons.Reserve(current) == game::kUnlimited)
         {
-            FormatTo(text.Data(), text.Size(), "Health %d   Rifle %u%s", world_->Health(), weapons.Magazine(current),
-                     reloading);
+            FormatTo(weapon.Data(), weapon.Size(), "Rifle  %u%s", weapons.Magazine(current), reloading);
         }
         else
         {
-            FormatTo(text.Data(), text.Size(), "Health %d   Repeater %u / %u%s", world_->Health(),
-                     weapons.Magazine(current), weapons.Reserve(current), reloading);
+            FormatTo(weapon.Data(), weapon.Size(), "Repeater  %u / %u%s", weapons.Magazine(current),
+                     weapons.Reserve(current), reloading);
         }
-        Array<char, 160> line;
-        const char* goal = "";
+        Array<char, 96> goal;
         switch (world_->Phase())
         {
-        case game::LevelPhase::Explore: goal = "Find the access code (E at its terminal)"; break;
-        case game::LevelPhase::Alarm: goal = "Start the reactor (E at the console in the reactor room)"; break;
-        case game::LevelPhase::Holdout: goal = "Hold out"; break;
-        case game::LevelPhase::Won: goal = "The reactor is running. Enter: play again"; break;
-        case game::LevelPhase::Lost: goal = "You are down. Enter: play again"; break;
+        case game::LevelPhase::Explore: FormatTo(goal.Data(), goal.Size(), "Find the access code"); break;
+        case game::LevelPhase::Alarm: FormatTo(goal.Data(), goal.Size(), "Start the reactor"); break;
+        case game::LevelPhase::Holdout:
+            FormatTo(goal.Data(), goal.Size(), "Hold out  %d", static_cast<i32>(world_->SecondsLeft()) + 1);
+            break;
+        case game::LevelPhase::Won:
+        case game::LevelPhase::Lost: goal[0] = '\0'; break;
         }
-        if (world_->Phase() == game::LevelPhase::Holdout)
-        {
-            FormatTo(line.Data(), line.Size(), "%s   %s %d", text.Data(), goal,
-                     static_cast<i32>(world_->SecondsLeft()) + 1);
-        }
-        else
-        {
-            FormatTo(line.Data(), line.Size(), "%s   %s", text.Data(), goal);
-        }
-        Gpu().Scene()->SetOverlay(true, StringView("Blackout Station"), StringView(line.Data()));
+        game::HudState hud;
+        hud.health = world_->Health();
+        hud.weapon = StringView(weapon.Data());
+        hud.objective = StringView(goal.Data());
+        hud.prompt = world_->UsePrompt();
+        hud.first_person = view_.FirstPerson();
+        hud.pointer_inside = pointer_inside_;
+        hud.pointer = pointer_;
+        screens_->SetHud(hud);
     }
 
     settings::Value Setting(const char* key)
@@ -383,7 +480,7 @@ private:
             return;
         }
         view_.SetFirstPerson(first_person, world_->PlayerYaw());
-        SetMouseLook(first_person);
+        SetMouseLook(first_person);  // a menu has the pointer back while it is up
         Gpu().Scene()->CutHistory();
         ++switches_;
     }
@@ -395,13 +492,19 @@ private:
     String<HeapAllocator> scripts_{HeapAllocator::Default()};
     UniquePtr<game::Presentation> show_;
     game::PlayerView view_;
+    asset::Handle<asset::GpuTextureAsset> textures_[3];
+    UniquePtr<renderer::GpuTextureImage> images_[3];
+    app::UiLayer ui_;
+    UniquePtr<game::GameUi> screens_;
+    ui::Point pointer_;
+    bool pointer_inside_ = false;
+    u32 over_ticks_ = 0;
     u32 switch_ = 0;
     u32 fire_ = 0;
     u32 reload_ = 0;
     u32 rifle_ = 0;
     u32 repeater_ = 0;
     u32 use_ = 0;
-    u32 restart_ = 0;
     u32 switches_ = 0;
     String<HeapAllocator> pak_{HeapAllocator::Default()};
     u32 forward_ = 0;

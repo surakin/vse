@@ -26,7 +26,7 @@ module	navigation	977	977
 module	loop	37	37
 module	simulation	40	40
 module	app	134	134
-module	app_ui	14	14
+module	app_ui	15	15
 module	particles	651	651
 module	script_navigation	19	19
 module	script_particles	21	21
@@ -47,7 +47,7 @@ module	ui	1402	1402
 module	ui_window	27	27
 module	jobs	178	178
 module	rhi	861	861
-module	renderer	1895	1895
+module	renderer	1896	1896
 module	rhi-vulkan	457	457
 module	rhi-dx12	331	331
 module	rhi-metal	1	1

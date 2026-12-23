@@ -93,6 +93,7 @@ enum class PickupKind : u8
 };
 
 inline constexpr i32 kPlayerHealth = 100;
+inline constexpr f32 kUseReach = 2.0f;  // metres the access code's terminal is used from
 /// The collision layer of what is built: walls and crates, which muffle sound. Characters are on another.
 inline constexpr u8 kWallLayer = 1;
 
@@ -191,6 +192,8 @@ public:
     bool EnemyAware(u32 enemy) const;  // it has seen or heard something and attends to it
     EnemyState EnemyDoing(u32 enemy) const;
     LevelPhase Phase() const { return phase_; }
+    // What E would do where the player stands, as words for the HUD; empty for nothing.
+    StringView UsePrompt() const;
     u32 TerminalsShown() const;                // of the access code's
     f32 SecondsLeft() const { return left_; }  // until the reactor runs, while it starts
     u32 Doors() const { return static_cast<u32>(doors_.Size()); }

@@ -160,6 +160,24 @@ Returns the widget to add the program's own to: a [`ui::AnchorLayout`](ui.md#ui-
 | Aborts | the layer is not started. |
 | Ownership | owned by the surface. |
 
+### `SetImage(ui::ImageId,const renderer::ImageSource*)` {#app-uilayer-setimage-ui-imageid-const-renderer-imagesource-star}
+
+`method app::UiLayer::SetImage` — defined in `engine/app_ui/ui_layer.h`
+
+```cpp
+void SetImage(ui::ImageId id, const renderer::ImageSource* source);
+```
+
+Gives the widgets an image to draw by `id` ([`ui::Image`](ui.md#ui-image), [`ui::Button::SetImage`](ui.md#ui-button-setimage-imageid)).
+
+| Field | Value |
+|---|---|
+| Parameter `id` | a non-zero [`ui::ImageId`](ui.md#ui-imageid). |
+| Parameter `source` | what the image is; null takes it away. It must live until it is taken away or the layer stops. |
+| Fails | never; before `Start` nothing is kept, and without a device nothing is drawn. |
+| Aborts | `id` is 0, with the layer started. |
+| Ownership | `source` is borrowed. |
+
 ### `Stats()` {#app-uilayer-stats-const}
 
 `method app::UiLayer::Stats` — defined in `engine/app_ui/ui_layer.h`

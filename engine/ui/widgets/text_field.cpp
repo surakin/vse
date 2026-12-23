@@ -1123,7 +1123,10 @@ void TextField::OnEvent(Event& event)
             }
             break;
         case Key::Enter: on_submit_.Invoke(this); break;
-        case Key::Escape: on_cancel_.Invoke(this); break;
+        case Key::Escape:
+            event.handled = on_cancel_.Count() != 0;  // else it closes what the field is in
+            on_cancel_.Invoke(this);
+            break;
         default: event.handled = false; break;
         }
         break;

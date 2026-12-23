@@ -102,7 +102,8 @@ private:
 /// PageUp and PageDown by ten steps; every change goes through the range, so the value is always in range and on the
 /// grid. The field takes digits, a sign (when the range has negative values) and a decimal point (when `SetDecimals` is
 /// above 0) and nothing else; Enter, and losing the focus, commit the text (a text that is not a number, or that the
-/// range rejects, goes back to the value), and Escape reverts it. Home and End move the caret in the field.
+/// range rejects, goes back to the value), and Escape reverts it (with nothing typed, Escape is left to the parents).
+/// Home and End move the caret in the field.
 ///
 /// - Thread-safety: owner-thread-only.
 /// - Ownership: owns its text field.
@@ -165,7 +166,6 @@ private:
     f32 ButtonWidth() const;
     static bool Accepts(void* user, const TextField* field, StringView proposed);
     static void Submitted(void* user, TextField* field);
-    static void Cancelled(void* user, TextField* field);
     static void FocusLeft(void* user, TextField* field);
 
     ValueRange range_;

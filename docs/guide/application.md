@@ -107,7 +107,7 @@ void OnTick(const loop::TickInfo&, const app::Input& input) override
 }
 ```
 
-An action takes up to eight bindings. A user rebinds them like any setting (`--set input.fire=space`, the settings file), and a change takes effect from the next frame. A name that is no key or button is left out and logged.
+A third argument names the action for a settings screen (`actions.Add("input.fire", "mouse_left", "Fire")`). An action takes up to eight bindings. A user rebinds them like any setting (`--set input.fire=space`, the settings file), and a change takes effect from the next frame. A name that is no key or button is left out and logged.
 
 Scripts see the same actions: fill a `script_media::InputMap` with `AddAction(actions.Name(i), actions.Bindings(i))`, and again (after `Clear`) when `actions.Version()` changes.
 
@@ -135,7 +135,7 @@ bool OnStart() override
 
 The layer feeds the widgets the input, draws them over what `Draw` renders (screenshots included, level `Scene` only), follows the window's content scale and size, and rebuilds its drawing after a device reset. Without a device the widgets and their input still work.
 
-What the interface uses does not reach the program. While a modal dialog or a popup is open it takes every key, button, wheel and relative motion, and nothing reads as held. Otherwise it takes a press, a wheel turn or a key that a widget or a shortcut handles (Space on a focused button), a press or a turn over a widget that can hold the focus, and keys while a text widget has the focus. The program gets the release of everything whose press it got. A menu the game shows is therefore best a modal (`Surface().ShowModal`). The layer uses the renderer's one composition hook, so a program that has it does not call `SceneFrame::SetCompose`.
+What the interface uses does not reach the program. While a modal dialog or a popup is open it takes every key, button, wheel and relative motion, and nothing reads as held. Otherwise it takes a press, a wheel turn or a key that a widget or a shortcut handles (Space on a focused button), a press or a turn over a widget that can hold the focus, and keys while a text widget has the focus. The program gets the release of everything whose press it got. A menu the game shows is therefore best a modal (`Surface().ShowModal`). The layer draws through `SceneFrame::SetFrameOverlay` (by `Graphics::SetOverlay`), apart from the composition hooks, which stay the program's own. It can give the widgets images with `SetImage`.
 
 Anything else that needs to see input first implements `app::Layer` and is given to `SetLayer`.
 

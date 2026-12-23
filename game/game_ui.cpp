@@ -1,0 +1,339 @@
+#include "game_ui.h"
+
+#include "cstr/format.h"
+#include "log/output.h"
+#include "ui/layout.h"
+#include "ui/settings_view.h"
+#include "ui/widgets/buttons.h"
+#include "ui/widgets/display.h"
+#include "ui/widgets/label.h"
+#include "ui/widgets/scroll.h"
+
+namespace game
+{
+
+namespace
+{
+
+constexpr f32 kEdge = 16.0f;
+constexpr f32 kAim = 40.0f;        // the side of the reticle
+constexpr f32 kCrosshair = 64.0f;  // and of the crosshair, whose picture is mostly empty
+constexpr f32 kButtonWidth = 240.0f;
+constexpr f32 kSettingsWidth = 460.0f;
+
+ui::Widget* Add(ui::Widget& parent, ui::Widget* child)
+{
+    return parent.AddChild(UniquePtr<ui::Widget>(child));
+}
+
+// A widget at a point of its parent, as large as it measures: `x` and `y` of 0, 0.5 or 1 say which of its sides or
+// its middle is there.
+void Anchor(ui::Widget& widget, f32 x, f32 y, f32 left, f32 top)
+{
+    ui::LayoutProps props = widget.Props();
+    props.anchor = ui::AnchorSpec{x, y, x, y, left, top, 0.0f, 0.0f};
+    widget.SetProps(props);
+}
+
+void MinSize(ui::Widget& widget, f32 width, f32 height)
+{
+    ui::LayoutProps props = widget.Props();
+    props.min = ui::Size{width, height};
+    widget.SetProps(props);
+}
+
+ui::Label* AddLabel(ui::Widget& parent, const char* name, StringView text)
+{
+    auto* label = MakeUnique<ui::Label>(StringView(name), text).Release();
+    label->SetPassThrough(true);
+    label->SetColor(0xFFFFFFFFu);
+    Add(parent, label);
+    return label;
+}
+
+ui::Image* AddImage(ui::Widget& parent, const char* name, ui::ImageId id, f32 side)
+{
+    auto* image = MakeUnique<ui::Image>(StringView(name)).Release();
+    image->SetImage(id, ui::Size{side, side});
+    image->SetPassThrough(true);
+    MinSize(*image, side, side);
+    Add(parent, image);
+    return image;
+}
+
+}  // namespace
+
+// A panel in the middle of the screen: Escape goes back, the arrows move between its controls.
+class GameUi::MenuPanel : public ui::Panel
+{
+public:
+    MenuPanel(GameUi& owner, const char* name) : ui::Panel(StringView(name)), owner_(owner)
+    {
+        SetPadding(ui::Insets{24.0f, 24.0f, 24.0f, 24.0f});
+        auto* rows = MakeUnique<ui::BoxLayout>(ui::Orientation::Vertical, StringView("rows")).Release();
+        rows->SetSpacing(10.0f);
+        rows_ = rows;
+        Add(*this, rows);
+    }
+
+    ui::Widget& Rows() { return *rows_; }
+
+    void Title(StringView text)
+    {
+        ui::Label* title = AddLabel(*rows_, "title", text);
+        title->SetThemeOverride(&owner_.title_theme_);
+    }
+
+    void Button(const char* name, const char* text)
+    {
+        auto* button = MakeUnique<ui::Button>(StringView(name), StringView(text)).Release();
+        button->OnClick().Connect([](void* user, ui::Button* clicked) { GameUi::Clicked(user, clicked); }, &owner_);
+        MinSize(*button, kButtonWidth, 36.0f);
+        Add(*rows_, button);
+    }
+
+    void OnEvent(ui::Event& event) override
+    {
+        if (event.type != ui::EventType::KeyDown || GetSurface() == nullptr)
+        {
+            return;
+        }
+        if (event.key == ui::Key::Up || event.key == ui::Key::Down)
+        {
+            event.handled = GetSurface()->FocusNext(event.key == ui::Key::Up);
+        }
+        else if (event.key == ui::Key::Escape && !event.repeat)
+        {
+            event.handled = true;
+            owner_.Back();
+        }
+    }
+
+private:
+    GameUi& owner_;
+    ui::Widget* rows_ = nullptr;
+};
+
+GameUi::GameUi(ui::Surface& surface, ui::Widget& root, settings::Settings* settings, settings::ApplyFn apply,
+               void* user)
+    : surface_(surface), settings_(settings), apply_(apply), apply_user_(user)
+{
+    surface_.SetTheme(&ui::DefaultDarkTheme());
+    // A label's style carries its own font: the title's lays a larger one over it.
+    ui::Style large;
+    large.font = ui::FontRef{0, 34.0f};
+    title_theme_ = ui::ThemeBuilder().SetStyle(ui::widget_kind::kLabel, 0, large).Build();
+    auto* hud = MakeUnique<ui::AnchorLayout>(StringView("hud")).Release();
+    ui::LayoutProps fill;
+    fill.anchor = ui::AnchorSpec{0.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f};  // all of the program's root
+    hud->SetProps(fill);
+    hud->SetPassThrough(true);
+    hud_ = Add(root, hud);
+
+    ui::Image* heart = AddImage(*hud_, "health icon", kImageHealth, 24.0f);
+    Anchor(*heart, 0.0f, 0.0f, kEdge, kEdge);
+    health_ = AddLabel(*hud_, "health", StringView());
+    Anchor(*health_, 0.0f, 0.0f, kEdge + 32.0f, kEdge + 2.0f);
+    weapon_ = AddLabel(*hud_, "weapon", StringView());
+    Anchor(*weapon_, 0.0f, 0.0f, kEdge, kEdge + 32.0f);
+    objective_ = AddLabel(*hud_, "objective", StringView());
+    prompt_ = AddLabel(*hud_, "prompt", StringView());
+    crosshair_ = AddImage(*hud_, "crosshair", kImageCrosshair, kCrosshair);
+    Anchor(*crosshair_, 0.5f, 0.5f, -0.5f * kCrosshair, -0.5f * kCrosshair);
+    reticle_ = AddImage(*hud_, "reticle", kImageReticle, kAim);
+    reticle_->SetVisible(false);
+    width_ = surface_.Width();
+    height_ = surface_.Height();
+}
+
+GameUi::~GameUi()
+{
+    Close();
+    hud_->RemoveFromParent();
+}
+
+void GameUi::SetHud(const HudState& hud)
+{
+    Array<char, 32> text;
+    FormatTo(text.Data(), text.Size(), "%d", hud.health);
+    health_->SetText(StringView(text.Data()));
+    weapon_->SetText(hud.weapon);
+    objective_->SetText(hud.objective);
+    prompt_->SetText(hud.prompt);
+    // In the middle of the screen's width, by what each says now.
+    ui::Constraints limits;
+    limits.max_w = surface_.Width();
+    limits.max_h = surface_.Height();
+    Anchor(*objective_, 0.5f, 0.0f, -0.5f * objective_->MeasureTotal(limits).w, kEdge + 64.0f);
+    Anchor(*prompt_, 0.5f, 0.75f, -0.5f * prompt_->MeasureTotal(limits).w, 0.0f);
+    const bool playing = screen_ == Screen::Playing;
+    crosshair_->SetVisible(playing && hud.first_person);
+    reticle_->SetVisible(playing && !hud.first_person && hud.pointer_inside);
+    Anchor(*reticle_, 0.0f, 0.0f, hud.pointer.x - 0.5f * kAim, hud.pointer.y - 0.5f * kAim);
+}
+
+void GameUi::Show(Screen screen)
+{
+    if (screen == screen_)
+    {
+        return;
+    }
+    if (screen == Screen::Settings)
+    {
+        back_ = screen_;
+    }
+    Close();
+    screen_ = screen;
+    Open();
+}
+
+void GameUi::Close()
+{
+    if (modal_ != nullptr)
+    {
+        ui::Widget* closing = modal_;
+        modal_ = nullptr;
+        surface_.CloseModal(closing);
+    }
+}
+
+void GameUi::Open()
+{
+    // Behind the title, the settings it opened and the ends, the HUD would only be in the way.
+    hud_->SetVisible(screen_ == Screen::Playing || screen_ == Screen::Paused);
+    if (screen_ == Screen::Playing)
+    {
+        return;
+    }
+    crosshair_->SetVisible(false);
+    reticle_->SetVisible(false);
+    auto panel = MakeUnique<MenuPanel>(*this, "menu");
+    switch (screen_)
+    {
+    case Screen::Title:
+        panel->Title(StringView("Blackout Station"));
+        panel->Button("play", "Play");
+        panel->Button("settings", "Settings");
+        panel->Button("quit", "Quit");
+        break;
+    case Screen::Paused:
+        panel->Title(StringView("Paused"));
+        panel->Button("resume", "Resume");
+        panel->Button("settings", "Settings");
+        panel->Button("restart", "Restart the level");
+        panel->Button("quit", "Quit");
+        break;
+    case Screen::Won:
+        panel->Title(StringView("The reactor is running"));
+        panel->Button("restart", "Play again");
+        panel->Button("quit", "Quit");
+        break;
+    case Screen::Lost:
+        panel->Title(StringView("You are down"));
+        panel->Button("restart", "Try again");
+        panel->Button("quit", "Quit");
+        break;
+    case Screen::Settings:
+    {
+        panel->Title(StringView("Settings"));
+        auto list = MakeUnique<ui::BoxLayout>(ui::Orientation::Vertical, StringView("settings list"));
+        list->SetSpacing(12.0f);
+        for (const char* prefix : {"game.", "renderer.antialiasing", "input."})
+        {
+            auto view = MakeUnique<ui::SettingsView>(settings_, StringView(prefix), StringView(prefix));
+            view->SetApply(apply_, apply_user_);
+            list->AddChild(UniquePtr<ui::Widget>(view.Release()));
+        }
+        auto* scroll = MakeUnique<ui::ScrollView>(StringView("scroll")).Release();
+        scroll->SetPolicy(ui::ScrollPolicy::Never, ui::ScrollPolicy::Auto);
+        scroll->SetContent(UniquePtr<ui::Widget>(list.Release()));
+        // As large as the screen leaves room for, around the panel's edges, the title and the button.
+        const f32 wide = surface_.Width() - 64.0f;
+        const f32 tall = surface_.Height() - 170.0f;
+        MinSize(*scroll, wide < kSettingsWidth ? wide : kSettingsWidth, tall < 480.0f ? tall : 480.0f);
+        Add(panel->Rows(), scroll);
+        panel->Button("back", "Back");
+        break;
+    }
+    case Screen::Playing: break;
+    }
+    modal_ = surface_.ShowModal(UniquePtr<ui::Widget>(panel.Release()));
+}
+
+void GameUi::Back()
+{
+    if (screen_ == Screen::Settings)
+    {
+        Save();
+        Show(back_);
+    }
+    else if (screen_ == Screen::Paused)
+    {
+        Show(Screen::Playing);
+    }
+}
+
+void GameUi::Save()
+{
+    if (!settings_->SaveIfChanged().Ok())
+    {
+        out::PrintError("game: the settings could not be saved\n");
+    }
+}
+
+void GameUi::Clicked(void* user, ui::Widget* button)
+{
+    GameUi& self = *static_cast<GameUi*>(user);
+    const StringView name = button->Name();
+    if (name == StringView("play"))
+    {
+        self.command_ = UiCommand::Play;
+        self.Show(Screen::Playing);
+    }
+    else if (name == StringView("resume"))
+    {
+        self.Show(Screen::Playing);
+    }
+    else if (name == StringView("settings"))
+    {
+        self.Show(Screen::Settings);
+    }
+    else if (name == StringView("back"))
+    {
+        self.Back();
+    }
+    else if (name == StringView("restart"))
+    {
+        self.command_ = UiCommand::Restart;
+        self.Show(Screen::Playing);
+    }
+    else if (name == StringView("quit"))
+    {
+        self.command_ = UiCommand::Quit;
+    }
+}
+
+UiCommand GameUi::TakeCommand()
+{
+    const UiCommand command = command_;
+    command_ = UiCommand::None;
+    return command;
+}
+
+void GameUi::Update()
+{
+    // A modal is placed when it is shown: a resized surface has it shown again.
+    if (surface_.Width() == width_ && surface_.Height() == height_)
+    {
+        return;
+    }
+    width_ = surface_.Width();
+    height_ = surface_.Height();
+    if (modal_ != nullptr)
+    {
+        Close();
+        Open();
+    }
+}
+
+}  // namespace game

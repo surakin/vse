@@ -846,7 +846,7 @@ Makes what `desc.level` asks for. Call once.
 void SetOverlay(void (*overlay)(const renderer::FrameContext& context, void* user), void* user);
 ```
 
-Draws more over each frame `Draw` makes, the screenshot's included: after the scene, into the same target. It takes the scene renderer's one composition hook (`renderer::SceneFrame::SetCompose`).
+Draws more over each frame `Draw` makes, the screenshot's included: after the scene, into the same target (`renderer::SceneFrame::SetFrameOverlay`); the frame's composition hooks are the program's own.
 
 | Field | Value |
 |---|---|
@@ -1347,12 +1347,12 @@ static constexpr u32 kMaxActions;
 
 The most actions.
 
-### `Add(const char*,const char*)` {#app-inputactions-add-const-char-star-const-char-star}
+### `Add(const char*,const char*,const char*)` {#app-inputactions-add-const-char-star-const-char-star-const-char-star}
 
 `method app::InputActions::Add` — defined in `engine/app/input_actions.h`
 
 ```cpp
-u32 Add(const char* key, const char* bindings);
+u32 Add(const char* key, const char* bindings, const char* label = nullptr);
 ```
 
 Declares an action.
@@ -1361,9 +1361,10 @@ Declares an action.
 |---|---|
 | Parameter `key` | its setting's key, `input.<name>`. |
 | Parameter `bindings` | the default bindings. |
+| Parameter `label` | what a settings screen calls it, or null for the key. |
 | Returns | its number, or `kNone` when the key does not start with `input.` or the table is full. |
 | Fails | returns `kNone`. |
-| Ownership | both texts are borrowed for as long as the registry lives (use literals). |
+| Ownership | the texts are borrowed for as long as the registry lives (use literals). |
 
 ### `Register(settings::Registry*)` {#app-inputactions-register-settings-registry-star}
 

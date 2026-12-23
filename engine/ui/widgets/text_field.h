@@ -28,9 +28,9 @@ using TextValidator = bool (*)(void* user, const TextField* field, StringView pr
 ///
 /// The keys are Left, Right, Home, End (Shift extends the selection, Ctrl moves by word), Backspace, Delete (Ctrl: by
 /// word), Ctrl+A, Ctrl+C / Ctrl+Insert, Ctrl+X / Shift+Delete, Ctrl+V / Shift+Insert, Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y,
-/// Enter (`OnSubmit`), Escape (`OnCancel`). Tab, Up and Down are left to the surface and the parents. The mouse: a
-/// click places the caret, Shift+click extends, a drag selects (the pointer is captured), a double click selects a
-/// word, a triple click all.
+/// Enter (`OnSubmit`), Escape (`OnCancel`; with no listener it is left to the parents). Tab, Up and Down are left to
+/// the surface and the parents. The mouse: a click places the caret, Shift+click extends, a drag selects (the pointer
+/// is captured), a double click selects a word, a triple click all.
 ///
 /// Edits go through one path that applies, in order, the read-only flag, the maximum length (in clusters; a longer
 /// insertion is cut), and the validator; an edit that changes nothing is not recorded. Consecutive typing, and

@@ -710,6 +710,10 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     {
         self->compose_.after_scene(context, self->compose_.user);
     }
+    if (self->overlay_ != nullptr)
+    {
+        self->overlay_(context, self->overlay_user_);
+    }
     return true;
 }
 

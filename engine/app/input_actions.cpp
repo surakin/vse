@@ -31,7 +31,7 @@ bool Same(const Vector<os::InputBinding>& a, const Vector<os::InputBinding>& b)
 
 }  // namespace
 
-u32 InputActions::Add(const char* key, const char* bindings)
+u32 InputActions::Add(const char* key, const char* bindings, const char* label)
 {
     const StringView name(key);
     if (actions_.Size() >= kMaxActions || name.Length() <= kPrefix.Length() || !name.StartsWith(kPrefix))
@@ -41,6 +41,7 @@ u32 InputActions::Add(const char* key, const char* bindings)
     Action action;
     action.key = key;
     action.defaults = bindings;
+    action.label = label;
     Parse(action, StringView(bindings));
     actions_.Push(Move(action));
     return Count() - 1;
@@ -53,6 +54,7 @@ void InputActions::Register(settings::Registry* registry)
         settings::SettingDesc desc = settings::MakeText(action.key, action.defaults);
         desc.description = "what the action is bound to: key names and mouse_left, mouse_right, ..., comma separated";
         desc.group = "input";
+        desc.label = action.label;
         action.id = registry->Register(desc);
         if (!action.id.IsValid())
         {

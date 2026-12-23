@@ -56,7 +56,6 @@ constexpr usize kCuesKept = 256;
 constexpr f32 kWalkStride = 1.3f;
 constexpr f32 kSprintStride = 1.8f;
 constexpr f32 kPickupReach = 1.0f;
-constexpr f32 kUseReach = 2.0f;  // metres a thing can be used from
 constexpr i32 kHealthGained = 50;
 constexpr u32 kAmmunitionGained = 30;
 

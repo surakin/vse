@@ -29,10 +29,11 @@ public:
     ///
     /// - Param key: its setting's key, `input.<name>`.
     /// - Param bindings: the default bindings.
+    /// - Param label: what a settings screen calls it, or null for the key.
     /// - Returns: its number, or `kNone` when the key does not start with `input.` or the table is full.
-    /// - Ownership: both texts are borrowed for as long as the registry lives (use literals).
+    /// - Ownership: the texts are borrowed for as long as the registry lives (use literals).
     /// - Fails: returns `kNone`.
-    u32 Add(const char* key, const char* bindings);
+    u32 Add(const char* key, const char* bindings, const char* label = nullptr);
 
     /// Registers a setting for every action.
     ///
@@ -108,6 +109,7 @@ private:
     {
         const char* key = nullptr;
         const char* defaults = nullptr;
+        const char* label = nullptr;
         settings::SettingId id;  // invalid when not registered: the defaults stay
         Vector<os::InputBinding> bindings;
     };

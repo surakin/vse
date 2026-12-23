@@ -138,6 +138,10 @@ void RegisterOne(sset::Registry* registry, u32 i)
             s.description = info.description;
             s.env = info.env;
             s.flag = info.flag;
+            if (CStrCompare(info.name, "antialiasing") == 0)
+            {
+                s.label = "Anti-aliasing";  // on a player's settings screen
+            }
             s.group = "renderer";
         }
     }

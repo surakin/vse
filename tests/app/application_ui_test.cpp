@@ -99,7 +99,8 @@ struct MenuProgram : app::Application
     u32 spaces = 0;
     f64 scrolled = 0.0;  // as `state.scroll_dy` reads
     bool stop_on_click = false;
-    u32 start_at = 1;  // the frame the interface is started in; 1 is `OnStart`
+    bool composes = false;  // sets hooks of its own on the frame, after the interface is started
+    u32 start_at = 1;       // the frame the interface is started in; 1 is `OnStart`
     u32 resize_at = 0;
     f32 surface_width = 0.0f;
     bool look = false;
@@ -126,6 +127,12 @@ struct MenuProgram : app::Application
         if (start_at == 1 && !StartUi())
         {
             return false;
+        }
+        if (composes)
+        {
+            renderer::SceneFrameCompose compose;
+            compose.after_scene = [](const renderer::FrameContext&, void*) {};
+            Gpu().Scene()->SetCompose(compose);
         }
         SetMouseLook(look);
         renderer::RenderSceneDesc sd;
@@ -319,6 +326,23 @@ TEST_CASE("UiLayer: the interface is in the screenshot, and the same after a dev
         differing += pictures[0][i] != pictures[1][i] ? 1 : 0;
     }
     CHECK(differing == 0);
+}
+
+TEST_CASE("UiLayer: a program's own composition hooks do not take the interface off", "[app][ui][gpu]")
+{
+    RequireUiDevice();
+    io_test::TempDir dir;
+    String<HeapAllocator> arg(HeapAllocator::Default(), StringView("--screenshot="));
+    arg.Append(dir.Path().Join("c.ppm").View());
+    UiScript script;
+    for (u32 i = 0; i < 4; ++i)
+    {
+        script.steps.Push(UiStep());
+    }
+    MenuProgram program(UiDesc(&script));
+    program.composes = true;
+    REQUIRE(RunUi(program, arg.CStr(), "--frames=4") == 0);
+    CHECK(program.ui_draws > 0);
 }
 
 TEST_CASE("UiLayer: a button held by the program does not give the others to the interface", "[app][ui]")

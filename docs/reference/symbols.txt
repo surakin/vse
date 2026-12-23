@@ -6311,17 +6311,17 @@ app::Input::edges	variable	app	app-input-edges	app.md	engine/app/input.h:92
 app::InputActions	class	app	app-inputactions	app.md	engine/app/input_actions.h:22
 app::InputActions::kNone	variable	app	app-inputactions-knone	app.md	engine/app/input_actions.h:25
 app::InputActions::kMaxActions	variable	app	app-inputactions-kmaxactions	app.md	engine/app/input_actions.h:26
-app::InputActions::Add(const char*,const char*)	function	app	app-inputactions-add-const-char-star-const-char-star	app.md	engine/app/input_actions.h:35
-app::InputActions::Register(settings::Registry*)	function	app	app-inputactions-register-settings-registry-star	app.md	engine/app/input_actions.h:42
-app::InputActions::Read(settings::Settings&)	function	app	app-inputactions-read-settings-settings-amp	app.md	engine/app/input_actions.h:48
-app::InputActions::Count() const	function	app	app-inputactions-count-const	app.md	engine/app/input_actions.h:53
-app::InputActions::Name(u32) const	function	app	app-inputactions-name-u32-const	app.md	engine/app/input_actions.h:59
-app::InputActions::Bindings(u32) const	function	app	app-inputactions-bindings-u32-const	app.md	engine/app/input_actions.h:66
-app::InputActions::Version() const	function	app	app-inputactions-version-const	app.md	engine/app/input_actions.h:70
-app::InputActions::Down(u32,const Input&) const	function	app	app-inputactions-down-u32-const-input-amp-const	app.md	engine/app/input_actions.h:78
-app::InputActions::Pressed(u32,const Input&) const	function	app	app-inputactions-pressed-u32-const-input-amp-const	app.md	engine/app/input_actions.h:85
-app::InputActions::Released(u32,const Input&) const	function	app	app-inputactions-released-u32-const-input-amp-const	app.md	engine/app/input_actions.h:93
-app::InputActions::Axis(u32,u32,const Input&) const	function	app	app-inputactions-axis-u32-u32-const-input-amp-const	app.md	engine/app/input_actions.h:101
+app::InputActions::Add(const char*,const char*,const char*)	function	app	app-inputactions-add-const-char-star-const-char-star-const-char-star	app.md	engine/app/input_actions.h:36
+app::InputActions::Register(settings::Registry*)	function	app	app-inputactions-register-settings-registry-star	app.md	engine/app/input_actions.h:43
+app::InputActions::Read(settings::Settings&)	function	app	app-inputactions-read-settings-settings-amp	app.md	engine/app/input_actions.h:49
+app::InputActions::Count() const	function	app	app-inputactions-count-const	app.md	engine/app/input_actions.h:54
+app::InputActions::Name(u32) const	function	app	app-inputactions-name-u32-const	app.md	engine/app/input_actions.h:60
+app::InputActions::Bindings(u32) const	function	app	app-inputactions-bindings-u32-const	app.md	engine/app/input_actions.h:67
+app::InputActions::Version() const	function	app	app-inputactions-version-const	app.md	engine/app/input_actions.h:71
+app::InputActions::Down(u32,const Input&) const	function	app	app-inputactions-down-u32-const-input-amp-const	app.md	engine/app/input_actions.h:79
+app::InputActions::Pressed(u32,const Input&) const	function	app	app-inputactions-pressed-u32-const-input-amp-const	app.md	engine/app/input_actions.h:86
+app::InputActions::Released(u32,const Input&) const	function	app	app-inputactions-released-u32-const-input-amp-const	app.md	engine/app/input_actions.h:94
+app::InputActions::Axis(u32,u32,const Input&) const	function	app	app-inputactions-axis-u32-u32-const-input-amp-const	app.md	engine/app/input_actions.h:102
 app::Layer	class	app	app-layer	app.md	engine/app/layer.h:16
 app::Layer::~Layer()	function	app	app-layer-tilde-layer	app.md	engine/app/layer.h:22
 app::Layer::Takes(const os::InputEvent&)	function	app	app-layer-takes-const-os-inputevent-amp	app.md	engine/app/layer.h:28
@@ -6360,11 +6360,12 @@ app::UiLayer::Start(Application&,const UiLayerDesc&)	function	app_ui	app-uilayer
 app::UiLayer::Stop()	function	app_ui	app-uilayer-stop	app_ui.md	engine/app_ui/ui_layer.h:67
 app::UiLayer::Surface()	function	app_ui	app-uilayer-surface	app_ui.md	engine/app_ui/ui_layer.h:72
 app::UiLayer::Root()	function	app_ui	app-uilayer-root	app_ui.md	engine/app_ui/ui_layer.h:78
-app::UiLayer::Stats() const	function	app_ui	app-uilayer-stats-const	app_ui.md	engine/app_ui/ui_layer.h:82
-app::UiLayer::Takes(const os::InputEvent&)	function	app_ui	app-uilayer-takes-const-os-inputevent-amp	app_ui.md	engine/app_ui/ui_layer.h:89
-app::UiLayer::Update(f64)	function	app_ui	app-uilayer-update-f64	app_ui.md	engine/app_ui/ui_layer.h:94
-app::UiLayer::Filter(os::InputState*)	function	app_ui	app-uilayer-filter-os-inputstate-star	app_ui.md	engine/app_ui/ui_layer.h:100
-app::UiLayer::Blocks() const	function	app_ui	app-uilayer-blocks-const	app_ui.md	engine/app_ui/ui_layer.h:104
+app::UiLayer::SetImage(ui::ImageId,const renderer::ImageSource*)	function	app_ui	app-uilayer-setimage-ui-imageid-const-renderer-imagesource-star	app_ui.md	engine/app_ui/ui_layer.h:86
+app::UiLayer::Stats() const	function	app_ui	app-uilayer-stats-const	app_ui.md	engine/app_ui/ui_layer.h:96
+app::UiLayer::Takes(const os::InputEvent&)	function	app_ui	app-uilayer-takes-const-os-inputevent-amp	app_ui.md	engine/app_ui/ui_layer.h:103
+app::UiLayer::Update(f64)	function	app_ui	app-uilayer-update-f64	app_ui.md	engine/app_ui/ui_layer.h:108
+app::UiLayer::Filter(os::InputState*)	function	app_ui	app-uilayer-filter-os-inputstate-star	app_ui.md	engine/app_ui/ui_layer.h:114
+app::UiLayer::Blocks() const	function	app_ui	app-uilayer-blocks-const	app_ui.md	engine/app_ui/ui_layer.h:118
 particles::RangeF	struct	particles	particles-rangef	particles.md	engine/particles/emitter_desc.h:19
 particles::RangeF::min	variable	particles	particles-rangef-min	particles.md	engine/particles/emitter_desc.h:21
 particles::RangeF::max	variable	particles	particles-rangef-max	particles.md	engine/particles/emitter_desc.h:22
@@ -13847,27 +13848,27 @@ ui::Slider::OnCommit()	function	ui	ui-slider-oncommit	ui.md	engine/ui/widgets/va
 ui::Slider::Measure(const Constraints&)	function	ui	ui-slider-measure-const-constraints-amp	ui.md	engine/ui/widgets/value_widgets.h:70
 ui::Slider::Draw(Canvas&)	function	ui	ui-slider-draw-canvas-amp	ui.md	engine/ui/widgets/value_widgets.h:72
 ui::Slider::OnEvent(Event&)	function	ui	ui-slider-onevent-event-amp	ui.md	engine/ui/widgets/value_widgets.h:74
-ui::SpinBox	class	ui	ui-spinbox	ui.md	engine/ui/widgets/value_widgets.h:109
-ui::SpinBox::kButtonIcons	variable	ui	ui-spinbox-kbuttonicons	ui.md	engine/ui/widgets/value_widgets.h:113
-ui::SpinBox::kPageSteps	variable	ui	ui-spinbox-kpagesteps	ui.md	engine/ui/widgets/value_widgets.h:115
-ui::SpinBox::kDefaultMax	variable	ui	ui-spinbox-kdefaultmax	ui.md	engine/ui/widgets/value_widgets.h:117
-ui::SpinBox::kDecimalBase	variable	ui	ui-spinbox-kdecimalbase	ui.md	engine/ui/widgets/value_widgets.h:119
-ui::SpinBox::kArrowReach	variable	ui	ui-spinbox-karrowreach	ui.md	engine/ui/widgets/value_widgets.h:121
-ui::SpinBox::kMaxDecimals	variable	ui	ui-spinbox-kmaxdecimals	ui.md	engine/ui/widgets/value_widgets.h:123
-ui::SpinBox::SpinBox(StringView)	function	ui	ui-spinbox-spinbox-stringview	ui.md	engine/ui/widgets/value_widgets.h:126
-ui::SpinBox::SetRange(const ValueRange&)	function	ui	ui-spinbox-setrange-const-valuerange-amp	ui.md	engine/ui/widgets/value_widgets.h:128
-ui::SpinBox::Range() const	function	ui	ui-spinbox-range-const	ui.md	engine/ui/widgets/value_widgets.h:130
-ui::SpinBox::SetValue(f64)	function	ui	ui-spinbox-setvalue-f64	ui.md	engine/ui/widgets/value_widgets.h:132
-ui::SpinBox::Value() const	function	ui	ui-spinbox-value-const	ui.md	engine/ui/widgets/value_widgets.h:136
-ui::SpinBox::SetDecimals(int)	function	ui	ui-spinbox-setdecimals-int	ui.md	engine/ui/widgets/value_widgets.h:138
-ui::SpinBox::OnChanged()	function	ui	ui-spinbox-onchanged	ui.md	engine/ui/widgets/value_widgets.h:140
-ui::SpinBox::ValueText() const	function	ui	ui-spinbox-valuetext-const	ui.md	engine/ui/widgets/value_widgets.h:142
-ui::SpinBox::Field() const	function	ui	ui-spinbox-field-const	ui.md	engine/ui/widgets/value_widgets.h:147
-ui::SpinBox::Commit()	function	ui	ui-spinbox-commit	ui.md	engine/ui/widgets/value_widgets.h:150
-ui::SpinBox::Measure(const Constraints&)	function	ui	ui-spinbox-measure-const-constraints-amp	ui.md	engine/ui/widgets/value_widgets.h:152
-ui::SpinBox::Arrange(const Rect&)	function	ui	ui-spinbox-arrange-const-rect-amp	ui.md	engine/ui/widgets/value_widgets.h:154
-ui::SpinBox::Draw(Canvas&)	function	ui	ui-spinbox-draw-canvas-amp	ui.md	engine/ui/widgets/value_widgets.h:156
-ui::SpinBox::OnEvent(Event&)	function	ui	ui-spinbox-onevent-event-amp	ui.md	engine/ui/widgets/value_widgets.h:158
+ui::SpinBox	class	ui	ui-spinbox	ui.md	engine/ui/widgets/value_widgets.h:110
+ui::SpinBox::kButtonIcons	variable	ui	ui-spinbox-kbuttonicons	ui.md	engine/ui/widgets/value_widgets.h:114
+ui::SpinBox::kPageSteps	variable	ui	ui-spinbox-kpagesteps	ui.md	engine/ui/widgets/value_widgets.h:116
+ui::SpinBox::kDefaultMax	variable	ui	ui-spinbox-kdefaultmax	ui.md	engine/ui/widgets/value_widgets.h:118
+ui::SpinBox::kDecimalBase	variable	ui	ui-spinbox-kdecimalbase	ui.md	engine/ui/widgets/value_widgets.h:120
+ui::SpinBox::kArrowReach	variable	ui	ui-spinbox-karrowreach	ui.md	engine/ui/widgets/value_widgets.h:122
+ui::SpinBox::kMaxDecimals	variable	ui	ui-spinbox-kmaxdecimals	ui.md	engine/ui/widgets/value_widgets.h:124
+ui::SpinBox::SpinBox(StringView)	function	ui	ui-spinbox-spinbox-stringview	ui.md	engine/ui/widgets/value_widgets.h:127
+ui::SpinBox::SetRange(const ValueRange&)	function	ui	ui-spinbox-setrange-const-valuerange-amp	ui.md	engine/ui/widgets/value_widgets.h:129
+ui::SpinBox::Range() const	function	ui	ui-spinbox-range-const	ui.md	engine/ui/widgets/value_widgets.h:131
+ui::SpinBox::SetValue(f64)	function	ui	ui-spinbox-setvalue-f64	ui.md	engine/ui/widgets/value_widgets.h:133
+ui::SpinBox::Value() const	function	ui	ui-spinbox-value-const	ui.md	engine/ui/widgets/value_widgets.h:137
+ui::SpinBox::SetDecimals(int)	function	ui	ui-spinbox-setdecimals-int	ui.md	engine/ui/widgets/value_widgets.h:139
+ui::SpinBox::OnChanged()	function	ui	ui-spinbox-onchanged	ui.md	engine/ui/widgets/value_widgets.h:141
+ui::SpinBox::ValueText() const	function	ui	ui-spinbox-valuetext-const	ui.md	engine/ui/widgets/value_widgets.h:143
+ui::SpinBox::Field() const	function	ui	ui-spinbox-field-const	ui.md	engine/ui/widgets/value_widgets.h:148
+ui::SpinBox::Commit()	function	ui	ui-spinbox-commit	ui.md	engine/ui/widgets/value_widgets.h:151
+ui::SpinBox::Measure(const Constraints&)	function	ui	ui-spinbox-measure-const-constraints-amp	ui.md	engine/ui/widgets/value_widgets.h:153
+ui::SpinBox::Arrange(const Rect&)	function	ui	ui-spinbox-arrange-const-rect-amp	ui.md	engine/ui/widgets/value_widgets.h:155
+ui::SpinBox::Draw(Canvas&)	function	ui	ui-spinbox-draw-canvas-amp	ui.md	engine/ui/widgets/value_widgets.h:157
+ui::SpinBox::OnEvent(Event&)	function	ui	ui-spinbox-onevent-event-amp	ui.md	engine/ui/widgets/value_widgets.h:159
 ui::WindowFrame	class	ui	ui-windowframe	ui.md	engine/ui/widgets/window_frame.h:24
 ui::WindowFrame::kEdge	variable	ui	ui-windowframe-kedge	ui.md	engine/ui/widgets/window_frame.h:28
 ui::WindowFrame::kCloseGlyph	variable	ui	ui-windowframe-kcloseglyph	ui.md	engine/ui/widgets/window_frame.h:30
@@ -16414,36 +16415,37 @@ renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getren
 renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:207
 renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:209
 renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:212
-renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:214
-renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:225
-renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:237
-renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:248
-renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:253
-renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:259
-renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:265
-renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:269
-renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:272
-renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:275
-renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:278
-renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:280
-renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:287
-renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:291
-renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:295
-renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:298
-renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:300
-renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:307
-renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:311
-renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:315
-renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:322
-renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:326
-renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:330
-renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:335
-renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:337
-renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:339
-renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:341
-renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:343
-renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:345
-renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:349
+renderer::SceneFrame::SetFrameOverlay(void(*)(const FrameContext&,void*),void*)	function	renderer	renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star	renderer.md	engine/renderer/scene_frame.h:220
+renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:226
+renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:237
+renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:249
+renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:260
+renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:265
+renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:271
+renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:277
+renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:281
+renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:284
+renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:287
+renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:290
+renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:292
+renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:299
+renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:303
+renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:307
+renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:310
+renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:312
+renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:319
+renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:323
+renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:327
+renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:334
+renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:338
+renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:342
+renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:347
+renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:349
+renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:351
+renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:353
+renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:355
+renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:357
+renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:361
 renderer::kMaxPermutationOptions	variable	renderer	renderer-kmaxpermutationoptions	renderer.md	engine/renderer/shader_permutation.h:19
 renderer::kMaxPermutationKeys	variable	renderer	renderer-kmaxpermutationkeys	renderer.md	engine/renderer/shader_permutation.h:21
 renderer::PermutationKey	struct	renderer	renderer-permutationkey	renderer.md	engine/renderer/shader_permutation.h:26

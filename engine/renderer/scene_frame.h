@@ -210,6 +210,18 @@ public:
 
     /// Sets the compose hooks (see FrameCompose); call before the first Render.
     void SetCompose(const SceneFrameCompose& compose) { compose_ = compose; }
+    /// Draws over the finished frame, after the compose hooks: the place of an interface. It is apart from
+    /// `SetCompose`, so that a program's own hooks and its interface do not take each other off.
+    ///
+    /// - Param overlay: declares passes over `context.target`, or null for none.
+    /// - Param user: passed to `overlay`.
+    /// - Fails: never.
+    /// - Ownership: borrows `user` until the overlay is replaced.
+    void SetFrameOverlay(void (*overlay)(const FrameContext& context, void* user), void* user)
+    {
+        overlay_ = overlay;
+        overlay_user_ = user;
+    }
     /// Sets the clock the next frame's FrameData carries.
     void SetTime(f32 seconds, f32 delta_seconds)
     {
@@ -426,6 +438,8 @@ private:
     int gbuffer_layer_ = -1;
     f32 exposure_ = 1.0f;
     SceneFrameCompose compose_;
+    void (*overlay_)(const FrameContext& context, void* user) = nullptr;
+    void* overlay_user_ = nullptr;
     f32 time_ = 0.0f;
     f32 delta_ = 0.0f;
 };

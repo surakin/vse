@@ -31,7 +31,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Main Loop](loop.md) | 1 | 41 |
 | [Simulation Tick](simulation.md) | 2 | 41 |
 | [Application](app.md) | 6 | 141 |
-| [Application user interface](app_ui.md) | 1 | 17 |
+| [Application user interface](app_ui.md) | 1 | 18 |
 | [Particles](particles.md) | 22 | 656 |
 | [Script: Navigation](script_navigation.md) | 1 | 19 |
 | [Script: Particles](script_particles.md) | 1 | 21 |
@@ -52,7 +52,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [The UI Window Adapter](ui_window.md) | 2 | 27 |
 | [The Job System](jobs.md) | 13 | 206 |
 | [The Render Hardware Interface](rhi.md) | 21 | 873 |
-| [The renderer](renderer.md) | 44 | 1967 |
+| [The renderer](renderer.md) | 44 | 1968 |
 | [The Vulkan backend (loader, function tables, result helpers)](rhi-vulkan.md) | 17 | 465 |
 | [The Direct3D 12 backend (Windows)](rhi-dx12.md) | 12 | 340 |
 | [The Metal backend (macOS)](rhi-metal.md) | 1 | 1 |

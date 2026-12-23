@@ -15,6 +15,7 @@ namespace game
 namespace
 {
 
+constexpr f32 kStartReach = 2.5f;   // of the reactor's console, as `level.lua` has it
 constexpr f32 kRoom = 0.9f;         // metres an arriving enemy needs from another body
 constexpr f32 kBeside = 1.3f;       // and how far aside it arrives where there is none
 constexpr f32 kDoorReach = 3.0f;    // metres a body is noticed by a door from
@@ -264,6 +265,29 @@ void GameWorld::UpdateCrates()
             cut->rotation = body.rotation;
         }
     }
+}
+
+StringView GameWorld::UsePrompt() const
+{
+    if (player_.health == 0)
+    {
+        return StringView();
+    }
+    if (phase_ == LevelPhase::Explore)
+    {
+        for (const Pickup& pickup : pickups_)
+        {
+            if (pickup.kind == PickupKind::Keycard && !pickup.taken && Near(position_, pickup.position, kUseReach))
+            {
+                return StringView("E  take the access code");
+            }
+        }
+    }
+    else if (phase_ == LevelPhase::Alarm && Near(position_, terminal_, kStartReach))
+    {
+        return StringView("E  start the reactor");
+    }
+    return StringView();
 }
 
 u32 GameWorld::TerminalsShown() const

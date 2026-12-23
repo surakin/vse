@@ -76,6 +76,20 @@ public:
     /// - Aborts: the layer is not started.
     /// - Ownership: owned by the surface.
     ui::Widget& Root();
+    /// Gives the widgets an image to draw by `id` ([[ui::Image]], [[ui::Button::SetImage]]).
+    ///
+    /// - Param id: a non-zero [[ui::ImageId]].
+    /// - Param source: what the image is; null takes it away. It must live until it is taken away or the layer stops.
+    /// - Fails: never; before `Start` nothing is kept, and without a device nothing is drawn.
+    /// - Aborts: `id` is 0, with the layer started.
+    /// - Ownership: `source` is borrowed.
+    void SetImage(ui::ImageId id, const renderer::ImageSource* source)
+    {
+        if (app_ != nullptr)
+        {
+            renderer_.SetImage(id, source);
+        }
+    }
     /// Returns the draw counters; all 0 without a device.
     ///
     /// - Fails: never.

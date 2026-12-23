@@ -17068,6 +17068,23 @@ void SetCompose(const SceneFrameCompose& compose);
 
 Sets the compose hooks (see FrameCompose); call before the first Render.
 
+### `SetFrameOverlay(void(*)(const FrameContext&,void*),void*)` {#renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star}
+
+`method renderer::SceneFrame::SetFrameOverlay` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+void SetFrameOverlay(void (*overlay)(const FrameContext& context, void* user), void* user);
+```
+
+Draws over the finished frame, after the compose hooks: the place of an interface. It is apart from `SetCompose`, so that a program's own hooks and its interface do not take each other off.
+
+| Field | Value |
+|---|---|
+| Parameter `overlay` | declares passes over `context.target`, or null for none. |
+| Parameter `user` | passed to `overlay`. |
+| Fails | never. |
+| Ownership | borrows `user` until the overlay is replaced. |
+
 ### `SetTime(f32,f32)` {#renderer-sceneframe-settime-f32-f32}
 
 `method renderer::SceneFrame::SetTime` — defined in `engine/renderer/scene_frame.h`

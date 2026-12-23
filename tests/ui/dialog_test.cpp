@@ -8,6 +8,7 @@
 #include "ui/widgets/dialog.h"
 #include "ui/widgets/message_box.h"
 #include "ui/widgets/text_field.h"
+#include "ui/widgets/value_widgets.h"
 #include "build_paths.h"
 
 using namespace vse;
@@ -179,6 +180,41 @@ TEST_CASE("Escape cancels and the focus returns to the previous owner", "[ui][di
     // The shade is gone: the button works again.
     rig.h.Click(30, 20);
     CHECK(rig.clicks == 1);
+}
+
+TEST_CASE("Escape in a text field or a spin box of a dialog reaches the dialog", "[ui][dialog][modal]")
+{
+    for (const bool spin : {false, true})
+    {
+        INFO("spin " << spin);
+        DlRig rig;
+        Dialog* d = rig.Show();
+        Widget* control = nullptr;
+        SpinBox* box = nullptr;
+        if (spin)
+        {
+            UniquePtr<SpinBox> made = MakeUnique<SpinBox>(StringView("spin"));
+            box = made.Get();
+            d->AddChild(UniquePtr<Widget>(made.Release()));
+            control = box->Field();
+        }
+        else
+        {
+            UniquePtr<TextField> made = MakeUnique<TextField>(StringView("typed"));
+            control = d->AddChild(UniquePtr<Widget>(made.Release()));
+        }
+        rig.h.Advance(0);
+        rig.h.GetSurface().SetFocus(control);
+        if (spin)
+        {
+            // Something typed and not taken: the first Escape puts the value back and goes no further.
+            rig.h.TypeText(StringView("7"));
+            rig.h.Key(Key::Escape);
+            CHECK(rig.closes == 0);
+        }
+        rig.h.Key(Key::Escape);
+        CHECK(rig.closed_with == dialog_result::kCancel);
+    }
 }
 
 TEST_CASE("Enter presses the default button", "[ui][dialog][modal]")

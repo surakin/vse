@@ -83,8 +83,8 @@ public:
     /// - Fails: returns false, as described.
     bool Create(const GraphicsDesc& desc);
 
-    /// Draws more over each frame `Draw` makes, the screenshot's included: after the scene, into the same target. It
-    /// takes the scene renderer's one composition hook (`renderer::SceneFrame::SetCompose`).
+    /// Draws more over each frame `Draw` makes, the screenshot's included: after the scene, into the same target
+    /// (`renderer::SceneFrame::SetFrameOverlay`); the frame's composition hooks are the program's own.
     ///
     /// - Param overlay: declares passes over `context.target`, or null for none.
     /// - Param user: passed to `overlay`; borrowed.

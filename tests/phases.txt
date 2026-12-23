@@ -567,6 +567,7 @@ tests/rhi/msaa_gpu_test.cpp                     33
 tests/rhi/multisample_test.cpp                    33
 tests/rhi/taa_gpu_test.cpp                      33
 test:game_screenshot                              34   # Phase 34 Day 632: the game drawn offscreen
+test:game_title_screenshot                        34   # Phase 34 Day 639: the title menu over the level, offscreen
 test:game_first_person_screenshot                 34   # Phase 34 Day 633: the game from the player's eyes, offscreen
 test:game_switch_screenshot                       34   # Phase 34 Day 633: the game drawn after a change of view
 test:game_window                                  34   # Phase 34 Day 632: the game in a window, 300 frames with validation
