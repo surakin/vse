@@ -1,4 +1,6 @@
 #include "project.h"
+#include "navigation/nav_components.h"
+#include "scene/scene_components.h"
 
 #include "algorithm.h"
 #include "cstr/varargs.h"
@@ -1144,7 +1146,8 @@ template <typename Error> void ComplainWith(Project::Source& s, const Error& err
 bool RegisterLevelRegistry(storage::ComponentRegistry* registry)
 {
     return storage::RegisterBuiltinComponents(registry).Ok() && RegisterLevelComponents(registry).Ok() &&
-           animation::RegisterAnimationComponents(registry).Ok();
+           animation::RegisterAnimationComponents(registry).Ok() && scene::RegisterSceneComponents(registry).Ok() &&
+           nav::RegisterNavComponents(registry);
 }
 
 // Mints one source (on a worker, or on the main thread for a texture). Everything it writes is its own.

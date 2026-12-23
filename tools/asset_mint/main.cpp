@@ -46,6 +46,7 @@
 #include "height_source.h"
 #include "nav_info.h"
 #include "nav_source.h"
+#include "navigation/nav_components.h"
 #include "particle_info.h"
 #include "particle_source.h"
 #include "instance_source.h"
@@ -72,7 +73,7 @@ int Usage()
         "       asset_mint import-gltf FILE.gltf|FILE.glb --out=DIRECTORY [--manifest=FILE] [--prefix=/PATH] [--scale=X]\n"
         "                  [--clip-rate=HZ] [--flat-normals] [--drop-morph-targets] [--emit-level] [--loop=NAME]...\n"
         "       asset_mint pack DIRECTORY OUTPUT.pak [--target=N] [--no-names]\n"
-        "       asset_mint pack-files OUTPUT.pak FILE.glb|FILE.gltf|FILE.png|FILE.audio.src|FILE.particles.src... [--loop=NAME]...\n"
+        "       asset_mint pack-files OUTPUT.pak FILE.glb|FILE.gltf|FILE.png|FILE.audio.src|FILE.particles.src|FILE.nav.src|FILE.level.src... [--loop=NAME]...\n"
         "       asset_mint mint-skeleton SOURCE.skel.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-hull SOURCE.hull.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-audio SOURCE.audio.src OUTPUT.blob [--target=N]\n"
@@ -1447,7 +1448,8 @@ private:
 bool RegisterLevelRegistry(storage::ComponentRegistry* registry)
 {
     return storage::RegisterBuiltinComponents(registry).Ok() && RegisterLevelComponents(registry).Ok() &&
-           animation::RegisterAnimationComponents(registry).Ok() && scene::RegisterSceneComponents(registry).Ok();
+           animation::RegisterAnimationComponents(registry).Ok() && scene::RegisterSceneComponents(registry).Ok() &&
+           nav::RegisterNavComponents(registry);
 }
 
 bool WriteOutput(const io::Path& output, const void* data, usize size)
@@ -2206,6 +2208,205 @@ bool PackSourceFile(const io::Path& file_path, StringView stem, bool audio, cons
     return true;
 }
 
+// The blobs being packed, as a level's references see them.
+class PackedResolver final : public LevelReferenceResolver
+{
+public:
+    explicit PackedResolver(const Vector<UniquePtr<PackedBlob>>& blobs) : blobs_(blobs) {}
+
+    Status ResolvePath(StringView path, ResourceId* id, ByteSpan* blob) const override
+    {
+        for (const UniquePtr<PackedBlob>& packed : blobs_)
+        {
+            if (packed->path.View() == path)
+            {
+                *id = packed->id;
+                *blob = ByteSpan(packed->blob.Data(), packed->blob.Size());
+                return Status::Success();
+            }
+        }
+        return Status::Make(ErrorCode::NotFound, "no file being packed makes this path");
+    }
+
+    Status ResolveId(ResourceId id, ByteSpan* blob) const override
+    {
+        for (const UniquePtr<PackedBlob>& packed : blobs_)
+        {
+            if (packed->id == id)
+            {
+                *blob = ByteSpan(packed->blob.Data(), packed->blob.Size());
+                return Status::Success();
+            }
+        }
+        return Status::Make(ErrorCode::NotFound, "no file being packed has this id");
+    }
+
+    Status PathOf(ResourceId id, String<HeapAllocator>* path) const override
+    {
+        for (const UniquePtr<PackedBlob>& packed : blobs_)
+        {
+            if (packed->id == id)
+            {
+                *path = String<HeapAllocator>(HeapAllocator::Default(), packed->path.View());
+                return Status::Success();
+            }
+        }
+        return Status::Make(ErrorCode::NotFound, "no file being packed has this id");
+    }
+
+private:
+    const Vector<UniquePtr<PackedBlob>>& blobs_;
+};
+
+// A `.nav.src` under `/navigation/<name>` or a `.level.src` under `/levels/<name>`, with the id the source gives. A
+// level's references are resolved against the blobs already in `blobs`.
+bool PackWorldFile(const io::Path& file_path, StringView stem, bool level, const TypeRegistry& types,
+                   Vector<UniquePtr<PackedBlob>>* blobs)
+{
+    const String<HeapAllocator> shown(HeapAllocator::Default(), file_path.View());
+    Vector<u8> text;
+    if (!ReadWholeFilePath(file_path, u64{1} << 26, &text))
+    {
+        out::PrintError("asset_mint: %s could not be read\n", shown.CStr());
+        return false;
+    }
+    const StringView view(reinterpret_cast<const char*>(text.Data()), text.Size());
+    UniquePtr<PackedBlob> packed = MakeUnique<PackedBlob>();
+    packed->path = ResourcePath(level ? StringView("/levels/") : StringView("/navigation/"), stem);
+    if (level)
+    {
+        storage::ComponentRegistry registry;
+        LevelSourceError error;
+        const PackedResolver resolver(*blobs);
+        if (!RegisterLevelRegistry(&registry) ||
+            MintLevel(view, resolver, types, registry, &packed->blob, &error).Failed())
+        {
+            out::PrintError("asset_mint: %s:%u: %s\n", shown.CStr(), static_cast<unsigned>(error.line),
+                            error.message.Data());
+            return false;
+        }
+    }
+    else
+    {
+        NavSourceError error;
+        const io::Path parent = file_path.Parent();
+        if (MintNavMesh(view, &NavReadFile, const_cast<io::Path*>(&parent), types, &packed->blob, &error).Failed())
+        {
+            out::PrintError("asset_mint: %s:%u: %s\n", shown.CStr(), static_cast<unsigned>(error.line),
+                            error.message.Data());
+            return false;
+        }
+    }
+    asset::BlobReader reader;
+    if (reader.Open(ByteSpan(packed->blob.Data(), packed->blob.Size()), types).Failed())
+    {
+        out::PrintError("asset_mint: %s: the minted blob does not open\n", shown.CStr());
+        return false;
+    }
+    packed->id = reader.Id();
+    blobs->Push(Move(packed));
+    return true;
+}
+
+// The `include` paths of the level source at `path`.
+bool IncludesOf(StringView path, Vector<String<HeapAllocator>>* out)
+{
+    io::Path file_path;
+    Vector<u8> text;
+    if (!io::Path::Parse(path, io::NativePathStyle(), &file_path) || !ReadWholeFilePath(file_path, u64{1} << 26, &text))
+    {
+        const String<HeapAllocator> shown(HeapAllocator::Default(), path);
+        out::PrintError("asset_mint: %s could not be read\n", shown.CStr());
+        return false;
+    }
+    const char* at = reinterpret_cast<const char*>(text.Data());
+    const char* end = at + text.Size();
+    while (at < end)
+    {
+        const char* stop = at;
+        while (stop < end && *stop != '\n' && *stop != '#')
+        {
+            ++stop;
+        }
+        StringView line(at, static_cast<usize>(stop - at));
+        while (line.Length() != 0 && (line[0] == ' ' || line[0] == '\t'))
+        {
+            line = line.Substring(1, line.Length() - 1);
+        }
+        while (line.Length() != 0 &&
+               (line[line.Length() - 1] == ' ' || line[line.Length() - 1] == '\t' || line[line.Length() - 1] == '\r'))
+        {
+            line = line.Substring(0, line.Length() - 1);
+        }
+        if (line.StartsWith(StringView("include ")))
+        {
+            out->Push(String<HeapAllocator>(HeapAllocator::Default(), line.Substring(8, line.Length() - 8)));
+        }
+        while (stop < end && *stop != '\n')
+        {
+            ++stop;
+        }
+        at = stop + 1;
+    }
+    return true;
+}
+
+// Moves each level in `order` after the levels it includes. A cycle is left as it is, for the minter to refuse.
+bool OrderByIncludes(const Line& line, Vector<usize>* order)
+{
+    Vector<usize> sorted;
+    Vector<usize> levels;
+    Vector<String<HeapAllocator>> paths;
+    Vector<Vector<String<HeapAllocator>>> includes;
+    for (const usize f : *order)
+    {
+        const StringView argument(line.Arg(f).Data());
+        if (!argument.EndsWith(StringView(".level.src")))
+        {
+            sorted.Push(f);
+            continue;
+        }
+        io::Path file_path;
+        Vector<String<HeapAllocator>> included;
+        if (!io::Path::Parse(argument, io::NativePathStyle(), &file_path) || !IncludesOf(argument, &included))
+        {
+            return false;
+        }
+        levels.Push(f);
+        paths.Push(ResourcePath(StringView("/levels/"), StemOf(file_path.FileName(), StringView(".level.src"))));
+        includes.Push(Move(included));
+    }
+    Vector<bool> done;
+    for (usize i = 0; i < levels.Size(); ++i)
+    {
+        done.Push(false);
+    }
+    for (usize placed = 0; placed < levels.Size(); ++placed)
+    {
+        usize next = levels.Size();
+        for (usize i = 0; i < levels.Size() && next == levels.Size(); ++i)
+        {
+            bool waits = false;
+            for (const String<HeapAllocator>& include : includes[i])
+            {
+                for (usize j = 0; j < levels.Size(); ++j)
+                {
+                    waits = waits || (!done[j] && paths[j].View() == include.View());
+                }
+            }
+            next = done[i] || waits ? next : i;
+        }
+        for (usize i = 0; i < levels.Size() && next == levels.Size(); ++i)
+        {
+            next = done[i] ? next : i;  // a cycle
+        }
+        done[next] = true;
+        sorted.Push(levels[next]);
+    }
+    *order = Move(sorted);
+    return true;
+}
+
 // `asset_mint pack-files OUTPUT.pak FILE...`: mints every file by its kind and packs them all. The same files give the
 // same bytes, with no manifests.
 int PackFilesCommand(const Line& line)
@@ -2227,7 +2428,23 @@ int PackFilesCommand(const Line& line)
     }
     TypeRegistry types;
     Vector<UniquePtr<PackedBlob>> blobs;
-    for (usize f = 2; f < line.ArgCount(); ++f)
+    // Levels are minted last: they refer to what the other files make.
+    Vector<usize> order;
+    for (const bool levels : {false, true})
+    {
+        for (usize f = 2; f < line.ArgCount(); ++f)
+        {
+            if (StringView(line.Arg(f).Data()).EndsWith(StringView(".level.src")) == levels)
+            {
+                order.Push(f);
+            }
+        }
+    }
+    if (!OrderByIncludes(line, &order))
+    {
+        return 1;
+    }
+    for (const usize f : order)
     {
         io::Path file_path;
         if (!io::Path::Parse(StringView(line.Arg(f).Data()), io::NativePathStyle(), &file_path))
@@ -2236,7 +2453,15 @@ int PackFilesCommand(const Line& line)
         }
         const StringView name = file_path.FileName();
         bool ok = false;
-        if (name.EndsWith(StringView(".glb")))
+        if (name.EndsWith(StringView(".level.src")))
+        {
+            ok = PackWorldFile(file_path, StemOf(name, StringView(".level.src")), true, types, &blobs);
+        }
+        else if (name.EndsWith(StringView(".nav.src")))
+        {
+            ok = PackWorldFile(file_path, StemOf(name, StringView(".nav.src")), false, types, &blobs);
+        }
+        else if (name.EndsWith(StringView(".glb")))
         {
             ok = PackGltfFile(file_path, StemOf(name, StringView(".glb")),
                               Span<const StringView>(loops.Data(), loops.Size()), &blobs);

@@ -36,6 +36,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 33 complete (Day 624, 2026-12-22, Linux): anti-aliasing.** A guide page and a tutorial; the end-of-phase review's 9 findings (7 fixed, 1 declined, 1 left open for the Mac). Full run `ran 14724 of 14724 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 619 s`, 14531 passed, 192 skipped, 1 failed (an intermittent X11 clipboard test). The review's fixes are not yet built on Windows or macOS. Next is Phase 34, the first playable demo, which needs its day files first; `CURRENT_PHASE` stays 33 until then.
 
+**Phase 34, Day 631 (2026-12-23): the station is built** (`game/assets/levels/`, minted into the game's pak; `model_viewer FILE.pak --level` shows it). The C API now spawns a level with navigation components. Code review: eight findings, all fixed. The free-fly run is left for Day 632. Linux: `ran 846 of 5729 tests (phases: 3 22 23 34)`, 35 skipped, no failures; asan `ran 687 of 4754`, clean.LINE631
+
 **Phase 34, Day 630 (2026-12-23): the game's sounds, textures and particle effects are minted with its models** (`asset_mint pack-files`, one build step; 11.5 s clean, 0.3 s unchanged). Code review: five nits, all fixed. Linux plain: `ran 734 of 5723 tests (phases: 3 22 34)`, no failures (asan: `ran 673 of 4748`, clean). The effects and sounds have not been tried in the engine.
 
 **Phase 34, Day 629 (2026-12-23): the game's models are minted** (`asset_mint pack-gltf`, `tests/game`); a clip-reducer bug that refused character animations is fixed. Linux plain: `ran 5722 of 5722`, one known flaky failure (X11 clipboard) that passes alone.

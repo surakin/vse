@@ -6,6 +6,7 @@ Shows a glTF 2.0 file (`.glb`, or `.gltf` with its buffers and images beside it)
 ```
 model_viewer FILE.glb|FILE.gltf [--frames N] [--screenshot out.ppm] [--clip N] [--no-animation]
              [--backend wayland|x11|win32|cocoa]
+model_viewer FILE.pak --level /levels/NAME [--view YAW,PITCH,DISTANCE,X,Y,Z] ...
 ```
 
 | Input | Does |
@@ -20,6 +21,8 @@ model_viewer FILE.glb|FILE.gltf [--frames N] [--screenshot out.ppm] [--clip N] [
 | F1 | Hide or show the overlay (the file, the counts, the clip) |
 | Escape | Quit |
 
+- With `--level` the file is a pak (`asset_mint pack-files`) and the named level of it is spawned, its lights and all; W/A/S/D and Q/E fly through it.
+- `--view` looks at the point X,Y,Z from DISTANCE away, turned YAW and raised PITCH degrees; a screenshot then holds still.
 - `--screenshot P` draws N frames (default 120) offscreen and writes the last as a binary PPM; the camera turns slowly.
 - `--clip N` starts with the file's clip N; `--no-animation` shows a skinned model in its rest pose.
 - The renderer's settings (`--rhi`, `--gpu`, `--set renderer.validation=on`, ...) are those of the other demos; `--help` lists them.

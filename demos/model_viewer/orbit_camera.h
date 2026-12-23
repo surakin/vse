@@ -28,6 +28,11 @@ public:
 
     /// Turns around the target: `dx`, `dy` in radians (the mouse's pixels times a rate).
     void Orbit(f32 dx, f32 dy);
+    /// Moves at `speed` metres a second and lets the camera come as near as `min_distance`: for a level that is flown
+    /// through rather than looked at. Call after `Frame`.
+    void SetPace(f32 speed, f32 min_distance);
+    /// Looks at `target` from `distance` away, turned by `yaw` and raised by `pitch` (radians). Call after `Frame`.
+    void Place(const Vec3& target, f32 yaw, f32 pitch, f32 distance);
     /// Moves toward the target (positive notches) or away, by a factor per notch, within the zoom limits.
     void Zoom(f32 notches);
     /// Moves the target in the view plane by `dx`, `dy` pixels of a view `viewport_height` pixels high, so a point at
@@ -54,7 +59,8 @@ private:
     f32 yaw_ = 0.6f;
     f32 pitch_ = 0.35f;
     f32 distance_ = 5.0f;
-    f32 size_ = 1.0f;  // the framed box's radius
+    f32 size_ = 1.0f;   // the framed box's radius
+    f32 speed_ = 1.0f;  // strafing, metres a second
     f32 min_distance_ = 0.01f;
     f32 max_distance_ = 1000.0f;
 };

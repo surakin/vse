@@ -27,6 +27,7 @@ void OrbitCamera::Frame(const Aabb& box, f32 aspect)
     }
     target_ = IsFinite(center.x) && IsFinite(center.y) && IsFinite(center.z) ? center : Vec3(0.0f, 0.0f, 0.0f);
     size_ = radius;
+    speed_ = radius;  // the framed model's radius a second: across it in about two seconds
     // The sphere around the box fits the narrower of the two fields of view.
     const f32 half_v = kFovY * 0.5f;
     // The narrower field's half angle: the horizontal one is narrower when the view is taller than wide.
@@ -38,6 +39,20 @@ void OrbitCamera::Frame(const Aabb& box, f32 aspect)
     max_distance_ = distance_ * 20.0f;
     yaw_ = 0.6f;
     pitch_ = 0.35f;
+}
+
+void OrbitCamera::SetPace(f32 speed, f32 min_distance)
+{
+    speed_ = speed;
+    min_distance_ = min_distance;
+}
+
+void OrbitCamera::Place(const Vec3& target, f32 yaw, f32 pitch, f32 distance)
+{
+    target_ = target;
+    yaw_ = yaw;
+    pitch_ = Clamp(pitch, -kPitchLimit, kPitchLimit);
+    distance_ = Clamp(distance, min_distance_, max_distance_);
 }
 
 void OrbitCamera::Orbit(f32 dx, f32 dy)
@@ -67,7 +82,7 @@ void OrbitCamera::Pan(f32 dx, f32 dy, f32 viewport_height)
 
 void OrbitCamera::Strafe(f32 right, f32 up, f32 forward, f32 seconds)
 {
-    const f32 step = size_ * seconds;  // the framed model's radius per second: across it in about two seconds
+    const f32 step = speed_ * seconds;
     const Vec3 level_forward(-Sin(yaw_), 0.0f, -Cos(yaw_));
     const Vec3 level_right(Cos(yaw_), 0.0f, -Sin(yaw_));
     target_ = target_ + level_right * (right * step) + Vec3(0.0f, 1.0f, 0.0f) * (up * step) +

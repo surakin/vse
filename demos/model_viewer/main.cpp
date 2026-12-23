@@ -3,6 +3,7 @@
 // keys strafe too (W/A/S/D, Q/E), F frames the model again, Space pauses the clip, N plays the next one, F1 hides the
 // overlay. `--screenshot out.ppm` draws offscreen instead. See README.md.
 
+#include "lang/scalar.h"
 #include "app/application.h"
 #include "asset_import/gltf_import.h"
 #include "containers/array.h"
@@ -43,6 +44,9 @@ struct Options
     String<HeapAllocator> file{HeapAllocator::Default()};
     long clip = 0;
     bool animate = true;
+    String<HeapAllocator> level{HeapAllocator::Default()};  // a level of a pak; empty: a model file
+    bool has_view = false;
+    f64 view[6] = {};  // yaw and pitch in degrees, distance, target
 };
 
 bool ReadFile(const io::Path& path, u64 max_bytes, Vector<u8>* out)
@@ -127,6 +131,28 @@ void OverlayText(const ModelFile& model, const model_viewer::ViewerScene& scene,
                               "Space: pause, N: next clip, F1: overlay"));
 }
 
+// `YAW,PITCH,DISTANCE,X,Y,Z`.
+bool ParseView(StringView text, f64 (&out)[6])
+{
+    const char* at = text.Data();
+    const char* end = at + text.Length();
+    for (u32 i = 0; i < 6; ++i)
+    {
+        const ParseDoubleResult number = ParseDoubleExact(at, end);
+        if (!number.ok || !IsFinite(number.value))
+        {
+            return false;
+        }
+        out[i] = number.value;
+        at = number.end;
+        if (i < 5 && (at == end || *at++ != ','))
+        {
+            return false;
+        }
+    }
+    return at == end;
+}
+
 bool ParseCount(StringView text, long max, long* out)
 {
     char* end = nullptr;
@@ -141,8 +167,12 @@ bool ParseCount(StringView text, long max, long* out)
 
 const char kUsage[] =
     "usage: model_viewer FILE.glb|FILE.gltf [--frames N] [--screenshot out.ppm] [--clip N] [--no-animation]\n"
+    "          [--level PATH] [--view YAW,PITCH,DISTANCE,X,Y,Z]\n"
     "          [--backend wayland|x11|win32|cocoa]\n"
     "  FILE            the model: a .glb, or a .gltf with its buffers and images beside it\n"
+    "                  or a .pak, with --level naming a level in it\n"
+    "  --level PATH    the pak's level to show (/levels/station)\n"
+    "  --view V        look at X,Y,Z from DISTANCE away, turned YAW and raised PITCH degrees\n"
     "  --frames N      stop after N frames (--screenshot: 120)\n"
     "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
     "  --clip N        play the file's clip N first (0: the first)\n"
@@ -152,7 +182,7 @@ const char kUsage[] =
     "Keys: W/A/S/D and Q/E strafe, F frames the model, Space pauses the clip, N plays the next, F1 hides the overlay,\n"
     "Escape quits.\n";
 
-const os::CommandLineOption kOptions[] = {{"clip", true}, {"no-animation", false}};
+const os::CommandLineOption kOptions[] = {{"clip", true}, {"no-animation", false}, {"level", true}, {"view", true}};
 
 app::ApplicationDesc Desc()
 {
@@ -225,12 +255,29 @@ bool ModelViewer::OnCommandLine(const os::CommandLine<HeapAllocator>& line)
         return false;
     }
     options_.animate = !line.HasFlag("no-animation");
+    if (line.TryGetOption("level", value))
+    {
+        options_.level = String<HeapAllocator>(HeapAllocator::Default(), value);
+    }
+    if (line.TryGetOption("view", value))
+    {
+        if (!ParseView(value, options_.view))
+        {
+            out::PrintError("model_viewer: --view takes six numbers\n");
+            return false;
+        }
+        options_.has_view = true;
+    }
     return true;
 }
 
 bool ModelViewer::OnCommandOnly(i32* exit_code)
 {
-    if (!OpenModel(options_.file, &model_))  // before any window or device
+    if (options_.level.View().Length() != 0)
+    {
+        model_.name = String<HeapAllocator>(HeapAllocator::Default(), options_.level.View());
+    }
+    else if (!OpenModel(options_.file, &model_))  // before any window or device
     {
         *exit_code = kExitFailure;
         return true;
@@ -244,7 +291,7 @@ bool ModelViewer::OnCommandOnly(i32* exit_code)
 void ModelViewer::OnSceneSetup(SceneFrameSetup& setup)
 {
     setup.max_objects = 65536;
-    setup.max_lights = 8;
+    setup.max_lights = 64;
     setup.font_path = vse::build_paths::LIBERATION_SANS_FONT_FILE;
 }
 
@@ -252,6 +299,11 @@ bool ModelViewer::OnStart()
 {
     model_viewer::ViewerOptions so;
     so.file = ByteSpan(reinterpret_cast<const byte*>(model_.bytes.Data()), model_.bytes.Size());
+    if (options_.level.View().Length() != 0)
+    {
+        so.pak = String<HeapAllocator>(HeapAllocator::Default(), options_.file.View());
+        so.level = String<HeapAllocator>(HeapAllocator::Default(), options_.level.View());
+    }
     so.source = model_.source.Get();
     so.clip = static_cast<u32>(options_.clip);
     so.animate = options_.animate;
@@ -264,6 +316,17 @@ bool ModelViewer::OnStart()
     }
     scene_.Update(0.0f, Screenshot() ? nullptr : &Jobs());
     camera_.Frame(scene_.Bounds(), Gpu().AspectRatio());
+    if (options_.level.View().Length() != 0)
+    {
+        camera_.SetPace(6.0f, 0.5f);  // a brisk walk
+    }
+    if (options_.has_view)
+    {
+        const f64* v = options_.view;
+        camera_.Place(Vec3(static_cast<f32>(v[3]), static_cast<f32>(v[4]), static_cast<f32>(v[5])),
+                      static_cast<f32>(v[0]) * kPi / 180.0f, static_cast<f32>(v[1]) * kPi / 180.0f,
+                      static_cast<f32>(v[2]));
+    }
     if (Window() != nullptr)
     {
         frame.SetOverlayScale(Window()->ContentScale());
@@ -309,7 +372,10 @@ void ModelViewer::OnTick(const loop::TickInfo&, const app::Input&)
     if (Screenshot())
     {
         scene_.Update(kStep, nullptr);
-        camera_.Orbit(0.004f, 0.0f);  // a slow turn, so the frames differ
+        if (!options_.has_view)
+        {
+            camera_.Orbit(0.004f, 0.0f);  // a slow turn, so the frames differ
+        }
     }
 }
 

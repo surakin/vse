@@ -2355,8 +2355,9 @@ extern "C"
          * a static body: its collider is made at the end of the first frame that propagates the entity's world matrix,
          * with that world scale (a later scale change is counted in engine_frame_stats and not followed), and the body
          * at the next frame; it follows the entity's world position and rotation, a frame behind. A level's mesh
-         * colliders (MCOL) are loaded with it. The level is spawned whole or not at all: when it, or a resource it
-         * names, is not mounted (or a skeleton cannot be loaded), nothing is made and the reason is in last_error. A
+         * colliders (MCOL) are loaded with it. A level's navigation components are read and not taken over. The level
+         * is spawned whole or not at all: when it, or a resource it names, is not mounted (or a skeleton cannot be
+         * loaded), nothing is made and the reason is in last_error. A
          * level spawned twice makes two independent copies. `*root` receives the root entity's key; `keys` (capacity
          * `capacity`, may be NULL with 0) receives the keys of every entity of the spawn, the root first, and `*total`
          * (may be NULL) the number of them. Fails with: STALE_HANDLE, INVALID_ARGUMENT (NULL `root`, a bad parameter),

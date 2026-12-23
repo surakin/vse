@@ -1,0 +1,1720 @@
+# Blackout Station, the game's level. North is -Z, a unit is a metre, the floor is at height 0.
+# Names are how the game finds things: player_start, pickup_*, enemy_*, patrol_<route>_<n>, use_*, trigger_*,
+# door_<name>_frame / _leaf / _block, crate<nn>. A `_block` collider with a nav_obstacle is an obstacle of the
+# navigation mesh; every other static_collider is geometry of station.nav.src (a test compares the two).
+id b1ac0b0000000001
+entity airlock
+  component local_transform
+    position = 0 0 24
+  component mesh_reference
+    mesh = /models/room-small/meshes/room-small
+    material = /models/room-small/materials/colormap
+entity airlock_floor
+  component local_transform
+    position = 0 -0.25 24
+  component static_collider
+    shape = 1
+    half_extents = 6 0.25 6
+entity airlock_wall00
+  component local_transform
+    position = -2.4 2.125 18.35
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity airlock_wall01
+  component local_transform
+    position = 2.4 2.125 18.35
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity airlock_wall02
+  component local_transform
+    position = -5.65 2.125 21.6
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity airlock_wall03
+  component local_transform
+    position = -5.65 2.125 26.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity airlock_wall04
+  component local_transform
+    position = -2.4 2.125 29.65
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity airlock_wall05
+  component local_transform
+    position = 2.4 2.125 29.65
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity airlock_wall06
+  component local_transform
+    position = 5.65 2.125 21.6
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity airlock_wall07
+  component local_transform
+    position = 5.65 2.125 26.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity airlock_wall08
+  component local_transform
+    position = -5.01 2.125 18.99
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity airlock_wall09
+  component local_transform
+    position = -5.01 2.125 29.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity airlock_wall10
+  component local_transform
+    position = 5.01 2.125 18.99
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity airlock_wall11
+  component local_transform
+    position = 5.01 2.125 29.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity hub
+  component local_transform
+    position = 0 0 0
+  component mesh_reference
+    mesh = /models/room-large/meshes/room-large
+    material = /models/room-large/materials/colormap
+entity hub_floor
+  component local_transform
+    position = 0 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 10 0.25 10
+entity hub_wall00
+  component local_transform
+    position = -4.4 2.125 -9.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity hub_wall01
+  component local_transform
+    position = 4.4 2.125 -9.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity hub_wall02
+  component local_transform
+    position = -9.65 2.125 -4.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity hub_wall03
+  component local_transform
+    position = -9.65 2.125 4.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity hub_wall04
+  component local_transform
+    position = -4.4 2.125 9.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity hub_wall05
+  component local_transform
+    position = 4.4 2.125 9.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity hub_wall06
+  component local_transform
+    position = 9.65 2.125 -4.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity hub_wall07
+  component local_transform
+    position = 9.65 2.125 4.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity hub_wall08
+  component local_transform
+    position = -9.01 2.125 -9.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity hub_wall09
+  component local_transform
+    position = -9.01 2.125 9.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity hub_wall10
+  component local_transform
+    position = 9.01 2.125 -9.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity hub_wall11
+  component local_transform
+    position = 9.01 2.125 9.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity hub_wall12
+  component local_transform
+    position = -4 2.125 -9
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity hub_wall13
+  component local_transform
+    position = -4 2.125 9
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity hub_wall14
+  component local_transform
+    position = 4 2.125 -9
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity hub_wall15
+  component local_transform
+    position = 4 2.125 9
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity storage
+  component local_transform
+    position = -28 0 0
+  component mesh_reference
+    mesh = /models/room-wide/meshes/room-wide
+    material = /models/room-wide/materials/colormap
+entity storage_floor
+  component local_transform
+    position = -28 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 10 0.25 6
+entity storage_wall00
+  component local_transform
+    position = -32.4 2.125 -5.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity storage_wall01
+  component local_transform
+    position = -23.6 2.125 -5.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity storage_wall02
+  component local_transform
+    position = -37.65 2.125 -2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity storage_wall03
+  component local_transform
+    position = -37.65 2.125 2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity storage_wall04
+  component local_transform
+    position = -32.4 2.125 5.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity storage_wall05
+  component local_transform
+    position = -23.6 2.125 5.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity storage_wall06
+  component local_transform
+    position = -18.35 2.125 -2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity storage_wall07
+  component local_transform
+    position = -18.35 2.125 2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity storage_wall08
+  component local_transform
+    position = -37.01 2.125 -5.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity storage_wall09
+  component local_transform
+    position = -37.01 2.125 5.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity storage_wall10
+  component local_transform
+    position = -18.99 2.125 -5.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity storage_wall11
+  component local_transform
+    position = -18.99 2.125 5.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity storage_wall12
+  component local_transform
+    position = -32 2.125 -5
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity storage_wall13
+  component local_transform
+    position = -32 2.125 5
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity storage_wall14
+  component local_transform
+    position = -24 2.125 -5
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity storage_wall15
+  component local_transform
+    position = -24 2.125 5
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity control
+  component local_transform
+    position = 24 0 0
+  component mesh_reference
+    mesh = /models/room-small/meshes/room-small
+    material = /models/room-small/materials/colormap
+entity control_floor
+  component local_transform
+    position = 24 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 6 0.25 6
+entity control_wall00
+  component local_transform
+    position = 21.6 2.125 -5.65
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity control_wall01
+  component local_transform
+    position = 26.4 2.125 -5.65
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity control_wall02
+  component local_transform
+    position = 18.35 2.125 -2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity control_wall03
+  component local_transform
+    position = 18.35 2.125 2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity control_wall04
+  component local_transform
+    position = 21.6 2.125 5.65
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity control_wall05
+  component local_transform
+    position = 26.4 2.125 5.65
+  component static_collider
+    shape = 1
+    half_extents = 1.05 2.125 0.35
+entity control_wall06
+  component local_transform
+    position = 29.65 2.125 -2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity control_wall07
+  component local_transform
+    position = 29.65 2.125 2.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.05
+entity control_wall08
+  component local_transform
+    position = 18.99 2.125 -5.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity control_wall09
+  component local_transform
+    position = 18.99 2.125 5.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity control_wall10
+  component local_transform
+    position = 29.01 2.125 -5.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity control_wall11
+  component local_transform
+    position = 29.01 2.125 5.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity reactor
+  component local_transform
+    position = 0 0 -28
+  component mesh_reference
+    mesh = /models/room-large/meshes/room-large
+    material = /models/room-large/materials/colormap
+entity reactor_floor
+  component local_transform
+    position = 0 -0.25 -28
+  component static_collider
+    shape = 1
+    half_extents = 10 0.25 10
+entity reactor_wall00
+  component local_transform
+    position = -4.4 2.125 -37.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity reactor_wall01
+  component local_transform
+    position = 4.4 2.125 -37.65
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity reactor_wall02
+  component local_transform
+    position = -9.65 2.125 -32.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity reactor_wall03
+  component local_transform
+    position = -9.65 2.125 -23.6
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity reactor_wall04
+  component local_transform
+    position = -4.4 2.125 -18.35
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity reactor_wall05
+  component local_transform
+    position = 4.4 2.125 -18.35
+  component static_collider
+    shape = 1
+    half_extents = 3.05 2.125 0.35
+entity reactor_wall06
+  component local_transform
+    position = 9.65 2.125 -32.4
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity reactor_wall07
+  component local_transform
+    position = 9.65 2.125 -23.6
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 3.05
+entity reactor_wall08
+  component local_transform
+    position = -9.01 2.125 -37.01
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity reactor_wall09
+  component local_transform
+    position = -9.01 2.125 -18.99
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity reactor_wall10
+  component local_transform
+    position = 9.01 2.125 -37.01
+    rotation = 0 -0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity reactor_wall11
+  component local_transform
+    position = 9.01 2.125 -18.99
+    rotation = 0 0.3827 0 0.9239
+  component static_collider
+    shape = 1
+    half_extents = 1.25 2.125 0.35
+entity reactor_wall12
+  component local_transform
+    position = -4 2.125 -37
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity reactor_wall13
+  component local_transform
+    position = -4 2.125 -19
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity reactor_wall14
+  component local_transform
+    position = 4 2.125 -37
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity reactor_wall15
+  component local_transform
+    position = 4 2.125 -19
+  component static_collider
+    shape = 1
+    half_extents = 0.75 2.125 0.3
+entity hub_pillar
+  component local_transform
+    position = 2 2.125 -2
+  component static_collider
+    shape = 1
+    half_extents = 0.55 2.125 0.55
+entity reactor_pillar
+  component local_transform
+    position = 2 2.125 -30
+  component static_collider
+    shape = 1
+    half_extents = 0.55 2.125 0.55
+entity corridor_south0
+  component local_transform
+    position = 0 0 12
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_south0_floor
+  component local_transform
+    position = 0 -0.25 12
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_south0_wall0
+  component local_transform
+    position = -1.65 2.125 12
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_south0_wall1
+  component local_transform
+    position = 1.65 2.125 12
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_south1
+  component local_transform
+    position = 0 0 16
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_south1_floor
+  component local_transform
+    position = 0 -0.25 16
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_south1_wall0
+  component local_transform
+    position = -1.65 2.125 16
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_south1_wall1
+  component local_transform
+    position = 1.65 2.125 16
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_north0
+  component local_transform
+    position = 0 0 -12
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_north0_floor
+  component local_transform
+    position = 0 -0.25 -12
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_north0_wall0
+  component local_transform
+    position = -1.65 2.125 -12
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_north0_wall1
+  component local_transform
+    position = 1.65 2.125 -12
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_north1
+  component local_transform
+    position = 0 0 -16
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_north1_floor
+  component local_transform
+    position = 0 -0.25 -16
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_north1_wall0
+  component local_transform
+    position = -1.65 2.125 -16
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_north1_wall1
+  component local_transform
+    position = 1.65 2.125 -16
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_west0
+  component local_transform
+    position = -12 0 0
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_west0_floor
+  component local_transform
+    position = -12 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_west0_wall0
+  component local_transform
+    position = -12 2.125 -1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_west0_wall1
+  component local_transform
+    position = -12 2.125 1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_west1
+  component local_transform
+    position = -16 0 0
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_west1_floor
+  component local_transform
+    position = -16 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_west1_wall0
+  component local_transform
+    position = -16 2.125 -1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_west1_wall1
+  component local_transform
+    position = -16 2.125 1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_east0
+  component local_transform
+    position = 12 0 0
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_east0_floor
+  component local_transform
+    position = 12 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_east0_wall0
+  component local_transform
+    position = 12 2.125 -1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_east0_wall1
+  component local_transform
+    position = 12 2.125 1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_east1
+  component local_transform
+    position = 16 0 0
+  component mesh_reference
+    mesh = /models/corridor/meshes/corridor
+    material = /models/corridor/materials/colormap
+entity corridor_east1_floor
+  component local_transform
+    position = 16 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity corridor_east1_wall0
+  component local_transform
+    position = 16 2.125 -1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity corridor_east1_wall1
+  component local_transform
+    position = 16 2.125 1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity door_airlock_frame
+  component local_transform
+    position = 0 0 14
+  component mesh_reference
+    mesh = /models/gate-door/meshes/gate-door
+    material = /models/gate-door/materials/colormap
+entity door_airlock_leaf
+  component local_transform
+    position = 0 0 14
+  component mesh_reference
+    mesh = /models/gate-door/meshes/door
+    material = /models/gate-door/materials/colormap
+entity door_airlock_post0
+  component local_transform
+    position = -1.6 2.125 14
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_airlock_post1
+  component local_transform
+    position = 1.6 2.125 14
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_airlock_block
+  component local_transform
+    position = 0 1.5 14
+  component static_collider
+    shape = 1
+    half_extents = 1.2 1.5 0.15
+  component nav_obstacle
+    shape = 1
+    half_extents = 1.2 1.5 0.3
+entity door_reactor_frame
+  component local_transform
+    position = 0 0 -14
+  component mesh_reference
+    mesh = /models/gate-door/meshes/gate-door
+    material = /models/gate-door/materials/colormap
+entity door_reactor_leaf
+  component local_transform
+    position = 0 0 -14
+  component mesh_reference
+    mesh = /models/gate-door/meshes/door
+    material = /models/gate-door/materials/colormap
+entity door_reactor_post0
+  component local_transform
+    position = -1.6 2.125 -14
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_reactor_post1
+  component local_transform
+    position = 1.6 2.125 -14
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_reactor_block
+  component local_transform
+    position = 0 1.5 -14
+  component static_collider
+    shape = 1
+    half_extents = 1.2 1.5 0.15
+  component nav_obstacle
+    shape = 1
+    half_extents = 1.2 1.5 0.3
+entity door_storage_frame
+  component local_transform
+    position = -14 0 0
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/gate-door/meshes/gate-door
+    material = /models/gate-door/materials/colormap
+entity door_storage_leaf
+  component local_transform
+    position = -14 0 0
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/gate-door/meshes/door
+    material = /models/gate-door/materials/colormap
+entity door_storage_post0
+  component local_transform
+    position = -14 2.125 1.6
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_storage_post1
+  component local_transform
+    position = -14 2.125 -1.6
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_storage_block
+  component local_transform
+    position = -14 1.5 0
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 1.2 1.5 0.15
+  component nav_obstacle
+    shape = 1
+    half_extents = 1.2 1.5 0.3
+entity door_control_frame
+  component local_transform
+    position = 14 0 0
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/gate-door/meshes/gate-door
+    material = /models/gate-door/materials/colormap
+entity door_control_leaf
+  component local_transform
+    position = 14 0 0
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/gate-door/meshes/door
+    material = /models/gate-door/materials/colormap
+entity door_control_post0
+  component local_transform
+    position = 14 2.125 1.6
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_control_post1
+  component local_transform
+    position = 14 2.125 -1.6
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.4 2.125 0.7
+entity door_control_block
+  component local_transform
+    position = 14 1.5 0
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 1.2 1.5 0.15
+  component nav_obstacle
+    shape = 1
+    half_extents = 1.2 1.5 0.3
+entity end_airlock_south
+  component local_transform
+    position = 0 0 32
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_airlock_south_floor
+  component local_transform
+    position = 0 -0.25 32
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_airlock_south_wall0
+  component local_transform
+    position = -1.65 2.125 32
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_airlock_south_wall1
+  component local_transform
+    position = 1.65 2.125 32
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_airlock_south_wall2
+  component local_transform
+    position = 0 2.125 33.65
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_airlock_west
+  component local_transform
+    position = -8 0 24
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_airlock_west_floor
+  component local_transform
+    position = -8 -0.25 24
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_airlock_west_wall0
+  component local_transform
+    position = -8 2.125 22.35
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_airlock_west_wall1
+  component local_transform
+    position = -8 2.125 25.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_airlock_west_wall2
+  component local_transform
+    position = -9.65 2.125 24
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_airlock_east
+  component local_transform
+    position = 8 0 24
+    rotation = 0 1 0 0
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_airlock_east_floor
+  component local_transform
+    position = 8 -0.25 24
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_airlock_east_wall0
+  component local_transform
+    position = 8 2.125 25.65
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_airlock_east_wall1
+  component local_transform
+    position = 8 2.125 22.35
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_airlock_east_wall2
+  component local_transform
+    position = 9.65 2.125 24
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_storage_west
+  component local_transform
+    position = -40 0 0
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_storage_west_floor
+  component local_transform
+    position = -40 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_storage_west_wall0
+  component local_transform
+    position = -40 2.125 -1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_storage_west_wall1
+  component local_transform
+    position = -40 2.125 1.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_storage_west_wall2
+  component local_transform
+    position = -41.65 2.125 0
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_storage_north
+  component local_transform
+    position = -28 0 -8
+    rotation = 0 -0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_storage_north_floor
+  component local_transform
+    position = -28 -0.25 -8
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_storage_north_wall0
+  component local_transform
+    position = -26.35 2.125 -8
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_storage_north_wall1
+  component local_transform
+    position = -29.65 2.125 -8
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_storage_north_wall2
+  component local_transform
+    position = -28 2.125 -9.65
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_storage_south
+  component local_transform
+    position = -28 0 8
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_storage_south_floor
+  component local_transform
+    position = -28 -0.25 8
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_storage_south_wall0
+  component local_transform
+    position = -29.65 2.125 8
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_storage_south_wall1
+  component local_transform
+    position = -26.35 2.125 8
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_storage_south_wall2
+  component local_transform
+    position = -28 2.125 9.65
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_control_east
+  component local_transform
+    position = 32 0 0
+    rotation = 0 1 0 0
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_control_east_floor
+  component local_transform
+    position = 32 -0.25 0
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_control_east_wall0
+  component local_transform
+    position = 32 2.125 1.65
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_control_east_wall1
+  component local_transform
+    position = 32 2.125 -1.65
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_control_east_wall2
+  component local_transform
+    position = 33.65 2.125 0
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_control_north
+  component local_transform
+    position = 24 0 -8
+    rotation = 0 -0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_control_north_floor
+  component local_transform
+    position = 24 -0.25 -8
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_control_north_wall0
+  component local_transform
+    position = 25.65 2.125 -8
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_control_north_wall1
+  component local_transform
+    position = 22.35 2.125 -8
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_control_north_wall2
+  component local_transform
+    position = 24 2.125 -9.65
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_control_south
+  component local_transform
+    position = 24 0 8
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_control_south_floor
+  component local_transform
+    position = 24 -0.25 8
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_control_south_wall0
+  component local_transform
+    position = 22.35 2.125 8
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_control_south_wall1
+  component local_transform
+    position = 25.65 2.125 8
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_control_south_wall2
+  component local_transform
+    position = 24 2.125 9.65
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_reactor_north
+  component local_transform
+    position = 0 0 -40
+    rotation = 0 -0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_reactor_north_floor
+  component local_transform
+    position = 0 -0.25 -40
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_reactor_north_wall0
+  component local_transform
+    position = 1.65 2.125 -40
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_reactor_north_wall1
+  component local_transform
+    position = -1.65 2.125 -40
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_reactor_north_wall2
+  component local_transform
+    position = 0 2.125 -41.65
+    rotation = 0 -0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_reactor_west
+  component local_transform
+    position = -12 0 -28
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_reactor_west_floor
+  component local_transform
+    position = -12 -0.25 -28
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_reactor_west_wall0
+  component local_transform
+    position = -12 2.125 -29.65
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_reactor_west_wall1
+  component local_transform
+    position = -12 2.125 -26.35
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_reactor_west_wall2
+  component local_transform
+    position = -13.65 2.125 -28
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity end_reactor_east
+  component local_transform
+    position = 12 0 -28
+    rotation = 0 1 0 0
+  component mesh_reference
+    mesh = /models/corridor-end/meshes/corridor-end
+    material = /models/corridor-end/materials/colormap
+entity end_reactor_east_floor
+  component local_transform
+    position = 12 -0.25 -28
+  component static_collider
+    shape = 1
+    half_extents = 2 0.25 2
+entity end_reactor_east_wall0
+  component local_transform
+    position = 12 2.125 -26.35
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_reactor_east_wall1
+  component local_transform
+    position = 12 2.125 -29.65
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 2 2.125 0.35
+entity end_reactor_east_wall2
+  component local_transform
+    position = 13.65 2.125 -28
+    rotation = 0 1 0 0
+  component static_collider
+    shape = 1
+    half_extents = 0.35 2.125 1.3
+entity crate00
+  component local_transform
+    position = -33 0 -3.2
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/crate-wide
+    material = /models/crate-wide/materials/colormap
+entity crate00_lid
+  parent crate00
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/lid
+    material = /models/crate-wide/materials/colormap
+entity crate00_block
+  component local_transform
+    position = -33 0.175 -3.2
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+entity crate01
+  component local_transform
+    position = -31.5 0 -3.2
+  component mesh_reference
+    mesh = /models/crate-medium/meshes/crate-medium
+    material = /models/crate-medium/materials/colormap
+entity crate01_lid
+  parent crate01
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-medium/meshes/lid
+    material = /models/crate-medium/materials/colormap
+entity crate01_block
+  component local_transform
+    position = -31.5 0.175 -3.2
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.5
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.5
+entity crate02
+  component local_transform
+    position = -34 0 3.4
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/crate-medium/meshes/crate-medium
+    material = /models/crate-medium/materials/colormap
+entity crate02_lid
+  parent crate02
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-medium/meshes/lid
+    material = /models/crate-medium/materials/colormap
+entity crate02_block
+  component local_transform
+    position = -34 0.175 3.4
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.5
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.5
+entity crate03
+  component local_transform
+    position = -23 0 3.4
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/crate-small/meshes/crate-small
+    material = /models/crate-small/materials/colormap
+entity crate03_lid
+  parent crate03
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-small/meshes/lid
+    material = /models/crate-small/materials/colormap
+entity crate03_block
+  component local_transform
+    position = -23 0.175 3.4
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.4
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.4
+entity crate04
+  component local_transform
+    position = -6 0 -6
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/crate-wide
+    material = /models/crate-wide/materials/colormap
+entity crate04_lid
+  parent crate04
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/lid
+    material = /models/crate-wide/materials/colormap
+entity crate04_block
+  component local_transform
+    position = -6 0.175 -6
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+entity crate05
+  component local_transform
+    position = 6 0 5
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/crate-medium/meshes/crate-medium
+    material = /models/crate-medium/materials/colormap
+entity crate05_lid
+  parent crate05
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-medium/meshes/lid
+    material = /models/crate-medium/materials/colormap
+entity crate05_block
+  component local_transform
+    position = 6 0.175 5
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.5
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.5
+entity crate06
+  component local_transform
+    position = 5.2 0 6.2
+  component mesh_reference
+    mesh = /models/crate-small/meshes/crate-small
+    material = /models/crate-small/materials/colormap
+entity crate06_lid
+  parent crate06
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-small/meshes/lid
+    material = /models/crate-small/materials/colormap
+entity crate06_block
+  component local_transform
+    position = 5.2 0.175 6.2
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.4
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.4
+entity crate07
+  component local_transform
+    position = 21 0 3
+  component mesh_reference
+    mesh = /models/crate-small/meshes/crate-small
+    material = /models/crate-small/materials/colormap
+entity crate07_lid
+  parent crate07
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-small/meshes/lid
+    material = /models/crate-small/materials/colormap
+entity crate07_block
+  component local_transform
+    position = 21 0.175 3
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.4
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.4
+entity crate08
+  component local_transform
+    position = -6 0 -33
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/crate-wide
+    material = /models/crate-wide/materials/colormap
+entity crate08_lid
+  parent crate08
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/lid
+    material = /models/crate-wide/materials/colormap
+entity crate08_block
+  component local_transform
+    position = -6 0.175 -33
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+entity crate09
+  component local_transform
+    position = 6 0 -23
+    rotation = 0 0.7071 0 0.7071
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/crate-wide
+    material = /models/crate-wide/materials/colormap
+entity crate09_lid
+  parent crate09
+  component local_transform
+    position = 0.25 0.19 0
+  component mesh_reference
+    mesh = /models/crate-wide/meshes/lid
+    material = /models/crate-wide/materials/colormap
+entity crate09_block
+  component local_transform
+    position = 6 0.175 -23
+    rotation = 0 0.7071 0 0.7071
+  component static_collider
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+  component nav_obstacle
+    shape = 1
+    half_extents = 0.3 0.175 0.6
+entity cables_hub
+  component local_transform
+    position = -5 0.02 4
+    rotation = 0 0.2588 0 0.9659
+  component mesh_reference
+    mesh = /models/cables/meshes/cables
+    material = /models/cables/materials/colormap
+entity cables_reactor
+  component local_transform
+    position = 0 0.02 -28
+  component mesh_reference
+    mesh = /models/cables/meshes/cables
+    material = /models/cables/materials/colormap
+entity light_airlock
+  component local_transform
+    position = 0 3.4 24
+  component light_source
+    type = 1
+    color = 0.55 0.75 1
+    intensity = 14
+    radius = 14
+entity light_storage_a
+  component local_transform
+    position = -33 3.4 0
+  component light_source
+    type = 1
+    color = 1 0.82 0.62
+    intensity = 14
+    radius = 14
+entity light_storage_b
+  component local_transform
+    position = -23 3.4 0
+  component light_source
+    type = 1
+    color = 1 0.82 0.62
+    intensity = 14
+    radius = 14
+entity light_control
+  component local_transform
+    position = 24 3.4 0
+  component light_source
+    type = 1
+    color = 0.4 1 0.55
+    intensity = 12
+    radius = 14
+entity light_hub_a
+  component local_transform
+    position = -5 3.4 -5
+  component light_source
+    type = 1
+    color = 1 0.82 0.62
+    intensity = 10
+    radius = 14
+entity light_hub_b
+  component local_transform
+    position = 5 3.4 5
+  component light_source
+    type = 1
+    color = 1 0.82 0.62
+    intensity = 10
+    radius = 14
+entity light_hub_c
+  component local_transform
+    position = -5 3.4 5
+  component light_source
+    type = 1
+    color = 1 0.25 0.2
+    intensity = 6
+    radius = 10
+entity light_hub_d
+  component local_transform
+    position = 5 3.4 -5
+  component light_source
+    type = 1
+    color = 0.55 0.75 1
+    intensity = 8
+    radius = 12
+entity light_reactor_a
+  component local_transform
+    position = -5 3.4 -28
+  component light_source
+    type = 1
+    color = 1 0.25 0.2
+    intensity = 12
+    radius = 16
+entity light_reactor_b
+  component local_transform
+    position = 5 3.4 -28
+  component light_source
+    type = 1
+    color = 1 0.25 0.2
+    intensity = 12
+    radius = 16
+entity light_reactor_core
+  component local_transform
+    position = 0 3.4 -33
+  component light_source
+    type = 1
+    color = 0.55 0.75 1
+    intensity = 16
+    radius = 14
+entity light_south
+  component local_transform
+    position = 0 3.4 12
+  component light_source
+    type = 1
+    color = 1 0.25 0.2
+    intensity = 4
+    radius = 8
+entity light_north
+  component local_transform
+    position = 0 3.4 -12
+  component light_source
+    type = 1
+    color = 1 0.25 0.2
+    intensity = 4
+    radius = 8
+entity light_west
+  component local_transform
+    position = -14 3.4 0
+  component light_source
+    type = 1
+    color = 1 0.82 0.62
+    intensity = 4
+    radius = 8
+entity light_east
+  component local_transform
+    position = 14 3.4 0
+  component light_source
+    type = 1
+    color = 1 0.82 0.62
+    intensity = 4
+    radius = 8
+entity player_start
+  component local_transform
+    position = 0 0 26
+entity pickup_repeater
+  component local_transform
+    position = -31 0 1
+entity pickup_keycard
+  component local_transform
+    position = -35 0 0
+entity pickup_health_control
+  component local_transform
+    position = 26 0 -2
+entity pickup_ammo_control
+  component local_transform
+    position = 22 0 -3
+entity pickup_health_storage
+  component local_transform
+    position = -22 0 -3
+entity pickup_health_reactor
+  component local_transform
+    position = -7 0 -22
+entity use_reactor
+  component local_transform
+    position = 0 0 -31
+entity trigger_alarm
+  component local_transform
+    position = -14 0 0
+entity holdout_centre
+  component local_transform
+    position = 0 0 -28
+entity enemy_hub_1
+  component local_transform
+    position = -6 0 0
+entity enemy_hub_2
+  component local_transform
+    position = 6 0 -4
+entity enemy_storage_1
+  component local_transform
+    position = -28 0 -2
+entity enemy_control_1
+  component local_transform
+    position = 24 0 2
+entity enemy_reactor_1
+  component local_transform
+    position = -7 0 -34
+entity enemy_reactor_2
+  component local_transform
+    position = 7 0 -34
+entity enemy_wave_1
+  component local_transform
+    position = -12 0 -28
+entity enemy_wave_2
+  component local_transform
+    position = 12 0 -28
+entity enemy_wave_3
+  component local_transform
+    position = 0 0 -39
+entity patrol_hub_0
+  component local_transform
+    position = -4 0 -6.5
+entity patrol_hub_1
+  component local_transform
+    position = 6 0 -7
+entity patrol_hub_2
+  component local_transform
+    position = 7 0 7
+entity patrol_hub_3
+  component local_transform
+    position = -7 0 6
+entity patrol_storage_0
+  component local_transform
+    position = -34 0 0
+entity patrol_storage_1
+  component local_transform
+    position = -22 0 0
+entity patrol_storage_2
+  component local_transform
+    position = -28 0 3
+entity patrol_control_0
+  component local_transform
+    position = 21 0 -2
+entity patrol_control_1
+  component local_transform
+    position = 26 0 2

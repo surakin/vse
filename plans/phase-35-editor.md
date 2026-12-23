@@ -97,6 +97,17 @@ To be settled when the days are written:
 
 **New project** creates, as a first iteration: the project file; `src/` with a minimal C++ application that opens a window and draws a default scene; `scripts/` for Lua; `assets/` for sources, with the minted output kept apart. New project followed by Start game then works at once.
 
+### What writing a level by hand showed (Phase 34, Day 631)
+
+The game's level (`game/assets/levels/station.level.src`, about 270 entities) was written by a throwaway script, because by hand it does not work. The editor needs:
+
+- **Placing pieces on a grid**, seeing them: a piece's openings, size and facing are only visible in its mesh. Sockets that snap piece to piece, and a warning for an opening that leads nowhere.
+- **A piece that brings its parts**: its mesh, floor and wall colliders, as one thing to place (a prefab). The level repeats every corridor's colliders per corridor; an `include` cannot be placed twice.
+- **Drawing and fitting colliders**, or making them from the mesh.
+- **Baking navigation from the level** (its colliders, without the ones that are obstacles). Today the boxes are written twice and a test compares them; the baker takes only axis-aligned boxes, so a turned wall is cut into short ones.
+- **Named points and routes** placed in the view, and a check that each is reachable.
+- **Light preview**: intensities were guessed and judged from screenshots.
+
 ## Later deliverables (to be expanded into day-by-day tasks when started)
 
 - Editor-specific widgets on top of **Phase 15's UI system** (which owns

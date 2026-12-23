@@ -4,6 +4,8 @@
 // through the resource manager (scene::SpawnLevel), a skinned model posed by the animation system with a clip, and the
 // entities mirrored into a render scene by the render sync, as the other demos draw theirs.
 
+#include "asset/memory_backend.h"
+#include "asset/pak_backend.h"
 #include "animation/components.h"
 #include "animation/manager_resolver.h"
 #include "asset/gpu_loaders.h"
@@ -43,6 +45,10 @@ struct ViewerOptions
     u32 clip = 0;
     /// Whether a skinned model plays its clip (false: the rest pose).
     bool animate = true;
+    /// A pak to show a level of, instead of a file (empty: import `file`).
+    String<HeapAllocator> pak{HeapAllocator::Default()};
+    /// The level's path in the pak.
+    String<HeapAllocator> level{HeapAllocator::Default()};
     /// The registry device objects register with, to come back after a device reset (null offscreen).
     renderer::DeviceResources* resources = nullptr;
 };
@@ -95,6 +101,9 @@ public:
 
 private:
     bool Fail(const char* what);
+    bool ImportFile(const ViewerOptions& options, asset::ResourceId* level_id);
+    bool OpenPak(const ViewerOptions& options, asset::ResourceId* level_id);
+    void AddMeshBox(asset::ResourceId id, ByteSpan blob);
     void BindPose(ecs::Entity e);  // the entity's palette from its skeleton's bind pose
     void PlayClip(usize index);
     // Moves the buffers of the meshes the level uses out of their upload state (after a load, and after a device
@@ -105,7 +114,8 @@ private:
     String<HeapAllocator> error_{HeapAllocator::Default()};
     asset::ImportReport report_;
     asset::TypeRegistry types_;
-    UniquePtr<asset::HostMemoryBackend> backend_;
+    UniquePtr<asset::HostMemoryBackend> memory_;
+    UniquePtr<asset::PakBackend> pak_;
     UniquePtr<asset::ResourceManager> manager_;
     asset::GpuAssetContext context_;
     UniquePtr<storage::ComponentRegistry> registry_;  // made by each Create (a registry takes each component once)

@@ -1,6 +1,18 @@
 // The model viewer's scene. See viewer_scene.h.
 #include "viewer_scene.h"
 
+#include "asset/backend.h"
+
+#include "navigation/nav_components.h"
+
+#include "asset/resource_table.h"
+
+#include "asset/pak.h"
+
+#include "io/path.h"
+
+#include "io/file.h"
+
 #include "animation/pose.h"
 #include "asset/cpu_loaders.h"
 #include "asset/level.h"
@@ -53,19 +65,66 @@ void ViewerScene::Destroy()
     mesh_boxes_.Clear();
     scene_.Reset();
     manager_.Reset();
-    backend_.Reset();
+    memory_.Reset();
+    pak_.Reset();
     registry_.Reset();
     device_ = nullptr;
 }
 
-bool ViewerScene::Create(rhi::Device* device, renderer::MaterialSystem* materials,
-                         const renderer::GBufferTemplates& templates, const ViewerOptions& options)
+void ViewerScene::AddMeshBox(asset::ResourceId id, ByteSpan blob)
 {
-    Destroy();
-    device_ = device;
-    animate_ = options.animate;
+    asset::TypeRegistry types;
+    asset::MeshView view;
+    if (view.Open(blob, types).Failed())
+    {
+        return;  // the manager reports it when the level loads the mesh
+    }
+    Aabb box;
+    box.min = Vec3(view.BoundsMin()[0], view.BoundsMin()[1], view.BoundsMin()[2]);
+    box.max = Vec3(view.BoundsMax()[0], view.BoundsMax()[1], view.BoundsMax()[2]);
+    u32 position_offset = 0;
+    bool has_position = false;
+    for (u32 a = 0; a < view.AttributeCount(); ++a)
+    {
+        const asset::MeshAttribute attribute = view.Attribute(a);
+        if (attribute.location == asset::kMeshLocationPosition && attribute.binding == 0 &&
+            attribute.format == rhi::VertexFormat::Float3)
+        {
+            position_offset = attribute.offset;
+            has_position = true;
+        }
+    }
+    if (view.MorphTargetCount() != 0 && has_position && view.VertexCount() != 0)
+    {
+        const ByteSpan bytes = view.VertexBytes();
+        for (u32 v = 0; v < view.VertexCount(); ++v)
+        {
+            f32 p[3];
+            MemCopy(p, bytes.Data() + static_cast<usize>(v) * view.VertexStride() + position_offset, sizeof(p));
+            const Vec3 at(p[0], p[1], p[2]);
+            box.min = v == 0 ? at : Vec3(Min(box.min.x, at.x), Min(box.min.y, at.y), Min(box.min.z, at.z));
+            box.max = v == 0 ? at : Vec3(Max(box.max.x, at.x), Max(box.max.y, at.y), Max(box.max.z, at.z));
+        }
+    }
+    MeshBoxes boxes;
+    boxes.box = box;
+    for (u32 j = 0; view.Skinned() && j < view.SkinJointCount(); ++j)
+    {
+        const asset::MeshJointBounds jb = view.JointBounds(j);
+        if (jb.used)
+        {
+            Aabb joint_box;
+            joint_box.min = Vec3(jb.min[0], jb.min[1], jb.min[2]);
+            joint_box.max = Vec3(jb.max[0], jb.max[1], jb.max[2]);
+            boxes.joints.Push(j);
+            boxes.joint_boxes.Push(joint_box);
+        }
+    }
+    mesh_boxes_.Insert(id.Value(), Move(boxes));
+}
 
-    // 1. The import, in memory, with a level of the default scene's nodes.
+bool ViewerScene::ImportFile(const ViewerOptions& options, asset::ResourceId* level_id)
+{
     asset::ImportOptions import;
     import.emit_level = true;
     asset::ImportResult result;
@@ -76,63 +135,15 @@ bool ViewerScene::Create(rhi::Device* device, renderer::MaterialSystem* material
         return Fail(asset::GltfMessage(gltf_error, imported));
     }
     report_ = Move(result.report);
-    asset::ResourceId level_id;
     for (const asset::ImportedResource& r : result.resources)
     {
         if (r.type == asset::types::kLevel)
         {
-            level_id = r.id;
+            *level_id = r.id;
         }
         else if (r.type == asset::types::kMesh)
         {
-            asset::TypeRegistry types;
-            asset::MeshView view;
-            if (view.Open(ByteSpan(r.blob.Data(), r.blob.Size()), types).Failed())
-            {
-                continue;  // the manager reports it when the level loads the mesh
-            }
-            Aabb box;
-            box.min = Vec3(view.BoundsMin()[0], view.BoundsMin()[1], view.BoundsMin()[2]);
-            box.max = Vec3(view.BoundsMax()[0], view.BoundsMax()[1], view.BoundsMax()[2]);
-            u32 position_offset = 0;
-            bool has_position = false;
-            for (u32 a = 0; a < view.AttributeCount(); ++a)
-            {
-                const asset::MeshAttribute attribute = view.Attribute(a);
-                if (attribute.location == asset::kMeshLocationPosition && attribute.binding == 0 &&
-                    attribute.format == rhi::VertexFormat::Float3)
-                {
-                    position_offset = attribute.offset;
-                    has_position = true;
-                }
-            }
-            if (view.MorphTargetCount() != 0 && has_position && view.VertexCount() != 0)
-            {
-                const ByteSpan bytes = view.VertexBytes();
-                for (u32 v = 0; v < view.VertexCount(); ++v)
-                {
-                    f32 p[3];
-                    MemCopy(p, bytes.Data() + static_cast<usize>(v) * view.VertexStride() + position_offset, sizeof(p));
-                    const Vec3 at(p[0], p[1], p[2]);
-                    box.min = v == 0 ? at : Vec3(Min(box.min.x, at.x), Min(box.min.y, at.y), Min(box.min.z, at.z));
-                    box.max = v == 0 ? at : Vec3(Max(box.max.x, at.x), Max(box.max.y, at.y), Max(box.max.z, at.z));
-                }
-            }
-            MeshBoxes boxes;
-            boxes.box = box;
-            for (u32 j = 0; view.Skinned() && j < view.SkinJointCount(); ++j)
-            {
-                const asset::MeshJointBounds jb = view.JointBounds(j);
-                if (jb.used)
-                {
-                    Aabb joint_box;
-                    joint_box.min = Vec3(jb.min[0], jb.min[1], jb.min[2]);
-                    joint_box.max = Vec3(jb.max[0], jb.max[1], jb.max[2]);
-                    boxes.joints.Push(j);
-                    boxes.joint_boxes.Push(joint_box);
-                }
-            }
-            mesh_boxes_.Insert(r.id.Value(), Move(boxes));
+            AddMeshBox(r.id, ByteSpan(r.blob.Data(), r.blob.Size()));
         }
         else if (r.type == asset::types::kAnimation)
         {
@@ -150,17 +161,82 @@ bool ViewerScene::Create(rhi::Device* device, renderer::MaterialSystem* material
             clips_.Push(Move(clip));
         }
     }
-    if (level_id.Value() == 0)
+    if (level_id->Value() == 0)
     {
         return Fail("the file has no scene to show");
     }
 
-    // 2. The blobs in a memory backend, mounted on a manager that loads them onto the device.
-    backend_ = MakeUnique<asset::HostMemoryBackend>(types_, u64{2} << 30);
-    if (asset::ImportIntoBackend(*backend_, result).Failed())
+    memory_ = MakeUnique<asset::HostMemoryBackend>(types_, u64{2} << 30);
+    if (asset::ImportIntoBackend(*memory_, result).Failed())
     {
         return Fail("the imported resources could not be kept in memory");
     }
+    return true;
+}
+
+namespace
+{
+
+bool ReadResource(asset::ResourceReader& resource, Vector<byte>* out)
+{
+    out->Resize(static_cast<usize>(resource.Size()));
+    return resource.ReadAt(0, out->Data(), out->Size()).Ok();
+}
+
+}  // namespace
+
+bool ViewerScene::OpenPak(const ViewerOptions& options, asset::ResourceId* level_id)
+{
+    io::Path path;
+    io::FilePtr file;
+    asset::PakReader reader;
+    asset::ResourceTable names;
+    if (!io::Path::Parse(options.pak.View(), io::NativePathStyle(), &path) ||
+        io::File::Open(path, io::OpenMode::Read, io::kOpenNone, &file).Failed() ||
+        asset::PakReader::Open(Move(file), types_, 0, &reader).Failed() || reader.ReadNames(types_, &names).Failed() ||
+        asset::PakBackend::Open(path, types_, 0, &pak_).Failed())
+    {
+        return Fail("the pak could not be opened");
+    }
+    if (!names.Resolve(options.level.View(), level_id))
+    {
+        return Fail("the pak has no such level");
+    }
+    // The meshes' boxes, for framing the view.
+    Vector<asset::TableEntryView> entries;
+    names.ListPrefix(StringView("/models/"), &entries);
+    for (const asset::TableEntryView& entry : entries)
+    {
+        report_.materials += entry.type == asset::types::kMaterial ? 1 : 0;
+        if (entry.type == asset::types::kMesh)
+        {
+            ++report_.meshes;
+            UniquePtr<asset::ResourceReader> resource;
+            Vector<byte> blob;
+            if (pak_->Open(entry.id, &resource).Ok() && ReadResource(*resource, &blob))
+            {
+                AddMeshBox(entry.id, ByteSpan(blob.Data(), blob.Size()));
+            }
+        }
+    }
+    return true;
+}
+
+bool ViewerScene::Create(rhi::Device* device, renderer::MaterialSystem* materials,
+                         const renderer::GBufferTemplates& templates, const ViewerOptions& options)
+{
+    Destroy();
+    device_ = device;
+    animate_ = options.animate;
+
+    // 1. The level and where its resources are: an import of the file, or a pak.
+    asset::ResourceId level_id;
+    if (options.pak.View().Length() != 0 ? !OpenPak(options, &level_id) : !ImportFile(options, &level_id))
+    {
+        return false;
+    }
+
+    // 2. The backend mounted on a manager that loads onto the device.
     asset::ManagerConfig config;
     config.buffer_pool_bytes = u64{256} << 20;
     manager_ = MakeUnique<asset::ResourceManager>(types_, config);
@@ -170,9 +246,12 @@ bool ViewerScene::Create(rhi::Device* device, renderer::MaterialSystem* material
     context_.templates = templates;
     asset::RegisterCpuLoaders(manager_.Get());
     asset::RegisterGpuLoaders(manager_.Get(), &context_);
-    if (manager_->Mount(StringView("/"), backend_.Get(), 0).Failed())
+    if (manager_
+            ->Mount(StringView("/"),
+                    pak_.Get() != nullptr ? static_cast<asset::ResourceBackend*>(pak_.Get()) : memory_.Get(), 0)
+            .Failed())
     {
-        return Fail("the imported resources could not be mounted");
+        return Fail("the resources could not be mounted");
     }
 
     // 3. The world: the level's entities (with the file's lights, or else a sun), an ambient term, and the systems that
@@ -181,13 +260,13 @@ bool ViewerScene::Create(rhi::Device* device, renderer::MaterialSystem* material
     if (storage::RegisterBuiltinComponents(registry_.Get()).Failed() ||
         asset::RegisterLevelComponents(registry_.Get()).Failed() ||
         animation::RegisterAnimationComponents(registry_.Get()).Failed() ||
-        scene::RegisterSceneComponents(registry_.Get()).Failed())
+        scene::RegisterSceneComponents(registry_.Get()).Failed() || !nav::RegisterNavComponents(registry_.Get()))
     {
         return Fail("the components could not be registered");
     }
     renderer::RenderSceneDesc desc;
     desc.max_objects = 65536;
-    desc.max_lights = 8;
+    desc.max_lights = 64;
     scene_ = MakeUnique<renderer::RenderScene>(desc);
     world_ = MakeUnique<ecs::World>();
     world_->SetResource(ecs::TransformReport{});

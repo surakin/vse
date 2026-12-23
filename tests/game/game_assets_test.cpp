@@ -212,7 +212,8 @@ void CollectAssets(const io::Path& directory, Vector<String<HeapAllocator>>* out
         }
         else if (name.EndsWith(StringView(".glb")) || name.EndsWith(StringView(".gltf")) ||
                  name.EndsWith(StringView(".png")) || name.EndsWith(StringView(".audio.src")) ||
-                 name.EndsWith(StringView(".particles.src")))
+                 name.EndsWith(StringView(".particles.src")) || name.EndsWith(StringView(".nav.src")) ||
+                 name.EndsWith(StringView(".level.src")))
         {
             out->Push(String<HeapAllocator>(HeapAllocator::Default(), path.View()));
         }
@@ -259,4 +260,31 @@ TEST_CASE("Game assets: minting the assets again gives the same bytes", "[game][
     REQUIRE(io::ReadFile(again, &minted).Ok());
     REQUIRE(built.Size() == minted.Size());
     CHECK(MemCompare(built.Data(), minted.Data(), built.Size()) == 0);
+}
+
+TEST_CASE("Game assets: a level packs after the level it includes, whichever is named first", "[game][asset]")
+{
+    io_test::TempDir dir;
+    const auto write = [&dir](const char* name, const char* text)
+    {
+        io::FilePtr file;
+        const io::Path path = dir.Path().Join(name);
+        REQUIRE(io::File::Open(path, io::OpenMode::Write, io::kOpenNone, &file).Ok());
+        REQUIRE(file->Write(text, StringView(text).Length(), 0).Ok());
+        REQUIRE(file->Close().Ok());
+        return path;
+    };
+    const io::Path main = write("main.level.src", "id 00000000000000b1\ninclude /levels/sky\nentity here\n");
+    const io::Path sky = write("sky.level.src", "id 00000000000000b2\nentity up\n");
+    const io::Path pak = dir.Path().Join("two.pak");
+    const StringView arguments[] = {StringView("pack-files"), pak.View(), main.View(), sky.View()};
+    os::ProcessOptions options;
+    options.program = StringView(GAME_PAK_MINTER);
+    options.arguments = Span<const StringView>(arguments, 4);
+    options.stdout_to = os::ProcessOutput::Null;
+    os::Process process;
+    REQUIRE(os::Process::Spawn(options, &process) == os::SpawnError::None);
+    os::ProcessExit exit;
+    REQUIRE(process.Wait(&exit));
+    CHECK(exit.Succeeded());
 }

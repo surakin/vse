@@ -1,6 +1,7 @@
 // The runtime of the C API (Phase 23 Day 349): worlds and entities behind a property API, the frame, counters and jobs.
 // Every function checks its handle and its arguments, copies in and out (no pointer into a world escapes) and returns
 // an `engine_status`; nothing of the engine's C++ types, allocations or exceptions crosses the boundary.
+#include "navigation/nav_components.h"
 #include "engine_c/runtime.h"
 #include "engine_c/nav_api.h"
 #include "engine_c/particles_api.h"
@@ -2756,7 +2757,7 @@ engine_status LevelSpawnFn(engine_handle world, u64 level, const engine_spawn_pa
     // world takes them over as its own lights (maintenance, 2026-11-20).
     if (storage::RegisterBuiltinComponents(&registry).Failed() || asset::RegisterLevelComponents(&registry).Failed() ||
         animation::RegisterAnimationComponents(&registry).Failed() ||
-        scene::RegisterSceneComponents(&registry).Failed())
+        scene::RegisterSceneComponents(&registry).Failed() || !nav::RegisterNavComponents(&registry))
     {
         return Fail(ENGINE_ERROR_UNSUPPORTED, "the level components could not be registered");
     }
