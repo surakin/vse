@@ -1,0 +1,18 @@
+# The repeater, lying where it is found.
+id b1ac0b0000000012
+entity pickup_repeater
+  component local_transform
+    scale = 1.5 1.5 1.5
+entity pickup_repeater_gun
+  parent pickup_repeater
+  component local_transform
+  component mesh_reference
+    mesh = /models/blaster-p/meshes/blaster-p
+    material = /models/blaster-p/materials/colormap
+entity pickup_repeater_magazine
+  parent pickup_repeater
+  component local_transform
+    position = 0 -0.03545085 -0.03396
+  component mesh_reference
+    mesh = /models/blaster-p/meshes/magazine
+    material = /models/blaster-p/materials/colormap

@@ -1,0 +1,12 @@
+# The repeater's projectile.
+id b1ac0b0000000010
+entity projectile
+  component local_transform
+    scale = 4 4 4
+entity projectile_mesh
+  parent projectile
+  component local_transform
+    position = 0 -0.03 0
+  component mesh_reference
+    mesh = /models/bullet-foam-tip/meshes/bullet-foam-tip
+    material = /models/bullet-foam-tip/materials/colormap

@@ -1,0 +1,21 @@
+# The skitterer as drawn.
+id b1ac0b0000000006
+entity enemy_visual
+  component local_transform
+    scale = 2.4 2.4 2.4
+entity enemy_visual_body
+  parent enemy_visual
+  component local_transform
+  component mesh_reference
+    mesh = /models/character-alien/meshes/body-mesh
+    material = /models/character-alien/materials/colormap
+  skeleton /models/character-alien/skeletons/skin0
+  animation /models/character-alien/clips/idle_skin0 loop
+entity enemy_visual_head
+  parent enemy_visual
+  component local_transform
+  component mesh_reference
+    mesh = /models/character-alien/meshes/head-mesh
+    material = /models/character-alien/materials/colormap
+  skeleton /models/character-alien/skeletons/skin1
+  animation /models/character-alien/clips/idle_skin1 loop

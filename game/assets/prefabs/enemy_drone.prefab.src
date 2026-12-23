@@ -1,0 +1,21 @@
+# The drone as drawn.
+id b1ac0b0000000005
+entity enemy_visual
+  component local_transform
+    scale = 2.4 2.4 2.4
+entity enemy_visual_body
+  parent enemy_visual
+  component local_transform
+  component mesh_reference
+    mesh = /models/character-robot/meshes/body-mesh
+    material = /models/character-robot/materials/colormap
+  skeleton /models/character-robot/skeletons/skin0
+  animation /models/character-robot/clips/idle_skin0 loop
+entity enemy_visual_head
+  parent enemy_visual
+  component local_transform
+  component mesh_reference
+    mesh = /models/character-robot/meshes/head-mesh
+    material = /models/character-robot/materials/colormap
+  skeleton /models/character-robot/skeletons/skin1
+  animation /models/character-robot/clips/idle_skin1 loop

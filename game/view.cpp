@@ -12,6 +12,7 @@ namespace
 
 constexpr f32 kPi = 3.14159265f;
 constexpr f32 kGunHeight = 1.0f;
+constexpr f32 kShotFromEyes = 1.6f;
 constexpr f32 kMaxPitch = 85.0f * kPi / 180.0f;
 
 }  // namespace
@@ -68,10 +69,13 @@ PlayerControls PlayerView::Controls(f32 strafe, f32 forward, bool sprint, const 
         controls.move_z = move.z;
         controls.turning = true;
         controls.yaw = yaw_;
+        controls.pitch = pitch_;
+        controls.shot_height = kShotFromEyes;
         return controls;
     }
     controls.move_x = strafe;
     controls.move_z = -forward;
+    controls.shot_height = kGunHeight;
     if (aiming_)
     {
         controls.aiming = PointUnderPointer(TopDownCamera(feet, aspect), pointer_x_, pointer_y_, kGunHeight,

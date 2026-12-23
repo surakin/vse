@@ -1,0 +1,18 @@
+# The repeater as held before the first-person camera.
+id b1ac0b0000000013
+entity viewmodel
+  component local_transform
+    scale = 0.25 0.25 0.25
+entity viewmodel_gun
+  parent viewmodel
+  component local_transform
+  component mesh_reference
+    mesh = /models/blaster-p/meshes/blaster-p
+    material = /models/blaster-p/materials/colormap
+entity viewmodel_magazine
+  parent viewmodel
+  component local_transform
+    position = 0 -0.03545085 -0.03396
+  component mesh_reference
+    mesh = /models/blaster-p/meshes/magazine
+    material = /models/blaster-p/materials/colormap

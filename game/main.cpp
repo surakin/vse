@@ -1,8 +1,11 @@
 // The game: the station, with the player walking in it, seen from above or from the player's eyes. WASD or the arrows
-// move, Shift sprints, the pointer aims (from above) or looks (first person), V changes view, Escape quits.
+// move, Shift sprints, the pointer aims (from above) or looks (first person), the left button fires, R reloads, 1 and
+// 2 choose the weapon, V changes view, Escape quits.
 
 #include "app/application.h"
 #include "build_paths.h"
+#include "containers/array.h"
+#include "cstr/format.h"
 #include "game_world.h"
 #include "log/log.h"
 #include "log/output.h"
@@ -22,7 +25,8 @@ const char kUsage[] =
     "  --pak FILE      the game's assets (default: the pak the build made)\n"
     "  --frames N      stop after N frames\n"
     "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
-    "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims or looks, V changes view, Escape quits.\n";
+    "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims or looks, the left button fires,\n"
+    "      R reloads, 1 and 2 choose the weapon, V changes view, Escape quits.\n";
 
 void RegisterGameSettings(settings::Registry* registry, void*)
 {
@@ -49,6 +53,15 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     look.description = "radians the first-person view turns for a pixel of the mouse";
     look.group = "game";
     registry->Register(look);
+
+    settings::SettingDesc auto_fire = settings::MakeBool("game.auto_fire", false);
+    auto_fire.env = "ENGINE_GAME_AUTO_FIRE";
+    auto_fire.flag = "auto-fire";
+    auto_fire.label = "Hold the trigger";
+    auto_fire.description = "fires without a button, for the tests and for looking at the weapons";
+    auto_fire.group = "game";
+    auto_fire.flags = settings::kAdvanced;
+    registry->Register(auto_fire);
 
     settings::SettingDesc every = settings::MakeInt("game.switch_every", 0, 0, 100000);
     every.env = "ENGINE_GAME_SWITCH_EVERY";
@@ -98,6 +111,10 @@ protected:
         sprint_ = actions.Add("input.sprint", "leftshift,rightshift");
         quit_ = actions.Add("input.pause", "escape");
         switch_ = actions.Add("input.switch_view", "v");
+        fire_ = actions.Add("input.fire", "mouse_left");
+        reload_ = actions.Add("input.reload", "r");
+        rifle_ = actions.Add("input.weapon_1", "1");
+        repeater_ = actions.Add("input.weapon_2", "2");
     }
 
     void OnSceneSetup(renderer::SceneFrameSetup& setup) override
@@ -154,10 +171,16 @@ protected:
             SwitchView();
             ApplyView();
         }
-        const game::PlayerControls controls = view_.Controls(
+        game::PlayerControls controls = view_.Controls(
             Actions().Axis(left_, right_, input), Actions().Axis(back_, forward_, input),
             Actions().Down(sprint_, input), world_.PlayerPosition(), Gpu().AspectRatio());
+        // A click shorter than a tick still fires.
+        controls.fire = Actions().Down(fire_, input) || Actions().Pressed(fire_, input) ||
+                        Setting("game.auto_fire").AsBool();
+        controls.reload = Actions().Pressed(reload_, input);
+        controls.select = Actions().Pressed(rifle_, input) ? 1 : Actions().Pressed(repeater_, input) ? 2 : 0;
         world_.Tick(controls, tick.dt, tick.nanos, &Jobs());
+        ShowStatus();
     }
 
     void OnRender(f32 alpha) override
@@ -190,6 +213,25 @@ protected:
     }
 
 private:
+    void ShowStatus()
+    {
+        const game::Arsenal& weapons = world_.Weapons();
+        const game::Weapon current = weapons.Current();
+        const char* reloading = weapons.Reloading() ? " (reloading)" : "";
+        Array<char, 96> text;
+        if (weapons.Reserve(current) == game::kUnlimited)
+        {
+            FormatTo(text.Data(), text.Size(), "Health %d   Rifle %u%s", world_.Health(), weapons.Magazine(current),
+                     reloading);
+        }
+        else
+        {
+            FormatTo(text.Data(), text.Size(), "Health %d   Repeater %u / %u%s", world_.Health(),
+                     weapons.Magazine(current), weapons.Reserve(current), reloading);
+        }
+        Gpu().Scene()->SetOverlay(true, StringView("Blackout Station"), StringView(text.Data()));
+    }
+
     settings::Value Setting(const char* key)
     {
         return Settings().Get().Snapshot()->Get(Settings().GetRegistry().Find(StringView(key)));
@@ -219,6 +261,10 @@ private:
     game::GameWorld world_;
     game::PlayerView view_;
     u32 switch_ = 0;
+    u32 fire_ = 0;
+    u32 reload_ = 0;
+    u32 rifle_ = 0;
+    u32 repeater_ = 0;
     u32 switches_ = 0;
     String<HeapAllocator> pak_{HeapAllocator::Default()};
     u32 forward_ = 0;

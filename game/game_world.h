@@ -1,12 +1,15 @@
 #pragma once
-//! The game's world: the station, the player in it and one tick of both. It needs a device for the meshes (a null one
-//! will do) and no window, so that tests drive it.
+//! The game's world: the station, the player, the enemies, what lies about and one tick of all of it. It needs a device
+//! for the meshes (a null one will do) and no window, so that tests drive it.
 
 #include "animation/components.h"
 #include "animation/manager_resolver.h"
 #include "asset/gpu_loaders.h"
 #include "asset/pak_backend.h"
 #include "asset/resource_manager.h"
+#include "asset/resource_table.h"
+#include "combat.h"
+#include "containers/array.h"
 #include "containers/unique_ptr.h"
 #include "containers/vector.h"
 #include "ecs/schedule.h"
@@ -20,6 +23,10 @@
 #include "rhi/rhi.h"
 #include "scene/level_spawner.h"
 #include "scene/transform_history.h"
+#include "script/backend.h"
+#include "script/bindings.h"
+#include "script/component_catalog.h"
+#include "script/script_runtime.h"
 #include "storage/component_registry.h"
 #include "storage/identity.h"
 #include "string/string.h"
@@ -40,16 +47,40 @@ struct PlayerControls
     Vec3 aim = Vec3(0.0f, 0.0f, 0.0f);
     bool turning = false;  ///< Whether `yaw` is the way to face, over `aim`.
     f32 yaw = 0.0f;
+    bool fire = false;  ///< The trigger is held.
+    bool reload = false;
+    u32 select = 0;          ///< Takes weapon 1 or 2 in hand; 0 for neither.
+    f32 pitch = 0.0f;        ///< Of a shot, up from level.
+    f32 shot_height = 1.0f;  ///< Where a shot leaves, above the feet.
 };
 
-/// What the player's body is doing, as drawn.
+/// What a character's body is doing, as drawn.
 enum class Gait : u8
 {
     Idle,
     Walk,
     Sprint,
+    Dead,
 };
 
+enum class EnemyKind : u8
+{
+    Drone,
+    Skitterer,
+    Trooper,
+};
+
+enum class PickupKind : u8
+{
+    Health,
+    Ammunition,
+    Repeater,
+};
+
+inline constexpr i32 kPlayerHealth = 100;
+
+/// The game's events, as the scripts hear them: `hit` (`target`, `damage`, `health`, `weapon`), `killed` (`target`) and
+/// `pickup` (`kind`).
 class GameWorld
 {
 public:
@@ -58,7 +89,7 @@ public:
     GameWorld& operator=(const GameWorld&) = delete;
     ~GameWorld();
 
-    /// Loads the level and the player from the pak at `pak`, with the meshes on `device`. Call once.
+    /// Loads the level and the prefabs from the pak at `pak`, with the meshes on `device`. Call once.
     ///
     /// - Returns: false when something could not be loaded; `Error()` says what.
     bool Load(StringView pak, rhi::Device* device, renderer::MaterialSystem* materials,
@@ -72,43 +103,113 @@ public:
     /// first-person camera, which the weapon is held before; null draws the player's body instead. Neither touches the
     /// simulation.
     void Sync(f32 alpha, const renderer::Camera* held = nullptr);
-    /// Whether the last `Sync` drew the weapon in hand, for tests.
-    bool WeaponDrawn() const;
-    /// Whether it drew the player's body.
-    bool BodyDrawn() const;
 
     const renderer::RenderScene& Scene() const { return *scene_; }
+    script::ScriptRuntime& Scripts() { return *runtime_; }
+    /// The entities of the world, for what is added to them from outside.
+    ecs::World& Entities() { return *world_; }
+
     /// The point the player's feet are on.
     Vec3 PlayerPosition() const { return position_; }
     /// The same between the last two ticks, for a camera that follows what is drawn.
     Vec3 PlayerPosition(f32 alpha) const { return previous_ + (position_ - previous_) * alpha; }
+    /// Puts the player's feet on a point at once.
+    void PlacePlayer(const Vec3& feet);
+    /// The way the player faces, radians about +Y from +Z.
+    f32 PlayerYaw() const { return yaw_; }
+    Gait PlayerGait() const { return player_.gait; }
+    i32 Health() const { return player_.health; }
+    /// Takes `amount` of the player's health; at none the player is dead, and stays so.
+    void DamagePlayer(i32 amount);
+    const Arsenal& Weapons() const { return arsenal_; }
+    /// Puts the repeater in the player's hands, with `reserve` more shots, as finding it does.
+    void GiveRepeater(u32 reserve) { arsenal_.Give(Weapon::Repeater, reserve); }
+    /// The projectiles in flight.
+    u32 Projectiles() const;
+
+    u32 Enemies() const { return static_cast<u32>(enemies_.Size()); }
+    EnemyKind KindOfEnemy(u32 enemy) const { return enemies_[enemy]->kind; }
+    Vec3 EnemyPosition(u32 enemy) const { return enemies_[enemy]->position; }
+    /// 0 when dead.
+    i32 EnemyHealth(u32 enemy) const { return enemies_[enemy]->health; }
+
     /// Where the drawn character is: its mesh's place in the world after the last tick.
     Vec3 DrawnPosition() const;
     /// The way the drawn character faces, as `PlayerYaw`.
     f32 DrawnYaw() const;
-    /// The way the player faces, radians about +Y from +Z.
-    f32 PlayerYaw() const { return yaw_; }
-    Gait PlayerGait() const { return gait_; }
+    /// Whether the last `Sync` drew the weapon in hand, for tests.
+    bool WeaponDrawn() const;
+    /// Whether it drew the player's body.
+    bool BodyDrawn() const;
     /// A hash of the simulation's state, equal for equal runs.
     u64 StateHash() const;
     const char* Error() const { return error_.CStr(); }
 
 private:
+    // A prefab spawned once: its root and the entities with meshes.
+    struct Prop
+    {
+        scene::SpawnedLevel level;
+        ecs::Entity root;
+        Vector<ecs::Entity> parts;
+        bool shown = true;
+    };
+    // The player or an enemy.
+    struct Actor
+    {
+        UniquePtr<Prop> prop;
+        ecs::Entity body;  // the physics character, at the capsule's centre
+        u32 model = 0;
+        EnemyKind kind = EnemyKind::Drone;
+        Gait gait = Gait::Idle;
+        i32 health = 0;
+        Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  // the feet
+    };
+    struct Pickup
+    {
+        UniquePtr<Prop> prop;
+        PickupKind kind = PickupKind::Health;
+        Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
+        bool taken = false;
+    };
+    struct Projectile
+    {
+        UniquePtr<Prop> prop;
+        bool live = false;
+        Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
+        Vec3 velocity = Vec3(0.0f, 0.0f, 0.0f);
+        f32 reach = 0.0f;  // metres left
+        i32 damage = 0;
+    };
+
     bool Fail(const char* what);
     bool SpawnColliders();
-    bool SetUpPlayer();
+    UniquePtr<Prop> Spawn(const char* prefab);
+    bool SpawnActor(Actor* actor, const char* prefab, const Vec3& feet, i32 health);
+    bool SpawnThings();
+    bool LoadClips();
+    void Show(Prop* prop, bool shown);
+    void Place(Prop* prop, const Vec3& at, const Quaternion& rotation);
+    void Animate(Actor* actor, Gait gait);
+    void Shoot(const PlayerControls& controls);
+    // The first thing along a ray that is not the player; false for none within `reach`.
+    bool Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance);
+    void Hit(Actor* enemy, i32 damage, Weapon weapon);
+    void StepProjectiles(f32 seconds);
+    void TakePickups();
     void Hold(const renderer::Camera* held);
-    void Animate(Gait gait);
     void PrepareMeshes();
 
     rhi::Device* device_ = nullptr;
     String<HeapAllocator> error_{HeapAllocator::Default()};
     asset::TypeRegistry types_;
+    asset::ResourceTable names_;
     UniquePtr<asset::PakBackend> backend_;
     UniquePtr<asset::ResourceManager> manager_;
     asset::GpuAssetContext context_;
     storage::ComponentRegistry registry_;
     storage::KeyIndex index_;
+    u64 spawned_ = 0;  // entities given a key of the game's own
     UniquePtr<renderer::RenderScene> scene_;
     UniquePtr<ecs::World> world_;
     UniquePtr<ecs::Schedule> schedule_;
@@ -116,22 +217,24 @@ private:
     UniquePtr<physics::CharacterSet> characters_;
     UniquePtr<animation::ManagerResolver> resolver_;
     UniquePtr<animation::AnimationSystem> animation_;
+    script::BindingRegistry bindings_;
+    UniquePtr<script::ComponentCatalog> catalog_;
+    UniquePtr<script::Backend> script_backend_;
+    UniquePtr<script::ScriptRuntime> runtime_;
     scene::TransformHistory history_;
     scene::SpawnedLevel station_;
-    scene::SpawnedLevel player_prefab_;
-    scene::SpawnedLevel weapon_prefab_;
     Vector<asset::Handle<asset::ClipView>> clips_;
-    u64 clip_ids_[3][2] = {};  // by gait, then skin
-    ecs::Entity player_;       // the physics character, at the capsule's centre
-    ecs::Entity visual_;       // the drawn character's root, at the feet
-    ecs::Entity skins_[2];
-    ecs::Entity weapon_;           // the held weapon's root
-    ecs::Entity weapon_parts_[3];  // its meshes
-    bool holding_ = false;
+    u64 clip_ids_[4][4][2] = {};  // by model, gait, then skin
+    Actor player_;
+    Vector<UniquePtr<Actor>> enemies_;
+    Vector<Pickup> pickups_;
+    Vector<Projectile> projectiles_;
+    Array<UniquePtr<Prop>, kWeapons> held_;
+    Arsenal arsenal_;
     Vec3 position_ = Vec3(0.0f, 0.0f, 0.0f);
     Vec3 previous_ = Vec3(0.0f, 0.0f, 0.0f);
     f32 yaw_ = 3.14159265f;  // north, into the station
-    Gait gait_ = Gait::Idle;
+    f32 spin_ = 0.0f;        // the pickups'
 };
 
 }  // namespace game

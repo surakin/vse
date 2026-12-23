@@ -18,6 +18,8 @@ whenever a day leaves something broken, unmeasured or deferred. Entries state fa
 - **Phase 34 Day 632 (2026-12-23):** a `CharacterController` whose capsule touches a static floor exactly (no skin gap), or overlaps it by a few millimetres, does not move horizontally: every sweep reports the floor at distance 0.
   Seen in `game/game_world.cpp`, which now spawns the body one skin width above the floor and makes the level's bodies before the first step.
 - **Phase 18, long test (2026-12-23, Linux):** `HashGrid: 100,000 random operations against a flat model, oversized and far items included` took 46 s plain and 137 s under asan in a parallel `--affected` run, over the limits for a test without the `soak` label.
+- **Phase 34 Day 634 (2026-12-23):** shooting has not been tried by hand, and there is no crosshair in first person until the HUD (Day 639). A level spawned twice in one world is refused for its fixed entity keys; the game re-keys its prefab instances itself, and the engine has no prefab spawn of its own (seen writing the game world).
+
 - **Phase 34 Day 633 (2026-12-23):** mouse look and the change of view have not been tried by hand. In first person there is no ceiling: the sky above the walls is black.
 - **Phase 34 Day 632 (2026-12-23):** the camera's near plane, which cuts the walls in front of the player, also cuts whatever else stands south of the player and is tall enough: by its numbers a 1.7 m character 4 to 6 m south loses its top. Nothing but walls stands there yet; enemies will (Day 636).
 - **Phase 34 Day 632 (2026-12-23):** the game has not been played by hand: walking, aiming with the pointer and the walls cut by the camera have been checked by scripted tests and offscreen shots only. The doors are hidden and open until Day 638.

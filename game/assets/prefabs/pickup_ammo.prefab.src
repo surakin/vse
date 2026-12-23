@@ -1,0 +1,12 @@
+# An ammunition pickup.
+id b1ac0b0000000009
+entity pickup_ammo
+  component local_transform
+    scale = 3.5 3.5 3.5
+entity pickup_ammo_mesh
+  parent pickup_ammo
+  component local_transform
+    position = 0 0 0
+  component mesh_reference
+    mesh = /models/clip-large/meshes/clip-large
+    material = /models/clip-large/materials/colormap

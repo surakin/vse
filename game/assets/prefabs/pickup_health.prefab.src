@@ -1,0 +1,12 @@
+# A health pickup.
+id b1ac0b0000000008
+entity pickup_health
+  component local_transform
+    scale = 2.5 2.5 2.5
+entity pickup_health_mesh
+  parent pickup_health
+  component local_transform
+    position = 0 0 0
+  component mesh_reference
+    mesh = /models/heart/meshes/heart
+    material = /models/heart/materials/colormap
