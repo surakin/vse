@@ -333,11 +333,18 @@ f64 ClpSegmentError(const ClpSrc& s, usize a, usize k, usize b)
         from[c] = s.value[a][c];
         to[c] = s.value[b][c];
     }
-    for (u32 m = 0; m <= 8; ++m)
+    for (u32 m = 0; m <= 9; ++m)  // the segment's two keys and 8 points between
     {
-        const f64 t = s.time[k] + (s.time[k + 1] - s.time[k]) * (static_cast<f64>(m) / 9.0);
+        const f64 inside = static_cast<f64>(m) / 9.0;
+        const f64 t = s.time[k] + (s.time[k + 1] - s.time[k]) * inside;
+        f64 low[4], high[4];
+        for (u32 c = 0; c < 4; ++c)
+        {
+            low[c] = s.value[k][c];
+            high[c] = s.value[k + 1][c];
+        }
         f64 want[4];
-        ClpInterp(s, t, want);
+        ClpNlerp(low, high, inside, want);
         f64 got[4];
         ClpNlerp(from, to, (t - s.time[a]) / (s.time[b] - s.time[a]), got);
         const f64 e = ClpAngleDegrees(got, want);

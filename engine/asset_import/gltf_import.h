@@ -40,8 +40,8 @@ namespace vse::asset
 /// `KHR_materials_pbrSpecularGlossiness` converted to metallic-roughness, no longer ignored when only used
 /// (2026-11-20); 5: collision (glTF colliders: `MCOL`s,
 /// `static_collider`, `-colonly` meshes not drawn; 2026-11-20); 6: node translations kept in double precision, level
-/// version 2 (2026-11-23).
-inline constexpr u32 kGltfImporterOutputVersion = 6;
+/// version 2 (2026-11-23); 7: a clip's rotation keys are reduced by their error between the source keys (2026-12-23).
+inline constexpr u32 kGltfImporterOutputVersion = 7;
 
 /// The steps an import goes through (container, textures and materials, skeletons, meshes, clips);
 /// `ImportOptions::steps_done` counts them.

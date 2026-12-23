@@ -155,6 +155,7 @@ demos/renderer_demo  4,5
 benches/renderer_bench 4,5
 demos/common         4,5
 game                 34
+tests/game           34
 docs                3
 tests/foundation    0,1
 tests/jobs          2

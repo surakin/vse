@@ -36,7 +36,7 @@ namespace vse::asset
 {
 
 /// The version of the tool as the manifest records it: a change re-mints every blob.
-inline constexpr u32 kMintToolVersion = 1;
+inline constexpr u32 kMintToolVersion = 2;
 
 /// The messages a command collects (every error of every file, not only the first).
 ///

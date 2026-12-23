@@ -75,6 +75,9 @@ flavors 32  macos: plain,asan,tsan
 flavors 33  linux: plain,asan,tsan # anti-aliasing (tests/renderer, tests/rhi)
 flavors 33  windows: plain,asan
 flavors 33  macos: plain,asan,tsan
+flavors 34  linux: plain,asan,tsan # the first playable demo (tests/game)
+flavors 34  windows: plain,asan
+flavors 34  macos: plain,asan,tsan
 flavors 15  windows: plain,asan
 # What the Windows build has of each phase (Phase 13 ports one layer per day; each day updates its phases here; `none` = no tests yet).
 # MSVC has no ThreadSanitizer, so no Windows line lists tsan.
@@ -437,6 +440,7 @@ tests/script_physics/                           27   # Phase 27 Day 466
 tests/script_navigation/                        30   # Phase 30 Day 562
 tests/script_particles/                         31   # Phase 31 Day 591
 tests/script_demo/                              27   # Phase 27 Day 475: the scripted game at several thread counts, hot reload
+tests/game/                                     34   # Phase 34 Day 629: the game's assets
 tests/script_media/                             27   # Phase 27 Day 468
 engine/script/luajit/luajit_smoke_test.cpp      27   # Phase 27 Day 448: the smoke test of the vendored library, beside the backend
 tests/audio_physics/                            26   # Phase 26 Day 431

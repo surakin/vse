@@ -313,7 +313,7 @@ TEST_CASE("asset_mint: a manifest of another tool version mints everything again
     Vector<u8> manifest = Read(dir.Path() / StringView("out/assets.manifest"));
     String<HeapAllocator> text(HeapAllocator::Default(),
                                StringView(reinterpret_cast<const char*>(manifest.Data()), manifest.Size()));
-    const usize at = text.View().Find(StringView("tool 1"));
+    const usize at = text.View().Find(StringView("tool 2"));
     REQUIRE(at != text.Length());
     String<HeapAllocator> edited(HeapAllocator::Default(), text.View().Substring(0, at));
     edited.Append(StringView("tool 999"));
