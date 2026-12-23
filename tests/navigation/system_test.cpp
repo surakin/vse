@@ -315,6 +315,29 @@ TEST_CASE("NavSystem: a link entity joins two islands and a closed one does not"
     CHECK(w.mesh.OffMeshLinkCount() == 0);
 }
 
+TEST_CASE("NavSystem: a box obstacle's half sizes lie along the entity's own axes", "[nav][system]")
+{
+    NsScene s(1, false);
+    ecs::LocalTransform t;
+    t.position = Vec3d(20.0, 1.0, 20.0);
+    NavObstacle o;
+    o.shape = NavObstacleShape::Box;
+    o.half_extents = Vec3(5.0f, 1.0f, 0.5f);  // long east to west
+    s.world.Create(t, o);
+    s.system->Update(s.world, kNsStep);
+    const auto walkable = [&s](f32 x, f32 z)
+    {
+        const Filter filter;
+        PolyRef poly;
+        Vec3 at;
+        return s.w.mesh.FindNearestPoly(Vec3(x, 1.0f, z), Vec3(0.1f, 2.0f, 0.1f), filter, &poly, &at) == Status::Ok;
+    };
+    CHECK_FALSE(walkable(24.0f, 20.0f));
+    CHECK_FALSE(walkable(16.0f, 20.0f));
+    CHECK(walkable(20.0f, 24.0f));
+    CHECK(walkable(20.0f, 16.0f));
+}
+
 TEST_CASE("NavSystem: bad components are refused, not trusted", "[nav][system]")
 {
     NavAgent bad;

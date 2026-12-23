@@ -15,10 +15,12 @@ namespace game
 namespace
 {
 
-constexpr const char* kSoundNames[] = {
-    "/audio/blaster_rifle", "/audio/blaster_repeater", "/audio/hit_wall", "/audio/hit_body",
-    "/audio/enemy_die",     "/audio/enemy_alert",      "/audio/footstep", "/audio/pickup"};
+constexpr const char* kSoundNames[] = {"/audio/blaster_rifle", "/audio/blaster_repeater", "/audio/hit_wall",
+                                       "/audio/hit_body",      "/audio/enemy_die",        "/audio/enemy_alert",
+                                       "/audio/door_open",     "/audio/door_close",       "/audio/alarm",
+                                       "/audio/reactor",       "/audio/footstep",         "/audio/pickup"};
 constexpr const char* kMusicName = "/audio/music_explore";
+constexpr const char* kAlarmMusicName = "/audio/music_alarm";
 constexpr const char* kEffectNames[] = {"/effects/muzzle_flash", "/effects/impact", "/effects/sparks", "/effects/hit",
                                         "/effects/smoke"};
 
@@ -34,6 +36,10 @@ ecs::WorldTransform TransformAt(const Vec3& at)
 
 Presentation::~Presentation()
 {
+    if (mixer_ != nullptr && music_playing_)
+    {
+        static_cast<void>(mixer_->Stop(music_voice_));
+    }
     system_.Reset();
     particles_.Reset();
 }
@@ -105,12 +111,17 @@ bool Presentation::Load(GameWorld* world, audio::Mixer* mixer, const particles::
             return Fail("a sound of the game could not be loaded");
         }
     }
-    if (!load(kMusicName, &music_))
+    if (!load(kMusicName, &music_) || !load(kAlarmMusicName, &alarm_music_))
     {
         return Fail("the music could not be loaded");
     }
-    if (mixer->CreateBus(StringView("sfx"), audio::BusId{0}, &sound_bus_) != audio::MixerStatus::Ok ||
-        mixer->CreateBus(StringView("music"), audio::BusId{0}, &music_bus_) != audio::MixerStatus::Ok)
+    // A level played again finds the buses the one before made.
+    const auto bus = [mixer](StringView name, audio::BusId* out)
+    {
+        *out = mixer->FindBus(name);
+        return out->IsValid() || mixer->CreateBus(name, audio::BusId{0}, out) == audio::MixerStatus::Ok;
+    };
+    if (!bus(StringView("sfx"), &sound_bus_) || !bus(StringView("music"), &music_bus_))
     {
         return Fail("the mixer refused a bus");
     }
@@ -156,7 +167,7 @@ void Presentation::StartMusic()
         return;
     }
     audio::VoiceDesc voice;
-    voice.clip = music_;
+    voice.clip = alarmed_ ? alarm_music_ : music_;
     voice.loop = true;
     voice.fade_in = true;
     voice.bus = music_bus_;
@@ -259,6 +270,21 @@ void Presentation::Tick(const renderer::Camera& listener, const Vec3& ears, f32 
             break;
         case Cue::Kind::Hurt: Play(Sound::BodyHit, cue.position, true, 0.9f); break;
         case Cue::Kind::Alert: Play(Sound::Alert, cue.position, false, 0.7f); break;
+        case Cue::Kind::DoorOpen: Play(Sound::DoorOpen, cue.position, false, 0.6f); break;
+        case Cue::Kind::DoorClose: Play(Sound::DoorClose, cue.position, false, 0.5f); break;
+        case Cue::Kind::Alarm:
+            Play(Sound::Alarm, cue.position, true, 0.8f);
+            // The other tune, from here on.
+            alarmed_ = true;
+            if (music_playing_)
+            {
+                static_cast<void>(mixer_->Stop(music_voice_));
+                music_playing_ = false;
+                StartMusic();
+            }
+            break;
+        case Cue::Kind::Reactor: Play(Sound::Reactor, cue.position, false, 1.0f); break;
+        case Cue::Kind::Won: Play(Sound::Pickup, cue.position, true, 1.0f); break;
         case Cue::Kind::Footstep: Play(Sound::Footstep, cue.position, cue.own, 0.5f); break;
         case Cue::Kind::Pickup: Play(Sound::Pickup, cue.position, cue.own, 0.7f); break;
         }

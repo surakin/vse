@@ -22,6 +22,12 @@ bool RegisterActorComponents(vse::storage::ComponentRegistry* registry)
                                                 Field<&EnemyMind::windups>("windups"),
                                                 Field<&EnemyMind::attacks>("attacks"), Field<&EnemyMind::aim>("aim")}})
               .Ok();
+    ok &= registry
+              ->Register<GameRules>({.id = kGameRulesId,
+                                     .name = "game_rules",
+                                     .fields = {Field<&GameRules::phase>("phase"), Field<&GameRules::left>("left"),
+                                                Field<&GameRules::wave>("wave")}})
+              .Ok();
     return ok;
 }
 

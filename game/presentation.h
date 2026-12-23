@@ -71,6 +71,10 @@ private:
         BodyHit,
         Death,
         Alert,
+        DoorOpen,
+        DoorClose,
+        Alarm,
+        Reactor,
         Footstep,
         Pickup,
         Count,
@@ -114,6 +118,8 @@ private:
     UniquePtr<audio_physics::PhysicsOcclusion> occlusion_;
     Array<audio::AudioClipPtr, static_cast<usize>(Sound::Count)> clips_;
     audio::AudioClipPtr music_;
+    audio::AudioClipPtr alarm_music_;
+    bool alarmed_ = false;
     Array<u64, static_cast<usize>(Effect::Count)> effect_ids_ = {};
     Array<asset::Handle<particles::ParticleBlobView>, static_cast<usize>(Effect::Count)> effect_assets_;
     Vector<asset::Handle<asset::GpuTextureAsset>> textures_;

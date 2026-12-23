@@ -17,8 +17,12 @@
 #include "ecs/world.h"
 #include "io/path.h"
 #include "jobs/scheduler.h"
+#include "navigation/nav_bake.h"
+#include "navigation/nav_cache.h"
+#include "navigation/nav_geometry.h"
 #include "navigation/nav_mesh.h"
 #include "navigation/nav_system.h"
+#include "navigation/tile_grid.h"
 #include "physics/character_set.h"
 #include "renderer/camera.h"
 #include "renderer/device_resources.h"
@@ -54,6 +58,7 @@ struct PlayerControls
     bool sprint = false;
     bool aiming = false;  ///< Whether `aim` is a point to face.
     Vec3 aim = Vec3(0.0f, 0.0f, 0.0f);
+    bool use = false;      // pressed this tick: the terminal at the reactor
     bool turning = false;  ///< Whether `yaw` is the way to face, over `aim`.
     f32 yaw = 0.0f;
     bool fire = false;  ///< The trigger is held.
@@ -81,6 +86,7 @@ enum class EnemyKind : u8
 
 enum class PickupKind : u8
 {
+    Keycard,
     Health,
     Ammunition,
     Repeater,
@@ -104,6 +110,11 @@ struct Cue
         WindUp,     // an enemy is about to attack
         EnemyShot,  // it fired
         Hurt,       // an enemy hit the player
+        DoorOpen,
+        DoorClose,
+        Alarm,    // the access code was taken
+        Reactor,  // the reactor is starting
+        Won,
         Footstep,
         Pickup,
     };
@@ -179,6 +190,18 @@ public:
     f32 EnemyYaw(u32 enemy) const;     // which way it faces: forward is (sin yaw, 0, cos yaw)
     bool EnemyAware(u32 enemy) const;  // it has seen or heard something and attends to it
     EnemyState EnemyDoing(u32 enemy) const;
+    LevelPhase Phase() const { return phase_; }
+    u32 TerminalsShown() const;                // of the access code's
+    f32 SecondsLeft() const { return left_; }  // until the reactor runs, while it starts
+    u32 Doors() const { return static_cast<u32>(doors_.Size()); }
+    Vec3 DoorPosition(u32 door) const { return doors_[door].at; }
+    f32 DoorOpenness(u32 door) const { return doors_[door].open; }  // 0 shut to 1 open
+    bool DoorLocked(u32 door) const { return doors_[door].locked; }
+    u32 Crates() const { return static_cast<u32>(crates_.Size()); }
+    Vec3 CratePosition(u32 crate) const;
+    // Shoves a crate at `velocity`, as a body running into it would.
+    void PushCrate(u32 crate, const Vec3& velocity);
+    const nav::NavMesh& Navigation() const { return nav_mesh_; }
     void DamageEnemy(u32 enemy, i32 damage);  // as a hit of the rifle's would
     // From now on a changed `enemy.lua` or `fsm.lua` in `directory` is taken up by `PollScripts`. False when either
     // cannot be read there.
@@ -224,6 +247,26 @@ private:
         i32 health = 0;
         Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  // the feet
     };
+    struct Door
+    {
+        ecs::Entity leaf;   // drawn: it sinks into the floor
+        ecs::Entity block;  // what stops a body, while shut
+        Vec3 at = Vec3(0.0f, 0.0f, 0.0f);
+        Vec3 half = Vec3(0.0f, 0.0f, 0.0f);  // of the block
+        f32 open = 0.0f;                     // 0 shut to 1 open
+        bool wanted = false;                 // someone is near
+        bool solid = true;
+        bool locked = false;
+    };
+    struct Crate
+    {
+        ecs::Entity body;                      // the pushed box
+        ecs::Entity drawn;                     // the model
+        ecs::Entity obstacle;                  // what the navigation mesh is cut by: it follows in steps
+        Vec3 offset = Vec3(0.0f, 0.0f, 0.0f);  // of the model from the box, unturned
+        Quaternion body_rest = Quaternion::Identity();
+        Quaternion drawn_rest = Quaternion::Identity();
+    };
     struct Pickup
     {
         UniquePtr<Prop> prop;
@@ -249,9 +292,18 @@ private:
     bool SpawnThings();
     bool LoadClips();
     bool LoadNavigation();
+    bool AddNavigationBox(const ecs::LocalTransform& at, const Vec3& half);
+    bool BuildNavigationCache();
+    bool SpawnDoorsAndCrates();
+    bool SpawnRules();
+    void UpdateDoors(f32 seconds);
+    void UpdateCrates();
+    void FollowRules();
+    bool Occupied(const Vec3& floor) const;
+    bool SpawnEnemy(EnemyKind kind, const Vec3& floor, const Vector<Vec3>& route, bool alerted, bool hunts);
     bool LoadEnemyScripts();
     // Puts its navigation agent, its mind and its script on an enemy's body; `route` is what it walks, in turn.
-    bool GiveMind(u32 number, const Vector<Vec3>& route);
+    bool GiveMind(u32 number, const Vector<Vec3>& route, bool alerted = false, bool hunts = false);
     void DriveEnemies();              // after the scripts: each body walks as its agent wants
     void FollowEnemies(f32 seconds);  // after the step: where each is, faces and how it moves
     void Show(Prop* prop, bool shown);
@@ -269,6 +321,7 @@ private:
     void Hit(Actor* enemy, i32 damage, Weapon weapon);
     void StepProjectiles(f32 seconds);
     void TakePickups();
+    void UseTerminal();
     void Hold(const renderer::Camera* held);
     void PrepareMeshes();
 
@@ -306,6 +359,22 @@ private:
     u64 reloads_ = 0;
     String<HeapAllocator> script_problem_{HeapAllocator::Default()};
     nav::NavMesh nav_mesh_;
+    // What the mesh is rebuilt from where an obstacle moves: the level's still boxes.
+    nav::TileGrid nav_grid_;
+    nav::AgentType nav_agent_;
+    nav::TriangleSet nav_triangles_;
+    u32 nav_boxes_ = 0;
+    nav::TileBins nav_bins_;
+    UniquePtr<nav::TileCache> nav_cache_;
+    Vector<Door> doors_;
+    Vector<Crate> crates_;
+    ecs::Entity rules_;
+    LevelPhase phase_ = LevelPhase::Explore;
+    f32 left_ = 0.0f;
+    i32 wave_ = 0;
+    Vector<Vec3> wave_places_;  // `enemy_wave_<n>`
+    Vector<Vec3> hub_places_;   // `enemy_hub_<n>`
+    Vec3 terminal_ = Vec3(0.0f, 0.0f, 0.0f);
     UniquePtr<nav::NavSystem> navigation_;
     script_physics::PhysicsLayers layers_;
     script_physics::PhysicsScriptServices physics_services_;

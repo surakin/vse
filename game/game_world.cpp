@@ -56,6 +56,7 @@ constexpr usize kCuesKept = 256;
 constexpr f32 kWalkStride = 1.3f;
 constexpr f32 kSprintStride = 1.8f;
 constexpr f32 kPickupReach = 1.0f;
+constexpr f32 kUseReach = 2.0f;  // metres a thing can be used from
 constexpr i32 kHealthGained = 50;
 constexpr u32 kAmmunitionGained = 30;
 
@@ -109,6 +110,7 @@ GameWorld::~GameWorld()
     scripts_.Reset();  // before what it loaded from
     runtime_.Reset();
     navigation_.Reset();
+    nav_cache_.Reset();
     animation_.Reset();
     resolver_.Reset();
     clips_.Clear();
@@ -228,7 +230,8 @@ bool GameWorld::Load(StringView pak, rhi::Device* device, renderer::MaterialSyst
     }
     physics_services_ = script_physics::PhysicsScriptServices{&physics, &layers_, characters_.Get()};
     runtime_->Services().extensions[script::kServicePhysics] = &physics_services_;
-    if (!LoadNavigation() || !LoadEnemyScripts() || !LoadClips() || !SpawnColliders() || !SpawnThings())
+    if (!LoadNavigation() || !LoadEnemyScripts() || !LoadClips() || !SpawnColliders() || !BuildNavigationCache() ||
+        !SpawnDoorsAndCrates() || !SpawnThings() || !SpawnRules())
     {
         return false;
     }
@@ -244,29 +247,16 @@ bool GameWorld::Load(StringView pak, rhi::Device* device, renderer::MaterialSyst
 bool GameWorld::SpawnColliders()
 {
     Vector<ecs::Entity> entities;
-    Vector<ecs::Entity> doors;
     world_->Query<ecs::Read<asset::EntityName>>().ForEach(
         [&](ecs::Entity entity, const asset::EntityName& name)
         {
-            const StringView text = name.name.View();
-            if (text.StartsWith(StringView("door_")) &&
-                (text.EndsWith(StringView("_leaf")) || text.EndsWith(StringView("_block"))))
-            {
-                doors.Push(entity);
-            }
-            else if (world_->Peek<asset::StaticCollider>(entity) != nullptr)
+            // A `_block` is a door's or a crate's, made by `SpawnDoorsAndCrates`.
+            if (!name.name.View().EndsWith(StringView("_block")) &&
+                world_->Peek<asset::StaticCollider>(entity) != nullptr)
             {
                 entities.Push(entity);
             }
         });
-    // The doors have no behaviour yet: their leaves are not drawn and do not block.
-    for (const ecs::Entity entity : doors)
-    {
-        if (world_->Add(entity, scene::Hidden{}) != ecs::Status::Ok)
-        {
-            return Fail("a door could not be hidden");
-        }
-    }
     for (const ecs::Entity entity : entities)
     {
         const asset::StaticCollider source = *world_->Peek<asset::StaticCollider>(entity);
@@ -281,11 +271,45 @@ bool GameWorld::SpawnColliders()
         collider.shape = physics::Shape::MakeBox(source.half_extents);
         collider.material.friction = source.friction;
         collider.material.restitution = source.restitution;
+        // The navigation mesh is rebuilt from the same boxes its source has.
+        const ecs::LocalTransform* at = world_->Peek<ecs::LocalTransform>(entity);
+        if (at == nullptr || !AddNavigationBox(*at, source.half_extents))
+        {
+            return Fail("a collider could not be added to the navigation geometry");
+        }
         if (world_->Add(entity, body) != ecs::Status::Ok || world_->Add(entity, collider) != ecs::Status::Ok)
         {
             return Fail("a collider could not be added");
         }
     }
+    return true;
+}
+
+bool GameWorld::AddNavigationBox(const ecs::LocalTransform& at, const Vec3& half)
+{
+    // The box itself, turned: not its bounds, which for a slanted wall would take in the floor beside it.
+    const Vec3 centre(static_cast<f32>(at.position.x), static_cast<f32>(at.position.y),
+                      static_cast<f32>(at.position.z));
+    const auto corner = [&](f32 x, f32 y, f32 z)
+    { return centre + at.rotation.RotateVector(Vec3(x * half.x, y * half.y, z * half.z)); };
+    const Vec3 corners[8] = {corner(-1, -1, -1), corner(1, -1, -1), corner(1, -1, 1), corner(-1, -1, 1),
+                             corner(-1, 1, -1),  corner(1, 1, -1),  corner(1, 1, 1),  corner(-1, 1, 1)};
+    // Each face counter-clockwise from outside: top, bottom, -X, +X, -Z, +Z.
+    static constexpr u32 kFaces[6][4] = {{4, 7, 6, 5}, {0, 1, 2, 3}, {0, 3, 7, 4},
+                                         {1, 5, 6, 2}, {0, 4, 5, 1}, {3, 2, 6, 7}};
+    u32 index = 0;
+    for (const auto& face : kFaces)
+    {
+        for (u32 t = 0; t < 2; ++t)
+        {
+            if (nav_triangles_.Add(corners[face[0]], corners[face[t == 0 ? 1 : 2]], corners[face[t == 0 ? 2 : 3]],
+                                   nav::kAreaGround, nav_boxes_, index++) != nav::Status::Ok)
+            {
+                return false;
+            }
+        }
+    }
+    ++nav_boxes_;
     return true;
 }
 
@@ -417,6 +441,18 @@ bool GameWorld::SpawnThings()
     {
         const StringView name = place.name.View();
         const Vec3 floor(place.at.x, 0.0f, place.at.z);
+        if (name.StartsWith(StringView("enemy_wave_")))
+        {
+            wave_places_.Push(floor);
+        }
+        if (name.StartsWith(StringView("enemy_hub_")))
+        {
+            hub_places_.Push(floor);
+        }
+        if (name == StringView("use_reactor"))
+        {
+            terminal_ = floor;
+        }
         if (name == StringView("player_start"))
         {
             if (!SpawnActor(&player_, "/prefabs/player", place.at, kPlayerHealth))
@@ -470,19 +506,25 @@ bool GameWorld::SpawnThings()
         }
         const bool health = name.StartsWith(StringView("pickup_health"));
         const bool ammunition = name.StartsWith(StringView("pickup_ammo"));
-        if (health || ammunition || name == StringView("pickup_repeater"))
+        const bool keycard = name == StringView("pickup_keycard");
+        if (health || ammunition || keycard || name == StringView("pickup_repeater"))
         {
             Pickup pickup;
-            pickup.kind = health ? PickupKind::Health : ammunition ? PickupKind::Ammunition : PickupKind::Repeater;
+            pickup.kind = health       ? PickupKind::Health
+                          : ammunition ? PickupKind::Ammunition
+                          : keycard    ? PickupKind::Keycard
+                                       : PickupKind::Repeater;
             pickup.position = floor;
             pickup.prop = Spawn(health       ? "/prefabs/pickup_health"
                                 : ammunition ? "/prefabs/pickup_ammo"
+                                : keycard    ? "/prefabs/pickup_keycard"
                                              : "/prefabs/pickup_repeater");
             if (pickup.prop.Get() == nullptr)
             {
                 return false;
             }
-            Place(pickup.prop.Get(), floor + Vec3(0.0f, 0.5f, 0.0f), Quaternion::Identity());
+            // The terminal stands on the floor; the rest float.
+            Place(pickup.prop.Get(), floor + Vec3(0.0f, keycard ? 0.0f : 0.5f, 0.0f), Quaternion::Identity());
             pickups_.Push(Move(pickup));
         }
     }
@@ -681,6 +723,10 @@ bool GameWorld::Cast(ecs::Entity from_body, const Vec3& from, const Vec3& direct
 
 void GameWorld::Wound(i32 damage)
 {
+    if (phase_ == LevelPhase::Won)
+    {
+        return;
+    }
     if (player_.health != 0)
     {
         AddCue(Cue::Kind::Hurt, position_ + Vec3(0.0f, 1.2f, 0.0f), kUp, true);
@@ -824,13 +870,34 @@ void GameWorld::StepProjectiles(f32 seconds)
     }
 }
 
+void GameWorld::UseTerminal()
+{
+    for (Pickup& pickup : pickups_)
+    {
+        const f32 dx = pickup.position.x - position_.x;
+        const f32 dz = pickup.position.z - position_.z;
+        if (pickup.kind != PickupKind::Keycard || pickup.taken || player_.health == 0 ||
+            dx * dx + dz * dz > kUseReach * kUseReach)
+        {
+            continue;
+        }
+        pickup.taken = true;  // its code, not the terminal: that stays
+        AddCue(Cue::Kind::Pickup, pickup.position, kUp, true);
+        script::Value payload = script::Value::MakeMap();
+        payload.Set("kind", script::Value::FromText(StringView("keycard")));
+        runtime_->Events().Emit(StringView("pickup"), Move(payload), 0);
+    }
+}
+
 void GameWorld::TakePickups()
 {
     for (Pickup& pickup : pickups_)
     {
         const f32 dx = pickup.position.x - position_.x;
         const f32 dz = pickup.position.z - position_.z;
-        if (pickup.taken || player_.health == 0 || dx * dx + dz * dz > kPickupReach * kPickupReach)
+        // The terminal is not walked over: it is used.
+        if (pickup.kind == PickupKind::Keycard || pickup.taken || player_.health == 0 ||
+            dx * dx + dz * dz > kPickupReach * kPickupReach)
         {
             continue;
         }
@@ -879,6 +946,12 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
     }
     characters_->SetMove(player_.body, wish * (controls.sprint ? kSprintSpeed : kWalkSpeed));
 
+    UpdateDoors(static_cast<f32>(seconds));
+    if (controls.use)
+    {
+        UseTerminal();
+        runtime_->Events().Emit(StringView("use"), script::Value::MakeMap(), 0);
+    }
     world_->Resource<physics::PhysicsWorld>().SetScheduler(scheduler);
     sim::TickWorld systems;
     systems.navigation = navigation_.Get();
@@ -952,11 +1025,13 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
     spin_ = spin_ > 6.2831853f ? spin_ - 6.2831853f : spin_;
     for (Pickup& pickup : pickups_)
     {
-        if (!pickup.taken)
+        if (!pickup.taken && pickup.kind != PickupKind::Keycard)
         {
             Place(pickup.prop.Get(), pickup.position + Vec3(0.0f, 0.5f, 0.0f), Quaternion::FromAxisAngle(kUp, spin_));
         }
     }
+    UpdateCrates();
+    FollowRules();
     if (ActorBody* self = world_->Get<ActorBody>(player_.body))
     {
         *self = ActorBody{yaw_, player_.health};
@@ -1097,6 +1172,11 @@ u64 GameWorld::StateHash() const
     {
         actor(*enemy);
         hash = Mix(Mix(hash, enemy->yaw), enemy->aware ? 1.0 : 0.0);
+    }
+    hash = Mix(Mix(Mix(hash, static_cast<f64>(phase_)), left_), static_cast<f64>(wave_));
+    for (const Door& door : doors_)
+    {
+        hash = Mix(Mix(hash, door.open), door.locked ? 1.0 : 0.0);
     }
     const u64 crowd = navigation_->StateHash();
     hash = Mix(Mix(hash, static_cast<f64>(crowd >> 32)), static_cast<f64>(crowd & 0xFFFFFFFFu));

@@ -36,6 +36,25 @@ struct EnemyMind
     vse::Vec3 aim = vse::Vec3(0.0f, 0.0f, 0.0f);  // where it attacks
 };
 
+// How far the level has got, as `GameRules::phase` says it.
+enum class LevelPhase : vse::i32
+{
+    Explore,  // the access code is still to be taken
+    Alarm,    // it is taken: the reactor can be started
+    Holdout,  // it is starting
+    Won,
+    Lost,
+};
+
+// `game_rules`: written by the level's script, read by the game.
+struct GameRules
+{
+    vse::i32 phase = 0;    // a `LevelPhase`
+    vse::f32 left = 0.0f;  // seconds until the reactor runs, while it starts
+    vse::i32 wave = 0;     // one more as each wave is to come
+};
+
+inline constexpr vse::u32 kGameRulesId = 1002;
 inline constexpr vse::u32 kActorBodyId = 1000;
 inline constexpr vse::u32 kEnemyMindId = 1001;
 

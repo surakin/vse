@@ -143,10 +143,36 @@ TEST_CASE("Game: the sounds and effects alive stay within their limits and end",
     CHECK(show.most_voices > 1);
     CHECK(show.most_voices <= game::kMostSounds + 1);  // and the music
     CHECK(show.presentation.Particles() < 2000);
+    // Nobody is left to open a door or make another sound.
+    for (u32 i = 0; i < show.world.Enemies(); ++i)
+    {
+        show.world.DamageEnemy(i, 1000);
+    }
     show.Run(Shooting(false), 300);
     CHECK(show.presentation.Sounds() == 0);
     CHECK(show.presentation.Effects() == 0);
     CHECK(show.presentation.Particles() == 0);
+}
+
+TEST_CASE("Game: a level played again takes the same mixer", "[game][show]")
+{
+    audio::Mixer mixer;
+    REQUIRE(mixer.Init(audio::MixerConfigFromSettings(audio::AudioSettings{}, 48000)) == audio::MixerStatus::Ok);
+    particles::ParticleConfig config;
+    config.simulation = particles::SimulationChoice::Cpu;
+    Vector<f32> mixed;
+    mixed.Resize(1600);
+    for (u32 level = 0; level < 3; ++level)
+    {
+        GameRig game;
+        REQUIRE(game.Load());
+        game::Presentation presentation;
+        INFO(level << " " << presentation.Error());
+        REQUIRE(presentation.Load(&game.world, &mixer, config));
+        presentation.StartMusic();
+        mixer.Render(mixed.Data(), 800);
+        CHECK(mixer.VoiceCount() <= 2);  // the music of this level, and the last one's fading out
+    }
 }
 
 TEST_CASE("Game: steps are cues while walking and not while standing", "[game][show]")

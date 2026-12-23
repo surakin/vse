@@ -98,6 +98,8 @@ bool GameWorld::LoadNavigation()
     config.resync_distance = 1.6f;
     navigation_ = MakeUnique<nav::NavSystem>(&nav_mesh_, nullptr, config);
     nav_services_.mesh = &nav_mesh_;
+    nav_grid_ = view.Grid();
+    nav_agent_ = view.Agent(0).agent;
     runtime_->Services().extensions[script::kServiceNavigation] = &nav_services_;
     return true;
 }
@@ -110,10 +112,14 @@ bool GameWorld::LoadEnemyScripts()
     {
         return Fail("the enemies' script could not be loaded");
     }
+    if (!names_.Resolve(StringView("/scripts/level"), &id) || scripts_->Add(id).Failed())
+    {
+        return Fail("the level's script could not be loaded");
+    }
     return true;
 }
 
-bool GameWorld::GiveMind(u32 number, const Vector<Vec3>& route)
+bool GameWorld::GiveMind(u32 number, const Vector<Vec3>& route, bool alerted, bool hunts)
 {
     Actor* enemy = enemies_[number].Get();
     nav::NavAgent agent;
@@ -148,6 +154,8 @@ bool GameWorld::GiveMind(u32 number, const Vector<Vec3>& route)
     // Those who share a route start at different points of it.
     const i64 first = route.Empty() ? 1 : static_cast<i64>(number % route.Size()) + 1;
     params.Set("first", script::Value::FromInt(first));
+    params.Set("alerted", script::Value::FromBool(alerted));
+    params.Set("hunts", script::Value::FromBool(hunts));
     script::ScriptComponent mind(StringView("enemy"));
     mind.params = Move(params);
 
@@ -308,7 +316,7 @@ bool GameWorld::WatchScripts(StringView directory)
     {
         return false;
     }
-    for (const char* name : {"fsm", "enemy"})
+    for (const char* name : {"fsm", "enemy", "level"})
     {
         String<HeapAllocator> resource(HeapAllocator::Default(), StringView("/scripts/"));
         resource.Append(StringView(name));

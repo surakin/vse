@@ -8,6 +8,7 @@ local fsm = require('fsm')
 local kEyes = 0.6       -- above the centre of a body
 local kChest = 0.4      -- what it looks for on the player
 local kCentre = 0.92    -- of a body, over the floor
+local kAlarm = 45       -- metres from the player an alarm is answered within
 local kReached = 0.8    -- metres from a point of the route
 local kSettle = 1       -- seconds after being sent before the agent's state is about that point
 local kMoved = 1        -- metres a goal moves before the agent is sent again
@@ -224,10 +225,12 @@ behavior('enemy', {
     self.attacks = 0
     self.hurt = false
     fsm.go(self, 'patrol')
+    self.called = self.params.alerted
     -- The handlers only note what happened: a reload replaces what is done about it, and these stay as they were.
     event.on('shot', function(me, shot)
       me.heard = vec3.new(shot.position.x, shot.position.y, shot.position.z)
     end)
+    event.on('alarm', function(me) me.called = true end)
     event.on('hit', function(me, hit)
       if hit.target == me.entity and hit.health > 0 then me.struck = true end
     end)
@@ -248,6 +251,16 @@ behavior('enemy', {
       local player = component.get(self.params.player, 'game_body')
       if player and player.health > 0 then notice(self, transform.position(self.params.player)) end
       if type.hurt == 'cover' and self.state ~= 'cover' then fsm.go(self, 'cover', on_enter) end
+    end
+    -- The alarm, or one that was sent after the player and has lost it.
+    if self.called or (self.params.hunts and not attending(self)) then
+      self.called = nil
+      local player = component.get(self.params.player, 'game_body')
+      -- One sent after the player finds them wherever they are.
+      local near = self.params.hunts or flat(here, transform.position(self.params.player)) <= kAlarm
+      if player and player.health > 0 and near then
+        notice(self, transform.position(self.params.player))
+      end
     end
     local point = seen(self, here, body.yaw)
     if point then notice(self, point) end

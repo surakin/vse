@@ -1,0 +1,12 @@
+# The terminal in Storage the access code is taken from: the level's key card.
+id b1ac0b0000000014
+entity pickup_keycard
+  component local_transform
+    scale = 2 2 2
+entity pickup_keycard_mesh
+  parent pickup_keycard
+  component local_transform
+    position = 0 0 0
+  component mesh_reference
+    mesh = /models/computer/meshes/computer
+    material = /models/computer/materials/colormap

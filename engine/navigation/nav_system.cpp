@@ -335,10 +335,11 @@ void NavSystem::SyncObstacles(ecs::World& world)
             ++rejected_;
             continue;
         }
-        Vec3 forward = lt->rotation.RotateVector(Vec3(0.0f, 0.0f, 1.0f));
+        // Where the box's own x axis points: its `half_extents.x` lies along it.
+        Vec3 forward = lt->rotation.RotateVector(Vec3(1.0f, 0.0f, 0.0f));
         forward = Vec3(forward.x, 0.0f, forward.z);
         const f32 len = Sqrt(forward.x * forward.x + forward.z * forward.z);
-        forward = len > 1.0e-4f ? Vec3(forward.x / len, 0.0f, forward.z / len) : Vec3(0.0f, 0.0f, 1.0f);
+        forward = len > 1.0e-4f ? Vec3(forward.x / len, 0.0f, forward.z / len) : Vec3(1.0f, 0.0f, 0.0f);
         TrackedObstacle t;
         const TrackedObstacle* old = NsFind(obstacles_, e);
         if (old != nullptr)

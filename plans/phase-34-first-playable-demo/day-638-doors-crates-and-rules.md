@@ -7,12 +7,34 @@ The level reacts, and the game can be won and lost.
 
 ## Tasks
 
-- [ ] Doors that open (navigation links or obstacles updated), crates that can be pushed or broken (tile cache).
-- [ ] Level rules in Lua: triggers, the objective, winning and losing, restart without restarting the program.
-- [ ] Tests: enemies path through an opened door and around a moved crate; restart gives the same world as a fresh start.
+- [x] Doors that open (navigation links or obstacles updated), crates that can be pushed or broken (tile cache).
+- [x] Level rules in Lua: triggers, the objective, winning and losing, restart without restarting the program.
+- [x] Tests: enemies path through an opened door and around a moved crate; restart gives the same world as a fresh start.
 
 **Done:** The level can be played from start to win or loss and played again.
 
+## What was built
+
+- `game/game_level.cpp`: the four doors (the leaf sinks into the floor for whoever comes near; a shut door stops bodies; the reactor's is locked and cuts the navigation mesh until the access code is taken), the ten crates (pushable bodies of 30 kg, the model and a navigation obstacle following), and what the rules say: the hub wakes, three waves come.
+- A navigation tile cache in the game, built at load from the level's still boxes.
+- `assets/scripts/level.lua`: explore, alarm, holdout (30 s), won or lost; it writes the new `game_rules` component. `enemy.lua` answers the alarm.
+- The access code is taken from a computer terminal (Kenney Space Station Kit; the user chose the model and pushable crates).
+- E uses, Enter plays again (the world and its presentation are remade), the door, alarm and reactor sounds and the alarm music.
+
+Found on the way: `nav::NavSystem` cut a box obstacle's footprint a quarter turn off (it passed the entity's +Z as the box's x axis). Fixed with a test in `tests/navigation`. An offscreen run with restarts showed that the second level could not be set up (the mixer refused its buses); fixed with a test.
+
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+`/code-review high`: seven findings, all fixed. The behaviour ones got a test that failed first.
+
+1. Rebuilt navigation tiles used a slanted box's bounds, losing floor in room corners: the corners are now turned with the box.
+2. An arriving enemy could appear inside the player or another enemy: it arrives at the nearest free place beside its mark.
+3. One who fell on the tick the reactor ran had won: the game turns that into a loss.
+4. A wave ignored a player more than 45 m away, so the holdout could be waited out: one that hunts has no limit.
+5. A restart kept the old picture in the temporal history: it is cut.
+6. An unused parameter was silenced with a cast: removed.
+7. `STATUS.md` had no entry: added.
+
+**Found by the user playing it:** the terminal holding the access code was walked over and vanished. It now stays, and the code is taken with E.
+
+Linux: affected `ran 517 of 5794 tests (phases: 3 30 34)`, asan `ran 499 of 4815`, tsan `ran 322 of 4384`; the game by name `ran 61 of 5794`, asan `ran 57 of 4815`, tsan `ran 57 of 4384`; docs `ran 13 of 5794`; all passed. Windows and macOS not run.

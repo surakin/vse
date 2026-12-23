@@ -156,6 +156,8 @@ protected:
         reload_ = actions.Add("input.reload", "r");
         rifle_ = actions.Add("input.weapon_1", "1");
         repeater_ = actions.Add("input.weapon_2", "2");
+        use_ = actions.Add("input.use", "e");
+        restart_ = actions.Add("input.restart", "enter");
     }
 
     void OnSceneSetup(renderer::SceneFrameSetup& setup) override
@@ -171,19 +173,9 @@ protected:
         pak_ = String<HeapAllocator>(HeapAllocator::Default(),
                                      snapshot->Get(Settings().GetRegistry().Find(StringView("game.pak"))).AsText());
         renderer::SceneFrame& frame = *Gpu().Scene();
-        if (!world_.Load(pak_.View(), Gpu().Device(), frame.Materials(), frame.Templates(), &Gpu().Resources()))
-        {
-            out::PrintError("game: %s\n", world_.Error());
-            return false;
-        }
-        const String<HeapAllocator> scripts(
+        scripts_ = String<HeapAllocator>(
             HeapAllocator::Default(),
             snapshot->Get(Settings().GetRegistry().Find(StringView("game.scripts"))).AsText());
-        if (scripts.View().Length() != 0 && !world_.WatchScripts(scripts.View()))
-        {
-            out::PrintError("game: the scripts in %s cannot be read\n", scripts.CStr());
-            return false;
-        }
         frame.SetOverlay(false, StringView(), StringView());
         audio::AudioSystemConfig sound;
         sound.settings = audio::AudioSettingsFromRegistry(Settings().GetRegistry());
@@ -191,15 +183,10 @@ protected:
         sound.kind = Setting("game.mute").AsBool() || Screenshot() ? audio::DeviceKind::Null
                                                                    : audio::DeviceKind::Platform;
         sound_.Init(sound, os::MonotonicTimeNanos());
-        show_ = MakeUnique<game::Presentation>();
-        if (!show_->Load(&world_, &sound_.GetMixer(),
-                         particles::ParticleConfigFromSettings(Settings().GetRegistry())) ||
-            !show_->Draw(Gpu().Device(), &Gpu().Resources(), &frame))
+        if (!StartLevel())
         {
-            out::PrintError("game: %s\n", show_->Error());
             return false;
         }
-        show_->StartMusic();
         ApplyView();
         switches_ = 0;  // the view it starts in is no change
         return true;
@@ -223,7 +210,7 @@ protected:
 
     void OnDeviceReset(rhi::Device* device) override
     {
-        world_.Rebind(device);
+        world_->Rebind(device);
         if (show_.Get() != nullptr)
         {
             show_->Rebind(device);
@@ -242,22 +229,33 @@ protected:
             SwitchView();
             ApplyView();
         }
+        const bool over = world_->Phase() == game::LevelPhase::Won || world_->Phase() == game::LevelPhase::Lost;
+        if (over && Actions().Pressed(restart_, input))
+        {
+            if (!StartLevel())
+            {
+                Quit(1);
+                return;
+            }
+            Gpu().Scene()->CutHistory();  // nothing of the old level is blended into the new one
+        }
         game::PlayerControls controls = view_.Controls(
             Actions().Axis(left_, right_, input), Actions().Axis(back_, forward_, input),
-            Actions().Down(sprint_, input), world_.PlayerPosition(), Gpu().AspectRatio());
+            Actions().Down(sprint_, input), world_->PlayerPosition(), Gpu().AspectRatio());
         // A click shorter than a tick still fires.
         controls.fire = Actions().Down(fire_, input) || Actions().Pressed(fire_, input) ||
                         Setting("game.auto_fire").AsBool();
         controls.reload = Actions().Pressed(reload_, input);
+        controls.use = Actions().Pressed(use_, input);
         controls.select = Actions().Pressed(rifle_, input) ? 1 : Actions().Pressed(repeater_, input) ? 2 : 0;
-        if (++polled_ % 30 == 0 && world_.PollScripts() != 0)
+        if (++polled_ % 30 == 0 && world_->PollScripts() != 0)
         {
             out::Print("game: a script was taken up again\n");
         }
-        world_.Tick(controls, tick.dt, tick.nanos, &Jobs());
-        const renderer::Camera listener = view_.Camera(world_.PlayerPosition(), Gpu().AspectRatio());
+        world_->Tick(controls, tick.dt, tick.nanos, &Jobs());
+        const renderer::Camera listener = view_.Camera(world_->PlayerPosition(), Gpu().AspectRatio());
         // From above, the camera is far over the station: it hears from the player's head, turned as the camera is.
-        const Vec3 ears = view_.FirstPerson() ? listener.position : world_.PlayerPosition() + Vec3(0.0f, 1.6f, 0.0f);
+        const Vec3 ears = view_.FirstPerson() ? listener.position : world_->PlayerPosition() + Vec3(0.0f, 1.6f, 0.0f);
         show_->SetVolumes(static_cast<f32>(Setting("game.sound_volume").AsFloat()),
                           static_cast<f32>(Setting("game.music_volume").AsFloat()));
         show_->Tick(listener, ears, static_cast<f32>(tick.dt), tick.nanos);
@@ -271,10 +269,10 @@ protected:
         {
             alpha = 1.0f;
         }
-        const renderer::Camera camera = view_.Camera(world_.PlayerPosition(alpha), Gpu().AspectRatio());
-        world_.Sync(alpha, view_.FirstPerson() ? &camera : nullptr);
+        const renderer::Camera camera = view_.Camera(world_->PlayerPosition(alpha), Gpu().AspectRatio());
+        world_->Sync(alpha, view_.FirstPerson() ? &camera : nullptr);
         ++frames_;
-        Draw(world_.Scene(), camera);
+        Draw(world_->Scene(), camera);
     }
 
     void OnShutdown() override
@@ -289,7 +287,7 @@ protected:
 
     bool OnScreenshot(Span<const byte>, u32, u32) override
     {
-        const Vec3 at = world_.PlayerPosition();
+        const Vec3 at = world_->PlayerPosition();
         out::Print("game: wrote %s (player at %.2f %.2f %.2f, %s view, %u changes)\n", ScreenshotPath(),
                    static_cast<f64>(at.x), static_cast<f64>(at.y), static_cast<f64>(at.z),
                    kViews[view_.FirstPerson() ? 1 : 0], switches_);
@@ -297,23 +295,71 @@ protected:
     }
 
 private:
+    // A fresh world and what shows it: at the start, and again after a level is won or lost.
+    bool StartLevel()
+    {
+        renderer::SceneFrame& frame = *Gpu().Scene();
+        show_.Reset();
+        world_.Reset();
+        world_ = MakeUnique<game::GameWorld>();
+        if (!world_->Load(pak_.View(), Gpu().Device(), frame.Materials(), frame.Templates(), &Gpu().Resources()))
+        {
+            out::PrintError("game: %s\n", world_->Error());
+            return false;
+        }
+        if (scripts_.View().Length() != 0 && !world_->WatchScripts(scripts_.View()))
+        {
+            out::PrintError("game: the scripts in %s cannot be read\n", scripts_.CStr());
+            return false;
+        }
+        show_ = MakeUnique<game::Presentation>();
+        if (!show_->Load(world_.Get(), &sound_.GetMixer(),
+                         particles::ParticleConfigFromSettings(Settings().GetRegistry())) ||
+            !show_->Draw(Gpu().Device(), &Gpu().Resources(), &frame))
+        {
+            out::PrintError("game: %s\n", show_->Error());
+            return false;
+        }
+        show_->StartMusic();
+        return true;
+    }
+
     void ShowStatus()
     {
-        const game::Arsenal& weapons = world_.Weapons();
+        const game::Arsenal& weapons = world_->Weapons();
         const game::Weapon current = weapons.Current();
         const char* reloading = weapons.Reloading() ? " (reloading)" : "";
         Array<char, 96> text;
         if (weapons.Reserve(current) == game::kUnlimited)
         {
-            FormatTo(text.Data(), text.Size(), "Health %d   Rifle %u%s", world_.Health(), weapons.Magazine(current),
+            FormatTo(text.Data(), text.Size(), "Health %d   Rifle %u%s", world_->Health(), weapons.Magazine(current),
                      reloading);
         }
         else
         {
-            FormatTo(text.Data(), text.Size(), "Health %d   Repeater %u / %u%s", world_.Health(),
+            FormatTo(text.Data(), text.Size(), "Health %d   Repeater %u / %u%s", world_->Health(),
                      weapons.Magazine(current), weapons.Reserve(current), reloading);
         }
-        Gpu().Scene()->SetOverlay(true, StringView("Blackout Station"), StringView(text.Data()));
+        Array<char, 160> line;
+        const char* goal = "";
+        switch (world_->Phase())
+        {
+        case game::LevelPhase::Explore: goal = "Find the access code (E at its terminal)"; break;
+        case game::LevelPhase::Alarm: goal = "Start the reactor (E at the terminal)"; break;
+        case game::LevelPhase::Holdout: goal = "Hold out"; break;
+        case game::LevelPhase::Won: goal = "The reactor is running. Enter: play again"; break;
+        case game::LevelPhase::Lost: goal = "You are down. Enter: play again"; break;
+        }
+        if (world_->Phase() == game::LevelPhase::Holdout)
+        {
+            FormatTo(line.Data(), line.Size(), "%s   %s %d", text.Data(), goal,
+                     static_cast<i32>(world_->SecondsLeft()) + 1);
+        }
+        else
+        {
+            FormatTo(line.Data(), line.Size(), "%s   %s", text.Data(), goal);
+        }
+        Gpu().Scene()->SetOverlay(true, StringView("Blackout Station"), StringView(line.Data()));
     }
 
     settings::Value Setting(const char* key)
@@ -336,7 +382,7 @@ private:
         {
             return;
         }
-        view_.SetFirstPerson(first_person, world_.PlayerYaw());
+        view_.SetFirstPerson(first_person, world_->PlayerYaw());
         SetMouseLook(first_person);
         Gpu().Scene()->CutHistory();
         ++switches_;
@@ -345,7 +391,8 @@ private:
     // In this order: what is shown uses the sound's mixer and the world.
     audio::AudioSystem sound_;
     u32 polled_ = 0;
-    game::GameWorld world_;
+    UniquePtr<game::GameWorld> world_;
+    String<HeapAllocator> scripts_{HeapAllocator::Default()};
     UniquePtr<game::Presentation> show_;
     game::PlayerView view_;
     u32 switch_ = 0;
@@ -353,6 +400,8 @@ private:
     u32 reload_ = 0;
     u32 rifle_ = 0;
     u32 repeater_ = 0;
+    u32 use_ = 0;
+    u32 restart_ = 0;
     u32 switches_ = 0;
     String<HeapAllocator> pak_{HeapAllocator::Default()};
     u32 forward_ = 0;
