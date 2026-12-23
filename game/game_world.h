@@ -11,9 +11,11 @@
 #include "combat.h"
 #include "containers/array.h"
 #include "containers/unique_ptr.h"
+#include "actor_components.h"
 #include "containers/vector.h"
 #include "ecs/schedule.h"
 #include "ecs/world.h"
+#include "io/path.h"
 #include "jobs/scheduler.h"
 #include "navigation/nav_mesh.h"
 #include "navigation/nav_system.h"
@@ -29,6 +31,7 @@
 #include "script/bindings.h"
 #include "script/component_catalog.h"
 #include "script/script_assets.h"
+#include "script/script_reload.h"
 #include "script/script_runtime.h"
 #include "script_navigation/nav_script.h"
 #include "script_physics/physics_bindings.h"
@@ -97,7 +100,10 @@ struct Cue
         WallHit,
         BodyHit,
         Death,
-        Alert,  // an enemy noticed something
+        Alert,      // an enemy noticed something
+        WindUp,     // an enemy is about to attack
+        EnemyShot,  // it fired
+        Hurt,       // an enemy hit the player
         Footstep,
         Pickup,
     };
@@ -172,6 +178,14 @@ public:
     i32 EnemyHealth(u32 enemy) const { return enemies_[enemy]->health; }
     f32 EnemyYaw(u32 enemy) const;     // which way it faces: forward is (sin yaw, 0, cos yaw)
     bool EnemyAware(u32 enemy) const;  // it has seen or heard something and attends to it
+    EnemyState EnemyDoing(u32 enemy) const;
+    void DamageEnemy(u32 enemy, i32 damage);  // as a hit of the rifle's would
+    // From now on a changed `enemy.lua` or `fsm.lua` in `directory` is taken up by `PollScripts`. False when either
+    // cannot be read there.
+    bool WatchScripts(StringView directory);
+    u32 PollScripts();  // reads them again; how many modules were reloaded
+    // Why the last change read was not taken up; empty when it was.
+    StringView ScriptProblem() const { return script_problem_.View(); }
 
     /// Where the drawn character is: its mesh's place in the world after the last tick.
     Vec3 DrawnPosition() const;
@@ -204,6 +218,9 @@ private:
         Gait gait = Gait::Idle;
         f32 yaw = 0.0f;      // which way an enemy faces
         bool aware = false;  // its script has seen or heard something
+        EnemyState state = EnemyState::Patrol;
+        i32 windups = 0;  // as its script last counted them
+        i32 attacks = 0;
         i32 health = 0;
         Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  // the feet
     };
@@ -218,6 +235,7 @@ private:
     {
         UniquePtr<Prop> prop;
         bool live = false;
+        ecs::Entity from;  // whose it is
         Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
         Vec3 velocity = Vec3(0.0f, 0.0f, 0.0f);
         f32 reach = 0.0f;  // metres left
@@ -240,8 +258,11 @@ private:
     void Place(Prop* prop, const Vec3& at, const Quaternion& rotation);
     void Animate(Actor* actor, Gait gait);
     void Shoot(const PlayerControls& controls);
-    // The first thing along a ray that is not the player; false for none within `reach`.
-    bool Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance, Vec3* normal);
+    // What a ray from `from_body` strikes first; `actor` is the enemy or the player it struck, or null.
+    bool Cast(ecs::Entity from_body, const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance,
+              Vec3* normal);
+    void Attack(Actor* enemy, const EnemyMind& mind);
+    void Wound(i32 damage);  // the player, by an enemy
     void AddCue(Cue::Kind kind, const Vec3& position, const Vec3& normal, bool own);
     // The cue of a shot that struck: a body or a wall.
     void Struck(const Actor* actor, const Vec3& at, const Vec3& normal);
@@ -273,6 +294,17 @@ private:
     UniquePtr<script::Backend> script_backend_;
     UniquePtr<script::ScriptRuntime> runtime_;
     UniquePtr<script::ScriptAssets> scripts_;
+    struct Watched  // a script's source, read for changes
+    {
+        io::Path path;
+        asset::ResourceId id;
+        u64 seen = 0;     // of the text last read
+        u64 applied = 0;  // of the text the scripts run
+    };
+    Vector<Watched> watched_;
+    UniquePtr<script::ScriptReloader> reloader_;
+    u64 reloads_ = 0;
+    String<HeapAllocator> script_problem_{HeapAllocator::Default()};
     nav::NavMesh nav_mesh_;
     UniquePtr<nav::NavSystem> navigation_;
     script_physics::PhysicsLayers layers_;

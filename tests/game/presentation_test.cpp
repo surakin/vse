@@ -200,6 +200,11 @@ TEST_CASE("Game: a sound out of earshot is dropped, not kept to be played later"
     Show show;
     show.Open();
     show.ears_away = true;
+    // No one to shoot back: being hit is heard wherever the ears are.
+    for (u32 i = 0; i < show.world.Enemies(); ++i)
+    {
+        show.world.DamageEnemy(i, 1000);
+    }
     show.world.PlacePlayer(Vec3(-6.0f, 0.0f, 6.0f));
     show.Run(Shooting(true), 1);
     CHECK(show.presentation.Sounds() > 0);

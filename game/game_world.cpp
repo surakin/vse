@@ -3,6 +3,7 @@
 
 #include "actor_components.h"
 #include "actor_shape.h"
+#include "enemy_types.h"
 
 #include "script/value.h"
 #include "script/luajit/luajit_backend.h"
@@ -50,9 +51,7 @@ constexpr f32 kHoldAhead = 0.36f;
 constexpr const char* kGaitClips[4] = {"idle", "walk", "sprint", "die"};
 // The player's model, then the enemies' in the order of `EnemyKind`.
 constexpr const char* kModels[4] = {"character-male-a", "character-robot", "character-alien", "character-soldier"};
-constexpr const char* kEnemyPrefabs[3] = {"/prefabs/enemy_drone", "/prefabs/enemy_skitterer", "/prefabs/enemy_trooper"};
-constexpr i32 kEnemyHealth[3] = {100, 60, 120};
-constexpr u32 kProjectilePool = 32;
+constexpr u32 kProjectilePool = 64;
 constexpr usize kCuesKept = 256;
 constexpr f32 kWalkStride = 1.3f;
 constexpr f32 kSprintStride = 1.8f;
@@ -461,7 +460,7 @@ bool GameWorld::SpawnThings()
                 {
                     route.Push(point->at);
                 }
-                if (!SpawnActor(enemy.Get(), kEnemyPrefabs[kind], floor, kEnemyHealth[kind]))
+                if (!SpawnActor(enemy.Get(), kEnemyTypes[kind].prefab, floor, kEnemyTypes[kind].health))
                 {
                     return false;
                 }
@@ -646,11 +645,16 @@ void GameWorld::Struck(const Actor* actor, const Vec3& at, const Vec3& normal)
     AddCue(actor != nullptr ? Cue::Kind::BodyHit : Cue::Kind::WallHit, at, normal, false);
 }
 
-bool GameWorld::Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance, Vec3* normal)
+bool GameWorld::Cast(ecs::Entity from_body, const Vec3& from, const Vec3& direction, f32 reach, Actor** actor,
+                     f32* distance, Vec3* normal)
 {
-    const physics::BodyId own = characters_->Find(player_.body)->BodyHandle();
     physics::PhysicsQueryFilter filter;
-    filter.ignore = Span<const physics::BodyId>(&own, 1);
+    physics::BodyId own;
+    if (const physics::CharacterController* body = characters_->Find(from_body))  // one that fell has none
+    {
+        own = body->BodyHandle();
+        filter.ignore = Span<const physics::BodyId>(&own, 1);
+    }
     physics::PhysicsHit hit;
     if (!physics::RayCast(world_->Resource<physics::PhysicsWorld>(), Vec3d(from.x, from.y, from.z), direction, reach,
                           filter, &hit))
@@ -661,6 +665,10 @@ bool GameWorld::Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor**
     *normal = hit.normal;
     *actor = nullptr;
     const ecs::Entity struck = characters_->EntityOfBody(hit.body);
+    if (struck == player_.body)
+    {
+        *actor = &player_;
+    }
     for (UniquePtr<Actor>& enemy : enemies_)
     {
         if (enemy->body == struck)
@@ -669,6 +677,23 @@ bool GameWorld::Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor**
         }
     }
     return true;
+}
+
+void GameWorld::Wound(i32 damage)
+{
+    if (player_.health != 0)
+    {
+        AddCue(Cue::Kind::Hurt, position_ + Vec3(0.0f, 1.2f, 0.0f), kUp, true);
+    }
+    DamagePlayer(damage);
+}
+
+void GameWorld::DamageEnemy(u32 enemy, i32 damage)
+{
+    if (damage > 0 && enemies_[enemy]->health != 0)
+    {
+        Hit(enemies_[enemy].Get(), damage, Weapon::Rifle);
+    }
 }
 
 void GameWorld::Hit(Actor* enemy, i32 damage, Weapon weapon)
@@ -692,6 +717,7 @@ void GameWorld::Hit(Actor* enemy, i32 damage, Weapon weapon)
     world_->Remove<nav::NavAgentState>(enemy->body);
     Animate(enemy, Gait::Dead);
     enemy->aware = false;
+    enemy->state = EnemyState::Patrol;
     if (ActorBody* self = world_->Get<ActorBody>(enemy->body))
     {
         self->health = 0;
@@ -721,7 +747,7 @@ void GameWorld::Shoot(const PlayerControls& controls)
         Actor* enemy = nullptr;
         f32 distance = 0.0f;
         Vec3 normal = kUp;
-        if (Cast(from, direction, spec.range, &enemy, &distance, &normal))
+        if (Cast(player_.body, from, direction, spec.range, &enemy, &distance, &normal))
         {
             Struck(enemy, from + direction * distance, normal);
             if (enemy != nullptr)
@@ -738,6 +764,7 @@ void GameWorld::Shoot(const PlayerControls& controls)
             continue;
         }
         projectile.live = true;
+        projectile.from = player_.body;
         projectile.position = from;
         projectile.velocity = direction * spec.speed;
         projectile.reach = spec.range;
@@ -767,14 +794,20 @@ void GameWorld::StepProjectiles(f32 seconds)
         f32 distance = 0.0f;
         // The whole step is swept, so that nothing is passed through.
         Vec3 normal = kUp;
-        const bool struck = Cast(projectile.position, direction, step, &enemy, &distance, &normal);
-        if (struck)
+        const bool struck = Cast(projectile.from, projectile.position, direction, step, &enemy, &distance, &normal);
+        const bool players = projectile.from == player_.body;
+        if (struck && enemy == &player_)
+        {
+            Wound(projectile.damage);
+        }
+        else if (struck)
         {
             Struck(enemy, projectile.position + direction * distance, normal);
-        }
-        if (struck && enemy != nullptr)
-        {
-            Hit(enemy, projectile.damage, Weapon::Repeater);
+            // The enemies' own shots do not hurt one another.
+            if (enemy != nullptr && players)
+            {
+                Hit(enemy, projectile.damage, Weapon::Repeater);
+            }
         }
         projectile.position = projectile.position + direction * step;
         projectile.reach -= step;

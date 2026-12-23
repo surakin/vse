@@ -14,12 +14,26 @@ struct ActorBody
     vse::i32 health = 0;
 };
 
+// What an enemy is doing, as `EnemyMind::state` says it.
+enum class EnemyState : vse::i32
+{
+    Patrol,
+    Notice,
+    Chase,
+    Attack,
+    Cover,
+};
+
 // `game_mind`: written by an enemy's script, read by the game.
 struct EnemyMind
 {
     vse::Vec3 look = vse::Vec3(0.0f, 0.0f, 0.0f);  // the point it turns toward while `looking`
     bool looking = false;
-    bool aware = false;  // it has seen or heard something
+    bool aware = false;                           // it has seen or heard something
+    vse::i32 state = 0;                           // an `EnemyState`
+    vse::i32 windups = 0;                         // one more as each attack begins to be seen
+    vse::i32 attacks = 0;                         // one more as each attack is made
+    vse::Vec3 aim = vse::Vec3(0.0f, 0.0f, 0.0f);  // where it attacks
 };
 
 inline constexpr vse::u32 kActorBodyId = 1000;

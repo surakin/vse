@@ -43,6 +43,15 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     pak.group = "game";
     registry->Register(pak);
 
+    settings::SettingDesc scripts = settings::MakeText("game.scripts", "");
+    scripts.env = "ENGINE_GAME_SCRIPTS";
+    scripts.flag = "scripts";
+    scripts.label = "Script sources";
+    scripts.description = "a folder of the game's Lua sources, taken up again when they change (none when empty)";
+    scripts.group = "game";
+    scripts.flags = settings::kAdvanced;
+    registry->Register(scripts);
+
     settings::SettingDesc view = settings::MakeEnum("game.view", kViews, 2, 0);
     view.env = "ENGINE_GAME_VIEW";
     view.flag = "view";
@@ -167,6 +176,14 @@ protected:
             out::PrintError("game: %s\n", world_.Error());
             return false;
         }
+        const String<HeapAllocator> scripts(
+            HeapAllocator::Default(),
+            snapshot->Get(Settings().GetRegistry().Find(StringView("game.scripts"))).AsText());
+        if (scripts.View().Length() != 0 && !world_.WatchScripts(scripts.View()))
+        {
+            out::PrintError("game: the scripts in %s cannot be read\n", scripts.CStr());
+            return false;
+        }
         frame.SetOverlay(false, StringView(), StringView());
         audio::AudioSystemConfig sound;
         sound.settings = audio::AudioSettingsFromRegistry(Settings().GetRegistry());
@@ -233,6 +250,10 @@ protected:
                         Setting("game.auto_fire").AsBool();
         controls.reload = Actions().Pressed(reload_, input);
         controls.select = Actions().Pressed(rifle_, input) ? 1 : Actions().Pressed(repeater_, input) ? 2 : 0;
+        if (++polled_ % 30 == 0 && world_.PollScripts() != 0)
+        {
+            out::Print("game: a script was taken up again\n");
+        }
         world_.Tick(controls, tick.dt, tick.nanos, &Jobs());
         const renderer::Camera listener = view_.Camera(world_.PlayerPosition(), Gpu().AspectRatio());
         // From above, the camera is far over the station: it hears from the player's head, turned as the camera is.
@@ -323,6 +344,7 @@ private:
 
     // In this order: what is shown uses the sound's mixer and the world.
     audio::AudioSystem sound_;
+    u32 polled_ = 0;
     game::GameWorld world_;
     UniquePtr<game::Presentation> show_;
     game::PlayerView view_;

@@ -18,7 +18,9 @@ bool RegisterActorComponents(vse::storage::ComponentRegistry* registry)
               ->Register<EnemyMind>({.id = kEnemyMindId,
                                      .name = "game_mind",
                                      .fields = {Field<&EnemyMind::look>("look"), Field<&EnemyMind::looking>("looking"),
-                                                Field<&EnemyMind::aware>("aware")}})
+                                                Field<&EnemyMind::aware>("aware"), Field<&EnemyMind::state>("state"),
+                                                Field<&EnemyMind::windups>("windups"),
+                                                Field<&EnemyMind::attacks>("attacks"), Field<&EnemyMind::aim>("aim")}})
               .Ok();
     return ok;
 }

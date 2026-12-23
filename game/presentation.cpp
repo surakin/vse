@@ -252,6 +252,12 @@ void Presentation::Tick(const renderer::Camera& listener, const Vec3& ears, f32 
             Play(Sound::Death, cue.position, false, 1.0f);
             Show(Effect::Smoke, cue.position, 1.5f);
             break;
+        case Cue::Kind::WindUp: Show(Effect::Sparks, cue.position, 0.5f); break;
+        case Cue::Kind::EnemyShot:
+            Play(Sound::Repeater, cue.position, false, 0.7f);
+            Show(Effect::Muzzle, cue.position, 0.2f);
+            break;
+        case Cue::Kind::Hurt: Play(Sound::BodyHit, cue.position, true, 0.9f); break;
         case Cue::Kind::Alert: Play(Sound::Alert, cue.position, false, 0.7f); break;
         case Cue::Kind::Footstep: Play(Sound::Footstep, cue.position, cue.own, 0.5f); break;
         case Cue::Kind::Pickup: Play(Sound::Pickup, cue.position, cue.own, 0.7f); break;
