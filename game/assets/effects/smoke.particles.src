@@ -1,0 +1,21 @@
+# Smoke that rises from something broken.
+id b1ac0e0000000004
+emitter smoke
+  seed 51
+  capacity 64
+  texture b2e8ec1e6e527fc0  # smoke_07
+  rate 8
+  lifetime 1.5 2.5
+  shape disc 0.15
+  speed 0.3 0.6
+  spread 0.2
+  size 0.3 0.5
+  rotation 0 6.28
+  spin -0.5 0.5
+  colour 0.35 0.35 0.4 0.5
+  blend alpha
+  size_curve 0 0.5
+  size_curve 1 1.8
+  alpha_curve 0 0
+  alpha_curve 0.2 1
+  alpha_curve 1 0

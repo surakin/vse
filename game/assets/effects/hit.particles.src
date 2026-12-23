@@ -1,0 +1,34 @@
+# A shot hitting a body.
+id b1ac0e0000000005
+emitter pop
+  seed 61
+  loop off
+  texture 21d1676b85b82a45  # circle_05
+  capacity 8
+  duration 0.1
+  burst 0 1
+  lifetime 0.1 0.12
+  speed 0 0
+  size 0.3 0.4
+  colour 1.0 0.4 0.3 0.9
+  blend additive
+  size_curve 0 0.5
+  size_curve 1 1.4
+  alpha_curve 0 1
+  alpha_curve 1 0
+emitter stars
+  seed 62
+  loop off
+  texture 88c744f5c75e99f4  # star_07
+  capacity 32
+  duration 0.1
+  burst 0 8
+  lifetime 0.2 0.45
+  shape sphere 0.1
+  speed 1.0 2.5
+  size 0.08 0.16
+  rotation 0 6.28
+  colour 1.0 0.8 0.3 1
+  blend additive
+  alpha_curve 0 1
+  alpha_curve 1 0

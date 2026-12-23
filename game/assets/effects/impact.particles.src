@@ -1,0 +1,35 @@
+# A shot hitting a wall: a flash and a scorch of smoke.
+id b1ac0e0000000002
+emitter flash
+  seed 31
+  loop off
+  texture eaa144f6ffe37d95  # muzzle_04
+  capacity 8
+  duration 0.1
+  burst 0 1
+  lifetime 0.08 0.1
+  speed 0 0
+  size 0.3 0.45
+  rotation 0 6.28
+  colour 0.7 0.85 1.0 1
+  blend additive
+  alpha_curve 0 1
+  alpha_curve 1 0
+emitter puff
+  seed 32
+  loop off
+  texture aec156eb2b4fe2d6  # smoke_04
+  capacity 16
+  duration 0.1
+  burst 0 3
+  lifetime 0.4 0.7
+  shape hemisphere 0.05
+  speed 0.3 0.8
+  size 0.2 0.35
+  rotation 0 6.28
+  colour 0.6 0.6 0.65 0.6
+  blend alpha
+  size_curve 0 0.6
+  size_curve 1 1.6
+  alpha_curve 0 1
+  alpha_curve 1 0

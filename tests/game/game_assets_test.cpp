@@ -10,6 +10,7 @@
 #include "asset/skeleton.h"
 #include "containers/vector.h"
 #include "cstr/mem_ops.h"
+#include "io/directory.h"
 #include "io/file.h"
 #include "io/path.h"
 #include "os/process.h"
@@ -158,22 +159,79 @@ TEST_CASE("Game assets: every model of the design loads from the pak", "[game][a
     }
 }
 
-TEST_CASE("Game assets: minting the models again gives the same bytes", "[game][asset]")
+TEST_CASE("Game assets: every sound, texture and effect of the game is in the pak", "[game][asset]")
+{
+    GamePak pak;
+    REQUIRE(pak.Open());
+    const auto has = [&pak](const char* path, asset::ResourceType type)
+    {
+        INFO(path);
+        asset::ResourceId id;
+        asset::ResourceType found;
+        CHECK(pak.names.Resolve(StringView(path), &id));
+        CHECK(pak.names.TypeOf(id, &found));
+        CHECK(found == type);
+    };
+    for (const char* name :
+         {"/audio/blaster_rifle", "/audio/blaster_repeater", "/audio/hit_wall", "/audio/hit_body", "/audio/footstep",
+          "/audio/door_open", "/audio/door_close", "/audio/pickup", "/audio/alarm", "/audio/enemy_alert",
+          "/audio/enemy_die", "/audio/reactor", "/audio/menu_click", "/audio/music_explore", "/audio/music_alarm"})
+    {
+        has(name, asset::types::kAudioClip);
+    }
+    for (const char* name :
+         {"/effects/muzzle_flash", "/effects/impact", "/effects/sparks", "/effects/smoke", "/effects/hit"})
+    {
+        has(name, asset::types::kParticles);
+    }
+    for (const char* name : {"/textures/crosshair", "/textures/plus", "/textures/target", "/textures/locked",
+                             "/textures/pause", "/textures/scorch_01"})
+    {
+        has(name, asset::types::kTexture);
+    }
+}
+
+namespace
+{
+
+// The files of a folder of the game's assets that `pack-files` takes, its subfolders included.
+void CollectAssets(const io::Path& directory, Vector<String<HeapAllocator>>* out)
+{
+    Vector<io::DirectoryItem> entries;
+    REQUIRE(io::ListDirectory(directory, true, &entries).Ok());
+    for (const io::DirectoryItem& entry : entries)
+    {
+        const io::Path path = directory.Join(entry.name.View());
+        const StringView name = entry.name.View();
+        if (entry.type == io::FileType::Directory)
+        {
+            if (name != StringView("Textures"))  // a kit's own textures, which its models name
+            {
+                CollectAssets(path, out);
+            }
+        }
+        else if (name.EndsWith(StringView(".glb")) || name.EndsWith(StringView(".gltf")) ||
+                 name.EndsWith(StringView(".png")) || name.EndsWith(StringView(".audio.src")) ||
+                 name.EndsWith(StringView(".particles.src")))
+        {
+            out->Push(String<HeapAllocator>(HeapAllocator::Default(), path.View()));
+        }
+    }
+}
+
+}  // namespace
+
+TEST_CASE("Game assets: minting the assets again gives the same bytes", "[game][asset]")
 {
     io_test::TempDir dir;
     const io::Path again = dir.Path().Join("again.pak");
     Vector<String<HeapAllocator>> texts;
-    texts.Push(String<HeapAllocator>(HeapAllocator::Default(), StringView("pack-gltf")));
+    texts.Push(String<HeapAllocator>(HeapAllocator::Default(), StringView("pack-files")));
     texts.Push(String<HeapAllocator>(HeapAllocator::Default(), again.View()));
-    // The order of the build step, which the pak does not depend on: given here from the last model to the first.
-    for (usize i = sizeof(kModels) / sizeof(kModels[0]); i > 0; --i)
-    {
-        String<HeapAllocator> file(HeapAllocator::Default(), StringView(GAME_MODELS_DIR));
-        file.Append(StringView("/"));
-        file.Append(StringView(kModels[i - 1]));
-        file.Append(StringView(".glb"));
-        texts.Push(Move(file));
-    }
+    io::Path assets;
+    REQUIRE(io::Path::Parse(StringView(GAME_ASSETS_DIR), io::NativePathStyle(), &assets));
+    // Every packable file there is: an asset the build step does not list shows as a different pak.
+    CollectAssets(assets, &texts);
     for (const char* loop : {"--loop=idle", "--loop=walk", "--loop=sprint"})
     {
         texts.Push(String<HeapAllocator>(HeapAllocator::Default(), StringView(loop)));

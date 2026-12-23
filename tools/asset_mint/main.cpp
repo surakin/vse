@@ -17,7 +17,9 @@
 #include "asset/filesystem_backend.h"
 #include "log/output.h"
 #include "asset/pak.h"
+#include "asset/texture_mint.h"
 #include "asset_import/gltf_import.h"
+#include "asset_import/image_decode.h"
 #include "cstr/number.h"
 #include "containers/vector.h"
 #include "cstr/cstr.h"
@@ -70,7 +72,7 @@ int Usage()
         "       asset_mint import-gltf FILE.gltf|FILE.glb --out=DIRECTORY [--manifest=FILE] [--prefix=/PATH] [--scale=X]\n"
         "                  [--clip-rate=HZ] [--flat-normals] [--drop-morph-targets] [--emit-level] [--loop=NAME]...\n"
         "       asset_mint pack DIRECTORY OUTPUT.pak [--target=N] [--no-names]\n"
-        "       asset_mint pack-gltf OUTPUT.pak FILE.gltf|FILE.glb... [--prefix=/PATH] [--loop=NAME]...\n"
+        "       asset_mint pack-files OUTPUT.pak FILE.glb|FILE.gltf|FILE.png|FILE.audio.src|FILE.particles.src... [--loop=NAME]...\n"
         "       asset_mint mint-skeleton SOURCE.skel.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-hull SOURCE.hull.src OUTPUT.blob [--target=N]\n"
         "       asset_mint mint-audio SOURCE.audio.src OUTPUT.blob [--target=N]\n"
@@ -2036,17 +2038,180 @@ u64 SeedOf(StringView text)
     return seed;
 }
 
-// `asset_mint pack-gltf OUTPUT.pak FILE...`: imports every file under `<prefix>/<file name>` and packs them all. The
-// ids come from a generator seeded by that path, so the same files give the same bytes without manifests.
-int PackGltfCommand(const Line& line)
+// One blob of `pack-files`, kept until the pak is written (the writer borrows it).
+struct PackedBlob
 {
-    static const char* const allowed[] = {"prefix", "loop"};
-    if (line.ArgCount() < 3 || !OnlyOptions(line, allowed, 2))
+    asset::ResourceId id;
+    String<HeapAllocator> path{HeapAllocator::Default()};
+    Vector<byte> blob;
+};
+
+// A file's name without the suffix its kind has: `fire.particles.src` is `fire`.
+StringView StemOf(StringView name, StringView suffix)
+{
+    return name.Substring(0, name.Length() - suffix.Length());
+}
+
+String<HeapAllocator> ResourcePath(StringView folder, StringView stem)
+{
+    String<HeapAllocator> path(HeapAllocator::Default(), folder);
+    path.Append(stem);
+    return path;
+}
+
+// Imports a glTF under `/models/<name>`; the ids come from a generator seeded by that path.
+bool PackGltfFile(const io::Path& file_path, StringView stem, Span<const StringView> loops,
+                  Vector<UniquePtr<PackedBlob>>* blobs)
+{
+    const String<HeapAllocator> prefix = ResourcePath(StringView("/models/"), stem);
+    asset::SeededIdSource ids(SeedOf(prefix.View()));
+    asset::ImportOptions options;
+    options.ids = &ids;
+    options.path_prefix = prefix.View();
+    options.looping_clips = loops;
+    const String<HeapAllocator> shown(HeapAllocator::Default(), file_path.View());
+    Vector<u8> file;
+    if (!ReadWholeFilePath(file_path, options.limits.max_file_bytes, &file))
     {
-        return Usage();
+        out::PrintError("asset_mint: %s could not be read\n", shown.CStr());
+        return false;
     }
-    StringView prefix_root("/models");
-    if (line.TryGetOption(StringView("prefix"), prefix_root) && prefix_root.Empty())
+    DirectoryGltfSource source(file_path.Parent());
+    asset::ImportResult result;
+    asset::GltfError error;
+    const asset::Status status = asset::ImportGltf(ByteSpan(file.Data(), file.Size()), source, options, &result,
+                                                   &error);
+    for (usize i = 0; i < result.report.notes.Size(); ++i)
+    {
+        out::PrintError("asset_mint: %s: %s\n", shown.CStr(), result.report.notes[i].CStr());
+    }
+    if (status.Failed())
+    {
+        out::PrintError("asset_mint: %s: %s\n", shown.CStr(), asset::GltfMessage(error, status));
+        return false;
+    }
+    for (asset::ImportedResource& r : result.resources)
+    {
+        UniquePtr<PackedBlob> packed = MakeUnique<PackedBlob>();
+        packed->id = r.id;
+        packed->path = Move(r.path);
+        packed->blob = Move(r.blob);
+        blobs->Push(Move(packed));
+    }
+    return true;
+}
+
+// A PNG as a colour texture with a full mip chain (BC7, sRGB, straight alpha), under `/textures/<name>`. Its id is
+// seeded by that path and printed, for a source that names it.
+bool PackPngFile(const io::Path& file_path, StringView stem, const TypeRegistry& types,
+                 Vector<UniquePtr<PackedBlob>>* blobs)
+{
+    const String<HeapAllocator> shown(HeapAllocator::Default(), file_path.View());
+    Vector<u8> file;
+    asset::DecodedImage image;
+    asset::GltfError error;
+    if (!ReadWholeFilePath(file_path, u64{1} << 26, &file))
+    {
+        out::PrintError("asset_mint: %s could not be read\n", shown.CStr());
+        return false;
+    }
+    const asset::Status decoded = asset::DecodePixels(ByteSpan(file.Data(), file.Size()), u64{1} << 24, &image, &error);
+    if (decoded.Failed())
+    {
+        out::PrintError("asset_mint: %s: %s\n", shown.CStr(), asset::GltfMessage(error, decoded));
+        return false;
+    }
+    UniquePtr<PackedBlob> packed = MakeUnique<PackedBlob>();
+    packed->path = ResourcePath(StringView("/textures/"), stem);
+    asset::SeededIdSource ids(SeedOf(packed->path.View()));
+    packed->id = ids.Next();
+    asset::TextureMintSpec spec;
+    spec.format = rhi::Format::BC7_SRGB;
+    spec.srgb = true;
+    const ByteSpan layer(image.rgba.Data(), image.rgba.Size());
+    const asset::Status minted = asset::MintTextureFromPixels(types, packed->id, spec, image.width, image.height,
+                                                              Span<const ByteSpan>(&layer, 1), &packed->blob);
+    if (minted.Failed())
+    {
+        out::PrintError("asset_mint: %s: %s\n", shown.CStr(), minted.Message());
+        return false;
+    }
+    char id_text[17];
+    asset::FormatResourceId(packed->id, id_text);
+    out::Print("%s %s\n", packed->path.CStr(), id_text);
+    blobs->Push(Move(packed));
+    return true;
+}
+
+// An `.audio.src` under `/audio/<name>` or a `.particles.src` under `/effects/<name>`, with the id the source gives.
+bool PackSourceFile(const io::Path& file_path, StringView stem, bool audio, const TypeRegistry& types,
+                    Vector<UniquePtr<PackedBlob>>* blobs)
+{
+    const String<HeapAllocator> shown(HeapAllocator::Default(), file_path.View());
+    Vector<u8> text;
+    if (!ReadWholeFilePath(file_path, u64{1} << 24, &text))
+    {
+        out::PrintError("asset_mint: %s could not be read\n", shown.CStr());
+        return false;
+    }
+    const StringView view(reinterpret_cast<const char*>(text.Data()), text.Size());
+    UniquePtr<PackedBlob> packed = MakeUnique<PackedBlob>();
+    packed->path = ResourcePath(audio ? StringView("/audio/") : StringView("/effects/"), stem);
+    if (audio)
+    {
+        AudioSource source;
+        AudioSourceError error;
+        if (ParseAudioSource(view, &source, &error).Failed())
+        {
+            out::PrintError("asset_mint: %s:%u: %s\n", shown.CStr(), static_cast<unsigned>(error.line),
+                            error.message.Data());
+            return false;
+        }
+        io::Path relative;
+        io::Path sound_path;
+        Vector<u8> sound;
+        if (!io::Path::Parse(source.wav.View(), io::NativePathStyle(), &relative) ||
+            !file_path.Parent().TryJoin(relative, &sound_path) || !ReadWholeFilePath(sound_path, u64{1} << 30, &sound))
+        {
+            const String<HeapAllocator> named(HeapAllocator::Default(), source.wav.View());
+            out::PrintError("asset_mint: %s: the sound file '%s' could not be read\n", shown.CStr(), named.CStr());
+            return false;
+        }
+        if (MintAudio(source, ByteSpan(reinterpret_cast<const byte*>(sound.Data()), sound.Size()), types, &packed->blob,
+                      &error)
+                .Failed())
+        {
+            out::PrintError("asset_mint: %s: %s\n", shown.CStr(), error.message.Data());
+            return false;
+        }
+    }
+    else
+    {
+        ParticleSourceError error;
+        if (MintParticles(view, types, &packed->blob, &error).Failed())
+        {
+            out::PrintError("asset_mint: %s:%u: %s\n", shown.CStr(), static_cast<unsigned>(error.line),
+                            error.message.Data());
+            return false;
+        }
+    }
+    asset::BlobReader reader;
+    if (reader.Open(ByteSpan(packed->blob.Data(), packed->blob.Size()), types).Failed())
+    {
+        out::PrintError("asset_mint: %s: the minted blob does not open\n", shown.CStr());
+        return false;
+    }
+    packed->id = reader.Id();
+    blobs->Push(Move(packed));
+    return true;
+}
+
+// `asset_mint pack-files OUTPUT.pak FILE...`: mints every file by its kind and packs them all. The same files give the
+// same bytes, with no manifests.
+int PackFilesCommand(const Line& line)
+{
+    static const char* const allowed[] = {"loop"};
+    if (line.ArgCount() < 3 || !OnlyOptions(line, allowed, 1))
     {
         return Usage();
     }
@@ -2061,60 +2226,56 @@ int PackGltfCommand(const Line& line)
         return Usage();
     }
     TypeRegistry types;
-    asset::PakWriter writer(types, asset::PakWriterOptions());
-    // The writer borrows the blobs until it is finished.
-    Vector<UniquePtr<asset::ImportResult>> results;
+    Vector<UniquePtr<PackedBlob>> blobs;
     for (usize f = 2; f < line.ArgCount(); ++f)
     {
-        const char* in_path = line.Arg(f).Data();
         io::Path file_path;
-        if (!io::Path::Parse(StringView(in_path), io::NativePathStyle(), &file_path))
+        if (!io::Path::Parse(StringView(line.Arg(f).Data()), io::NativePathStyle(), &file_path))
         {
             return Usage();
         }
         const StringView name = file_path.FileName();
-        const usize dot = name.LastIndexOf('.');
-        String<HeapAllocator> prefix(HeapAllocator::Default(), prefix_root);
-        while (prefix.Length() != 0 && prefix.View()[prefix.Length() - 1] == '/')
+        bool ok = false;
+        if (name.EndsWith(StringView(".glb")))
         {
-            prefix = String<HeapAllocator>(HeapAllocator::Default(), prefix.View().Substring(0, prefix.Length() - 1));
+            ok = PackGltfFile(file_path, StemOf(name, StringView(".glb")),
+                              Span<const StringView>(loops.Data(), loops.Size()), &blobs);
         }
-        prefix.Append(StringView("/"));
-        prefix.Append(dot < name.Length() ? name.Substring(0, dot) : name);
-        asset::SeededIdSource ids(SeedOf(prefix.View()));
-        asset::ImportOptions options;
-        options.ids = &ids;
-        options.path_prefix = prefix.View();
-        options.looping_clips = Span<const StringView>(loops.Data(), loops.Size());
-        Vector<u8> file;
-        if (!ReadWholeFilePath(file_path, options.limits.max_file_bytes, &file))
+        else if (name.EndsWith(StringView(".gltf")))
         {
-            out::PrintError("asset_mint: %s could not be read\n", in_path);
+            ok = PackGltfFile(file_path, StemOf(name, StringView(".gltf")),
+                              Span<const StringView>(loops.Data(), loops.Size()), &blobs);
+        }
+        else if (name.EndsWith(StringView(".png")))
+        {
+            ok = PackPngFile(file_path, StemOf(name, StringView(".png")), types, &blobs);
+        }
+        else if (name.EndsWith(StringView(".audio.src")))
+        {
+            ok = PackSourceFile(file_path, StemOf(name, StringView(".audio.src")), true, types, &blobs);
+        }
+        else if (name.EndsWith(StringView(".particles.src")))
+        {
+            ok = PackSourceFile(file_path, StemOf(name, StringView(".particles.src")), false, types, &blobs);
+        }
+        else
+        {
+            out::PrintError("asset_mint: %s: not a kind of file this packs\n", line.Arg(f).Data());
+        }
+        if (!ok)
+        {
             return 1;
         }
-        DirectoryGltfSource source(file_path.Parent());
-        results.Push(MakeUnique<asset::ImportResult>());
-        asset::ImportResult& result = *results[results.Size() - 1];
-        asset::GltfError error;
-        const asset::Status status = asset::ImportGltf(ByteSpan(file.Data(), file.Size()), source, options, &result,
-                                                       &error);
-        for (usize i = 0; i < result.report.notes.Size(); ++i)
+    }
+    asset::PakWriter writer(types, asset::PakWriterOptions());
+    for (const UniquePtr<PackedBlob>& packed : blobs)
+    {
+        const asset::Status added = writer.Add(packed->id, ByteSpan(packed->blob.Data(), packed->blob.Size()),
+                                               packed->path.View());
+        if (added.Failed())
         {
-            out::PrintError("asset_mint: %s: %s\n", in_path, result.report.notes[i].CStr());
-        }
-        if (status.Failed())
-        {
-            out::PrintError("asset_mint: %s: %s\n", in_path, asset::GltfMessage(error, status));
+            out::PrintError("asset_mint: %s: %s\n", packed->path.CStr(), added.Message());
             return 1;
-        }
-        for (const asset::ImportedResource& r : result.resources)
-        {
-            const asset::Status added = writer.Add(r.id, ByteSpan(r.blob.Data(), r.blob.Size()), r.path.View());
-            if (added.Failed())
-            {
-                out::PrintError("asset_mint: %s: %s\n", r.path.CStr(), added.Message());
-                return 1;
-            }
         }
     }
     io::FilePtr pak;
@@ -2124,15 +2285,27 @@ int PackGltfCommand(const Line& line)
         out::PrintError("asset_mint: %s cannot be created\n", line.Arg(1).Data());
         return 1;
     }
-    asset::Status written = writer.Finish(*pak);
+    const asset::Status written = writer.Finish(*pak);
     if (!pak->Close().Ok() || written.Failed())
     {
         io::Remove(output);  // never leave a partial pak behind
         out::PrintError("asset_mint: %s: %s\n", line.Arg(1).Data(),
                         written.Failed() ? written.Message() : "not written");
+        for (const asset::PakWriter::Problem& problem : writer.Problems())
+        {
+            for (const UniquePtr<PackedBlob>& packed : blobs)
+            {
+                if (packed->id == problem.blob)
+                {
+                    char id_text[17];
+                    asset::FormatResourceId(problem.dependency, id_text);
+                    out::PrintError("asset_mint: %s needs %s\n", packed->path.CStr(), id_text);
+                }
+            }
+        }
         return 1;
     }
-    out::Print("packed %u files into %s\n", static_cast<unsigned>(results.Size()), line.Arg(1).Data());
+    out::Print("packed %u resources into %s\n", static_cast<unsigned>(blobs.Size()), line.Arg(1).Data());
     return 0;
 }
 
@@ -2172,9 +2345,9 @@ int main(int argc, char** argv)
     {
         return Pack(line);
     }
-    if (command == StringView("pack-gltf"))
+    if (command == StringView("pack-files"))
     {
-        return PackGltfCommand(line);
+        return PackFilesCommand(line);
     }
     if (command == StringView("import-gltf"))
     {

@@ -1,0 +1,31 @@
+# A blaster's muzzle flash.
+id b1ac0e0000000001
+emitter flash
+  seed 21
+  loop off
+  texture 369d5e8b5098c0be  # muzzle_01
+  capacity 8
+  duration 0.1
+  burst 0 1
+  lifetime 0.05 0.07
+  speed 0 0
+  size 0.45 0.6
+  rotation 0 6.28
+  colour 0.6 0.85 1.0 1
+  blend additive
+  alpha_curve 0 1
+  alpha_curve 1 0
+emitter tongue
+  seed 22
+  loop off
+  texture e22ab12dfc6d1949  # muzzle_02
+  capacity 8
+  duration 0.1
+  burst 0 1
+  lifetime 0.04 0.06
+  speed 0 0
+  size 0.3 0.4
+  colour 1.0 0.9 0.6 1
+  blend additive
+  alpha_curve 0 1
+  alpha_curve 1 0
