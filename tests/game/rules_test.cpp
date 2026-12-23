@@ -12,7 +12,7 @@ namespace
 {
 
 const Vec3 kCard(-35.0f, 0.0f, 0.0f);
-const Vec3 kTerminal(0.0f, 0.0f, -30.0f);
+const Vec3 kTerminal(0.0f, 0.0f, -29.0f);  // in front of the reactor's console
 
 // The door nearest to (x, z).
 u32 DoorAt(const game::GameWorld& world, f32 x, f32 z)
@@ -268,6 +268,26 @@ TEST_CASE("Game: the reactor is started, held for half a minute, and the level i
     CHECK(game.world.Phase() == game::LevelPhase::Won);
     CHECK(game.world.Health() <= health);
     CHECK(game.NoScriptFailed());
+}
+
+TEST_CASE("Game: a console stands where the reactor is started", "[game][rules]")
+{
+    Watch game;
+    REQUIRE(game.Load());
+    Calm(game.world);
+    game.world.PlacePlayer(kTerminal);
+    game::PlayerControls north;
+    north.move_z = -1.0f;
+    game.Run(north, 90);
+    CHECK(game.world.PlayerPosition().z > -30.4f);  // it is solid
+    bool drawn = false;
+    game.world.Entities().Query<ecs::Read<asset::EntityName>>().ForEach(
+        [&](ecs::Entity entity, const asset::EntityName& name)
+        {
+            drawn = drawn || (name.name.View() == StringView("reactor_console") &&
+                              game.world.Entities().Has<asset::MeshReference>(entity));
+        });
+    CHECK(drawn);
 }
 
 TEST_CASE("Game: the waves come for the player", "[game][rules]")

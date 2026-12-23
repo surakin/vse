@@ -37,4 +37,6 @@ Found on the way: `nav::NavSystem` cut a box obstacle's footprint a quarter turn
 
 **Found by the user playing it:** the terminal holding the access code was walked over and vanished. It now stays, and the code is taken with E.
 
+The user also took that terminal for the reactor: nothing was drawn where it is started. A solid console stands there now (Space Station Kit `computer-system`, chosen by the user) and the status line says where it is. With it: affected `ran 518 of 5795 tests (phases: 3 30 34)`, asan `ran 500 of 4816`, tsan `ran 323 of 4385`; the game by name `ran 72 of 5795`, asan `ran 68 of 4816`, tsan `ran 68 of 4385`; docs `ran 13 of 5795`; all passed.
+
 Linux: affected `ran 517 of 5794 tests (phases: 3 30 34)`, asan `ran 499 of 4815`, tsan `ran 322 of 4384`; the game by name `ran 61 of 5794`, asan `ran 57 of 4815`, tsan `ran 57 of 4384`; docs `ran 13 of 5794`; all passed. Windows and macOS not run.

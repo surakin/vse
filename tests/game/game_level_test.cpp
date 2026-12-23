@@ -226,7 +226,7 @@ TEST_CASE("Game level: it spawns with its meshes, lights, colliders and named pl
     station.world.Query<ecs::Read<asset::MeshReference>>().ForEach([&](const asset::MeshReference&) { ++meshes; });
     station.world.Query<ecs::Read<scene::LightSource>>().ForEach([&](const scene::LightSource&) { ++lights; });
     station.world.Query<ecs::Read<asset::StaticCollider>>().ForEach([&](const asset::StaticCollider&) { ++colliders; });
-    CHECK(meshes == 55);
+    CHECK(meshes == 56);
     CHECK(lights == 15);
     CHECK(colliders > 150);
     CHECK(NamedPlaces(station.world).Size() == 28);

@@ -4,7 +4,7 @@
 
 Enemies walk their routes through the level and go after what they see (in front of them, not through walls) or hear. The guard drone is slow and shoots a ray after a wind-up that can be stepped out of; it keeps coming when hurt. The skitterer is fast and claws. The rogue trooper fires projectiles and takes cover when hurt. Their numbers are in `enemy_types.h`.
 
-The level: doors open to whoever comes near, and crates can be shoved about (enemies walk around where they come to rest). Take the access code from the terminal in Storage (E): the alarm sounds, the hub wakes and the reactor's door unlocks. Press E where the reactor is started, hold out for 30 seconds against three waves, and the level is won; without health it is lost. The rules are `scripts/level.lua`.
+The level: doors open to whoever comes near, and crates can be shoved about (enemies walk around where they come to rest). Take the access code from the terminal in Storage (E): the alarm sounds, the hub wakes and the reactor's door unlocks. Press E at the console in the reactor room, hold out for 30 seconds against three waves, and the level is won; without health it is lost. The rules are `scripts/level.lua`.
 
 `--scripts game/assets/scripts` (the setting `game.scripts`) takes a changed `enemy.lua`, `fsm.lua` or `level.lua` up while the game runs.
 

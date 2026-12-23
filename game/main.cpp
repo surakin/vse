@@ -345,7 +345,7 @@ private:
         switch (world_->Phase())
         {
         case game::LevelPhase::Explore: goal = "Find the access code (E at its terminal)"; break;
-        case game::LevelPhase::Alarm: goal = "Start the reactor (E at the terminal)"; break;
+        case game::LevelPhase::Alarm: goal = "Start the reactor (E at the console in the reactor room)"; break;
         case game::LevelPhase::Holdout: goal = "Hold out"; break;
         case game::LevelPhase::Won: goal = "The reactor is running. Enter: play again"; break;
         case game::LevelPhase::Lost: goal = "You are down. Enter: play again"; break;

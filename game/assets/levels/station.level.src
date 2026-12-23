@@ -1667,7 +1667,20 @@ entity pickup_health_reactor
     position = -7 0 -22
 entity use_reactor
   component local_transform
+    position = 0 0 -29.5
+entity reactor_console
+  component local_transform
     position = 0 0 -31
+    scale = 2.4 2.4 2.4
+  component mesh_reference
+    mesh = /models/computer-system/meshes/computer-system
+    material = /models/computer-system/materials/colormap
+entity reactor_console_body
+  component local_transform
+    position = 0 0.72 -31
+  component static_collider
+    shape = 1
+    half_extents = 1.08 0.72 0.8
 entity trigger_alarm
   component local_transform
     position = -14 0 0
