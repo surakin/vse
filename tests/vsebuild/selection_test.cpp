@@ -249,6 +249,10 @@ TEST_CASE("vsebuild test selection: build files and the tool widen a run unless 
     CHECK(vsebuild::WideningOf("engine/foundation/log/log.h") == Widening::Always);
     CHECK(vsebuild::WideningOf("tests/phases.txt") == Widening::UnlessOnlyAdditions);
     CHECK(vsebuild::WideningOf("tests/types/build.conf") == Widening::Never);
+    // The game's project, and the demos' and benches' folders, may have one of their own at their top.
+    CHECK(vsebuild::WideningOf("game/build.conf") == Widening::Never);
+    CHECK(vsebuild::WideningOf("demos/build.conf") == Widening::Never);
+    CHECK(vsebuild::WideningOf("benches/build.conf") == Widening::Never);
     CHECK(vsebuild::WideningOf("engine/rhi/device.h") == Widening::Never);
 }
 
