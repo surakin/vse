@@ -105,7 +105,8 @@ public:
     /// - Ownership: copies the settings; `cost` is borrowed for the call.
     DeviceStatus ApplySettings(const AudioSettings& settings, u64 now_nanos, ApplyCost* cost);
 
-    /// The control thread's tick: notices a lost device, pumps the null device in `Fallback` for the time that passed
+    /// The control thread's tick: notices a lost device, pumps the null device (in `Fallback`, or when it
+    /// was the one asked for) for the time that passed
     /// and retries the wanted device when the timer says so.
     ///
     /// - Param now_nanos: the current time.

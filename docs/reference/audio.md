@@ -421,7 +421,7 @@ The master volume is a bus gain; a changed rate or channel count re-plans the mi
 void Update(u64 now_nanos);
 ```
 
-The control thread's tick: notices a lost device, pumps the null device in `Fallback` for the time that passed and retries the wanted device when the timer says so.
+The control thread's tick: notices a lost device, pumps the null device (in `Fallback`, or when it was the one asked for) for the time that passed and retries the wanted device when the timer says so.
 
 | Field | Value |
 |---|---|

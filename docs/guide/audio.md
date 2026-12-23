@@ -312,7 +312,7 @@ the queued commands.
 - A device that reports `Lost` (from its own thread) only sets a flag; `Update(now)` on the control thread then swaps to the
   null device, pumps it for the time that passed (so the clock and the voices go on) and retries the wanted device every
   `retry_nanos`, logging each transition once. `Switches()` counts the devices opened (a leak check: 100 resets leave one
-  device alive).
+  device alive). A `Null` device that was asked for (`AudioSystemConfig::kind`) is pumped by `Update` in the same way.
 - The device factory is a seam (`AudioSystemConfig::factory`) so the tests use a fake card that grants another rate or
   vanishes.
 

@@ -8,7 +8,7 @@ emitter sparks
   duration 0.1
   burst 0 18
   lifetime 0.25 0.6
-  shape cone 0.9 0.02
+  shape sphere 0.05
   speed 2.0 5.0
   size 0.04 0.09
   rotation 0 6.28

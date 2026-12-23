@@ -3,13 +3,18 @@
 // 2 choose the weapon, V changes view, Escape quits.
 
 #include "app/application.h"
+#include "audio/audio_settings.h"
+#include "audio/audio_system.h"
 #include "build_paths.h"
 #include "containers/array.h"
 #include "cstr/format.h"
 #include "game_world.h"
 #include "log/log.h"
 #include "log/output.h"
+#include "os/os.h"
+#include "particles/particle_settings.h"
 #include "platform/entry_point.h"
+#include "presentation.h"
 #include "renderer/scene_frame.h"
 #include "view.h"
 
@@ -62,6 +67,33 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     auto_fire.group = "game";
     auto_fire.flags = settings::kAdvanced;
     registry->Register(auto_fire);
+
+    settings::SettingDesc mute = settings::MakeBool("game.mute", false);
+    mute.env = "ENGINE_GAME_MUTE";
+    mute.flag = "mute";
+    mute.label = "No sound";
+    mute.description = "opens no sound device; the game mixes into nothing";
+    mute.group = "game";
+    registry->Register(mute);
+
+    settings::SettingDesc effects = settings::MakeFloat("game.sound_volume", 1.0, 0.0, 1.0);
+    effects.env = "ENGINE_GAME_SOUND_VOLUME";
+    effects.flag = "sound-volume";
+    effects.label = "Sound volume";
+    effects.description = "how loud the sounds of the game are";
+    effects.group = "game";
+    registry->Register(effects);
+
+    settings::SettingDesc music = settings::MakeFloat("game.music_volume", 0.4, 0.0, 1.0);
+    music.env = "ENGINE_GAME_MUSIC_VOLUME";
+    music.flag = "music-volume";
+    music.label = "Music volume";
+    music.description = "how loud the music is";
+    music.group = "game";
+    registry->Register(music);
+
+    audio::RegisterAudioSettings(registry);
+    particles::RegisterParticleSettings(registry);
 
     settings::SettingDesc every = settings::MakeInt("game.switch_every", 0, 0, 100000);
     every.env = "ENGINE_GAME_SWITCH_EVERY";
@@ -136,6 +168,21 @@ protected:
             return false;
         }
         frame.SetOverlay(false, StringView(), StringView());
+        audio::AudioSystemConfig sound;
+        sound.settings = audio::AudioSettingsFromRegistry(Settings().GetRegistry());
+        // A picture drawn offscreen is for looking at, not for hearing.
+        sound.kind = Setting("game.mute").AsBool() || Screenshot() ? audio::DeviceKind::Null
+                                                                   : audio::DeviceKind::Platform;
+        sound_.Init(sound, os::MonotonicTimeNanos());
+        show_ = MakeUnique<game::Presentation>();
+        if (!show_->Load(&world_, &sound_.GetMixer(),
+                         particles::ParticleConfigFromSettings(Settings().GetRegistry())) ||
+            !show_->Draw(Gpu().Device(), &Gpu().Resources(), &frame))
+        {
+            out::PrintError("game: %s\n", show_->Error());
+            return false;
+        }
+        show_->StartMusic();
         ApplyView();
         switches_ = 0;  // the view it starts in is no change
         return true;
@@ -157,7 +204,14 @@ protected:
         }
     }
 
-    void OnDeviceReset(rhi::Device* device) override { world_.Rebind(device); }
+    void OnDeviceReset(rhi::Device* device) override
+    {
+        world_.Rebind(device);
+        if (show_.Get() != nullptr)
+        {
+            show_->Rebind(device);
+        }
+    }
 
     void OnTick(const loop::TickInfo& tick, const app::Input& input) override
     {
@@ -180,6 +234,13 @@ protected:
         controls.reload = Actions().Pressed(reload_, input);
         controls.select = Actions().Pressed(rifle_, input) ? 1 : Actions().Pressed(repeater_, input) ? 2 : 0;
         world_.Tick(controls, tick.dt, tick.nanos, &Jobs());
+        const renderer::Camera listener = view_.Camera(world_.PlayerPosition(), Gpu().AspectRatio());
+        // From above, the camera is far over the station: it hears from the player's head, turned as the camera is.
+        const Vec3 ears = view_.FirstPerson() ? listener.position : world_.PlayerPosition() + Vec3(0.0f, 1.6f, 0.0f);
+        show_->SetVolumes(static_cast<f32>(Setting("game.sound_volume").AsFloat()),
+                          static_cast<f32>(Setting("game.music_volume").AsFloat()));
+        show_->Tick(listener, ears, static_cast<f32>(tick.dt), tick.nanos);
+        sound_.Update(os::MonotonicTimeNanos());
         ShowStatus();
     }
 
@@ -197,6 +258,8 @@ protected:
 
     void OnShutdown() override
     {
+        show_.Reset();  // before the device and the sound it uses
+        sound_.Shutdown();
         if (Window() != nullptr)
         {
             out::Print("game: ran %llu frames in a window\n", static_cast<unsigned long long>(frames_));
@@ -258,7 +321,10 @@ private:
         ++switches_;
     }
 
+    // In this order: what is shown uses the sound's mixer and the world.
+    audio::AudioSystem sound_;
     game::GameWorld world_;
+    UniquePtr<game::Presentation> show_;
     game::PlayerView view_;
     u32 switch_ = 0;
     u32 fire_ = 0;

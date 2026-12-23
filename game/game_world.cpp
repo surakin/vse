@@ -51,6 +51,9 @@ constexpr const char* kModels[4] = {"character-male-a", "character-robot", "char
 constexpr const char* kEnemyPrefabs[3] = {"/prefabs/enemy_drone", "/prefabs/enemy_skitterer", "/prefabs/enemy_trooper"};
 constexpr i32 kEnemyHealth[3] = {100, 60, 120};
 constexpr u32 kProjectilePool = 32;
+constexpr usize kCuesKept = 256;
+constexpr f32 kWalkStride = 1.3f;
+constexpr f32 kSprintStride = 1.8f;
 constexpr f32 kPickupReach = 1.0f;
 constexpr i32 kHealthGained = 50;
 constexpr u32 kAmmunitionGained = 30;
@@ -256,6 +259,7 @@ bool GameWorld::SpawnColliders()
         physics::RigidBody body;
         body.type = physics::BodyType::Static;
         physics::Collider collider;
+        collider.layer = kWallLayer;
         collider.shape = physics::Shape::MakeBox(source.half_extents);
         collider.material.friction = source.friction;
         collider.material.restitution = source.restitution;
@@ -556,7 +560,35 @@ u32 GameWorld::Projectiles() const
     return live;
 }
 
-bool GameWorld::Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance)
+const physics::PhysicsWorld& GameWorld::Physics() const
+{
+    return world_->Resource<physics::PhysicsWorld>();
+}
+
+void GameWorld::AddCue(Cue::Kind kind, const Vec3& position, const Vec3& normal, bool own)
+{
+    if (cues_.Size() == kCuesKept)
+    {
+        cues_.Remove(0);
+    }
+    cues_.Push(Cue{kind, position, normal, own});
+}
+
+void GameWorld::TakeCues(Vector<Cue>* out)
+{
+    for (const Cue& cue : cues_)
+    {
+        out->Push(cue);
+    }
+    cues_.Clear();
+}
+
+void GameWorld::Struck(const Actor* actor, const Vec3& at, const Vec3& normal)
+{
+    AddCue(actor != nullptr ? Cue::Kind::BodyHit : Cue::Kind::WallHit, at, normal, false);
+}
+
+bool GameWorld::Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance, Vec3* normal)
 {
     const physics::BodyId own = characters_->Find(player_.body)->BodyHandle();
     physics::PhysicsQueryFilter filter;
@@ -568,6 +600,7 @@ bool GameWorld::Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor**
         return false;
     }
     *distance = hit.distance;
+    *normal = hit.normal;
     *actor = nullptr;
     const ecs::Entity struck = characters_->EntityOfBody(hit.body);
     for (UniquePtr<Actor>& enemy : enemies_)
@@ -596,6 +629,7 @@ void GameWorld::Hit(Actor* enemy, i32 damage, Weapon weapon)
     // The dead fall where they stand, and stop nothing.
     characters_->Remove(enemy->body);
     Animate(enemy, Gait::Dead);
+    AddCue(Cue::Kind::Death, enemy->position + Vec3(0.0f, 0.8f, 0.0f), kUp, false);
     script::Value dead = script::Value::MakeMap();
     dead.Set("target", script::Value::FromEntity(enemy->body));
     runtime_->Events().Emit(StringView("killed"), Move(dead), 0);
@@ -607,13 +641,20 @@ void GameWorld::Shoot(const PlayerControls& controls)
     const WeaponSpec& spec = SpecOf(weapon);
     const Vec3 from = position_ + Vec3(0.0f, controls.shot_height, 0.0f);
     const Vec3 direction = Heading(yaw_, controls.pitch);
+    AddCue(weapon == Weapon::Rifle ? Cue::Kind::RifleShot : Cue::Kind::RepeaterShot, from + direction * 0.8f, direction,
+           true);
     if (spec.speed == 0.0f)
     {
         Actor* enemy = nullptr;
         f32 distance = 0.0f;
-        if (Cast(from, direction, spec.range, &enemy, &distance) && enemy != nullptr)
+        Vec3 normal = kUp;
+        if (Cast(from, direction, spec.range, &enemy, &distance, &normal))
         {
-            Hit(enemy, spec.damage, weapon);
+            Struck(enemy, from + direction * distance, normal);
+            if (enemy != nullptr)
+            {
+                Hit(enemy, spec.damage, weapon);
+            }
         }
         return;
     }
@@ -652,7 +693,12 @@ void GameWorld::StepProjectiles(f32 seconds)
         Actor* enemy = nullptr;
         f32 distance = 0.0f;
         // The whole step is swept, so that nothing is passed through.
-        const bool struck = Cast(projectile.position, direction, step, &enemy, &distance);
+        Vec3 normal = kUp;
+        const bool struck = Cast(projectile.position, direction, step, &enemy, &distance, &normal);
+        if (struck)
+        {
+            Struck(enemy, projectile.position + direction * distance, normal);
+        }
         if (struck && enemy != nullptr)
         {
             Hit(enemy, projectile.damage, Weapon::Repeater);
@@ -706,6 +752,7 @@ void GameWorld::TakePickups()
             arsenal_.Give(Weapon::Repeater, kAmmunitionGained);
         }
         pickup.taken = true;
+        AddCue(Cue::Kind::Pickup, pickup.position, kUp, true);
         Show(pickup.prop.Get(), false);
         script::Value payload = script::Value::MakeMap();
         payload.Set("kind", script::Value::FromText(StringView(kind)));
@@ -753,6 +800,14 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
         Animate(&player_, speed < 0.4f                                 ? Gait::Idle
                           : speed < (kWalkSpeed + kSprintSpeed) * 0.5f ? Gait::Walk
                                                                        : Gait::Sprint);
+        // A step for every stride walked; standing starts the stride over.
+        stride_ = player_.gait == Gait::Idle ? 0.0f : stride_ + Sqrt(moved.x * moved.x + moved.z * moved.z);
+        const f32 stride = player_.gait == Gait::Sprint ? kSprintStride : kWalkStride;
+        if (stride_ >= stride)
+        {
+            stride_ -= stride;
+            AddCue(Cue::Kind::Footstep, position_, kUp, true);
+        }
     }
 
     // Faces the aim; without one, the way it moves.
@@ -802,6 +857,7 @@ void GameWorld::Hold(const renderer::Camera* held)
     // The repeater's model is centred on its origin, the rifle's starts at its muzzle.
     const f32 reach = weapon == 0 ? kHoldAhead : kHoldAhead * 0.7f;
     const Vec3 at = held->position + held->Right() * kHoldRight - held->Up() * kHoldDown + ahead * reach;
+    muzzle_ = at + ahead * (weapon == 0 ? 0.05f : 0.12f);
     // The models point along -Z: turned to the camera's heading, then tipped to its pitch.
     Place(held_[weapon].Get(), at,
           Quaternion::FromAxisAngle(kUp, Atan2(ahead.x, ahead.z) + 3.14159265f) *

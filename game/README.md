@@ -1,6 +1,6 @@
 # The game
 
-`vsebuild build game` builds it: WASD or the arrows move, Shift sprints, V changes between the view from above (the player faces what the pointer is over) and first person (the mouse looks), Escape quits. The left button fires, R reloads, 1 takes the rifle (hits at once) and 2 the repeater (projectiles), once found; ammunition for it and health are picked up by walking over them (`--auto-fire` holds the trigger). `--view first_person` starts in the eyes (the setting `game.view`; `game.mouse_sensitivity` turns the look). `--pak FILE` (the setting `game.pak`) takes another pak.
+`vsebuild build game` builds it: WASD or the arrows move, Shift sprints, V changes between the view from above (the player faces what the pointer is over) and first person (the mouse looks), Escape quits. The left button fires, R reloads, 1 takes the rifle (hits at once) and 2 the repeater (projectiles), once found; ammunition for it and health are picked up by walking over them (`--auto-fire` holds the trigger). Shots, hits, deaths, steps and pickups are heard from where they happen (walls muffle them) and seen as particles; music loops behind. `--sound-volume`, `--music-volume` and `--mute` set how much is heard. `--view first_person` starts in the eyes (the setting `game.view`; `game.mouse_sensitivity` turns the look). `--pak FILE` (the setting `game.pak`) takes another pak.
 
 This folder is the engine's game project, by convention: its sources, scripts and assets. Demonstrations of one system are in `demos/`, benchmarks in `benches/`.
 

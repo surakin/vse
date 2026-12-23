@@ -23,7 +23,7 @@ emitter puff
   duration 0.1
   burst 0 3
   lifetime 0.4 0.7
-  shape hemisphere 0.05
+  shape sphere 0.05
   speed 0.3 0.8
   size 0.2 0.35
   rotation 0 6.28

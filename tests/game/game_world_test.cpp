@@ -23,7 +23,7 @@ struct Game : GameRig
         for (u32 i = 0; i < count; ++i)
         {
             ++ticks;
-            world.Tick(controls, kDt, ticks * kTickNanos, scheduler);
+            world.Tick(controls, kDt, kTickNanos, scheduler);
             world.Sync(1.0f);
         }
     }

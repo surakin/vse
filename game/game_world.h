@@ -78,6 +78,28 @@ enum class PickupKind : u8
 };
 
 inline constexpr i32 kPlayerHealth = 100;
+/// The collision layer of what is built: walls and crates, which muffle sound. Characters are on another.
+inline constexpr u8 kWallLayer = 1;
+
+/// Something that happened in a tick, for what is heard and seen. It changes nothing in the world.
+struct Cue
+{
+    enum class Kind : u8
+    {
+        RifleShot,
+        RepeaterShot,
+        WallHit,
+        BodyHit,
+        Death,
+        Footstep,
+        Pickup,
+    };
+
+    Kind kind = Kind::Footstep;
+    Vec3 position = Vec3(0.0f, 0.0f, 0.0f);
+    Vec3 normal = Vec3(0.0f, 1.0f, 0.0f);  ///< Away from what was hit; a shot's direction.
+    bool own = false;                      ///< Made by the player: heard without a place.
+};
 
 /// The game's events, as the scripts hear them: `hit` (`target`, `damage`, `health`, `weapon`), `killed` (`target`) and
 /// `pickup` (`kind`).
@@ -106,6 +128,15 @@ public:
 
     const renderer::RenderScene& Scene() const { return *scene_; }
     script::ScriptRuntime& Scripts() { return *runtime_; }
+    /// Appends what happened since the last call, and forgets it. Only the newest are kept when nobody asks.
+    void TakeCues(Vector<Cue>* out);
+    /// What the game's assets are loaded through, for the sounds and effects.
+    asset::ResourceManager& Assets() { return *manager_; }
+    /// The resource named `name` in the game's pak.
+    bool Find(const char* name, asset::ResourceId* id) const { return names_.Resolve(StringView(name), id); }
+    const physics::PhysicsWorld& Physics() const;
+    /// Where the held weapon's muzzle was at the last `Sync` with a held camera.
+    Vec3 Muzzle() const { return muzzle_; }
     /// The entities of the world, for what is added to them from outside.
     ecs::World& Entities() { return *world_; }
 
@@ -193,7 +224,10 @@ private:
     void Animate(Actor* actor, Gait gait);
     void Shoot(const PlayerControls& controls);
     // The first thing along a ray that is not the player; false for none within `reach`.
-    bool Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance);
+    bool Cast(const Vec3& from, const Vec3& direction, f32 reach, Actor** actor, f32* distance, Vec3* normal);
+    void AddCue(Cue::Kind kind, const Vec3& position, const Vec3& normal, bool own);
+    // The cue of a shot that struck: a body or a wall.
+    void Struck(const Actor* actor, const Vec3& at, const Vec3& normal);
     void Hit(Actor* enemy, i32 damage, Weapon weapon);
     void StepProjectiles(f32 seconds);
     void TakePickups();
@@ -231,6 +265,9 @@ private:
     Vector<Projectile> projectiles_;
     Array<UniquePtr<Prop>, kWeapons> held_;
     Arsenal arsenal_;
+    Vector<Cue> cues_;
+    f32 stride_ = 0.0f;  // metres walked since the last footstep
+    Vec3 muzzle_ = Vec3(0.0f, 0.0f, 0.0f);
     Vec3 position_ = Vec3(0.0f, 0.0f, 0.0f);
     Vec3 previous_ = Vec3(0.0f, 0.0f, 0.0f);
     f32 yaw_ = 3.14159265f;  // north, into the station

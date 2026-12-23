@@ -7962,12 +7962,12 @@ audio::AudioSystem::~AudioSystem()	function	audio	audio-audiosystem-tilde-audios
 audio::AudioSystem::Init(const AudioSystemConfig&,u64)	function	audio	audio-audiosystem-init-const-audiosystemconfig-amp-u64	audio.md	engine/audio/audio_system.h:86
 audio::AudioSystem::Shutdown()	function	audio	audio-audiosystem-shutdown	audio.md	engine/audio/audio_system.h:91
 audio::AudioSystem::ApplySettings(const AudioSettings&,u64,ApplyCost*)	function	audio	audio-audiosystem-applysettings-const-audiosettings-amp-u64-applycost-star	audio.md	engine/audio/audio_system.h:106
-audio::AudioSystem::Update(u64)	function	audio	audio-audiosystem-update-u64	audio.md	engine/audio/audio_system.h:113
-audio::AudioSystem::GetMixer()	function	audio	audio-audiosystem-getmixer	audio.md	engine/audio/audio_system.h:118
-audio::AudioSystem::State() const	function	audio	audio-audiosystem-state-const	audio.md	engine/audio/audio_system.h:123
-audio::AudioSystem::CurrentDevice() const	function	audio	audio-audiosystem-currentdevice-const	audio.md	engine/audio/audio_system.h:129
-audio::AudioSystem::Switches() const	function	audio	audio-audiosystem-switches-const	audio.md	engine/audio/audio_system.h:134
-audio::AudioSystem::Transitions() const	function	audio	audio-audiosystem-transitions-const	audio.md	engine/audio/audio_system.h:139
+audio::AudioSystem::Update(u64)	function	audio	audio-audiosystem-update-u64	audio.md	engine/audio/audio_system.h:114
+audio::AudioSystem::GetMixer()	function	audio	audio-audiosystem-getmixer	audio.md	engine/audio/audio_system.h:119
+audio::AudioSystem::State() const	function	audio	audio-audiosystem-state-const	audio.md	engine/audio/audio_system.h:124
+audio::AudioSystem::CurrentDevice() const	function	audio	audio-audiosystem-currentdevice-const	audio.md	engine/audio/audio_system.h:130
+audio::AudioSystem::Switches() const	function	audio	audio-audiosystem-switches-const	audio.md	engine/audio/audio_system.h:135
+audio::AudioSystem::Transitions() const	function	audio	audio-audiosystem-transitions-const	audio.md	engine/audio/audio_system.h:140
 audio::BlockHasher	class	audio	audio-blockhasher	audio.md	engine/audio/block_hash.h:23
 audio::BlockHasher::BlockHasher()	function	audio	audio-blockhasher-blockhasher	audio.md	engine/audio/block_hash.h:27
 audio::BlockHasher::kOffsetBasis	variable	audio	audio-blockhasher-koffsetbasis	audio.md	engine/audio/block_hash.h:30

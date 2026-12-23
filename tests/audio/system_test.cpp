@@ -235,6 +235,24 @@ TEST_CASE("audio system: a lost device falls back to null, keeps the clock and r
     CHECK(system.GetMixer().IsPlaying(id));
 }
 
+TEST_CASE("audio system: a null device that was asked for runs with the clock", "[audio][system]")
+{
+    FakeWorld world;
+    AudioSystemConfig config = SysConfig(&world);
+    config.kind = DeviceKind::Null;
+    AudioSystem system;
+    REQUIRE(system.Init(config, 5 * kSecond) == DeviceStatus::Ok);
+    VoiceDesc desc;
+    desc.clip = SysClip(480000);
+    VoiceId id;
+    REQUIRE(system.GetMixer().Play(desc, &id) == MixerStatus::Ok);
+    system.Update(5 * kSecond + kSecond / 10);
+    f64 position = 0;
+    REQUIRE(system.GetMixer().Position(id, &position) == MixerStatus::Ok);
+    CHECK(position > 4000.0);
+    CHECK(position < 6000.0);  // the time that passed, not the time since zero
+}
+
 TEST_CASE("audio system: a device that cannot open at start runs on the null device", "[audio][system]")
 {
     FakeWorld world;

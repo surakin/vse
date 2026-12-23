@@ -27,7 +27,7 @@ struct Fight : GameRig
         for (u32 i = 0; i < count; ++i)
         {
             ++ticks;
-            world.Tick(controls, seconds, ticks * kShotTickNanos, nullptr);
+            world.Tick(controls, seconds, kShotTickNanos, nullptr);
             world.Sync(1.0f);
         }
     }
@@ -313,7 +313,7 @@ TEST_CASE("Game: a fight comes out the same at any thread count", "[game][combat
         for (u32 i = 0; i < 240; ++i)
         {
             ++game.ticks;
-            game.world.Tick(Facing(kNorth, true), kShotDt, game.ticks * kShotTickNanos, &scheduler);
+            game.world.Tick(Facing(kNorth, true), kShotDt, kShotTickNanos, &scheduler);
         }
         CHECK(game.world.EnemyHealth(game.EnemyAt(-6.0f, 0.0f)) == 0);
         return game.world.StateHash();

@@ -154,6 +154,7 @@ DeviceStatus AudioSystem::Init(const AudioSystemConfig& config, u64 now_nanos)
     config_ = config;
     settings_ = config.settings;
     mixer_ready_ = false;
+    last_update_ = now_nanos;
     const DeviceStatus status = OpenWanted(now_nanos);
     if (status == DeviceStatus::Ok)
     {
@@ -220,7 +221,7 @@ DeviceStatus AudioSystem::ApplySettings(const AudioSettings& settings, u64 now_n
 
 void AudioSystem::Update(u64 now_nanos)
 {
-    if (state_ == OutputState::Device)
+    if (state_ == OutputState::Device && (lost_.Load() || config_.kind != DeviceKind::Null))
     {
         if (!lost_.Load())
         {
@@ -234,7 +235,9 @@ void AudioSystem::Update(u64 now_nanos)
         OpenFallback(now_nanos);
         return;
     }
-    if (state_ != OutputState::Fallback)
+    // The null device stands in after a loss, or was asked for: either way nothing else moves it.
+    const bool asked_null = state_ == OutputState::Device && config_.kind == DeviceKind::Null;
+    if (state_ != OutputState::Fallback && !asked_null)
     {
         return;
     }
@@ -247,7 +250,7 @@ void AudioSystem::Update(u64 now_nanos)
     {
         device_->Pump(frames);
     }
-    if (now_nanos < next_retry_)
+    if (asked_null || now_nanos < next_retry_)
     {
         return;
     }
