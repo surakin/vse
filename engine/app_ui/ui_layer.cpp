@@ -114,7 +114,7 @@ text::Font* UiLayer::Resolve(u32)
     return &font_;
 }
 
-bool UiLayer::Blocking() const
+bool UiLayer::Blocks() const
 {
     return surface_->TopModal() != nullptr || surface_->TopPopup() != nullptr;
 }
@@ -146,13 +146,27 @@ bool UiLayer::RunFrame(f32 seconds)
 
 bool UiLayer::Takes(const os::InputEvent& event)
 {
+    // Under mouse look the pointer stands where it was taken: its buttons and wheel are the program's, not those of
+    // whatever widget happens to lie there.
+    if (app_->MouseLook() && !Blocks())
+    {
+        if (event.type == os::InputEventType::Wheel)
+        {
+            return false;
+        }
+        if (event.type == os::InputEventType::PointerButton && (event.down || (program_buttons_ & event.button) != 0))
+        {
+            program_buttons_ = event.down ? program_buttons_ | event.button : program_buttons_ & ~event.button;
+            return false;
+        }
+    }
     // The event is dispatched at once, so that the interface is as this event finds it (laid out, the first frame's
     // included) and says whether it used it.
     if (!RunFrame(0.0f))
     {
         return false;
     }
-    const bool blocking = Blocking();
+    const bool blocking = Blocks();
     const ui::Widget* focus = surface_->Focus();
     const bool typing = focus != nullptr && focus->AcceptsText();
     const u64 handled_before = surface_->HandledCount();
@@ -245,7 +259,7 @@ void UiLayer::Update(f64 seconds)
 
 void UiLayer::Filter(os::InputState* state)
 {
-    const bool blocking = Blocking();
+    const bool blocking = Blocks();
     for (usize i = 1; i < os::KeyboardState::kKeyCount; ++i)
     {
         const os::Key key = static_cast<os::Key>(i);

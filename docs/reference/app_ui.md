@@ -221,3 +221,17 @@ Releases in `state` what the program must not read as held.
 | Fails | never. |
 | Ownership | borrowed for the call. |
 
+### `Blocks()` {#app-uilayer-blocks-const}
+
+`method app::UiLayer::Blocks` — defined in `engine/app_ui/ui_layer.h`
+
+```cpp
+bool Blocks() const override;
+```
+
+Whether a modal or a popup is open.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+

@@ -86,6 +86,33 @@ void OnRender(f32 alpha) override
 
 `app::Input` has `state`, what is down now, and `edges`, what was pressed, released, scrolled or moved. In `OnInput` the edges are the frame's. In `OnTick` they are what no tick has had yet (input made while the loop is paused is for `OnInput` only): a press reaches exactly one tick, when a frame runs none or several, and also a press made and released between two polls. Read what should happen once a frame, such as a pause key, in `OnInput`.
 
+## Input actions and mouse look
+
+A program names what the player does and never asks about keys. It declares its actions in `OnActions`, before the settings are loaded; each is a setting `input.<name>` holding the bindings by name, separated by commas (`w,up`; `mouse_left`; empty for unbound):
+
+```cpp
+void OnActions(app::InputActions& actions) override
+{
+    fire_ = actions.Add("input.fire", "mouse_left");
+    forward_ = actions.Add("input.forward", "w,up");
+    back_ = actions.Add("input.back", "s,down");
+}
+void OnTick(const loop::TickInfo&, const app::Input& input) override
+{
+    const f32 move = Actions().Axis(back_, forward_, input);
+    if (Actions().Pressed(fire_, input))
+    {
+        Shoot();
+    }
+}
+```
+
+An action takes up to eight bindings. A user rebinds them like any setting (`--set input.fire=space`, the settings file), and a change takes effect from the next frame. A name that is no key or button is left out and logged.
+
+Scripts see the same actions: fill a `script_media::InputMap` with `AddAction(actions.Name(i), actions.Bindings(i))`, and again (after `Clear`) when `actions.Version()` changes.
+
+`SetMouseLook(true)` asks for mouse look: the pointer is hidden and held, and `input.edges.MotionX()`/`MotionY()` report its motion. It is let go while the window has no focus and while the user interface has a modal or a popup open, and taken again afterwards; `MouseLook()` says whether it is on. A window that cannot hold the pointer reports no motion.
+
 ## A user interface
 
 `app::UiLayer` (`app_ui/ui_layer.h`) puts a widget tree over the program. Make it a member, start it in `OnStart` and add widgets under `Root()`, an anchor layout over the whole surface ([ui](ui.md)):

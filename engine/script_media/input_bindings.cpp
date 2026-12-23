@@ -1,5 +1,6 @@
 #include "script_media/input_bindings.h"
 
+#include "platform/input_binding.h"
 #include "script/partition_context.h"
 
 namespace vse::script_media
@@ -11,23 +12,6 @@ using script::Value;
 
 namespace
 {
-
-// The names of the keys, by `os::Key` number.
-const char* const kKeyNames[] = {
-    "unknown",   "a",          "b",          "c",         "d",         "e",           "f",
-    "g",         "h",          "i",          "j",         "k",         "l",           "m",
-    "n",         "o",          "p",          "q",         "r",         "s",           "t",
-    "u",         "v",          "w",          "x",         "y",         "z",           "0",
-    "1",         "2",          "3",          "4",         "5",         "6",           "7",
-    "8",         "9",          "f1",         "f2",        "f3",        "f4",          "f5",
-    "f6",        "f7",         "f8",         "f9",        "f10",       "f11",         "f12",
-    "escape",    "enter",      "tab",        "backspace", "space",     "insert",      "delete",
-    "home",      "end",        "pageup",     "pagedown",  "left",      "right",       "up",
-    "down",      "leftshift",  "rightshift", "leftctrl",  "rightctrl", "leftalt",     "rightalt",
-    "leftsuper", "rightsuper", "capslock",   "minus",     "equals",    "leftbracket", "rightbracket",
-    "backslash", "semicolon",  "apostrophe", "grave",     "comma",     "period",      "slash"};
-static_assert(sizeof(kKeyNames) / sizeof(kKeyNames[0]) == static_cast<usize>(os::Key::Count),
-              "a name for every key, in the order of os::Key");
 
 struct ButtonName
 {
@@ -80,13 +64,9 @@ void InputRaise(StringView a, StringView b, StringView c)
 
 bool FindKey(StringView name, os::Key* key)
 {
-    for (usize i = 1; i < static_cast<usize>(os::Key::Count); ++i)
+    if (os::KeyFromName(name, key))
     {
-        if (name == StringView(kKeyNames[i]))
-        {
-            *key = static_cast<os::Key>(i);
-            return true;
-        }
+        return true;
     }
     InputRaise("no key is called `", name,
                "` (lower case: a-z, 0-9, f1-f12, space, enter, escape, left, leftshift, ...)");
@@ -315,7 +295,7 @@ InputEventReport EmitInputEvents(const InputSnapshot& snapshot, script::ScriptRu
         {
             Value payload = Value::MakeMap();
             payload.Set("kind", Value::FromText(StringView(down ? "key_down" : "key_up")));
-            payload.Set("key", Value::FromText(StringView(kKeyNames[i])));
+            payload.Set("key", Value::FromText(StringView(os::kKeyNames[i])));
             emit(Move(payload));
         }
     }

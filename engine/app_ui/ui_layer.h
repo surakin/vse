@@ -98,10 +98,13 @@ public:
     /// - Fails: never.
     /// - Ownership: borrowed for the call.
     void Filter(os::InputState* state) override;
+    /// Whether a modal or a popup is open.
+    ///
+    /// - Fails: never.
+    bool Blocks() const override;
 
 private:
     text::Font* Resolve(u32 family) override;
-    bool Blocking() const;
     bool OverControl(ui::Point point) const;
     bool RunFrame(f32 seconds);  // false when a listener stopped the layer
     bool Judge(const os::InputEvent& event, bool blocking, bool typing, bool handled);

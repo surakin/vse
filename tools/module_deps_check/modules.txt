@@ -121,6 +121,7 @@ module engine/platform/ platform 9
 # module" keeps each split. platform_input: the pure-data input headers, without the display libraries (ui needs only the types).
 module engine/platform/input.h platform_input 9
 module engine/platform/input_event.h platform_input 9
+module engine/platform/input_binding.h platform_input 9
 allow platform platform_input
 # 10 jobs
 module engine/jobs/ jobs 10

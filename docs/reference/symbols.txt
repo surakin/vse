@@ -3034,66 +3034,60 @@ script_media::kEventInput	variable	script_media	script-media-keventinput	script_
 script_media::InputEventReport	struct	script_media	script-media-inputeventreport	script_media.md	engine/script_media/input_bindings.h:38
 script_media::InputEventReport::emitted	variable	script_media	script-media-inputeventreport-emitted	script_media.md	engine/script_media/input_bindings.h:41
 script_media::EmitInputEvents(const InputSnapshot&,script::ScriptRuntime*)	function	script_media	script-media-emitinputevents-const-inputsnapshot-amp-script-scriptruntime-star	script_media.md	engine/script_media/input_bindings.h:58
-script_media::InputBinding	struct	script_media	script-media-inputbinding	script_media.md	engine/script_media/input_snapshot.h:25
-script_media::InputBinding::kKey	variable	script_media	script-media-inputbinding-kkey	script_media.md	engine/script_media/input_snapshot.h:28
-script_media::InputBinding::kMouse	variable	script_media	script-media-inputbinding-kmouse	script_media.md	engine/script_media/input_snapshot.h:30
-script_media::InputBinding::kind	variable	script_media	script-media-inputbinding-kind	script_media.md	engine/script_media/input_snapshot.h:33
-script_media::InputBinding::key	variable	script_media	script-media-inputbinding-key	script_media.md	engine/script_media/input_snapshot.h:35
-script_media::InputBinding::buttons	variable	script_media	script-media-inputbinding-buttons	script_media.md	engine/script_media/input_snapshot.h:37
-script_media::InputBinding::OfKey(os::Key)	function	script_media	script-media-inputbinding-ofkey-os-key	script_media.md	engine/script_media/input_snapshot.h:40
-script_media::InputBinding::OfMouse(u32)	function	script_media	script-media-inputbinding-ofmouse-u32	script_media.md	engine/script_media/input_snapshot.h:48
-script_media::kMaxInputNames	variable	script_media	script-media-kmaxinputnames	script_media.md	engine/script_media/input_snapshot.h:58
-script_media::kMaxInputBindings	variable	script_media	script-media-kmaxinputbindings	script_media.md	engine/script_media/input_snapshot.h:60
-script_media::kMaxInputNameBytes	variable	script_media	script-media-kmaxinputnamebytes	script_media.md	engine/script_media/input_snapshot.h:62
-script_media::kMaxInputTextBytes	variable	script_media	script-media-kmaxinputtextbytes	script_media.md	engine/script_media/input_snapshot.h:64
-script_media::InputMap	class	script_media	script-media-inputmap	script_media.md	engine/script_media/input_snapshot.h:76
-script_media::InputMap::InputMap()	function	script_media	script-media-inputmap-inputmap	script_media.md	engine/script_media/input_snapshot.h:80
-script_media::InputMap::AddAction(StringView,Span<const InputBinding>)	function	script_media	script-media-inputmap-addaction-stringview-span-lt-const-inputbinding-gt	script_media.md	engine/script_media/input_snapshot.h:89
-script_media::InputMap::AddAxis(StringView,Span<const InputBinding>,Span<const InputBinding>)	function	script_media	script-media-inputmap-addaxis-stringview-span-lt-const-inputbinding-gt-span-lt-const-inputbinding-gt	script_media.md	engine/script_media/input_snapshot.h:99
-script_media::InputMap::Action	struct	script_media	script-media-inputmap-action	script_media.md	engine/script_media/input_snapshot.h:104
-script_media::InputMap::Action::name	variable	script_media	script-media-inputmap-action-name	script_media.md	engine/script_media/input_snapshot.h:107
-script_media::InputMap::Action::bindings	variable	script_media	script-media-inputmap-action-bindings	script_media.md	engine/script_media/input_snapshot.h:109
-script_media::InputMap::Axis	struct	script_media	script-media-inputmap-axis	script_media.md	engine/script_media/input_snapshot.h:115
-script_media::InputMap::Axis::name	variable	script_media	script-media-inputmap-axis-name	script_media.md	engine/script_media/input_snapshot.h:118
-script_media::InputMap::Axis::negative	variable	script_media	script-media-inputmap-axis-negative	script_media.md	engine/script_media/input_snapshot.h:120
-script_media::InputMap::Axis::positive	variable	script_media	script-media-inputmap-axis-positive	script_media.md	engine/script_media/input_snapshot.h:122
-script_media::InputMap::Actions() const	function	script_media	script-media-inputmap-actions-const	script_media.md	engine/script_media/input_snapshot.h:129
-script_media::InputMap::Axes() const	function	script_media	script-media-inputmap-axes-const	script_media.md	engine/script_media/input_snapshot.h:134
-script_media::ExternalAxis	struct	script_media	script-media-externalaxis	script_media.md	engine/script_media/input_snapshot.h:144
-script_media::ExternalAxis::name	variable	script_media	script-media-externalaxis-name	script_media.md	engine/script_media/input_snapshot.h:147
-script_media::ExternalAxis::value	variable	script_media	script-media-externalaxis-value	script_media.md	engine/script_media/input_snapshot.h:149
-script_media::ActionState	struct	script_media	script-media-actionstate	script_media.md	engine/script_media/input_snapshot.h:155
-script_media::ActionState::down	variable	script_media	script-media-actionstate-down	script_media.md	engine/script_media/input_snapshot.h:158
-script_media::ActionState::pressed	variable	script_media	script-media-actionstate-pressed	script_media.md	engine/script_media/input_snapshot.h:160
-script_media::ActionState::released	variable	script_media	script-media-actionstate-released	script_media.md	engine/script_media/input_snapshot.h:162
-script_media::InputSnapshot	class	script_media	script-media-inputsnapshot	script_media.md	engine/script_media/input_snapshot.h:170
-script_media::InputSnapshot::InputSnapshot()	function	script_media	script-media-inputsnapshot-inputsnapshot	script_media.md	engine/script_media/input_snapshot.h:174
-script_media::InputSnapshot::Capture(u64,const os::InputState&,StringView,const InputMap&,Span<const ExternalAxis>)	function	script_media	script-media-inputsnapshot-capture-u64-const-os-inputstate-amp-stringview-const-inputmap-amp-span-lt-const-externalaxis-gt	script_media.md	engine/script_media/input_snapshot.h:185
-script_media::InputSnapshot::Tick() const	function	script_media	script-media-inputsnapshot-tick-const	script_media.md	engine/script_media/input_snapshot.h:191
-script_media::InputSnapshot::KeyDown(os::Key) const	function	script_media	script-media-inputsnapshot-keydown-os-key-const	script_media.md	engine/script_media/input_snapshot.h:195
-script_media::InputSnapshot::KeyPressed(os::Key) const	function	script_media	script-media-inputsnapshot-keypressed-os-key-const	script_media.md	engine/script_media/input_snapshot.h:199
-script_media::InputSnapshot::KeyReleased(os::Key) const	function	script_media	script-media-inputsnapshot-keyreleased-os-key-const	script_media.md	engine/script_media/input_snapshot.h:203
-script_media::InputSnapshot::Modifiers() const	function	script_media	script-media-inputsnapshot-modifiers-const	script_media.md	engine/script_media/input_snapshot.h:207
-script_media::InputSnapshot::MouseX() const	function	script_media	script-media-inputsnapshot-mousex-const	script_media.md	engine/script_media/input_snapshot.h:211
-script_media::InputSnapshot::MouseY() const	function	script_media	script-media-inputsnapshot-mousey-const	script_media.md	engine/script_media/input_snapshot.h:215
-script_media::InputSnapshot::MouseDeltaX() const	function	script_media	script-media-inputsnapshot-mousedeltax-const	script_media.md	engine/script_media/input_snapshot.h:219
-script_media::InputSnapshot::MouseDeltaY() const	function	script_media	script-media-inputsnapshot-mousedeltay-const	script_media.md	engine/script_media/input_snapshot.h:223
-script_media::InputSnapshot::ScrollX() const	function	script_media	script-media-inputsnapshot-scrollx-const	script_media.md	engine/script_media/input_snapshot.h:227
-script_media::InputSnapshot::ScrollY() const	function	script_media	script-media-inputsnapshot-scrolly-const	script_media.md	engine/script_media/input_snapshot.h:231
-script_media::InputSnapshot::PointerInside() const	function	script_media	script-media-inputsnapshot-pointerinside-const	script_media.md	engine/script_media/input_snapshot.h:235
-script_media::InputSnapshot::MouseDown(u32) const	function	script_media	script-media-inputsnapshot-mousedown-u32-const	script_media.md	engine/script_media/input_snapshot.h:239
-script_media::InputSnapshot::MousePressed(u32) const	function	script_media	script-media-inputsnapshot-mousepressed-u32-const	script_media.md	engine/script_media/input_snapshot.h:243
-script_media::InputSnapshot::MouseReleased(u32) const	function	script_media	script-media-inputsnapshot-mousereleased-u32-const	script_media.md	engine/script_media/input_snapshot.h:247
-script_media::InputSnapshot::Text() const	function	script_media	script-media-inputsnapshot-text-const	script_media.md	engine/script_media/input_snapshot.h:252
-script_media::InputSnapshot::Action(StringView,ActionState*) const	function	script_media	script-media-inputsnapshot-action-stringview-actionstate-star-const	script_media.md	engine/script_media/input_snapshot.h:261
-script_media::InputSnapshot::Axis(StringView,f32*) const	function	script_media	script-media-inputsnapshot-axis-stringview-f32-star-const	script_media.md	engine/script_media/input_snapshot.h:269
-script_media::InputSnapshot::ActionCount() const	function	script_media	script-media-inputsnapshot-actioncount-const	script_media.md	engine/script_media/input_snapshot.h:273
-script_media::InputSnapshot::AxisCount() const	function	script_media	script-media-inputsnapshot-axiscount-const	script_media.md	engine/script_media/input_snapshot.h:277
-script_media::InputSnapshot::Serialize(bytes::ByteWriter*) const	function	script_media	script-media-inputsnapshot-serialize-bytes-bytewriter-star-const	script_media.md	engine/script_media/input_snapshot.h:284
-script_media::InputSnapshot::Deserialize(bytes::ByteReader*)	function	script_media	script-media-inputsnapshot-deserialize-bytes-bytereader-star	script_media.md	engine/script_media/input_snapshot.h:292
-script_media::InputSnapshot::Equals(const InputSnapshot&) const	function	script_media	script-media-inputsnapshot-equals-const-inputsnapshot-amp-const	script_media.md	engine/script_media/input_snapshot.h:297
-script_media::InputScriptServices	struct	script_media	script-media-inputscriptservices	script_media.md	engine/script_media/input_snapshot.h:334
-script_media::InputScriptServices::snapshot	variable	script_media	script-media-inputscriptservices-snapshot	script_media.md	engine/script_media/input_snapshot.h:337
+script_media::InputBinding	alias	script_media	script-media-inputbinding	script_media.md	engine/script_media/input_snapshot.h:24
+script_media::kMaxInputNames	variable	script_media	script-media-kmaxinputnames	script_media.md	engine/script_media/input_snapshot.h:27
+script_media::kMaxInputBindings	variable	script_media	script-media-kmaxinputbindings	script_media.md	engine/script_media/input_snapshot.h:29
+script_media::kMaxInputNameBytes	variable	script_media	script-media-kmaxinputnamebytes	script_media.md	engine/script_media/input_snapshot.h:31
+script_media::kMaxInputTextBytes	variable	script_media	script-media-kmaxinputtextbytes	script_media.md	engine/script_media/input_snapshot.h:33
+script_media::InputMap	class	script_media	script-media-inputmap	script_media.md	engine/script_media/input_snapshot.h:45
+script_media::InputMap::InputMap()	function	script_media	script-media-inputmap-inputmap	script_media.md	engine/script_media/input_snapshot.h:49
+script_media::InputMap::Clear()	function	script_media	script-media-inputmap-clear	script_media.md	engine/script_media/input_snapshot.h:54
+script_media::InputMap::AddAction(StringView,Span<const InputBinding>)	function	script_media	script-media-inputmap-addaction-stringview-span-lt-const-inputbinding-gt	script_media.md	engine/script_media/input_snapshot.h:67
+script_media::InputMap::AddAxis(StringView,Span<const InputBinding>,Span<const InputBinding>)	function	script_media	script-media-inputmap-addaxis-stringview-span-lt-const-inputbinding-gt-span-lt-const-inputbinding-gt	script_media.md	engine/script_media/input_snapshot.h:77
+script_media::InputMap::Action	struct	script_media	script-media-inputmap-action	script_media.md	engine/script_media/input_snapshot.h:82
+script_media::InputMap::Action::name	variable	script_media	script-media-inputmap-action-name	script_media.md	engine/script_media/input_snapshot.h:85
+script_media::InputMap::Action::bindings	variable	script_media	script-media-inputmap-action-bindings	script_media.md	engine/script_media/input_snapshot.h:87
+script_media::InputMap::Axis	struct	script_media	script-media-inputmap-axis	script_media.md	engine/script_media/input_snapshot.h:93
+script_media::InputMap::Axis::name	variable	script_media	script-media-inputmap-axis-name	script_media.md	engine/script_media/input_snapshot.h:96
+script_media::InputMap::Axis::negative	variable	script_media	script-media-inputmap-axis-negative	script_media.md	engine/script_media/input_snapshot.h:98
+script_media::InputMap::Axis::positive	variable	script_media	script-media-inputmap-axis-positive	script_media.md	engine/script_media/input_snapshot.h:100
+script_media::InputMap::Actions() const	function	script_media	script-media-inputmap-actions-const	script_media.md	engine/script_media/input_snapshot.h:107
+script_media::InputMap::Axes() const	function	script_media	script-media-inputmap-axes-const	script_media.md	engine/script_media/input_snapshot.h:112
+script_media::ExternalAxis	struct	script_media	script-media-externalaxis	script_media.md	engine/script_media/input_snapshot.h:122
+script_media::ExternalAxis::name	variable	script_media	script-media-externalaxis-name	script_media.md	engine/script_media/input_snapshot.h:125
+script_media::ExternalAxis::value	variable	script_media	script-media-externalaxis-value	script_media.md	engine/script_media/input_snapshot.h:127
+script_media::ActionState	struct	script_media	script-media-actionstate	script_media.md	engine/script_media/input_snapshot.h:133
+script_media::ActionState::down	variable	script_media	script-media-actionstate-down	script_media.md	engine/script_media/input_snapshot.h:136
+script_media::ActionState::pressed	variable	script_media	script-media-actionstate-pressed	script_media.md	engine/script_media/input_snapshot.h:138
+script_media::ActionState::released	variable	script_media	script-media-actionstate-released	script_media.md	engine/script_media/input_snapshot.h:140
+script_media::InputSnapshot	class	script_media	script-media-inputsnapshot	script_media.md	engine/script_media/input_snapshot.h:148
+script_media::InputSnapshot::InputSnapshot()	function	script_media	script-media-inputsnapshot-inputsnapshot	script_media.md	engine/script_media/input_snapshot.h:152
+script_media::InputSnapshot::Capture(u64,const os::InputState&,StringView,const InputMap&,Span<const ExternalAxis>)	function	script_media	script-media-inputsnapshot-capture-u64-const-os-inputstate-amp-stringview-const-inputmap-amp-span-lt-const-externalaxis-gt	script_media.md	engine/script_media/input_snapshot.h:163
+script_media::InputSnapshot::Tick() const	function	script_media	script-media-inputsnapshot-tick-const	script_media.md	engine/script_media/input_snapshot.h:169
+script_media::InputSnapshot::KeyDown(os::Key) const	function	script_media	script-media-inputsnapshot-keydown-os-key-const	script_media.md	engine/script_media/input_snapshot.h:173
+script_media::InputSnapshot::KeyPressed(os::Key) const	function	script_media	script-media-inputsnapshot-keypressed-os-key-const	script_media.md	engine/script_media/input_snapshot.h:177
+script_media::InputSnapshot::KeyReleased(os::Key) const	function	script_media	script-media-inputsnapshot-keyreleased-os-key-const	script_media.md	engine/script_media/input_snapshot.h:181
+script_media::InputSnapshot::Modifiers() const	function	script_media	script-media-inputsnapshot-modifiers-const	script_media.md	engine/script_media/input_snapshot.h:185
+script_media::InputSnapshot::MouseX() const	function	script_media	script-media-inputsnapshot-mousex-const	script_media.md	engine/script_media/input_snapshot.h:189
+script_media::InputSnapshot::MouseY() const	function	script_media	script-media-inputsnapshot-mousey-const	script_media.md	engine/script_media/input_snapshot.h:193
+script_media::InputSnapshot::MouseDeltaX() const	function	script_media	script-media-inputsnapshot-mousedeltax-const	script_media.md	engine/script_media/input_snapshot.h:197
+script_media::InputSnapshot::MouseDeltaY() const	function	script_media	script-media-inputsnapshot-mousedeltay-const	script_media.md	engine/script_media/input_snapshot.h:201
+script_media::InputSnapshot::ScrollX() const	function	script_media	script-media-inputsnapshot-scrollx-const	script_media.md	engine/script_media/input_snapshot.h:205
+script_media::InputSnapshot::ScrollY() const	function	script_media	script-media-inputsnapshot-scrolly-const	script_media.md	engine/script_media/input_snapshot.h:209
+script_media::InputSnapshot::PointerInside() const	function	script_media	script-media-inputsnapshot-pointerinside-const	script_media.md	engine/script_media/input_snapshot.h:213
+script_media::InputSnapshot::MouseDown(u32) const	function	script_media	script-media-inputsnapshot-mousedown-u32-const	script_media.md	engine/script_media/input_snapshot.h:217
+script_media::InputSnapshot::MousePressed(u32) const	function	script_media	script-media-inputsnapshot-mousepressed-u32-const	script_media.md	engine/script_media/input_snapshot.h:221
+script_media::InputSnapshot::MouseReleased(u32) const	function	script_media	script-media-inputsnapshot-mousereleased-u32-const	script_media.md	engine/script_media/input_snapshot.h:225
+script_media::InputSnapshot::Text() const	function	script_media	script-media-inputsnapshot-text-const	script_media.md	engine/script_media/input_snapshot.h:230
+script_media::InputSnapshot::Action(StringView,ActionState*) const	function	script_media	script-media-inputsnapshot-action-stringview-actionstate-star-const	script_media.md	engine/script_media/input_snapshot.h:239
+script_media::InputSnapshot::Axis(StringView,f32*) const	function	script_media	script-media-inputsnapshot-axis-stringview-f32-star-const	script_media.md	engine/script_media/input_snapshot.h:247
+script_media::InputSnapshot::ActionCount() const	function	script_media	script-media-inputsnapshot-actioncount-const	script_media.md	engine/script_media/input_snapshot.h:251
+script_media::InputSnapshot::AxisCount() const	function	script_media	script-media-inputsnapshot-axiscount-const	script_media.md	engine/script_media/input_snapshot.h:255
+script_media::InputSnapshot::Serialize(bytes::ByteWriter*) const	function	script_media	script-media-inputsnapshot-serialize-bytes-bytewriter-star-const	script_media.md	engine/script_media/input_snapshot.h:262
+script_media::InputSnapshot::Deserialize(bytes::ByteReader*)	function	script_media	script-media-inputsnapshot-deserialize-bytes-bytereader-star	script_media.md	engine/script_media/input_snapshot.h:270
+script_media::InputSnapshot::Equals(const InputSnapshot&) const	function	script_media	script-media-inputsnapshot-equals-const-inputsnapshot-amp-const	script_media.md	engine/script_media/input_snapshot.h:275
+script_media::InputScriptServices	struct	script_media	script-media-inputscriptservices	script_media.md	engine/script_media/input_snapshot.h:312
+script_media::InputScriptServices::snapshot	variable	script_media	script-media-inputscriptservices-snapshot	script_media.md	engine/script_media/input_snapshot.h:315
 script_media::kReplayLogVersion	variable	script_media	script-media-kreplaylogversion	script_media.md	engine/script_media/replay_log.h:16
 script_media::kMaxReplayTicks	variable	script_media	script-media-kmaxreplayticks	script_media.md	engine/script_media/replay_log.h:18
 script_media::ReplayEntry	struct	script_media	script-media-replayentry	script_media.md	engine/script_media/replay_log.h:24
@@ -3492,6 +3486,18 @@ os::InputState::scroll_dx	variable	platform/window-input	os-inputstate-scroll-dx
 os::InputState::scroll_dy	variable	platform/window-input	os-inputstate-scroll-dy	platform-window-input.md	engine/platform/input.h:214
 os::InputState::IsMouseDown(u32) const	function	platform/window-input	os-inputstate-ismousedown-u32-const	platform-window-input.md	engine/platform/input.h:218
 os::InputState::BeginFrame()	function	platform/window-input	os-inputstate-beginframe	platform-window-input.md	engine/platform/input.h:223
+os::InputBinding	struct	platform/window-input	os-inputbinding	platform-window-input.md	engine/platform/input_binding.h:15
+os::InputBinding::kKey	variable	platform/window-input	os-inputbinding-kkey	platform-window-input.md	engine/platform/input_binding.h:17
+os::InputBinding::kMouse	variable	platform/window-input	os-inputbinding-kmouse	platform-window-input.md	engine/platform/input_binding.h:18
+os::InputBinding::kind	variable	platform/window-input	os-inputbinding-kind	platform-window-input.md	engine/platform/input_binding.h:20
+os::InputBinding::key	variable	platform/window-input	os-inputbinding-key	platform-window-input.md	engine/platform/input_binding.h:21
+os::InputBinding::buttons	variable	platform/window-input	os-inputbinding-buttons	platform-window-input.md	engine/platform/input_binding.h:22
+os::InputBinding::OfKey(Key)	function	platform/window-input	os-inputbinding-ofkey-key	platform-window-input.md	engine/platform/input_binding.h:29
+os::InputBinding::OfMouse(u32)	function	platform/window-input	os-inputbinding-ofmouse-u32	platform-window-input.md	engine/platform/input_binding.h:41
+os::kMaxActionBindings	variable	platform/window-input	os-kmaxactionbindings	platform-window-input.md	engine/platform/input_binding.h:51
+os::kKeyNames	variable	platform/window-input	os-kkeynames	platform-window-input.md	engine/platform/input_binding.h:54
+os::KeyFromName(StringView,Key*)	function	platform/window-input	os-keyfromname-stringview-key-star	platform-window-input.md	engine/platform/input_binding.h:75
+os::BindingFromName(StringView,InputBinding*)	function	platform/window-input	os-bindingfromname-stringview-inputbinding-star	platform-window-input.md	engine/platform/input_binding.h:95
 os::InputEventType	enum	platform/window-input	os-inputeventtype	platform-window-input.md	engine/platform/input_event.h:18
 os::InputEventType::None	enumerator	platform/window-input	os-inputeventtype-none	platform-window-input.md	engine/platform/input_event.h:20
 os::InputEventType::KeyDown	enumerator	platform/window-input	os-inputeventtype-keydown	platform-window-input.md	engine/platform/input_event.h:21
@@ -6201,48 +6207,51 @@ sim::TickStages::PhysicsEvents(const TickTime&)	function	simulation	sim-tickstag
 sim::TickStages::Audio(const TickTime&)	function	simulation	sim-tickstages-audio-const-ticktime-amp	simulation.md	engine/simulation/tick.h:77
 sim::TickStages::End(const TickTime&)	function	simulation	sim-tickstages-end-const-ticktime-amp	simulation.md	engine/simulation/tick.h:81
 sim::Tick(TickStages&,const TickTime&)	function	simulation	sim-tick-tickstages-amp-const-ticktime-amp	simulation.md	engine/simulation/tick.h:90
-app::InputSource	class	app	app-inputsource	app.md	engine/app/application.h:30
-app::InputSource::~InputSource()	function	app	app-inputsource-tilde-inputsource	app.md	engine/app/application.h:36
-app::InputSource::Poll(os::InputState*,Vector<os::InputEvent>*)	function	app	app-inputsource-poll-os-inputstate-star-vector-lt-os-inputevent-gt-star	app.md	engine/app/application.h:44
-app::ApplicationDesc	struct	app	app-applicationdesc	app.md	engine/app/application.h:51
-app::ApplicationDesc::name	variable	app	app-applicationdesc-name	app.md	engine/app/application.h:53
-app::ApplicationDesc::usage	variable	app	app-applicationdesc-usage	app.md	engine/app/application.h:54
-app::ApplicationDesc::width	variable	app	app-applicationdesc-width	app.md	engine/app/application.h:55
-app::ApplicationDesc::height	variable	app	app-applicationdesc-height	app.md	engine/app/application.h:56
-app::ApplicationDesc::window	variable	app	app-applicationdesc-window	app.md	engine/app/application.h:57
-app::ApplicationDesc::headless_option	variable	app	app-applicationdesc-headless-option	app.md	engine/app/application.h:60
-app::ApplicationDesc::tick_rate	variable	app	app-applicationdesc-tick-rate	app.md	engine/app/application.h:61
-app::ApplicationDesc::fixed_tick_rate	variable	app	app-applicationdesc-fixed-tick-rate	app.md	engine/app/application.h:62
-app::ApplicationDesc::max_ticks_per_frame	variable	app	app-applicationdesc-max-ticks-per-frame	app.md	engine/app/application.h:63
-app::ApplicationDesc::drawing	variable	app	app-applicationdesc-drawing	app.md	engine/app/application.h:65
-app::ApplicationDesc::screenshot_width	variable	app	app-applicationdesc-screenshot-width	app.md	engine/app/application.h:67
-app::ApplicationDesc::screenshot_height	variable	app	app-applicationdesc-screenshot-height	app.md	engine/app/application.h:68
-app::ApplicationDesc::screenshot_format	variable	app	app-applicationdesc-screenshot-format	app.md	engine/app/application.h:70
-app::ApplicationDesc::screenshot_frames	variable	app	app-applicationdesc-screenshot-frames	app.md	engine/app/application.h:71
-app::ApplicationDesc::options	variable	app	app-applicationdesc-options	app.md	engine/app/application.h:73
-app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-register-settings	app.md	engine/app/application.h:75
-app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:76
-app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:77
-app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:78
-app::Application	class	app	app-application	app.md	engine/app/application.h:101
-app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:105
-app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:107
-app::Application::kExitDeviceLost	variable	app	app-application-kexitdevicelost	app.md	engine/app/application.h:109
-app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:115
-app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:121
-app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:131
-app::Application::Description() const	function	app	app-application-description-const	app.md	engine/app/application.h:137
-app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:142
-app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:147
-app::Application::Gpu()	function	app	app-application-gpu	app.md	engine/app/application.h:152
-app::Application::InputNow() const	function	app	app-application-inputnow-const	app.md	engine/app/application.h:157
-app::Application::SetLayer(Layer*)	function	app	app-application-setlayer-layer-star	app.md	engine/app/application.h:164
-app::Application::Screenshot() const	function	app	app-application-screenshot-const	app.md	engine/app/application.h:168
-app::Application::ScreenshotPath() const	function	app	app-application-screenshotpath-const	app.md	engine/app/application.h:173
-app::Application::Draw(const renderer::RenderScene&,const renderer::Camera&)	function	app	app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp	app.md	engine/app/application.h:180
-app::Application::DrawAt(const renderer::RenderScene&,const renderer::Camera&,f32,f32)	function	app	app-application-drawat-const-renderer-renderscene-amp-const-renderer-camera-amp-f32-f32	app.md	engine/app/application.h:189
-app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:194
-app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:202
+app::InputSource	class	app	app-inputsource	app.md	engine/app/application.h:31
+app::InputSource::~InputSource()	function	app	app-inputsource-tilde-inputsource	app.md	engine/app/application.h:37
+app::InputSource::Poll(os::InputState*,Vector<os::InputEvent>*)	function	app	app-inputsource-poll-os-inputstate-star-vector-lt-os-inputevent-gt-star	app.md	engine/app/application.h:45
+app::ApplicationDesc	struct	app	app-applicationdesc	app.md	engine/app/application.h:52
+app::ApplicationDesc::name	variable	app	app-applicationdesc-name	app.md	engine/app/application.h:54
+app::ApplicationDesc::usage	variable	app	app-applicationdesc-usage	app.md	engine/app/application.h:55
+app::ApplicationDesc::width	variable	app	app-applicationdesc-width	app.md	engine/app/application.h:56
+app::ApplicationDesc::height	variable	app	app-applicationdesc-height	app.md	engine/app/application.h:57
+app::ApplicationDesc::window	variable	app	app-applicationdesc-window	app.md	engine/app/application.h:58
+app::ApplicationDesc::headless_option	variable	app	app-applicationdesc-headless-option	app.md	engine/app/application.h:61
+app::ApplicationDesc::tick_rate	variable	app	app-applicationdesc-tick-rate	app.md	engine/app/application.h:62
+app::ApplicationDesc::fixed_tick_rate	variable	app	app-applicationdesc-fixed-tick-rate	app.md	engine/app/application.h:63
+app::ApplicationDesc::max_ticks_per_frame	variable	app	app-applicationdesc-max-ticks-per-frame	app.md	engine/app/application.h:64
+app::ApplicationDesc::drawing	variable	app	app-applicationdesc-drawing	app.md	engine/app/application.h:66
+app::ApplicationDesc::screenshot_width	variable	app	app-applicationdesc-screenshot-width	app.md	engine/app/application.h:68
+app::ApplicationDesc::screenshot_height	variable	app	app-applicationdesc-screenshot-height	app.md	engine/app/application.h:69
+app::ApplicationDesc::screenshot_format	variable	app	app-applicationdesc-screenshot-format	app.md	engine/app/application.h:71
+app::ApplicationDesc::screenshot_frames	variable	app	app-applicationdesc-screenshot-frames	app.md	engine/app/application.h:72
+app::ApplicationDesc::options	variable	app	app-applicationdesc-options	app.md	engine/app/application.h:74
+app::ApplicationDesc::register_settings	variable	app	app-applicationdesc-register-settings	app.md	engine/app/application.h:76
+app::ApplicationDesc::register_user	variable	app	app-applicationdesc-register-user	app.md	engine/app/application.h:77
+app::ApplicationDesc::time	variable	app	app-applicationdesc-time	app.md	engine/app/application.h:78
+app::ApplicationDesc::input_source	variable	app	app-applicationdesc-input-source	app.md	engine/app/application.h:79
+app::Application	class	app	app-application	app.md	engine/app/application.h:102
+app::Application::kExitFailure	variable	app	app-application-kexitfailure	app.md	engine/app/application.h:106
+app::Application::kExitUsage	variable	app	app-application-kexitusage	app.md	engine/app/application.h:108
+app::Application::kExitDeviceLost	variable	app	app-application-kexitdevicelost	app.md	engine/app/application.h:110
+app::Application::Application(const ApplicationDesc&)	function	app	app-application-application-const-applicationdesc-amp	app.md	engine/app/application.h:116
+app::Application::~Application()	function	app	app-application-tilde-application	app.md	engine/app/application.h:122
+app::Application::Main(int,char**)	function	app	app-application-main-int-char-star-star	app.md	engine/app/application.h:132
+app::Application::Description() const	function	app	app-application-description-const	app.md	engine/app/application.h:138
+app::Application::Settings()	function	app	app-application-settings	app.md	engine/app/application.h:143
+app::Application::Window()	function	app	app-application-window	app.md	engine/app/application.h:148
+app::Application::Gpu()	function	app	app-application-gpu	app.md	engine/app/application.h:153
+app::Application::InputNow() const	function	app	app-application-inputnow-const	app.md	engine/app/application.h:158
+app::Application::SetLayer(Layer*)	function	app	app-application-setlayer-layer-star	app.md	engine/app/application.h:165
+app::Application::Actions()	function	app	app-application-actions	app.md	engine/app/application.h:170
+app::Application::SetMouseLook(bool)	function	app	app-application-setmouselook-bool	app.md	engine/app/application.h:178
+app::Application::MouseLook() const	function	app	app-application-mouselook-const	app.md	engine/app/application.h:182
+app::Application::Screenshot() const	function	app	app-application-screenshot-const	app.md	engine/app/application.h:186
+app::Application::ScreenshotPath() const	function	app	app-application-screenshotpath-const	app.md	engine/app/application.h:191
+app::Application::Draw(const renderer::RenderScene&,const renderer::Camera&)	function	app	app-application-draw-const-renderer-renderscene-amp-const-renderer-camera-amp	app.md	engine/app/application.h:198
+app::Application::DrawAt(const renderer::RenderScene&,const renderer::Camera&,f32,f32)	function	app	app-application-drawat-const-renderer-renderscene-amp-const-renderer-camera-amp-f32-f32	app.md	engine/app/application.h:207
+app::Application::Headless() const	function	app	app-application-headless-const	app.md	engine/app/application.h:212
+app::Application::Jobs()	function	app	app-application-jobs	app.md	engine/app/application.h:220
 app::DrawingLevel	enum	app	app-drawinglevel	app.md	engine/app/graphics.h:24
 app::DrawingLevel::None	enumerator	app	app-drawinglevel-none	app.md	engine/app/graphics.h:26
 app::DrawingLevel::Device	enumerator	app	app-drawinglevel-device	app.md	engine/app/graphics.h:27
@@ -6299,11 +6308,26 @@ app::InputEdges::Clear()	function	app	app-inputedges-clear	app.md	engine/app/inp
 app::Input	struct	app	app-input	app.md	engine/app/input.h:89
 app::Input::state	variable	app	app-input-state	app.md	engine/app/input.h:91
 app::Input::edges	variable	app	app-input-edges	app.md	engine/app/input.h:92
+app::InputActions	class	app	app-inputactions	app.md	engine/app/input_actions.h:22
+app::InputActions::kNone	variable	app	app-inputactions-knone	app.md	engine/app/input_actions.h:25
+app::InputActions::kMaxActions	variable	app	app-inputactions-kmaxactions	app.md	engine/app/input_actions.h:26
+app::InputActions::Add(const char*,const char*)	function	app	app-inputactions-add-const-char-star-const-char-star	app.md	engine/app/input_actions.h:35
+app::InputActions::Register(settings::Registry*)	function	app	app-inputactions-register-settings-registry-star	app.md	engine/app/input_actions.h:42
+app::InputActions::Read(settings::Settings&)	function	app	app-inputactions-read-settings-settings-amp	app.md	engine/app/input_actions.h:48
+app::InputActions::Count() const	function	app	app-inputactions-count-const	app.md	engine/app/input_actions.h:53
+app::InputActions::Name(u32) const	function	app	app-inputactions-name-u32-const	app.md	engine/app/input_actions.h:59
+app::InputActions::Bindings(u32) const	function	app	app-inputactions-bindings-u32-const	app.md	engine/app/input_actions.h:66
+app::InputActions::Version() const	function	app	app-inputactions-version-const	app.md	engine/app/input_actions.h:70
+app::InputActions::Down(u32,const Input&) const	function	app	app-inputactions-down-u32-const-input-amp-const	app.md	engine/app/input_actions.h:78
+app::InputActions::Pressed(u32,const Input&) const	function	app	app-inputactions-pressed-u32-const-input-amp-const	app.md	engine/app/input_actions.h:85
+app::InputActions::Released(u32,const Input&) const	function	app	app-inputactions-released-u32-const-input-amp-const	app.md	engine/app/input_actions.h:93
+app::InputActions::Axis(u32,u32,const Input&) const	function	app	app-inputactions-axis-u32-u32-const-input-amp-const	app.md	engine/app/input_actions.h:101
 app::Layer	class	app	app-layer	app.md	engine/app/layer.h:16
 app::Layer::~Layer()	function	app	app-layer-tilde-layer	app.md	engine/app/layer.h:22
 app::Layer::Takes(const os::InputEvent&)	function	app	app-layer-takes-const-os-inputevent-amp	app.md	engine/app/layer.h:28
 app::Layer::Update(f64)	function	app	app-layer-update-f64	app.md	engine/app/layer.h:33
 app::Layer::Filter(os::InputState*)	function	app	app-layer-filter-os-inputstate-star	app.md	engine/app/layer.h:39
+app::Layer::Blocks() const	function	app	app-layer-blocks-const	app.md	engine/app/layer.h:44
 app::BackendLabel(rhi::Backend)	function	app	app-backendlabel-rhi-backend	app.md	engine/app/program_settings.h:21
 app::ProgramSettings	class	app	app-programsettings	app.md	engine/app/program_settings.h:27
 app::ProgramSettings::ProgramSettings()	function	app	app-programsettings-programsettings	app.md	engine/app/program_settings.h:33
@@ -6340,6 +6364,7 @@ app::UiLayer::Stats() const	function	app_ui	app-uilayer-stats-const	app_ui.md	en
 app::UiLayer::Takes(const os::InputEvent&)	function	app_ui	app-uilayer-takes-const-os-inputevent-amp	app_ui.md	engine/app_ui/ui_layer.h:89
 app::UiLayer::Update(f64)	function	app_ui	app-uilayer-update-f64	app_ui.md	engine/app_ui/ui_layer.h:94
 app::UiLayer::Filter(os::InputState*)	function	app_ui	app-uilayer-filter-os-inputstate-star	app_ui.md	engine/app_ui/ui_layer.h:100
+app::UiLayer::Blocks() const	function	app_ui	app-uilayer-blocks-const	app_ui.md	engine/app_ui/ui_layer.h:104
 particles::RangeF	struct	particles	particles-rangef	particles.md	engine/particles/emitter_desc.h:19
 particles::RangeF::min	variable	particles	particles-rangef-min	particles.md	engine/particles/emitter_desc.h:21
 particles::RangeF::max	variable	particles	particles-rangef-max	particles.md	engine/particles/emitter_desc.h:22

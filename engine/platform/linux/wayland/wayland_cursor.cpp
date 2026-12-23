@@ -158,7 +158,18 @@ void WaylandCursor::OnPointerEnter(u32 serial)
 
 void WaylandCursor::Reapply()
 {
-    if (pointer_ == nullptr || enter_serial_ == 0 || !touched_)
+    if (pointer_ == nullptr || enter_serial_ == 0)
+    {
+        return;
+    }
+    // A held pointer is not shown. Only where it can be shown again: an image of ours, or the shape protocol.
+    if (lock_.Active() && (shape_device_ != nullptr || image_active_))
+    {
+        touched_ = true;
+        wl_pointer_set_cursor(pointer_, enter_serial_, nullptr, 0, 0);
+        return;
+    }
+    if (!touched_)
     {
         return;
     }
@@ -289,17 +300,21 @@ bool WaylandCursor::SetLock(bool locked)
         return false;
     }
     DoLockAction(lock_.SetWanted(locked));
+    Reapply();
     return true;
 }
 
 void WaylandCursor::OnFocus(bool focused)
 {
     DoLockAction(lock_.SetFocused(focused));
+    Reapply();
 }
 
 void WaylandCursor::HandleLocked(void* data, zwp_locked_pointer_v1*)
 {
-    static_cast<WaylandCursor*>(data)->lock_.Granted();
+    auto* self = static_cast<WaylandCursor*>(data);
+    self->lock_.Granted();
+    self->Reapply();
 }
 
 void WaylandCursor::HandleUnlocked(void* data, zwp_locked_pointer_v1*)
@@ -309,6 +324,7 @@ void WaylandCursor::HandleUnlocked(void* data, zwp_locked_pointer_v1*)
     // for the next focus change.
     self->DestroyLockedPointer();
     self->lock_.Lost();
+    self->Reapply();
 }
 
 void WaylandCursor::HandleRelativeMotion(void* data, zwp_relative_pointer_v1*, u32, u32, wl_fixed_t, wl_fixed_t,

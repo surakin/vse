@@ -607,7 +607,7 @@ TEST_CASE("Script media: a host axis value adds to the axis and a map refuses ba
     const InputBinding one[] = {InputBinding::OfKey(os::Key::A)};
     CHECK_FALSE(map.AddAction("jump", Span<const InputBinding>(one, 1)));  // taken
     CHECK_FALSE(map.AddAction("", Span<const InputBinding>(one, 1)));
-    CHECK_FALSE(map.AddAction("none", Span<const InputBinding>()));
+    CHECK(map.AddAction("none", Span<const InputBinding>()));  // unbound: a user may unbind an action
     CHECK_FALSE(map.AddAxis("vertical", Span<const InputBinding>(), Span<const InputBinding>()));
     const InputBinding unknown[] = {InputBinding::OfKey(os::Key::Unknown)};
     CHECK_FALSE(map.AddAction("bad", Span<const InputBinding>(unknown, 1)));

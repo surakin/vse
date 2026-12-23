@@ -20,6 +20,7 @@ constexpr u64 kNanosPerSecond = 1000000000;
 struct SettingsContext
 {
     const ApplicationDesc* desc;
+    InputActions* actions;
 };
 
 void RegisterAppSettings(settings::Registry* registry, void* user)
@@ -47,6 +48,7 @@ void RegisterAppSettings(settings::Registry* registry, void* user)
     {
         desc.register_settings(registry, desc.register_user);
     }
+    static_cast<const SettingsContext*>(user)->actions->Register(registry);
 }
 
 bool ParseCount(StringView text, u64* out)
@@ -91,11 +93,13 @@ bool Application::ParseArguments(int argc, char** argv, i32* exit_code)
     {
         usage.Append("  --headless      run without a window\n");
     }
-    SettingsContext context{&desc_};
+    OnActions(actions_);
+    SettingsContext context{&desc_, &actions_};
     if (!settings_.Begin(desc_.name, usage.CStr(), argc, argv, &RegisterAppSettings, &context))
     {
         return false;
     }
+    actions_.Read(settings_.Get());
     Vector<os::CommandLineOption> options;
     options.Push({"frames", true});
     if (desc_.headless_option)

@@ -36,6 +36,8 @@ Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
 
 **Phase 33 complete (Day 624, 2026-12-22, Linux): anti-aliasing.** A guide page and a tutorial; the end-of-phase review's 9 findings (7 fixed, 1 declined, 1 left open for the Mac). Full run `ran 14724 of 14724 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 619 s`, 14531 passed, 192 skipped, 1 failed (an intermittent X11 clipboard test). The review's fixes are not yet built on Windows or macOS. Next is Phase 34, the first playable demo, which needs its day files first; `CURRENT_PHASE` stays 33 until then.
 
+**Phase 34, Day 628 (2026-12-23): named input actions and mouse look** (`app::InputActions`, `Application::SetMouseLook`). Linux plain: `ran 5719 of 5719`, no failures.
+
 **Phase 34, Day 627 (2026-12-22): a program can lay a UI over its scene** (`app::UiLayer`, `engine/app_ui`). Linux plain: `ran 5704 of 5704`, two known flaky failures that pass alone.
 
 **Phase 34, Day 626 (2026-12-22): `game/` is now the engine's game project; the demos are in `demos/` and the benchmarks in `benches/`.** Linux plain: `ran 5701 of 5701 tests (phases: all)`, two failures found and dealt with (day file). Built trees from before need `./bootstrap.sh` and a new configure. Windows and macOS not yet built.

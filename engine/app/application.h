@@ -5,6 +5,7 @@
 
 #include "app/graphics.h"
 #include "app/input.h"
+#include "app/input_actions.h"
 #include "app/layer.h"
 #include "app/program_settings.h"
 #include "containers/span.h"
@@ -162,6 +163,23 @@ public:
     /// - Ownership: borrowed until it is replaced; it must outlive its use.
     /// - Fails: never.
     void SetLayer(Layer* layer) { layer_ = layer; }
+
+    /// The program's input actions, declared in `OnActions`; their bindings follow the settings.
+    ///
+    /// - Fails: never.
+    InputActions& Actions() { return actions_; }
+
+    /// Asks for mouse look, or gives it up: the pointer is hidden and held, and motion is reported
+    /// ([[app::InputEdges::MotionX]]). It is let go while the window has no focus or the layer blocks, and taken again
+    /// afterwards.
+    ///
+    /// - Param wanted: whether the program wants it.
+    /// - Fails: never; a window that cannot hold the pointer reports no motion.
+    void SetMouseLook(bool wanted);
+    /// Whether mouse look is on now: wanted, the window focused and nothing blocking.
+    ///
+    /// - Fails: never.
+    bool MouseLook() const { return look_on_; }
     /// Whether this run draws one picture to a file and ends.
     ///
     /// - Fails: never.
@@ -243,6 +261,12 @@ protected:
     /// - Returns: false to stop with `kExitFailure`, having said why; `OnShutdown` is then not called.
     /// - Fails: returns false, as described.
     virtual bool OnStart() { return true; }
+
+    /// Declares the input actions, before the settings are loaded.
+    ///
+    /// - Param actions: the table to add to.
+    /// - Fails: never.
+    virtual void OnActions(InputActions& actions) { static_cast<void>(actions); }
     /// Completes the renderer's set-up before it is made (level `Scene`): the font, the object counts.
     ///
     /// - Param setup: the set-up, with the device and window filled in.
@@ -350,6 +374,7 @@ private:
     bool TakeScreenshot();
     void Redraw();
     bool OpenWindow();
+    void UpdateMouseLook();
 
     ApplicationDesc desc_;
     ProgramSettings settings_;
@@ -357,6 +382,11 @@ private:
     os::InputState window_input_;  // what the window writes
     os::InputState seen_input_;    // `input_` without what the layer keeps
     Layer* layer_ = nullptr;
+    InputActions actions_;
+    bool look_wanted_ = false;
+    bool look_on_ = false;
+    bool locked_here_ = false;  // the window's lock is this class's
+    bool focused_ = true;
     InputEdges frame_edges_;
     InputEdges tick_edges_;
     Vector<os::InputEvent> events_;
@@ -418,8 +448,13 @@ inline void Application::BeginFrame(f64 seconds)
         }
         close = close || window_->ShouldClose();
     }
+    actions_.Read(settings_.Get());  // a rebinding takes effect from the next frame
     for (usize i = 0; i < events_.Size(); ++i)
     {
+        if (events_[i].type == os::InputEventType::FocusGained || events_[i].type == os::InputEventType::FocusLost)
+        {
+            focused_ = events_[i].type == os::InputEventType::FocusGained;
+        }
         if (layer_ != nullptr && layer_->Takes(events_[i]))
         {
             continue;
@@ -432,6 +467,7 @@ inline void Application::BeginFrame(f64 seconds)
     {
         layer_->Update(seconds);
     }
+    UpdateMouseLook();
     seen_input_ = input_;
     if (layer_ != nullptr)
     {
@@ -442,6 +478,33 @@ inline void Application::BeginFrame(f64 seconds)
     {
         Quit(0);
     }
+}
+
+inline void Application::UpdateMouseLook()
+{
+    look_on_ = look_wanted_ && focused_ && (layer_ == nullptr || !layer_->Blocks());
+    // Only a lock asked for here is given up here: a program (or a widget) may hold the pointer by other means.
+    if (window_ == nullptr)
+    {
+        return;
+    }
+    if (look_on_ && !window_->PointerLocked())
+    {
+        // Asked again each frame until it is granted: a window that just got the focus may refuse the first time.
+        static_cast<void>(window_->SetPointerLock(true));
+        locked_here_ = true;
+    }
+    else if (!look_on_ && locked_here_)
+    {
+        static_cast<void>(window_->SetPointerLock(false));
+        locked_here_ = false;
+    }
+}
+
+inline void Application::SetMouseLook(bool wanted)
+{
+    look_wanted_ = wanted;
+    UpdateMouseLook();
 }
 
 inline void Application::Tick(const loop::TickInfo& tick)

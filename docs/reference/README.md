@@ -20,9 +20,9 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Foundation: Bytes (canonical encoding)](foundation-bytes.md) | 3 | 44 |
 | [Scripting](script.md) | 27 | 855 |
 | [Script physics bindings](script_physics.md) | 3 | 53 |
-| [Script audio and input bindings](script_media.md) | 5 | 139 |
+| [Script audio and input bindings](script_media.md) | 5 | 133 |
 | [Platform: OS Services](platform-os.md) | 10 | 137 |
-| [Platform: Windowing and Input](platform-window-input.md) | 23 | 679 |
+| [Platform: Windowing and Input](platform-window-input.md) | 24 | 691 |
 | [Foundation: Debugging](foundation-debug.md) | 15 | 211 |
 | [Text](text.md) | 6 | 221 |
 | [ECS](ecs.md) | 12 | 422 |
@@ -30,8 +30,8 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Navigation](navigation.md) | 31 | 1002 |
 | [Main Loop](loop.md) | 1 | 41 |
 | [Simulation Tick](simulation.md) | 2 | 41 |
-| [Application](app.md) | 5 | 123 |
-| [Application user interface](app_ui.md) | 1 | 16 |
+| [Application](app.md) | 6 | 141 |
+| [Application user interface](app_ui.md) | 1 | 17 |
 | [Particles](particles.md) | 22 | 656 |
 | [Script: Navigation](script_navigation.md) | 1 | 19 |
 | [Script: Particles](script_particles.md) | 1 | 21 |

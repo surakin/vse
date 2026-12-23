@@ -14,6 +14,7 @@ whenever a day leaves something broken, unmeasured or deferred. Entries state fa
 
 ## Flaky tests
 
+- **Phase 34 Day 628 (2026-12-23):** mouse look (`Application::SetMouseLook`) has not been tried in a real window on any platform; the pointer lock and the Wayland cursor hiding under it have no automated test. Wayland without the cursor-shape protocol leaves the cursor visible under a lock.
 - **Phase 34 Day 627 (2026-12-22):** `Spike 1: a renderer on a window's device and swapchain draws an ECS world and reads it back` also failed in a plain full run on Linux (59 of 60 frames presented) and passed alone. `app::UiLayer` in a real window has not been tried by hand, and not on Windows or macOS.
 - **CI, GitHub Windows runner (2026-12-22, run 51169852807, commit `6f6637c8`):** `engine_c_runtime` failed: `ASSERT FAILED: engine/jobs/job.h:103 unhandled_exception` from a host job (`engine/engine_c/runtime.cpp:151`), after the sample's "step the crash child" step. 5237 of 5335 tests ran; this was the one failure. Cause not looked into.
 - **Phase 7, flaky (seen 2026-12-22, Linux, a full plain run):** "The newest core of a crashed program is found by script, checked against the binary, and opens in gdb" (`tests/debug/core_dump_linux_test.cpp:173`): `find-core.sh` found no core; it passed when run alone just after.

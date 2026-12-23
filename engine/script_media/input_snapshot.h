@@ -11,6 +11,7 @@
 #include "containers/vector.h"
 #include "mem/heap_allocator.h"
 #include "platform/input.h"
+#include "platform/input_binding.h"
 #include "script/service_slots.h"
 #include "string/string.h"
 #include "string_view.h"
@@ -19,45 +20,13 @@
 namespace vse::script_media
 {
 
-/// What an action or an axis reads: a keyboard key or mouse buttons.
-///
-/// - Thread-safety: thread-compatible plain data.
-struct InputBinding
-{
-    /// Keyboard key; `key` is used.
-    static constexpr u32 kKey = 0;
-    /// Mouse buttons; `buttons` is a mask of `os::MouseButtonBit`.
-    static constexpr u32 kMouse = 1;
-
-    /// `kKey` or `kMouse`.
-    u32 kind = kKey;
-    /// The key (for `kKey`).
-    os::Key key = os::Key::Unknown;
-    /// The button mask (for `kMouse`).
-    u32 buttons = 0;
-
-    /// A key binding.
-    static InputBinding OfKey(os::Key key)
-    {
-        InputBinding b;
-        b.kind = kKey;
-        b.key = key;
-        return b;
-    }
-    /// A mouse binding.
-    static InputBinding OfMouse(u32 buttons)
-    {
-        InputBinding b;
-        b.kind = kMouse;
-        b.buttons = buttons;
-        return b;
-    }
-};
+/// What an action or an axis side is bound to.
+using InputBinding = os::InputBinding;
 
 /// The most actions and axes a map holds, and the most bindings of one action.
 inline constexpr u32 kMaxInputNames = 128;
 /// See `kMaxInputNames`.
-inline constexpr u32 kMaxInputBindings = 8;
+inline constexpr u32 kMaxInputBindings = os::kMaxActionBindings;
 /// The longest action or axis name in bytes.
 inline constexpr u32 kMaxInputNameBytes = 63;
 /// The longest text one snapshot carries, in bytes (what a player types in one tick).
@@ -79,10 +48,19 @@ public:
     /// Makes an empty map.
     InputMap() = default;
 
+    /// Forgets every action and axis, to declare them again (after a rebinding).
+    ///
+    /// - Fails: never.
+    void Clear()
+    {
+        actions_.Clear();
+        axes_.Clear();
+    }
+
     /// Adds an action.
     ///
     /// - Param name: not empty, at most `kMaxInputNameBytes`, unused as an action name.
-    /// - Param bindings: what presses it; 1 to `kMaxInputBindings`.
+    /// - Param bindings: what presses it; up to `kMaxInputBindings`, none for an unbound action.
     /// - Returns: false when the name or the bindings are not valid or the map is full.
     /// - Ownership: copied.
     /// - Fails: returns false, as described.

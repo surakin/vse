@@ -37,6 +37,11 @@ public:
     /// - Fails: never.
     /// - Ownership: borrowed for the call.
     virtual void Filter(os::InputState* state) = 0;
+    /// Whether the layer keeps the whole of the input now (a menu is open): the application gives up mouse look.
+    ///
+    /// - Returns: false unless overridden.
+    /// - Fails: never.
+    virtual bool Blocks() const { return false; }
 };
 
 }  // namespace vse::app

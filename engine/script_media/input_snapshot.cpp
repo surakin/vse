@@ -68,7 +68,7 @@ bool Finite(f64 v)
 
 bool InputMap::AddAction(StringView name, Span<const InputBinding> bindings)
 {
-    if (!NameOk(name) || bindings.Size() == 0 || !BindingsOk(bindings) || actions_.Size() >= kMaxInputNames)
+    if (!NameOk(name) || !BindingsOk(bindings) || actions_.Size() >= kMaxInputNames)
     {
         return false;
     }

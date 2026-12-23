@@ -102,7 +102,7 @@ struct MenuProgram : app::Application
     u32 start_at = 1;  // the frame the interface is started in; 1 is `OnStart`
     u32 resize_at = 0;
     f32 surface_width = 0.0f;
-    u32 w_frames_after_start = 0;
+    bool look = false;
     u64 ui_draws = 0;
     rhi::ResourceCounts counts;  // of the device, with the interface still up
     UniquePtr<renderer::RenderScene> scene;
@@ -127,6 +127,7 @@ struct MenuProgram : app::Application
         {
             return false;
         }
+        SetMouseLook(look);
         renderer::RenderSceneDesc sd;
         sd.max_objects = 1;
         sd.max_lights = 1;
@@ -470,4 +471,16 @@ TEST_CASE("UiLayer: the widgets follow a resized screenshot", "[app][ui][gpu]")
     program.resize_at = 2;
     REQUIRE(RunUi(program, arg.CStr(), "--frames=5") == 0);
     CHECK(program.surface_width == 256.0f);
+}
+
+TEST_CASE("UiLayer: under mouse look a click is the program's, even over a button", "[app][ui]")
+{
+    UiScript script;
+    script.Add(UiClick(8, 8, true));
+    script.Add(UiClick(8, 8, false));
+    MenuProgram program(UiDesc(&script));
+    program.look = true;
+    REQUIRE(RunUi(program, "--headless") == 0);
+    CHECK(program.clicks == 0);
+    CHECK(program.presses == 1);
 }

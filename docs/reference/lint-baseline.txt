@@ -15,9 +15,9 @@ module	foundation/settings	528	528
 module	foundation/bytes	43	43
 module	script	824	824
 module	script_physics	53	53
-module	script_media	134	134
+module	script_media	128	128
 module	platform/os	130	130
-module	platform/window-input	652	652
+module	platform/window-input	664	664
 module	foundation/debug	211	211
 module	text	216	216
 module	ecs	402	402
@@ -25,8 +25,8 @@ module	spatial	323	323
 module	navigation	977	977
 module	loop	37	37
 module	simulation	40	40
-module	app	116	116
-module	app_ui	13	13
+module	app	134	134
+module	app_ui	14	14
 module	particles	651	651
 module	script_navigation	19	19
 module	script_particles	21	21

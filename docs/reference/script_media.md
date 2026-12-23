@@ -697,87 +697,13 @@ Every subscriber gets them (the order is fixed: keys by their number, mouse butt
 
 ## `InputBinding` {#script-media-inputbinding}
 
-`struct script_media::InputBinding` — defined in `engine/script_media/input_snapshot.h`
+`alias script_media::InputBinding` — defined in `engine/script_media/input_snapshot.h`
 
 ```cpp
-struct InputBinding { ... }
+using InputBinding = os::InputBinding;
 ```
 
-What an action or an axis reads: a keyboard key or mouse buttons.
-
-| Field | Value |
-|---|---|
-| Thread-safety | thread-compatible plain data. |
-
-### `kKey` {#script-media-inputbinding-kkey}
-
-`variable script_media::InputBinding::kKey` — defined in `engine/script_media/input_snapshot.h`
-
-```cpp
-static constexpr u32 kKey;
-```
-
-Keyboard key; `key` is used.
-
-### `kMouse` {#script-media-inputbinding-kmouse}
-
-`variable script_media::InputBinding::kMouse` — defined in `engine/script_media/input_snapshot.h`
-
-```cpp
-static constexpr u32 kMouse;
-```
-
-Mouse buttons; `buttons` is a mask of `os::MouseButtonBit`.
-
-### `kind` {#script-media-inputbinding-kind}
-
-`variable script_media::InputBinding::kind` — defined in `engine/script_media/input_snapshot.h`
-
-```cpp
-u32 kind;
-```
-
-`kKey` or `kMouse`.
-
-### `key` {#script-media-inputbinding-key}
-
-`variable script_media::InputBinding::key` — defined in `engine/script_media/input_snapshot.h`
-
-```cpp
-os::Key key;
-```
-
-The key (for `kKey`).
-
-### `buttons` {#script-media-inputbinding-buttons}
-
-`variable script_media::InputBinding::buttons` — defined in `engine/script_media/input_snapshot.h`
-
-```cpp
-u32 buttons;
-```
-
-The button mask (for `kMouse`).
-
-### `OfKey(os::Key)` {#script-media-inputbinding-ofkey-os-key}
-
-`method script_media::InputBinding::OfKey` — defined in `engine/script_media/input_snapshot.h`
-
-```cpp
-static InputBinding OfKey(os::Key key);
-```
-
-A key binding.
-
-### `OfMouse(u32)` {#script-media-inputbinding-ofmouse-u32}
-
-`method script_media::InputBinding::OfMouse` — defined in `engine/script_media/input_snapshot.h`
-
-```cpp
-static InputBinding OfMouse(u32 buttons);
-```
-
-A mouse binding.
+What an action or an axis side is bound to.
 
 ## `kMaxInputNames` {#script-media-kmaxinputnames}
 
@@ -848,6 +774,20 @@ InputMap() = default;
 
 Makes an empty map.
 
+### `Clear()` {#script-media-inputmap-clear}
+
+`method script_media::InputMap::Clear` — defined in `engine/script_media/input_snapshot.h`
+
+```cpp
+void Clear();
+```
+
+Forgets every action and axis, to declare them again (after a rebinding).
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
 ### `AddAction(StringView,Span<const InputBinding>)` {#script-media-inputmap-addaction-stringview-span-lt-const-inputbinding-gt}
 
 `method script_media::InputMap::AddAction` — defined in `engine/script_media/input_snapshot.h`
@@ -861,7 +801,7 @@ Adds an action.
 | Field | Value |
 |---|---|
 | Parameter `name` | not empty, at most `kMaxInputNameBytes`, unused as an action name. |
-| Parameter `bindings` | what presses it; 1 to `kMaxInputBindings`. |
+| Parameter `bindings` | what presses it; up to `kMaxInputBindings`, none for an unbound action. |
 | Returns | false when the name or the bindings are not valid or the map is full. |
 | Fails | returns false, as described. |
 | Ownership | copied. |
