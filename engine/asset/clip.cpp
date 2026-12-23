@@ -307,39 +307,47 @@ f64 ClpExtent(const ClpSrc& s)
     return extent;
 }
 
-// The error of dropping key `j` between kept keys `a` and `b`: degrees for rotations, absolute for vectors.
+// The error of dropping key `j` of a vector channel between kept keys `a` and `b`, absolute.
 f64 ClpDropError(const ClpSrc& s, usize a, usize j, usize b)
 {
     const f64 u = (s.time[j] - s.time[a]) / (s.time[b] - s.time[a]);
-    f64 got[4];
-    if (s.dims == 4)
-    {
-        f64 x[4], y[4];
-        for (u32 c = 0; c < 4; ++c)
-        {
-            x[c] = s.value[a][c];
-            y[c] = s.value[b][c];
-        }
-        ClpNlerp(x, y, u, got);
-        f64 want[4];
-        for (u32 c = 0; c < 4; ++c)
-        {
-            want[c] = s.value[j][c];
-        }
-        return ClpAngleDegrees(got, want);
-    }
     f64 worst = 0;
     for (u32 c = 0; c < 3; ++c)
     {
-        got[c] = s.value[a][c] * (1.0 - u) + s.value[b][c] * u;
-        const f64 d = Abs(got[c] - s.value[j][c]);
+        const f64 got = s.value[a][c] * (1.0 - u) + s.value[b][c] * u;
+        const f64 d = Abs(got - s.value[j][c]);
         worst = d > worst ? d : worst;
     }
     return worst;
 }
 
+// The largest error of interpolating kept keys `a` and `b` over the source segment from key `k` to the next, and at its
+// keys: degrees. A rotation's interpolation is exact at the middle of its arc and off on both sides of it, so the
+// source keys alone do not show the error; the points are those the measurement below takes.
+f64 ClpSegmentError(const ClpSrc& s, usize a, usize k, usize b)
+{
+    f64 worst = 0;
+    f64 from[4], to[4];
+    for (u32 c = 0; c < 4; ++c)
+    {
+        from[c] = s.value[a][c];
+        to[c] = s.value[b][c];
+    }
+    for (u32 m = 0; m <= 8; ++m)
+    {
+        const f64 t = s.time[k] + (s.time[k + 1] - s.time[k]) * (static_cast<f64>(m) / 9.0);
+        f64 want[4];
+        ClpInterp(s, t, want);
+        f64 got[4];
+        ClpNlerp(from, to, (t - s.time[a]) / (s.time[b] - s.time[a]), got);
+        const f64 e = ClpAngleDegrees(got, want);
+        worst = e > worst ? e : worst;
+    }
+    return worst;
+}
+
 // Greedy split reduction: keep the first and last key, then repeatedly keep the dropped key with the largest error
-// (the lowest index on a tie) until every dropped key is within `tolerance`.
+// (the lowest index on a tie) until the interpolation of the kept keys is within `tolerance`.
 void ClpReduce(const ClpSrc& s, f64 tolerance, Vector<u8>* keep)
 {
     const usize n = s.time.Size();
@@ -365,13 +373,30 @@ void ClpReduce(const ClpSrc& s, f64 tolerance, Vector<u8>* keep)
         }
         usize worst = a + 1;
         f64 worst_error = -1.0;
-        for (usize j = a + 1; j < b; ++j)
+        if (s.dims == 4)
         {
-            const f64 e = ClpDropError(s, a, j, b);
-            if (e > worst_error)
+            // The segments between the source keys: the worst one is split at its inner end.
+            for (usize k = a; k < b; ++k)
             {
-                worst_error = e;
-                worst = j;
+                const f64 e = ClpSegmentError(s, a, k, b);
+                if (e > worst_error)
+                {
+                    worst_error = e;
+                    worst = k > a ? k : k + 1;
+                }
+            }
+        }
+        else
+        {
+            // Vectors are linear between keys: the error is largest at one of them.
+            for (usize j = a + 1; j < b; ++j)
+            {
+                const f64 e = ClpDropError(s, a, j, b);
+                if (e > worst_error)
+                {
+                    worst_error = e;
+                    worst = j;
+                }
             }
         }
         if (worst_error > tolerance)

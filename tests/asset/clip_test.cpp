@@ -278,6 +278,26 @@ TEST_CASE("clip: dense keys reduce, stay within the bounds and reload", "[asset]
     CHECK(view.Bind(s.view).Ok());
 }
 
+TEST_CASE("clip: a wide symmetric swing is not reduced past the bound", "[asset][clip]")
+{
+    // Keys at 0, 35 and 70 degrees: interpolating the ends is exact at the middle key and about half a degree off on
+    // either side of it, so a reducer that looks only at the source keys drops it.
+    ClpTestSkeleton s;
+    ClpMakeSkeleton(&s);
+    Vector<char> text;
+    ClpAppend(&text, ClpHeader());
+    ClpAppend(&text, "bounds -1 -1 -1 1 3 1\ntrack arm\n");
+    for (u32 i = 0; i < 3; ++i)
+    {
+        char line[160];
+        const f64 half = 0.5 * 35.0 * i * 3.14159265358979 / 180.0;
+        FormatTo(line, sizeof(line), "r %u %f 0 0 %f\n", i, Sin(half), Cos(half));
+        ClpAppend(&text, line);
+    }
+    const Vector<byte> blob = ClpMint(s, text);  // the measured error is within the default bound
+    CHECK(ClpOpen(s.types, blob).Ok());
+}
+
 TEST_CASE("clip: a channel of equal keys folds into the track table", "[asset][clip]")
 {
     ClpTestSkeleton s;
