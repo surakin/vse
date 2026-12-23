@@ -1373,6 +1373,23 @@ Draws the entity where it is, without blending, for a teleport: the motion of th
 | Parameter `entity` | the entity. |
 | Fails | an invalid entity is ignored. |
 
+### `Unblend(ecs::Entity)` {#scene-transformhistory-unblend-ecs-entity}
+
+`method scene::TransformHistory::Unblend` — defined in `engine/scene/transform_history.h`
+
+```cpp
+void Unblend(ecs::Entity entity);
+```
+
+Never blends the entity: it is drawn where the world has it at each drawing, as long as it lives.
+
+For what a program places every frame, such as a weapon held before the camera. Unlike `Snap` this is no teleport: the entity keeps its motion from one frame to the next, which temporal anti-aliasing needs.
+
+| Field | Value |
+|---|---|
+| Parameter `entity` | the entity. |
+| Fails | an invalid or stale entity is ignored. |
+
 ### `Snapped(ecs::Entity)` {#scene-transformhistory-snapped-ecs-entity-const}
 
 `method scene::TransformHistory::Snapped` — defined in `engine/scene/transform_history.h`

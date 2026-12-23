@@ -644,6 +644,42 @@ TEST_CASE("Scene sync: between ticks a moved entity is drawn part of the way", "
     CHECK(rig.ObjectOf(born)->transform.col[3].x == 30.0f);
 }
 
+TEST_CASE("Scene sync: an unblended entity is drawn where it is, and has not teleported", "[scene][interpolation]")
+{
+    Rig rig;
+    scene::TransformHistory history;
+    const ecs::Entity e = rig.Spawn(0, 0, 0, rig.cube);
+    rig.world.Resource<SceneLink>().history = &history;
+    history.Unblend(e);  // before its first record
+    rig.Frame();
+    rig.Frame();
+    const auto tick = [&](f32 x)
+    {
+        history.Record(rig.world);
+        rig.world.Get<ecs::LocalTransform>(e)->position = Vec3d(x, 0.0, 0.0);
+    };
+    const auto draw = [&](f32 alpha)
+    {
+        rig.world.Resource<SceneLink>().alpha = alpha;
+        rig.Frame();
+        return rig.ObjectOf(e)->transform.col[3].x;
+    };
+    tick(4.0f);
+    tick(8.0f);
+    CHECK(draw(0.25f) == 8.0f);
+    CHECK_FALSE(history.Snapped(e));  // no teleport: its motion is kept
+    tick(12.0f);
+    history.Snap(e);  // a teleport is still one
+    CHECK(history.Snapped(e));
+    CHECK(draw(0.25f) == 12.0f);
+    tick(16.0f);
+    CHECK(draw(0.25f) == 16.0f);
+
+    // It is the entity's, not its slot's.
+    history.Unblend(ecs::Entity{e.index, e.generation - 1});
+    CHECK(draw(0.25f) == 16.0f);
+}
+
 TEST_CASE("Scene sync: a turn is blended without shrinking, and the camera moves with it", "[scene][interpolation]")
 {
     Rig rig;

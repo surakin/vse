@@ -1,10 +1,10 @@
 // The game's player on the null device: a scripted run walks the level the same at any thread count, walls stop it,
 // and the top-down view finds what the pointer is over.
 #include "camera.h"
+#include "game_rig.h"
 #include "game_world.h"
 #include "lang/scalar.h"
 #include "math/vector.h"
-#include "rhi/null/null_device.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -16,16 +16,8 @@ namespace
 constexpr u64 kTickNanos = 16'666'667;
 constexpr f64 kDt = 1.0 / 60.0;
 
-struct Game
+struct Game : GameRig
 {
-    rhi::NullDevicePtr device = rhi::CreateNullDevice(rhi::NullDeviceOptions{});
-    renderer::MaterialSystem materials{device.Get(), renderer::MaterialSystemDesc{}};
-    renderer::GBufferTemplates templates = renderer::CreateGBufferTemplates(&materials);
-    game::GameWorld world;
-    u64 ticks = 0;
-
-    bool Load() { return world.Load(StringView(GAME_PAK_FILE), device.Get(), &materials, templates, nullptr); }
-
     void Run(const game::PlayerControls& controls, u32 count, jobs::Scheduler* scheduler = nullptr)
     {
         for (u32 i = 0; i < count; ++i)

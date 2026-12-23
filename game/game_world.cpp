@@ -34,6 +34,11 @@ constexpr f32 kHalfHeight = 0.9f;  // the character's capsule is 1.8 m
 constexpr f32 kWalkSpeed = 3.2f;
 constexpr f32 kSprintSpeed = 5.5f;
 constexpr f32 kFadeSeconds = 0.2f;
+// Where the held weapon's muzzle (the model's origin) is from the eye: right, down and ahead. That is inside the body's
+// radius, so it never pokes through a wall.
+constexpr f32 kHoldRight = 0.11f;
+constexpr f32 kHoldDown = 0.11f;
+constexpr f32 kHoldAhead = 0.36f;
 constexpr const char* kGaitClips[3] = {"idle", "walk", "sprint"};
 
 u64 Mix(u64 hash, f64 value)
@@ -50,6 +55,7 @@ GameWorld::~GameWorld()
     if (world_.Get() != nullptr)
     {
         characters_.Reset();
+        scene::DestroyLevel(&weapon_prefab_, *world_, index_);
         scene::DestroyLevel(&player_prefab_, *world_, index_);
         scene::DestroyLevel(&station_, *world_, index_);
     }
@@ -137,7 +143,8 @@ bool GameWorld::Load(StringView pak, rhi::Device* device, renderer::MaterialSyst
     {
         const char* level;
         scene::SpawnedLevel* into;
-    } levels[] = {{"/levels/station", &station_}, {"/prefabs/player", &player_prefab_}};
+    } levels[] = {
+        {"/levels/station", &station_}, {"/prefabs/player", &player_prefab_}, {"/prefabs/viewmodel", &weapon_prefab_}};
     for (const auto& level : levels)
     {
         asset::ResourceId id;
@@ -259,6 +266,34 @@ bool GameWorld::SetUpPlayer()
                 ++skins;
             }
         });
+    u32 parts = 0;
+    world_->Query<ecs::Read<asset::EntityName>>().ForEach(
+        [&](ecs::Entity entity, const asset::EntityName& name)
+        {
+            const StringView text = name.name.View();
+            if (text == StringView("viewmodel"))
+            {
+                weapon_ = entity;
+            }
+            else if (text.StartsWith(StringView("viewmodel_")) && parts < 3)
+            {
+                weapon_parts_[parts++] = entity;
+            }
+        });
+    if (parts != 3 || world_->Get<ecs::LocalTransform>(weapon_) == nullptr)
+    {
+        return Fail("the weapon's prefab does not have its parts");
+    }
+    // It goes with the camera of each frame, never between two ticks.
+    history_.Unblend(weapon_);
+    for (const ecs::Entity part : weapon_parts_)
+    {
+        history_.Unblend(part);
+        if (world_->Add(part, scene::Hidden{}) != ecs::Status::Ok)
+        {
+            return Fail("the weapon could not be put away");
+        }
+    }
     if (!found || skins != 2 || world_->Get<ecs::LocalTransform>(visual_) == nullptr)
     {
         return Fail("the level and the prefab do not have the player's parts");
@@ -337,7 +372,11 @@ void GameWorld::Tick(const PlayerControls& controls, f64 seconds, u64 nanos, job
 
     // Faces the aim; without one, the way it moves.
     const Vec3 toward = controls.aiming ? controls.aim - position_ : wish;
-    if (toward.x * toward.x + toward.z * toward.z > 0.01f)
+    if (controls.turning)
+    {
+        yaw_ = controls.yaw;
+    }
+    else if (toward.x * toward.x + toward.z * toward.z > 0.01f)
     {
         yaw_ = Atan2(toward.x, toward.z);
     }
@@ -347,8 +386,53 @@ void GameWorld::Tick(const PlayerControls& controls, f64 seconds, u64 nanos, job
     transforms_->RunSimulation(*world_, static_cast<f32>(seconds));
 }
 
-void GameWorld::Sync(f32 alpha)
+void GameWorld::Hold(const renderer::Camera* held)
 {
+    const bool holding = held != nullptr;
+    if (holding != holding_)
+    {
+        holding_ = holding;
+        for (const ecs::Entity part : weapon_parts_)
+        {
+            const ecs::Status status = holding ? world_->Remove<scene::Hidden>(part)
+                                               : world_->Add(part, scene::Hidden{});
+            ENGINE_ASSERT(status == ecs::Status::Ok, "the weapon's part could not be shown or hidden");
+        }
+        for (const ecs::Entity skin : skins_)
+        {
+            const ecs::Status status = holding ? world_->Add(skin, scene::Hidden{})
+                                               : world_->Remove<scene::Hidden>(skin);
+            ENGINE_ASSERT(status == ecs::Status::Ok, "the player's body could not be shown or hidden");
+        }
+    }
+    if (!holding)
+    {
+        return;
+    }
+    const Vec3 ahead = held->Forward();
+    const Vec3 at = held->position + held->Right() * kHoldRight - held->Up() * kHoldDown + ahead * kHoldAhead;
+    ecs::LocalTransform* weapon = world_->Get<ecs::LocalTransform>(weapon_);
+    weapon->position = Vec3d(at.x, at.y, at.z);
+    // The model points along -Z (the muzzle at its origin, the stock behind): turned to the camera's heading, then
+    // tipped to its pitch.
+    weapon->rotation = Quaternion::FromAxisAngle(Vec3(0.0f, 1.0f, 0.0f), Atan2(ahead.x, ahead.z) + 3.14159265f) *
+                       Quaternion::FromAxisAngle(Vec3(1.0f, 0.0f, 0.0f), Asin(ahead.y));
+    transforms_->RunSimulation(*world_, 0.0f);
+}
+
+bool GameWorld::WeaponDrawn() const
+{
+    return !world_->Has<scene::Hidden>(weapon_parts_[0]);
+}
+
+bool GameWorld::BodyDrawn() const
+{
+    return !world_->Has<scene::Hidden>(skins_[0]);
+}
+
+void GameWorld::Sync(f32 alpha, const renderer::Camera* held)
+{
+    Hold(held);
     PrepareMeshes();
     world_->Resource<scene::SceneLink>().alpha = alpha;
     schedule_->RunRender(*world_, 0.0f);

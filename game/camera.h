@@ -1,5 +1,6 @@
 #pragma once
-//! The top-down view: it looks down on the player from the south, and finds what the pointer is over.
+//! The game's cameras: from above, looking down on the player from the south (with what the pointer is over), and from
+//! the player's eyes.
 
 #include "math/vector.h"
 #include "renderer/camera.h"
@@ -12,6 +13,9 @@ using namespace vse;
 
 /// The camera that follows `feet`, for a view of aspect `aspect`.
 renderer::Camera TopDownCamera(const Vec3& feet, f32 aspect);
+
+/// The camera at the eyes of a player standing on `feet`, looking along `yaw` (about +Y from +Z) and `pitch` (up).
+renderer::Camera FirstPersonCamera(const Vec3& feet, f32 yaw, f32 pitch, f32 aspect);
 
 /// The point at gun height under the pointer.
 ///

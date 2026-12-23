@@ -62,7 +62,9 @@ const TransformHistory::Entry* TransformHistory::Find(ecs::Entity entity) const
     }
     const Entry& entry = entries_[entity.index];
     // Not recorded by the latest `Record`: the entity was not drawn then, and what is here is older.
-    return entry.entity == entity && entry.record == records_ && entry.settled && !entry.snap ? &entry : nullptr;
+    return entry.entity == entity && entry.record == records_ && entry.settled && !entry.snap && !entry.unblended
+               ? &entry
+               : nullptr;
 }
 
 void TransformHistory::Keep(ecs::Entity entity, const ecs::WorldTransform& transform,
@@ -119,6 +121,15 @@ void TransformHistory::Snap(ecs::Entity entity)
         // Made between ticks (after something was drawn), the move reaches the world in the next tick: that one is not
         // blended either.
         entry->snap_pending = drawn_;
+    }
+}
+
+void TransformHistory::Unblend(ecs::Entity entity)
+{
+    Entry* entry = Slot(entity);
+    if (entry != nullptr && entry->entity == entity)
+    {
+        entry->unblended = true;
     }
 }
 

@@ -45,6 +45,15 @@ public:
     /// - Fails: an invalid entity is ignored.
     void Snap(ecs::Entity entity);
 
+    /// Never blends the entity: it is drawn where the world has it at each drawing, as long as it lives.
+    ///
+    /// For what a program places every frame, such as a weapon held before the camera. Unlike `Snap` this is no
+    /// teleport: the entity keeps its motion from one frame to the next, which temporal anti-aliasing needs.
+    ///
+    /// - Param entity: the entity.
+    /// - Fails: an invalid or stale entity is ignored.
+    void Unblend(ecs::Entity entity);
+
     /// Says whether the entity is drawn without blending because `Snap` was called.
     ///
     /// - Param entity: the entity.
@@ -82,6 +91,7 @@ private:
         bool snap = false;          // draw as it is until the next `Record`
         bool snap_pending = false;  // and for the tick after it
         bool settled = false;       // the `Record` before this one saw it too
+        bool unblended = false;     // never blended (`Unblend`)
     };
     Entry* Slot(ecs::Entity entity);
     const Entry* Find(ecs::Entity entity) const;

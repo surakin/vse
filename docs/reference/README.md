@@ -47,7 +47,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Animation runtime](animation.md) | 4 | 104 |
 | [Database](database.md) | 9 | 161 |
 | [Storage](storage.md) | 18 | 430 |
-| [Scene bridge](scene.md) | 6 | 121 |
+| [Scene bridge](scene.md) | 6 | 122 |
 | [The UI Toolkit](ui.md) | 46 | 1422 |
 | [The UI Window Adapter](ui_window.md) | 2 | 27 |
 | [The Job System](jobs.md) | 13 | 206 |

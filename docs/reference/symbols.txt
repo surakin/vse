@@ -12468,9 +12468,10 @@ scene::RegisterSceneComponents(storage::ComponentRegistry*)	function	scene	scene
 scene::TransformHistory	class	scene	scene-transformhistory	scene.md	engine/scene/transform_history.h:31
 scene::TransformHistory::Record(ecs::World&)	function	scene	scene-transformhistory-record-ecs-world-amp	scene.md	engine/scene/transform_history.h:39
 scene::TransformHistory::Snap(ecs::Entity)	function	scene	scene-transformhistory-snap-ecs-entity	scene.md	engine/scene/transform_history.h:46
-scene::TransformHistory::Snapped(ecs::Entity) const	function	scene	scene-transformhistory-snapped-ecs-entity-const	scene.md	engine/scene/transform_history.h:53
-scene::TransformHistory::Blend(ecs::Entity,const ecs::WorldTransform&,f32)	function	scene	scene-transformhistory-blend-ecs-entity-const-ecs-worldtransform-amp-f32	scene.md	engine/scene/transform_history.h:61
-scene::TransformHistory::BlendPalette(ecs::Entity,Span<const animation::Mat3x4>,f32)	function	scene	scene-transformhistory-blendpalette-ecs-entity-span-lt-const-animation-mat3x4-gt-f32	scene.md	engine/scene/transform_history.h:72
+scene::TransformHistory::Unblend(ecs::Entity)	function	scene	scene-transformhistory-unblend-ecs-entity	scene.md	engine/scene/transform_history.h:55
+scene::TransformHistory::Snapped(ecs::Entity) const	function	scene	scene-transformhistory-snapped-ecs-entity-const	scene.md	engine/scene/transform_history.h:62
+scene::TransformHistory::Blend(ecs::Entity,const ecs::WorldTransform&,f32)	function	scene	scene-transformhistory-blend-ecs-entity-const-ecs-worldtransform-amp-f32	scene.md	engine/scene/transform_history.h:70
+scene::TransformHistory::BlendPalette(ecs::Entity,Span<const animation::Mat3x4>,f32)	function	scene	scene-transformhistory-blendpalette-ecs-entity-span-lt-const-animation-mat3x4-gt-f32	scene.md	engine/scene/transform_history.h:81
 ui::ConnectionId	alias	ui	ui-connectionid	ui.md	engine/ui/callback.h:14
 ui::Callback	class	ui	ui-callback	ui.md	engine/ui/callback.h:25
 ui::Callback::Function	alias	ui	ui-callback-function	ui.md	engine/ui/callback.h:29

@@ -1,28 +1,28 @@
-// The game: the station from above, with the player walking in it. WASD or the arrows move, Shift sprints, the player
-// faces what the pointer is over, Escape quits.
+// The game: the station, with the player walking in it, seen from above or from the player's eyes. WASD or the arrows
+// move, Shift sprints, the pointer aims (from above) or looks (first person), V changes view, Escape quits.
 
 #include "app/application.h"
 #include "build_paths.h"
-#include "camera.h"
 #include "game_world.h"
 #include "log/log.h"
 #include "log/output.h"
 #include "platform/entry_point.h"
 #include "renderer/scene_frame.h"
+#include "view.h"
 
 using namespace vse;
 
 namespace
 {
 
-constexpr f32 kGunHeight = 1.0f;
+constexpr const char* kViews[] = {"top_down", "first_person"};
 
-const char
-    kUsage[] = "usage: game [--pak FILE] [--frames N] [--screenshot out.ppm] [--backend wayland|x11|win32|cocoa]\n"
-               "  --pak FILE      the game's assets (default: the pak the build made)\n"
-               "  --frames N      stop after N frames\n"
-               "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
-               "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims, Escape quits.\n";
+const char kUsage[] =
+    "usage: game [--view top_down|first_person] [--pak FILE] [--frames N] [--screenshot out.ppm] [--backend wayland|x11|win32|cocoa]\n"
+    "  --pak FILE      the game's assets (default: the pak the build made)\n"
+    "  --frames N      stop after N frames\n"
+    "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
+    "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims or looks, V changes view, Escape quits.\n";
 
 void RegisterGameSettings(settings::Registry* registry, void*)
 {
@@ -33,6 +33,31 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     pak.description = "the pak the game loads its assets from";
     pak.group = "game";
     registry->Register(pak);
+
+    settings::SettingDesc view = settings::MakeEnum("game.view", kViews, 2, 0);
+    view.env = "ENGINE_GAME_VIEW";
+    view.flag = "view";
+    view.label = "View";
+    view.description = "where the game is seen from; V changes it while playing";
+    view.group = "game";
+    registry->Register(view);
+
+    settings::SettingDesc look = settings::MakeFloat("game.mouse_sensitivity", 0.0025, 0.0001, 0.02);
+    look.env = "ENGINE_GAME_MOUSE_SENSITIVITY";
+    look.flag = "mouse-sensitivity";
+    look.label = "Mouse sensitivity";
+    look.description = "radians the first-person view turns for a pixel of the mouse";
+    look.group = "game";
+    registry->Register(look);
+
+    settings::SettingDesc every = settings::MakeInt("game.switch_every", 0, 0, 100000);
+    every.env = "ENGINE_GAME_SWITCH_EVERY";
+    every.flag = "switch-every";
+    every.label = "Change view every";
+    every.description = "changes the view every so many ticks (0: never); for the tests and for looking at a switch";
+    every.group = "game";
+    every.flags = settings::kAdvanced;
+    registry->Register(every);
 }
 
 app::ApplicationDesc Desc()
@@ -72,6 +97,7 @@ protected:
         right_ = actions.Add("input.right", "d,right");
         sprint_ = actions.Add("input.sprint", "leftshift,rightshift");
         quit_ = actions.Add("input.pause", "escape");
+        switch_ = actions.Add("input.switch_view", "v");
     }
 
     void OnSceneSetup(renderer::SceneFrameSetup& setup) override
@@ -93,7 +119,25 @@ protected:
             return false;
         }
         frame.SetOverlay(false, StringView(), StringView());
+        ApplyView();
+        switches_ = 0;  // the view it starts in is no change
         return true;
+    }
+
+    void OnInput(const app::Input& input) override
+    {
+        if (Actions().Pressed(switch_, input))
+        {
+            SwitchView();
+        }
+        ApplyView();
+        const f64 sensitivity = Setting("game.mouse_sensitivity").AsFloat();
+        view_.Look(input.edges.MotionX(), input.edges.MotionY(), static_cast<f32>(sensitivity));
+        if (Window() != nullptr && Window()->Width() != 0 && Window()->Height() != 0)
+        {
+            view_.Pointer(input.state.pointer_inside, static_cast<f32>(input.state.mouse_x / Window()->Width()),
+                          static_cast<f32>(input.state.mouse_y / Window()->Height()));
+        }
     }
 
     void OnDeviceReset(rhi::Device* device) override { world_.Rebind(device); }
@@ -104,20 +148,15 @@ protected:
         {
             Quit(0);
         }
-        game::PlayerControls controls;
-        controls.move_x = Actions().Axis(left_, right_, input);
-        controls.move_z = Actions().Axis(forward_, back_, input);
-        controls.sprint = Actions().Down(sprint_, input);
-        // No aim until the pointer has been over the window: the player then faces the way it walks.
-        const os::InputState& state = InputNow();
-        aimed_ = aimed_ || state.pointer_inside;
-        if (aimed_ && Window() != nullptr && Window()->Width() != 0 && Window()->Height() != 0)
+        const i64 every = Setting("game.switch_every").AsInt();
+        if (every > 0 && tick.index > 0 && tick.index % static_cast<u64>(every) == 0)
         {
-            const renderer::Camera camera = game::TopDownCamera(world_.PlayerPosition(), Gpu().AspectRatio());
-            controls.aiming = game::PointUnderPointer(camera, static_cast<f32>(state.mouse_x / Window()->Width()),
-                                                      static_cast<f32>(state.mouse_y / Window()->Height()), kGunHeight,
-                                                      &controls.aim);
+            SwitchView();
+            ApplyView();
         }
+        const game::PlayerControls controls = view_.Controls(
+            Actions().Axis(left_, right_, input), Actions().Axis(back_, forward_, input),
+            Actions().Down(sprint_, input), world_.PlayerPosition(), Gpu().AspectRatio());
         world_.Tick(controls, tick.dt, tick.nanos, &Jobs());
     }
 
@@ -127,9 +166,10 @@ protected:
         {
             alpha = 1.0f;
         }
-        world_.Sync(alpha);
+        const renderer::Camera camera = view_.Camera(world_.PlayerPosition(alpha), Gpu().AspectRatio());
+        world_.Sync(alpha, view_.FirstPerson() ? &camera : nullptr);
         ++frames_;
-        Draw(world_.Scene(), game::TopDownCamera(world_.PlayerPosition(alpha), Gpu().AspectRatio()));
+        Draw(world_.Scene(), camera);
     }
 
     void OnShutdown() override
@@ -143,13 +183,43 @@ protected:
     bool OnScreenshot(Span<const byte>, u32, u32) override
     {
         const Vec3 at = world_.PlayerPosition();
-        out::Print("game: wrote %s (player at %.2f %.2f %.2f)\n", ScreenshotPath(), static_cast<f64>(at.x),
-                   static_cast<f64>(at.y), static_cast<f64>(at.z));
+        out::Print("game: wrote %s (player at %.2f %.2f %.2f, %s view, %u changes)\n", ScreenshotPath(),
+                   static_cast<f64>(at.x), static_cast<f64>(at.y), static_cast<f64>(at.z),
+                   kViews[view_.FirstPerson() ? 1 : 0], switches_);
         return true;
     }
 
 private:
+    settings::Value Setting(const char* key)
+    {
+        return Settings().Get().Snapshot()->Get(Settings().GetRegistry().Find(StringView(key)));
+    }
+
+    void SwitchView()
+    {
+        const u32 next = view_.FirstPerson() ? 0 : 1;
+        const settings::SettingId id = Settings().GetRegistry().Find(StringView("game.view"));
+        static_cast<void>(Settings().Get().Set(id, settings::Value::FromEnum(next)));
+    }
+
+    // Follows the setting, however it was changed.
+    void ApplyView()
+    {
+        const bool first_person = Setting("game.view").AsEnum() == 1;
+        if (first_person == view_.FirstPerson())
+        {
+            return;
+        }
+        view_.SetFirstPerson(first_person, world_.PlayerYaw());
+        SetMouseLook(first_person);
+        Gpu().Scene()->CutHistory();
+        ++switches_;
+    }
+
     game::GameWorld world_;
+    game::PlayerView view_;
+    u32 switch_ = 0;
+    u32 switches_ = 0;
     String<HeapAllocator> pak_{HeapAllocator::Default()};
     u32 forward_ = 0;
     u32 back_ = 0;
@@ -158,7 +228,6 @@ private:
     u32 sprint_ = 0;
     u32 quit_ = 0;
     u64 frames_ = 0;
-    bool aimed_ = false;
 };
 
 }  // namespace

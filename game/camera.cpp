@@ -16,6 +16,7 @@ constexpr f32 kDistance = 17.0f;
 // the tops off whatever rises toward the camera there (the lower, the nearer the camera). The player's head (16.2 m
 // deep) stays behind it.
 constexpr f32 kNear = kDistance - 2.0f;
+constexpr f32 kEyeHeight = 1.6f;
 
 }  // namespace
 
@@ -28,6 +29,19 @@ renderer::Camera TopDownCamera(const Vec3& feet, f32 aspect)
     camera.fov_y = 45.0f * 3.14159265f / 180.0f;
     camera.aspect = aspect;
     camera.near_plane = kNear;
+    camera.far_plane = 200.0f;
+    return camera;
+}
+
+renderer::Camera FirstPersonCamera(const Vec3& feet, f32 yaw, f32 pitch, f32 aspect)
+{
+    const Vec3 eye = feet + Vec3(0.0f, kEyeHeight, 0.0f);
+    const Vec3 ahead(Sin(yaw) * Cos(pitch), Sin(pitch), Cos(yaw) * Cos(pitch));
+    renderer::Camera camera;
+    camera.SetLookAt(eye, eye + ahead, Vec3(0.0f, 1.0f, 0.0f));
+    camera.fov_y = 70.0f * 3.14159265f / 180.0f;
+    camera.aspect = aspect;
+    camera.near_plane = 0.03f;
     camera.far_plane = 200.0f;
     return camera;
 }

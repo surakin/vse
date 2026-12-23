@@ -1,0 +1,26 @@
+# The weapon as held before the first-person camera (a prefab): the rifle and its parts, at a fifth of the model's size.
+id b1ac0b0000000004
+entity viewmodel
+  component local_transform
+    scale = 0.2 0.2 0.2
+entity viewmodel_gun
+  parent viewmodel
+  component local_transform
+    position = 0 0 0
+  component mesh_reference
+    mesh = /models/blaster-e/meshes/blaster-e
+    material = /models/blaster-e/materials/colormap
+entity viewmodel_scope
+  parent viewmodel
+  component local_transform
+    position = -0.045 0.08 0.73
+  component mesh_reference
+    mesh = /models/blaster-e/meshes/scope
+    material = /models/blaster-e/materials/colormap
+entity viewmodel_magazine
+  parent viewmodel
+  component local_transform
+    position = -0.045 -0.065 0.745
+  component mesh_reference
+    mesh = /models/blaster-e/meshes/magazine
+    material = /models/blaster-e/materials/colormap

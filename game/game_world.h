@@ -13,6 +13,7 @@
 #include "ecs/world.h"
 #include "jobs/scheduler.h"
 #include "physics/character_set.h"
+#include "renderer/camera.h"
 #include "renderer/device_resources.h"
 #include "renderer/material.h"
 #include "renderer/render_scene.h"
@@ -37,6 +38,8 @@ struct PlayerControls
     bool sprint = false;
     bool aiming = false;  ///< Whether `aim` is a point to face.
     Vec3 aim = Vec3(0.0f, 0.0f, 0.0f);
+    bool turning = false;  ///< Whether `yaw` is the way to face, over `aim`.
+    f32 yaw = 0.0f;
 };
 
 /// What the player's body is doing, as drawn.
@@ -65,8 +68,14 @@ public:
 
     /// One tick of `seconds` (a whole part of a second). The result does not depend on the scheduler's thread count.
     void Tick(const PlayerControls& controls, f64 seconds, u64 nanos, jobs::Scheduler* scheduler);
-    /// Mirrors the world into `Scene()`, `alpha` of the way from the tick before last to the last.
-    void Sync(f32 alpha);
+    /// Mirrors the world into `Scene()`, `alpha` of the way from the tick before last to the last. `held` is the
+    /// first-person camera, which the weapon is held before; null draws the player's body instead. Neither touches the
+    /// simulation.
+    void Sync(f32 alpha, const renderer::Camera* held = nullptr);
+    /// Whether the last `Sync` drew the weapon in hand, for tests.
+    bool WeaponDrawn() const;
+    /// Whether it drew the player's body.
+    bool BodyDrawn() const;
 
     const renderer::RenderScene& Scene() const { return *scene_; }
     /// The point the player's feet are on.
@@ -88,6 +97,7 @@ private:
     bool Fail(const char* what);
     bool SpawnColliders();
     bool SetUpPlayer();
+    void Hold(const renderer::Camera* held);
     void Animate(Gait gait);
     void PrepareMeshes();
 
@@ -109,11 +119,15 @@ private:
     scene::TransformHistory history_;
     scene::SpawnedLevel station_;
     scene::SpawnedLevel player_prefab_;
+    scene::SpawnedLevel weapon_prefab_;
     Vector<asset::Handle<asset::ClipView>> clips_;
     u64 clip_ids_[3][2] = {};  // by gait, then skin
     ecs::Entity player_;       // the physics character, at the capsule's centre
     ecs::Entity visual_;       // the drawn character's root, at the feet
     ecs::Entity skins_[2];
+    ecs::Entity weapon_;           // the held weapon's root
+    ecs::Entity weapon_parts_[3];  // its meshes
+    bool holding_ = false;
     Vec3 position_ = Vec3(0.0f, 0.0f, 0.0f);
     Vec3 previous_ = Vec3(0.0f, 0.0f, 0.0f);
     f32 yaw_ = 3.14159265f;  // north, into the station

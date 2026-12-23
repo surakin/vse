@@ -1,6 +1,6 @@
 # The game
 
-`vsebuild build game` builds it: WASD or the arrows move, Shift sprints, the player faces what the pointer is over, Escape quits. `--pak FILE` (the setting `game.pak`) takes another pak.
+`vsebuild build game` builds it: WASD or the arrows move, Shift sprints, V changes between the view from above (the player faces what the pointer is over) and first person (the mouse looks), Escape quits. `--view first_person` starts in the eyes (the setting `game.view`; `game.mouse_sensitivity` turns the look). `--pak FILE` (the setting `game.pak`) takes another pak.
 
 This folder is the engine's game project, by convention: its sources, scripts and assets. Demonstrations of one system are in `demos/`, benchmarks in `benches/`.
 
