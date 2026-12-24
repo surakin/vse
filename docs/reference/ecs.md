@@ -4133,7 +4133,7 @@ What [`ecs::SetParent`](#ecs-setparent-world-amp-entity-entity) says.
 LocalTransform Decompose(const Mat4& matrix);
 ```
 
-The local matrix as a decomposed transform (position, rotation, scale from the lengths of the basis vectors). Shear is dropped.
+The local matrix as a decomposed transform (position, rotation, scale from the lengths of the basis vectors). Shear is dropped; a mirrored matrix gives a negative scale on x.
 
 | Field | Value |
 |---|---|

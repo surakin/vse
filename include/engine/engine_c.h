@@ -2888,8 +2888,8 @@ extern "C"
         engine_status (*instance_set_add_many)(engine_handle world, uint64_t set, const engine_instance* items,
                                                uint32_t count, uint32_t item_size, uint64_t* out_ids);
 
-        /* Moves one instance. Fails with: STALE_HANDLE, NOT_FOUND (the set, or the instance was removed),
-         * INVALID_ARGUMENT, STRUCT_SIZE. */
+        /* Moves one instance: it takes the item's transform, tint and data. Fails with: STALE_HANDLE, NOT_FOUND (the
+         * set, or the instance was removed), INVALID_ARGUMENT, STRUCT_SIZE. */
         engine_status (*instance_set_set_transform)(engine_handle world, uint64_t set, uint64_t instance,
                                                     const engine_instance* item, uint32_t item_size);
 

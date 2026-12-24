@@ -4698,13 +4698,13 @@ ecs::HierarchyStatus::SelfParent	enumerator	ecs	ecs-hierarchystatus-selfparent	e
 ecs::HierarchyStatus::Cycle	enumerator	ecs	ecs-hierarchystatus-cycle	ecs.md	engine/ecs/transform.h:129
 ecs::HierarchyStatus::TooDeep	enumerator	ecs	ecs-hierarchystatus-toodeep	ecs.md	engine/ecs/transform.h:132
 ecs::HierarchyStatus::Refused	enumerator	ecs	ecs-hierarchystatus-refused	ecs.md	engine/ecs/transform.h:134
-ecs::Decompose(const Mat4&)	function	ecs	ecs-decompose-const-mat4-amp	ecs.md	engine/ecs/transform.h:143
-ecs::LookAt(const Vec3&,const Vec3&,const Vec3&)	function	ecs	ecs-lookat-const-vec3-amp-const-vec3-amp-const-vec3-amp	ecs.md	engine/ecs/transform.h:150
-ecs::CreateTransformEntity(World&,const LocalTransform&)	function	ecs	ecs-createtransformentity-world-amp-const-localtransform-amp	ecs.md	engine/ecs/transform.h:156
-ecs::SetParent(World&,Entity,Entity)	function	ecs	ecs-setparent-world-amp-entity-entity	ecs.md	engine/ecs/transform.h:168
-ecs::ClearParent(World&,Entity)	function	ecs	ecs-clearparent-world-amp-entity	ecs.md	engine/ecs/transform.h:174
-ecs::DestroyRecursive(World&,CommandBuffer&,Entity)	function	ecs	ecs-destroyrecursive-world-amp-commandbuffer-amp-entity	ecs.md	engine/ecs/transform.h:181
-ecs::MakeTransformSystem(const char*)	function	ecs	ecs-maketransformsystem-const-char-star	ecs.md	engine/ecs/transform.h:196
+ecs::Decompose(const Mat4&)	function	ecs	ecs-decompose-const-mat4-amp	ecs.md	engine/ecs/transform.h:144
+ecs::LookAt(const Vec3&,const Vec3&,const Vec3&)	function	ecs	ecs-lookat-const-vec3-amp-const-vec3-amp-const-vec3-amp	ecs.md	engine/ecs/transform.h:151
+ecs::CreateTransformEntity(World&,const LocalTransform&)	function	ecs	ecs-createtransformentity-world-amp-const-localtransform-amp	ecs.md	engine/ecs/transform.h:157
+ecs::SetParent(World&,Entity,Entity)	function	ecs	ecs-setparent-world-amp-entity-entity	ecs.md	engine/ecs/transform.h:169
+ecs::ClearParent(World&,Entity)	function	ecs	ecs-clearparent-world-amp-entity	ecs.md	engine/ecs/transform.h:175
+ecs::DestroyRecursive(World&,CommandBuffer&,Entity)	function	ecs	ecs-destroyrecursive-world-amp-commandbuffer-amp-entity	ecs.md	engine/ecs/transform.h:182
+ecs::MakeTransformSystem(const char*)	function	ecs	ecs-maketransformsystem-const-char-star	ecs.md	engine/ecs/transform.h:197
 ecs::RemovedComponent	struct	ecs	ecs-removedcomponent	ecs.md	engine/ecs/world.h:32
 ecs::RemovedComponent::entity	variable	ecs	ecs-removedcomponent-entity	ecs.md	engine/ecs/world.h:35
 ecs::RemovedComponent::value	variable	ecs	ecs-removedcomponent-value	ecs.md	engine/ecs/world.h:37
@@ -16902,18 +16902,18 @@ renderer::UiSurfaceTarget	class	renderer	renderer-uisurfacetarget	renderer.md	en
 renderer::UiSurfaceTarget::UiSurfaceTarget()	function	renderer	renderer-uisurfacetarget-uisurfacetarget	renderer.md	engine/renderer/ui_surface_target.h:47
 renderer::UiSurfaceTarget::Create(rhi::Device*,const UiSurfaceTargetDesc&,u32,u32,DeviceResources*,const char*)	function	renderer	renderer-uisurfacetarget-create-rhi-device-star-const-uisurfacetargetdesc-amp-u32-u32-deviceresources-star-const-char-star	renderer.md	engine/renderer/ui_surface_target.h:61
 renderer::UiSurfaceTarget::Destroy()	function	renderer	renderer-uisurfacetarget-destroy	renderer.md	engine/renderer/ui_surface_target.h:64
-renderer::UiSurfaceTarget::Resize(u32,u32)	function	renderer	renderer-uisurfacetarget-resize-u32-u32	renderer.md	engine/renderer/ui_surface_target.h:71
-renderer::UiSurfaceTarget::SetBackground(u32)	function	renderer	renderer-uisurfacetarget-setbackground-u32	renderer.md	engine/renderer/ui_surface_target.h:74
-renderer::UiSurfaceTarget::Handle() const	function	renderer	renderer-uisurfacetarget-handle-const	renderer.md	engine/renderer/ui_surface_target.h:79
-renderer::UiSurfaceTarget::Width() const	function	renderer	renderer-uisurfacetarget-width-const	renderer.md	engine/renderer/ui_surface_target.h:83
-renderer::UiSurfaceTarget::Height() const	function	renderer	renderer-uisurfacetarget-height-const	renderer.md	engine/renderer/ui_surface_target.h:87
-renderer::UiSurfaceTarget::Format() const	function	renderer	renderer-uisurfacetarget-format-const	renderer.md	engine/renderer/ui_surface_target.h:91
-renderer::UiSurfaceTarget::NeedsPaint() const	function	renderer	renderer-uisurfacetarget-needspaint-const	renderer.md	engine/renderer/ui_surface_target.h:96
-renderer::UiSurfaceTarget::Paints() const	function	renderer	renderer-uisurfacetarget-paints-const	renderer.md	engine/renderer/ui_surface_target.h:100
-renderer::UiSurfaceTarget::BeginFrame()	function	renderer	renderer-uisurfacetarget-beginframe	renderer.md	engine/renderer/ui_surface_target.h:104
-renderer::UiSurfaceTarget::AddToGraph(RenderGraph*,UiRenderer*,const ui::DrawList*)	function	renderer	renderer-uisurfacetarget-addtograph-rendergraph-star-uirenderer-star-const-ui-drawlist-star	renderer.md	engine/renderer/ui_surface_target.h:121
-renderer::UiSurfaceTarget::Sampled(RenderGraph*)	function	renderer	renderer-uisurfacetarget-sampled-rendergraph-star	renderer.md	engine/renderer/ui_surface_target.h:129
-renderer::UiSurfaceTarget::Target() const	function	renderer	renderer-uisurfacetarget-target-const	renderer.md	engine/renderer/ui_surface_target.h:134
+renderer::UiSurfaceTarget::Resize(u32,u32)	function	renderer	renderer-uisurfacetarget-resize-u32-u32	renderer.md	engine/renderer/ui_surface_target.h:76
+renderer::UiSurfaceTarget::SetBackground(u32)	function	renderer	renderer-uisurfacetarget-setbackground-u32	renderer.md	engine/renderer/ui_surface_target.h:79
+renderer::UiSurfaceTarget::Handle() const	function	renderer	renderer-uisurfacetarget-handle-const	renderer.md	engine/renderer/ui_surface_target.h:84
+renderer::UiSurfaceTarget::Width() const	function	renderer	renderer-uisurfacetarget-width-const	renderer.md	engine/renderer/ui_surface_target.h:88
+renderer::UiSurfaceTarget::Height() const	function	renderer	renderer-uisurfacetarget-height-const	renderer.md	engine/renderer/ui_surface_target.h:92
+renderer::UiSurfaceTarget::Format() const	function	renderer	renderer-uisurfacetarget-format-const	renderer.md	engine/renderer/ui_surface_target.h:96
+renderer::UiSurfaceTarget::NeedsPaint() const	function	renderer	renderer-uisurfacetarget-needspaint-const	renderer.md	engine/renderer/ui_surface_target.h:101
+renderer::UiSurfaceTarget::Paints() const	function	renderer	renderer-uisurfacetarget-paints-const	renderer.md	engine/renderer/ui_surface_target.h:105
+renderer::UiSurfaceTarget::BeginFrame()	function	renderer	renderer-uisurfacetarget-beginframe	renderer.md	engine/renderer/ui_surface_target.h:109
+renderer::UiSurfaceTarget::AddToGraph(RenderGraph*,UiRenderer*,const ui::DrawList*)	function	renderer	renderer-uisurfacetarget-addtograph-rendergraph-star-uirenderer-star-const-ui-drawlist-star	renderer.md	engine/renderer/ui_surface_target.h:126
+renderer::UiSurfaceTarget::Sampled(RenderGraph*)	function	renderer	renderer-uisurfacetarget-sampled-rendergraph-star	renderer.md	engine/renderer/ui_surface_target.h:134
+renderer::UiSurfaceTarget::Target() const	function	renderer	renderer-uisurfacetarget-target-const	renderer.md	engine/renderer/ui_surface_target.h:139
 renderer::TemporalWrite	struct	renderer	renderer-temporalwrite	renderer.md	engine/renderer/view_history.h:22
 renderer::TemporalWrite::done	variable	renderer	renderer-temporalwrite-done	renderer.md	engine/renderer/view_history.h:24
 renderer::TemporalWritePtr	alias	renderer	renderer-temporalwriteptr	renderer.md	engine/renderer/view_history.h:27
