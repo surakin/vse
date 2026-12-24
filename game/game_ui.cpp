@@ -69,9 +69,9 @@ class GameUi::MenuPanel : public ui::Panel
 public:
     MenuPanel(GameUi& owner, const char* name) : ui::Panel(StringView(name)), owner_(owner)
     {
-        SetPadding(ui::Insets{24.0f, 24.0f, 24.0f, 24.0f});
+        SetPadding(ui::Insets{24.0f, 16.0f, 24.0f, 16.0f});
         auto* rows = MakeUnique<ui::BoxLayout>(ui::Orientation::Vertical, StringView("rows")).Release();
-        rows->SetSpacing(10.0f);
+        rows->SetSpacing(8.0f);
         rows_ = rows;
         Add(*this, rows);
     }
@@ -84,12 +84,24 @@ public:
         title->SetThemeOverride(&owner_.title_theme_);
     }
 
-    void Button(const char* name, const char* text)
+    void Button(const char* name, const char* text) { AddButton(*rows_, name, text, kButtonWidth); }
+
+    // Two beside each other, for a screen too low for one under the other.
+    void Pair(const char* name, const char* text, const char* other_name, const char* other_text)
+    {
+        auto* row = MakeUnique<ui::BoxLayout>(ui::Orientation::Horizontal, StringView("pair")).Release();
+        row->SetSpacing(8.0f);
+        Add(*rows_, row);
+        AddButton(*row, name, text, 0.5f * (kButtonWidth - 8.0f));
+        AddButton(*row, other_name, other_text, 0.5f * (kButtonWidth - 8.0f));
+    }
+
+    void AddButton(ui::Widget& parent, const char* name, const char* text, f32 width)
     {
         auto* button = MakeUnique<ui::Button>(StringView(name), StringView(text)).Release();
         button->OnClick().Connect([](void* user, ui::Button* clicked) { GameUi::Clicked(user, clicked); }, &owner_);
-        MinSize(*button, kButtonWidth, 36.0f);
-        Add(*rows_, button);
+        MinSize(*button, width, 34.0f);
+        Add(parent, button);
     }
 
     void OnEvent(ui::Event& event) override
@@ -138,6 +150,7 @@ GameUi::GameUi(ui::Surface& surface, ui::Widget& root, settings::Settings* setti
     Anchor(*weapon_, 0.0f, 0.0f, kEdge, kEdge + 32.0f);
     objective_ = AddLabel(*hud_, "objective", StringView());
     prompt_ = AddLabel(*hud_, "prompt", StringView());
+    notice_ = AddLabel(*hud_, "notice", StringView());
     crosshair_ = AddImage(*hud_, "crosshair", kImageCrosshair, kCrosshair);
     Anchor(*crosshair_, 0.5f, 0.5f, -0.5f * kCrosshair, -0.5f * kCrosshair);
     reticle_ = AddImage(*hud_, "reticle", kImageReticle, kAim);
@@ -172,6 +185,21 @@ void GameUi::SetHud(const HudState& hud)
     Anchor(*reticle_, 0.0f, 0.0f, hud.pointer.x - 0.5f * kAim, hud.pointer.y - 0.5f * kAim);
 }
 
+void GameUi::SetNotice(StringView text)
+{
+    message_ = String<HeapAllocator>(HeapAllocator::Default(), text);
+    notice_->SetText(text);
+    ui::Constraints limits;
+    limits.max_w = surface_.Width();
+    limits.max_h = surface_.Height();
+    Anchor(*notice_, 0.5f, 0.85f, -0.5f * notice_->MeasureTotal(limits).w, 0.0f);
+    if (menu_notice_ != nullptr)
+    {
+        menu_notice_->SetText(text);
+        menu_notice_->SetVisible(text.Length() != 0);
+    }
+}
+
 void GameUi::Show(Screen screen)
 {
     if (screen == screen_)
@@ -193,6 +221,7 @@ void GameUi::Close()
     {
         ui::Widget* closing = modal_;
         modal_ = nullptr;
+        menu_notice_ = nullptr;
         surface_.CloseModal(closing);
     }
 }
@@ -212,16 +241,20 @@ void GameUi::Open()
     {
     case Screen::Title:
         panel->Title(StringView("Blackout Station"));
-        panel->Button("play", "Play");
+        if (has_save_)
+        {
+            panel->Button("load", "Continue");
+        }
+        panel->Button("play", has_save_ ? "New game" : "Play");
         panel->Button("settings", "Settings");
         panel->Button("quit", "Quit");
         break;
     case Screen::Paused:
         panel->Title(StringView("Paused"));
         panel->Button("resume", "Resume");
+        panel->Pair("save", "Save", "load", "Load");
         panel->Button("settings", "Settings");
-        panel->Button("restart", "Restart the level");
-        panel->Button("quit", "Quit");
+        panel->Pair("restart", "Restart", "quit", "Quit");
         break;
     case Screen::Won:
         panel->Title(StringView("The reactor is running"));
@@ -230,6 +263,10 @@ void GameUi::Open()
         break;
     case Screen::Lost:
         panel->Title(StringView("You are down"));
+        if (has_save_)
+        {
+            panel->Button("load", "Load last save");
+        }
         panel->Button("restart", "Try again");
         panel->Button("quit", "Quit");
         break;
@@ -256,6 +293,12 @@ void GameUi::Open()
         break;
     }
     case Screen::Playing: break;
+    }
+    if (screen_ != Screen::Settings)
+    {
+        menu_notice_ = AddLabel(panel->Rows(), "menu notice", message_.View());
+        menu_notice_->SetWrap(true);
+        menu_notice_->SetVisible(message_.View().Length() != 0);
     }
     modal_ = surface_.ShowModal(UniquePtr<ui::Widget>(panel.Release()));
 }
@@ -306,6 +349,14 @@ void GameUi::Clicked(void* user, ui::Widget* button)
     {
         self.command_ = UiCommand::Restart;
         self.Show(Screen::Playing);
+    }
+    else if (name == StringView("save"))
+    {
+        self.command_ = UiCommand::Save;
+    }
+    else if (name == StringView("load"))
+    {
+        self.command_ = UiCommand::Load;
     }
     else if (name == StringView("quit"))
     {

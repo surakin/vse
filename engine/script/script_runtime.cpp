@@ -285,9 +285,11 @@ struct ScriptRuntime::Impl
     void CollectErrors(u32 count);
 
     void Reconcile(ecs::World* world, bool allow_new);
+    bool creating_only = false;  // inside `StartInstances`: no wakes, deliveries or updates
     void TakeLoaded(Instance* in);
     usize LoadedAt(u64 key) const;
     void Compact();
+    void RebuildMembers();
     void RunPhase(ecs::World* world, f64 dt, bool destroys_only, jobs::Scheduler* scheduler);
     void RunPartition(ecs::World* world, u32 p, f64 dt, bool destroys_only);
     bool Call(PartitionLease* lease, PartitionData* data, Instance* in, const char* callback, f64 dt,
@@ -427,6 +429,19 @@ void ScriptRuntime::Impl::Compact()
         }
     }
     instances = Move(kept);
+    RebuildMembers();  // they hold positions in `instances`, and are read between ticks too (a save, a console)
+}
+
+void ScriptRuntime::Impl::RebuildMembers()
+{
+    for (u32 p = 0; p < config.partitions; ++p)
+    {
+        partitions[p]->members.Clear();
+    }
+    for (usize i = 0; i < instances.Size(); ++i)
+    {
+        partitions[instances[i].partition]->members.Push(static_cast<u32>(i));
+    }
 }
 
 namespace
@@ -934,6 +949,10 @@ void ScriptRuntime::Impl::RunLive(PartitionLease* lease, PartitionData* data, In
             return;
         }
     }
+    if (creating_only)
+    {
+        return;
+    }
     for (u32 s = 0; s < fixed_steps; ++s)
     {
         ++data->stats.fixed_updates;
@@ -1198,7 +1217,7 @@ void ScriptRuntime::Impl::RunPartition(ecs::World* world, u32 p, f64 dt, bool de
     data.outbox.chain = 0;
     data.outbox.weight = 0;
     ScopedPartitionContext scope(&context);
-    if (!destroys_only)
+    if (!destroys_only && !creating_only)
     {
         WakeTimers(&lease, &data, &context, p);
         WakeTasks(&lease, &data, &context);
@@ -1232,12 +1251,8 @@ void ScriptRuntime::Impl::RunPhase(ecs::World* world, f64 dt, bool destroys_only
     for (u32 p = 0; p < count; ++p)
     {
         partitions[p]->commands.Begin(p);
-        partitions[p]->members.Clear();
     }
-    for (usize i = 0; i < instances.Size(); ++i)
-    {
-        partitions[instances[i].partition]->members.Push(static_cast<u32>(i));
-    }
+    RebuildMembers();
     for (u32 p = 0; p < count; ++p)
     {
         partitions[p]->stats = ScriptRuntimeStats();
@@ -1967,6 +1982,19 @@ void ScriptRuntime::Tick(ecs::World* world, f64 dt, jobs::Scheduler* scheduler)
     ++m.tick;
     m.sim_time += dt;
     ++m.stats.ticks;
+    m.stats.instances = m.instances.Size();
+    m.tick_world = nullptr;
+}
+
+void ScriptRuntime::StartInstances(ecs::World* world, jobs::Scheduler* scheduler)
+{
+    Impl& m = *impl_;
+    m.tick_world = world;
+    m.creating_only = true;
+    m.Reconcile(world, true);
+    m.RunPhase(world, 0.0, false, scheduler);
+    m.Compact();
+    m.creating_only = false;
     m.stats.instances = m.instances.Size();
     m.tick_world = nullptr;
 }

@@ -63,6 +63,16 @@ behavior('messy', {
   end,
 })
 
+behavior('listener', {
+  on_create = function(self)
+    self.heard = 0
+    self.updates = 0
+    persist('heard', 'updates')
+    event.on('ping', function(me) me.heard = me.heard + 1 end)
+  end,
+  on_update = function(self) self.updates = self.updates + 1 end,
+})
+
 behavior('badpersist', {
   on_create = function(self) persist(42) end,
 })
@@ -588,6 +598,60 @@ TEST_CASE("Persist: an entity the host destroyed since the last tick is not coun
     rig.runtime->CapturePersistent(&rig.world, rig.index, &report);
     CHECK(report.instances_saved == 2);
     CHECK(report.instances_failed == 0);
+}
+
+TEST_CASE("Persist: a capture after a tick that destroyed instances still reads every other one", "[script][persist]")
+{
+    Rig rig;
+    rig.Populate(200);
+    rig.Tick(1, 1);
+    REQUIRE(rig.index.Sync(rig.world).Ok());
+    for (u32 key = 1; key <= 100; ++key)
+    {
+        REQUIRE(rig.world.Destroy(rig.index.Find(storage::EntityKey{0, key})) == ecs::Status::Ok);
+    }
+    rig.Tick(1, 1);  // the instances go, and those that stay move down
+    const PersistReport report = rig.Capture();
+    CHECK(report.instances_saved == 100);
+    CHECK(report.instances_failed == 0);
+    CHECK(report.fields_saved == 300);  // hp, ticks and the bag of each: none has a target
+}
+
+TEST_CASE("Persist: instances started before the first tick hear an event emitted again in it", "[script][persist]")
+{
+    Rig rig;
+    rig.Add(1, "listener");
+    rig.runtime->StartInstances(&rig.world);
+    u64 tick = 9;
+    f64 time = 9.0;
+    rig.runtime->Clock(&tick, &time);
+    CHECK(tick == 0);
+    CHECK(time == 0.0);
+    CHECK(rig.runtime->Events().Queued().Size() == 0);
+    rig.runtime->Events().Emit("ping", Value(), 0);
+    REQUIRE(rig.runtime->Events().Queued().Size() == 1);
+    CHECK(rig.runtime->Events().Queued()[0].name.View() == StringView("ping"));
+    rig.Capture();
+    CHECK(RecordOf(rig, 1).Find("updates")->AsInt() == 0);
+    rig.Tick(1, 1);
+    rig.Capture();
+    CHECK(RecordOf(rig, 1).Find("heard")->AsInt() == 1);
+    CHECK(RecordOf(rig, 1).Find("updates")->AsInt() == 1);
+}
+
+TEST_CASE("Persist: a waiting event is queued again with its sender and hops", "[script][persist]")
+{
+    Rig rig;
+    EventRecord kept;
+    kept.name = String<HeapAllocator>(HeapAllocator::Default(), StringView("other"));
+    kept.sender_key = 42;
+    kept.chain = 3;
+    CHECK(rig.runtime->Events().Requeue(Move(kept)));
+    REQUIRE(rig.runtime->Events().Queued().Size() == 1);
+    CHECK(rig.runtime->Events().Queued()[0].sender_key == 42);
+    CHECK(rig.runtime->Events().Queued()[0].chain == 3);
+    CHECK_FALSE(rig.runtime->Events().Requeue(EventRecord()));  // no name
+    CHECK(rig.runtime->Events().Queued().Size() == 1);
 }
 
 TEST_CASE("Persist: a nil among the names is an error, not a silent end of the list", "[script][persist]")

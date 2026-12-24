@@ -249,3 +249,26 @@ TEST_CASE("Game: the effects and their textures stay loaded between shots", "[ga
     show.Run(Shooting(false), 60);
     CHECK(show.world.Assets().IsLoaded(muzzle));
 }
+
+TEST_CASE("Game: a level taken up after the alarm starts with the alarm's music", "[game][show]")
+{
+    GameRig game;
+    REQUIRE(game.Load());
+    game::Presentation calm;
+    REQUIRE(calm.Load(&game.world, nullptr, particles::ParticleConfig()));
+    calm.StartMusic();
+    CHECK_FALSE(calm.Alarmed());
+    // As a loaded game finds it: the alarm is on and its cue long gone.
+    game.world.PlacePlayer(Vec3(-35.0f, 0.0f, 0.0f));
+    game::PlayerControls controls;
+    for (u32 i = 0; i < 8; ++i)
+    {
+        controls.use = i == 1;
+        game.world.Tick(controls, kShowDt, kShowTickNanos, nullptr);
+    }
+    REQUIRE(game.world.Phase() == game::LevelPhase::Alarm);
+    game::Presentation after;
+    REQUIRE(after.Load(&game.world, nullptr, particles::ParticleConfig()));
+    after.StartMusic();
+    CHECK(after.Alarmed());
+}

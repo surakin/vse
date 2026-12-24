@@ -1,6 +1,6 @@
 // The game: the station, with the player walking in it, seen from above or from the player's eyes. WASD or the arrows
 // move, Shift sprints, the pointer aims (from above) or looks (first person), the left button fires, R reloads, 1 and
-// 2 choose the weapon, V changes view, E uses, Escape pauses.
+// 2 choose the weapon, V changes view, E uses, F5 saves, F9 loads, Escape pauses.
 
 #include "app/application.h"
 #include "audio/audio_settings.h"
@@ -18,8 +18,11 @@
 #include "os/os.h"
 #include "particles/particle_settings.h"
 #include "platform/entry_point.h"
+#include "io/file_system.h"
+#include "io/path.h"
 #include "presentation.h"
 #include "renderer/scene_frame.h"
+#include "save_file.h"
 #include "view.h"
 
 using namespace vse;
@@ -35,7 +38,7 @@ const char kUsage[] =
     "  --frames N      stop after N frames\n"
     "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
     "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims or looks, the left button fires,\n"
-    "      R reloads, 1 and 2 choose the weapon, V changes view, E uses, Escape pauses.\n";
+    "      R reloads, 1 and 2 choose the weapon, V changes view, E uses, F5 saves, F9 loads, Escape pauses.\n";
 
 void RegisterGameSettings(settings::Registry* registry, void*)
 {
@@ -56,6 +59,15 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     scripts.group = "game";
     scripts.flags = settings::kAdvanced | settings::kRestartRequired;
     registry->Register(scripts);
+
+    settings::SettingDesc save = settings::MakeText("game.save", "");
+    save.env = "ENGINE_GAME_SAVE";
+    save.flag = "save";
+    save.label = "Saved game";
+    save.description = "the file of the saved game (in the user's state folder when empty)";
+    save.group = "game";
+    save.flags = settings::kAdvanced | settings::kRestartRequired;
+    registry->Register(save);
 
     settings::SettingDesc view = settings::MakeEnum("game.view", kViews, 2, 0);
     view.env = "ENGINE_GAME_VIEW";
@@ -171,6 +183,8 @@ protected:
         rifle_ = actions.Add("input.weapon_1", "1", "Rifle");
         repeater_ = actions.Add("input.weapon_2", "2", "Repeater");
         use_ = actions.Add("input.use", "e", "Use");
+        save_ = actions.Add("input.save", "f5", "Save");
+        load_ = actions.Add("input.load", "f9", "Load");
     }
 
     void OnSceneSetup(renderer::SceneFrameSetup& setup) override
@@ -206,6 +220,8 @@ protected:
         Settings().Get().SetCapabilityCheck(&renderer::RendererCapability, renderer);
         screens_ = MakeUnique<game::GameUi>(ui_.Surface(), ui_.Root(), &Settings().Get(), &renderer::ApplySharedChange,
                                             renderer);
+        save_path_ = SavePath(Setting("game.save").AsText());
+        screens_->SetHasSave(HasSave());
         if (!Setting("game.skip_title").AsBool())
         {
             screens_->Show(game::Screen::Title);
@@ -229,6 +245,14 @@ protected:
             }
             Gpu().Scene()->CutHistory();  // nothing of the old level is blended into the new one
             break;
+        case game::UiCommand::Save: SaveGame(); break;
+        case game::UiCommand::Load:
+            if (!LoadGame())
+            {
+                Quit(1);
+                return;
+            }
+            break;
         case game::UiCommand::Play:
         case game::UiCommand::None: break;
         }
@@ -241,6 +265,17 @@ protected:
         {
             SwitchView();
         }
+        else if (playing && Actions().Pressed(save_, input))
+        {
+            SaveGame();
+        }
+        else if (screens_->Current() != game::Screen::Settings && screens_->Current() != game::Screen::Title &&
+                 Actions().Pressed(load_, input) && !LoadGame())
+        {
+            Quit(1);
+            return;
+        }
+        ReportSave();
         ApplyView();
         const f64 sensitivity = Setting("game.mouse_sensitivity").AsFloat();
         view_.Look(input.edges.MotionX(), input.edges.MotionY(), static_cast<f32>(sensitivity) * kRadiansPerPixel);
@@ -325,6 +360,7 @@ protected:
         {
             screens_->Save();
         }
+        writer_.Wait();    // a save under way is finished
         screens_.Reset();  // before the layer whose widgets they are
         ui_.Stop();
         show_.Reset();  // before the device and the sound it uses
@@ -391,20 +427,132 @@ private:
         }
     }
 
+    static constexpr u64 kNoticeNanos = 3'000'000'000ull;
+
+    // The setting's file, or the one in the user's state folder; empty when there is none to be had.
+    static String<HeapAllocator> SavePath(StringView set)
+    {
+        io::Path folder;
+        if (set.Length() == 0 && io::UserStateDirectory(StringView("game"), &folder).Ok())
+        {
+            return String<HeapAllocator>(HeapAllocator::Default(), folder.Join(StringView("save.db")).View());
+        }
+        return String<HeapAllocator>(HeapAllocator::Default(), set);
+    }
+
+    bool HasSave() const
+    {
+        io::Path file;
+        return io::Path::Parse(save_path_.View(), io::NativePathStyle(), &file) && io::Exists(file);
+    }
+
+    void Notice(const char* text)
+    {
+        screens_->SetNotice(StringView(text));
+        notice_until_ = os::MonotonicTimeNanos() + kNoticeNanos;
+    }
+
+    // The state is taken now, between ticks; the file is written by a job.
+    void SaveGame()
+    {
+        if (writer_.Busy())
+        {
+            return;
+        }
+        ReportSave();  // of one just written, before its task is replaced
+        bytes::ByteWriter state;
+        if (!world_->Save(&state))
+        {
+            Notice("Cannot save now");
+            return;
+        }
+        Vector<byte> data;
+        data.Append(state.Bytes().Data(), state.Bytes().Size());
+        static_cast<void>(writer_.Start(Jobs(), save_path_.View(), Move(data)));
+    }
+
+    void ReportSave()
+    {
+        bool written = false;
+        if (writer_.Poll(&written))
+        {
+            Notice(written ? "Game saved" : "Could not save");
+            screens_->SetHasSave(HasSave());
+        }
+        if (notice_until_ != 0 && os::MonotonicTimeNanos() > notice_until_)
+        {
+            screens_->SetNotice(StringView());
+            notice_until_ = 0;
+        }
+    }
+
+    // Takes the saved game up in place of the level as it is, which stays when there is nothing to take. False only
+    // when the level itself cannot be made.
+    bool LoadGame()
+    {
+        writer_.Wait();
+        ReportSave();
+        if (!HasSave())
+        {
+            Notice("No saved game");
+            return true;
+        }
+        Vector<byte> data;
+        if (!game::ReadSaveFile(save_path_.View(), &data))
+        {
+            Notice("Save is damaged or old");
+            return true;
+        }
+        UniquePtr<game::GameWorld> world = MakeWorld();
+        if (world.Get() == nullptr)
+        {
+            return false;
+        }
+        if (!world->Restore(ByteSpan(data.Data(), data.Size())))
+        {
+            Notice("Save is damaged or old");
+            return true;
+        }
+        if (!Begin(Move(world)))
+        {
+            return false;
+        }
+        // The eyes look where the loaded player does.
+        const bool first_person = view_.FirstPerson();
+        view_.SetFirstPerson(!first_person, world_->PlayerYaw());
+        view_.SetFirstPerson(first_person, world_->PlayerYaw());
+        Gpu().Scene()->CutHistory();
+        screens_->Show(game::Screen::Playing);
+        Notice("Game loaded");
+        return true;
+    }
+
+    UniquePtr<game::GameWorld> MakeWorld()
+    {
+        renderer::SceneFrame& frame = *Gpu().Scene();
+        UniquePtr<game::GameWorld> world = MakeUnique<game::GameWorld>();
+        if (!world->Load(pak_.View(), Gpu().Device(), frame.Materials(), frame.Templates(), &Gpu().Resources()))
+        {
+            out::PrintError("game: %s\n", world->Error());
+            world.Reset();
+        }
+        return world;
+    }
+
     // A fresh world and what shows it: at the start, and again after a level is won or lost.
     bool StartLevel()
+    {
+        UniquePtr<game::GameWorld> world = MakeWorld();
+        return world.Get() != nullptr && Begin(Move(world));
+    }
+
+    bool Begin(UniquePtr<game::GameWorld> world)
     {
         renderer::SceneFrame& frame = *Gpu().Scene();
         over_ticks_ = 0;
         show_.Reset();
         DropImages();
-        world_.Reset();
-        world_ = MakeUnique<game::GameWorld>();
-        if (!world_->Load(pak_.View(), Gpu().Device(), frame.Materials(), frame.Templates(), &Gpu().Resources()))
-        {
-            out::PrintError("game: %s\n", world_->Error());
-            return false;
-        }
+        world_ = Move(world);
         if (scripts_.View().Length() != 0 && !world_->WatchScripts(scripts_.View()))
         {
             out::PrintError("game: the scripts in %s cannot be read\n", scripts_.CStr());
@@ -505,7 +653,12 @@ private:
     u32 rifle_ = 0;
     u32 repeater_ = 0;
     u32 use_ = 0;
+    u32 save_ = 0;
+    u32 load_ = 0;
     u32 switches_ = 0;
+    u64 notice_until_ = 0;
+    String<HeapAllocator> save_path_{HeapAllocator::Default()};
+    game::SaveWriter writer_;
     String<HeapAllocator> pak_{HeapAllocator::Default()};
     u32 forward_ = 0;
     u32 back_ = 0;

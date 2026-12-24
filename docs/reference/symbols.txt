@@ -2301,39 +2301,41 @@ script::SceneServices::user	variable	script	script-sceneservices-user	script.md	
 script::RegisterEntityCommandKinds(CommandKindTable*)	function	script	script-registerentitycommandkinds-commandkindtable-star	script.md	engine/script/entity_bindings.h:69
 script::RegisterEntityBindings(BindingRegistry*)	function	script	script-registerentitybindings-bindingregistry-star	script.md	engine/script/entity_bindings.h:78
 script::RegisterEventBindings(BindingRegistry*)	function	script	script-registereventbindings-bindingregistry-star	script.md	engine/script/event_bindings.h:20
-script::kMaxEventNameBytes	variable	script	script-kmaxeventnamebytes	script.md	engine/script/event_bus.h:17
-script::kMaxEventsPerPartition	variable	script	script-kmaxeventsperpartition	script.md	engine/script/event_bus.h:20
-script::kMaxSubscriptionChangesPerPartition	variable	script	script-kmaxsubscriptionchangesperpartition	script.md	engine/script/event_bus.h:23
-script::kMaxSubscriptionsPerPartition	variable	script	script-kmaxsubscriptionsperpartition	script.md	engine/script/event_bus.h:26
-script::kMaxEventPayloadWeight	variable	script	script-kmaxeventpayloadweight	script.md	engine/script/event_bus.h:29
-script::EventPayloadWeight(const Value&)	function	script	script-eventpayloadweight-const-value-amp	script.md	engine/script/event_bus.h:35
-script::EventRecord	struct	script	script-eventrecord	script.md	engine/script/event_bus.h:41
-script::EventRecord::name	variable	script	script-eventrecord-name	script.md	engine/script/event_bus.h:44
-script::EventRecord::payload	variable	script	script-eventrecord-payload	script.md	engine/script/event_bus.h:46
-script::EventRecord::sender_key	variable	script	script-eventrecord-sender-key	script.md	engine/script/event_bus.h:48
-script::EventRecord::target_key	variable	script	script-eventrecord-target-key	script.md	engine/script/event_bus.h:50
-script::EventRecord::chain	variable	script	script-eventrecord-chain	script.md	engine/script/event_bus.h:53
-script::SubscriptionChange	struct	script	script-subscriptionchange	script.md	engine/script/event_bus.h:60
-script::SubscriptionChange::key	variable	script	script-subscriptionchange-key	script.md	engine/script/event_bus.h:63
-script::SubscriptionChange::name	variable	script	script-subscriptionchange-name	script.md	engine/script/event_bus.h:65
-script::SubscriptionChange::add	variable	script	script-subscriptionchange-add	script.md	engine/script/event_bus.h:67
-script::EventOutbox	struct	script	script-eventoutbox	script.md	engine/script/event_bus.h:75
-script::EventOutbox::events	variable	script	script-eventoutbox-events	script.md	engine/script/event_bus.h:78
-script::EventOutbox::changes	variable	script	script-eventoutbox-changes	script.md	engine/script/event_bus.h:80
-script::EventOutbox::weight	variable	script	script-eventoutbox-weight	script.md	engine/script/event_bus.h:82
-script::EventOutbox::chain	variable	script	script-eventoutbox-chain	script.md	engine/script/event_bus.h:84
-script::NativeEventHandler	alias	script	script-nativeeventhandler	script.md	engine/script/event_bus.h:89
-script::EventBus	class	script	script-eventbus	script.md	engine/script/event_bus.h:100
-script::EventBus::EventBus(u32)	function	script	script-eventbus-eventbus-u32	script.md	engine/script/event_bus.h:106
-script::EventBus::SetChainLimit(u32)	function	script	script-eventbus-setchainlimit-u32	script.md	engine/script/event_bus.h:111
-script::EventBus::ChainLimit() const	function	script	script-eventbus-chainlimit-const	script.md	engine/script/event_bus.h:115
-script::EventBus::Emit(StringView,Value,u64)	function	script	script-eventbus-emit-stringview-value-u64	script.md	engine/script/event_bus.h:124
-script::EventBus::Subscribe(StringView,NativeEventHandler,void*)	function	script	script-eventbus-subscribe-stringview-nativeeventhandler-void-star	script.md	engine/script/event_bus.h:133
-script::EventBus::Unsubscribe(u32)	function	script	script-eventbus-unsubscribe-u32	script.md	engine/script/event_bus.h:141
-script::EventBus::Pending() const	function	script	script-eventbus-pending-const	script.md	engine/script/event_bus.h:146
-script::EventBus::Dropped() const	function	script	script-eventbus-dropped-const	script.md	engine/script/event_bus.h:151
-script::EventBus::Accept(EventOutbox*)	function	script	script-eventbus-accept-eventoutbox-star	script.md	engine/script/event_bus.h:159
-script::EventBus::Take(Vector<EventRecord>*)	function	script	script-eventbus-take-vector-lt-eventrecord-gt-star	script.md	engine/script/event_bus.h:166
+script::kMaxEventNameBytes	variable	script	script-kmaxeventnamebytes	script.md	engine/script/event_bus.h:18
+script::kMaxEventsPerPartition	variable	script	script-kmaxeventsperpartition	script.md	engine/script/event_bus.h:21
+script::kMaxSubscriptionChangesPerPartition	variable	script	script-kmaxsubscriptionchangesperpartition	script.md	engine/script/event_bus.h:24
+script::kMaxSubscriptionsPerPartition	variable	script	script-kmaxsubscriptionsperpartition	script.md	engine/script/event_bus.h:27
+script::kMaxEventPayloadWeight	variable	script	script-kmaxeventpayloadweight	script.md	engine/script/event_bus.h:30
+script::EventPayloadWeight(const Value&)	function	script	script-eventpayloadweight-const-value-amp	script.md	engine/script/event_bus.h:36
+script::EventRecord	struct	script	script-eventrecord	script.md	engine/script/event_bus.h:42
+script::EventRecord::name	variable	script	script-eventrecord-name	script.md	engine/script/event_bus.h:45
+script::EventRecord::payload	variable	script	script-eventrecord-payload	script.md	engine/script/event_bus.h:47
+script::EventRecord::sender_key	variable	script	script-eventrecord-sender-key	script.md	engine/script/event_bus.h:49
+script::EventRecord::target_key	variable	script	script-eventrecord-target-key	script.md	engine/script/event_bus.h:51
+script::EventRecord::chain	variable	script	script-eventrecord-chain	script.md	engine/script/event_bus.h:54
+script::SubscriptionChange	struct	script	script-subscriptionchange	script.md	engine/script/event_bus.h:61
+script::SubscriptionChange::key	variable	script	script-subscriptionchange-key	script.md	engine/script/event_bus.h:64
+script::SubscriptionChange::name	variable	script	script-subscriptionchange-name	script.md	engine/script/event_bus.h:66
+script::SubscriptionChange::add	variable	script	script-subscriptionchange-add	script.md	engine/script/event_bus.h:68
+script::EventOutbox	struct	script	script-eventoutbox	script.md	engine/script/event_bus.h:76
+script::EventOutbox::events	variable	script	script-eventoutbox-events	script.md	engine/script/event_bus.h:79
+script::EventOutbox::changes	variable	script	script-eventoutbox-changes	script.md	engine/script/event_bus.h:81
+script::EventOutbox::weight	variable	script	script-eventoutbox-weight	script.md	engine/script/event_bus.h:83
+script::EventOutbox::chain	variable	script	script-eventoutbox-chain	script.md	engine/script/event_bus.h:85
+script::NativeEventHandler	alias	script	script-nativeeventhandler	script.md	engine/script/event_bus.h:90
+script::EventBus	class	script	script-eventbus	script.md	engine/script/event_bus.h:101
+script::EventBus::EventBus(u32)	function	script	script-eventbus-eventbus-u32	script.md	engine/script/event_bus.h:107
+script::EventBus::SetChainLimit(u32)	function	script	script-eventbus-setchainlimit-u32	script.md	engine/script/event_bus.h:112
+script::EventBus::ChainLimit() const	function	script	script-eventbus-chainlimit-const	script.md	engine/script/event_bus.h:116
+script::EventBus::Emit(StringView,Value,u64)	function	script	script-eventbus-emit-stringview-value-u64	script.md	engine/script/event_bus.h:125
+script::EventBus::Requeue(EventRecord&&)	function	script	script-eventbus-requeue-eventrecord-amp-amp	script.md	engine/script/event_bus.h:132
+script::EventBus::Subscribe(StringView,NativeEventHandler,void*)	function	script	script-eventbus-subscribe-stringview-nativeeventhandler-void-star	script.md	engine/script/event_bus.h:141
+script::EventBus::Unsubscribe(u32)	function	script	script-eventbus-unsubscribe-u32	script.md	engine/script/event_bus.h:149
+script::EventBus::Pending() const	function	script	script-eventbus-pending-const	script.md	engine/script/event_bus.h:154
+script::EventBus::Queued() const	function	script	script-eventbus-queued-const	script.md	engine/script/event_bus.h:160
+script::EventBus::Dropped() const	function	script	script-eventbus-dropped-const	script.md	engine/script/event_bus.h:165
+script::EventBus::Accept(EventOutbox*)	function	script	script-eventbus-accept-eventoutbox-star	script.md	engine/script/event_bus.h:173
+script::EventBus::Take(Vector<EventRecord>*)	function	script	script-eventbus-take-vector-lt-eventrecord-gt-star	script.md	engine/script/event_bus.h:180
 script::LogScript	variable	script	script-logscript	script.md	engine/script/log_buffer.h:18
 script::ScriptLogLevel	enum	script	script-scriptloglevel	script.md	engine/script/log_buffer.h:23
 script::ScriptLogLevel::Debug	enumerator	script	script-scriptloglevel-debug	script.md	engine/script/log_buffer.h:26
@@ -2615,8 +2617,9 @@ script::ScriptRuntime::CapturePersistent(ecs::World*,const storage::KeyIndex&,Pe
 script::ScriptRuntime::ResolveLoaded(ecs::World*,const storage::KeyIndex&,LoadReport*)	function	script	script-scriptruntime-resolveloaded-ecs-world-star-const-storage-keyindex-amp-loadreport-star	script.md	engine/script/script_runtime.h:450
 script::ScriptRuntime::Clock(u64*,f64*) const	function	script	script-scriptruntime-clock-u64-star-f64-star-const	script.md	engine/script/script_runtime.h:459
 script::ScriptRuntime::RestoreClock(u64,f64)	function	script	script-scriptruntime-restoreclock-u64-f64	script.md	engine/script/script_runtime.h:467
-script::ScriptRuntime::Tick(ecs::World*,f64,jobs::Scheduler*)	function	script	script-scriptruntime-tick-ecs-world-star-f64-jobs-scheduler-star	script.md	engine/script/script_runtime.h:479
-script::MakeScriptSystem()	function	script	script-makescriptsystem	script.md	engine/script/script_runtime.h:492
+script::ScriptRuntime::StartInstances(ecs::World*,jobs::Scheduler*)	function	script	script-scriptruntime-startinstances-ecs-world-star-jobs-scheduler-star	script.md	engine/script/script_runtime.h:478
+script::ScriptRuntime::Tick(ecs::World*,f64,jobs::Scheduler*)	function	script	script-scriptruntime-tick-ecs-world-star-f64-jobs-scheduler-star	script.md	engine/script/script_runtime.h:490
+script::MakeScriptSystem()	function	script	script-makescriptsystem	script.md	engine/script/script_runtime.h:503
 script::OnScriptError	enum	script	script-onscripterror	script.md	engine/script/script_settings.h:16
 script::OnScriptError::Disable	enumerator	script	script-onscripterror-disable	script.md	engine/script/script_settings.h:19
 script::OnScriptError::Retry	enumerator	script	script-onscripterror-retry	script.md	engine/script/script_settings.h:21

@@ -57,7 +57,8 @@ bool GameWorld::BuildNavigationCache()
         return Fail("the level's boxes could not be sorted into the navigation tiles");
     }
     nav::TileCacheConfig config;
-    config.rebuilds_per_frame = 16;
+    // One tile a tick: all of them are looked at again after a save or a load, and more in one tick would be seen.
+    config.rebuilds_per_frame = 1;
     nav_cache_ = MakeUnique<nav::TileCache>(&nav_mesh_, &nav_grid_, &nav_triangles_, &nav_bins_, nav_agent_,
                                             Span<const nav::AreaVolume>(), config, nullptr);
     navigation_->SetTileCache(nav_cache_.Get());
@@ -338,6 +339,12 @@ bool GameWorld::SpawnEnemy(EnemyKind kind, const Vec3& floor, const Vector<Vec3>
     }
     enemies_.Push(Move(enemy));
     return GiveMind(static_cast<u32>(enemies_.Size() - 1), route, alerted, hunts);
+}
+
+bool GameWorld::SpawnEnemyActor(Actor* enemy)
+{
+    const EnemyType& type = kEnemyTypes[static_cast<u32>(enemy->kind)];
+    return SpawnActor(enemy, type.prefab, Vec3(0.0f, 0.0f, 0.0f), type.health);
 }
 
 bool GameWorld::Occupied(const Vec3& floor) const

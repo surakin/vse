@@ -5,6 +5,8 @@
 #include "animation/components.h"
 #include "animation/manager_resolver.h"
 #include "asset/gpu_loaders.h"
+#include "bytes/byte_writer.h"
+#include "containers/span.h"
 #include "asset/pak_backend.h"
 #include "asset/resource_manager.h"
 #include "asset/resource_table.h"
@@ -221,6 +223,14 @@ public:
     bool WeaponDrawn() const;
     /// Whether it drew the player's body.
     bool BodyDrawn() const;
+    // Writes everything the level's play has changed, between ticks. False, writing nothing, once the level is won or
+    // lost. The navigation crowd is started afresh, here as after `Restore`: what follows a save and what follows its
+    // load are then the same, tick for tick.
+    bool Save(bytes::ByteWriter* out);
+    // Takes what `Save` wrote, into a world just loaded and not yet ticked. False for bytes that are damaged, of
+    // another version or of another level; the world is then in no usable state and is thrown away.
+    bool Restore(ByteSpan data);
+
     /// A hash of the simulation's state, equal for equal runs.
     u64 StateHash() const;
     const char* Error() const { return error_.CStr(); }
@@ -249,6 +259,9 @@ private:
         i32 attacks = 0;
         i32 health = 0;
         Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  // the feet
+        Vector<Vec3> route;                      // what `GiveMind` was told, to tell a loaded one the same
+        bool alerted = false;
+        bool hunts = false;
     };
     struct Door
     {
@@ -295,6 +308,7 @@ private:
     bool SpawnThings();
     bool LoadClips();
     bool LoadNavigation();
+    bool RestartNavigation();
     bool AddNavigationBox(const ecs::LocalTransform& at, const Vec3& half);
     bool BuildNavigationCache();
     bool SpawnDoorsAndCrates();
@@ -303,6 +317,7 @@ private:
     void UpdateCrates();
     void FollowRules();
     bool Occupied(const Vec3& floor) const;
+    bool SpawnEnemyActor(Actor* enemy);  // a body of its kind, somewhere: a load puts it where it was
     bool SpawnEnemy(EnemyKind kind, const Vec3& floor, const Vector<Vec3>& route, bool alerted, bool hunts);
     bool LoadEnemyScripts();
     // Puts its navigation agent, its mind and its script on an enemy's body; `route` is what it walks, in turn.
@@ -328,6 +343,7 @@ private:
     void Hold(const renderer::Camera* held);
     void PrepareMeshes();
 
+    bool ticked_ = false;
     rhi::Device* device_ = nullptr;
     String<HeapAllocator> error_{HeapAllocator::Default()};
     asset::TypeRegistry types_;

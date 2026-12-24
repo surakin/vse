@@ -3137,6 +3137,22 @@ Emits an event from native code; it is delivered at the start of the next script
 | Returns | false (and nothing is queued) for a bad name. |
 | Fails | returns false, as described. |
 
+### `Requeue(EventRecord&&)` {#script-eventbus-requeue-eventrecord-amp-amp}
+
+`method script::EventBus::Requeue` — defined in `engine/script/event_bus.h`
+
+```cpp
+bool Requeue(EventRecord&& record);
+```
+
+Queues a record as it is, sender and hop count included: how a host that saved `Queued` puts the events back.
+
+| Field | Value |
+|---|---|
+| Parameter `record` | taken; its name is 1 to [`script::kMaxEventNameBytes`](#script-kmaxeventnamebytes) bytes. |
+| Returns | false (and nothing is queued) for a bad name. |
+| Fails | returns false, as described. |
+
 ### `Subscribe(StringView,NativeEventHandler,void*)` {#script-eventbus-subscribe-stringview-nativeeventhandler-void-star}
 
 `method script::EventBus::Subscribe` — defined in `engine/script/event_bus.h`
@@ -3183,6 +3199,21 @@ How many events wait for the next tick.
 | Field | Value |
 |---|---|
 | Fails | never. |
+
+### `Queued()` {#script-eventbus-queued-const}
+
+`method script::EventBus::Queued` — defined in `engine/script/event_bus.h`
+
+```cpp
+Span<const EventRecord> Queued() const;
+```
+
+The events that wait for delivery, oldest first: what a save must emit again after a load.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+| Ownership | borrowed; valid until the bus next changes. |
 
 ### `Dropped()` {#script-eventbus-dropped-const}
 
@@ -6603,6 +6634,23 @@ Sets the tick count and the simulation time, for a runtime that continues a save
 | Parameter `tick` | the ticks already run. |
 | Parameter `sim_time` | the simulation seconds already run. |
 | Thread-safety | thread-compatible: between ticks. |
+
+### `StartInstances(ecs::World*,jobs::Scheduler*)` {#script-scriptruntime-startinstances-ecs-world-star-jobs-scheduler-star}
+
+`method script::ScriptRuntime::StartInstances` — defined in `engine/script/script_runtime.h`
+
+```cpp
+void StartInstances(ecs::World* world, jobs::Scheduler* scheduler = nullptr);
+```
+
+Makes the instances of a world's scripts now, without running a tick: each is created, given what a load holds for it, enabled and started, and its subscriptions take effect. No timer wakes, no event is delivered, no update runs and the clock does not move. A runtime that continues a saved session calls it after `ResolveLoaded` and `RestoreClock`, so that events emitted again from the save reach the instances in the first tick.
+
+| Field | Value |
+|---|---|
+| Parameter `world` | as for `Tick`. |
+| Parameter `scheduler` | as for `Tick`. |
+| Aborts | `world` is being iterated. |
+| Ownership | borrows `world` and `scheduler` for the call. |
 
 ### `Tick(ecs::World*,f64,jobs::Scheduler*)` {#script-scriptruntime-tick-ecs-world-star-f64-jobs-scheduler-star}
 

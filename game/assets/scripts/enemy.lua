@@ -225,7 +225,9 @@ behavior('enemy', {
     self.attacks = 0
     self.hurt = false
     fsm.go(self, 'patrol')
-    self.called = self.params.alerted
+    self.called = self.params.alerted or false
+    persist('state', 'entered', 'at', 'until_time', 'known', 'aim', 'windups', 'attacks', 'hurt', 'called', 'heard',
+      'struck', 'winding', 'ready', 'saw', 'cover', 'in_cover', 'sent', 'sent_time')
     -- The handlers only note what happened: a reload replaces what is done about it, and these stay as they were.
     event.on('shot', function(me, shot)
       me.heard = vec3.new(shot.position.x, shot.position.y, shot.position.z)
@@ -254,7 +256,7 @@ behavior('enemy', {
     end
     -- The alarm, or one that was sent after the player and has lost it.
     if self.called or (self.params.hunts and not attending(self)) then
-      self.called = nil
+      self.called = false
       local player = component.get(self.params.player, 'game_body')
       -- One sent after the player finds them wherever they are.
       local near = self.params.hunts or flat(here, transform.position(self.params.player)) <= kAlarm

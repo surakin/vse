@@ -466,6 +466,17 @@ public:
     /// - Thread-safety: thread-compatible: between ticks.
     void RestoreClock(u64 tick, f64 sim_time);
 
+    /// Makes the instances of a world's scripts now, without running a tick: each is created, given what a load holds
+    /// for it, enabled and started, and its subscriptions take effect. No timer wakes, no event is delivered, no update
+    /// runs and the clock does not move. A runtime that continues a saved session calls it after `ResolveLoaded` and
+    /// `RestoreClock`, so that events emitted again from the save reach the instances in the first tick.
+    ///
+    /// - Param world: as for `Tick`.
+    /// - Param scheduler: as for `Tick`.
+    /// - Ownership: borrows `world` and `scheduler` for the call.
+    /// - Aborts: `world` is being iterated.
+    void StartInstances(ecs::World* world, jobs::Scheduler* scheduler = nullptr);
+
     /// Runs one tick on `world`: destroys, creates and starts, enables, fixed updates, updates, the merge, and the
     /// destroys the merge caused. The script system calls it; tests may call it directly.
     ///

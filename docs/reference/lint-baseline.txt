@@ -13,7 +13,7 @@ module	foundation/log	130	130
 module	foundation/types	97	97
 module	foundation/settings	528	528
 module	foundation/bytes	43	43
-module	script	824	824
+module	script	827	827
 module	script_physics	53	53
 module	script_media	128	128
 module	platform/os	130	130

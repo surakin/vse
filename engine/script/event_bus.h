@@ -3,6 +3,7 @@
 // the next tick, in an order that does not depend on threads (docs/guide/scripting.md, "Events").
 #pragma once
 
+#include "containers/span.h"
 #include "containers/vector.h"
 #include "mem/heap_allocator.h"
 #include "script/value.h"
@@ -123,6 +124,13 @@ public:
     /// - Fails: returns false, as described.
     bool Emit(StringView name, Value payload = Value(), u64 target_key = 0);
 
+    /// Queues a record as it is, sender and hop count included: how a host that saved `Queued` puts the events back.
+    ///
+    /// - Param record: taken; its name is 1 to [[script::kMaxEventNameBytes]] bytes.
+    /// - Returns: false (and nothing is queued) for a bad name.
+    /// - Fails: returns false, as described.
+    bool Requeue(EventRecord&& record);
+
     /// Subscribes native code to an event name.
     ///
     /// - Param name: the event name; an empty name receives every event.
@@ -144,6 +152,12 @@ public:
     ///
     /// - Fails: never.
     usize Pending() const { return pending_.Size(); }
+
+    /// The events that wait for delivery, oldest first: what a save must emit again after a load.
+    ///
+    /// - Ownership: borrowed; valid until the bus next changes.
+    /// - Fails: never.
+    Span<const EventRecord> Queued() const { return Span<const EventRecord>(pending_.Data(), pending_.Size()); }
 
     /// How many events were dropped for the chain limit or a bad name since the bus was made.
     ///

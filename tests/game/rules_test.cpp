@@ -375,7 +375,7 @@ TEST_CASE("Game: a rebuilt tile keeps the floor beside a slanted wall", "[game][
     ecs::LocalTransform at;
     at.position = Vec3d(-2.5, 0.0, 20.5);
     game.world.Entities().Create(at, obstacle);
-    game.Run(game::PlayerControls(), 10);
+    game.Run(game::PlayerControls(), 30);  // one tile a tick, behind those the level's own obstacles queued
     const Vector<Vec3> way = Way(game.world.Navigation(), middle, corner);
     REQUIRE_FALSE(way.Empty());
     CHECK((way[way.Size() - 1] - corner).Length() < 0.5f);

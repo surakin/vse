@@ -122,6 +122,13 @@ bool GameWorld::LoadEnemyScripts()
 bool GameWorld::GiveMind(u32 number, const Vector<Vec3>& route, bool alerted, bool hunts)
 {
     Actor* enemy = enemies_[number].Get();
+    enemy->route.Clear();
+    for (const Vec3& point : route)
+    {
+        enemy->route.Push(point);
+    }
+    enemy->alerted = alerted;
+    enemy->hunts = hunts;
     nav::NavAgent agent;
     agent.radius = 0.4f;
     const EnemyType& type = kEnemyTypes[static_cast<u32>(enemy->kind)];

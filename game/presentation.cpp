@@ -162,6 +162,8 @@ bool Presentation::Draw(rhi::Device* device, renderer::DeviceResources* resource
 
 void Presentation::StartMusic()
 {
+    // A level taken up from a save may be past its alarm, whose cue is long gone.
+    alarmed_ = alarmed_ || (world_ != nullptr && world_->Phase() != LevelPhase::Explore);
     if (mixer_ == nullptr || music_playing_)
     {
         return;

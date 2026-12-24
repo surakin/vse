@@ -934,6 +934,7 @@ void GameWorld::TakePickups()
 
 void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::Scheduler* scheduler)
 {
+    ticked_ = true;
     history_.Record(*world_);
     // The dead do nothing.
     const PlayerControls controls = player_.health != 0 ? asked : PlayerControls();

@@ -44,6 +44,17 @@ bool EventBus::Emit(StringView name, Value payload, u64 target_key)
     return true;
 }
 
+bool EventBus::Requeue(EventRecord&& record)
+{
+    if (record.name.Length() == 0 || record.name.Length() > kMaxEventNameBytes)
+    {
+        ++dropped_;
+        return false;
+    }
+    pending_.Push(Move(record));
+    return true;
+}
+
 u32 EventBus::Subscribe(StringView name, NativeEventHandler handler, void* user)
 {
     NativeSub sub;

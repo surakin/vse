@@ -7,6 +7,7 @@
 #include "settings/registry.h"
 #include "settings/settings.h"
 #include "temp_dir.h"
+#include "ui/widgets/label.h"
 #include "ui/layout.h"
 #include "ui/settings_view.h"
 #include "ui/testing/harness.h"
@@ -134,7 +135,7 @@ TEST_CASE("Game: the menus fit and are clicked at one and two times the content 
         CHECK(rig.screens->TakeCommand() == UiCommand::None);
         CHECK(rig.Find("play") == nullptr);
         rig.Show(Screen::Paused);
-        for (const char* name : {"resume", "settings", "restart", "quit"})
+        for (const char* name : {"resume", "save", "load", "settings", "restart", "quit"})
         {
             INFO(name);
             CHECK(rig.Inside(name));
@@ -155,7 +156,9 @@ TEST_CASE("Game: the menus work by the keyboard", "[game][ui]")
     UiRig rig;
     rig.Show(Screen::Paused);
     rig.Press(ui::Key::Down);
-    rig.Press(ui::Key::Enter);  // the second button
+    rig.Press(ui::Key::Down);
+    rig.Press(ui::Key::Down);
+    rig.Press(ui::Key::Enter);  // the fourth button, past Save and Load
     CHECK(rig.screens->Current() == Screen::Settings);
     rig.Press(ui::Key::Escape);
     CHECK(rig.screens->Current() == Screen::Paused);
@@ -175,6 +178,59 @@ TEST_CASE("Game: the menus work by the keyboard", "[game][ui]")
         CHECK(rig.screens->Current() == Screen::Playing);
         CHECK(rig.screens->TakeCommand() == UiCommand::Restart);
     }
+}
+
+TEST_CASE("Game: the menus offer saving, and loading where there is a save", "[game][ui]")
+{
+    for (const f32 scale : {1.0f, 2.0f})
+    {
+        INFO("scale " << scale);
+        UiRig small(scale);
+        small.screens->SetHasSave(true);
+        small.screens->SetNotice(StringView("Save is damaged or old"));
+        for (const Screen screen : {Screen::Title, Screen::Paused, Screen::Lost})
+        {
+            small.Show(screen);
+            CHECK(small.Inside("menu"));
+            CHECK(small.Inside("menu notice"));
+        }
+    }
+    UiRig rig;
+    rig.Show(Screen::Title);
+    CHECK(rig.Find("load") == nullptr);
+    rig.Show(Screen::Lost);
+    CHECK(rig.Find("load") == nullptr);
+    rig.screens->SetHasSave(true);
+    rig.Show(Screen::Title);
+    REQUIRE(rig.Inside("load"));  // "Continue"
+    CHECK(rig.Inside("play"));
+    rig.Click("load");
+    CHECK(rig.screens->TakeCommand() == UiCommand::Load);
+    CHECK(rig.screens->Current() == Screen::Title);  // the program shows the level when it has it
+    rig.Show(Screen::Lost);
+    rig.Click("load");
+    CHECK(rig.screens->TakeCommand() == UiCommand::Load);
+    rig.Show(Screen::Paused);
+    rig.Click("save");
+    CHECK(rig.screens->TakeCommand() == UiCommand::Save);
+    CHECK(rig.screens->Current() == Screen::Paused);
+    // What came of it is said on the menu, and on the HUD behind it.
+    rig.screens->SetNotice(StringView("Game saved"));
+    rig.harness.Advance(0);
+    CHECK(static_cast<ui::Label*>(rig.Find("menu notice"))->GetText() == StringView("Game saved"));
+    CHECK(rig.Inside("menu notice"));  // said after the menu was up: there is room for it
+    CHECK(static_cast<ui::Label*>(rig.harness.Find(StringView("notice")))->GetText() == StringView("Game saved"));
+    rig.screens->SetNotice(StringView("Save is damaged or old"));
+    rig.harness.Advance(0);
+    const ui::Rect panel = rig.RectOf("menu");
+    const ui::Rect said = rig.RectOf("menu notice");
+    CHECK(said.h > 10.0f);
+    ui::Constraints any;
+    CHECK(rig.Find("menu notice")->MeasureTotal(any).w <= said.w + 0.5f);  // none of it cut off
+    CHECK(said.x >= panel.x);
+    CHECK(said.x + said.w <= panel.x + panel.w);
+    rig.Show(Screen::Playing);
+    CHECK(rig.Inside("notice"));
 }
 
 TEST_CASE("Game: the settings screen offers the view, the volumes, anti-aliasing and the keys", "[game][ui]")

@@ -49,6 +49,8 @@ public:
     /// Starts the music, once.
     void StartMusic();
     void SetVolumes(f32 sound, f32 music);
+    // Whether the music is, or will be, the alarm's.
+    bool Alarmed() const { return alarmed_; }
 
     /// One tick after the world's: takes its cues and moves the sounds and particles on. `listener` is the camera of
     /// the view shown, and `ears` where it hears from.

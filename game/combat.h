@@ -47,6 +47,26 @@ public:
     void Give(Weapon weapon, u32 reserve);
     /// Adds to a reserve, up to the most carried. Returns false when it is full, or the weapon's never runs out.
     bool AddAmmunition(Weapon weapon, u32 count);
+    // All of it, for a save.
+    struct Saved
+    {
+        Array<bool, kWeapons> has;
+        Array<u32, kWeapons> magazine;
+        Array<u32, kWeapons> reserve;
+        Weapon current = Weapon::Rifle;
+        u32 cooldown = 0;
+        u32 reloading = 0;
+    };
+    Saved Save() const { return Saved{has_, magazine_, reserve_, current_, cooldown_, reloading_}; }
+    void Restore(const Saved& saved)
+    {
+        has_ = saved.has;
+        magazine_ = saved.magazine;
+        reserve_ = saved.reserve;
+        current_ = saved.current;
+        cooldown_ = saved.cooldown;
+        reloading_ = saved.reloading;
+    }
     /// Ticks until the next shot may leave, and left of a reload.
     u32 Cooldown() const { return cooldown_; }
     u32 ReloadLeft() const { return reloading_; }

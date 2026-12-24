@@ -39,6 +39,8 @@ enum class UiCommand : u8
     None,
     Play,     // from the title
     Restart,  // the level again
+    Save,     // the program says how it went with `SetNotice`
+    Load,     // the program shows the level when it has it
     Quit,
 };
 
@@ -68,6 +70,10 @@ public:
     Screen Current() const { return screen_; }
     bool Blocking() const { return screen_ != Screen::Playing; }
     void SetHud(const HudState& hud);
+    // Whether there is a saved game to offer on the title and the lost screen; set before the screen is shown.
+    void SetHasSave(bool has_save) { has_save_ = has_save; }
+    // A short message, on the HUD and on the menu that is up; empty for none.
+    void SetNotice(StringView text);
     // The menu that is up, or null while playing.
     ui::Widget* Menu() const { return modal_; }
     // Writes the user's settings file if a setting changed; a failure is logged.
@@ -95,6 +101,10 @@ private:
     ui::Label* weapon_ = nullptr;
     ui::Label* objective_ = nullptr;
     ui::Label* prompt_ = nullptr;
+    ui::Label* notice_ = nullptr;
+    ui::Label* menu_notice_ = nullptr;  // of the menu that is up
+    String<HeapAllocator> message_{HeapAllocator::Default()};
+    bool has_save_ = false;
     ui::Image* crosshair_ = nullptr;
     ui::Image* reticle_ = nullptr;
     ui::Widget* modal_ = nullptr;  // owned by the surface

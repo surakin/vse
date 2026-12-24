@@ -13,6 +13,7 @@ behavior('level', {
     self.phase = kExplore
     self.wave = 0
     self.ends = 0
+    persist('phase', 'wave', 'ends', 'card', 'used')
     -- The handlers only note what happened.
     event.on('pickup', function(me, pickup)
       if pickup.kind == 'keycard' then me.card = true end

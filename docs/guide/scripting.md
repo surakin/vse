@@ -671,8 +671,12 @@ not saved: closures, userdata, coroutines and any field not marked; a script reb
   back.
 - **Entities.** Entity handles inside persistent fields are written as stable keys and found again after the load (a handle whose entity is not in the world reads as an
   invalid entity). Handles inside a `script` component's `params` are written as packed ids and are not remapped.
-- **Not saved.** Coroutines and timers waiting at the time (`PersistReport::coroutines_not_saved` counts them) and events queued but not yet delivered: a restored session
-  starts without them. `persist_coroutine` and `on_cancel` are not built (`KNOWN-ISSUES.md`).
+- **Events that wait.** An event emitted in one tick is delivered in the next, so a save between the two has to keep it: `ScriptRuntime::Events().Queued()` lists them
+  (name, payload, target), and after a load the host queues them again. An instance subscribes when it is made, which in an ordinary tick is after that tick's deliveries;
+  `ScriptRuntime::StartInstances(&world)` makes the loaded instances first (create, saved fields, `on_load`, enable, `on_start`; no update, no delivery, the clock stands),
+  so that what is emitted again reaches them in the first tick; `Requeue` puts a saved record back with its sender and hop count. The order after a load is `ResolveLoaded`, `RestoreClock`, `StartInstances`, `Requeue`. `StartInstances` makes every instance, also one whose entity was given its script in the last tick before the save and had none yet: that one hears the events that waited, where in the session that saved it did not.
+- **Not saved.** Coroutines and timers waiting at the time (`PersistReport::coroutines_not_saved` counts them): a restored session starts without them.
+  `persist_coroutine` and `on_cancel` are not built (`KNOWN-ISSUES.md`).
 - **Equal runs.** A scripted entity's random stream is seeded from the runtime seed, the entity id and the tick; `RestoreClock` restores the tick, and a world loaded in key
   order into an empty world gets its entities in that order. A session saved at tick N and continued on any thread count reaches the same hash as the uninterrupted one
   (`tests/script/script_persist_test.cpp`).
