@@ -61,7 +61,12 @@ public:
     bool Create(rhi::Device* device, const UiSurfaceTargetDesc& desc, u32 width, u32 height, DeviceResources* resources,
                 const char* debug_name);
     /// Destroys the texture.
-    void Destroy() { target_.Destroy(); }
+    void Destroy()
+    {
+        target_.Destroy();
+        painted_ = false;
+        BeginFrame();  // the frame's graph resource was of the texture that is gone
+    }
 
     /// Gives the target a new size, as [[renderer::ViewportTarget::Resize]]; the picture is lost, so `NeedsPaint`
     /// becomes true.

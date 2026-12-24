@@ -1035,3 +1035,21 @@ TEST_CASE("A paste that holds nothing printable leaves the selection alone", "[u
     r.Key(Key::V, os::kModShortcut);
     CHECK(r.field->Text() == StringView("ab me"));  // the tab is dropped, the second line is not pasted
 }
+
+namespace vse::ui
+{
+
+TEST_CASE("TextField: a widened field scrolls back without waiting for a key", "[ui][textfield]")
+{
+    Rig r(80);
+    r.Type("the quick brown fox jumps over the lazy dog");
+    r.h.Advance(0);
+    REQUIRE(r.field->ScrollX() > 0);
+    r.field->SetBounds(TfRect(10, 10, 380, 30));
+    r.h.Advance(0);
+    RecordingCanvas canvas;
+    r.field->Draw(canvas);
+    CHECK(r.field->ScrollX() == 0);
+}
+
+}  // namespace vse::ui

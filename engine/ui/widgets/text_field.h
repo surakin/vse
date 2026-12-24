@@ -244,6 +244,7 @@ private:
     u32 caret_ = 0;
     u32 anchor_ = 0;
     f32 scroll_x_ = 0;
+    f32 scrolled_width_ = 0;  // the width `scroll_x_` was worked out for
     bool read_only_ = false;
     bool password_ = false;
     bool frame_ = true;

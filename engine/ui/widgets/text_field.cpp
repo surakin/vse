@@ -307,6 +307,7 @@ void TextField::EnsureCaretVisible()
     }
     const f32 scale = surface->Scale();
     const ResolvedStyle style = surface->Themes().Resolve(widget_kind::kTextField, VariantId(0), State(), scale);
+    scrolled_width_ = Bounds().w;
     const f32 inner = Bounds().w - PaddingX(style) * 2;
     if (!(inner > 0))
     {
@@ -388,6 +389,10 @@ void TextField::Draw(Canvas& canvas)
     if (!Prepare())
     {
         return;
+    }
+    if (scrolled_width_ != b.w)
+    {
+        EnsureCaretVisible();  // given its text before it had a place, or resized since
     }
     const bool focused = (state & kStateFocused) != 0;
     const f32 pad = PaddingX(style);
