@@ -35,15 +35,15 @@ struct SipState
 
 }  // namespace
 
-u8 FirstByte(PacketKind kind, bool has_ack)
+u8 FirstByte(PacketKind kind, bool has_ack, bool from_acceptor)
 {
-    return static_cast<u8>(static_cast<u8>(kind) | (has_ack ? 0x08 : 0) | (kVersion << 5));
+    return static_cast<u8>(static_cast<u8>(kind) | (has_ack ? 0x08 : 0) | (from_acceptor ? 0x10 : 0) | (kVersion << 5));
 }
 
-bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack)
+bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack, bool* from_acceptor)
 {
     const bool flag = (first & 0x08) != 0;
-    if ((first >> 5) != kVersion || (first & 0x10) != 0 || (first & 0x07) > static_cast<u8>(PacketKind::Reset))
+    if ((first >> 5) != kVersion || (first & 0x07) > static_cast<u8>(PacketKind::Reset))
     {
         return false;
     }
@@ -52,10 +52,20 @@ bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack)
     {
         return false;
     }
+    // The direction is marked where a connection id is read: on the handshake it means nothing and must be zero.
+    const bool acceptor = (first & 0x10) != 0;
+    if (acceptor && k != PacketKind::Payload && k != PacketKind::Disconnect && k != PacketKind::Reset)
+    {
+        return false;
+    }
     *kind = k;
     if (has_ack != nullptr)
     {
         *has_ack = flag;
+    }
+    if (from_acceptor != nullptr)
+    {
+        *from_acceptor = acceptor;
     }
     return true;
 }
@@ -179,7 +189,7 @@ u32 SendLog::OnAck(u16 ack, u32 bits, Vector<u16>* newly)
 
 void WritePayloadHeader(const PayloadHeader& header, Vector<byte>* out)
 {
-    out->Push(static_cast<byte>(FirstByte(PacketKind::Payload, header.has_ack)));
+    out->Push(static_cast<byte>(FirstByte(PacketKind::Payload, header.has_ack, header.from_acceptor)));
     const u32 fields[3] = {header.connection, header.sequence, header.ack};
     for (u32 f : fields)
     {
@@ -201,7 +211,8 @@ bool ReadPayloadHeader(ByteSpan packet, PayloadHeader* header, ByteSpan* body)
     const auto u16_at = [&](usize at)
     { return static_cast<u16>(static_cast<u8>(packet[at]) | (static_cast<u8>(packet[at + 1]) << 8)); };
     PacketKind kind = PacketKind::Payload;
-    if (!ParseFirstByte(static_cast<u8>(packet[0]), &kind, &header->has_ack) || kind != PacketKind::Payload)
+    if (!ParseFirstByte(static_cast<u8>(packet[0]), &kind, &header->has_ack, &header->from_acceptor) ||
+        kind != PacketKind::Payload)
     {
         return false;
     }

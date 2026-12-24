@@ -31,7 +31,7 @@ namespace vse::net::udp
 {
 
 /// The protocol version carried in every packet.
-constexpr u8 kVersion = 1;
+constexpr u8 kVersion = 2;
 
 /// The largest datagram the transport sends (the IPv6 minimum MTU less the headers, rounded down).
 constexpr usize kMtu = 1200;
@@ -71,7 +71,7 @@ enum class DenyReason : u8
 /// - Param has_ack: for a payload: the acknowledgement fields mean something (a packet was received).
 /// - Returns: kind, flag and version.
 /// - Fails: never.
-u8 FirstByte(PacketKind kind, bool has_ack = false);
+u8 FirstByte(PacketKind kind, bool has_ack = false, bool from_acceptor = false);
 
 /// Reads the first byte of a packet.
 /// - Param first: the byte.
@@ -79,7 +79,7 @@ u8 FirstByte(PacketKind kind, bool has_ack = false);
 /// - Param has_ack: receives the acknowledgement flag (false for every kind but a payload).
 /// - Returns: false if the version is not ours, the kind is unknown, or a flag is set that the kind does not use.
 /// - Ownership: the outputs are written when true is returned.
-bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack = nullptr);
+bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack = nullptr, bool* from_acceptor = nullptr);
 
 /// SipHash-2-4 (Aumasson and Bernstein, 2012) of `data` under a 128-bit key. A keyed hash for the handshake cookie so a
 /// stranger cannot forge one without the key; it is **not** an authenticated encryption, and the cookie only stops
@@ -179,11 +179,12 @@ private:
 /// - Thread-safety: thread-compatible plain data.
 struct PayloadHeader
 {
-    u16 connection = 0;    ///< The server's id for the connection.
-    u16 sequence = 0;      ///< This packet's sequence number.
-    u16 ack = 0;           ///< The newest sequence the sender has received.
-    u32 ack_bits = 0;      ///< The 32 before it, as in [[net::udp::ReceiveWindow::Bits]].
-    bool has_ack = false;  ///< False until the sender has received a packet: `ack` and `ack_bits` mean nothing.
+    u16 connection = 0;          ///< The server's id for the connection.
+    u16 sequence = 0;            ///< This packet's sequence number.
+    u16 ack = 0;                 ///< The newest sequence the sender has received.
+    u32 ack_bits = 0;            ///< The 32 before it, as in [[net::udp::ReceiveWindow::Bits]].
+    bool has_ack = false;        ///< False until the sender has received a packet: `ack` and `ack_bits` mean nothing.
+    bool from_acceptor = false;  ///< Sent by the side that accepted the connection, which chose `connection`.
 };
 
 /// Appends a payload header (kind byte included).

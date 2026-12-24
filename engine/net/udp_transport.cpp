@@ -99,11 +99,25 @@ struct UdpSentPacket
     Vector<u64> frames;  // handles of the reliable frames it carried
 };
 
+// A reliable message the peer may not have taken yet.
+struct UdpSending
+{
+    u32 frames = 0;  // not yet acknowledged
+    u32 bytes = 0;
+    bool started = false;  // counted in the connection's bytes ahead
+};
+
 struct UdpChannelOut
 {
     Vector<u64> queue;  // handles, oldest first from `head`
     usize head = 0;
     u16 next_seq[4] = {};
+    // For the two reliable kinds: the oldest sequence number not wholly acknowledged, and the messages from it on. The
+    // peer expects `base` or later, so staying within its window of `base` keeps a message from arriving too far ahead.
+    u16 base[2] = {};
+    HashMap<u16, UdpSending, HeapAllocator> sending[2] = {
+        HashMap<u16, UdpSending, HeapAllocator>{HeapAllocator::Default()},
+        HashMap<u16, UdpSending, HeapAllocator>{HeapAllocator::Default()}};
 };
 
 struct UdpRecvSpace
@@ -174,7 +188,8 @@ struct UdpConn
     u64 frames_first_sent = 0;
     f64 cwnd = kUdpInitialWindow;  // congestion window, bytes
     f64 ssthresh = kUdpMaxWindow;
-    usize in_flight = 0;  // bytes of packets sent and neither acknowledged nor declared lost
+    usize in_flight = 0;    // bytes of packets sent and neither acknowledged nor declared lost
+    usize bytes_ahead = 0;  // reliable messages started and not yet below their channel's base
     bool in_recovery = false;
     u16 recovery_seq = 0;  // packets up to this one were sent before the last window cut
     u64 last_timeout_cut = 0;
@@ -205,6 +220,7 @@ struct UdpLingering
 {
     Endpoint peer;
     u16 wire_id = 0;
+    bool incoming = false;  // whether the connection being closed was accepted here
     u32 code = 0;
     u32 sends_left = 0;
     u64 next_send = 0;
@@ -618,11 +634,52 @@ struct UdpTransport::Impl
         {
             --c->inflight_frames;
         }
+        if (IsReliableKind(f->rel))
+        {
+            Acknowledged(c, f->channel, ReliableIndex(f->rel), f->seq);
+        }
         --c->queued_frames;
         c->queued_bytes -= f->data.Size();
         f->live = false;
         f->data = Vector<byte>();
         c->free_slots.Push(static_cast<u32>(handle & 0xffffffffu));
+    }
+
+    static usize ReliableIndex(u8 rel) { return rel - static_cast<u8>(Reliability::ReliableOrdered); }
+
+    static void Acknowledged(UdpConn* c, u8 channel, usize k, u16 seq)
+    {
+        UdpChannelOut& out = c->out[channel];
+        if (UdpSending* m = out.sending[k].Find(seq))
+        {
+            --m->frames;
+        }
+        // Bytes stay counted until everything older has arrived: until then the peer holds them.
+        for (UdpSending* m = out.sending[k].Find(out.base[k]); m != nullptr && m->frames == 0;
+             m = out.sending[k].Find(out.base[k]))
+        {
+            c->bytes_ahead -= m->started ? m->bytes : 0;
+            out.sending[k].Remove(out.base[k]);
+            ++out.base[k];
+        }
+    }
+
+    // Whether a reliable frame not sent before may go now without passing what the peer can reorder or buffer.
+    bool PeerHasRoom(UdpConn* c, const UdpOutFrame& f) const
+    {
+        const usize k = ReliableIndex(f.rel);
+        UdpChannelOut& out = c->out[f.channel];
+        if (f.seq == out.base[k])
+        {
+            return true;  // the oldest always may: it is what everything else waits for
+        }
+        if (udp::SeqDistance(f.seq, out.base[k]) > kUdpLookahead)
+        {
+            return false;
+        }
+        const UdpSending* m = out.sending[k].Find(f.seq);
+        // The peer's limit is taken to be ours. A message is admitted whole, so only its first frame is checked.
+        return m == nullptr || m->started || c->bytes_ahead + m->bytes <= config.max_receive_buffer_bytes;
     }
 
     // Makes room for a new unreliable message by discarding the oldest queued unreliable frames: a reliable message is
@@ -664,6 +721,13 @@ struct UdpTransport::Impl
         }
         UdpChannelOut& out = c->out[channel];
         const u16 seq = out.next_seq[rel]++;
+        if (IsReliableKind(rel))
+        {
+            UdpSending m;
+            m.frames = static_cast<u32>(count);
+            m.bytes = static_cast<u32>(bytes.Size());
+            out.sending[ReliableIndex(rel)].Insert(seq, m);
+        }
         if (count == 1)
         {
             out.queue.Push(NewFrame(c, channel, rel, seq, 0, 0, 0, bytes));
@@ -842,6 +906,7 @@ struct UdpTransport::Impl
         Vector<byte> p;
         udp::PayloadHeader h;
         h.connection = c->wire_id;
+        h.from_acceptor = c->incoming;
         h.sequence = c->send_seq;
         h.has_ack = c->recv.Any();
         h.ack = c->recv.Latest();
@@ -891,6 +956,10 @@ struct UdpTransport::Impl
                 {
                     break;  // the window is full: this channel waits for acknowledgements
                 }
+                if (IsReliableKind(f->rel) && !PeerHasRoom(c, *f))
+                {
+                    break;
+                }
                 if (p.Size() + EncodedSize(*f) > udp::kMtu)
                 {
                     full = true;
@@ -898,6 +967,15 @@ struct UdpTransport::Impl
                 }
                 AppendFrame(*f, &p);
                 carried.Push(handle);
+                if (IsReliableKind(f->rel))
+                {
+                    UdpSending* m = out.sending[ReliableIndex(f->rel)].Find(f->seq);
+                    if (m != nullptr && !m->started)
+                    {
+                        m->started = true;
+                        c->bytes_ahead += m->bytes;
+                    }
+                }
                 new_reliable += IsReliableKind(f->rel) ? 1 : 0;
                 ++out.head;
             }
@@ -1162,12 +1240,14 @@ struct UdpTransport::Impl
 
     // ---- receiving ----
 
-    UdpConn* FindPayloadTarget(const Endpoint& from, u16 wire_id) const
+    // The connection a packet from `from` names. Wire ids are chosen by the accepting side, so one from it can only be
+    // for a connection made here, and one from the connecting side only for a connection accepted here.
+    UdpConn* FindPayloadTarget(const Endpoint& from, u16 wire_id, bool from_acceptor) const
     {
-        UdpConn* const* found = by_wire.Find(wire_id);
-        if (found != nullptr && (*found)->peer == from)
+        if (!from_acceptor)
         {
-            return *found;
+            UdpConn* const* found = by_wire.Find(wire_id);
+            return found != nullptr && (*found)->peer == from ? *found : nullptr;
         }
         for (usize i = 0; i < conns.Size(); ++i)
         {
@@ -1399,20 +1479,21 @@ struct UdpTransport::Impl
             ++counters.dropped_short;
             return;
         }
-        UdpConn* c = FindPayloadTarget(from, h.connection);
+        UdpConn* c = FindPayloadTarget(from, h.connection, h.from_acceptor);
         if (c == nullptr)
         {
             for (usize i = 0; i < lingering.Size(); ++i)
             {
-                if (lingering[i].wire_id == h.connection && lingering[i].peer == from)
+                if (lingering[i].wire_id == h.connection && lingering[i].peer == from &&
+                    lingering[i].incoming != h.from_acceptor)
                 {
                     return;  // we are telling this peer it is closed: a Reset would race the Disconnect
                 }
             }
-            if (listening)
+            if (listening && !h.from_acceptor)
             {
                 Vector<byte> p;  // tell a client whose connection we lost, instead of leaving it to time out
-                p.Push(static_cast<byte>(udp::FirstByte(udp::PacketKind::Reset)));
+                p.Push(static_cast<byte>(udp::FirstByte(udp::PacketKind::Reset, false, true)));
                 PutU16(&p, h.connection);
                 ++counters.resets_sent;
                 Emit(from, p);
@@ -1468,6 +1549,7 @@ struct UdpTransport::Impl
             UdpLingering l;
             l.peer = c->peer;
             l.wire_id = c->wire_id;
+            l.incoming = c->incoming;
             l.code = 0;
             l.sends_left = config.close_repeats != 0 ? config.close_repeats : 1;
             l.next_send = Now();
@@ -1644,6 +1726,29 @@ struct UdpTransport::Impl
         return rs.buffered.Contains(seq);
     }
 
+    // Discards the unreliable reassembly that started first; false when there is none.
+    bool DropOldestPartial(UdpConn* c)
+    {
+        usize oldest = c->reassemblies.Size();
+        for (usize i = 0; i < c->reassemblies.Size(); ++i)
+        {
+            const UdpReassembly& r = c->reassemblies[i];
+            if (!IsReliableKind(r.rel) &&
+                (oldest == c->reassemblies.Size() || r.started < c->reassemblies[oldest].started))
+            {
+                oldest = i;
+            }
+        }
+        if (oldest == c->reassemblies.Size())
+        {
+            return false;
+        }
+        c->receive_bytes -= c->reassemblies[oldest].total;
+        total_receive -= c->reassemblies[oldest].total;
+        c->reassemblies.Remove(oldest);
+        return true;
+    }
+
     // Removes reliable reassemblies of messages that were completed meanwhile (a duplicate fragment can start one
     // after its message was delivered, and no further fragment will come to finish it).
     void DropObsoleteReassemblies(UdpConn* c)
@@ -1711,6 +1816,15 @@ struct UdpTransport::Impl
             {
                 DropObsoleteReassemblies(c);  // duplicates of delivered messages leave partial ones behind
             }
+            // Partial unreliable messages may never complete: the oldest go before anything else is refused.
+            while (c->reassemblies.Size() >= config.max_reassemblies ||
+                   c->receive_bytes + total > config.max_receive_buffer_bytes)
+            {
+                if (!DropOldestPartial(c))
+                {
+                    break;
+                }
+            }
             if (c->reassemblies.Size() >= config.max_reassemblies ||
                 c->receive_bytes + total > config.max_receive_buffer_bytes || OverBudget(total))
             {
@@ -1727,6 +1841,7 @@ struct UdpTransport::Impl
             r.data.Resize(total);
             c->receive_bytes += total;
             total_receive += total;
+            found = c->reassemblies.Size();  // dropping partial messages above moves the end
             c->reassemblies.Push(Move(r));
         }
         UdpReassembly& r = c->reassemblies[found];
@@ -1774,7 +1889,7 @@ struct UdpTransport::Impl
         }
         else
         {
-            c = FindPayloadTarget(from, ReadU16(packet, 1));
+            c = FindPayloadTarget(from, ReadU16(packet, 1), (static_cast<u8>(packet[0]) & 0x10) != 0);
         }
         if (c != nullptr && c->state == UdpState::Connected)
         {
@@ -1794,7 +1909,7 @@ struct UdpTransport::Impl
             ++counters.dropped_short;
             return;
         }
-        UdpConn* c = FindPayloadTarget(from, ReadU16(packet, 1));
+        UdpConn* c = FindPayloadTarget(from, ReadU16(packet, 1), true);
         if (c != nullptr && !c->incoming && c->state == UdpState::Connected)
         {
             End(c, DisconnectReason::Reset, 0);
@@ -1912,7 +2027,7 @@ struct UdpTransport::Impl
             if (now >= l.next_send)
             {
                 Vector<byte> p;
-                p.Push(static_cast<byte>(udp::FirstByte(udp::PacketKind::Disconnect)));
+                p.Push(static_cast<byte>(udp::FirstByte(udp::PacketKind::Disconnect, false, l.incoming)));
                 PutU16(&p, l.wire_id);
                 PutU32(&p, l.code);
                 if (l.has_salt)
@@ -2075,6 +2190,7 @@ Status UdpTransport::Close(ConnectionId connection, u32 code)
         UdpLingering l;
         l.peer = c->peer;
         l.wire_id = c->state == UdpState::Connected ? c->wire_id : 0;
+        l.incoming = c->incoming;
         l.has_salt = c->state != UdpState::Connected;
         l.salt = c->client_salt;
         l.code = code;

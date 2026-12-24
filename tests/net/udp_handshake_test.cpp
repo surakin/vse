@@ -221,6 +221,43 @@ TEST_CASE("UDP protocol: the send log reports each acknowledged packet once", "[
     CHECK(log.OnAck(100, 0, &newly) == 0);    // never sent
 }
 
+TEST_CASE("UDP transport: two peers that listen and connect to each other keep the two connections apart", "[net][udp]")
+{
+    // Each side numbers the connections it accepts from 1, so both connections between the two have the same number.
+    SimNetwork net(13);
+    net.SetDefaultLink(Link(0, 0, 0));
+    const Endpoint other = UEp("127.0.0.1:9001");
+    Side a(net, kServer, TestConfig());
+    Side b(net, other, TestConfig());
+    REQUIRE(a.transport.Listen(kServer).Ok());
+    REQUIRE(b.transport.Listen(other).Ok());
+    ConnectionId a_to_b = 0;
+    ConnectionId b_to_a = 0;
+    REQUIRE(a.transport.Connect(other, &a_to_b).Ok());
+    REQUIRE(b.transport.Connect(kServer, &b_to_a).Ok());
+    Run(net, 300, &a, &b);
+    REQUIRE(a.Count(EventKind::Opened) == 2);
+    REQUIRE(b.Count(EventKind::Opened) == 2);
+
+    const byte from_a[1] = {static_cast<byte>(0xA)};
+    const byte from_b[1] = {static_cast<byte>(0xB)};
+    REQUIRE(a.transport.Send(a_to_b, 0, ByteSpan(from_a, 1), Reliability::ReliableOrdered).Ok());
+    REQUIRE(b.transport.Send(b_to_a, 0, ByteSpan(from_b, 1), Reliability::ReliableOrdered).Ok());
+    Run(net, 500, &a, &b);
+    // Each message arrives on the connection the other side accepted, not on the one it made.
+    REQUIRE(b.Count(EventKind::Message) == 1);
+    REQUIRE(a.Count(EventKind::Message) == 1);
+    CHECK(b.First(EventKind::Message)->connection != b_to_a);
+    CHECK(a.First(EventKind::Message)->connection != a_to_b);
+
+    // Closing one leaves the other working.
+    REQUIRE(a.transport.Close(a_to_b, 7).Ok());
+    Run(net, 300, &a, &b);
+    CHECK(a.Count(EventKind::Closed) == 1);
+    CHECK(b.Count(EventKind::Closed) == 1);
+    CHECK(b.First(EventKind::Closed)->connection != b_to_a);
+}
+
 TEST_CASE("UDP transport: connect, exchange messages, acknowledgements flow", "[net][udp]")
 {
     SimNetwork net(11);

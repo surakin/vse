@@ -421,7 +421,12 @@ public:
             if (udp::ReadPayloadHeader(bytes, &h, &body))
             {
                 wire_id = h.connection;
-                next_sequence = static_cast<u16>(h.sequence + 1000);
+                // Ahead of the client's own packets, and never back behind ones a test has injected.
+                const u16 ahead = static_cast<u16>(h.sequence + 1000);
+                if (!known || udp::SeqNewer(ahead, next_sequence))
+                {
+                    next_sequence = ahead;
+                }
                 known = true;
             }
         }
@@ -680,6 +685,73 @@ TEST_CASE("UDP transport: a message limit the wire cannot carry is lowered, and 
     big.Resize(static_cast<usize>(65535) * 1024 + 1);
     CHECK(p.client.transport.Send(p.cc, 0, ByteSpan(big.Data(), big.Size()), Reliability::ReliableOrdered)
               .Is(ErrorCode::MessageTooLarge));
+}
+
+}  // namespace vse::net
+
+namespace vse::net
+{
+
+TEST_CASE("UDP transport: a burst of reliable messages with a loss does not run past the receiver's window",
+          "[net][udp]")
+{
+    for (const Reliability reliability : {Reliability::ReliableOrdered, Reliability::ReliableUnordered})
+    {
+        CAPTURE(static_cast<u32>(reliability));
+        UdpTransportConfig cfg = BigConfig();
+        cfg.max_queued_frames = 20000;
+        cfg.window_frames = 4096;  // more in flight than the receiver can reorder
+        UdpPair p(91, MakeLink(0.3, 0.0, 0.0), cfg, cfg);
+        REQUIRE(p.Until(60000, [&] { return Opened(p.client_events) && p.sc != 0; }));
+        const byte small[4] = {};
+        for (u32 i = 0; i < 6000; ++i)
+        {
+            REQUIRE(p.client.transport.Send(p.cc, 0, ByteSpan(small, 4), reliability).Ok());
+        }
+        CHECK(p.Until(600000, [&] { return p.Messages(p.server_events) == 6000; }));
+    }
+}
+
+TEST_CASE("UDP transport: large reliable messages do not fill the receiver's buffer past its limit", "[net][udp]")
+{
+    UdpTransportConfig cfg = BigConfig();
+    cfg.max_receive_buffer_bytes = 256u << 10;
+    cfg.max_queued_frames = 20000;
+    cfg.window_frames = 4096;
+    UdpPair p(92, MakeLink(0.05, 0.0, 0.0), cfg, cfg);
+    REQUIRE(p.Until(60000, [&] { return Opened(p.client_events) && p.sc != 0; }));
+    Vector<byte> msg;
+    Pattern(3, 200u << 10, &msg);  // two of them do not fit the receive buffer together
+    for (u32 i = 0; i < 30; ++i)
+    {
+        REQUIRE(p.client.transport.Send(p.cc, 0, ByteSpan(msg.Data(), msg.Size()), Reliability::ReliableOrdered).Ok());
+    }
+    CHECK(p.Until(900000, [&] { return p.Messages(p.server_events) == 30; }));
+}
+
+TEST_CASE("UDP transport: half-received unreliable messages make room for a reliable one", "[net][udp]")
+{
+    Attack a;
+    const u16 index = 0;
+    const u16 count = 2;
+    for (u16 i = 0; i < 600; ++i)
+    {
+        a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, i, 1024, &index, &count,
+                            2048, 1024);
+        a.Run(2);  // a burst of them would overflow the simulated link's queue
+    }
+    a.Run(200);
+    UdpConnectionInfo before;
+    REQUIRE(a.server.Info(a.sc, &before).Ok());
+    REQUIRE(before.reassemblies == 256);  // the table is full
+    a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::ReliableOrdered) | 0x80, 1, 1024, &index, &count,
+                        2048, 1024);
+    const u16 last = 1;
+    a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::ReliableOrdered) | 0x80, 1, 1024, &last, &count,
+                        2048, 1024);
+    a.Run(200);
+    CHECK_FALSE(a.closed);
+    CHECK(a.messages == 2);  // the one the rig sends, and this one
 }
 
 }  // namespace vse::net
