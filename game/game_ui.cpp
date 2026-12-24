@@ -128,7 +128,7 @@ private:
 
 GameUi::GameUi(ui::Surface& surface, ui::Widget& root, settings::Settings* settings, settings::ApplyFn apply,
                void* user)
-    : surface_(surface), settings_(settings), apply_(apply), apply_user_(user)
+    : surface_(surface), root_(root), settings_(settings), apply_(apply), apply_user_(user)
 {
     surface_.SetTheme(&ui::DefaultDarkTheme());
     // A label's style carries its own font: the title's lays a larger one over it.
@@ -181,7 +181,17 @@ void GameUi::SetHud(const HudState& hud)
     Anchor(*prompt_, 0.5f, 0.75f, -0.5f * prompt_->MeasureTotal(limits).w, 0.0f);
     const bool playing = screen_ == Screen::Playing;
     crosshair_->SetVisible(playing && hud.first_person);
-    reticle_->SetVisible(playing && !hud.first_person && hud.pointer_inside);
+    const bool aiming = playing && !hud.first_person && hud.pointer_inside;
+    reticle_->SetVisible(aiming);
+    // The reticle is the pointer while it shows. Set on the program's root: the HUD passes the pointer through.
+    if (aiming)
+    {
+        root_.SetCursor(os::CursorShape::Hidden);
+    }
+    else
+    {
+        root_.ClearCursor();
+    }
     Anchor(*reticle_, 0.0f, 0.0f, hud.pointer.x - 0.5f * kAim, hud.pointer.y - 0.5f * kAim);
 }
 
@@ -236,6 +246,7 @@ void GameUi::Open()
     }
     crosshair_->SetVisible(false);
     reticle_->SetVisible(false);
+    root_.ClearCursor();  // a menu needs its pointer before the next HUD update
     auto panel = MakeUnique<MenuPanel>(*this, "menu");
     switch (screen_)
     {

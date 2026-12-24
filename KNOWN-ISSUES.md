@@ -259,7 +259,7 @@ Seen failing once or intermittently, passing on rerun. Cause not investigated un
 
 - **Phase 34 Day 640 (2026-12-24):** saving and loading have been run by tests and by a temporary hook in the offscreen program, not by hand with F5/F9 and the menus in a window, and not on Windows or macOS. The tick right after a save or load was measured in the debug build only.
 
-- **Phase 34 Day 639 (2026-12-23):** the HUD and menus have been seen in offscreen pictures and driven by scripted tests, not used by hand in a window, and not on Windows or macOS. The system's pointer is drawn over the reticle (the game does not hide it).
+- **Phase 34 Day 639 (2026-12-23):** the HUD and menus have been seen in offscreen pictures and driven by scripted tests, not used by hand in a window, and not on Windows or macOS.
 
 - **Parts of the windowed path of `app::Application` have no automated test**: the demos' window tests open a window, present and leave; a live resize, the redraw while a resize holds the thread and the sleep while minimised have not been run.
 

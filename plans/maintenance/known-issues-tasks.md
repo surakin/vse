@@ -15,7 +15,7 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [ ] A4 Blend morph weights, instance sets, trees, terrain and particles between ticks (P32 D601)
 - [ ] A5 Report engine-side teleports to `TransformHistory::Snap` (scripts, `CharacterSet::SetPosition`) (P32 D601)
 - [ ] A6 `app::Application`: keep ticking and animating while a resize or move holds the thread (P32 D605)
-- [ ] A7 Hide the system pointer over the game's reticle (P34 D639)
+- [x] A7 (done 2026-12-24) Hide the system pointer over the game's reticle (P34 D639)
 - [ ] A8 Keep scroll, focus and "advanced" boxes when the settings screen is rebuilt on a resize (P34 D639)
 - [ ] A9 Hide the pointer under a pointer lock on Wayland; restore the cursor after `ClearImage` without cursor-shape (P15 D186, D206)
 - [ ] A10 Release held keys and buttons with events on a new Wayland keymap, a lost seat, `WM_CAPTURECHANGED` (P15 D206)

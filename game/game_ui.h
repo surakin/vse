@@ -92,6 +92,7 @@ private:
     static void Clicked(void* user, ui::Widget* button);
 
     ui::Surface& surface_;
+    ui::Widget& root_;
     settings::Settings* settings_;
     settings::ApplyFn apply_;
     void* apply_user_;

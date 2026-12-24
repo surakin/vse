@@ -292,6 +292,13 @@ TEST_CASE("Game: the HUD shows its reticle from above and its crosshair in first
     CHECK(at.y + at.h / 2 == 200.0f);
     // The aim is under the pointer and takes nothing from the game.
     CHECK(rig.harness.GetSurface().WidgetAt(hud.pointer) != rig.harness.Find(StringView("reticle")));
+    // The system's pointer is not drawn over it.
+    ui::Event move;
+    move.type = ui::EventType::PointerMove;
+    move.position = hud.pointer;
+    rig.harness.GetSurface().Post(move);
+    rig.harness.Advance(0);
+    CHECK(rig.harness.GetSurface().RequestedCursor() == os::CursorShape::Hidden);
     CHECK(rig.Inside("health"));
     CHECK(rig.Inside("weapon"));
     CHECK(rig.Inside("objective"));
@@ -300,6 +307,7 @@ TEST_CASE("Game: the HUD shows its reticle from above and its crosshair in first
     hud.pointer_inside = false;
     show();
     CHECK_FALSE(rig.Seen("reticle"));
+    CHECK(rig.harness.GetSurface().RequestedCursor() == os::CursorShape::Arrow);
     hud.first_person = true;
     show();
     CHECK(rig.Seen("crosshair"));
