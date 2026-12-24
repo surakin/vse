@@ -872,9 +872,47 @@ struct Item
     const RegisteredComponent* component = nullptr;
 };
 
-// Decodes `bytes` into a throwaway object, to prove they decode; for a parent link also returns the target.
+// Appends the keys named by the `EntityRef` fields of the decoded component at `memory`. A member is reached through
+// its own encoder (only a dynamic field has an offset).
+Status CollectRefs(const RegisteredComponent& c, const void* memory, const CodecLimits& limits, Vector<EntityKey>* refs)
+{
+    for (const FieldDesc& field : c.Fields())
+    {
+        const bool array = field.kind == FieldKind::Array;
+        if ((array ? field.element_kind : field.kind) != FieldKind::EntityRef)
+        {
+            continue;
+        }
+        bytes::ByteWriter out;
+        ENGINE_TRY(field.encode(field, memory, out, limits));
+        bytes::ByteReader in(out.Bytes());
+        u64 count = 1;
+        bytes::ByteError e = array ? in.ReadLength(limits.max_array_elements, &count) : bytes::ByteError::Ok;
+        for (u64 i = 0; e == bytes::ByteError::Ok && i < count; ++i)
+        {
+            EntityKey key;
+            e = in.ReadU64(&key.high);
+            if (e == bytes::ByteError::Ok)
+            {
+                e = in.ReadU64(&key.low);
+            }
+            if (e == bytes::ByteError::Ok && !key.IsNull())
+            {
+                refs->Push(key);
+            }
+        }
+        if (e != bytes::ByteError::Ok)
+        {
+            return detail::FromByteError(e);
+        }
+    }
+    return Status::Success();
+}
+
+// Decodes `bytes` into a throwaway object, to prove they decode; for a parent link also returns the target, and
+// collects the keys the other components name.
 Status Probe(const RegisteredComponent& c, u32 version, ByteSpan bytes, const CodecLimits& limits,
-             EntityKey* parent_target)
+             EntityKey* parent_target, Vector<EntityKey>* refs)
 {
     const ecs::TypeInfo& info = ecs::ComponentRegistry::Global().Info(c.EcsId());
     if (info.is_tag)
@@ -891,10 +929,14 @@ Status Probe(const RegisteredComponent& c, u32 version, ByteSpan bytes, const Co
         return Status::Make(ErrorCode::Other, "out of memory");
     }
     info.default_construct(memory);
-    const Status s = c.DecodeRecord(version, bytes, memory, limits);
+    Status s = c.DecodeRecord(version, bytes, memory, limits);
     if (s.Ok() && c.Id() == kParentLinkId)
     {
         *parent_target = static_cast<const ParentLink*>(memory)->parent.key;
+    }
+    else if (s.Ok())
+    {
+        s = CollectRefs(c, memory, limits, refs);
     }
     info.destroy(memory);
     HeapAllocator::Default().Free(memory, info.size, info.align);
@@ -946,6 +988,7 @@ struct LoadState
     usize done = 0;
     usize total = 0;
     Vector<EntityKey> targets;                 // parent keys named by the records (validation)
+    Vector<EntityKey> refs;                    // keys named by other components' `EntityRef` fields (validation)
     HashSet<EntityKey, HeapAllocator> loaded;  // keys of the records (validation)
     Vector<ecs::Entity> created;               // entities made by this load (apply), to undo
     Vector<EntityRecord> checked;  // the records that passed, which the apply pass reads instead of the store
@@ -1023,8 +1066,8 @@ Status LoadOne(LoadState& st, const EntityRecord& rec)
             if (items[i].kind == Item::Kind::Decode)
             {
                 EntityKey target;
-                ENGINE_TRY(
-                    Probe(*items[i].component, items[i].record.version, items[i].record.bytes, st.limits, &target));
+                ENGINE_TRY(Probe(*items[i].component, items[i].record.version, items[i].record.bytes, st.limits,
+                                 &target, &st.refs));
                 if (items[i].component->Id() == kParentLinkId && !target.IsNull())
                 {
                     st.targets.Push(target);
@@ -1264,6 +1307,13 @@ Status WorldStorage::Load(ecs::World& world, KeyIndex& index, const LoadOptions&
     ENGINE_TRY(index.Sync(world));
     ParentReport parents;
     ENGINE_TRY(ApplyParents(world, index, options.missing, &parents));
+    for (const EntityKey& key : state.refs)
+    {
+        if (!index.Find(key).IsValid())
+        {
+            ++r.dangling_refs;
+        }
+    }
     r.nulled = parents.references.nulled;
     r.parents_rejected = parents.rejected;
     ReportProgress(options.progress, total, total, options.user);

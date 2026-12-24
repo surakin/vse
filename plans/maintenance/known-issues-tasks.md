@@ -29,7 +29,7 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [x] A18 (declined: only reachable on an out-of-memory abort or through a broken contract) ECS hardening: `EntityTable::Free` order, cache a refused layout, `Validate` covers free list, stamps and removal logs (P17 review)
 - [x] A19 (declined: overflowing the key needs about 16 GiB of chunks) `World::StorageOrder` checks its 24/20/20-bit limits (query indices D2)
 - [ ] A20 A load with `Replace` or `Merge` that fails leaves the world unchanged (P19 D260, D265)
-- [ ] A21 Check `EntityRef` fields of user components on load and report dangling ones (P19 D260)
+- [x] A21 (done 2026-12-24) Check `EntityRef` fields of user components on load and report dangling ones (P19 D260)
 - [x] A22 (already fixed; a test now covers it) Incremental save rewrites a child when its parent gains or loses a key (P19 D261)
 - [ ] A23 A second process is refused a database in use (file lock in the io layer) (P19 D254, review)
 - [ ] A24 Read-only open of a WAL database: no empty `-wal`, a read-only fallback; `Commit` failure contract for every SQLite code (P19 review)

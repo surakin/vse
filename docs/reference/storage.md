@@ -3801,6 +3801,16 @@ usize nulled;
 
 References turned into null references.
 
+### `dangling_refs` {#storage-report-dangling-refs}
+
+`variable storage::Report::dangling_refs` — defined in `engine/storage/storage_options.h`
+
+```cpp
+usize dangling_refs;
+```
+
+`EntityRef` fields naming an entity that is not in the world after a load; the field keeps its key.
+
 ### `missing_keys` {#storage-report-missing-keys}
 
 `variable storage::Report::missing_keys` — defined in `engine/storage/storage_options.h`

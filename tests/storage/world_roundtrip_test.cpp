@@ -718,4 +718,26 @@ TEST_CASE("World round trip: derived state is rebuilt by running the systems onc
 }
 
 }  // namespace
+TEST_CASE("World load: an EntityRef field that names nothing is counted and keeps its key", "[storage][world]")
+{
+    Rig rig;
+    World source;
+    KeyIndex index;
+    KeyGenerator gen = KeyGenerator::Seeded(7);
+    const EntityKey here = gen.Next();
+    const EntityKey nowhere = gen.Next();
+    source.Create(EntityKeyComponent{here});
+    source.Create(EntityKeyComponent{gen.Next()}, RtD{EntityRef{here}, 1});
+    source.Create(EntityKeyComponent{gen.Next()}, RtD{EntityRef{nowhere}, 2});
+    source.Create(EntityKeyComponent{gen.Next()}, RtD{EntityRef{}, 3});
+    REQUIRE(index.Sync(source).Ok());
+    WorldStorage storage(rig.registry, rig.store);
+    REQUIRE(storage.Save(source, index, SaveOptions(), nullptr).Ok());
+    World target;
+    KeyIndex target_index;
+    Report report;
+    REQUIRE(storage.Load(target, target_index, LoadOptions(), &report).Ok());
+    CHECK(report.dangling_refs == 1);
+}
+
 }  // namespace vse::storage
