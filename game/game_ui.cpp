@@ -275,7 +275,7 @@ void GameUi::Open()
         panel->Title(StringView("Settings"));
         auto list = MakeUnique<ui::BoxLayout>(ui::Orientation::Vertical, StringView("settings list"));
         list->SetSpacing(12.0f);
-        for (const char* prefix : {"game.", "renderer.antialiasing", "input."})
+        for (const char* prefix : {"game.", "renderer.fullscreen", "renderer.antialiasing", "input."})
         {
             auto view = MakeUnique<ui::SettingsView>(settings_, StringView(prefix), StringView(prefix));
             view->SetApply(apply_, apply_user_);

@@ -1,6 +1,7 @@
 // The level's rules: doors that open to whoever comes, crates that are shoved about, the access code, the reactor,
 // winning and losing, and a fresh start.
 #include "actor_components.h"
+#include "bytes/byte_writer.h"
 #include "game_watch.h"
 #include "navigation/nav_query.h"
 
@@ -489,4 +490,21 @@ TEST_CASE("Game: doors, crates and waves do the same at any thread count", "[gam
     const u64 one = play(1);
     CHECK(play(4) == one);
     CHECK(play(16) == one);
+}
+
+TEST_CASE("Game: a crowd for measuring hunts a player who cannot be hurt", "[game][rules]")
+{
+    Watch game;
+    REQUIRE(game.Load());
+    const u32 before = game.world.Enemies();
+    const u32 added = game.world.AddCrowd(100);
+    CHECK(added > 80);
+    CHECK(added <= 100);
+    CHECK(game.world.Enemies() == before + added);
+    game.Run(game::PlayerControls(), 6 * 60);
+    CHECK(game.world.Health() == game::kPlayerHealth);
+    CHECK(game.NoScriptFailed());
+    // Not a level to be saved.
+    bytes::ByteWriter state;
+    CHECK_FALSE(game.world.Save(&state));
 }

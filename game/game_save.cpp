@@ -184,7 +184,8 @@ bool GameWorld::RestartNavigation()
 
 bool GameWorld::Save(bytes::ByteWriter* bytes_out)
 {
-    if (player_.health == 0 || phase_ == LevelPhase::Won || phase_ == LevelPhase::Lost || !RestartNavigation())
+    if (player_.health == 0 || unharmed_ || Enemies() > kMostEnemies || phase_ == LevelPhase::Won ||
+        phase_ == LevelPhase::Lost || !RestartNavigation())
     {
         return false;
     }

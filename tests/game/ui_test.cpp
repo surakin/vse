@@ -57,6 +57,7 @@ struct UiRig
     {
         view = registry.Register(settings::MakeEnum("game.view", kUiViews, 2, 0));
         registry.Register(settings::MakeFloat("game.sound_volume", 1.0, 0.0, 1.0));
+        registry.Register(settings::MakeBool("renderer.fullscreen", false));
         registry.Register(settings::MakeText("renderer.antialiasing", "smaa"));
         registry.Register(settings::MakeText("input.forward", "w"));
         return registry;
@@ -245,6 +246,7 @@ TEST_CASE("Game: the settings screen offers the view, the volumes, anti-aliasing
         return view->RowCount();
     };
     CHECK(rows("game.") == 2);
+    CHECK(rows("renderer.fullscreen") == 1);
     CHECK(rows("renderer.antialiasing") == 1);
     CHECK(rows("input.") == 1);
     rig.Press(ui::Key::Escape);

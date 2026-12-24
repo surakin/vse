@@ -1,6 +1,8 @@
 // The level's side of the game's world: its doors, its crates, what its rules script says and the enemies that sends.
 #include "game_world.h"
 
+#include "navigation/nav_query.h"
+
 #include "actor_components.h"
 #include "algorithm.h"
 #include "enemy_types.h"
@@ -345,6 +347,46 @@ bool GameWorld::SpawnEnemyActor(Actor* enemy)
 {
     const EnemyType& type = kEnemyTypes[static_cast<u32>(enemy->kind)];
     return SpawnActor(enemy, type.prefab, Vec3(0.0f, 0.0f, 0.0f), type.health);
+}
+
+u32 GameWorld::AddCrowd(u32 count)
+{
+    constexpr f32 kApart = 0.75f;                                                  // metres between two places
+    constexpr f32 kAway = 8.0f;                                                    // and from the player
+    constexpr f32 kWest = -40.0f, kEast = 40.0f, kNorth = -40.0f, kSouth = 30.0f;  // all of the station
+    nav::NavMeshQuery query(&nav_mesh_, 256);
+    const nav::Filter filter;
+    const Vec3 around(0.2f, 1.0f, 0.2f);
+    Vector<Vec3> places;
+    for (f32 z = kNorth; z <= kSouth; z += kApart)
+    {
+        for (f32 x = kWest; x <= kEast; x += kApart)
+        {
+            const Vec3 wanted(x, 0.0f, z);
+            nav::PolyRef poly;
+            Vec3 on;
+            if (query.FindNearestPoly(wanted, around, filter, &poly, &on) == nav::Status::Ok &&
+                !Near(position_, wanted, kAway))
+            {
+                places.Push(wanted);
+            }
+        }
+    }
+    unharmed_ = true;
+    u32 added = 0;
+    const Vector<Vec3> no_route;
+    for (u32 i = 0; i < count && i < places.Size(); ++i)
+    {
+        // Every so many of the places, so that fewer than all of them are still spread over the floor.
+        const usize at = static_cast<usize>(i) * places.Size() / (count < places.Size() ? count : places.Size());
+        if (Occupied(places[at]) || !SpawnEnemy(static_cast<EnemyKind>(i % 3), places[at], no_route, true, true))
+        {
+            continue;
+        }
+        ++added;
+    }
+    PrepareMeshes();
+    return added;
 }
 
 bool GameWorld::Occupied(const Vec3& floor) const

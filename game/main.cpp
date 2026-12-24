@@ -1,6 +1,6 @@
 // The game: the station, with the player walking in it, seen from above or from the player's eyes. WASD or the arrows
 // move, Shift sprints, the pointer aims (from above) or looks (first person), the left button fires, R reloads, 1 and
-// 2 choose the weapon, V changes view, E uses, F5 saves, F9 loads, Escape pauses.
+// 2 choose the weapon, V changes view, E uses, F5 saves, F9 loads, F11 is fullscreen, Escape pauses.
 
 #include "app/application.h"
 #include "audio/audio_settings.h"
@@ -38,7 +38,7 @@ const char kUsage[] =
     "  --frames N      stop after N frames\n"
     "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
     "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims or looks, the left button fires,\n"
-    "      R reloads, 1 and 2 choose the weapon, V changes view, E uses, F5 saves, F9 loads, Escape pauses.\n";
+    "      R reloads, 1 and 2 choose the weapon, V changes view, E uses, F5 saves, F9 loads, F11 is fullscreen, Escape pauses.\n";
 
 void RegisterGameSettings(settings::Registry* registry, void*)
 {
@@ -130,6 +130,35 @@ void RegisterGameSettings(settings::Registry* registry, void*)
     skip.group = "game";
     skip.flags = settings::kAdvanced;
     registry->Register(skip);
+    settings::SettingDesc disrupt = settings::MakeInt("game.disrupt_every", 0, 0, 100000);
+    disrupt.env = "ENGINE_GAME_DISRUPT_EVERY";
+    disrupt.flag = "disrupt-every";
+    disrupt.label = "Disrupt every";
+    disrupt.description = "every so many frames, in turn: fullscreen, a device reset, a window again, a lost focus "
+                          "(0: never); for the tests";
+    disrupt.group = "game";
+    disrupt.flags = settings::kAdvanced;
+    registry->Register(disrupt);
+
+    settings::SettingDesc crowd = settings::MakeInt("game.crowd", 0, 0, 2000);
+    crowd.env = "ENGINE_GAME_CROWD";
+    crowd.flag = "crowd";
+    crowd.label = "Crowd";
+    crowd.description = "for measuring: so many more enemies, a player who cannot be hurt, and the time a frame took "
+                        "printed at the end";
+    crowd.group = "game";
+    crowd.flags = settings::kAdvanced | settings::kRestartRequired;
+    registry->Register(crowd);
+
+    settings::SettingDesc threads = settings::MakeInt("game.threads", 0, 0, 256);
+    threads.env = "ENGINE_GAME_THREADS";
+    threads.flag = "threads";
+    threads.label = "Threads";
+    threads.description = "how many threads the game's jobs run on (0: one for each of the processor's)";
+    threads.group = "game";
+    threads.flags = settings::kAdvanced | settings::kRestartRequired;
+    registry->Register(threads);
+
     settings::SettingDesc every = settings::MakeInt("game.switch_every", 0, 0, 100000);
     every.env = "ENGINE_GAME_SWITCH_EVERY";
     every.flag = "switch-every";
@@ -159,6 +188,17 @@ public:
     Game() : app::Application(Desc()) {}
 
 protected:
+    jobs::Scheduler::Config OnSchedulerConfig() override
+    {
+        jobs::Scheduler::Config config;
+        const i64 threads = Setting("game.threads").AsInt();
+        if (threads > 0)
+        {
+            config.participants = static_cast<usize>(threads);
+        }
+        return config;
+    }
+
     bool OnCommandLine(const os::CommandLine<HeapAllocator>& line) override
     {
         if (line.ArgCount() != 0)
@@ -185,6 +225,7 @@ protected:
         use_ = actions.Add("input.use", "e", "Use");
         save_ = actions.Add("input.save", "f5", "Save");
         load_ = actions.Add("input.load", "f9", "Load");
+        fullscreen_ = actions.Add("input.fullscreen", "f11", "Fullscreen");
     }
 
     void OnSceneSetup(renderer::SceneFrameSetup& setup) override
@@ -231,6 +272,16 @@ protected:
         return true;
     }
 
+    // What is played is not left running behind another window.
+    void OnEvent(const os::InputEvent& event) override
+    {
+        // A run that plays by itself is not paused by whatever else happens on the desktop.
+        if (event.type == os::InputEventType::FocusLost && !Unattended())
+        {
+            PauseForFocus();
+        }
+    }
+
     void OnInput(const app::Input& input) override
     {
         screens_->Update();
@@ -264,6 +315,11 @@ protected:
         else if (playing && Actions().Pressed(switch_, input))
         {
             SwitchView();
+        }
+        else if (screens_->Current() != game::Screen::Settings && Actions().Pressed(fullscreen_, input))
+        {
+            ToggleFullscreen();
+            screens_->Save();  // kept, as a choice made on the settings screen is
         }
         else if (playing && Actions().Pressed(save_, input))
         {
@@ -327,7 +383,9 @@ protected:
         {
             out::Print("game: a script was taken up again\n");
         }
+        const u64 before = os::MonotonicTimeNanos();
         world_->Tick(controls, tick.dt, tick.nanos, &Jobs());
+        ticking_.Add(os::MonotonicTimeNanos() - before);
         const renderer::Camera listener = view_.Camera(world_->PlayerPosition(), Gpu().AspectRatio());
         // From above, the camera is far over the station: it hears from the player's head, turned as the camera is.
         const Vec3 ears = view_.FirstPerson() ? listener.position : world_->PlayerPosition() + Vec3(0.0f, 1.6f, 0.0f);
@@ -348,9 +406,28 @@ protected:
             alpha = 1.0f;
         }
         const renderer::Camera camera = view_.Camera(world_->PlayerPosition(alpha), Gpu().AspectRatio());
+        const u64 before = os::MonotonicTimeNanos();
         world_->Sync(alpha, view_.FirstPerson() ? &camera : nullptr);
         ++frames_;
+        // By frames, which a run is counted in: ticks follow the clock, and a fast display draws more frames a tick.
+        const i64 disrupt = Setting("game.disrupt_every").AsInt();
+        if (disrupt > 0 && frames_ % static_cast<u64>(disrupt) == 0)
+        {
+            Disrupt();
+        }
+        const u64 synced = os::MonotonicTimeNanos();
         Draw(world_->Scene(), camera);
+        syncing_.Add(synced - before);
+        drawing_.Add(os::MonotonicTimeNanos() - synced);
+        if (crowd_ != 0)
+        {
+            f64 gpu = 0.0;  // of the last frame whose times are in
+            for (const renderer::PassTiming& pass : Gpu().Scene()->GetRenderer()->PassTimings())
+            {
+                gpu += pass.milliseconds;
+            }
+            graphics_.Add(static_cast<u64>(gpu * 1.0e6));
+        }
     }
 
     void OnShutdown() override
@@ -365,9 +442,18 @@ protected:
         ui_.Stop();
         show_.Reset();  // before the device and the sound it uses
         sound_.Shutdown();
+        if (crowd_ != 0)
+        {
+            out::Print("game: %u enemies on %u threads; ms mean/worst: tick %.2f/%.2f, sync %.2f/%.2f, "
+                       "draw %.2f/%.2f, gpu %.2f/%.2f\n",
+                       enemies_, static_cast<u32>(Jobs().ParticipantCount()), ticking_.Mean(), ticking_.Worst(),
+                       syncing_.Mean(), syncing_.Worst(), drawing_.Mean(), drawing_.Worst(), graphics_.Mean(),
+                       graphics_.Worst());
+        }
         if (Window() != nullptr)
         {
-            out::Print("game: ran %llu frames in a window\n", static_cast<unsigned long long>(frames_));
+            out::Print("game: ran %llu frames in a window%s\n", static_cast<unsigned long long>(frames_),
+                       Window()->IsFullscreen() ? ", fullscreen" : "");
         }
     }
 
@@ -381,6 +467,24 @@ protected:
     }
 
 private:
+    // What a part of a frame took, but for the first ones, in which everything is made.
+    struct Timing
+    {
+        static constexpr u32 kSkipped = 60;
+        u32 count = 0;
+        u64 total = 0;
+        u64 worst = 0;
+        void Add(u64 nanos)
+        {
+            if (++count > kSkipped)
+            {
+                total += nanos;
+                worst = nanos > worst ? nanos : worst;
+            }
+        }
+        f64 Mean() const { return count > kSkipped ? static_cast<f64>(total) / (count - kSkipped) / 1.0e6 : 0.0; }
+        f64 Worst() const { return static_cast<f64>(worst) / 1.0e6; }
+    };
     static constexpr u32 kEndDelayTicks = 90;
     static constexpr f32 kRadiansPerPixel = 0.0025f;  // of the mouse, at a sensitivity of 1
 
@@ -553,6 +657,16 @@ private:
         show_.Reset();
         DropImages();
         world_ = Move(world);
+        crowd_ = static_cast<u32>(Setting("game.crowd").AsInt());
+        if (crowd_ != 0)
+        {
+            static_cast<void>(world_->AddCrowd(crowd_));
+            renderer::Renderer* renderer = frame.GetRenderer();
+            renderer::RenderSettings timed = renderer->Settings();
+            static_cast<void>(timed.SetBool(renderer::settings::kGpuTimings, true));
+            static_cast<void>(renderer->ApplySettings(timed));
+        }
+        enemies_ = world_->Enemies();
         if (scripts_.View().Length() != 0 && !world_->WatchScripts(scripts_.View()))
         {
             out::PrintError("game: the scripts in %s cannot be read\n", scripts_.CStr());
@@ -612,11 +726,74 @@ private:
         return Settings().Get().Snapshot()->Get(Settings().GetRegistry().Find(StringView(key)));
     }
 
+    // As the settings screen changes it, so that the two agree.
+    void ToggleFullscreen()
+    {
+        const settings::SettingId id = Settings().GetRegistry().Find(StringView("renderer.fullscreen"));
+        renderer::Renderer* renderer = Gpu().Scene()->GetRenderer();
+        renderer::RenderSettings wanted = renderer->Settings();
+        const bool on = !wanted.GetBool(renderer::settings::kFullscreen);
+        static_cast<void>(wanted.SetBool(renderer::settings::kFullscreen, on));
+        if (!renderer->ApplySettings(wanted).ok)
+        {
+            Notice("Fullscreen is not to be had here");
+            return;
+        }
+        static_cast<void>(Settings().Get().Set(id, settings::Value::FromBool(on)));
+    }
+
+    // The next of what can happen to a window and its device while playing. Of a lost focus, the pause it brings is
+    // made and left at once, so that the run goes on.
+    void Disrupt()
+    {
+        if (Window() == nullptr)
+        {
+            return;
+        }
+        switch (disruptions_++ % 4)
+        {
+        case 0:
+        case 2: ToggleFullscreen(); break;
+        case 1:
+        {
+            const renderer::ApplyResult result = Gpu().Scene()->GetRenderer()->ForceDeviceReset();
+            resets_ += result.ok ? 1 : 0;
+            break;
+        }
+        case 3:
+        {
+            PauseForFocus();
+            if (screens_->Current() == game::Screen::Paused)
+            {
+                ++paused_by_focus_;
+                screens_->Show(game::Screen::Playing);
+            }
+            break;
+        }
+        }
+        out::Print("game: disruption %u, window %u x %u, %u resets, %u pauses\n", disruptions_, Window()->Width(),
+                   Window()->Height(), resets_, paused_by_focus_);
+    }
+
     void SwitchView()
     {
         const u32 next = view_.FirstPerson() ? 0 : 1;
         const settings::SettingId id = Settings().GetRegistry().Find(StringView("game.view"));
         static_cast<void>(Settings().Get().Set(id, settings::Value::FromEnum(next)));
+    }
+
+    bool Unattended()
+    {
+        return Setting("game.auto_fire").AsBool() || Setting("game.switch_every").AsInt() > 0 ||
+               Setting("game.disrupt_every").AsInt() > 0 || crowd_ != 0;
+    }
+
+    void PauseForFocus()
+    {
+        if (screens_.Get() != nullptr && !screens_->Blocking())
+        {
+            screens_->Show(game::Screen::Paused);
+        }
     }
 
     // Follows the setting, however it was changed.
@@ -656,6 +833,16 @@ private:
     u32 save_ = 0;
     u32 load_ = 0;
     u32 switches_ = 0;
+    u32 fullscreen_ = 0;
+    u32 crowd_ = 0;
+    u32 enemies_ = 0;
+    Timing ticking_;
+    Timing syncing_;
+    Timing drawing_;
+    Timing graphics_;
+    u32 disruptions_ = 0;
+    u32 resets_ = 0;
+    u32 paused_by_focus_ = 0;
     u64 notice_until_ = 0;
     String<HeapAllocator> save_path_{HeapAllocator::Default()};
     game::SaveWriter writer_;

@@ -223,6 +223,9 @@ public:
     bool WeaponDrawn() const;
     /// Whether it drew the player's body.
     bool BodyDrawn() const;
+    // For measuring: up to `count` more enemies, spread over the floor away from the player, all after them, and the
+    // player can no longer be hurt. Returns how many found a place; a second call adds no one where one stands.
+    u32 AddCrowd(u32 count);
     // Writes everything the level's play has changed, between ticks. False, writing nothing, once the level is won or
     // lost. The navigation crowd is started afresh, here as after `Restore`: what follows a save and what follows its
     // load are then the same, tick for tick.
@@ -344,6 +347,7 @@ private:
     void PrepareMeshes();
 
     bool ticked_ = false;
+    bool unharmed_ = false;
     rhi::Device* device_ = nullptr;
     String<HeapAllocator> error_{HeapAllocator::Default()};
     asset::TypeRegistry types_;

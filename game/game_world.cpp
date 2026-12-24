@@ -637,7 +637,7 @@ void GameWorld::PlacePlayer(const Vec3& feet)
 
 void GameWorld::DamagePlayer(i32 amount)
 {
-    if (amount <= 0 || player_.health == 0)
+    if (amount <= 0 || player_.health == 0 || unharmed_)
     {
         return;
     }

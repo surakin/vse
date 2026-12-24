@@ -6,6 +6,8 @@ whenever a day leaves something broken, unmeasured or deferred. Entries state fa
 
 ## Failing tests
 
+- 2026-12-24 (Linux): with `DISPLAY` unset and `WAYLAND_DISPLAY` naming a headless Weston, offscreen `app_tests` under asan (`UiLayer: ...`, `Application: ...`) exit 1 on LeakSanitizer reports in `libdbus`, called from a library with no symbols. The same binaries pass with the desktop session's environment (38 of 38). Phase 6/15.
+
 | Test | Since | Cause | Status |
 |---|---|---|---|
 | `Hostile scripts: every kind of misbehavior at once, for ten seconds (a minute in soak), and the world goes on` (the short form, `tests/script/script_hostile_test.cpp:130`, phase 27, plain; the Mac, `build-macos`, Debug, 8 CPUs) | seen 2026-11-19 on Shorter test runs Day 5 | Observed: fails in every `scripts/test-phase.sh 27 --soak --no-display --no-build` run, 3 of 3: `CHECK( ticks >= 3 )` with `ticks 2, errors 45, distinct 21`. Its one-minute soak form (`... [soak]`, also 16 scheduler participants) runs at the same time and passes (60.3 s). Without it the short form passes: in the day's `--affected` run (every phase, `-j8`, 10.7 s) and 3 of 3 alone (10.2 s, 59 ticks, about 170 ms a tick; the test's comment says hundreds). Two ticks in 10 s means a tick took over 3 s, more than 20 times its time alone. Not investigated. | Open. Ordinary scoped runs leave the soak form out and pass. Not changed: only `RUN_SERIAL` on the soak form could keep the two apart (the short form is a discovered test), and it would hide the stall. Changed in the maintenance series' Day 06: the loop also runs until the 3 ticks the checks need have happened, so the claim no longer depends on speed (passes under `taskset` to two CPUs on Linux, plain and tsan); the Mac must rerun it. |
@@ -91,6 +93,7 @@ Seen failing once or intermittently, passing on rerun. Cause not investigated.
 
 ## Unverified by a human
 
+- **Phase 34 Day 641 (2026-12-24):** fullscreen, device reset and focus loss while playing have only run on a headless Weston compositor, the focus loss being given to the game by its own test hook. Not tried: dragging the window to another size, minimizing, a real loss of focus, and fullscreen on the desktop's compositor or on X11. The crowd's times are from offscreen runs on one machine.
 - **Phase 34 Day 640 (2026-12-24):** saving and loading have been run by tests and by a temporary hook in the offscreen program, not by hand with F5/F9 and the menus in a window, and not on Windows or macOS. The tick right after a save or load was measured in the debug build only.
 - **Phase 34 Day 639 (2026-12-23):** the HUD and menus have been seen in offscreen pictures and driven by scripted tests, not used by hand in a window, and not on Windows or macOS. The system's pointer is drawn over the reticle (the game does not hide it).
 - **Parts of the windowed path of `app::Application` have no automated test**: the demos' window tests open a window, present and leave; a live resize, the redraw while a resize holds the thread and the sleep while minimised have not been run.

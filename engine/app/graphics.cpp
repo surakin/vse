@@ -94,6 +94,11 @@ bool Graphics::Create(const GraphicsDesc& desc)
         return true;
     }
     settings_ = renderer::RenderSettingsFromSnapshot(desc.settings->GetRegistry(), *desc.settings->Get().Snapshot());
+    // The renderer changes the window on a change of the setting: what was chosen before this start is asked for here.
+    if (desc.window != nullptr && settings_.GetBool(renderer::settings::kFullscreen))
+    {
+        static_cast<void>(desc.window->SetFullscreen(true));  // a window that cannot stays as it is
+    }
     rhi::DeviceCreateInfo base;
     desc.settings->FillDeviceCreateInfo(&base);
     base.window = desc.window;

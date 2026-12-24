@@ -570,4 +570,6 @@ test:game_screenshot                              34   # Phase 34 Day 632: the g
 test:game_title_screenshot                        34   # Phase 34 Day 639: the title menu over the level, offscreen
 test:game_first_person_screenshot                 34   # Phase 34 Day 633: the game from the player's eyes, offscreen
 test:game_switch_screenshot                       34   # Phase 34 Day 633: the game drawn after a change of view
+test:game_disrupt                                 34   # Phase 34 Day 641: fullscreen, device reset and focus loss while playing
+test:game_fullscreen_start                        34   # Phase 34 Day 641: a saved fullscreen choice is taken up at start
 test:game_window                                  34   # Phase 34 Day 632: the game in a window, 300 frames with validation
