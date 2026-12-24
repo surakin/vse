@@ -304,7 +304,7 @@ Status BuildMeshBlob(const TypeRegistry& types, ResourceId id, const MeshBuildIn
             for (u32 k = 0; k < 4; ++k)
             {
                 sum += input.skin[i].weight[k];
-                if (input.skin[i].weight[k] != 0 && input.skin[i].joint[k] >= input.skeleton_joint_count)
+                if (input.skin[i].joint[k] >= input.skeleton_joint_count)
                 {
                     return MeshInvalid("a skin joint is at or past the skeleton's joint count");
                 }
@@ -1068,7 +1068,7 @@ Status MeshView::CheckSkin() const
         for (u32 k = 0; k < 4; ++k)
         {
             sum += p[4 + k];
-            if (p[4 + k] != 0 && p[k] >= skin_joint_count_)
+            if (p[k] >= skin_joint_count_)  // the shader reads the matrix whatever the weight
             {
                 return MeshCorrupt("a skin joint is at or past the joint count");
             }

@@ -815,3 +815,29 @@ TEST_CASE("UDP transport: half-received unreliable messages make room for an out
 }
 
 }  // namespace vse::net
+
+namespace vse::net
+{
+
+TEST_CASE("UDP transport: a half-received unreliable message is dropped once its number is long gone", "[net][udp]")
+{
+    Attack a;
+    const u16 index = 0;
+    const u16 count = 2;
+    const auto first_fragment = [&](u16 seq)
+    {
+        a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, seq, 1024, &index, &count,
+                            2048, 1024);
+        a.Run(50);
+    };
+    first_fragment(0);
+    first_fragment(3000);
+    UdpConnectionInfo info;
+    REQUIRE(a.server.Info(a.sc, &info).Ok());
+    CHECK(info.reassemblies == 2);
+    first_fragment(5000);  // more than 4096 past the first, so the first goes
+    REQUIRE(a.server.Info(a.sc, &info).Ok());
+    CHECK(info.reassemblies == 2);
+}
+
+}  // namespace vse::net

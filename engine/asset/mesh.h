@@ -242,8 +242,8 @@ public:
     /// Creates an empty view.
     MeshView() = default;
 
-    /// Validates `data` as a mesh blob of the current version and keeps spans into it. The indices are not scanned (see
-    /// `CheckIndices`).
+    /// Validates `data` as a mesh blob of the current version and keeps spans into it. The indices are not scanned here
+    /// (see `CheckIndices`, which the loaders run).
     ///
     /// - Fails: the errors of [[asset::BlobReader::Open]]; `TypeMismatch` for another type; `Corrupt` for a missing or
     ///   mis-sized section, a count above the limit, an attribute that is not valid for its binding, a stream whose
@@ -350,8 +350,8 @@ public:
     /// - Fails: `Corrupt`.
     Status CheckIndices() const;
 
-    /// Checks the skin stream: every vertex's weights sum to exactly 255 and every joint with a weight is below the
-    /// joint count (a pass over the stream: a tool's job, not the load path).
+    /// Checks the skin stream: every vertex's weights sum to exactly 255 and every joint, with a weight or not, is
+    /// below the joint count (the loaders run it).
     ///
     /// - Fails: `Corrupt`.
     Status CheckSkin() const;

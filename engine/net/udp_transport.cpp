@@ -1761,6 +1761,24 @@ struct UdpTransport::Impl
         return true;
     }
 
+    // Discards unreliable reassemblies that `seq` has left far behind: the 16-bit numbers come round again, and a
+    // message of the same number and shape must not be completed with the old one's bytes.
+    void DropStalePartials(UdpConn* c, u8 channel, u8 rel, u16 seq)
+    {
+        constexpr u16 kStale = 4096;
+        for (usize i = c->reassemblies.Size(); i > 0; --i)
+        {
+            const UdpReassembly& r = c->reassemblies[i - 1];
+            const u16 behind = udp::SeqDistance(seq, r.seq);
+            if (r.channel == channel && r.rel == rel && behind > kStale && behind < 0x8000)
+            {
+                c->receive_bytes -= r.total;
+                total_receive -= r.total;
+                c->reassemblies.Remove(i - 1);
+            }
+        }
+    }
+
     // Removes reliable reassemblies of messages that were completed meanwhile (a duplicate fragment can start one
     // after its message was delivered, and no further fragment will come to finish it).
     void DropObsoleteReassemblies(UdpConn* c)
@@ -1810,6 +1828,10 @@ struct UdpTransport::Impl
             {
                 return true;  // a fragment of a message that is complete and waiting its turn
             }
+        }
+        if (!reliable)
+        {
+            DropStalePartials(c, channel, rel, seq);
         }
         usize found = c->reassemblies.Size();
         for (usize i = 0; i < c->reassemblies.Size(); ++i)

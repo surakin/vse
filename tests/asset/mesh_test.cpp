@@ -590,6 +590,12 @@ TEST_CASE("mesh: a skinned mesh records its skeleton and refuses another", "[ass
         REQUIRE(bad.Open(ByteSpan(bad_sum.Data(), bad_sum.Size()), types).Ok());
         CHECK(bad.CheckSkin().Code() == ErrorCode::Corrupt);
         stream = MshSection(types, blob, kMeshSectionSkin);
+        stream[1 * 8 + 3] = 9;  // vertex 1's last joint, which has no weight
+        CHECK(stream[1 * 8 + 7] == static_cast<byte>(0));
+        const Vector<byte> bad_unused = MshWith(types, blob, kMeshSectionSkin, stream);
+        REQUIRE(bad.Open(ByteSpan(bad_unused.Data(), bad_unused.Size()), types).Ok());
+        CHECK(bad.CheckSkin().Code() == ErrorCode::Corrupt);
+        stream = MshSection(types, blob, kMeshSectionSkin);
         stream[8] = 9;  // vertex 1's strongest joint
         const Vector<byte> bad_joint = MshWith(types, blob, kMeshSectionSkin, stream);
         REQUIRE(bad.Open(ByteSpan(bad_joint.Data(), bad_joint.Size()), types).Ok());

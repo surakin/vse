@@ -2187,7 +2187,7 @@ Lays the blob out, fills the hash and writes the bytes.
 | Field | Value |
 |---|---|
 | Parameter `out` | receives the blob (replacing its contents). |
-| Fails | `TypeMismatch` for an unregistered type; `Invalid` for a null id on a type that is a resource, or a dependency that is null, repeated, the blob itself, of the null type or of version 0; `LimitExceeded` above [`asset::kMaxDependencies`](#asset-kmaxdependencies); `TooLarge` when the blob would be larger than [`asset::kMaxBlobBytes`](#asset-kmaxblobbytes) or does not fit in memory. |
+| Fails | `TypeMismatch` for an unregistered type; `Invalid` for a null id on a type that is a resource, or a dependency that is null, repeated, the blob itself, of the null type or of version 0; `LimitExceeded` above [`asset::kMaxDependencies`](#asset-kmaxdependencies); `TooLarge` when the blob would be of [`asset::kMaxBlobBytes`](#asset-kmaxblobbytes) or more or does not fit in memory. |
 | Ownership | `out` receives the bytes, the writer keeps no pointer to it; nothing is borrowed after the call. |
 
 ## `BlobReader` {#asset-blobreader}
@@ -9558,7 +9558,7 @@ Creates an empty view.
 Status Open(ByteSpan data, const TypeRegistry& types);
 ```
 
-Validates `data` as a mesh blob of the current version and keeps spans into it. The indices are not scanned (see `CheckIndices`).
+Validates `data` as a mesh blob of the current version and keeps spans into it. The indices are not scanned here (see `CheckIndices`, which the loaders run).
 
 | Field | Value |
 |---|---|
@@ -9958,7 +9958,7 @@ Checks that every index is below the vertex count (a pass over the indices: a to
 Status CheckSkin() const;
 ```
 
-Checks the skin stream: every vertex's weights sum to exactly 255 and every joint with a weight is below the joint count (a pass over the stream: a tool's job, not the load path).
+Checks the skin stream: every vertex's weights sum to exactly 255 and every joint, with a weight or not, is below the joint count (the loaders run it).
 
 | Field | Value |
 |---|---|
