@@ -439,18 +439,18 @@ bool GameWorld::SpawnThings()
     for (const Named& place : places)
     {
         const StringView name = place.name.View();
-        const Vec3 floor(place.at.x, 0.0f, place.at.z);
+        const Vec3 on_floor(place.at.x, 0.0f, place.at.z);
         if (name.StartsWith(StringView("enemy_wave_")))
         {
-            wave_places_.Push(floor);
+            wave_places_.Push(on_floor);
         }
         if (name.StartsWith(StringView("enemy_hub_")))
         {
-            hub_places_.Push(floor);
+            hub_places_.Push(on_floor);
         }
         if (name == StringView("use_reactor"))
         {
-            terminal_ = floor;
+            terminal_ = on_floor;
         }
         if (name == StringView("player_start"))
         {
@@ -495,7 +495,7 @@ bool GameWorld::SpawnThings()
                 {
                     route.Push(point->at);
                 }
-                if (!SpawnActor(enemy.Get(), kEnemyTypes[kind].prefab, floor, kEnemyTypes[kind].health))
+                if (!SpawnActor(enemy.Get(), kEnemyTypes[kind].prefab, on_floor, kEnemyTypes[kind].health))
                 {
                     return false;
                 }
@@ -513,7 +513,7 @@ bool GameWorld::SpawnThings()
                           : ammunition ? PickupKind::Ammunition
                           : keycard    ? PickupKind::Keycard
                                        : PickupKind::Repeater;
-            pickup.position = floor;
+            pickup.position = on_floor;
             pickup.prop = Spawn(health       ? "/prefabs/pickup_health"
                                 : ammunition ? "/prefabs/pickup_ammo"
                                 : keycard    ? "/prefabs/pickup_keycard"
@@ -522,8 +522,8 @@ bool GameWorld::SpawnThings()
             {
                 return false;
             }
-            // The terminal stands on the floor; the rest float.
-            Place(pickup.prop.Get(), floor + Vec3(0.0f, keycard ? 0.0f : 0.5f, 0.0f), Quaternion::Identity());
+            // The terminal stands on the on_floor; the rest float.
+            Place(pickup.prop.Get(), on_floor + Vec3(0.0f, keycard ? 0.0f : 0.5f, 0.0f), Quaternion::Identity());
             pickups_.Push(Move(pickup));
         }
     }
