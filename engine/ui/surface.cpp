@@ -992,6 +992,9 @@ Widget* Surface::ShowModal(UniquePtr<Widget> dialog)
 {
     ENGINE_ASSERT(dialog.Get() != nullptr, "Surface::ShowModal: the dialog is null");
     HideTooltip();
+    // Closing the popups can remove widgets, the one to give the focus back to among them: removals wait until the
+    // dialog is registered, where `WidgetDestroyed` finds that pointer and clears it.
+    ++depth_;
     // What the dialog gives the focus back to is what had it before any popup or menu, not an item of one that goes.
     Widget* back = focus_;
     const bool in_popups = InsidePopups(focus_) || (focus_ == nullptr && popup_count_ > 0);
@@ -1041,6 +1044,10 @@ Widget* Surface::ShowModal(UniquePtr<Widget> dialog)
     CollectTabStops(raw, stops);
     SetFocus(!stops.Empty() ? stops[0] : (raw->Focusable() ? raw : nullptr));
     RefreshHover();
+    if (--depth_ == 0)
+    {
+        FlushRemovals();
+    }
     return raw;
 }
 
@@ -1330,6 +1337,7 @@ bool Surface::Frame(f32 dt, DrawList* list, text::GlyphAtlas* atlas)
         }
     }
 
+    ++depth_;  // a widget may report something while it is arranged: what that removes waits for the layout to end
     if (layout_dirty_)
     {
         // At most two passes: the second one is for a widget whose size depends on the width it was given (it
@@ -1365,6 +1373,10 @@ bool Surface::Frame(f32 dt, DrawList* list, text::GlyphAtlas* atlas)
         }
         ++layout_passes_;
         draw_dirty_ = true;
+    }
+    if (--depth_ == 0)
+    {
+        FlushRemovals();
     }
     if (draw_dirty_)
     {

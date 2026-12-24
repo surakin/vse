@@ -813,7 +813,11 @@ void TextField::OnDrop(const DragPayload& payload, Point position, DragAction ac
     }
     u32 at = OffsetAtX(position.x);
     const bool own = payload.PointerOf(StringView(kDragTag)) == this;
-    if (own && action == DragAction::Move)
+    // The text the drag took may have been changed since (`SetText`): then there is nothing to move, only to insert.
+    const bool still_there = own && drag_hi_ <= Length() && drag_hi_ - drag_lo_ == drag_text_.Size() &&
+                             StringView(text_.Data() + drag_lo_, drag_text_.Size()) ==
+                                 StringView(drag_text_.Data(), drag_text_.Size());
+    if (still_there && action == DragAction::Move)
     {
         const u32 lo = drag_lo_;
         const u32 hi = drag_hi_;

@@ -251,3 +251,78 @@ TEST_CASE("Layout: a widget is arranged with the theme overrides of its ancestor
     rig.h.Advance(0);
     CHECK(probe->seen == 37.0f);
 }
+
+TEST_CASE("ListBox: the report of a dropped selection may remove the list, even from inside layout", "[ui][widgets]")
+{
+    SbRig rig;
+    SbModel model;
+    UniquePtr<ListBox> l = MakeUnique<ListBox>(StringView("list"));
+    ListBox* list = l.Get();
+    list->SetBounds(SbRect(150, 20, 100, 100));
+    list->SetModel(&model);
+    rig.h.GetSurface().Root()->AddChild(UniquePtr<Widget>(l.Release()));
+    rig.h.Advance(0);
+    list->Select(1);
+    list->OnSelectionChanged().Connect([](void*, ListBox* box) { box->RemoveFromParent(); },
+                                       static_cast<void*>(nullptr));
+    model.count = 5;
+    list->SetProps(LayoutProps());  // the next layout finds the other item count
+    rig.h.Advance(0);
+    rig.h.Advance(0);
+    CHECK(rig.h.Find(StringView("list")) == nullptr);
+}
+
+namespace
+{
+
+// A popup that takes another widget with it when it is destroyed.
+class SbTaker : public SbPane
+{
+public:
+    ~SbTaker() override
+    {
+        if (victim != nullptr)
+        {
+            victim->RemoveFromParent();
+        }
+    }
+    Widget* victim = nullptr;
+};
+
+}  // namespace
+
+TEST_CASE("Surface: the widget a dialog would give the focus back to may go while its popups close", "[ui][dialog]")
+{
+    SbRig rig;
+    rig.field->RequestFocus();
+    rig.h.Advance(0);
+    UniquePtr<SbTaker> p = MakeUnique<SbTaker>();
+    p->victim = rig.field;
+    rig.h.GetSurface().OpenPopup(UniquePtr<Widget>(p.Release()), SbRect(100, 40, 10, 10), PopupOptions());
+    rig.h.Advance(0);
+    UniquePtr<SbPane> d = MakeUnique<SbPane>();
+    SbPane* dialog = d.Get();
+    rig.h.GetSurface().ShowModal(UniquePtr<Widget>(d.Release()));
+    rig.h.Advance(0);
+    rig.h.GetSurface().CloseModal(dialog);
+    rig.h.Advance(0);
+    CHECK(rig.h.GetSurface().Focus() == nullptr);
+}
+
+TEST_CASE("TextField: a drag whose text was replaced is dropped as new text", "[ui][text]")
+{
+    SbRig rig;
+    rig.field->SetText(StringView("abc def"));
+    rig.field->RequestFocus();
+    rig.h.Advance(0);
+    rig.field->SetSelection(4, 7);
+    rig.h.Advance(0);
+    const Rect caret = rig.field->CaretRect();
+    const f32 y = caret.y + caret.h / 2;
+    rig.h.PointerDown(caret.x - 8, y);
+    rig.h.PointerMove(60, y);
+    rig.field->SetText(StringView("x"));
+    rig.h.PointerMove(12, y);
+    rig.h.PointerUp(12, y);
+    CHECK(rig.field->Text() == StringView("defx"));
+}

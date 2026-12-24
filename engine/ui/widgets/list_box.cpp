@@ -28,8 +28,8 @@ void ListBox::SetModel(ListModel* model)
     model_ = model;
     offset_ = 0;
     count_ = static_cast<usize>(-1);  // force the sync to see a change
-    SyncModel();
     MarkDirty(kLayoutDirty);
+    SyncModel();  // last: it may report a dropped selection, and the report may remove the list
 }
 
 void ListBox::SyncModel()
@@ -64,8 +64,8 @@ void ListBox::ModelChanged()
 {
     count_ = static_cast<usize>(
         -1);  // the items may have been replaced by as many others: the selection is cleared whatever the count
-    SyncModel();
     MarkDirty(kLayoutDirty | kDrawDirty);
+    SyncModel();  // last, as in `SetModel`
 }
 
 void ListBox::SetMode(SelectionMode mode)
