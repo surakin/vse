@@ -819,25 +819,25 @@ TEST_CASE("UDP transport: half-received unreliable messages make room for an out
 namespace vse::net
 {
 
-TEST_CASE("UDP transport: a half-received unreliable message is dropped once its number is long gone", "[net][udp]")
+TEST_CASE("UDP transport: a half-received unreliable message is not completed once its number is long gone",
+          "[net][udp]")
 {
     Attack a;
-    const u16 index = 0;
     const u16 count = 2;
-    const auto first_fragment = [&](u16 seq)
+    const auto fragment = [&](u16 seq, u16 index)
     {
         a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, seq, 1024, &index, &count,
                             2048, 1024);
         a.Run(50);
     };
-    first_fragment(0);
-    first_fragment(3000);
+    fragment(0, 0);
+    fragment(5000, 0);  // more than 4096 past the first
+    fragment(0, 1);     // the numbers have come round: another message of the same shape
     UdpConnectionInfo info;
     REQUIRE(a.server.Info(a.sc, &info).Ok());
-    CHECK(info.reassemblies == 2);
-    first_fragment(5000);  // more than 4096 past the first, so the first goes
-    REQUIRE(a.server.Info(a.sc, &info).Ok());
-    CHECK(info.reassemblies == 2);
+    CHECK(a.messages == 1);         // the rig's own first message and nothing made of the two halves
+    CHECK(info.reassemblies == 3);  // the old one stays charged until it times out
+    CHECK(info.buffered_bytes == 3 * 2048);
 }
 
 }  // namespace vse::net

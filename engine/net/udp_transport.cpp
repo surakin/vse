@@ -146,6 +146,7 @@ struct UdpReassembly
     Vector<u8> have;
     Vector<byte> data;
     u64 started = 0;
+    bool stale = false;  // its number is long gone: no fragment matches it, and it waits to time out
 };
 
 struct UdpConn
@@ -1761,20 +1762,19 @@ struct UdpTransport::Impl
         return true;
     }
 
-    // Discards unreliable reassemblies that `seq` has left far behind: the 16-bit numbers come round again, and a
-    // message of the same number and shape must not be completed with the old one's bytes.
-    void DropStalePartials(UdpConn* c, u8 channel, u8 rel, u16 seq)
+    // Marks the unreliable reassemblies that `seq` has left far behind: the 16-bit numbers come round again, and a
+    // message of the same number and shape must not be completed with the old one's bytes. They stay charged until they
+    // time out: freeing them here would let a peer have a large buffer made and cleared with each small fragment.
+    void MarkStalePartials(UdpConn* c, u8 channel, u8 rel, u16 seq)
     {
         constexpr u16 kStale = 4096;
-        for (usize i = c->reassemblies.Size(); i > 0; --i)
+        for (usize i = 0; i < c->reassemblies.Size(); ++i)
         {
-            const UdpReassembly& r = c->reassemblies[i - 1];
+            UdpReassembly& r = c->reassemblies[i];
             const u16 behind = udp::SeqDistance(seq, r.seq);
             if (r.channel == channel && r.rel == rel && behind > kStale && behind < 0x8000)
             {
-                c->receive_bytes -= r.total;
-                total_receive -= r.total;
-                c->reassemblies.Remove(i - 1);
+                r.stale = true;
             }
         }
     }
@@ -1831,13 +1831,13 @@ struct UdpTransport::Impl
         }
         if (!reliable)
         {
-            DropStalePartials(c, channel, rel, seq);
+            MarkStalePartials(c, channel, rel, seq);
         }
         usize found = c->reassemblies.Size();
         for (usize i = 0; i < c->reassemblies.Size(); ++i)
         {
             const UdpReassembly& r = c->reassemblies[i];
-            if (r.channel == channel && r.rel == rel && r.seq == seq)
+            if (r.channel == channel && r.rel == rel && r.seq == seq && !r.stale)
             {
                 found = i;
                 break;
