@@ -309,7 +309,7 @@ void TabView::Arrange(const Rect& rect)
         page->SetCollapsed(i != selected_);
         if (i == selected_)
         {
-            page->Arrange(content);
+            page->ArrangeTotal(content);
         }
     }
 }

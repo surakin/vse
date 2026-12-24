@@ -13345,50 +13345,51 @@ ui::Widget::SetTooltip(StringView)	function	ui	ui-widget-settooltip-stringview	u
 ui::Widget::MarkDirty(u32)	function	ui	ui-widget-markdirty-u32	ui.md	engine/ui/widget.h:177
 ui::Widget::Dirty() const	function	ui	ui-widget-dirty-const	ui.md	engine/ui/widget.h:179
 ui::Widget::HitTest(Point)	function	ui	ui-widget-hittest-point	ui.md	engine/ui/widget.h:186
-ui::Widget::Draw(Canvas&)	function	ui	ui-widget-draw-canvas-amp	ui.md	engine/ui/widget.h:189
-ui::Widget::Measure(const Constraints&)	function	ui	ui-widget-measure-const-constraints-amp	ui.md	engine/ui/widget.h:194
-ui::Widget::Arrange(const Rect&)	function	ui	ui-widget-arrange-const-rect-amp	ui.md	engine/ui/widget.h:198
-ui::Widget::MeasureTotal(const Constraints&)	function	ui	ui-widget-measuretotal-const-constraints-amp	ui.md	engine/ui/widget.h:213
-ui::Widget::Props() const	function	ui	ui-widget-props-const	ui.md	engine/ui/widget.h:215
-ui::Widget::SetProps(const LayoutProps&)	function	ui	ui-widget-setprops-const-layoutprops-amp	ui.md	engine/ui/widget.h:217
-ui::Widget::Collapsed() const	function	ui	ui-widget-collapsed-const	ui.md	engine/ui/widget.h:221
-ui::Widget::SetCollapsed(bool)	function	ui	ui-widget-setcollapsed-bool	ui.md	engine/ui/widget.h:224
-ui::Widget::Shown() const	function	ui	ui-widget-shown-const	ui.md	engine/ui/widget.h:228
-ui::Widget::Focusable() const	function	ui	ui-widget-focusable-const	ui.md	engine/ui/widget.h:232
-ui::Widget::SetFocusable(bool)	function	ui	ui-widget-setfocusable-bool	ui.md	engine/ui/widget.h:234
-ui::Widget::AcceptsText() const	function	ui	ui-widget-acceptstext-const	ui.md	engine/ui/widget.h:239
-ui::Widget::SetAcceptsText(bool)	function	ui	ui-widget-setacceptstext-bool	ui.md	engine/ui/widget.h:241
-ui::Widget::TabIndex() const	function	ui	ui-widget-tabindex-const	ui.md	engine/ui/widget.h:246
-ui::Widget::SetTabIndex(i32)	function	ui	ui-widget-settabindex-i32	ui.md	engine/ui/widget.h:248
-ui::Widget::HasCursor() const	function	ui	ui-widget-hascursor-const	ui.md	engine/ui/widget.h:252
-ui::Widget::Cursor() const	function	ui	ui-widget-cursor-const	ui.md	engine/ui/widget.h:256
-ui::Widget::SetCursor(os::CursorShape)	function	ui	ui-widget-setcursor-os-cursorshape	ui.md	engine/ui/widget.h:258
-ui::Widget::ClearCursor()	function	ui	ui-widget-clearcursor	ui.md	engine/ui/widget.h:264
-ui::Widget::RequestCapture()	function	ui	ui-widget-requestcapture	ui.md	engine/ui/widget.h:267
-ui::Widget::ReleaseCapture()	function	ui	ui-widget-releasecapture	ui.md	engine/ui/widget.h:269
-ui::Widget::RequestFocus()	function	ui	ui-widget-requestfocus	ui.md	engine/ui/widget.h:271
-ui::Widget::OnEvent(Event&)	function	ui	ui-widget-onevent-event-amp	ui.md	engine/ui/widget.h:275
-ui::Widget::OnDescendantFocused(Widget*)	function	ui	ui-widget-ondescendantfocused-widget-star	ui.md	engine/ui/widget.h:280
-ui::Widget::CanAccept(const DragPayload&,Point)	function	ui	ui-widget-canaccept-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:286
-ui::Widget::OnDragEnter(const DragPayload&,Point)	function	ui	ui-widget-ondragenter-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:288
-ui::Widget::OnDragOver(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondragover-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:290
-ui::Widget::OnDragLeave()	function	ui	ui-widget-ondragleave	ui.md	engine/ui/widget.h:292
-ui::Widget::OnDrop(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondrop-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:295
-ui::Widget::OnDragEnded(DragAction)	function	ui	ui-widget-ondragended-dragaction	ui.md	engine/ui/widget.h:298
-ui::Widget::DragAutoScroll(Point,f32)	function	ui	ui-widget-dragautoscroll-point-f32	ui.md	engine/ui/widget.h:303
-ui::Widget::OnDragHoverDelay(Point)	function	ui	ui-widget-ondraghoverdelay-point	ui.md	engine/ui/widget.h:307
-ui::Widget::EditCommand	enum	ui	ui-widget-editcommand	ui.md	engine/ui/widget.h:309
-ui::Widget::EditCommand::Cut	enumerator	ui	ui-widget-editcommand-cut	ui.md	engine/ui/widget.h:311
-ui::Widget::EditCommand::Copy	enumerator	ui	ui-widget-editcommand-copy	ui.md	engine/ui/widget.h:312
-ui::Widget::EditCommand::Paste	enumerator	ui	ui-widget-editcommand-paste	ui.md	engine/ui/widget.h:313
-ui::Widget::EditCommand::SelectAll	enumerator	ui	ui-widget-editcommand-selectall	ui.md	engine/ui/widget.h:314
-ui::Widget::CanEdit(EditCommand) const	function	ui	ui-widget-canedit-editcommand-const	ui.md	engine/ui/widget.h:318
-ui::Widget::RunEdit(EditCommand)	function	ui	ui-widget-runedit-editcommand	ui.md	engine/ui/widget.h:320
-ui::Widget::Update(f32)	function	ui	ui-widget-update-f32	ui.md	engine/ui/widget.h:322
-ui::Widget::ContextFunction	alias	ui	ui-widget-contextfunction	ui.md	engine/ui/widget.h:325
-ui::Widget::SetContextHandler(ContextFunction,void*)	function	ui	ui-widget-setcontexthandler-contextfunction-void-star	ui.md	engine/ui/widget.h:331
-ui::Widget::WantsUpdate() const	function	ui	ui-widget-wantsupdate-const	ui.md	engine/ui/widget.h:339
-ui::Widget::DrawTree(Canvas&)	function	ui	ui-widget-drawtree-canvas-amp	ui.md	engine/ui/widget.h:343
+ui::Widget::ArrangeTotal(const Rect&)	function	ui	ui-widget-arrangetotal-const-rect-amp	ui.md	engine/ui/widget.h:193
+ui::Widget::Draw(Canvas&)	function	ui	ui-widget-draw-canvas-amp	ui.md	engine/ui/widget.h:196
+ui::Widget::Measure(const Constraints&)	function	ui	ui-widget-measure-const-constraints-amp	ui.md	engine/ui/widget.h:201
+ui::Widget::Arrange(const Rect&)	function	ui	ui-widget-arrange-const-rect-amp	ui.md	engine/ui/widget.h:205
+ui::Widget::MeasureTotal(const Constraints&)	function	ui	ui-widget-measuretotal-const-constraints-amp	ui.md	engine/ui/widget.h:220
+ui::Widget::Props() const	function	ui	ui-widget-props-const	ui.md	engine/ui/widget.h:222
+ui::Widget::SetProps(const LayoutProps&)	function	ui	ui-widget-setprops-const-layoutprops-amp	ui.md	engine/ui/widget.h:224
+ui::Widget::Collapsed() const	function	ui	ui-widget-collapsed-const	ui.md	engine/ui/widget.h:228
+ui::Widget::SetCollapsed(bool)	function	ui	ui-widget-setcollapsed-bool	ui.md	engine/ui/widget.h:231
+ui::Widget::Shown() const	function	ui	ui-widget-shown-const	ui.md	engine/ui/widget.h:236
+ui::Widget::Focusable() const	function	ui	ui-widget-focusable-const	ui.md	engine/ui/widget.h:240
+ui::Widget::SetFocusable(bool)	function	ui	ui-widget-setfocusable-bool	ui.md	engine/ui/widget.h:242
+ui::Widget::AcceptsText() const	function	ui	ui-widget-acceptstext-const	ui.md	engine/ui/widget.h:247
+ui::Widget::SetAcceptsText(bool)	function	ui	ui-widget-setacceptstext-bool	ui.md	engine/ui/widget.h:249
+ui::Widget::TabIndex() const	function	ui	ui-widget-tabindex-const	ui.md	engine/ui/widget.h:254
+ui::Widget::SetTabIndex(i32)	function	ui	ui-widget-settabindex-i32	ui.md	engine/ui/widget.h:256
+ui::Widget::HasCursor() const	function	ui	ui-widget-hascursor-const	ui.md	engine/ui/widget.h:260
+ui::Widget::Cursor() const	function	ui	ui-widget-cursor-const	ui.md	engine/ui/widget.h:264
+ui::Widget::SetCursor(os::CursorShape)	function	ui	ui-widget-setcursor-os-cursorshape	ui.md	engine/ui/widget.h:266
+ui::Widget::ClearCursor()	function	ui	ui-widget-clearcursor	ui.md	engine/ui/widget.h:272
+ui::Widget::RequestCapture()	function	ui	ui-widget-requestcapture	ui.md	engine/ui/widget.h:275
+ui::Widget::ReleaseCapture()	function	ui	ui-widget-releasecapture	ui.md	engine/ui/widget.h:277
+ui::Widget::RequestFocus()	function	ui	ui-widget-requestfocus	ui.md	engine/ui/widget.h:279
+ui::Widget::OnEvent(Event&)	function	ui	ui-widget-onevent-event-amp	ui.md	engine/ui/widget.h:283
+ui::Widget::OnDescendantFocused(Widget*)	function	ui	ui-widget-ondescendantfocused-widget-star	ui.md	engine/ui/widget.h:288
+ui::Widget::CanAccept(const DragPayload&,Point)	function	ui	ui-widget-canaccept-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:294
+ui::Widget::OnDragEnter(const DragPayload&,Point)	function	ui	ui-widget-ondragenter-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:296
+ui::Widget::OnDragOver(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondragover-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:298
+ui::Widget::OnDragLeave()	function	ui	ui-widget-ondragleave	ui.md	engine/ui/widget.h:300
+ui::Widget::OnDrop(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondrop-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:303
+ui::Widget::OnDragEnded(DragAction)	function	ui	ui-widget-ondragended-dragaction	ui.md	engine/ui/widget.h:306
+ui::Widget::DragAutoScroll(Point,f32)	function	ui	ui-widget-dragautoscroll-point-f32	ui.md	engine/ui/widget.h:311
+ui::Widget::OnDragHoverDelay(Point)	function	ui	ui-widget-ondraghoverdelay-point	ui.md	engine/ui/widget.h:315
+ui::Widget::EditCommand	enum	ui	ui-widget-editcommand	ui.md	engine/ui/widget.h:317
+ui::Widget::EditCommand::Cut	enumerator	ui	ui-widget-editcommand-cut	ui.md	engine/ui/widget.h:319
+ui::Widget::EditCommand::Copy	enumerator	ui	ui-widget-editcommand-copy	ui.md	engine/ui/widget.h:320
+ui::Widget::EditCommand::Paste	enumerator	ui	ui-widget-editcommand-paste	ui.md	engine/ui/widget.h:321
+ui::Widget::EditCommand::SelectAll	enumerator	ui	ui-widget-editcommand-selectall	ui.md	engine/ui/widget.h:322
+ui::Widget::CanEdit(EditCommand) const	function	ui	ui-widget-canedit-editcommand-const	ui.md	engine/ui/widget.h:326
+ui::Widget::RunEdit(EditCommand)	function	ui	ui-widget-runedit-editcommand	ui.md	engine/ui/widget.h:328
+ui::Widget::Update(f32)	function	ui	ui-widget-update-f32	ui.md	engine/ui/widget.h:330
+ui::Widget::ContextFunction	alias	ui	ui-widget-contextfunction	ui.md	engine/ui/widget.h:333
+ui::Widget::SetContextHandler(ContextFunction,void*)	function	ui	ui-widget-setcontexthandler-contextfunction-void-star	ui.md	engine/ui/widget.h:339
+ui::Widget::WantsUpdate() const	function	ui	ui-widget-wantsupdate-const	ui.md	engine/ui/widget.h:347
+ui::Widget::DrawTree(Canvas&)	function	ui	ui-widget-drawtree-canvas-amp	ui.md	engine/ui/widget.h:351
 ui::Button	class	ui	ui-button	ui.md	engine/ui/widgets/buttons.h:27
 ui::Button::Button(StringView,StringView)	function	ui	ui-button-button-stringview-stringview	ui.md	engine/ui/widgets/buttons.h:33
 ui::Button::SetText(StringView)	function	ui	ui-button-settext-stringview	ui.md	engine/ui/widgets/buttons.h:35

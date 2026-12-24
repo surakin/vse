@@ -281,7 +281,7 @@ void BoxLayout::Arrange(const Rect& rect)
         {
             cell = Rect{content.x, pos, content.w, size[i]};
         }
-        items[i]->Arrange(PlaceChild(items[i], cell, horizontal, !horizontal));
+        items[i]->ArrangeTotal(PlaceChild(items[i], cell, horizontal, !horizontal));
         pos += size[i] + spacing_;
     }
 }
@@ -333,7 +333,7 @@ void StackLayout::Arrange(const Rect& rect)
         Widget* child = ChildAt(i);
         if (!child->Collapsed())
         {
-            child->Arrange(PlaceChild(child, content, false, false));
+            child->ArrangeTotal(PlaceChild(child, content, false, false));
         }
     }
 }
@@ -378,7 +378,7 @@ void AnchorLayout::Arrange(const Rect& rect)
         {
             r.h = Max0(rect.y + a.max_y * rect.h + a.offset_bottom - r.y);
         }
-        child->Arrange(r);
+        child->ArrangeTotal(r);
     }
 }
 
@@ -636,7 +636,7 @@ void GridLayout::Arrange(const Rect& rect)
         cell.y = row_y[r0];
         cell.w = col_x[c1] + solved.columns[c1] - col_x[c0];
         cell.h = row_y[r1] + solved.rows[r1] - row_y[r0];
-        child->Arrange(PlaceChild(child, cell, false, false));
+        child->ArrangeTotal(PlaceChild(child, cell, false, false));
     }
 }
 

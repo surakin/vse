@@ -222,7 +222,7 @@ void ComboBox::Arrange(const Rect& rect)
     SetBounds(rect);
     Rect inner = rect;
     inner.w = FMax(rect.w - ButtonWidth(), 0.0f);
-    field_->Arrange(inner);
+    field_->ArrangeTotal(inner);
 }
 
 void ComboBox::Draw(Canvas& canvas)

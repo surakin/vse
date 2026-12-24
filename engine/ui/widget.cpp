@@ -47,12 +47,12 @@ void Widget::NotifyDestroyed()
     }
 }
 
-void Widget::RecomputeIds(u64 parent_id, usize index)
+void Widget::RecomputeIds(u64 parent_id)
 {
-    id_ = MixId(parent_id, name_.Length() > 0 ? HashName(name_.View()) : static_cast<u64>(index) + 1);
+    id_ = MixId(parent_id, name_.Length() > 0 ? HashName(name_.View()) : static_cast<u64>(ordinal_) + 1);
     for (usize i = 0; i < children_.Size(); ++i)
     {
-        children_[i]->RecomputeIds(id_, i);
+        children_[i]->RecomputeIds(id_);
     }
 }
 
@@ -71,7 +71,8 @@ Widget* Widget::AddChild(UniquePtr<Widget> child)
                   "Widget::AddChild: the child is null, has a parent, or is this widget");
     Widget* raw = child.Get();
     raw->parent_ = this;
-    raw->RecomputeIds(id_, children_.Size());
+    raw->ordinal_ = next_ordinal_++;  // never given twice, so an unnamed child's id is not reused after a removal
+    raw->RecomputeIds(id_);
     raw->AttachSurface(surface_);
     children_.Push(static_cast<UniquePtr<Widget>&&>(child));
     MarkDirty(kLayoutDirty | kDrawDirty);
@@ -210,6 +211,12 @@ void Widget::SetThemeOverride(const Theme* theme)
     }
     theme_override_ = theme;
     MarkDirty(kLayoutDirty);
+}
+
+void Widget::ArrangeTotal(const Rect& rect)
+{
+    const OverrideScope scope(surface_, theme_override_);
+    Arrange(rect);
 }
 
 Size Widget::MeasureTotal(const Constraints& constraints)

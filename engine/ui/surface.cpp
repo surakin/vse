@@ -97,7 +97,7 @@ void Surface::Resize(f32 width, f32 height, f32 scale)
         {
             r.y = 0;
         }
-        d->Arrange(r);
+        d->ArrangeTotal(r);
     }
     NoteDirty(kLayoutDirty | kDrawDirty);
 }
@@ -230,6 +230,7 @@ void Surface::QueueRemoval(Widget* widget)
             return;
         }
     }
+    widget->removing_ = true;
     removals_.Push(widget);
 }
 
@@ -732,6 +733,13 @@ void Surface::Dispatch(Event e)
         }
         case EventType::PointerUp:
         {
+            if ((buttons_down_ & e.button) == 0)
+            {
+                // Its press was not delivered (it closed popups) or was taken away (a cancelled drag, a lost window):
+                // no widget is owed the release.
+                SetHover(HitTestAll(e.position), e);
+                break;
+            }
             buttons_down_ &= ~e.button;
             Widget* target = capture_ != nullptr ? capture_ : hit;
             if (target != nullptr)
@@ -880,7 +888,7 @@ Widget* Surface::OpenPopup(UniquePtr<Widget> widget, const Rect& anchor, const P
     Rect all;
     all.w = width_;
     all.h = height_;
-    raw->Arrange(PlacePopup(raw->MeasureTotal(limits), anchor, options.placement, all));
+    raw->ArrangeTotal(PlacePopup(raw->MeasureTotal(limits), anchor, options.placement, all));
     PopupInfo info;
     info.popup = raw;
     info.owner = options.owner;
@@ -984,10 +992,26 @@ Widget* Surface::ShowModal(UniquePtr<Widget> dialog)
 {
     ENGINE_ASSERT(dialog.Get() != nullptr, "Surface::ShowModal: the dialog is null");
     HideTooltip();
+    // What the dialog gives the focus back to is what had it before any popup or menu, not an item of one that goes.
+    Widget* back = focus_;
+    const bool in_popups = InsidePopups(focus_) || (focus_ == nullptr && popup_count_ > 0);
+    if (in_popups)
+    {
+        back = saved_focus_;
+    }
+    if (back != nullptr && back == menu_key_target_ && menu_saved_focus_ != nullptr)
+    {
+        back = menu_saved_focus_;
+        menu_saved_focus_ = nullptr;
+    }
+    if (in_popups)
+    {
+        saved_focus_ = nullptr;  // the popups' closing is not to move the focus under the dialog
+    }
     CloseAllPopups();
     ReleasePointer();
     ModalInfo info;
-    info.saved_focus = focus_;
+    info.saved_focus = back;
     UniquePtr<ModalDim> dim = MakeUnique<ModalDim>();
     info.dim = dim.Get();
     modals_->AddChild(UniquePtr<Widget>(dim.Release()));
@@ -1011,7 +1035,7 @@ Widget* Surface::ShowModal(UniquePtr<Widget> dialog)
     {
         at.y = 0;
     }
-    raw->Arrange(at);
+    raw->ArrangeTotal(at);
     modal_infos_.Push(info);
     Vector<Widget*> stops;
     CollectTabStops(raw, stops);
@@ -1196,7 +1220,7 @@ void Surface::ShowTooltip(Widget* target)
     Rect all;
     all.w = width_;
     all.h = height_;
-    raw->Arrange(PlacePopup(raw->MeasureTotal(limits), at, Placement::Below, all));
+    raw->ArrangeTotal(PlacePopup(raw->MeasureTotal(limits), at, Placement::Below, all));
     tooltip_ = raw;
     tooltip_target_ = target;
 }
@@ -1321,10 +1345,10 @@ bool Surface::Frame(f32 dt, DrawList* list, text::GlyphAtlas* atlas)
             popups_->ClearDirtyTree(kLayoutDirty);
             tips_->ClearDirtyTree(kLayoutDirty);
             ++layout_generation_;
-            root_->Arrange(all);
-            modals_->Arrange(all);
-            popups_->Arrange(all);
-            tips_->Arrange(all);
+            root_->ArrangeTotal(all);
+            modals_->ArrangeTotal(all);
+            popups_->ArrangeTotal(all);
+            tips_->ArrangeTotal(all);
             if (!layout_dirty_)
             {
                 break;

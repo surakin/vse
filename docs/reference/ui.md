@@ -9683,6 +9683,21 @@ Returns the deepest visible widget under `point` (surface coordinates) in this s
 | Fails | returns null when there is none. |
 | Ownership | borrowed; the owner keeps it and it stays valid while the owner lives. |
 
+### `ArrangeTotal(const Rect&)` {#ui-widget-arrangetotal-const-rect-amp}
+
+`method ui::Widget::ArrangeTotal` — defined in `engine/ui/widget.h`
+
+```cpp
+void ArrangeTotal(const Rect& rect);
+```
+
+Arranges this widget with its theme override in force, as `MeasureTotal` measures it: a layout calls this on its children, so that what a child measures while it is arranged sees the overrides of all its ancestors.
+
+| Field | Value |
+|---|---|
+| Parameter `rect` | the place given to the widget, as for `Arrange`. |
+| Fails | never. |
+
 ### `Draw(Canvas&)` {#ui-widget-draw-canvas-amp}
 
 `method ui::Widget::Draw` — defined in `engine/ui/widget.h`
@@ -9775,7 +9790,7 @@ Collapses the widget: it takes no space in a container and is not drawn or hit; 
 bool Shown() const;
 ```
 
-Returns whether the widget is drawn and hit: visible and not collapsed.
+Returns whether the widget is drawn and hit: visible, not collapsed and not removed. A widget removed while its surface is handling input stays alive until that is done, and is not shown from the moment of the removal.
 
 | Field | Value |
 |---|---|

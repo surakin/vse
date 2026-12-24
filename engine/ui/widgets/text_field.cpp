@@ -822,12 +822,27 @@ void TextField::OnDrop(const DragPayload& payload, Point position, DragAction ac
             moved_in_place_ = true;  // dropped onto itself: nothing moves, and the source must not remove it
             return;
         }
-        Replace(lo, hi, StringView(), EditKind::Other);
+        // One edit over the span from where the text was to where it goes, so that one undo puts it back.
+        const u32 begin = at < lo ? at : lo;
+        const u32 end = at > hi ? at : hi;
+        Vector<char> span;
         if (at > hi)
         {
-            at -= hi - lo;
+            Append(&span, StringView(text_.Data() + hi, at - hi));
+            Append(&span, text);
         }
+        else
+        {
+            Append(&span, text);
+            Append(&span, StringView(text_.Data() + at, lo - at));
+        }
+        const u32 placed = at > hi ? at - (hi - lo) : at;
         moved_in_place_ = true;
+        if (Replace(begin, end, StringView(span.Data(), span.Size()), EditKind::Other))
+        {
+            SetSelection(placed, placed + static_cast<u32>(text.Length()));
+        }
+        return;
     }
     const u32 before = Length();
     if (!Replace(at, at, text, EditKind::Other))

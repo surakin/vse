@@ -219,8 +219,8 @@ void Splitter::Arrange(const Rect& rect)
             continue;
         }
         const f32 at = StartOf(i);
-        p.widget->Arrange(Horizontal() ? Rect{rect.x + at, rect.y, p.size, rect.h}
-                                       : Rect{rect.x, rect.y + at, rect.w, p.size});
+        p.widget->ArrangeTotal(Horizontal() ? Rect{rect.x + at, rect.y, p.size, rect.h}
+                                            : Rect{rect.x, rect.y + at, rect.w, p.size});
     }
 }
 

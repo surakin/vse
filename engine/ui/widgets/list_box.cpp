@@ -39,6 +39,7 @@ void ListBox::SyncModel()
     {
         return;
     }
+    const bool dropped = selected_count_ > 0;
     count_ = n;
     selected_.Clear();
     selected_.Resize(n);
@@ -53,6 +54,10 @@ void ListBox::SyncModel()
         offset_ = max;
     }
     MarkDirty(kLayoutDirty);
+    if (dropped)
+    {
+        Notify();
+    }
 }
 
 void ListBox::ModelChanged()
@@ -407,7 +412,7 @@ void ListBox::Arrange(const Rect& rect)
         r.y = rect.y;
         r.w = thickness;
         r.h = rect.h;
-        bar_->Arrange(r);
+        bar_->ArrangeTotal(r);
         bar_->SetLineStep(row_height_);
         bar_->SetRange(content, rect.h);
         bar_->SetValue(offset_);

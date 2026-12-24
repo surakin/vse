@@ -140,7 +140,7 @@ void Surface::MoveDragVisual()
     r.y = drag_.position.y + drag_.visual_offset.y;
     r.w = drag_.visual_size.w;
     r.h = drag_.visual_size.h;
-    drag_.visual->Arrange(r);
+    drag_.visual->ArrangeTotal(r);
 }
 
 bool Surface::BeginDrag(DragPayload payload, UniquePtr<Widget> visual, Point visual_offset)

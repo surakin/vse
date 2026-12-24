@@ -145,11 +145,11 @@ void WindowFrame::Arrange(const Rect& rect)
     const f32 bottom = rect.Bottom() - pad_y - (footer_ != nullptr ? footer_h_ + gap : 0.0f);
     if (content_ != nullptr)
     {
-        content_->Arrange(Rect{rect.x + pad_x, top, inner_w, FMax(bottom - top, 0.0f)});
+        content_->ArrangeTotal(Rect{rect.x + pad_x, top, inner_w, FMax(bottom - top, 0.0f)});
     }
     if (footer_ != nullptr)
     {
-        footer_->Arrange(Rect{rect.x + pad_x, rect.Bottom() - pad_y - footer_h_, inner_w, footer_h_});
+        footer_->ArrangeTotal(Rect{rect.x + pad_x, rect.Bottom() - pad_y - footer_h_, inner_w, footer_h_});
     }
 }
 

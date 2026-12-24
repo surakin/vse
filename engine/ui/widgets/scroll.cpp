@@ -397,7 +397,7 @@ void ScrollView::Arrange(const Rect& rect)
         at.y = rect.y - offset_.y;
         at.w = content.w;
         at.h = content.h;
-        content_->Arrange(at);
+        content_->ArrangeTotal(at);
     }
     vbar_->SetCollapsed(!v_shown);
     hbar_->SetCollapsed(!h_shown);
@@ -408,7 +408,7 @@ void ScrollView::Arrange(const Rect& rect)
         r.y = rect.y;
         r.w = thickness;
         r.h = view.h;
-        vbar_->Arrange(r);
+        vbar_->ArrangeTotal(r);
         vbar_->SetLineStep(Step());
         vbar_->SetRange(content.h, view.h);
         vbar_->SetValue(offset_.y);
@@ -420,7 +420,7 @@ void ScrollView::Arrange(const Rect& rect)
         r.y = rect.Bottom() - thickness;
         r.w = view.w;
         r.h = thickness;
-        hbar_->Arrange(r);
+        hbar_->ArrangeTotal(r);
         hbar_->SetLineStep(Step());
         hbar_->SetRange(content.w, view.w);
         hbar_->SetValue(offset_.x);

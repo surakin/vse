@@ -185,6 +185,13 @@ public:
     /// - Fails: returns null when there is none.
     Widget* HitTest(Point point);
 
+    /// Arranges this widget with its theme override in force, as `MeasureTotal` measures it: a layout calls this on its
+    /// children, so that what a child measures while it is arranged sees the overrides of all its ancestors.
+    ///
+    /// - Param rect: the place given to the widget, as for `Arrange`.
+    /// - Fails: never.
+    void ArrangeTotal(const Rect& rect);
+
     /// Draws this widget (not its children); the default draws nothing.
     virtual void Draw(Canvas&) {}
     /// Returns the size this widget wants from its content, within `constraints`: a label's text, an image's natural
@@ -203,7 +210,7 @@ public:
             Widget* child = children_[i].Get();
             if (!child->collapsed_)
             {
-                child->Arrange(child->props_.fill_parent ? rect : child->bounds_);
+                child->ArrangeTotal(child->props_.fill_parent ? rect : child->bounds_);
             }
         }
     }
@@ -222,10 +229,11 @@ public:
     /// Collapses the widget: it takes no space in a container and is not drawn or hit; `SetVisible(false)` instead
     /// hides it but keeps its space. Marks layout dirty.
     void SetCollapsed(bool collapsed);
-    /// Returns whether the widget is drawn and hit: visible and not collapsed.
+    /// Returns whether the widget is drawn and hit: visible, not collapsed and not removed. A widget removed while its
+    /// surface is handling input stays alive until that is done, and is not shown from the moment of the removal.
     ///
     /// - Fails: never.
-    bool Shown() const { return visible_ && !collapsed_; }
+    bool Shown() const { return visible_ && !collapsed_ && !removing_; }
     /// Returns whether a click or Tab may give this widget the keyboard focus (default false).
     ///
     /// - Fails: never.
@@ -352,13 +360,16 @@ private:
     void* context_user_ = nullptr;
     void NotifyDestroyed();
     void AttachSurface(Surface* surface);
-    void RecomputeIds(u64 parent_id, usize index);
+    void RecomputeIds(u64 parent_id);
     void ClearDirtyTree(u32 flags);
 
     String<HeapAllocator> name_;
     String<HeapAllocator> description_;
     String<HeapAllocator> tooltip_;
     u64 id_ = 0;
+    u32 ordinal_ = 0;        // which of its parent's children this was added as
+    u32 next_ordinal_ = 0;   // for the next child
+    bool removing_ = false;  // queued for removal: no longer there for input
     Widget* parent_ = nullptr;
     Surface* surface_ = nullptr;
     Vector<UniquePtr<Widget>> children_;
