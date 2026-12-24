@@ -669,17 +669,18 @@ struct UdpTransport::Impl
     {
         const usize k = ReliableIndex(f.rel);
         UdpChannelOut& out = c->out[f.channel];
-        if (f.seq == out.base[k])
+        const UdpSending* m = out.sending[k].Find(f.seq);
+        if (m != nullptr && m->started)
         {
-            return true;  // the oldest always may: it is what everything else waits for
+            return true;  // admitted whole with its first frame
         }
         if (udp::SeqDistance(f.seq, out.base[k]) > kUdpLookahead)
         {
             return false;
         }
-        const UdpSending* m = out.sending[k].Find(f.seq);
-        // The peer's limit is taken to be ours. A message is admitted whole, so only its first frame is checked.
-        return m == nullptr || m->started || c->bytes_ahead + m->bytes <= config.max_receive_buffer_bytes;
+        // The peer's limit is taken to be ours, and is shared by every channel and kind. With nothing else on its way a
+        // message goes whatever its size, so nothing waits for ever.
+        return m == nullptr || c->bytes_ahead == 0 || c->bytes_ahead + m->bytes <= config.max_receive_buffer_bytes;
     }
 
     // Makes room for a new unreliable message by discarding the oldest queued unreliable frames: a reliable message is
@@ -1685,6 +1686,7 @@ struct UdpTransport::Impl
                 {
                     return true;
                 }
+                MakeRoom(c, data.Size());
                 if (c->receive_bytes + data.Size() > config.max_receive_buffer_bytes || OverBudget(data.Size()))
                 {
                     return false;
@@ -1724,6 +1726,16 @@ struct UdpTransport::Impl
             return rs.above.Contains(seq);
         }
         return rs.buffered.Contains(seq);
+    }
+
+    // Discards partial unreliable messages, oldest first, until `more` bytes fit both budgets or none are left.
+    void MakeRoom(UdpConn* c, usize more)
+    {
+        while ((c->receive_bytes + more > config.max_receive_buffer_bytes ||
+                total_receive + more > config.max_total_receive_buffer_bytes) &&
+               DropOldestPartial(c))
+        {
+        }
     }
 
     // Discards the unreliable reassembly that started first; false when there is none.
@@ -1819,13 +1831,12 @@ struct UdpTransport::Impl
             // Partial unreliable messages may never complete: the oldest go to make room for a reliable one. Not for
             // another unreliable one, or a peer could have a buffer of up to the largest message made and cleared with
             // every small fragment it sends.
-            while (reliable && (c->reassemblies.Size() >= config.max_reassemblies ||
-                                c->receive_bytes + total > config.max_receive_buffer_bytes))
+            if (reliable)
             {
-                if (!DropOldestPartial(c))
+                while (c->reassemblies.Size() >= config.max_reassemblies && DropOldestPartial(c))
                 {
-                    break;
                 }
+                MakeRoom(c, total);
             }
             if (c->reassemblies.Size() >= config.max_reassemblies ||
                 c->receive_bytes + total > config.max_receive_buffer_bytes || OverBudget(total))

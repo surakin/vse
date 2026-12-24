@@ -158,10 +158,11 @@ public:
 
     /// Waits for room in the queue, queues the frame and flushes the queue: the form of sending that waits instead of
     /// failing when the queue is full.
-    /// - Param payload: the frame's bytes; copied.
-    /// - Param options: token and timeout of the whole call.
+    ///
     /// A frame within `max_frame_bytes` but larger than the whole queue is sent too: it is held alone in the queue,
     /// which is larger than `send_queue_bytes` until it has left.
+    /// - Param payload: the frame's bytes; copied.
+    /// - Param options: token and timeout of the whole call.
     /// - Returns: success once the socket has taken every queued byte, this frame included.
     /// - Fails: those of [[net::TcpStream::Send]] (except a full queue) and [[net::TcpStream::Flush]].
     jobs::Task<Status> SendFrame(ByteSpan payload, WaitOptions options = {});

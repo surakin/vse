@@ -6611,10 +6611,12 @@ jobs::Task<Status> SendFrame(ByteSpan payload, WaitOptions options = {});
 
 Waits for room in the queue, queues the frame and flushes the queue: the form of sending that waits instead of failing when the queue is full.
 
+A frame within `max_frame_bytes` but larger than the whole queue is sent too: it is held alone in the queue, which is larger than `send_queue_bytes` until it has left.
+
 | Field | Value |
 |---|---|
 | Parameter `payload` | the frame's bytes; copied. |
-| Parameter `options` | token and timeout of the whole call. A frame within `max_frame_bytes` but larger than the whole queue is sent too: it is held alone in the queue, which is larger than `send_queue_bytes` until it has left. |
+| Parameter `options` | token and timeout of the whole call. |
 | Returns | success once the socket has taken every queued byte, this frame included. |
 | Fails | those of [`net::TcpStream::Send`](#net-tcpstream-send-bytespan) (except a full queue) and [`net::TcpStream::Flush`](#net-tcpstream-flush-usize-waitoptions). |
 
@@ -7864,7 +7866,8 @@ Builds the first byte of a packet.
 |---|---|
 | Parameter `kind` | the kind. |
 | Parameter `has_ack` | for a payload: the acknowledgement fields mean something (a packet was received). |
-| Returns | kind, flag and version. |
+| Parameter `from_acceptor` | for a payload, a disconnect or a reset: sent by the side that accepted the connection. |
+| Returns | kind, flags and version. |
 | Fails | never. |
 
 ## `ParseFirstByte(u8,PacketKind*,bool*,bool*)` {#net-udp-parsefirstbyte-u8-packetkind-star-bool-star-bool-star}
@@ -7882,6 +7885,7 @@ Reads the first byte of a packet.
 | Parameter `first` | the byte. |
 | Parameter `kind` | receives the kind. |
 | Parameter `has_ack` | receives the acknowledgement flag (false for every kind but a payload). |
+| Parameter `from_acceptor` | receives the direction flag (false for the handshake's kinds). |
 | Returns | false if the version is not ours, the kind is unknown, or a flag is set that the kind does not use. |
 | Ownership | the outputs are written when true is returned. |
 

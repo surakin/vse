@@ -9623,11 +9623,11 @@ net::TcpStream::SendQueueBytes() const	function	net	net-tcpstream-sendqueuebytes
 net::TcpStream::SendQueueCapacity() const	function	net	net-tcpstream-sendqueuecapacity-const	net.md	engine/net/tcp_stream.h:141
 net::TcpStream::SendQueueAllocatedBytes() const	function	net	net-tcpstream-sendqueueallocatedbytes-const	net.md	engine/net/tcp_stream.h:146
 net::TcpStream::Flush(usize,WaitOptions)	function	net	net-tcpstream-flush-usize-waitoptions	net.md	engine/net/tcp_stream.h:157
-net::TcpStream::SendFrame(ByteSpan,WaitOptions)	function	net	net-tcpstream-sendframe-bytespan-waitoptions	net.md	engine/net/tcp_stream.h:167
-net::TcpStream::ReceiveFrame(WaitOptions)	function	net	net-tcpstream-receiveframe-waitoptions	net.md	engine/net/tcp_stream.h:177
-net::TcpStream::Frame() const	function	net	net-tcpstream-frame-const	net.md	engine/net/tcp_stream.h:181
-net::TcpStream::Close()	function	net	net-tcpstream-close	net.md	engine/net/tcp_stream.h:188
-net::TcpStream::Abort()	function	net	net-tcpstream-abort	net.md	engine/net/tcp_stream.h:192
+net::TcpStream::SendFrame(ByteSpan,WaitOptions)	function	net	net-tcpstream-sendframe-bytespan-waitoptions	net.md	engine/net/tcp_stream.h:168
+net::TcpStream::ReceiveFrame(WaitOptions)	function	net	net-tcpstream-receiveframe-waitoptions	net.md	engine/net/tcp_stream.h:178
+net::TcpStream::Frame() const	function	net	net-tcpstream-frame-const	net.md	engine/net/tcp_stream.h:182
+net::TcpStream::Close()	function	net	net-tcpstream-close	net.md	engine/net/tcp_stream.h:189
+net::TcpStream::Abort()	function	net	net-tcpstream-abort	net.md	engine/net/tcp_stream.h:193
 net::DefaultAcceptLimits()	function	net	net-defaultacceptlimits	net.md	engine/net/tcp_transport.h:46
 net::TcpTransportConfig	struct	net	net-tcptransportconfig	net.md	engine/net/tcp_transport.h:59
 net::TcpTransportConfig::channels	variable	net	net-tcptransportconfig-channels	net.md	engine/net/tcp_transport.h:61
@@ -9744,33 +9744,33 @@ net::udp::DenyReason	enum	net	net-udp-denyreason	net.md	engine/net/udp_protocol.
 net::udp::DenyReason::ServerFull	enumerator	net	net-udp-denyreason-serverfull	net.md	engine/net/udp_protocol.h:64
 net::udp::DenyReason::AddressLimit	enumerator	net	net-udp-denyreason-addresslimit	net.md	engine/net/udp_protocol.h:65
 net::udp::DenyReason::NotListening	enumerator	net	net-udp-denyreason-notlistening	net.md	engine/net/udp_protocol.h:66
-net::udp::FirstByte(PacketKind,bool,bool)	function	net	net-udp-firstbyte-packetkind-bool-bool	net.md	engine/net/udp_protocol.h:74
-net::udp::ParseFirstByte(u8,PacketKind*,bool*,bool*)	function	net	net-udp-parsefirstbyte-u8-packetkind-star-bool-star-bool-star	net.md	engine/net/udp_protocol.h:82
-net::udp::SipHash24(u64,u64,ByteSpan)	function	net	net-udp-siphash24-u64-u64-bytespan	net.md	engine/net/udp_protocol.h:92
-net::udp::SeqNewer(u16,u16)	function	net	net-udp-seqnewer-u16-u16	net.md	engine/net/udp_protocol.h:99
-net::udp::SeqDistance(u16,u16)	function	net	net-udp-seqdistance-u16-u16	net.md	engine/net/udp_protocol.h:106
-net::udp::SeqVerdict	enum	net	net-udp-seqverdict	net.md	engine/net/udp_protocol.h:109
-net::udp::SeqVerdict::Fresh	enumerator	net	net-udp-seqverdict-fresh	net.md	engine/net/udp_protocol.h:111
-net::udp::SeqVerdict::Duplicate	enumerator	net	net-udp-seqverdict-duplicate	net.md	engine/net/udp_protocol.h:112
-net::udp::SeqVerdict::TooOld	enumerator	net	net-udp-seqverdict-tooold	net.md	engine/net/udp_protocol.h:113
-net::udp::ReceiveWindow	class	net	net-udp-receivewindow	net.md	engine/net/udp_protocol.h:120
-net::udp::ReceiveWindow::OnReceive(u16)	function	net	net-udp-receivewindow-onreceive-u16	net.md	engine/net/udp_protocol.h:126
-net::udp::ReceiveWindow::Latest() const	function	net	net-udp-receivewindow-latest-const	net.md	engine/net/udp_protocol.h:130
-net::udp::ReceiveWindow::Bits() const	function	net	net-udp-receivewindow-bits-const	net.md	engine/net/udp_protocol.h:134
-net::udp::ReceiveWindow::Any() const	function	net	net-udp-receivewindow-any-const	net.md	engine/net/udp_protocol.h:138
-net::udp::SendLog	class	net	net-udp-sendlog	net.md	engine/net/udp_protocol.h:149
-net::udp::SendLog::kCapacity	variable	net	net-udp-sendlog-kcapacity	net.md	engine/net/udp_protocol.h:153
-net::udp::SendLog::OnSent(u16)	function	net	net-udp-sendlog-onsent-u16	net.md	engine/net/udp_protocol.h:157
-net::udp::SendLog::OnAck(u16,u32,Vector<u16>*)	function	net	net-udp-sendlog-onack-u16-u32-vector-lt-u16-gt-star	net.md	engine/net/udp_protocol.h:165
-net::udp::PayloadHeader	struct	net	net-udp-payloadheader	net.md	engine/net/udp_protocol.h:180
-net::udp::PayloadHeader::connection	variable	net	net-udp-payloadheader-connection	net.md	engine/net/udp_protocol.h:182
-net::udp::PayloadHeader::sequence	variable	net	net-udp-payloadheader-sequence	net.md	engine/net/udp_protocol.h:183
-net::udp::PayloadHeader::ack	variable	net	net-udp-payloadheader-ack	net.md	engine/net/udp_protocol.h:184
-net::udp::PayloadHeader::ack_bits	variable	net	net-udp-payloadheader-ack-bits	net.md	engine/net/udp_protocol.h:185
-net::udp::PayloadHeader::has_ack	variable	net	net-udp-payloadheader-has-ack	net.md	engine/net/udp_protocol.h:186
-net::udp::PayloadHeader::from_acceptor	variable	net	net-udp-payloadheader-from-acceptor	net.md	engine/net/udp_protocol.h:187
-net::udp::WritePayloadHeader(const PayloadHeader&,Vector<byte>*)	function	net	net-udp-writepayloadheader-const-payloadheader-amp-vector-lt-byte-gt-star	net.md	engine/net/udp_protocol.h:194
-net::udp::ReadPayloadHeader(ByteSpan,PayloadHeader*,ByteSpan*)	function	net	net-udp-readpayloadheader-bytespan-payloadheader-star-bytespan-star	net.md	engine/net/udp_protocol.h:202
+net::udp::FirstByte(PacketKind,bool,bool)	function	net	net-udp-firstbyte-packetkind-bool-bool	net.md	engine/net/udp_protocol.h:75
+net::udp::ParseFirstByte(u8,PacketKind*,bool*,bool*)	function	net	net-udp-parsefirstbyte-u8-packetkind-star-bool-star-bool-star	net.md	engine/net/udp_protocol.h:84
+net::udp::SipHash24(u64,u64,ByteSpan)	function	net	net-udp-siphash24-u64-u64-bytespan	net.md	engine/net/udp_protocol.h:94
+net::udp::SeqNewer(u16,u16)	function	net	net-udp-seqnewer-u16-u16	net.md	engine/net/udp_protocol.h:101
+net::udp::SeqDistance(u16,u16)	function	net	net-udp-seqdistance-u16-u16	net.md	engine/net/udp_protocol.h:108
+net::udp::SeqVerdict	enum	net	net-udp-seqverdict	net.md	engine/net/udp_protocol.h:111
+net::udp::SeqVerdict::Fresh	enumerator	net	net-udp-seqverdict-fresh	net.md	engine/net/udp_protocol.h:113
+net::udp::SeqVerdict::Duplicate	enumerator	net	net-udp-seqverdict-duplicate	net.md	engine/net/udp_protocol.h:114
+net::udp::SeqVerdict::TooOld	enumerator	net	net-udp-seqverdict-tooold	net.md	engine/net/udp_protocol.h:115
+net::udp::ReceiveWindow	class	net	net-udp-receivewindow	net.md	engine/net/udp_protocol.h:122
+net::udp::ReceiveWindow::OnReceive(u16)	function	net	net-udp-receivewindow-onreceive-u16	net.md	engine/net/udp_protocol.h:128
+net::udp::ReceiveWindow::Latest() const	function	net	net-udp-receivewindow-latest-const	net.md	engine/net/udp_protocol.h:132
+net::udp::ReceiveWindow::Bits() const	function	net	net-udp-receivewindow-bits-const	net.md	engine/net/udp_protocol.h:136
+net::udp::ReceiveWindow::Any() const	function	net	net-udp-receivewindow-any-const	net.md	engine/net/udp_protocol.h:140
+net::udp::SendLog	class	net	net-udp-sendlog	net.md	engine/net/udp_protocol.h:151
+net::udp::SendLog::kCapacity	variable	net	net-udp-sendlog-kcapacity	net.md	engine/net/udp_protocol.h:155
+net::udp::SendLog::OnSent(u16)	function	net	net-udp-sendlog-onsent-u16	net.md	engine/net/udp_protocol.h:159
+net::udp::SendLog::OnAck(u16,u32,Vector<u16>*)	function	net	net-udp-sendlog-onack-u16-u32-vector-lt-u16-gt-star	net.md	engine/net/udp_protocol.h:167
+net::udp::PayloadHeader	struct	net	net-udp-payloadheader	net.md	engine/net/udp_protocol.h:182
+net::udp::PayloadHeader::connection	variable	net	net-udp-payloadheader-connection	net.md	engine/net/udp_protocol.h:184
+net::udp::PayloadHeader::sequence	variable	net	net-udp-payloadheader-sequence	net.md	engine/net/udp_protocol.h:185
+net::udp::PayloadHeader::ack	variable	net	net-udp-payloadheader-ack	net.md	engine/net/udp_protocol.h:186
+net::udp::PayloadHeader::ack_bits	variable	net	net-udp-payloadheader-ack-bits	net.md	engine/net/udp_protocol.h:187
+net::udp::PayloadHeader::has_ack	variable	net	net-udp-payloadheader-has-ack	net.md	engine/net/udp_protocol.h:188
+net::udp::PayloadHeader::from_acceptor	variable	net	net-udp-payloadheader-from-acceptor	net.md	engine/net/udp_protocol.h:189
+net::udp::WritePayloadHeader(const PayloadHeader&,Vector<byte>*)	function	net	net-udp-writepayloadheader-const-payloadheader-amp-vector-lt-byte-gt-star	net.md	engine/net/udp_protocol.h:196
+net::udp::ReadPayloadHeader(ByteSpan,PayloadHeader*,ByteSpan*)	function	net	net-udp-readpayloadheader-bytespan-payloadheader-star-bytespan-star	net.md	engine/net/udp_protocol.h:204
 net::DefaultHandshakeLimits()	function	net	net-defaulthandshakelimits	net.md	engine/net/udp_transport.h:50
 net::UdpTransportConfig	struct	net	net-udptransportconfig	net.md	engine/net/udp_transport.h:63
 net::UdpTransportConfig::channels	variable	net	net-udptransportconfig-channels	net.md	engine/net/udp_transport.h:65
@@ -13306,92 +13306,92 @@ ui::Viewport::Update(f32)	function	ui	ui-viewport-update-f32	ui.md	engine/ui/vie
 ui::Viewport::WantsUpdate() const	function	ui	ui-viewport-wantsupdate-const	ui.md	engine/ui/viewport.h:182
 ui::kLayoutDirty	variable	ui	ui-klayoutdirty	ui.md	engine/ui/widget.h:25
 ui::kDrawDirty	variable	ui	ui-kdrawdirty	ui.md	engine/ui/widget.h:27
-ui::Widget	class	ui	ui-widget	ui.md	engine/ui/widget.h:42
-ui::Widget::Widget(StringView)	function	ui	ui-widget-widget-stringview	ui.md	engine/ui/widget.h:47
-ui::Widget::~Widget()	function	ui	ui-widget-tilde-widget	ui.md	engine/ui/widget.h:51
-ui::Widget::Widget(const Widget&)	function	ui	ui-widget-widget-const-widget-amp	ui.md	engine/ui/widget.h:52
-ui::Widget::operator=(const Widget&)	function	ui	ui-widget-operator-eq-const-widget-amp	ui.md	engine/ui/widget.h:53
-ui::Widget::Name() const	function	ui	ui-widget-name-const	ui.md	engine/ui/widget.h:56
-ui::Widget::Id() const	function	ui	ui-widget-id-const	ui.md	engine/ui/widget.h:58
-ui::Widget::Parent() const	function	ui	ui-widget-parent-const	ui.md	engine/ui/widget.h:63
-ui::Widget::GetSurface() const	function	ui	ui-widget-getsurface-const	ui.md	engine/ui/widget.h:68
-ui::Widget::AddChild(UniquePtr<Widget>)	function	ui	ui-widget-addchild-uniqueptr-lt-widget-gt	ui.md	engine/ui/widget.h:76
-ui::Widget::RemoveChild(Widget*)	function	ui	ui-widget-removechild-widget-star	ui.md	engine/ui/widget.h:82
-ui::Widget::BringToFront()	function	ui	ui-widget-bringtofront	ui.md	engine/ui/widget.h:85
-ui::Widget::RemoveFromParent()	function	ui	ui-widget-removefromparent	ui.md	engine/ui/widget.h:87
-ui::Widget::ChildCount() const	function	ui	ui-widget-childcount-const	ui.md	engine/ui/widget.h:89
-ui::Widget::ChildAt(usize) const	function	ui	ui-widget-childat-usize-const	ui.md	engine/ui/widget.h:94
-ui::Widget::FindById(u64)	function	ui	ui-widget-findbyid-u64	ui.md	engine/ui/widget.h:99
-ui::Widget::FindByName(StringView)	function	ui	ui-widget-findbyname-stringview	ui.md	engine/ui/widget.h:103
-ui::Widget::Bounds() const	function	ui	ui-widget-bounds-const	ui.md	engine/ui/widget.h:106
-ui::Widget::SetBounds(const Rect&)	function	ui	ui-widget-setbounds-const-rect-amp	ui.md	engine/ui/widget.h:108
-ui::Widget::Visible() const	function	ui	ui-widget-visible-const	ui.md	engine/ui/widget.h:112
-ui::Widget::SetVisible(bool)	function	ui	ui-widget-setvisible-bool	ui.md	engine/ui/widget.h:114
-ui::Widget::Enabled() const	function	ui	ui-widget-enabled-const	ui.md	engine/ui/widget.h:118
-ui::Widget::SetEnabled(bool)	function	ui	ui-widget-setenabled-bool	ui.md	engine/ui/widget.h:120
-ui::Widget::EffectivelyEnabled() const	function	ui	ui-widget-effectivelyenabled-const	ui.md	engine/ui/widget.h:124
-ui::Widget::PassThrough() const	function	ui	ui-widget-passthrough-const	ui.md	engine/ui/widget.h:128
-ui::Widget::SetPassThrough(bool)	function	ui	ui-widget-setpassthrough-bool	ui.md	engine/ui/widget.h:130
-ui::Widget::ClipsChildren() const	function	ui	ui-widget-clipschildren-const	ui.md	engine/ui/widget.h:134
-ui::Widget::SetClipsChildren(bool)	function	ui	ui-widget-setclipschildren-bool	ui.md	engine/ui/widget.h:136
-ui::Widget::SetThemeOverride(const Theme*)	function	ui	ui-widget-setthemeoverride-const-theme-star	ui.md	engine/ui/widget.h:144
-ui::Widget::ThemeOverride() const	function	ui	ui-widget-themeoverride-const	ui.md	engine/ui/widget.h:149
-ui::Widget::State() const	function	ui	ui-widget-state-const	ui.md	engine/ui/widget.h:152
-ui::Widget::SetChecked(bool)	function	ui	ui-widget-setchecked-bool	ui.md	engine/ui/widget.h:154
-ui::Widget::Checked() const	function	ui	ui-widget-checked-const	ui.md	engine/ui/widget.h:158
-ui::Widget::Description() const	function	ui	ui-widget-description-const	ui.md	engine/ui/widget.h:161
-ui::Widget::SetDescription(StringView)	function	ui	ui-widget-setdescription-stringview	ui.md	engine/ui/widget.h:163
-ui::Widget::Role() const	function	ui	ui-widget-role-const	ui.md	engine/ui/widget.h:169
-ui::Widget::Tooltip() const	function	ui	ui-widget-tooltip-const	ui.md	engine/ui/widget.h:171
-ui::Widget::SetTooltip(StringView)	function	ui	ui-widget-settooltip-stringview	ui.md	engine/ui/widget.h:173
-ui::Widget::MarkDirty(u32)	function	ui	ui-widget-markdirty-u32	ui.md	engine/ui/widget.h:177
-ui::Widget::Dirty() const	function	ui	ui-widget-dirty-const	ui.md	engine/ui/widget.h:179
-ui::Widget::HitTest(Point)	function	ui	ui-widget-hittest-point	ui.md	engine/ui/widget.h:186
-ui::Widget::ArrangeTotal(const Rect&)	function	ui	ui-widget-arrangetotal-const-rect-amp	ui.md	engine/ui/widget.h:193
-ui::Widget::Draw(Canvas&)	function	ui	ui-widget-draw-canvas-amp	ui.md	engine/ui/widget.h:196
-ui::Widget::Measure(const Constraints&)	function	ui	ui-widget-measure-const-constraints-amp	ui.md	engine/ui/widget.h:201
-ui::Widget::Arrange(const Rect&)	function	ui	ui-widget-arrange-const-rect-amp	ui.md	engine/ui/widget.h:205
-ui::Widget::MeasureTotal(const Constraints&)	function	ui	ui-widget-measuretotal-const-constraints-amp	ui.md	engine/ui/widget.h:220
-ui::Widget::Props() const	function	ui	ui-widget-props-const	ui.md	engine/ui/widget.h:222
-ui::Widget::SetProps(const LayoutProps&)	function	ui	ui-widget-setprops-const-layoutprops-amp	ui.md	engine/ui/widget.h:224
-ui::Widget::Collapsed() const	function	ui	ui-widget-collapsed-const	ui.md	engine/ui/widget.h:228
-ui::Widget::SetCollapsed(bool)	function	ui	ui-widget-setcollapsed-bool	ui.md	engine/ui/widget.h:231
-ui::Widget::Shown() const	function	ui	ui-widget-shown-const	ui.md	engine/ui/widget.h:236
-ui::Widget::Focusable() const	function	ui	ui-widget-focusable-const	ui.md	engine/ui/widget.h:240
-ui::Widget::SetFocusable(bool)	function	ui	ui-widget-setfocusable-bool	ui.md	engine/ui/widget.h:242
-ui::Widget::AcceptsText() const	function	ui	ui-widget-acceptstext-const	ui.md	engine/ui/widget.h:247
-ui::Widget::SetAcceptsText(bool)	function	ui	ui-widget-setacceptstext-bool	ui.md	engine/ui/widget.h:249
-ui::Widget::TabIndex() const	function	ui	ui-widget-tabindex-const	ui.md	engine/ui/widget.h:254
-ui::Widget::SetTabIndex(i32)	function	ui	ui-widget-settabindex-i32	ui.md	engine/ui/widget.h:256
-ui::Widget::HasCursor() const	function	ui	ui-widget-hascursor-const	ui.md	engine/ui/widget.h:260
-ui::Widget::Cursor() const	function	ui	ui-widget-cursor-const	ui.md	engine/ui/widget.h:264
-ui::Widget::SetCursor(os::CursorShape)	function	ui	ui-widget-setcursor-os-cursorshape	ui.md	engine/ui/widget.h:266
-ui::Widget::ClearCursor()	function	ui	ui-widget-clearcursor	ui.md	engine/ui/widget.h:272
-ui::Widget::RequestCapture()	function	ui	ui-widget-requestcapture	ui.md	engine/ui/widget.h:275
-ui::Widget::ReleaseCapture()	function	ui	ui-widget-releasecapture	ui.md	engine/ui/widget.h:277
-ui::Widget::RequestFocus()	function	ui	ui-widget-requestfocus	ui.md	engine/ui/widget.h:279
-ui::Widget::OnEvent(Event&)	function	ui	ui-widget-onevent-event-amp	ui.md	engine/ui/widget.h:283
-ui::Widget::OnDescendantFocused(Widget*)	function	ui	ui-widget-ondescendantfocused-widget-star	ui.md	engine/ui/widget.h:288
-ui::Widget::CanAccept(const DragPayload&,Point)	function	ui	ui-widget-canaccept-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:294
-ui::Widget::OnDragEnter(const DragPayload&,Point)	function	ui	ui-widget-ondragenter-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:296
-ui::Widget::OnDragOver(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondragover-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:298
-ui::Widget::OnDragLeave()	function	ui	ui-widget-ondragleave	ui.md	engine/ui/widget.h:300
-ui::Widget::OnDrop(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondrop-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:303
-ui::Widget::OnDragEnded(DragAction)	function	ui	ui-widget-ondragended-dragaction	ui.md	engine/ui/widget.h:306
-ui::Widget::DragAutoScroll(Point,f32)	function	ui	ui-widget-dragautoscroll-point-f32	ui.md	engine/ui/widget.h:311
-ui::Widget::OnDragHoverDelay(Point)	function	ui	ui-widget-ondraghoverdelay-point	ui.md	engine/ui/widget.h:315
-ui::Widget::EditCommand	enum	ui	ui-widget-editcommand	ui.md	engine/ui/widget.h:317
-ui::Widget::EditCommand::Cut	enumerator	ui	ui-widget-editcommand-cut	ui.md	engine/ui/widget.h:319
-ui::Widget::EditCommand::Copy	enumerator	ui	ui-widget-editcommand-copy	ui.md	engine/ui/widget.h:320
-ui::Widget::EditCommand::Paste	enumerator	ui	ui-widget-editcommand-paste	ui.md	engine/ui/widget.h:321
-ui::Widget::EditCommand::SelectAll	enumerator	ui	ui-widget-editcommand-selectall	ui.md	engine/ui/widget.h:322
-ui::Widget::CanEdit(EditCommand) const	function	ui	ui-widget-canedit-editcommand-const	ui.md	engine/ui/widget.h:326
-ui::Widget::RunEdit(EditCommand)	function	ui	ui-widget-runedit-editcommand	ui.md	engine/ui/widget.h:328
-ui::Widget::Update(f32)	function	ui	ui-widget-update-f32	ui.md	engine/ui/widget.h:330
-ui::Widget::ContextFunction	alias	ui	ui-widget-contextfunction	ui.md	engine/ui/widget.h:333
-ui::Widget::SetContextHandler(ContextFunction,void*)	function	ui	ui-widget-setcontexthandler-contextfunction-void-star	ui.md	engine/ui/widget.h:339
-ui::Widget::WantsUpdate() const	function	ui	ui-widget-wantsupdate-const	ui.md	engine/ui/widget.h:347
-ui::Widget::DrawTree(Canvas&)	function	ui	ui-widget-drawtree-canvas-amp	ui.md	engine/ui/widget.h:351
+ui::Widget	class	ui	ui-widget	ui.md	engine/ui/widget.h:43
+ui::Widget::Widget(StringView)	function	ui	ui-widget-widget-stringview	ui.md	engine/ui/widget.h:48
+ui::Widget::~Widget()	function	ui	ui-widget-tilde-widget	ui.md	engine/ui/widget.h:52
+ui::Widget::Widget(const Widget&)	function	ui	ui-widget-widget-const-widget-amp	ui.md	engine/ui/widget.h:53
+ui::Widget::operator=(const Widget&)	function	ui	ui-widget-operator-eq-const-widget-amp	ui.md	engine/ui/widget.h:54
+ui::Widget::Name() const	function	ui	ui-widget-name-const	ui.md	engine/ui/widget.h:57
+ui::Widget::Id() const	function	ui	ui-widget-id-const	ui.md	engine/ui/widget.h:59
+ui::Widget::Parent() const	function	ui	ui-widget-parent-const	ui.md	engine/ui/widget.h:64
+ui::Widget::GetSurface() const	function	ui	ui-widget-getsurface-const	ui.md	engine/ui/widget.h:69
+ui::Widget::AddChild(UniquePtr<Widget>)	function	ui	ui-widget-addchild-uniqueptr-lt-widget-gt	ui.md	engine/ui/widget.h:77
+ui::Widget::RemoveChild(Widget*)	function	ui	ui-widget-removechild-widget-star	ui.md	engine/ui/widget.h:83
+ui::Widget::BringToFront()	function	ui	ui-widget-bringtofront	ui.md	engine/ui/widget.h:86
+ui::Widget::RemoveFromParent()	function	ui	ui-widget-removefromparent	ui.md	engine/ui/widget.h:88
+ui::Widget::ChildCount() const	function	ui	ui-widget-childcount-const	ui.md	engine/ui/widget.h:90
+ui::Widget::ChildAt(usize) const	function	ui	ui-widget-childat-usize-const	ui.md	engine/ui/widget.h:95
+ui::Widget::FindById(u64)	function	ui	ui-widget-findbyid-u64	ui.md	engine/ui/widget.h:100
+ui::Widget::FindByName(StringView)	function	ui	ui-widget-findbyname-stringview	ui.md	engine/ui/widget.h:104
+ui::Widget::Bounds() const	function	ui	ui-widget-bounds-const	ui.md	engine/ui/widget.h:107
+ui::Widget::SetBounds(const Rect&)	function	ui	ui-widget-setbounds-const-rect-amp	ui.md	engine/ui/widget.h:109
+ui::Widget::Visible() const	function	ui	ui-widget-visible-const	ui.md	engine/ui/widget.h:113
+ui::Widget::SetVisible(bool)	function	ui	ui-widget-setvisible-bool	ui.md	engine/ui/widget.h:115
+ui::Widget::Enabled() const	function	ui	ui-widget-enabled-const	ui.md	engine/ui/widget.h:119
+ui::Widget::SetEnabled(bool)	function	ui	ui-widget-setenabled-bool	ui.md	engine/ui/widget.h:121
+ui::Widget::EffectivelyEnabled() const	function	ui	ui-widget-effectivelyenabled-const	ui.md	engine/ui/widget.h:125
+ui::Widget::PassThrough() const	function	ui	ui-widget-passthrough-const	ui.md	engine/ui/widget.h:129
+ui::Widget::SetPassThrough(bool)	function	ui	ui-widget-setpassthrough-bool	ui.md	engine/ui/widget.h:131
+ui::Widget::ClipsChildren() const	function	ui	ui-widget-clipschildren-const	ui.md	engine/ui/widget.h:135
+ui::Widget::SetClipsChildren(bool)	function	ui	ui-widget-setclipschildren-bool	ui.md	engine/ui/widget.h:137
+ui::Widget::SetThemeOverride(const Theme*)	function	ui	ui-widget-setthemeoverride-const-theme-star	ui.md	engine/ui/widget.h:145
+ui::Widget::ThemeOverride() const	function	ui	ui-widget-themeoverride-const	ui.md	engine/ui/widget.h:150
+ui::Widget::State() const	function	ui	ui-widget-state-const	ui.md	engine/ui/widget.h:153
+ui::Widget::SetChecked(bool)	function	ui	ui-widget-setchecked-bool	ui.md	engine/ui/widget.h:155
+ui::Widget::Checked() const	function	ui	ui-widget-checked-const	ui.md	engine/ui/widget.h:159
+ui::Widget::Description() const	function	ui	ui-widget-description-const	ui.md	engine/ui/widget.h:162
+ui::Widget::SetDescription(StringView)	function	ui	ui-widget-setdescription-stringview	ui.md	engine/ui/widget.h:164
+ui::Widget::Role() const	function	ui	ui-widget-role-const	ui.md	engine/ui/widget.h:170
+ui::Widget::Tooltip() const	function	ui	ui-widget-tooltip-const	ui.md	engine/ui/widget.h:172
+ui::Widget::SetTooltip(StringView)	function	ui	ui-widget-settooltip-stringview	ui.md	engine/ui/widget.h:174
+ui::Widget::MarkDirty(u32)	function	ui	ui-widget-markdirty-u32	ui.md	engine/ui/widget.h:178
+ui::Widget::Dirty() const	function	ui	ui-widget-dirty-const	ui.md	engine/ui/widget.h:180
+ui::Widget::HitTest(Point)	function	ui	ui-widget-hittest-point	ui.md	engine/ui/widget.h:187
+ui::Widget::ArrangeTotal(const Rect&)	function	ui	ui-widget-arrangetotal-const-rect-amp	ui.md	engine/ui/widget.h:194
+ui::Widget::Draw(Canvas&)	function	ui	ui-widget-draw-canvas-amp	ui.md	engine/ui/widget.h:197
+ui::Widget::Measure(const Constraints&)	function	ui	ui-widget-measure-const-constraints-amp	ui.md	engine/ui/widget.h:202
+ui::Widget::Arrange(const Rect&)	function	ui	ui-widget-arrange-const-rect-amp	ui.md	engine/ui/widget.h:206
+ui::Widget::MeasureTotal(const Constraints&)	function	ui	ui-widget-measuretotal-const-constraints-amp	ui.md	engine/ui/widget.h:221
+ui::Widget::Props() const	function	ui	ui-widget-props-const	ui.md	engine/ui/widget.h:223
+ui::Widget::SetProps(const LayoutProps&)	function	ui	ui-widget-setprops-const-layoutprops-amp	ui.md	engine/ui/widget.h:225
+ui::Widget::Collapsed() const	function	ui	ui-widget-collapsed-const	ui.md	engine/ui/widget.h:229
+ui::Widget::SetCollapsed(bool)	function	ui	ui-widget-setcollapsed-bool	ui.md	engine/ui/widget.h:232
+ui::Widget::Shown() const	function	ui	ui-widget-shown-const	ui.md	engine/ui/widget.h:237
+ui::Widget::Focusable() const	function	ui	ui-widget-focusable-const	ui.md	engine/ui/widget.h:241
+ui::Widget::SetFocusable(bool)	function	ui	ui-widget-setfocusable-bool	ui.md	engine/ui/widget.h:243
+ui::Widget::AcceptsText() const	function	ui	ui-widget-acceptstext-const	ui.md	engine/ui/widget.h:248
+ui::Widget::SetAcceptsText(bool)	function	ui	ui-widget-setacceptstext-bool	ui.md	engine/ui/widget.h:250
+ui::Widget::TabIndex() const	function	ui	ui-widget-tabindex-const	ui.md	engine/ui/widget.h:255
+ui::Widget::SetTabIndex(i32)	function	ui	ui-widget-settabindex-i32	ui.md	engine/ui/widget.h:257
+ui::Widget::HasCursor() const	function	ui	ui-widget-hascursor-const	ui.md	engine/ui/widget.h:261
+ui::Widget::Cursor() const	function	ui	ui-widget-cursor-const	ui.md	engine/ui/widget.h:265
+ui::Widget::SetCursor(os::CursorShape)	function	ui	ui-widget-setcursor-os-cursorshape	ui.md	engine/ui/widget.h:267
+ui::Widget::ClearCursor()	function	ui	ui-widget-clearcursor	ui.md	engine/ui/widget.h:273
+ui::Widget::RequestCapture()	function	ui	ui-widget-requestcapture	ui.md	engine/ui/widget.h:276
+ui::Widget::ReleaseCapture()	function	ui	ui-widget-releasecapture	ui.md	engine/ui/widget.h:278
+ui::Widget::RequestFocus()	function	ui	ui-widget-requestfocus	ui.md	engine/ui/widget.h:280
+ui::Widget::OnEvent(Event&)	function	ui	ui-widget-onevent-event-amp	ui.md	engine/ui/widget.h:284
+ui::Widget::OnDescendantFocused(Widget*)	function	ui	ui-widget-ondescendantfocused-widget-star	ui.md	engine/ui/widget.h:289
+ui::Widget::CanAccept(const DragPayload&,Point)	function	ui	ui-widget-canaccept-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:295
+ui::Widget::OnDragEnter(const DragPayload&,Point)	function	ui	ui-widget-ondragenter-const-dragpayload-amp-point	ui.md	engine/ui/widget.h:297
+ui::Widget::OnDragOver(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondragover-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:299
+ui::Widget::OnDragLeave()	function	ui	ui-widget-ondragleave	ui.md	engine/ui/widget.h:301
+ui::Widget::OnDrop(const DragPayload&,Point,DragAction)	function	ui	ui-widget-ondrop-const-dragpayload-amp-point-dragaction	ui.md	engine/ui/widget.h:304
+ui::Widget::OnDragEnded(DragAction)	function	ui	ui-widget-ondragended-dragaction	ui.md	engine/ui/widget.h:307
+ui::Widget::DragAutoScroll(Point,f32)	function	ui	ui-widget-dragautoscroll-point-f32	ui.md	engine/ui/widget.h:312
+ui::Widget::OnDragHoverDelay(Point)	function	ui	ui-widget-ondraghoverdelay-point	ui.md	engine/ui/widget.h:316
+ui::Widget::EditCommand	enum	ui	ui-widget-editcommand	ui.md	engine/ui/widget.h:318
+ui::Widget::EditCommand::Cut	enumerator	ui	ui-widget-editcommand-cut	ui.md	engine/ui/widget.h:320
+ui::Widget::EditCommand::Copy	enumerator	ui	ui-widget-editcommand-copy	ui.md	engine/ui/widget.h:321
+ui::Widget::EditCommand::Paste	enumerator	ui	ui-widget-editcommand-paste	ui.md	engine/ui/widget.h:322
+ui::Widget::EditCommand::SelectAll	enumerator	ui	ui-widget-editcommand-selectall	ui.md	engine/ui/widget.h:323
+ui::Widget::CanEdit(EditCommand) const	function	ui	ui-widget-canedit-editcommand-const	ui.md	engine/ui/widget.h:327
+ui::Widget::RunEdit(EditCommand)	function	ui	ui-widget-runedit-editcommand	ui.md	engine/ui/widget.h:329
+ui::Widget::Update(f32)	function	ui	ui-widget-update-f32	ui.md	engine/ui/widget.h:331
+ui::Widget::ContextFunction	alias	ui	ui-widget-contextfunction	ui.md	engine/ui/widget.h:334
+ui::Widget::SetContextHandler(ContextFunction,void*)	function	ui	ui-widget-setcontexthandler-contextfunction-void-star	ui.md	engine/ui/widget.h:340
+ui::Widget::WantsUpdate() const	function	ui	ui-widget-wantsupdate-const	ui.md	engine/ui/widget.h:348
+ui::Widget::DrawTree(Canvas&)	function	ui	ui-widget-drawtree-canvas-amp	ui.md	engine/ui/widget.h:352
 ui::Button	class	ui	ui-button	ui.md	engine/ui/widgets/buttons.h:27
 ui::Button::Button(StringView,StringView)	function	ui	ui-button-button-stringview-stringview	ui.md	engine/ui/widgets/buttons.h:33
 ui::Button::SetText(StringView)	function	ui	ui-button-settext-stringview	ui.md	engine/ui/widgets/buttons.h:35

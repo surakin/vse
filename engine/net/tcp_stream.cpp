@@ -252,6 +252,17 @@ void TcpStream::DropQueue(usize bytes)
     LockGuard<Mutex> guard(queue_lock_);
     queue_head_ = (queue_head_ + bytes) % queue_allocated_;
     queue_size_ -= bytes;
+    // A frame larger than the queue grew the ring; once it has left, the ring is given back.
+    if (queue_size_ == 0 && queue_allocated_ > queue_capacity_)
+    {
+        Vector<byte> smaller;
+        if (smaller.TryResizeUninitialized(queue_capacity_))
+        {
+            queue_ = Move(smaller);
+            queue_allocated_ = queue_capacity_;
+            queue_head_ = 0;
+        }
+    }
 }
 
 bool TcpStream::NextWait(const TimeBudget& budget, WaitOptions* out, bool* idle_governs) const

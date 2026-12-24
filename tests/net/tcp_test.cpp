@@ -441,6 +441,7 @@ TEST_CASE("SendFrame sends a frame larger than the send queue, and Send keeps to
     CHECK(received.Ok());
     CHECK(got == big.Size());
     // The queue is back to its capacity afterwards.
+    CHECK(client.SendQueueAllocatedBytes() <= client.SendQueueCapacity());
     CHECK(client.Send(ByteSpan(big.Data(), 5000)).Is(ErrorCode::LimitExceeded));
     CHECK(client.Send(ByteSpan(big.Data(), 100)).Ok());
 }

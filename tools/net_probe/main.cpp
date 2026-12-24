@@ -111,64 +111,86 @@ int Echo(const Line& line)
                       (seconds_text != nullptr ? static_cast<u64>(CStrToLong(seconds_text)) : 60) * 1'000'000'000ull;
     u64 messages = 0;
     u64 bytes = 0;
-    // Echoes the full send queue did not take yet, oldest first.
+    // Echoes a connection's full send queue did not take yet, oldest first: one queue each, so that a client that does
+    // not read holds up only itself.
     struct Echo
     {
-        ConnectionId connection = 0;
         u8 channel = 0;
         Vector<byte> data;
     };
-    Vector<Echo> waiting;
-    usize sent_waiting = 0;
-    usize waiting_bytes = 0;
-    constexpr usize kMaxWaitingBytes = 64u << 20;  // a client that does not read its echoes is closed
-    // What an entry is charged: its bytes and what holding it costs, so that tiny messages cannot pile up.
-    const auto cost = [](usize bytes) { return bytes + sizeof(Echo) + 32; };
-    const auto flush = [&]
+    struct Client
     {
-        while (sent_waiting < waiting.Size())
+        ConnectionId connection = 0;
+        Vector<Echo> waiting;
+        usize sent = 0;   // entries of `waiting` already gone
+        usize bytes = 0;  // what the rest is charged
+    };
+    Vector<Client> clients;
+    constexpr usize kMaxWaitingBytes = 16u << 20;  // a client that does not read its echoes is closed
+    // What an entry is charged: its bytes and what holding it costs, so that tiny messages cannot pile up.
+    const auto cost = [](usize size) { return size + sizeof(Echo) + 32; };
+    const auto flush = [&](Client& client)
+    {
+        while (client.sent < client.waiting.Size())
         {
-            const Echo& echo = waiting[sent_waiting];
-            if (t->Send(echo.connection, echo.channel, ByteSpan(echo.data.Data(), echo.data.Size()),
+            Echo& echo = client.waiting[client.sent];
+            if (t->Send(client.connection, echo.channel, ByteSpan(echo.data.Data(), echo.data.Size()),
                         Reliability::ReliableOrdered)
                     .Is(ErrorCode::LimitExceeded))
             {
-                return;
+                break;
             }
-            waiting_bytes -= cost(echo.data.Size());  // sent, or its connection is gone
-            waiting[sent_waiting].data = Vector<byte>();
-            ++sent_waiting;
-            if (sent_waiting > 1024 && sent_waiting * 2 > waiting.Size())
-            {
-                waiting.RemoveRange(0, sent_waiting);
-                sent_waiting = 0;
-            }
+            client.bytes -= cost(echo.data.Size());  // sent, or its connection is gone
+            echo.data = Vector<byte>();
+            ++client.sent;
         }
-        waiting.Clear();
-        sent_waiting = 0;
+        if (client.sent == client.waiting.Size() || (client.sent > 1024 && client.sent * 2 > client.waiting.Size()))
+        {
+            client.waiting.RemoveRange(0, client.sent);
+            client.sent = 0;
+        }
     };
     while (rig.clock.NowNanos() < until)
     {
-        flush();
+        for (usize i = 0; i < clients.Size(); ++i)
+        {
+            flush(clients[i]);
+        }
         Event e;
         while (t->Poll(&e))
         {
-            if (e.kind == EventKind::Message)
+            usize at = 0;
+            while (at < clients.Size() && clients[at].connection != e.connection)
             {
-                ++messages;
-                bytes += e.message.Size();
-                Echo echo;
-                echo.connection = e.connection;
-                echo.channel = e.channel;
-                echo.data.Append(e.message.Data(), e.message.Size());
-                waiting_bytes += cost(echo.data.Size());
-                waiting.Push(Move(echo));
-                flush();
-                if (waiting_bytes > kMaxWaitingBytes)
-                {
-                    (void)t->Close(waiting[sent_waiting].connection, 1);
-                    flush();
-                }
+                ++at;
+            }
+            if (e.kind == EventKind::Closed && at < clients.Size())
+            {
+                clients.Remove(at);
+            }
+            if (e.kind != EventKind::Message)
+            {
+                continue;
+            }
+            ++messages;
+            bytes += e.message.Size();
+            if (at == clients.Size())
+            {
+                Client client;
+                client.connection = e.connection;
+                clients.Push(Move(client));
+            }
+            Client& client = clients[at];
+            Echo echo;
+            echo.channel = e.channel;
+            echo.data.Append(e.message.Data(), e.message.Size());
+            client.bytes += cost(echo.data.Size());
+            client.waiting.Push(Move(echo));
+            flush(client);
+            if (client.bytes > kMaxWaitingBytes)
+            {
+                (void)t->Close(client.connection, 1);
+                clients.Remove(at);
             }
         }
         ThisThread::Yield();

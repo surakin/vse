@@ -9194,7 +9194,7 @@ class Widget { ... }
 
 A node of the widget tree.
 
-Children are owned (`UniquePtr`) and drawn in order, so the last child is on top and is hit-tested first. A widget's id is a hash of its parent's id and its name (its index among the siblings when the name is empty), so it is the same every time a tree is built the same way. Bounds are in surface coordinates, logical units. The state bits (hover, pressed, focused) are kept by the surface; `Disabled` follows [`ui::Widget::EffectivelyEnabled`](#ui-widget-effectivelyenabled-const).
+Children are owned (`UniquePtr`) and drawn in order, so the last child is on top and is hit-tested first. A widget's id is a hash of its parent's id and its name, so a named widget has the same id every time a tree is built the same way. An unnamed one is told apart by the order it was added in, which is never reused: children added again after being removed get new ids. Bounds are in surface coordinates, logical units. The state bits (hover, pressed, focused) are kept by the surface; `Disabled` follows [`ui::Widget::EffectivelyEnabled`](#ui-widget-effectivelyenabled-const).
 
 Removal is safe from inside an event handler: while the surface dispatches, [`ui::Widget::RemoveChild`](#ui-widget-removechild-widget-star) and [`ui::Widget::RemoveFromParent`](#ui-widget-removefromparent) queue the removal and the widget dies when the dispatch ends. Destroying a widget clears the surface's references to it (focus, capture, hover).
 

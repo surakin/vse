@@ -69,7 +69,8 @@ enum class DenyReason : u8
 /// Builds the first byte of a packet.
 /// - Param kind: the kind.
 /// - Param has_ack: for a payload: the acknowledgement fields mean something (a packet was received).
-/// - Returns: kind, flag and version.
+/// - Param from_acceptor: for a payload, a disconnect or a reset: sent by the side that accepted the connection.
+/// - Returns: kind, flags and version.
 /// - Fails: never.
 u8 FirstByte(PacketKind kind, bool has_ack = false, bool from_acceptor = false);
 
@@ -77,6 +78,7 @@ u8 FirstByte(PacketKind kind, bool has_ack = false, bool from_acceptor = false);
 /// - Param first: the byte.
 /// - Param kind: receives the kind.
 /// - Param has_ack: receives the acknowledgement flag (false for every kind but a payload).
+/// - Param from_acceptor: receives the direction flag (false for the handshake's kinds).
 /// - Returns: false if the version is not ours, the kind is unknown, or a flag is set that the kind does not use.
 /// - Ownership: the outputs are written when true is returned.
 bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack = nullptr, bool* from_acceptor = nullptr);

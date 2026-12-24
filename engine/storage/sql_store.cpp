@@ -1077,11 +1077,7 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
             EntityRecord record;
             if (ReadRow(scan, 0, true, &record))
             {
-                result = WriteColumns(record);
-                if (result.Is(ErrorCode::Corrupt))
-                {
-                    result = Status::Success();
-                }
+                result = WriteColumns(record, true);
             }
             stepped = scan.Step(&row);
         }
@@ -1105,7 +1101,7 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
     return Status::Success();
 }
 
-Status SqlStore::WriteColumns(const EntityRecord& record) const
+Status SqlStore::WriteColumns(const EntityRecord& record, bool skip_damaged) const
 {
     if (layout_ == nullptr)
     {
@@ -1117,7 +1113,16 @@ Status SqlStore::WriteColumns(const EntityRecord& record) const
         SqlTable& table = *layout_->tables[t];
         bool found = false;
         Vector<Cell> cells;
-        ENGINE_TRY(ExtractCells(table, ByteSpan(record.blob.Data(), record.blob.Size()), limits_, &found, &cells));
+        const Status read = ExtractCells(table, ByteSpan(record.blob.Data(), record.blob.Size()), limits_, &found,
+                                         &cells);
+        if (read.Failed())
+        {
+            if (!skip_damaged || !read.Is(ErrorCode::Corrupt))
+            {
+                return read;
+            }
+            found = false;  // this table gets no row; the record's other components still get theirs
+        }
         Statement& st = found ? *table.put : *table.del;
         SQL_TRY(st.Bind(1, key.View()));
         if (found)

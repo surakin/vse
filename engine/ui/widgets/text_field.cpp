@@ -757,6 +757,13 @@ void TextField::RunEdit(EditCommand command)
     }
 }
 
+bool TextField::DraggedTextIsThere() const
+{
+    // It may have been changed since the drag took it (`SetText`).
+    return drag_hi_ <= Length() && drag_hi_ - drag_lo_ == drag_text_.Size() &&
+           StringView(text_.Data() + drag_lo_, drag_text_.Size()) == StringView(drag_text_.Data(), drag_text_.Size());
+}
+
 DragAction TextField::CanAccept(const DragPayload& payload, Point position)
 {
     if (read_only_ || password_ || !payload.Has(DragEntryKind::Text))
@@ -769,7 +776,7 @@ DragAction TextField::CanAccept(const DragPayload& payload, Point position)
     {
         action = payload.Allows(DragAction::Copy) ? DragAction::Copy : DragAction::Nothing;
     }
-    if (own)
+    if (own && DraggedTextIsThere())
     {
         const u32 at = OffsetAtX(position.x);
         if (at >= drag_lo_ && at <= drag_hi_)
@@ -813,10 +820,7 @@ void TextField::OnDrop(const DragPayload& payload, Point position, DragAction ac
     }
     u32 at = OffsetAtX(position.x);
     const bool own = payload.PointerOf(StringView(kDragTag)) == this;
-    // The text the drag took may have been changed since (`SetText`): then there is nothing to move, only to insert.
-    const bool still_there = own && drag_hi_ <= Length() && drag_hi_ - drag_lo_ == drag_text_.Size() &&
-                             StringView(text_.Data() + drag_lo_, drag_text_.Size()) ==
-                                 StringView(drag_text_.Data(), drag_text_.Size());
+    const bool still_there = own && DraggedTextIsThere();  // else there is nothing to move, only to insert
     if (still_there && action == DragAction::Move)
     {
         const u32 lo = drag_lo_;
@@ -827,8 +831,8 @@ void TextField::OnDrop(const DragPayload& payload, Point position, DragAction ac
             return;
         }
         // One edit over the span from where the text was to where it goes, so that one undo puts it back.
-        const u32 begin = at < lo ? at : lo;
-        const u32 end = at > hi ? at : hi;
+        const u32 from = at < lo ? at : lo;
+        const u32 to = at > hi ? at : hi;
         Vector<char> span;
         if (at > hi)
         {
@@ -842,11 +846,15 @@ void TextField::OnDrop(const DragPayload& payload, Point position, DragAction ac
         }
         const u32 placed = at > hi ? at - (hi - lo) : at;
         moved_in_place_ = true;
-        if (Replace(begin, end, StringView(span.Data(), span.Size()), EditKind::Other))
+        if (Replace(from, to, StringView(span.Data(), span.Size()), EditKind::Other))
         {
             SetSelection(placed, placed + static_cast<u32>(text.Length()));
         }
         return;
+    }
+    if (own && action == DragAction::Move)
+    {
+        moved_in_place_ = true;  // the text taken is gone already: the drag's end must not remove what matches it
     }
     const u32 before = Length();
     if (!Replace(at, at, text, EditKind::Other))
@@ -859,9 +867,7 @@ void TextField::OnDrop(const DragPayload& payload, Point position, DragAction ac
 void TextField::OnDragEnded(DragAction action)
 {
     drag_pending_ = false;
-    if (action == DragAction::Move && !moved_in_place_ && !read_only_ && drag_hi_ <= Length() &&
-        drag_hi_ - drag_lo_ == drag_text_.Size() &&
-        StringView(text_.Data() + drag_lo_, drag_text_.Size()) == StringView(drag_text_.Data(), drag_text_.Size()))
+    if (action == DragAction::Move && !moved_in_place_ && !read_only_ && DraggedTextIsThere())
     {
         Replace(drag_lo_, drag_hi_, StringView(),
                 EditKind::Other);  // the text went elsewhere, and is still where it was taken from

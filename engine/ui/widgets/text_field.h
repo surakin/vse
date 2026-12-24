@@ -206,6 +206,7 @@ private:
     };
 
     bool Prepare();
+    bool DraggedTextIsThere() const;  // the text the current drag took is still at the place it was taken from
     u32 Length() const { return static_cast<u32>(text_.Size()); }
     u32 NextCluster(u32 offset);
     u32 PreviousCluster(u32 offset);

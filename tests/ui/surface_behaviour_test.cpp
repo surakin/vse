@@ -326,3 +326,21 @@ TEST_CASE("TextField: a drag whose text was replaced is dropped as new text", "[
     rig.h.PointerUp(12, y);
     CHECK(rig.field->Text() == StringView("defx"));
 }
+
+TEST_CASE("TextField: dropping its own text back after the program cleared the field keeps the text", "[ui][text]")
+{
+    SbRig rig;
+    rig.field->SetText(StringView("abc"));
+    rig.field->RequestFocus();
+    rig.h.Advance(0);
+    rig.field->SetSelection(0, 3);
+    rig.h.Advance(0);
+    const Rect caret = rig.field->CaretRect();
+    const f32 y = caret.y + caret.h / 2;
+    rig.h.PointerDown(20, y);
+    rig.h.PointerMove(60, y);
+    rig.field->SetText(StringView(""));
+    rig.h.PointerMove(30, y);
+    rig.h.PointerUp(30, y);
+    CHECK(rig.field->Text() == StringView("abc"));
+}

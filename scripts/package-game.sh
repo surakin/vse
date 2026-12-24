@@ -40,4 +40,8 @@ for library in freetype libbacktrace libogg libpng libvorbis luajit sentry_nativ
         fi
     done
 done
+# Code that comes inside another library with a licence of its own, and is linked into the program.
+cp "$root/third_party/sentry_native/external/breakpad/LICENSE" "$destination/licenses/libraries/breakpad-LICENSE"
+cp "$root/third_party/sentry_native/external/third_party/lss/LICENSE" "$destination/licenses/libraries/lss-LICENSE"
+cp "$root/third_party/sentry_native/vendor/libunwind/COPYING" "$destination/licenses/libraries/libunwind-COPYING"
 echo "package-game: the game is in $destination"

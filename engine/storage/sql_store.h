@@ -187,7 +187,7 @@ public:
 private:
     struct Statements;
     Status SetupLayout(const SqlStoreOptions& options);
-    Status WriteColumns(const EntityRecord& record) const;
+    Status WriteColumns(const EntityRecord& record, bool skip_damaged = false) const;
     Status RemoveColumns(EntityKey key) const;
     Status Query(StringView component, StringView column, CompareOp op, const database::ValueView& value,
                  Vector<EntityKey>* keys, usize* count) const;

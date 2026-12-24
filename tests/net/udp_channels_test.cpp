@@ -766,3 +766,52 @@ TEST_CASE("UDP transport: half-received unreliable messages make room for a reli
 }
 
 }  // namespace vse::net
+
+namespace vse::net
+{
+
+TEST_CASE("UDP transport: large messages on two channels share the receiver's buffer", "[net][udp]")
+{
+    UdpTransportConfig cfg = BigConfig();
+    cfg.max_receive_buffer_bytes = 256u << 10;
+    cfg.max_queued_frames = 20000;
+    cfg.window_frames = 4096;
+    UdpPair p(93, MakeLink(0.05, 0.0, 0.0), cfg, cfg);
+    REQUIRE(p.Until(60000, [&] { return Opened(p.client_events) && p.sc != 0; }));
+    Vector<byte> msg;
+    Pattern(4, 200u << 10, &msg);
+    for (u32 i = 0; i < 10; ++i)
+    {
+        for (u8 channel = 0; channel < 2; ++channel)
+        {
+            REQUIRE(
+                p.client.transport.Send(p.cc, channel, ByteSpan(msg.Data(), msg.Size()), Reliability::ReliableOrdered)
+                    .Ok());
+        }
+    }
+    CHECK(p.Until(900000, [&] { return p.Messages(p.server_events) == 20; }));
+}
+
+TEST_CASE("UDP transport: half-received unreliable messages make room for an out-of-order one", "[net][udp]")
+{
+    Attack a;
+    const u16 index = 0;
+    const u16 count = 1024;
+    for (u16 i = 0; i < 16; ++i)  // sixteen of 1 MiB fill the 16 MiB budget
+    {
+        a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, i, 1024, &index, &count,
+                            1u << 20, 1024);
+        a.Run(2);
+    }
+    a.Run(200);
+    UdpConnectionInfo before;
+    REQUIRE(a.server.Info(a.sc, &before).Ok());
+    REQUIRE(before.buffered_bytes == 16u << 20);
+    // Sequence 2 while 1 is expected: it has to be held.
+    a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::ReliableOrdered), 2, 100, nullptr, nullptr, 0,
+                        100);
+    a.Run(200);
+    CHECK_FALSE(a.closed);
+}
+
+}  // namespace vse::net
