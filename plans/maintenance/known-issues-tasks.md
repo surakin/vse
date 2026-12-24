@@ -110,10 +110,9 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 
 ## E. Upkeep of the records
 
-- [ ] E1 Remove entries that later work made obsolete: the CMake-era items (targets, `compare-cmake`, `test_phase_script_*`, root `CMakeLists.txt` notes), "no timestamp queries", "file watching not built", `engine_c.h` not formatted
-- [ ] E2 Fold the repeated "not built on the PC / Mac" paragraphs into the lists of G and H and delete the ones later full runs covered
-- [ ] E3 Reorganise `KNOWN-ISSUES.md`: flaky entries are under "Unverified by a human", deferred items run into the "Phase 15" tail
-- [ ] E4 Link errors and duplicate-library warnings on Mac test targets: check whether `vsebuild` still has them (P21 D293)
+- [x] E1 (done 2026-12-24) Remove entries that later work made obsolete: the CMake-era items (targets, `compare-cmake`, `test_phase_script_*`, root `CMakeLists.txt` notes), "no timestamp queries", "file watching not built", `engine_c.h` not formatted
+- [x] E2 (done 2026-12-24) Fold the repeated "not built on the PC / Mac" paragraphs into the lists of G and H and delete the ones later full runs covered
+- [x] E3 (done 2026-12-24) Reorganise `KNOWN-ISSUES.md`: flaky entries are under "Unverified by a human", deferred items run into the "Phase 15" tail
 
 ## F. Decisions for the user
 
@@ -155,6 +154,7 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [ ] I2 Window tests with the console unlocked; Cocoa checks by hand: drag to Finder, Cmd-Q, close button, move between screens, US layout
 - [ ] I3 Failing there: four CoreAudio device tests, `test_phase_labels` on a plain-only tree, x86-64 tests that start arm64 tools, Rosetta crash tests
 - [ ] I4 MSAA 4x Metal pipeline archive does not serialize (P33 D623)
+- [ ] I6 Duplicate-library link warnings on test targets: check whether `vsebuild` still has them (P21 D293)
 - [ ] I5 Sanitizers have been skipped by the user's rule; revisit when the slowdown is understood
 
 ## J. Hardware or services not available
