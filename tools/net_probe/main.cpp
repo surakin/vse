@@ -126,7 +126,9 @@ int Echo(const Line& line)
         usize bytes = 0;  // what the rest is charged
     };
     Vector<Client> clients;
-    constexpr usize kMaxWaitingBytes = 16u << 20;  // a client that does not read its echoes is closed
+    constexpr usize kMaxWaitingBytes = 16u << 20;       // a client that does not read its echoes is closed
+    constexpr usize kMaxTotalWaitingBytes = 64u << 20;  // over all of them: the one holding the most goes first
+    usize total = 0;
     // What an entry is charged: its bytes and what holding it costs, so that tiny messages cannot pile up.
     const auto cost = [](usize size) { return size + sizeof(Echo) + 32; };
     const auto flush = [&](Client& client)
@@ -141,6 +143,7 @@ int Echo(const Line& line)
                 break;
             }
             client.bytes -= cost(echo.data.Size());  // sent, or its connection is gone
+            total -= cost(echo.data.Size());
             echo.data = Vector<byte>();
             ++client.sent;
         }
@@ -166,6 +169,7 @@ int Echo(const Line& line)
             }
             if (e.kind == EventKind::Closed && at < clients.Size())
             {
+                total -= clients[at].bytes;
                 clients.Remove(at);
             }
             if (e.kind != EventKind::Message)
@@ -185,12 +189,25 @@ int Echo(const Line& line)
             echo.channel = e.channel;
             echo.data.Append(e.message.Data(), e.message.Size());
             client.bytes += cost(echo.data.Size());
+            total += cost(e.message.Size());
             client.waiting.Push(Move(echo));
             flush(client);
             if (client.bytes > kMaxWaitingBytes)
             {
                 (void)t->Close(client.connection, 1);
+                total -= client.bytes;
                 clients.Remove(at);
+            }
+            while (total > kMaxTotalWaitingBytes)
+            {
+                usize most = 0;
+                for (usize i = 1; i < clients.Size(); ++i)
+                {
+                    most = clients[i].bytes > clients[most].bytes ? i : most;
+                }
+                (void)t->Close(clients[most].connection, 1);
+                total -= clients[most].bytes;
+                clients.Remove(most);
             }
         }
         ThisThread::Yield();
