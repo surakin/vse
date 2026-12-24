@@ -623,6 +623,33 @@ database::SqlText Raw(const String<HeapAllocator>& text)
     return database::SqlText::Unchecked(text.View());
 }
 
+// A table, column or index name as SQL: quoted, so that one spelled like a word of the language is still a name. The
+// names are plain identifiers (IsIdentifier), so there is nothing in them to escape.
+void AddName(String<HeapAllocator>& sql, StringView name)
+{
+    sql.Append('"');
+    sql.Append(name);
+    sql.Append('"');
+}
+
+// SQL does not tell names apart by the case of their ASCII letters.
+bool SameName(StringView a, StringView b)
+{
+    if (a.Length() != b.Length())
+    {
+        return false;
+    }
+    const auto lower = [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c; };
+    for (usize i = 0; i < a.Length(); ++i)
+    {
+        if (lower(a[i]) != lower(b[i]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 // The columns of a queryable component, in field order.
 Status BuildColumns(const RegisteredComponent& component, SqlTable* table)
 {
@@ -651,6 +678,16 @@ Status BuildColumns(const RegisteredComponent& component, SqlTable* table)
             column.real = IsRealKind(fields[f].kind);
             column.field = static_cast<u32>(f);
             column.part = part;
+            bool taken = SameName(column.name.View(), StringView("key"));
+            for (const SqlTable::Column& other : table->columns)
+            {
+                taken = taken || SameName(column.name.View(), other.name.View());
+            }
+            if (taken)
+            {
+                return Status::Make(ErrorCode::Invalid,
+                                    "two columns of a queryable component have one name, or one is named key");
+            }
             table->columns.Push(Move(column));
         }
     }
@@ -770,12 +807,12 @@ String<HeapAllocator> CreateText(const SqlTable& table, bool without_rowid)
 {
     String<HeapAllocator> sql = NewText();
     Add(sql, "CREATE TABLE IF NOT EXISTS ");
-    sql.Append(table.name.View());
+    AddName(sql, table.name.View());
     Add(sql, " (key BLOB NOT NULL PRIMARY KEY REFERENCES entity(key) ON DELETE CASCADE");
     for (usize i = 0; i < table.columns.Size(); ++i)
     {
         Add(sql, ", ");
-        sql.Append(table.columns[i].name.View());
+        AddName(sql, table.columns[i].name.View());
         Add(sql, table.columns[i].real ? " REAL" : " INTEGER NOT NULL");
     }
     Add(sql, without_rowid ? ") WITHOUT ROWID" : ")");
@@ -866,6 +903,13 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
         {
             continue;  // nothing in it to query
         }
+        for (usize t = 0; t < layout->tables.Size(); ++t)
+        {
+            if (SameName(layout->tables[t]->name.View(), table->name.View()))
+            {
+                return Status::Make(ErrorCode::Invalid, "two queryable components have one table name");
+            }
+        }
         layout->tables.Push(Move(table));
     }
 
@@ -904,9 +948,9 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
                 {
                     String<HeapAllocator> alter = NewText();
                     Add(alter, "ALTER TABLE ");
-                    alter.Append(table.name.View());
+                    AddName(alter, table.name.View());
                     Add(alter, " ADD COLUMN ");
-                    alter.Append(table.columns[i].name.View());
+                    AddName(alter, table.columns[i].name.View());
                     Add(alter, table.columns[i].real ? " REAL" : " INTEGER");
                     SQL_TRY(c.Execute(Raw(alter)));
                 }
@@ -915,7 +959,7 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
             {
                 String<HeapAllocator> drop = NewText();
                 Add(drop, "DROP TABLE ");
-                drop.Append(table.name.View());
+                AddName(drop, table.name.View());
                 SQL_TRY(c.Execute(Raw(drop)));
                 SQL_TRY(c.Execute(Raw(CreateText(table, without_rowid))));
             }
@@ -925,7 +969,7 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
         {
             String<HeapAllocator> clear = NewText();
             Add(clear, "DELETE FROM ");
-            clear.Append(table.name.View());
+            AddName(clear, table.name.View());
             SQL_TRY(c.Execute(Raw(clear)));
             table.needs_fill = true;  // rows were written while the layout was off
         }
@@ -933,12 +977,12 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
 
         String<HeapAllocator> put = NewText();
         Add(put, "INSERT OR REPLACE INTO ");
-        put.Append(table.name.View());
+        AddName(put, table.name.View());
         Add(put, " (key");
         for (usize i = 0; i < table.columns.Size(); ++i)
         {
             Add(put, ", ");
-            put.Append(table.columns[i].name.View());
+            AddName(put, table.columns[i].name.View());
         }
         Add(put, ") VALUES (?");
         for (usize i = 0; i < table.columns.Size(); ++i)
@@ -949,7 +993,7 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
         SQL_TRY(c.Prepare(Raw(put), &table.put));
         String<HeapAllocator> del = NewText();
         Add(del, "DELETE FROM ");
-        del.Append(table.name.View());
+        AddName(del, table.name.View());
         Add(del, " WHERE key = ?");
         SQL_TRY(c.Prepare(Raw(del), &table.del));
         String<HeapAllocator> select = NewText();
@@ -960,10 +1004,10 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
             {
                 Add(select, ", ");
             }
-            select.Append(table.columns[i].name.View());
+            AddName(select, table.columns[i].name.View());
         }
         Add(select, " FROM ");
-        select.Append(table.name.View());
+        AddName(select, table.name.View());
         Add(select, " WHERE key = ?");
         SQL_TRY(c.Prepare(Raw(select), &table.select));
     }
@@ -992,15 +1036,27 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
             return Status::Make(ErrorCode::Invalid,
                                 "an index names a component or column that is not in the column layout");
         }
+        // The dot keeps the two halves apart: joined by `_` alone, table a_b's column c and table a's b_c were one
+        // name.
+        String<HeapAllocator> index = NewText();
+        Add(index, "i_");
+        index.Append(table->name.View());
+        Add(index, ".");
+        index.Append(column->name.View());
+        // An index made under the joined name is a second copy of this one.
+        String<HeapAllocator> old = NewText();
+        Add(old, "DROP INDEX IF EXISTS i_");
+        old.Append(table->name.View());
+        Add(old, "_");
+        old.Append(column->name.View());
+        SQL_TRY(c.Execute(Raw(old)));
         String<HeapAllocator> sql = NewText();
-        Add(sql, "CREATE INDEX IF NOT EXISTS i_");
-        sql.Append(table->name.View());
-        Add(sql, "_");
-        sql.Append(column->name.View());
+        Add(sql, "CREATE INDEX IF NOT EXISTS ");
+        AddName(sql, index.View());
         Add(sql, " ON ");
-        sql.Append(table->name.View());
+        AddName(sql, table->name.View());
         Add(sql, "(");
-        sql.Append(column->name.View());
+        AddName(sql, column->name.View());
         Add(sql, ")");
         SQL_TRY(c.Execute(Raw(sql)));
     }
@@ -1016,13 +1072,17 @@ Status SqlStore::SetupLayout(const SqlStoreOptions& options)
         Status result = Status::Success();
         while (stepped.Ok() && row && result.Ok())
         {
+            // A damaged record gets no column values: a load reports it, and the program can still remove it, which it
+            // could not if the store did not open.
             EntityRecord record;
-            if (!ReadRow(scan, 0, true, &record))
+            if (ReadRow(scan, 0, true, &record))
             {
-                result = Status::Make(ErrorCode::Corrupt, "a stored record does not match its hash");
-                break;
+                result = WriteColumns(record);
+                if (result.Is(ErrorCode::Corrupt))
+                {
+                    result = Status::Success();
+                }
             }
-            result = WriteColumns(record);
             stepped = scan.Step(&row);
         }
         static_cast<void>(scan.Reset());
@@ -1150,9 +1210,9 @@ Status SqlStore::Query(StringView component, StringView column, CompareOp op, co
     }
     String<HeapAllocator> sql = NewText();
     Add(sql, keys != nullptr ? "SELECT key FROM " : "SELECT count(*) FROM ");
-    sql.Append(table->name.View());
+    AddName(sql, table->name.View());
     Add(sql, " WHERE ");
-    sql.Append(target->name.View());
+    AddName(sql, target->name.View());
     switch (op)
     {
     case CompareOp::Equal: Add(sql, " = ?"); break;
@@ -1278,7 +1338,7 @@ Status SqlStore::VerifyColumns(usize* mismatches) const
         SQL_TRY(stepped);
         String<HeapAllocator> sql = NewText();
         Add(sql, "SELECT count(*) FROM ");
-        sql.Append(table.name.View());
+        AddName(sql, table.name.View());
         UniquePtr<Statement> count;
         SQL_TRY(connection_->Prepare(Raw(sql), &count));
         bool has = false;

@@ -670,4 +670,141 @@ TEST_CASE("Benchmark: incremental save of 100,000 entities, idle and with 1 perc
         spread.encoded, static_cast<unsigned long long>((t6 - t5) / 1000000), run.chunks_visited, run.encoded);
 }
 
+TEST_CASE("Incremental save: an entity that changed its key and was destroyed leaves no record behind",
+          "[storage][incremental]")
+{
+    ComponentRegistry registry;
+    REQUIRE(RegisterIncComponents(&registry).Ok());
+    MemoryStore store;
+    WorldStorage storage(registry, store);
+    SaveSession session;
+    Churn churn(43);
+    for (u32 i = 0; i < 10; ++i)
+    {
+        churn.Create();
+    }
+    SaveOptions options;
+    options.mode = SaveMode::Incremental;
+    options.session = &session;
+    REQUIRE(storage.Save(churn.world, churn.index, options, nullptr).Ok());
+    churn.world.EndFrame();
+    REQUIRE(churn.world.Set(churn.nodes[2].e, EntityKeyComponent{churn.gen.Next()}) == ecs::Status::Ok);
+    REQUIRE(churn.world.Destroy(churn.nodes[2].e) == ecs::Status::Ok);
+    REQUIRE(storage.Save(churn.world, churn.index, options, nullptr).Ok());
+    CHECK(EqualsFullSave(registry, churn.world, churn.index, store));
+}
+
+TEST_CASE("Incremental save: a parent's new key is written into its children's records", "[storage][incremental]")
+{
+    ComponentRegistry registry;
+    REQUIRE(RegisterIncComponents(&registry).Ok());
+    MemoryStore store;
+    WorldStorage storage(registry, store);
+    SaveSession session;
+    World world;
+    KeyIndex index;
+    KeyGenerator gen = KeyGenerator::Seeded(44);
+    const Entity parent = world.Create(EntityKeyComponent{gen.Next()});
+    const Entity child = world.Create(EntityKeyComponent{gen.Next()}, IncA{1, 2.0f});  // another archetype
+    REQUIRE(index.Sync(world).Ok());
+    REQUIRE(ecs::SetParent(world, child, parent) == ecs::HierarchyStatus::Ok);
+    SaveOptions options;
+    options.mode = SaveMode::Incremental;
+    options.session = &session;
+    REQUIRE(storage.Save(world, index, options, nullptr).Ok());
+    world.EndFrame();
+    REQUIRE(world.Set(parent, EntityKeyComponent{gen.Next()}) == ecs::Status::Ok);
+    REQUIRE(storage.Save(world, index, options, nullptr).Ok());
+    CHECK(EqualsFullSave(registry, world, index, store));
+}
+
+TEST_CASE("Incremental save: a key stays unfindable after its entity's removal left the log", "[storage][incremental]")
+{
+    World world;
+    KeyIndex index;
+    KeyGenerator gen = KeyGenerator::Seeded(45);
+    const EntityKey key = gen.Next();
+    const Entity e = world.Create(EntityKeyComponent{key});
+    REQUIRE(index.Sync(world).Ok());
+    REQUIRE(world.Destroy(e) == ecs::Status::Ok);
+    world.EndFrame();
+    world.EndFrame();  // the removal log no longer holds it
+    REQUIRE(index.Sync(world).Ok());
+    CHECK_FALSE(index.Find(key).IsValid());
+    CHECK(index.KeyOf(e).IsNull());
+}
+
+TEST_CASE("World save: a store written by a newer format is refused and left as it was", "[storage][world]")
+{
+    ComponentRegistry registry;
+    REQUIRE(RegisterIncComponents(&registry).Ok());
+    MemoryStore store;
+    REQUIRE(store.Begin().Ok());
+    REQUIRE(store.SetMetadata(metadata::kFormatVersion, "99").Ok());
+    REQUIRE(store.Commit().Ok());
+    WorldStorage storage(registry, store);
+    World world;
+    KeyIndex index;
+    KeyGenerator gen = KeyGenerator::Seeded(46);
+    static_cast<void>(world.Create(EntityKeyComponent{gen.Next()}));
+    CHECK(storage.Save(world, index, SaveOptions(), nullptr).Is(ErrorCode::TooNew));
+    usize records = 1;
+    REQUIRE(store.Count(&records).Ok());
+    CHECK(records == 0);
+}
+
+// Fails the reads after the first `scans` scans of the wrapped store.
+class FailingReadStore final : public Store
+{
+public:
+    FailingReadStore(Store& inner, u32 scans) : inner_(&inner), left_(scans) {}
+    const char* Name() const override { return "failing reads"; }
+    Status Put(const EntityRecord& record) override { return inner_->Put(record); }
+    Status Get(EntityKey key, EntityRecord* out) const override { return inner_->Get(key, out); }
+    Status Remove(EntityKey key) override { return inner_->Remove(key); }
+    Status Scan(const KeyRange& range, RecordVisitor& visitor) const override
+    {
+        if (left_ == 0)
+        {
+            return Status::Make(ErrorCode::Io, "planted read failure");
+        }
+        --left_;
+        return inner_->Scan(range, visitor);
+    }
+    Status Count(usize* out) const override { return inner_->Count(out); }
+    Status Begin() override { return inner_->Begin(); }
+    Status Commit() override { return inner_->Commit(); }
+    Status Rollback() override { return inner_->Rollback(); }
+    Status GetMetadata(StringView name, String<HeapAllocator>* out) const override
+    {
+        return inner_->GetMetadata(name, out);
+    }
+    Status SetMetadata(StringView name, StringView value) override { return inner_->SetMetadata(name, value); }
+
+private:
+    Store* inner_;
+    mutable u32 left_;
+};
+
+TEST_CASE("World load: a store that can be read only once still loads, or changes nothing", "[storage][world]")
+{
+    ComponentRegistry registry;
+    REQUIRE(RegisterIncComponents(&registry).Ok());
+    MemoryStore store;
+    Churn churn(47);
+    for (u32 i = 0; i < 10; ++i)
+    {
+        churn.Create();
+    }
+    REQUIRE(WorldStorage(registry, store).Save(churn.world, churn.index, SaveOptions(), nullptr).Ok());
+    FailingReadStore failing(store, 1);
+    World world;
+    KeyIndex index;
+    LoadOptions options;
+    options.mode = LoadMode::Replace;
+    Report report;
+    CHECK(WorldStorage(registry, failing).Load(world, index, options, &report).Ok());
+    CHECK(report.created == 10);
+}
+
 }  // namespace vse::storage

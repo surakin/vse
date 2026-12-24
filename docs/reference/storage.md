@@ -2883,7 +2883,7 @@ The record store on a [`database::Connection`](database.md#database-connection):
 
 (A database migrated in place by `ALTER TABLE ... ADD COLUMN` has `seq` without `NOT NULL`, the rebuild path has it with; the store does not depend on the difference.)
 
-**Column layout.** With `SqlStoreOptions::columns`, a component flagged `kComponentQueryable` also gets `c_<name>(key BLOB PRIMARY KEY REFERENCES entity(key) ON DELETE CASCADE, one column per scalar or vector field)`: integers, booleans and enums are `INTEGER` (a `u64` as its bit pattern), `f32`/`f64` are `REAL` (a NaN is stored as NULL), a `Vec2`/`Vec3`/`Vec4`/`Quaternion` is one `REAL` column per part (`<field>_x`, `_y`, `_z`, `_w`); strings, arrays, matrices, boxes and references stay in the blob only. The blob remains the source of truth: a load reads it alone, so both layouts load the same world. The tables follow the registry: a new field is added with `ALTER TABLE ADD COLUMN` where the connection supports it, otherwise the table is rebuilt, and in both cases refilled from the blobs inside the transaction `Open` makes. Opening a database that was last written without columns refills every table from the blobs. Table and column names come from the registry and must be plain identifiers (`Open` returns `Invalid` otherwise); they are the only SQL text not written as a literal, and all values are bound.
+**Column layout.** With `SqlStoreOptions::columns`, a component flagged `kComponentQueryable` also gets `c_<name>(key BLOB PRIMARY KEY REFERENCES entity(key) ON DELETE CASCADE, one column per scalar or vector field)`: integers, booleans and enums are `INTEGER` (a `u64` as its bit pattern), `f32`/`f64` are `REAL` (a NaN is stored as NULL), a `Vec2`/`Vec3`/`Vec4`/`Quaternion` is one `REAL` column per part (`<field>_x`, `_y`, `_z`, `_w`); strings, arrays, matrices, boxes and references stay in the blob only. The blob remains the source of truth: a load reads it alone, so both layouts load the same world. The tables follow the registry: a new field is added with `ALTER TABLE ADD COLUMN` where the connection supports it, otherwise the table is rebuilt, and in both cases refilled from the blobs inside the transaction `Open` makes. Opening a database that was last written without columns refills every table from the blobs; a damaged record gets no column values there, and `Open` still succeeds. Table and column names come from the registry and must be plain identifiers, distinct without regard to the case of their letters, and no column may be named `key` (`Open` returns `Invalid` otherwise); they are quoted, so a word of SQL is a usable name, and they are the only SQL text not written as a literal: all values are bound.
 
 Only the portable statement subset of the storage design (section 4c) is used, every statement is prepared once when the store opens and data is only bound. The schema version is the connection's (`Connection::SchemaVersion`) and is also written to the metadata (`schema_version`); `Open` applies the missing migration steps in one transaction, and a database with a newer schema than this program knows is refused with `TooNew` and left as it was.
 
@@ -2934,7 +2934,7 @@ As the other `Open`, with the layout choices of `options`.
 | Field | Value |
 |---|---|
 | Parameter `options` | the registry and whether to keep column tables. |
-| Fails | as the other `Open`; `Invalid` (columns without a registry, a queryable component or field whose name is not a plain identifier). |
+| Fails | as the other `Open`; `Invalid` (columns without a registry, a queryable component or field whose name is not a plain identifier, two that differ in case only, a column named `key`). |
 | Ownership | `connection` and `options.registry` are borrowed and must outlive the store. |
 
 ### `SqlStore(database::Connection&)` {#storage-sqlstore-sqlstore-database-connection-amp}
@@ -4516,8 +4516,8 @@ Saves the selected entities as one store batch: one record per entity, in key or
 | Parameter `index` | the keys of `world`. |
 | Parameter `options` | what and how to save. |
 | Parameter `report` | receives counts; may be null. |
-| Returns | success, or `Cancelled`, `Io`, `Busy`, `LimitExceeded`, `Invalid`, `Duplicate`. |
-| Fails | those codes (`Invalid` also for an empty registry, for `SaveMode::Incremental` without a `SaveSession`, and for a session with a selection other than `AllKeyed`); on any failure the store holds the state before the save. |
+| Returns | success, or `Cancelled`, `Io`, `Busy`, `LimitExceeded`, `Invalid`, `Duplicate`, `TooNew`, `Mismatch`, `Corrupt`. |
+| Fails | those codes (`TooNew`, `Mismatch` and `Corrupt` for a store whose format or component list this program cannot write over, as `Load` would refuse it; `Invalid` also for an empty registry, for `SaveMode::Incremental` without a `SaveSession`, and for a session with a selection other than `AllKeyed`); on any failure the store holds the state before the save. |
 | Ownership | all borrowed for the call. |
 
 ### `Load(ecs::World&,KeyIndex&,const LoadOptions&,Report*)` {#storage-worldstorage-load-ecs-world-amp-keyindex-amp-const-loadoptions-amp-report-star}

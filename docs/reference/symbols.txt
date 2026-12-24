@@ -12139,15 +12139,15 @@ storage::KeyIndex::Find(EntityKey) const	function	storage	storage-keyindex-find-
 storage::KeyIndex::KeyOf(ecs::Entity) const	function	storage	storage-keyindex-keyof-ecs-entity-const	storage.md	engine/storage/identity.h:139
 storage::KeyIndex::Size() const	function	storage	storage-keyindex-size-const	storage.md	engine/storage/identity.h:142
 storage::KeyIndex::DuplicateCount() const	function	storage	storage-keyindex-duplicatecount-const	storage.md	engine/storage/identity.h:145
-storage::ResolveReference(const KeyIndex&,EntityKey,MissingPolicy,ReferenceReport*,ecs::Entity*)	function	storage	storage-resolvereference-const-keyindex-amp-entitykey-missingpolicy-referencereport-star-ecs-entity-star	storage.md	engine/storage/identity.h:168
-storage::ParentReport	struct	storage	storage-parentreport	storage.md	engine/storage/identity.h:174
-storage::ParentReport::captured	variable	storage	storage-parentreport-captured	storage.md	engine/storage/identity.h:177
-storage::ParentReport::unkeyed	variable	storage	storage-parentreport-unkeyed	storage.md	engine/storage/identity.h:179
-storage::ParentReport::applied	variable	storage	storage-parentreport-applied	storage.md	engine/storage/identity.h:181
-storage::ParentReport::rejected	variable	storage	storage-parentreport-rejected	storage.md	engine/storage/identity.h:183
-storage::ParentReport::references	variable	storage	storage-parentreport-references	storage.md	engine/storage/identity.h:185
-storage::CaptureParents(ecs::World&,const KeyIndex&,ParentReport*)	function	storage	storage-captureparents-ecs-world-amp-const-keyindex-amp-parentreport-star	storage.md	engine/storage/identity.h:198
-storage::ApplyParents(ecs::World&,const KeyIndex&,MissingPolicy,ParentReport*)	function	storage	storage-applyparents-ecs-world-amp-const-keyindex-amp-missingpolicy-parentreport-star	storage.md	engine/storage/identity.h:214
+storage::ResolveReference(const KeyIndex&,EntityKey,MissingPolicy,ReferenceReport*,ecs::Entity*)	function	storage	storage-resolvereference-const-keyindex-amp-entitykey-missingpolicy-referencereport-star-ecs-entity-star	storage.md	engine/storage/identity.h:169
+storage::ParentReport	struct	storage	storage-parentreport	storage.md	engine/storage/identity.h:175
+storage::ParentReport::captured	variable	storage	storage-parentreport-captured	storage.md	engine/storage/identity.h:178
+storage::ParentReport::unkeyed	variable	storage	storage-parentreport-unkeyed	storage.md	engine/storage/identity.h:180
+storage::ParentReport::applied	variable	storage	storage-parentreport-applied	storage.md	engine/storage/identity.h:182
+storage::ParentReport::rejected	variable	storage	storage-parentreport-rejected	storage.md	engine/storage/identity.h:184
+storage::ParentReport::references	variable	storage	storage-parentreport-references	storage.md	engine/storage/identity.h:186
+storage::CaptureParents(ecs::World&,const KeyIndex&,ParentReport*)	function	storage	storage-captureparents-ecs-world-amp-const-keyindex-amp-parentreport-star	storage.md	engine/storage/identity.h:199
+storage::ApplyParents(ecs::World&,const KeyIndex&,MissingPolicy,ParentReport*)	function	storage	storage-applyparents-ecs-world-amp-const-keyindex-amp-missingpolicy-parentreport-star	storage.md	engine/storage/identity.h:215
 storage::LocalStorage	class	storage	storage-localstorage	storage.md	engine/storage/local_storage.h:21
 storage::LocalStorage::OpenFromSettings(database::Database&,const settings::Registry&,const ComponentRegistry&,UniquePtr<LocalStorage>*)	function	storage	storage-localstorage-openfromsettings-database-database-amp-const-settings-registry-amp-const-componentregistry-amp-uniqueptr-lt-localstorage-gt-star	storage.md	engine/storage/local_storage.h:35
 storage::LocalStorage::LocalStorage()	function	storage	storage-localstorage-localstorage	storage.md	engine/storage/local_storage.h:38
@@ -12196,30 +12196,30 @@ storage::SqlStoreOptions::columns	variable	storage	storage-sqlstoreoptions-colum
 storage::SqlStoreOptions::limits	variable	storage	storage-sqlstoreoptions-limits	storage.md	engine/storage/sql_store.h:58
 storage::SqlStoreOptions::indexes	variable	storage	storage-sqlstoreoptions-indexes	storage.md	engine/storage/sql_store.h:61
 storage::SqlStoreOptions::index_count	variable	storage	storage-sqlstoreoptions-index-count	storage.md	engine/storage/sql_store.h:63
-storage::SqlStore	class	storage	storage-sqlstore	storage.md	engine/storage/sql_store.h:100
-storage::SqlStore::kSchemaVersion	variable	storage	storage-sqlstore-kschemaversion	storage.md	engine/storage/sql_store.h:104
-storage::SqlStore::Open(database::Connection&,UniquePtr<SqlStore>*)	function	storage	storage-sqlstore-open-database-connection-amp-uniqueptr-lt-sqlstore-gt-star	storage.md	engine/storage/sql_store.h:113
-storage::SqlStore::Open(database::Connection&,UniquePtr<SqlStore>*,const SqlStoreOptions&)	function	storage	storage-sqlstore-open-database-connection-amp-uniqueptr-lt-sqlstore-gt-star-const-sqlstoreoptions-amp	storage.md	engine/storage/sql_store.h:120
-storage::SqlStore::SqlStore(database::Connection&)	function	storage	storage-sqlstore-sqlstore-database-connection-amp	storage.md	engine/storage/sql_store.h:127
-storage::SqlStore::~SqlStore()	function	storage	storage-sqlstore-tilde-sqlstore	storage.md	engine/storage/sql_store.h:129
-storage::SqlStore::SqlStore(const SqlStore&)	function	storage	storage-sqlstore-sqlstore-const-sqlstore-amp	storage.md	engine/storage/sql_store.h:130
-storage::SqlStore::operator=(const SqlStore&)	function	storage	storage-sqlstore-operator-eq-const-sqlstore-amp	storage.md	engine/storage/sql_store.h:131
-storage::SqlStore::Name() const	function	storage	storage-sqlstore-name-const	storage.md	engine/storage/sql_store.h:136
-storage::SqlStore::Put(const EntityRecord&)	function	storage	storage-sqlstore-put-const-entityrecord-amp	storage.md	engine/storage/sql_store.h:137
-storage::SqlStore::PutMany(Span<const EntityRecord>)	function	storage	storage-sqlstore-putmany-span-lt-const-entityrecord-gt	storage.md	engine/storage/sql_store.h:139
-storage::SqlStore::Get(EntityKey,EntityRecord*) const	function	storage	storage-sqlstore-get-entitykey-entityrecord-star-const	storage.md	engine/storage/sql_store.h:140
-storage::SqlStore::Remove(EntityKey)	function	storage	storage-sqlstore-remove-entitykey	storage.md	engine/storage/sql_store.h:141
-storage::SqlStore::Scan(const KeyRange&,RecordVisitor&) const	function	storage	storage-sqlstore-scan-const-keyrange-amp-recordvisitor-amp-const	storage.md	engine/storage/sql_store.h:142
-storage::SqlStore::Count(usize*) const	function	storage	storage-sqlstore-count-usize-star-const	storage.md	engine/storage/sql_store.h:143
-storage::SqlStore::Begin()	function	storage	storage-sqlstore-begin	storage.md	engine/storage/sql_store.h:144
-storage::SqlStore::Commit()	function	storage	storage-sqlstore-commit	storage.md	engine/storage/sql_store.h:145
-storage::SqlStore::Rollback()	function	storage	storage-sqlstore-rollback	storage.md	engine/storage/sql_store.h:146
-storage::SqlStore::GetMetadata(StringView,String<HeapAllocator>*) const	function	storage	storage-sqlstore-getmetadata-stringview-string-lt-heapallocator-gt-star-const	storage.md	engine/storage/sql_store.h:147
-storage::SqlStore::SetMetadata(StringView,StringView)	function	storage	storage-sqlstore-setmetadata-stringview-stringview	storage.md	engine/storage/sql_store.h:148
-storage::SqlStore::FindKeys(StringView,StringView,CompareOp,const database::ValueView&,Vector<EntityKey>*) const	function	storage	storage-sqlstore-findkeys-stringview-stringview-compareop-const-database-valueview-amp-vector-lt-entitykey-gt-star-const	storage.md	engine/storage/sql_store.h:161
-storage::SqlStore::CountWhere(StringView,StringView,CompareOp,const database::ValueView&,usize*) const	function	storage	storage-sqlstore-countwhere-stringview-stringview-compareop-const-database-valueview-amp-usize-star-const	storage.md	engine/storage/sql_store.h:168
-storage::SqlStore::VerifyColumns(usize*) const	function	storage	storage-sqlstore-verifycolumns-usize-star-const	storage.md	engine/storage/sql_store.h:176
-storage::SqlStore::FailAfter(u32)	function	storage	storage-sqlstore-failafter-u32	storage.md	engine/storage/sql_store.h:183
+storage::SqlStore	class	storage	storage-sqlstore	storage.md	engine/storage/sql_store.h:102
+storage::SqlStore::kSchemaVersion	variable	storage	storage-sqlstore-kschemaversion	storage.md	engine/storage/sql_store.h:106
+storage::SqlStore::Open(database::Connection&,UniquePtr<SqlStore>*)	function	storage	storage-sqlstore-open-database-connection-amp-uniqueptr-lt-sqlstore-gt-star	storage.md	engine/storage/sql_store.h:115
+storage::SqlStore::Open(database::Connection&,UniquePtr<SqlStore>*,const SqlStoreOptions&)	function	storage	storage-sqlstore-open-database-connection-amp-uniqueptr-lt-sqlstore-gt-star-const-sqlstoreoptions-amp	storage.md	engine/storage/sql_store.h:122
+storage::SqlStore::SqlStore(database::Connection&)	function	storage	storage-sqlstore-sqlstore-database-connection-amp	storage.md	engine/storage/sql_store.h:129
+storage::SqlStore::~SqlStore()	function	storage	storage-sqlstore-tilde-sqlstore	storage.md	engine/storage/sql_store.h:131
+storage::SqlStore::SqlStore(const SqlStore&)	function	storage	storage-sqlstore-sqlstore-const-sqlstore-amp	storage.md	engine/storage/sql_store.h:132
+storage::SqlStore::operator=(const SqlStore&)	function	storage	storage-sqlstore-operator-eq-const-sqlstore-amp	storage.md	engine/storage/sql_store.h:133
+storage::SqlStore::Name() const	function	storage	storage-sqlstore-name-const	storage.md	engine/storage/sql_store.h:138
+storage::SqlStore::Put(const EntityRecord&)	function	storage	storage-sqlstore-put-const-entityrecord-amp	storage.md	engine/storage/sql_store.h:139
+storage::SqlStore::PutMany(Span<const EntityRecord>)	function	storage	storage-sqlstore-putmany-span-lt-const-entityrecord-gt	storage.md	engine/storage/sql_store.h:141
+storage::SqlStore::Get(EntityKey,EntityRecord*) const	function	storage	storage-sqlstore-get-entitykey-entityrecord-star-const	storage.md	engine/storage/sql_store.h:142
+storage::SqlStore::Remove(EntityKey)	function	storage	storage-sqlstore-remove-entitykey	storage.md	engine/storage/sql_store.h:143
+storage::SqlStore::Scan(const KeyRange&,RecordVisitor&) const	function	storage	storage-sqlstore-scan-const-keyrange-amp-recordvisitor-amp-const	storage.md	engine/storage/sql_store.h:144
+storage::SqlStore::Count(usize*) const	function	storage	storage-sqlstore-count-usize-star-const	storage.md	engine/storage/sql_store.h:145
+storage::SqlStore::Begin()	function	storage	storage-sqlstore-begin	storage.md	engine/storage/sql_store.h:146
+storage::SqlStore::Commit()	function	storage	storage-sqlstore-commit	storage.md	engine/storage/sql_store.h:147
+storage::SqlStore::Rollback()	function	storage	storage-sqlstore-rollback	storage.md	engine/storage/sql_store.h:148
+storage::SqlStore::GetMetadata(StringView,String<HeapAllocator>*) const	function	storage	storage-sqlstore-getmetadata-stringview-string-lt-heapallocator-gt-star-const	storage.md	engine/storage/sql_store.h:149
+storage::SqlStore::SetMetadata(StringView,StringView)	function	storage	storage-sqlstore-setmetadata-stringview-stringview	storage.md	engine/storage/sql_store.h:150
+storage::SqlStore::FindKeys(StringView,StringView,CompareOp,const database::ValueView&,Vector<EntityKey>*) const	function	storage	storage-sqlstore-findkeys-stringview-stringview-compareop-const-database-valueview-amp-vector-lt-entitykey-gt-star-const	storage.md	engine/storage/sql_store.h:163
+storage::SqlStore::CountWhere(StringView,StringView,CompareOp,const database::ValueView&,usize*) const	function	storage	storage-sqlstore-countwhere-stringview-stringview-compareop-const-database-valueview-amp-usize-star-const	storage.md	engine/storage/sql_store.h:170
+storage::SqlStore::VerifyColumns(usize*) const	function	storage	storage-sqlstore-verifycolumns-usize-star-const	storage.md	engine/storage/sql_store.h:178
+storage::SqlStore::FailAfter(u32)	function	storage	storage-sqlstore-failafter-u32	storage.md	engine/storage/sql_store.h:185
 storage::ErrorCode	enum	storage	storage-errorcode	storage.md	engine/storage/status.h:13
 storage::ErrorCode::Ok	enumerator	storage	storage-errorcode-ok	storage.md	engine/storage/status.h:15
 storage::ErrorCode::NotFound	enumerator	storage	storage-errorcode-notfound	storage.md	engine/storage/status.h:16
@@ -12348,12 +12348,12 @@ storage::ListKeys(const Store&,const KeyRange&,usize,Vector<EntityKey>*)	functio
 storage::WorldStorage	class	storage	storage-worldstorage	storage.md	engine/storage/world_storage.h:37
 storage::WorldStorage::WorldStorage(const ComponentRegistry&,Store&)	function	storage	storage-worldstorage-worldstorage-const-componentregistry-amp-store-amp	storage.md	engine/storage/world_storage.h:45
 storage::WorldStorage::SetLimits(const CodecLimits&)	function	storage	storage-worldstorage-setlimits-const-codeclimits-amp	storage.md	engine/storage/world_storage.h:52
-storage::WorldStorage::Save(ecs::World&,KeyIndex&,const SaveOptions&,Report*)	function	storage	storage-worldstorage-save-ecs-world-amp-keyindex-amp-const-saveoptions-amp-report-star	storage.md	engine/storage/world_storage.h:67
-storage::WorldStorage::Load(ecs::World&,KeyIndex&,const LoadOptions&,Report*)	function	storage	storage-worldstorage-load-ecs-world-amp-keyindex-amp-const-loadoptions-amp-report-star	storage.md	engine/storage/world_storage.h:81
-storage::WorldStorage::SaveAsync(jobs::Scheduler&,ecs::World&,KeyIndex&,const SaveOptions&,UniquePtr<AsyncSave>*)	function	storage	storage-worldstorage-saveasync-jobs-scheduler-amp-ecs-world-amp-keyindex-amp-const-saveoptions-amp-uniqueptr-lt-asyncsave-gt-star	storage.md	engine/storage/world_storage.h:102
-storage::WorldStorage::LoadAsync(jobs::Scheduler&,const LoadOptions&,UniquePtr<AsyncLoad>*)	function	storage	storage-worldstorage-loadasync-jobs-scheduler-amp-const-loadoptions-amp-uniqueptr-lt-asyncload-gt-star	storage.md	engine/storage/world_storage.h:117
-storage::WorldStorage::Delete(Span<const EntityKey>)	function	storage	storage-worldstorage-delete-span-lt-const-entitykey-gt	storage.md	engine/storage/world_storage.h:124
-storage::WorldStorage::List(const KeyRange&,usize,Vector<EntityKey>*) const	function	storage	storage-worldstorage-list-const-keyrange-amp-usize-vector-lt-entitykey-gt-star-const	storage.md	engine/storage/world_storage.h:132
+storage::WorldStorage::Save(ecs::World&,KeyIndex&,const SaveOptions&,Report*)	function	storage	storage-worldstorage-save-ecs-world-amp-keyindex-amp-const-saveoptions-amp-report-star	storage.md	engine/storage/world_storage.h:69
+storage::WorldStorage::Load(ecs::World&,KeyIndex&,const LoadOptions&,Report*)	function	storage	storage-worldstorage-load-ecs-world-amp-keyindex-amp-const-loadoptions-amp-report-star	storage.md	engine/storage/world_storage.h:83
+storage::WorldStorage::SaveAsync(jobs::Scheduler&,ecs::World&,KeyIndex&,const SaveOptions&,UniquePtr<AsyncSave>*)	function	storage	storage-worldstorage-saveasync-jobs-scheduler-amp-ecs-world-amp-keyindex-amp-const-saveoptions-amp-uniqueptr-lt-asyncsave-gt-star	storage.md	engine/storage/world_storage.h:104
+storage::WorldStorage::LoadAsync(jobs::Scheduler&,const LoadOptions&,UniquePtr<AsyncLoad>*)	function	storage	storage-worldstorage-loadasync-jobs-scheduler-amp-const-loadoptions-amp-uniqueptr-lt-asyncload-gt-star	storage.md	engine/storage/world_storage.h:119
+storage::WorldStorage::Delete(Span<const EntityKey>)	function	storage	storage-worldstorage-delete-span-lt-const-entitykey-gt	storage.md	engine/storage/world_storage.h:126
+storage::WorldStorage::List(const KeyRange&,usize,Vector<EntityKey>*) const	function	storage	storage-worldstorage-list-const-keyrange-amp-usize-vector-lt-entitykey-gt-star-const	storage.md	engine/storage/world_storage.h:134
 scene::kMaxSlotMaterials	variable	scene	scene-kmaxslotmaterials	scene.md	engine/scene/components.h:21
 scene::kInheritMaterial	variable	scene	scene-kinheritmaterial	scene.md	engine/scene/components.h:23
 scene::MeshRenderer	struct	scene	scene-meshrenderer	scene.md	engine/scene/components.h:32

@@ -153,6 +153,7 @@ private:
     Vector<ecs::Entity> duplicates_;
     u64 since_ = 0;
     u64 last_removal_ = 0;
+    u64 removal_epoch_ = 0;  // the world's at the last Sync
 };
 
 /// Turns one stored reference into an entity.

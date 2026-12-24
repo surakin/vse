@@ -318,7 +318,7 @@ Vector<EntityKey> hurt;
 store->FindKeys("actor", "hp", CompareOp::Less, database::ValueView::Integer(10), &hurt);  // keys in key order, no blob read
 ```
 
-`FindKeys` and `CountWhere` answer from the table; a component that is not queryable is `Unsupported`, a name nobody registered is `NotFound`. When a registration gains a field, `Open` adds the column
+`FindKeys` and `CountWhere` answer from the table; a component that is not queryable is `Unsupported`, a name nobody registered is `NotFound`. Component and field names must differ by more than the case of their letters, and `key` is taken (it is the table's own column). When a registration gains a field, `Open` adds the column
 with `ALTER TABLE ADD COLUMN` if the connection can and rebuilds the table otherwise, then refills it from the blobs (through the component's upgrade chain) inside one transaction. A database last
 written without columns is refilled the same way the next time it is opened with them. Saves go to the store in groups (`Store::PutMany`); the SQL store sends sixteen rows per statement.
 

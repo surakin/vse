@@ -693,4 +693,161 @@ TEST_CASE("SQL layout: a resource reference is an integer column, queryable like
     CHECK(found[0] == wanted);
 }
 
+struct LyWords
+{
+    i32 order = 0;
+    i32 group = 0;
+};
+struct LyKey
+{
+    i32 key = 0;
+};
+struct LyCase
+{
+    i32 lower = 0;
+    i32 upper = 0;
+};
+struct LyOne
+{
+    i32 value = 0;
+};
+struct LyTwo
+{
+    i32 value = 0;
+};
+
+usize Rows(database::Connection& connection, database::SqlText sql)
+{
+    UniquePtr<database::Statement> st;
+    REQUIRE(connection.Prepare(sql, &st).Ok());
+    bool row = false;
+    REQUIRE(st->Step(&row).Ok());
+    REQUIRE(row);
+    return static_cast<usize>(st->Column(0).AsInteger());
+}
+
+Status OpenColumns(const ComponentRegistry& registry, DbRig& rig, const IndexRequest* indexes = nullptr,
+                   usize count = 0)
+{
+    rig.store.Reset();
+    if (!rig.connection)
+    {
+        REQUIRE(rig.db.Open(database::OpenOptions(), &rig.connection).Ok());
+    }
+    SqlStoreOptions options;
+    options.registry = &registry;
+    options.columns = true;
+    options.indexes = indexes;
+    options.index_count = count;
+    return SqlStore::Open(*rig.connection, &rig.store, options);
+}
+
+TEST_CASE("Column layout: a field may have the name of an SQL word", "[storage][sql]")
+{
+    ComponentRegistry registry;
+    REQUIRE(RegisterBuiltinComponents(&registry).Ok());
+    REQUIRE(registry
+                .Register<LyWords>({.id = 4100,
+                                    .name = "ly_words",
+                                    .flags = kComponentStored | kComponentQueryable,
+                                    .fields = {Field<&LyWords::order>("order"), Field<&LyWords::group>("group")}})
+                .Ok());
+    DbRig rig;
+    const IndexRequest index[] = {{"ly_words", "order"}};
+    REQUIRE(OpenColumns(registry, rig, index, 1).Ok());
+    World world;
+    KeyIndex keys;
+    KeyGenerator gen = KeyGenerator::Seeded(9);
+    static_cast<void>(world.Create(EntityKeyComponent{gen.Next()}, LyWords{3, 4}));
+    REQUIRE(WorldStorage(registry, *rig.store).Save(world, keys, SaveOptions(), nullptr).Ok());
+    usize found = 0;
+    REQUIRE(rig.store->CountWhere("ly_words", "order", CompareOp::Equal, database::ValueView::Integer(3), &found).Ok());
+    CHECK(found == 1);
+    usize mismatches = 1;
+    REQUIRE(rig.store->VerifyColumns(&mismatches).Ok());
+    CHECK(mismatches == 0);
+}
+
+TEST_CASE("Column layout: names a database cannot keep apart are refused", "[storage][sql]")
+{
+    {
+        ComponentRegistry registry;
+        REQUIRE(registry
+                    .Register<LyKey>({.id = 4101,
+                                      .name = "ly_key",
+                                      .flags = kComponentStored | kComponentQueryable,
+                                      .fields = {Field<&LyKey::key>("Key")}})
+                    .Ok());
+        DbRig rig;
+        CHECK(OpenColumns(registry, rig).Is(ErrorCode::Invalid));
+    }
+    {
+        ComponentRegistry registry;
+        REQUIRE(registry
+                    .Register<LyCase>({.id = 4102,
+                                       .name = "ly_case",
+                                       .flags = kComponentStored | kComponentQueryable,
+                                       .fields = {Field<&LyCase::lower>("hp"), Field<&LyCase::upper>("HP")}})
+                    .Ok());
+        DbRig rig;
+        CHECK(OpenColumns(registry, rig).Is(ErrorCode::Invalid));
+    }
+    {
+        ComponentRegistry registry;
+        REQUIRE(registry
+                    .Register<LyOne>({.id = 4103,
+                                      .name = "ly_twin",
+                                      .flags = kComponentStored | kComponentQueryable,
+                                      .fields = {Field<&LyOne::value>("value")}})
+                    .Ok());
+        REQUIRE(registry
+                    .Register<LyTwo>({.id = 4104,
+                                      .name = "LY_TWIN",
+                                      .flags = kComponentStored | kComponentQueryable,
+                                      .fields = {Field<&LyTwo::value>("value")}})
+                    .Ok());
+        DbRig rig;
+        CHECK(OpenColumns(registry, rig).Is(ErrorCode::Invalid));
+    }
+}
+
+TEST_CASE("Column layout: two indexes whose joined names are alike are both made", "[storage][sql]")
+{
+    ComponentRegistry registry;
+    REQUIRE(registry
+                .Register<LyOne>({.id = 4105,
+                                  .name = "ly_a_b",
+                                  .flags = kComponentStored | kComponentQueryable,
+                                  .fields = {Field<&LyOne::value>("c")}})
+                .Ok());
+    REQUIRE(registry
+                .Register<LyTwo>({.id = 4106,
+                                  .name = "ly_a",
+                                  .flags = kComponentStored | kComponentQueryable,
+                                  .fields = {Field<&LyTwo::value>("b_c")}})
+                .Ok());
+    DbRig rig;
+    const IndexRequest indexes[] = {{"ly_a_b", "c"}, {"ly_a", "b_c"}};
+    REQUIRE(OpenColumns(registry, rig, indexes, 2).Ok());
+    CHECK(Rows(*rig.connection, "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name LIKE 'i!_%' ESCAPE "
+                                "'!'") == 2);
+}
+
+TEST_CASE("Column layout: a damaged record does not keep the store from opening", "[storage][sql]")
+{
+    ComponentRegistry registry;
+    REQUIRE(RegisterActors(&registry).Ok());
+    DbRig rig;
+    rig.Open(registry, false);
+    World world;
+    KeyIndex keys;
+    PopulateActors(world, keys, 20, 5);
+    REQUIRE(WorldStorage(registry, *rig.store).Save(world, keys, SaveOptions(), nullptr).Ok());
+    REQUIRE(rig.connection->Execute("UPDATE entity SET data = x'00' WHERE key = (SELECT min(key) FROM entity)").Ok());
+    REQUIRE(OpenColumns(registry, rig).Ok());  // the columns are filled from the records here
+    usize records = 0;
+    REQUIRE(rig.store->Count(&records).Ok());
+    CHECK(records == 20);
+}
+
 }  // namespace vse::storage

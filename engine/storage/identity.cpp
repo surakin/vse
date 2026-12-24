@@ -216,6 +216,23 @@ Status KeyIndex::Sync(ecs::World& world)
         Drop(entry.entity);
     }
     last_removal_ = largest;
+    // Removals older than the previous frame are gone from the log: then every mapping is checked against the world.
+    if (world.RemovalEpoch() > removal_epoch_ + 1)
+    {
+        Vector<ecs::Entity> gone;
+        for (const auto& item : by_entity_)
+        {
+            if (!world.Exists(item.key) || world.Peek<EntityKeyComponent>(item.key) == nullptr)
+            {
+                gone.Push(item.key);
+            }
+        }
+        for (const ecs::Entity e : gone)
+        {
+            Drop(e);
+        }
+    }
+    removal_epoch_ = world.RemovalEpoch();
 
     struct Changed
     {

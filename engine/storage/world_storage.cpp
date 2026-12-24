@@ -499,6 +499,8 @@ Status WorldStorage::Write(detail::SavePlan& plan)
     {
         return Status::Make(ErrorCode::Cancelled, "the save was cancelled");
     }
+    // A store a newer program wrote is not written over.
+    ENGINE_TRY(CheckHeader(*registry_, *store_));
     // The records already stored, to count replacements, to skip what is unchanged (reconcile) and to find the records
     // of entities that are gone.
     StoredHashes stored;
@@ -709,6 +711,10 @@ Status WorldStorage::PlanChanged(ecs::World& world, KeyIndex& index, const SaveO
         }
     };
 
+    // Entities whose key is not the one the last save saw: a child names its parent by key, so its record changes too,
+    // though nothing wrote the child.
+    HashSet<ecs::Entity, HeapAllocator> renamed(HeapAllocator::Default());
+
     // Entities destroyed or stripped of their key since the last save.
     u64 largest = session.last_removal_seq_;
     const usize logged = view.RemovedCount<EntityKeyComponent>();
@@ -721,6 +727,13 @@ Status WorldStorage::PlanChanged(ecs::World& world, KeyIndex& index, const SaveO
         }
         largest = entry.seq > largest ? entry.seq : largest;
         plan->forgotten.Push(entry.entity);
+        // The key the last save wrote it under, which it may have changed since.
+        const EntityKey* saved = session.key_of_->Find(entry.entity);
+        if (saved != nullptr && !index.Find(*saved).IsValid())
+        {
+            queue_remove(*saved);
+        }
+        renamed.Insert(entry.entity);  // links to it change, whether it lives on without a key or is gone
         if (!entry.value.key.IsNull() && !index.Find(entry.value.key).IsValid())
         {
             queue_remove(entry.value.key);
@@ -761,8 +774,32 @@ Status WorldStorage::PlanChanged(ecs::World& world, KeyIndex& index, const SaveO
                     continue;
                 }
                 plan->chosen.Push(Chosen{key, e});
+                const EntityKey* saved = session.key_of_->Find(e);
+                if (saved == nullptr || !(*saved == key))
+                {
+                    renamed.Insert(e);
+                }
             }
         }
+    }
+    if (renamed.Size() != 0)
+    {
+        HashSet<ecs::Entity, HeapAllocator> listed(HeapAllocator::Default());
+        for (const Chosen& c : plan->chosen)
+        {
+            listed.Insert(c.entity);
+        }
+        world.Query<ecs::Read<ecs::Parent>>().ForEach(
+            [&](ecs::Entity child, const ecs::Parent& parent)
+            {
+                const EntityKey key = index.KeyOf(child);
+                if (renamed.Contains(parent.entity) && !listed.Contains(child) && !key.IsNull() &&
+                    index.Find(key) == child)
+                {
+                    plan->chosen.Push(Chosen{key, child});
+                }
+            });
+        Sort(Span<Chosen>(plan->chosen.Data(), plan->chosen.Size()));
     }
 
     const usize total = plan->chosen.Size();
@@ -911,6 +948,7 @@ struct LoadState
     Vector<EntityKey> targets;                 // parent keys named by the records (validation)
     HashSet<EntityKey, HeapAllocator> loaded;  // keys of the records (validation)
     Vector<ecs::Entity> created;               // entities made by this load (apply), to undo
+    Vector<EntityRecord> checked;  // the records that passed, which the apply pass reads instead of the store
     LoadState(const ComponentRegistry& r, const CodecLimits& l, const LoadOptions& o, ecs::World& w, KeyIndex& i,
               Report& rep)
         : registry(r), limits(l), options(o), world(w), index(i), report(rep), loaded(HeapAllocator::Default())
@@ -1086,6 +1124,10 @@ public:
         }
         ++state_.done;
         status = LoadOne(state_, record);
+        if (status.Ok() && !state_.apply)
+        {
+            state_.checked.Push(record.Clone());
+        }
         return status.Ok();
     }
     Status status;
@@ -1136,6 +1178,18 @@ Status WorldStorage::Load(ecs::World& world, KeyIndex& index, const LoadOptions&
         state.apply = apply;
         state.done = 0;
         LoadVisitor visitor(state);
+        if (apply)
+        {
+            // Not the store again: a read that failed here would leave the world half changed.
+            for (const EntityRecord& record : state.checked)
+            {
+                if (!visitor.Visit(record))
+                {
+                    return visitor.status;
+                }
+            }
+            return Status::Success();
+        }
         if (options.selection.kind == Selection::Kind::Keys)
         {
             EntityKey previous;
@@ -1150,10 +1204,7 @@ Status WorldStorage::Load(ecs::World& world, KeyIndex& index, const LoadOptions&
                 const Status g = store_->Get(wanted[i], &record);
                 if (g.Is(ErrorCode::NotFound))
                 {
-                    if (!apply)
-                    {
-                        ++r.missing_keys;
-                    }
+                    ++r.missing_keys;
                     continue;
                 }
                 ENGINE_TRY(g);

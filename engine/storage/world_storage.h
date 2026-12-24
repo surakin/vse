@@ -59,10 +59,12 @@ public:
     /// - Param index: the keys of `world`.
     /// - Param options: what and how to save.
     /// - Param report: receives counts; may be null.
-    /// - Returns: success, or `Cancelled`, `Io`, `Busy`, `LimitExceeded`, `Invalid`, `Duplicate`.
-    /// - Fails: those codes (`Invalid` also for an empty registry, for `SaveMode::Incremental` without a `SaveSession`,
-    /// and for a session with a selection other than `AllKeyed`); on any failure the store holds the state before the
-    /// save.
+    /// - Returns: success, or `Cancelled`, `Io`, `Busy`, `LimitExceeded`, `Invalid`, `Duplicate`, `TooNew`, `Mismatch`,
+    /// `Corrupt`.
+    /// - Fails: those codes (`TooNew`, `Mismatch` and `Corrupt` for a store whose format or component list this program
+    /// cannot write over, as `Load` would refuse it; `Invalid` also for an empty registry, for `SaveMode::Incremental`
+    /// without a `SaveSession`, and for a session with a selection other than `AllKeyed`); on any failure the store
+    /// holds the state before the save.
     /// - Ownership: all borrowed for the call.
     Status Save(ecs::World& world, KeyIndex& index, const SaveOptions& options, Report* report);
     /// Loads stored entities into `world`. Every record is decoded and checked first; the world changes only when all

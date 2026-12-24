@@ -83,8 +83,10 @@ struct SqlStoreOptions
 /// alone, so both layouts load the same world. The tables follow the registry: a new field is added with `ALTER TABLE
 /// ADD COLUMN` where the connection supports it, otherwise the table is rebuilt, and in both cases refilled from the
 /// blobs inside the transaction `Open` makes. Opening a database that was last written without columns refills every
-/// table from the blobs. Table and column names come from the registry and must be plain identifiers (`Open` returns
-/// `Invalid` otherwise); they are the only SQL text not written as a literal, and all values are bound.
+/// table from the blobs; a damaged record gets no column values there, and `Open` still succeeds. Table and column
+/// names come from the registry and must be plain identifiers, distinct without regard to the case of their letters,
+/// and no column may be named `key` (`Open` returns `Invalid` otherwise); they are quoted, so a word of SQL is a usable
+/// name, and they are the only SQL text not written as a literal: all values are bound.
 ///
 /// Only the portable statement subset of the storage design (section 4c) is used, every statement is prepared once when
 /// the store opens and data is only bound. The schema version is the connection's (`Connection::SchemaVersion`) and is
@@ -116,7 +118,7 @@ public:
     /// - Param options: the registry and whether to keep column tables.
     /// - Ownership: `connection` and `options.registry` are borrowed and must outlive the store.
     /// - Fails: as the other `Open`; `Invalid` (columns without a registry, a queryable component or field whose name
-    /// is not a plain identifier).
+    /// is not a plain identifier, two that differ in case only, a column named `key`).
     static Status Open(database::Connection& connection, UniquePtr<SqlStore>* out, const SqlStoreOptions& options);
 
     /// Borrows `connection` without touching it; use `SqlStore::Open`, which makes the schema and prepares the
