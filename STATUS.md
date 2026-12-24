@@ -6,7 +6,7 @@ file's tasks get checked off, a phase starts or completes, a build/test
 command changes). See `CLAUDE.md` for the durable rules that don't change
 with progress.
 
-Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`.
+Failing tests, flaky tests and deferred items are tracked in `KNOWN-ISSUES.md`. The same items as a work list, grouped by what each needs, are in `plans/maintenance/known-issues-tasks.md`.
 
 **Maintenance, known issues (2026-12-24, Linux).** Fixed, each with a test: a character starting in contact; sanitizer program tests left out of `--flavor`; nine storage defects; seven UI toolkit defects; the UDP, TCP and socket limits filed from the networking review; and `scripts/package-game.sh` makes a copy of the game that runs on its own (Linux). The commits' security reviews and a `/code-review high` of the series (ten findings, all fixed, one without a test: a damaged component in the column refill) led to further fixes. Not run on Windows or macOS. What is left is in `KNOWN-ISSUES.md`.
 
