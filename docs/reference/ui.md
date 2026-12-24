@@ -4564,6 +4564,21 @@ Returns the check box that shows the advanced rows, or null when there are none.
 | Fails | returns null when there is none. |
 | Ownership | borrowed; the view keeps it and it stays valid until `Rebuild`. |
 
+### `SetAdvancedShown(bool)` {#ui-settingsview-setadvancedshown-bool}
+
+`method ui::SettingsView::SetAdvancedShown` — defined in `engine/ui/settings_view.h`
+
+```cpp
+void SetAdvancedShown(bool shown);
+```
+
+Ticks or clears the "Show advanced settings" box and shows or hides the advanced rows, as a click on it would. Does nothing when there is no advanced row.
+
+| Field | Value |
+|---|---|
+| Parameter `shown` | whether the advanced rows show. |
+| Fails | never. |
+
 ### `Refreshes()` {#ui-settingsview-refreshes-const}
 
 `method ui::SettingsView::Refreshes` — defined in `engine/ui/settings_view.h`

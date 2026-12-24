@@ -354,3 +354,30 @@ TEST_CASE("Game: the HUD says what E would do where the player stands", "[game][
     rig.world.PlacePlayer(Vec3(0.0f, 0.0f, -29.0f));
     CHECK(rig.world.UsePrompt() == StringView("E  start the reactor"));
 }
+
+TEST_CASE("Game: the settings screen keeps its place when the window is resized", "[game][ui]")
+{
+    UiRig rig;
+    rig.harness.GetSurface().Resize(960.0f, 320.0f, 1.0f);  // short: the settings have to scroll
+    rig.screens->Update();
+    rig.Show(Screen::Settings);
+    rig.harness.Advance(0);
+    auto* scroll = static_cast<ui::ScrollView*>(rig.Find("scroll"));
+    REQUIRE(scroll != nullptr);
+    auto* audio = static_cast<ui::SettingsView*>(rig.Find("input."));
+    REQUIRE(audio != nullptr);
+    scroll->SetOffset(ui::Point{0.0f, 40.0f});
+    rig.harness.Advance(0);
+    REQUIRE(scroll->Offset().y == 40.0f);
+    ui::Widget* back = rig.Find("back");
+    rig.harness.GetSurface().SetFocus(back);
+    rig.harness.GetSurface().Resize(1000.0f, 340.0f, 1.0f);
+    rig.screens->Update();
+    rig.harness.Advance(0);
+    rig.screens->Update();  // the next frame's, after the new menu's layout
+    rig.harness.Advance(0);
+    auto* rebuilt = static_cast<ui::ScrollView*>(rig.Find("scroll"));
+    REQUIRE(rebuilt != nullptr);
+    CHECK(rebuilt->Offset().y == 40.0f);
+    CHECK(rig.harness.GetSurface().Focus() == rig.Find("back"));
+}

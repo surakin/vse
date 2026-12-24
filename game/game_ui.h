@@ -1,5 +1,7 @@
 #pragma once
 // What the player sees over the game: the HUD with its reticle, and the title, pause, settings and end screens.
+#include "containers/array.h"
+#include "containers/vector.h"
 #include "containers/unique_ptr.h"
 #include "settings/settings.h"
 #include "string/string.h"
@@ -112,6 +114,18 @@ private:
     Screen screen_ = Screen::Playing;
     Screen back_ = Screen::Title;
     UiCommand command_ = UiCommand::None;
+    static constexpr Array<const char*, 4> kSettingsPrefixes{"game.", "renderer.fullscreen", "renderer.antialiasing",
+                                                             "input."};
+    struct Place
+    {
+        ui::Point scroll{0.0f, 0.0f};
+        bool advanced[4] = {};
+        Vector<usize> focus;  // child indices, the last first
+    };
+    Place KeptPlace() const;
+    void GoBackTo(const Place& place);
+    ui::Point scroll_to_{0.0f, 0.0f};
+    bool scroll_pending_ = false;
     f32 width_ = 0.0f;
     f32 height_ = 0.0f;
 };

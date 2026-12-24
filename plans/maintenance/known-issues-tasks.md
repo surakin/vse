@@ -13,10 +13,9 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [x] A2 (already fixed: the message says it is not built) `--rhi dx12` on Linux says the backend "is not registered"; say it is not built on this system (P13 D174)
 - [ ] A3 Particle emitter shapes and directions turn with their entity (P31 D589, P34 D635)
 - [ ] A4 Blend morph weights, instance sets, trees, terrain and particles between ticks (P32 D601)
-- [ ] A5 Report engine-side teleports to `TransformHistory::Snap` (scripts, `CharacterSet::SetPosition`) (P32 D601)
 - [ ] A6 `app::Application`: keep ticking and animating while a resize or move holds the thread (P32 D605)
 - [x] A7 (done 2026-12-24) Hide the system pointer over the game's reticle (P34 D639)
-- [ ] A8 Keep scroll, focus and "advanced" boxes when the settings screen is rebuilt on a resize (P34 D639)
+- [x] A8 (done 2026-12-25) Keep scroll, focus and "advanced" boxes when the settings screen is rebuilt on a resize (P34 D639)
 - [ ] A9 Hide the pointer under a pointer lock on Wayland; restore the cursor after `ClearImage` without cursor-shape (P15 D186, D206)
 - [ ] A10 Release held keys and buttons with events on a new Wayland keymap, a lost seat, `WM_CAPTURECHANGED` (P15 D206)
 - [ ] A11 Clipboard: X11 oversized foreign data, Wayland offer eviction and `set_actions` below version 3, Win32 emptying before a failed set, X11 `PointerMove` during a lock (P15 D206)
@@ -128,6 +127,7 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [ ] F10 Where the rendered spatial demo and the line-pass gate belong (P18 D248)
 - [ ] F11 Unreal EULA review before the Unreal import phase
 - [ ] F12 `Kenney Future.ttf`: the bundle says CC0, the file's metadata says CC BY-SA 3.0 (P34 D630)
+- [ ] F13 (was A5) How a teleport reaches `TransformHistory::Snap`: `transform.translate` goes through `set_position`, so snapping there would stop blending script-driven movement; a separate `teleport` call, or a distance rule (P32 D601)
 
 ## G. By hand (Linux, the user)
 

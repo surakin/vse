@@ -12878,10 +12878,11 @@ ui::SettingsView::ControlOf(settings::SettingId) const	function	ui	ui-settingsvi
 ui::SettingsView::SpinOf(settings::SettingId) const	function	ui	ui-settingsview-spinof-settings-settingid-const	ui.md	engine/ui/settings_view.h:109
 ui::SettingsView::RestartNoteOf(settings::SettingId) const	function	ui	ui-settingsview-restartnoteof-settings-settingid-const	ui.md	engine/ui/settings_view.h:114
 ui::SettingsView::AdvancedBox() const	function	ui	ui-settingsview-advancedbox-const	ui.md	engine/ui/settings_view.h:119
-ui::SettingsView::Refreshes() const	function	ui	ui-settingsview-refreshes-const	ui.md	engine/ui/settings_view.h:123
-ui::SettingsView::OnRestartNeeded()	function	ui	ui-settingsview-onrestartneeded	ui.md	engine/ui/settings_view.h:125
-ui::SettingsView::Update(f32)	function	ui	ui-settingsview-update-f32	ui.md	engine/ui/settings_view.h:127
-ui::SettingsView::WantsUpdate() const	function	ui	ui-settingsview-wantsupdate-const	ui.md	engine/ui/settings_view.h:131
+ui::SettingsView::SetAdvancedShown(bool)	function	ui	ui-settingsview-setadvancedshown-bool	ui.md	engine/ui/settings_view.h:125
+ui::SettingsView::Refreshes() const	function	ui	ui-settingsview-refreshes-const	ui.md	engine/ui/settings_view.h:129
+ui::SettingsView::OnRestartNeeded()	function	ui	ui-settingsview-onrestartneeded	ui.md	engine/ui/settings_view.h:131
+ui::SettingsView::Update(f32)	function	ui	ui-settingsview-update-f32	ui.md	engine/ui/settings_view.h:133
+ui::SettingsView::WantsUpdate() const	function	ui	ui-settingsview-wantsupdate-const	ui.md	engine/ui/settings_view.h:137
 ui::FontProvider	class	ui	ui-fontprovider	ui.md	engine/ui/surface.h:30
 ui::FontProvider::~FontProvider()	function	ui	ui-fontprovider-tilde-fontprovider	ui.md	engine/ui/surface.h:33
 ui::FontProvider::Resolve(u32)	function	ui	ui-fontprovider-resolve-u32	ui.md	engine/ui/surface.h:39

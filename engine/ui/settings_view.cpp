@@ -337,6 +337,16 @@ void SettingsView::ShowAdvanced(bool show)
     }
 }
 
+void SettingsView::SetAdvancedShown(bool shown)
+{
+    if (advanced_box_ == nullptr)
+    {
+        return;
+    }
+    advanced_box_->SetChecked(shown);
+    ShowAdvanced(shown);
+}
+
 void SettingsView::AdvancedToggled(void* user, CheckBox* box)
 {
     static_cast<SettingsView*>(user)->ShowAdvanced(box->GetCheckState() == CheckState::Checked);

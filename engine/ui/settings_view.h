@@ -117,6 +117,12 @@ public:
     /// - Ownership: borrowed; the view keeps it and it stays valid until `Rebuild`.
     /// - Fails: returns null when there is none.
     CheckBox* AdvancedBox() const { return advanced_box_; }
+    /// Ticks or clears the "Show advanced settings" box and shows or hides the advanced rows, as a click on it would.
+    /// Does nothing when there is no advanced row.
+    ///
+    /// - Param shown: whether the advanced rows show.
+    /// - Fails: never.
+    void SetAdvancedShown(bool shown);
     /// Returns how many times the rows were refreshed from the settings.
     ///
     /// - Fails: never.

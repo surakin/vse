@@ -286,7 +286,7 @@ void GameUi::Open()
         panel->Title(StringView("Settings"));
         auto list = MakeUnique<ui::BoxLayout>(ui::Orientation::Vertical, StringView("settings list"));
         list->SetSpacing(12.0f);
-        for (const char* prefix : {"game.", "renderer.fullscreen", "renderer.antialiasing", "input."})
+        for (const char* prefix : kSettingsPrefixes)
         {
             auto view = MakeUnique<ui::SettingsView>(settings_, StringView(prefix), StringView(prefix));
             view->SetApply(apply_, apply_user_);
@@ -382,8 +382,78 @@ UiCommand GameUi::TakeCommand()
     return command;
 }
 
+// The settings screen's scroll position, focus and advanced boxes; nothing to keep on the other screens.
+GameUi::Place GameUi::KeptPlace() const
+{
+    Place place;
+    if (screen_ != Screen::Settings || modal_ == nullptr)
+    {
+        return place;
+    }
+    if (auto* scroll = static_cast<ui::ScrollView*>(modal_->FindByName(StringView("scroll"))))
+    {
+        place.scroll = scroll->Offset();
+    }
+    for (usize i = 0; i < kSettingsPrefixes.Size(); ++i)
+    {
+        const auto* view = static_cast<ui::SettingsView*>(modal_->FindByName(StringView(kSettingsPrefixes[i])));
+        place.advanced[i] = view != nullptr && view->AdvancedBox() != nullptr && view->AdvancedBox()->Checked();
+    }
+    // The focused widget, as the index of each child on the way down to it: the rebuilt tree has the same shape.
+    for (const ui::Widget* w = surface_.Focus(); w != nullptr && w != modal_; w = w->Parent())
+    {
+        const ui::Widget* parent = w->Parent();
+        for (usize i = 0; parent != nullptr && i < parent->ChildCount(); ++i)
+        {
+            if (parent->ChildAt(i) == w)
+            {
+                place.focus.Push(i);
+            }
+        }
+        if (parent == nullptr)
+        {
+            place.focus.Clear();  // the focus was not in this menu
+        }
+    }
+    return place;
+}
+
+void GameUi::GoBackTo(const Place& place)
+{
+    if (screen_ != Screen::Settings || modal_ == nullptr)
+    {
+        return;
+    }
+    for (usize i = 0; i < kSettingsPrefixes.Size(); ++i)
+    {
+        if (auto* view = static_cast<ui::SettingsView*>(modal_->FindByName(StringView(kSettingsPrefixes[i]))))
+        {
+            view->SetAdvancedShown(place.advanced[i]);
+        }
+    }
+    ui::Widget* focus = modal_;
+    for (usize i = place.focus.Size(); i > 0 && focus != nullptr; --i)
+    {
+        focus = place.focus[i - 1] < focus->ChildCount() ? focus->ChildAt(place.focus[i - 1]) : nullptr;
+    }
+    if (focus != nullptr && focus != modal_)
+    {
+        surface_.SetFocus(focus);
+    }
+    scroll_to_ = place.scroll;  // once the new menu has been laid out
+    scroll_pending_ = true;
+}
+
 void GameUi::Update()
 {
+    if (scroll_pending_ && modal_ != nullptr)
+    {
+        scroll_pending_ = false;
+        if (auto* scroll = static_cast<ui::ScrollView*>(modal_->FindByName(StringView("scroll"))))
+        {
+            scroll->SetOffset(scroll_to_);
+        }
+    }
     // A modal is placed when it is shown: a resized surface has it shown again.
     if (surface_.Width() == width_ && surface_.Height() == height_)
     {
@@ -393,8 +463,10 @@ void GameUi::Update()
     height_ = surface_.Height();
     if (modal_ != nullptr)
     {
+        const Place place = KeptPlace();
         Close();
         Open();
+        GoBackTo(place);
     }
 }
 
