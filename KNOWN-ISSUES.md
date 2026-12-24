@@ -17,8 +17,6 @@ whenever a day leaves something broken, unmeasured or deferred. Entries state fa
 ## Flaky tests
 
 - Phase 23/24, flaky (2026-12-23, Linux): `engine_c_scene` (`FrameAndRead` returned 12 after an injected device loss) and `engine_c_acceptance_scene_asan` failed once in a full plain run and passed when rerun. Separately, a plain `vsebuild test --all` runs some `_asan`/`_tsan`-named host tests with the sanitizer binaries as last built, so they can fail on stale code until that flavor is rebuilt.
-- **Phase 34 Day 632 (2026-12-23):** a `CharacterController` whose capsule touches a static floor exactly (no skin gap), or overlaps it by a few millimetres, does not move horizontally: every sweep reports the floor at distance 0.
-  Seen in `game/game_world.cpp`, which now spawns the body one skin width above the floor and makes the level's bodies before the first step.
 - **Phase 18, long test (2026-12-23, Linux):** `HashGrid: 100,000 random operations against a flat model, oversized and far items included` took 46 s plain and 137 s under asan in a parallel `--affected` run, over the limits for a test without the `soak` label.
 - **Phase 34 Day 638 (2026-12-23):** doors, crates and the level's rules have been checked by scripted tests and offscreen runs only, not played by hand, and not on Windows or macOS. A restart was run offscreen under Linux's Vulkan, not in a window.
 - **Phase 34 Day 637 (2026-12-23):** the fights have not been played by hand, so the types' numbers are untested for feel. A trooper in the control room usually has nowhere within 5 m to hide from someone inside it and backs off instead. There is no sign of damage taken but the health in the overlay and a sound.

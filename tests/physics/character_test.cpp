@@ -423,3 +423,20 @@ TEST_CASE("Character: two moves before a step add up instead of the second overw
     CHECK(Abs(w.Position().x - start.x - 1.0f) < 0.02f);
     CHECK(w.controller.State().on_ground);
 }
+
+TEST_CASE("Character: a capsule that starts touching the floor or a little inside it can still walk",
+          "[physics][character]")
+{
+    // A capsule 1.8 m tall rests with its centre at 0.9 m: exactly there, and a few millimetres lower.
+    for (const f32 height : {0.9f, 0.897f, 0.885f})
+    {
+        CAPTURE(height);
+        Walker w(Vec3(0, height, 0));
+        ChFloor(w.world);
+        w.Run(Vec3(2, 0, 0), 60);
+        CHECK(Abs(w.Position().x - 2.0f) < 0.1f);
+        CHECK(w.Position().y > 0.89f);
+        CHECK(w.Position().y < 0.93f);
+        CHECK(w.controller.State().on_ground);
+    }
+}

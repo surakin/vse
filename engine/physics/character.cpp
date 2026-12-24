@@ -14,6 +14,11 @@ constexpr f32 kStepProbe = 1.0f;
 // The smallest `y` of the normal of the surface a step lands on (the round bottom may rest on the step's edge).
 constexpr f32 kStepLandingY = 0.2f;
 
+// A sweep that reports less than this started on or inside what it hit.
+constexpr f32 kTouching = 1e-5f;
+// How often one move steps out of what it starts in (by the skin each time).
+constexpr u32 kMaxLifts = 4;
+
 // The moves a character makes within one step: the capsule is swept and slid; nothing here uses a transcendental.
 struct Mover
 {
@@ -53,6 +58,7 @@ struct Mover
         Vec3 planes[2];
         u32 plane_count = 0;
         f32 total = 0.0f;
+        u32 lifts = 0;
         for (u32 iteration = 0; iteration < 4; ++iteration)
         {
             const f32 length = Sqrt(remaining.LengthSquared());
@@ -66,6 +72,15 @@ struct Mover
                 position = position + Vec3d(remaining);
                 total += length;
                 break;
+            }
+            if (!(hit.distance > kTouching) && lifts < kMaxLifts)
+            {
+                // The sweep starts in contact, so every direction, along the surface too, would stop here at once:
+                // out by the skin first, and the same move again.
+                position = position + Vec3d(hit.normal * skin);
+                ++lifts;
+                --iteration;
+                continue;
             }
             const f32 free = FMax(0.0f, hit.distance - skin);
             const Vec3 direction = remaining * (1.0f / length);
