@@ -560,3 +560,24 @@ TEST_CASE("asset_mint_old_versions_fixture: verify names old blobs, remint upgra
 }
 
 }  // namespace vse::asset
+
+namespace vse::asset
+{
+
+TEST_CASE("asset_mint: a source whose path has a '#' stays in the manifest", "[asset][mint][edit]")
+{
+    test::TempDir dir;
+    Sample(dir.Path());
+    EditPut(dir.Path(), "src/meshes/rock#2.mesh.src",
+            "id 0000000000000b03\nv 0 0 0  0 0 1  1 0 0 1  0 0\nv 1 0 0  0 0 1  1 0 0 1  1 0\n"
+            "v 0 1 0  0 0 1  1 0 0 1  0 1\ni 0 1 2\n");
+    REQUIRE(MintAll(dir.Path()).Ok());
+    Project project;
+    MintDiagnostics diagnostics;
+    REQUIRE(project.Load(dir.Path() / StringView("assets.project"), &diagnostics).Ok());
+    MintStats stats;
+    REQUIRE(project.Mint(MintOptions(), &diagnostics, &stats).Ok());
+    CHECK(stats.minted == 0);  // every source is remembered, that one too
+}
+
+}  // namespace vse::asset

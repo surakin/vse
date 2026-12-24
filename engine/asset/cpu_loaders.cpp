@@ -53,6 +53,8 @@ Status LoadClip(const LoadContext& context, ClipView* out, void*)
 Status LoadMesh(const LoadContext& context, MeshView* out, void*)
 {
     ENGINE_TRY(out->Open(context.Bytes(), context.Types()));
+    ENGINE_TRY(out->CheckIndices());  // whoever reads the mesh may index with them
+    ENGINE_TRY(out->CheckSkin());
     if (out->Skinned())
     {
         const SkeletonView* skeleton = context.Dependency<SkeletonView>(out->Skeleton());

@@ -477,8 +477,16 @@ void AsyncLoader::PumpLocked()
             if (request->leader->done.Load(MemoryOrder::Acquire))
             {
                 Take(&waiting_, i);
-                request->handle = request->leader->handle;
                 const Status status = request->leader->result;
+                if (status.Is(ErrorCode::Cancelled))
+                {
+                    // Everyone else gave the leader up: that is not an answer for this one, which loads for itself.
+                    request->leader = LoadRequestPtr();
+                    request->state.Store(kQueued);
+                    queued_.Push(request);
+                    continue;
+                }
+                request->handle = request->leader->handle;
                 request->leader = LoadRequestPtr();
                 CompleteLocked(request, status);
             }

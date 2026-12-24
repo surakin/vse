@@ -957,6 +957,49 @@ const ManifestEntry* FindEntry(const Vector<ManifestEntry>& entries, const HashM
 }
 
 // A missing, foreign or other-version manifest is an empty one: everything is minted again.
+// The manifest is read a line at a time, split at blanks, with `#` starting a comment: a path's own such bytes (and
+// `%`) are written as `%` and two hex digits.
+String<HeapAllocator> ManifestEncode(StringView rel)
+{
+    constexpr char kHex[] = "0123456789abcdef";
+    String<HeapAllocator> out(HeapAllocator::Default());
+    for (usize i = 0; i < rel.Length(); ++i)
+    {
+        const char c = rel[i];
+        if (c == ' ' || c == '\t' || c == '\r' || c == '#' || c == '%')
+        {
+            out.Append('%');
+            out.Append(kHex[static_cast<u8>(c) >> 4]);
+            out.Append(kHex[static_cast<u8>(c) & 15]);
+        }
+        else
+        {
+            out.Append(c);
+        }
+    }
+    return out;
+}
+
+String<HeapAllocator> ManifestDecode(StringView text)
+{
+    const auto digit = [](char c) -> int
+    { return c >= '0' && c <= '9' ? c - '0' : (c >= 'a' && c <= 'f' ? c - 'a' + 10 : -1); };
+    String<HeapAllocator> out(HeapAllocator::Default());
+    for (usize i = 0; i < text.Length(); ++i)
+    {
+        if (text[i] == '%' && i + 2 < text.Length() && digit(text[i + 1]) >= 0 && digit(text[i + 2]) >= 0)
+        {
+            out.Append(static_cast<char>(digit(text[i + 1]) * 16 + digit(text[i + 2])));
+            i += 2;
+        }
+        else
+        {
+            out.Append(text[i]);
+        }
+    }
+    return out;
+}
+
 void LoadManifest(const io::Path& path, Vector<ManifestEntry>* out)
 {
     out->Clear();
@@ -996,7 +1039,7 @@ void LoadManifest(const io::Path& path, Vector<ManifestEntry>* out)
                 out->Clear();
                 return;
             }
-            e.rel = Str(t.tokens[2]);
+            e.rel = ManifestDecode(t.tokens[2]);
             const StringView deps = t.tokens[5];
             usize at = 0;
             while (deps != StringView("-") && at < deps.Length())
@@ -1609,8 +1652,8 @@ Status Project::Mint(const MintOptions& options, MintDiagnostics* diagnostics, M
         }
         char id_text[17];
         FormatResourceId(s.id, id_text);
-        manifest_text.Append(Fmt("S %s %s %s %s ", id_text, s.rel.CStr(), HashText16(s.input_hash).CStr(),
-                                 HashText16(s.blob_hash).CStr())
+        manifest_text.Append(Fmt("S %s %s %s %s ", id_text, ManifestEncode(s.rel.View()).CStr(),
+                                 HashText16(s.input_hash).CStr(), HashText16(s.blob_hash).CStr())
                                  .View());
         if (s.deps.Size() == 0)
         {

@@ -810,7 +810,7 @@ Status ResourceManager::LoadFallback(ResourceType type, u32 key, HandleBase* out
     u32 slot = 0;
     if (const u32* found = by_id_.Find(reader.Id().Value()))
     {
-        if (slots_[*found]->object->Key() != key)
+        if (key != 0 && slots_[*found]->object->Key() != key)
         {
             return Fail(ErrorCode::TypeMismatch, "the fallback is not the C++ type that was asked for");
         }

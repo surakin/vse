@@ -101,7 +101,7 @@ public:
     /// - Param out: receives the blob (replacing its contents).
     /// - Fails: `TypeMismatch` for an unregistered type; `Invalid` for a null id on a type that is a resource, or a
     ///   dependency that is null, repeated, the blob itself, of the null type or of version 0; `LimitExceeded` above
-    ///   [[asset::kMaxDependencies]]; `TooLarge` when the blob would be larger than [[asset::kMaxBlobBytes]] or does
+    ///   [[asset::kMaxDependencies]]; `TooLarge` when the blob would be of [[asset::kMaxBlobBytes]] or more or does
     ///   not fit in memory.
     /// - Ownership: `out` receives the bytes, the writer keeps no pointer to it; nothing is borrowed after the call.
     Status Finish(Vector<byte>* out) const;

@@ -29,6 +29,8 @@ Status LoadGpuMesh(const LoadContext& context, GpuMeshAsset* out, void* user)
     ENGINE_TRY(view.Open(context.Bytes(), context.Types()));
     out->bytes = context.Buffer();
     const byte* base = context.Bytes().Data();
+    ENGINE_TRY(view.CheckIndices());  // the indices and joint numbers go to the GPU as they are
+    ENGINE_TRY(view.CheckSkin());
     if (view.Skinned())
     {
         const SkeletonView* skeleton = context.Dependency<SkeletonView>(view.Skeleton());

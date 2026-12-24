@@ -422,6 +422,23 @@ Status SkeletonView::Open(ByteSpan data, const TypeRegistry& types)
         {
             return SkelCorrupt("the skeleton names section has trailing bytes");
         }
+        // Others take the header's hash as proof of the hierarchy (`ComputeSkeletonHash` hashes parents and names).
+        Vector<byte> proof;
+        proof.Resize(4 + n * 2);
+        SkelStore(proof.Data(), n, 4);
+        MemCopy(proof.Data() + 4, parents.Data(), n * 2);
+        for (usize i = 0; i < n; ++i)
+        {
+            const u64 begin = SkelLoad(name_data.Data() + i * 4, 4);
+            const u64 end = SkelLoad(name_data.Data() + (i + 1) * 4, 4);
+            proof.Push(static_cast<byte>(end - begin));
+            proof.Append(name_data.Data() + (n + 1) * 4 + begin, static_cast<usize>(end - begin));
+        }
+        const ContentHash computed = HashBytes(ByteSpan(proof.Data(), proof.Size()));
+        if (MemCompare(computed.bytes, hash.bytes, 16) != 0)
+        {
+            return SkelCorrupt("the skeleton hash does not match its joints");
+        }
     }
 
     for (usize i = 0; i < n; ++i)

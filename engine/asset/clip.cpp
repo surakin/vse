@@ -1361,6 +1361,16 @@ ClipSample ClipView::Sample(u32 i, f32 time, u32* cursors) const
         else if (c == kClpR)
         {
             out.has_rotation = true;
+            // Stored components that are a little over unit length leave nothing for the dropped one.
+            const f64 squared = value[0] * value[0] + value[1] * value[1] + value[2] * value[2] + value[3] * value[3];
+            if (squared > 1.0)
+            {
+                const f64 inverse = 1.0 / Sqrt(squared);
+                for (u32 k = 0; k < 4; ++k)
+                {
+                    value[k] *= inverse;
+                }
+            }
             for (u32 k = 0; k < 4; ++k)
             {
                 out.rotation[k] = static_cast<f32>(value[k]);

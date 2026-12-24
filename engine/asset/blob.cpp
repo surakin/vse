@@ -157,7 +157,7 @@ Status BlobWriter::Finish(Vector<byte>* out) const
         }
     }
     const u64 total = AlignUp(position, kSectionAlignment);
-    if (total > kMaxBlobBytes)
+    if (total >= kMaxBlobBytes)
     {
         return Status::Make(ErrorCode::TooLarge, "the blob would be larger than the blob size limit");
     }

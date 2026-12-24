@@ -494,7 +494,7 @@ Status PakReader::Open(io::FilePtr file, const TypeRegistry& types, u32 expected
         {
             return Status::Make(ErrorCode::Corrupt, "the pak index is not sorted by id, or repeats an id");
         }
-        if (PakLoad(e + 44, 4) != 0 || entry.size < kBlobHeaderBytes || entry.size > kMaxBlobBytes)
+        if (PakLoad(e + 44, 4) != 0 || entry.size < kBlobHeaderBytes || entry.size >= kMaxBlobBytes)
         {
             return Status::Make(ErrorCode::Corrupt, "a pak index entry holds a value this format does not define");
         }

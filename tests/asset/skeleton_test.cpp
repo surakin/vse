@@ -617,3 +617,26 @@ TEST_CASE("skeleton: a skeleton without names loads and finds nothing by name", 
 }
 
 }  // namespace vse::asset
+
+namespace vse::asset
+{
+
+TEST_CASE("skeleton: a header hash that is not of the joints is refused", "[asset][skeleton]")
+{
+    TypeRegistry types;
+    const char* source = "id 00000000000000ab\njoint a - 0 0 0  0 0 0 1  1 1 1\njoint b a 0 1 0  0 0 0 1  1 1 1\n";
+    Vector<byte> blob;
+    SkeletonSourceError error;
+    REQUIRE(MintSkeleton(StringView(source, CStrLength(source)), types, &blob, &error).Ok());
+    BlobReader reader;
+    REQUIRE(reader.Open(ByteSpan(blob.Data(), blob.Size()), types).Ok());
+    ByteSpan header;
+    REQUIRE(reader.FindSection(kSkeletonSectionHeader, &header));
+    SkeletonView view;
+    REQUIRE(view.Open(ByteSpan(blob.Data(), blob.Size()), types).Ok());
+    const usize at = static_cast<usize>(header.Data() - blob.Data()) + 8;
+    blob[at] = static_cast<byte>(static_cast<u8>(blob[at]) ^ 1u);
+    CHECK(view.Open(ByteSpan(blob.Data(), blob.Size()), types).Is(ErrorCode::Corrupt));
+}
+
+}  // namespace vse::asset

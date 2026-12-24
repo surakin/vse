@@ -508,3 +508,28 @@ TEST_CASE("gpu loaders: a cube map loads as a cube texture and a device reset re
 }
 
 }  // namespace vse::asset
+
+namespace vse::asset
+{
+
+TEST_CASE("gpu loaders: a mesh with an index past its vertices is refused", "[asset][gpu]")
+{
+    GpuRig rig;
+    Vector<byte> bad;
+    bad.Append(rig.blobs.mesh.Data(), rig.blobs.mesh.Size());
+    BlobReader reader;
+    REQUIRE(reader.Open(AsBytes(bad), rig.blobs.types).Ok());
+    ByteSpan indices;
+    REQUIRE(reader.FindSection(kMeshSectionIndices, &indices));
+    const usize at = static_cast<usize>(indices.Data() - bad.Data());
+    bad[at] = static_cast<byte>(200);  // the mesh has three vertices
+    const ContentHash hash = ComputeBlobHash(AsBytes(bad));
+    MemCopy(bad.Data() + 48, hash.bytes, sizeof(hash.bytes));  // the header's content hash
+    REQUIRE(rig.backend.Replace(Rid(0x3a1), AsBytes(bad)).Ok());
+    const rhi::ResourceCounts before = rig.device->Resources();
+    Handle<GpuMeshAsset> mesh;
+    CHECK(rig.manager->Load<GpuMeshAsset>(Rid(0x3a1), &mesh).Is(ErrorCode::Corrupt));
+    CHECK(SameCounts(rig.device->Resources(), before));
+}
+
+}  // namespace vse::asset
