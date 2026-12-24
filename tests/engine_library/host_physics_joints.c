@@ -469,6 +469,40 @@ static void TestCharacter(engine_handle engine)
     CHECK(fabs(t.position[1] - 0.9f) < 0.1f);
     CHECK_STATUS(g_api->character_move(world, hero, still, 1.0f / 60.0f, &st), ENGINE_OK);
     CHECK(st.on_ground == 1);
+    /* a trigger the character stands in names the character's entity in its event */
+    {
+        engine_physics_event ev[16];
+        engine_collider sensor_shape = MakeCollider(ENGINE_SHAPE_BOX);
+        uint64_t sensor = 0;
+        size_t total = 0;
+        size_t k;
+        int frame;
+        int named = 0;
+        CHECK_STATUS(g_api->entity_create(world, &sensor), ENGINE_OK);
+        SetTransform(world, sensor, (float)t.position[0], 1.0f, (float)t.position[2]);
+        SetBody(world, sensor, ENGINE_BODY_STATIC, 0.0f);
+        sensor_shape.is_trigger = 1;
+        CHECK_STATUS(g_api->component_set(world, sensor, ENGINE_COMPONENT_COLLIDER, &sensor_shape), ENGINE_OK);
+        for (frame = 0; frame < 4; ++frame)
+        {
+            Frames(engine, 1, 1.0 / 60.0);
+            for (k = 0; k < 16; ++k)
+            {
+                memset(&ev[k], 0, sizeof(ev[k]));
+                ev[k].struct_size = sizeof(engine_physics_event);
+            }
+            CHECK_STATUS(g_api->physics_events(world, ev, 16, &total), ENGINE_OK);
+            for (k = 0; k < total && k < 16; ++k)
+            {
+                if (ev[k].kind == ENGINE_PHYSICS_TRIGGER_ENTER && ev[k].entity_a == sensor)
+                {
+                    named = ev[k].entity_b == hero;
+                }
+            }
+        }
+        CHECK(named);
+        CHECK_STATUS(g_api->entity_destroy(world, sensor), ENGINE_OK);
+    }
     /* a ray and an overlap name the character's entity, not 0, for its capsule */
     {
         engine_ray_hit hit;

@@ -4466,6 +4466,12 @@ u64 KeyOf(ecs::Entity entity)
     return entity.IsValid() ? entity.ToU64() : 0;
 }
 
+// The entity of an event's body: the event's own, or the character's whose capsule it is.
+ecs::Entity EventEntity(const WorldObject& object, ecs::Entity named, physics::BodyId body)
+{
+    return named.IsValid() ? named : object.characters->EntityOfBody(body);
+}
+
 void FillEvent(engine_physics_event* out, u32 kind, ecs::Entity a, ecs::Entity b, const Vec3d& at, const Vec3& normal,
                f32 value)
 {
@@ -4597,57 +4603,60 @@ engine_status PhysicsEventsFn(engine_handle world, engine_physics_event* out, si
     {
         return Fail(ENGINE_ERROR_INVALID_ARGUMENT, "`out` is NULL with a capacity above zero");
     }
-    return WithWorld(
-        world, false, 0,
-        [&](WorldObject& object, ecs::Entity)
-        {
-            const physics::PhysicsEvents& events = object.world.Resource<physics::PhysicsWorld>().Events();
-            const size_t count = events.Count();
-            const size_t written = count < capacity ? count : capacity;
-            for (size_t i = 0; i < written; ++i)
-            {
-                const engine_status checked = CheckInStruct(&out[i], sizeof(engine_physics_event),
-                                                            "engine_physics_event");
-                if (checked != ENGINE_OK)
-                {
-                    return checked;
-                }
-            }
-            size_t at = 0;
-            for (usize i = 0; i < events.contacts.Size(); ++i, ++at)
-            {
-                if (at >= written)
-                {
-                    continue;
-                }
-                const physics::ContactEvent& e = events.contacts[i];
-                const u32 kind = e.kind == physics::ContactEventKind::Begin  ? ENGINE_PHYSICS_CONTACT_BEGIN
-                                 : e.kind == physics::ContactEventKind::Stay ? ENGINE_PHYSICS_CONTACT_STAY
-                                                                             : ENGINE_PHYSICS_CONTACT_END;
-                FillEvent(&out[at], kind, e.entity_a, e.entity_b, e.point, e.normal, e.depth);
-            }
-            for (usize i = 0; i < events.triggers.Size(); ++i, ++at)
-            {
-                if (at >= written)
-                {
-                    continue;
-                }
-                const physics::TriggerEvent& e = events.triggers[i];
-                FillEvent(&out[at], e.enter ? ENGINE_PHYSICS_TRIGGER_ENTER : ENGINE_PHYSICS_TRIGGER_EXIT,
-                          e.entity_trigger, e.entity_other, Vec3(0.0f, 0.0f, 0.0f), Vec3(0.0f, 0.0f, 0.0f), 0.0f);
-            }
-            for (usize i = 0; i < events.joint_breaks.Size(); ++i, ++at)
-            {
-                if (at >= written)
-                {
-                    continue;
-                }
-                const physics::JointBreakEvent& e = events.joint_breaks[i];
-                FillEvent(&out[at], ENGINE_PHYSICS_JOINT_BREAK, e.entity_a, e.entity_b, e.force, e.torque, 0.0f);
-            }
-            *total = count;
-            return ENGINE_OK;
-        });
+    return WithWorld(world, false, 0,
+                     [&](WorldObject& object, ecs::Entity)
+                     {
+                         const physics::PhysicsEvents& events = object.world.Resource<physics::PhysicsWorld>().Events();
+                         const size_t count = events.Count();
+                         const size_t written = count < capacity ? count : capacity;
+                         for (size_t i = 0; i < written; ++i)
+                         {
+                             const engine_status checked = CheckInStruct(&out[i], sizeof(engine_physics_event),
+                                                                         "engine_physics_event");
+                             if (checked != ENGINE_OK)
+                             {
+                                 return checked;
+                             }
+                         }
+                         size_t at = 0;
+                         for (usize i = 0; i < events.contacts.Size(); ++i, ++at)
+                         {
+                             if (at >= written)
+                             {
+                                 continue;
+                             }
+                             const physics::ContactEvent& e = events.contacts[i];
+                             const u32 kind = e.kind == physics::ContactEventKind::Begin  ? ENGINE_PHYSICS_CONTACT_BEGIN
+                                              : e.kind == physics::ContactEventKind::Stay ? ENGINE_PHYSICS_CONTACT_STAY
+                                                                                          : ENGINE_PHYSICS_CONTACT_END;
+                             FillEvent(&out[at], kind, EventEntity(object, e.entity_a, e.body_a),
+                                       EventEntity(object, e.entity_b, e.body_b), e.point, e.normal, e.depth);
+                         }
+                         for (usize i = 0; i < events.triggers.Size(); ++i, ++at)
+                         {
+                             if (at >= written)
+                             {
+                                 continue;
+                             }
+                             const physics::TriggerEvent& e = events.triggers[i];
+                             FillEvent(&out[at], e.enter ? ENGINE_PHYSICS_TRIGGER_ENTER : ENGINE_PHYSICS_TRIGGER_EXIT,
+                                       EventEntity(object, e.entity_trigger, e.body_trigger),
+                                       EventEntity(object, e.entity_other, e.body_other), Vec3(0.0f, 0.0f, 0.0f),
+                                       Vec3(0.0f, 0.0f, 0.0f), 0.0f);
+                         }
+                         for (usize i = 0; i < events.joint_breaks.Size(); ++i, ++at)
+                         {
+                             if (at >= written)
+                             {
+                                 continue;
+                             }
+                             const physics::JointBreakEvent& e = events.joint_breaks[i];
+                             FillEvent(&out[at], ENGINE_PHYSICS_JOINT_BREAK, e.entity_a, e.entity_b, e.force, e.torque,
+                                       0.0f);
+                         }
+                         *total = count;
+                         return ENGINE_OK;
+                     });
 }
 
 // A physics snapshot of the C API is the physics world's snapshot, then the character set's, then a footer: the size of
