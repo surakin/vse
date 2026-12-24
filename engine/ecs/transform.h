@@ -135,7 +135,8 @@ enum class HierarchyStatus : u8
 };
 
 /// The local matrix as a decomposed transform (position, rotation, scale from the lengths of the basis vectors). Shear
-/// is dropped.
+/// is dropped; a
+/// mirrored matrix gives a negative scale on x.
 ///
 /// - Param matrix: an affine matrix.
 /// - Returns: the transform; a basis with a zero axis gives scale 0 on it and the identity rotation.

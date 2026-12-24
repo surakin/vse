@@ -4,6 +4,8 @@
 #include "log/output.h"
 #include "ecs/transform.h"
 #include "lang/scalar.h"
+#include "lang/limits.h"
+#include "math/geometry.h"
 #include "jobs/scheduler.h"
 #include "os/console.h"
 #include "os/os.h"
@@ -477,3 +479,41 @@ TEST_CASE("Transform: a chain 10,000 km from the origin keeps its position exact
     // The matrix carries the narrowed position.
     CHECK(w->matrix.col[3].x == static_cast<f32>(expected.x));
 }
+
+namespace vse::ecs
+{
+
+TEST_CASE("Transform: a mirrored matrix decomposes and composes to itself", "[ecs][transform]")
+{
+    LocalTransform in;
+    in.position = Vec3d(1.0, 2.0, 3.0);
+    in.scale = Vec3(2.0f, 3.0f, -4.0f);
+    const Mat4 m = in.ToMatrix();
+    const Mat4 back = Decompose(m).ToMatrix();
+    for (u32 c = 0; c < 4; ++c)
+    {
+        for (u32 r = 0; r < 4; ++r)
+        {
+            CHECK(Abs(back.col[c][r] - m.col[c][r]) < 1e-5f);
+        }
+    }
+}
+
+}  // namespace vse::ecs
+
+namespace vse
+{
+
+TEST_CASE("Geometry: an unbounded box stays unbounded under a transform", "[math][geometry]")
+{
+    const f32 inf = Limits<f32>::Infinity();
+    const Aabb all = Aabb::FromMinMax(Vec3(-inf, -inf, -inf), Vec3(inf, inf, inf));
+    const Aabb moved = TransformAabb(all, Mat4::Identity());
+    for (u32 k = 0; k < 3; ++k)
+    {
+        CHECK(moved.min[k] == -inf);
+        CHECK(moved.max[k] == inf);
+    }
+}
+
+}  // namespace vse

@@ -241,7 +241,11 @@ LocalTransform Decompose(const Mat4& m)
     const Vec3 z(m.col[2].x, m.col[2].y, m.col[2].z);
     out.position = Vec3d(m.col[3].x, m.col[3].y, m.col[3].z);
     out.scale = Vec3(x.Length(), y.Length(), z.Length());
-    if (out.scale.x > 0.0f && out.scale.y > 0.0f && out.scale.z > 0.0f)
+    if (x.Dot(y.Cross(z)) < 0.0f)
+    {
+        out.scale.x = -out.scale.x;  // a mirrored basis is no rotation: one axis takes the mirror
+    }
+    if (out.scale.x != 0.0f && out.scale.y > 0.0f && out.scale.z > 0.0f)
     {
         Mat3 rotation;
         rotation.col[0] = x * (1.0f / out.scale.x);

@@ -218,6 +218,14 @@ Aabb TransformAabb(const Aabb& box, const Mat4& m)
     {
         return Aabb::Empty();  // the infinite corners of Aabb::Empty() would give a NaN box, which is not empty
     }
+    for (u32 k = 0; k < 3; ++k)
+    {
+        if (!(box.HalfExtents()[k] <= Limits<f32>::Max()))  // unbounded: it has no center to move
+        {
+            const f32 inf = Limits<f32>::Infinity();
+            return Aabb::FromMinMax(Vec3(-inf, -inf, -inf), Vec3(inf, inf, inf));
+        }
+    }
     // Transform the center, and spread the half extents by the absolute value of the upper 3x3 (Arvo's method): each
     // new half extent is the largest reach of the transformed box along that axis, so the result is exactly the box of
     // the eight transformed corners.
