@@ -190,25 +190,40 @@ TEST_CASE("TCP transport: partly received frames stay within the budget over all
     const u8 hello[] = {1, 1, 4, 0, 0, 1, 0};  // Hello: version 1, 4 channels, messages of 64 KiB
     Vector<byte> greeting;
     REQUIRE(writer.Encode(Bytes(hello, sizeof(hello)), &greeting).Ok());
-    // A frame of 40,000 bytes of which all but one arrive: two fit the budget, the third does not.
-    const u8 length[] = {0, 0, 0x9C, 0x40};
-    Vector<byte> partial = Bytes(length, sizeof(length));
-    partial.Resize(sizeof(length) + 39999);
+    // Three frames that stall one byte short, of 50,000, 40,000 and 30,000 bytes: the third passes the budget.
+    const auto stalled = [](u32 size)
+    {
+        const u8 length[] = {0, 0, static_cast<u8>(size >> 8), static_cast<u8>(size & 0xff)};
+        Vector<byte> bytes = Bytes(length, sizeof(length));
+        bytes.Resize(sizeof(length) + size - 1);
+        return bytes;
+    };
     Vector<UniquePtr<StreamIo>> held;
-    for (u32 i = 0; i < 4; ++i)
+    Vector<ConnectionId> ids;
+    for (u32 i = 0; i < 3; ++i)
     {
         held.Push(rig.OpenRaw());
         rig.Step(30);
         SendRaw(*held[i], greeting);
         rig.Step(30);
     }
-    REQUIRE(rig.server.Count(EventKind::Opened) == 4);
-    for (u32 i = 0; i < 4; ++i)
+    REQUIRE(rig.server.Count(EventKind::Opened) == 3);
+    for (usize i = 0; i < rig.server.events.Size(); ++i)
     {
-        SendRaw(*held[i], partial);
+        if (rig.server.events[i].kind == EventKind::Opened)
+        {
+            ids.Push(rig.server.events[i].connection);
+        }
+    }
+    const u32 sizes[] = {50000, 40000, 30000};
+    for (u32 i = 0; i < 3; ++i)
+    {
+        SendRaw(*held[i], stalled(sizes[i]));
         rig.Step(100);
     }
-    CHECK(rig.server.Count(EventKind::Closed) == 2);
+    // The one holding the most goes, not the one that happened to arrive last.
+    REQUIRE(rig.server.Count(EventKind::Closed) == 1);
+    CHECK(rig.server.First(EventKind::Closed)->connection == ids[0]);
 }
 
 TEST_CASE("TCP transport: a frame header declaring four gigabytes ends the connection", "[net][tcp]")

@@ -120,6 +120,8 @@ int Echo(const Line& line)
     };
     Vector<Echo> waiting;
     usize sent_waiting = 0;
+    usize waiting_bytes = 0;
+    constexpr usize kMaxWaitingBytes = 64u << 20;  // a client that does not read its echoes is closed
     const auto flush = [&]
     {
         while (sent_waiting < waiting.Size())
@@ -131,7 +133,14 @@ int Echo(const Line& line)
             {
                 return;
             }
-            ++sent_waiting;  // sent, or its connection is gone
+            waiting_bytes -= echo.data.Size();  // sent, or its connection is gone
+            waiting[sent_waiting].data = Vector<byte>();
+            ++sent_waiting;
+            if (sent_waiting > 1024 && sent_waiting * 2 > waiting.Size())
+            {
+                waiting.RemoveRange(0, sent_waiting);
+                sent_waiting = 0;
+            }
         }
         waiting.Clear();
         sent_waiting = 0;
@@ -150,8 +159,14 @@ int Echo(const Line& line)
                 echo.connection = e.connection;
                 echo.channel = e.channel;
                 echo.data.Append(e.message.Data(), e.message.Size());
+                waiting_bytes += echo.data.Size();
                 waiting.Push(Move(echo));
                 flush();
+                if (waiting_bytes > kMaxWaitingBytes)
+                {
+                    (void)t->Close(waiting[sent_waiting].connection, 1);
+                    flush();
+                }
             }
         }
         ThisThread::Yield();

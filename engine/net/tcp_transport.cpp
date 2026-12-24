@@ -484,9 +484,9 @@ struct TcpTransport::Impl
                 }
                 at += used;
                 Recount(c);
-                if (total_partial > config.max_total_receive_buffer_bytes)
+                ShedPartial();
+                if (c->state == TcpState::Closed)
                 {
-                    End(c, DisconnectReason::ProtocolError, 0);
                     return;
                 }
                 if (c->reader.HasFrame())
@@ -508,6 +508,29 @@ struct TcpTransport::Impl
                     break;
                 }
             }
+        }
+    }
+
+    // Ends the connections holding the most of partly received frames until the rest fit the budget: whoever happens
+    // to be read when it fills is not the one to blame.
+    void ShedPartial()
+    {
+        while (total_partial > config.max_total_receive_buffer_bytes)
+        {
+            TcpConn* largest = nullptr;
+            for (usize i = 0; i < conns.Size(); ++i)
+            {
+                TcpConn* k = conns[i].Get();
+                if (k->state != TcpState::Closed && (largest == nullptr || k->partial > largest->partial))
+                {
+                    largest = k;
+                }
+            }
+            if (largest == nullptr || largest->partial == 0)
+            {
+                return;
+            }
+            End(largest, DisconnectReason::ProtocolError, 0);
         }
     }
 
