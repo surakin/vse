@@ -444,3 +444,49 @@ TEST_CASE("Sleep: puts a body and its island to sleep at once, and wakes like an
     CHECK(world.Sleep(BodyId{}) == BodyStatus::StaleId);
     CHECK_FALSE(world.IsSleeping(apart));
 }
+
+TEST_CASE("Sleep: a sleeping pair that newly meets by a mask change is tested at the next step", "[physics][sleep]")
+{
+    for (const bool change_floor : {true, false})
+    {
+        PhysicsWorld world;
+        StepConfig config = world.GetStepConfig();
+        config.gravity = Vec3(0.0f, 0.0f, 0.0f);
+        REQUIRE(world.SetStepConfig(config) == BodyStatus::Ok);
+        Collider floor;
+        floor.shape = Shape::MakeBox(Vec3(5.0f, 0.5f, 5.0f));
+        floor.mask = 0;  // meets nothing yet
+        BodyDesc still;
+        still.settings.type = BodyType::Static;
+        still.position = Vec3(0, -0.5f, 0);
+        const BodyId ground = world.CreateBody(still);
+        REQUIRE(world.AddCollider(ground, floor) == BodyStatus::Ok);
+        Vector<BodyId> box;
+        box.Push(SlBox(world, Vec3(0, 0.45f, 0)));  // a little into the floor
+        if (!change_floor)
+        {
+            // The box is the one that excludes; the floor meets everything.
+            floor.mask = 0xFFFFFFFFu;
+            REQUIRE(world.SetCollider(ground, floor) == BodyStatus::Ok);
+            Collider off;
+            off.shape = Shape::MakeBox(Vec3(0.5f, 0.5f, 0.5f));
+            off.mask = 0;
+            REQUIRE(world.SetCollider(box[0], off) == BodyStatus::Ok);
+        }
+        SlSettle(world, box, 600);
+        REQUIRE(SlAsleep(world, box) == 1);
+        if (change_floor)
+        {
+            floor.mask = 0xFFFFFFFFu;
+            REQUIRE(world.SetCollider(ground, floor) == BodyStatus::Ok);
+        }
+        else
+        {
+            Collider on;
+            on.shape = Shape::MakeBox(Vec3(0.5f, 0.5f, 0.5f));
+            REQUIRE(world.SetCollider(box[0], on) == BodyStatus::Ok);
+        }
+        world.Step();
+        CHECK(world.GetSolverStats().manifolds == 1);
+    }
+}
