@@ -91,6 +91,7 @@ Status MountTable::Unmount(MountId id)
 {
     UniquePtr<Slot> doomed;
     {
+        LockGuard<RecursiveMutex> starting(starting_);
         LockGuard<Mutex> lock(mutex_);
         for (usize i = 0; i < slots_.Size(); ++i)
         {
@@ -238,6 +239,11 @@ MountTable::Slot* MountTable::FindLocked(MountId id)
 void MountTable::StartReads(const Vector<MountId>& ids)
 {
     Vector<UniquePtr<TableTicket>> retired;  // destroyed after the locks: a stale callback may be waiting for one
+    void (*callback)(void*) = nullptr;
+    void* user = nullptr;
+    // One start at a time, and none while a mount is being removed, so a backend stays while it is called. Recursive:
+    // a backend may run a callback that comes back here before `ReadTableAsync` returns.
+    starting_.Lock();
     Vector<u32> reads;
     {
         // All of them pending before any is started, so that the first to arrive does not look like the last.
@@ -257,8 +263,6 @@ void MountTable::StartReads(const Vector<MountId>& ids)
             }
         }
     }
-    void (*callback)(void*) = nullptr;
-    void* user = nullptr;
     for (usize i = 0; i < ids.Size(); ++i)
     {
         ResourceBackend* backend = nullptr;
@@ -303,6 +307,7 @@ void MountTable::StartReads(const Vector<MountId>& ids)
             user = ready_user_;
         }
     }
+    starting_.Unlock();
     retired.Clear();
     if (callback != nullptr)
     {

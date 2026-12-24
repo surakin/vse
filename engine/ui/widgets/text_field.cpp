@@ -194,6 +194,7 @@ void TextField::SetText(StringView text)
     redo_.Clear();
     chain_ = false;
     scroll_x_ = 0;
+    scrolled_width_ = 0;
     MarkDirty(kDrawDirty);
     if (GetSurface() != nullptr)
     {
@@ -227,6 +228,7 @@ void TextField::SetSelection(u32 anchor, u32 caret)
     caret_ = Snap(caret);
     chain_ = false;
     ResetBlink();
+    scrolled_width_ = 0;  // worked out again when drawn, if it cannot be now
     if (GetSurface() != nullptr)
     {
         EnsureCaretVisible();

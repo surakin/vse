@@ -38,7 +38,7 @@ The tests between them:
 | where does a ray hit | `Intersect(ray, box, max_t, &t)`, `Intersect(ray, sphere, max_t, &t)`, `Intersect(ray, plane, max_t, &t)` |
 | combine boxes | `Union(a, b)`, `Union(box, point)`, `Intersection(a, b)` (empty when they miss), `Expand(box, margin)` |
 | measure a box | `SurfaceArea`, `Volume`, `Center`, `Distance2(point, box)` (squared, 0 inside) |
-| a box after a transform | `TransformAabb(box, matrix)`: exactly the box of the eight transformed corners |
+| a box after a transform | `TransformAabb(box, matrix)`: exactly the box of the eight transformed corners (a box unbounded on any axis becomes unbounded on all) |
 
 ```cpp compile run standalone
 #include "math/geometry.h"

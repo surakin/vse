@@ -132,7 +132,8 @@ public:
     ///
     /// - Fails: never.
     ResourceId Id() const { return id_; }
-    /// The skeleton hash recorded in the blob.
+    /// The skeleton hash recorded in the blob. `Open` checks it against the joints when the blob has names; the hash
+    /// covers names, so for a blob without them it is what the header says.
     /// - Fails: never.
     const ContentHash& Hash() const { return hash_; }
     /// Whether the blob holds joint names.

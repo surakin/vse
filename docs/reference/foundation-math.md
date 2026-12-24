@@ -698,7 +698,7 @@ The sphere encloses every point but is not the smallest possible one.
 Aabb TransformAabb(const Aabb& box, const Mat4& transform);
 ```
 
-Returns the box around a box after a transform: exactly the box of the eight transformed corners (Arvo's method). An empty box stays empty.
+Returns the box around a box after a transform: exactly the box of the eight transformed corners (Arvo's method). An empty box stays empty; a box that is unbounded on any axis becomes unbounded on all three.
 
 Named `TransformAabb`, not `Transform`, because `math/transform.h` has a type of that name.
 

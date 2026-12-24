@@ -10207,7 +10207,7 @@ A mount has a path prefix (`/` for none; the entries of its table appear under i
 
 | Field | Value |
 |---|---|
-| Thread-safety | thread-safe. The tables-ready callback runs on the thread that finished the last table read. A backend must not be unmounted (or destroyed) while a call into it from `Stat` or `Open` is running. |
+| Thread-safety | thread-safe. The tables-ready callback runs on the thread that finished the last table read. A backend must not be unmounted (or destroyed) while a call into it from `Stat`, `Open` or `PollChanges` is running; `Unmount` waits for a refresh that is starting its table reads. |
 | Ownership | borrows the backends (they must outlive their mount); owns its tickets and tables. |
 
 ### `MountTable()` {#asset-mounttable-mounttable}
@@ -15410,7 +15410,7 @@ The resource id recorded in the blob header.
 const ContentHash& Hash() const;
 ```
 
-The skeleton hash recorded in the blob.
+The skeleton hash recorded in the blob. `Open` checks it against the joints when the blob has names; the hash covers names, so for a blob without them it is what the header says.
 
 | Field | Value |
 |---|---|

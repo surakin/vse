@@ -26,7 +26,8 @@ using MountId = u32;
 /// failure, and a path two mounts map to different ids is won by the higher priority and listed as shadowed in the
 /// merged table.
 /// - Thread-safety: thread-safe. The tables-ready callback runs on the thread that finished the last table read. A
-///   backend must not be unmounted (or destroyed) while a call into it from `Stat` or `Open` is running.
+///   backend must not be unmounted (or destroyed) while a call into it from `Stat`, `Open` or `PollChanges` is running;
+///   `Unmount` waits for a refresh that is starting its table reads.
 /// - Ownership: borrows the backends (they must outlive their mount); owns its tickets and tables.
 class MountTable
 {
@@ -135,6 +136,7 @@ private:
     static bool SlotReady(const Slot& slot) { return slot.table || slot.table_status.Failed(); }
     bool AllReadyLocked() const;
 
+    RecursiveMutex starting_;  // held while reads are started and while a mount is removed; taken before `mutex_`
     mutable Mutex mutex_;
     Vector<UniquePtr<Slot>> slots_;  // ordered: higher priority first; of equal priorities the later mount first
     MountId next_id_ = 1;

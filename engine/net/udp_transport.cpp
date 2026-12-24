@@ -1619,6 +1619,10 @@ struct UdpTransport::Impl
             const ByteSpan payload(body.Data() + at, length);
             at += length;
             *had_frame = true;
+            if (!IsReliableKind(rel))
+            {
+                MarkStalePartials(c, channel, rel, seq);  // whole messages move the numbers on as much as fragments
+            }
             const bool ok = fragment ? OnFragment(c, channel, rel, seq, index, count, total, payload)
                                      : OnMessage(c, channel, rel, seq, payload);
             if (!ok)
@@ -1828,10 +1832,6 @@ struct UdpTransport::Impl
             {
                 return true;  // a fragment of a message that is complete and waiting its turn
             }
-        }
-        if (!reliable)
-        {
-            MarkStalePartials(c, channel, rel, seq);
         }
         usize found = c->reassemblies.Size();
         for (usize i = 0; i < c->reassemblies.Size(); ++i)

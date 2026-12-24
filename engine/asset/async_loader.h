@@ -231,6 +231,8 @@ public:
 
 private:
     void PumpLocked();
+    // Follows a request that is already loading the same resource, else joins the queue.
+    void JoinOrQueueLocked(const LoadRequestPtr& request);
     void DropCancelledLocked();
     LoadRequestPtr FindActiveLocked(ResourceId id, u32 key, const storage::CancelToken* cancel,
                                     const LoadRequest* except);

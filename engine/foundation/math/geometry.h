@@ -268,7 +268,7 @@ Aabb ComputeAabb(const void* points, u32 count, u32 stride_bytes);
 Bounds ComputeBounds(const void* points, u32 count, u32 stride_bytes);
 
 /// Returns the box around a box after a transform: exactly the box of the eight transformed corners (Arvo's method). An
-/// empty box stays empty.
+/// empty box stays empty; a box that is unbounded on any axis becomes unbounded on all three.
 ///
 /// Named `TransformAabb`, not `Transform`, because `math/transform.h` has a type of that name.
 ///

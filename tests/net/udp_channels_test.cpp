@@ -831,13 +831,15 @@ TEST_CASE("UDP transport: a half-received unreliable message is not completed on
         a.Run(50);
     };
     fragment(0, 0);
-    fragment(5000, 0);  // more than 4096 past the first
-    fragment(0, 1);     // the numbers have come round: another message of the same shape
+    // A whole message more than 4096 past the first.
+    a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable), 5000, 100, nullptr, nullptr, 0, 100);
+    a.Run(50);
+    fragment(0, 1);  // the numbers have come round: another message of the same shape
     UdpConnectionInfo info;
     REQUIRE(a.server.Info(a.sc, &info).Ok());
-    CHECK(a.messages == 1);         // the rig's own first message and nothing made of the two halves
-    CHECK(info.reassemblies == 3);  // the old one stays charged until it times out
-    CHECK(info.buffered_bytes == 3 * 2048);
+    CHECK(a.messages == 2);         // the rig's first and the whole one, nothing made of the two halves
+    CHECK(info.reassemblies == 2);  // the old one stays charged until it times out
+    CHECK(info.buffered_bytes == 2 * 2048);
 }
 
 }  // namespace vse::net

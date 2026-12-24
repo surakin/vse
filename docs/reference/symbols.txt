@@ -10756,24 +10756,24 @@ asset::MeshColliderView::Position(u32) const	function	asset	asset-meshcollidervi
 asset::MeshColliderView::Index(u32,u32) const	function	asset	asset-meshcolliderview-index-u32-u32-const	asset.md	engine/asset/mesh_collider.h:92
 asset::MeshColliderView::Material(u32) const	function	asset	asset-meshcolliderview-material-u32-const	asset.md	engine/asset/mesh_collider.h:96
 asset::MountId	alias	asset	asset-mountid	asset.md	engine/asset/mount_table.h:18
-asset::MountTable	class	asset	asset-mounttable	asset.md	engine/asset/mount_table.h:31
-asset::MountTable::MountTable()	function	asset	asset-mounttable-mounttable	asset.md	engine/asset/mount_table.h:34
-asset::MountTable::MountTable(const MountTable&)	function	asset	asset-mounttable-mounttable-const-mounttable-amp	asset.md	engine/asset/mount_table.h:35
-asset::MountTable::operator=(const MountTable&)	function	asset	asset-mounttable-operator-eq-const-mounttable-amp	asset.md	engine/asset/mount_table.h:36
-asset::MountTable::~MountTable()	function	asset	asset-mounttable-tilde-mounttable	asset.md	engine/asset/mount_table.h:38
-asset::MountTable::Mount(StringView,ResourceBackend*,i32,MountId*)	function	asset	asset-mounttable-mount-stringview-resourcebackend-star-i32-mountid-star	asset.md	engine/asset/mount_table.h:44
-asset::MountTable::Unmount(MountId)	function	asset	asset-mounttable-unmount-mountid	asset.md	engine/asset/mount_table.h:49
-asset::MountTable::Stat(ResourceId,ResourceInfo*)	function	asset	asset-mounttable-stat-resourceid-resourceinfo-star	asset.md	engine/asset/mount_table.h:56
-asset::MountTable::Open(ResourceId,UniquePtr<ResourceReader>*,MountId*)	function	asset	asset-mounttable-open-resourceid-uniqueptr-lt-resourcereader-gt-star-mountid-star	asset.md	engine/asset/mount_table.h:61
-asset::MountTable::RefreshTablesAsync()	function	asset	asset-mounttable-refreshtablesasync	asset.md	engine/asset/mount_table.h:65
-asset::MountTable::RefreshTables()	function	asset	asset-mounttable-refreshtables	asset.md	engine/asset/mount_table.h:70
-asset::MountTable::TablesReady() const	function	asset	asset-mounttable-tablesready-const	asset.md	engine/asset/mount_table.h:75
-asset::MountTable::SetTablesReadyCallback(void(*)(void*),void*)	function	asset	asset-mounttable-settablesreadycallback-void-star-void-star-void-star	asset.md	engine/asset/mount_table.h:80
-asset::MountTable::Resolve(StringView,ResourceId*) const	function	asset	asset-mounttable-resolve-stringview-resourceid-star-const	asset.md	engine/asset/mount_table.h:87
-asset::MountTable::PathsOf(ResourceId,Vector<String<HeapAllocator>>*) const	function	asset	asset-mounttable-pathsof-resourceid-vector-lt-string-lt-heapallocator-gt-gt-star-const	asset.md	engine/asset/mount_table.h:93
-asset::MountTable::Snapshot(ResourceTable*,Vector<ShadowedEntry>*) const	function	asset	asset-mounttable-snapshot-resourcetable-star-vector-lt-shadowedentry-gt-star-const	asset.md	engine/asset/mount_table.h:99
-asset::MountTable::PollChanges(Vector<ChangeRecord>*)	function	asset	asset-mounttable-pollchanges-vector-lt-changerecord-gt-star	asset.md	engine/asset/mount_table.h:105
-asset::MountTable::MountCount() const	function	asset	asset-mounttable-mountcount-const	asset.md	engine/asset/mount_table.h:108
+asset::MountTable	class	asset	asset-mounttable	asset.md	engine/asset/mount_table.h:32
+asset::MountTable::MountTable()	function	asset	asset-mounttable-mounttable	asset.md	engine/asset/mount_table.h:35
+asset::MountTable::MountTable(const MountTable&)	function	asset	asset-mounttable-mounttable-const-mounttable-amp	asset.md	engine/asset/mount_table.h:36
+asset::MountTable::operator=(const MountTable&)	function	asset	asset-mounttable-operator-eq-const-mounttable-amp	asset.md	engine/asset/mount_table.h:37
+asset::MountTable::~MountTable()	function	asset	asset-mounttable-tilde-mounttable	asset.md	engine/asset/mount_table.h:39
+asset::MountTable::Mount(StringView,ResourceBackend*,i32,MountId*)	function	asset	asset-mounttable-mount-stringview-resourcebackend-star-i32-mountid-star	asset.md	engine/asset/mount_table.h:45
+asset::MountTable::Unmount(MountId)	function	asset	asset-mounttable-unmount-mountid	asset.md	engine/asset/mount_table.h:50
+asset::MountTable::Stat(ResourceId,ResourceInfo*)	function	asset	asset-mounttable-stat-resourceid-resourceinfo-star	asset.md	engine/asset/mount_table.h:57
+asset::MountTable::Open(ResourceId,UniquePtr<ResourceReader>*,MountId*)	function	asset	asset-mounttable-open-resourceid-uniqueptr-lt-resourcereader-gt-star-mountid-star	asset.md	engine/asset/mount_table.h:62
+asset::MountTable::RefreshTablesAsync()	function	asset	asset-mounttable-refreshtablesasync	asset.md	engine/asset/mount_table.h:66
+asset::MountTable::RefreshTables()	function	asset	asset-mounttable-refreshtables	asset.md	engine/asset/mount_table.h:71
+asset::MountTable::TablesReady() const	function	asset	asset-mounttable-tablesready-const	asset.md	engine/asset/mount_table.h:76
+asset::MountTable::SetTablesReadyCallback(void(*)(void*),void*)	function	asset	asset-mounttable-settablesreadycallback-void-star-void-star-void-star	asset.md	engine/asset/mount_table.h:81
+asset::MountTable::Resolve(StringView,ResourceId*) const	function	asset	asset-mounttable-resolve-stringview-resourceid-star-const	asset.md	engine/asset/mount_table.h:88
+asset::MountTable::PathsOf(ResourceId,Vector<String<HeapAllocator>>*) const	function	asset	asset-mounttable-pathsof-resourceid-vector-lt-string-lt-heapallocator-gt-gt-star-const	asset.md	engine/asset/mount_table.h:94
+asset::MountTable::Snapshot(ResourceTable*,Vector<ShadowedEntry>*) const	function	asset	asset-mounttable-snapshot-resourcetable-star-vector-lt-shadowedentry-gt-star-const	asset.md	engine/asset/mount_table.h:100
+asset::MountTable::PollChanges(Vector<ChangeRecord>*)	function	asset	asset-mounttable-pollchanges-vector-lt-changerecord-gt-star	asset.md	engine/asset/mount_table.h:106
+asset::MountTable::MountCount() const	function	asset	asset-mounttable-mountcount-const	asset.md	engine/asset/mount_table.h:109
 asset::RegisterNetworkSettings(settings::Registry*)	function	asset	asset-registernetworksettings-settings-registry-star	asset.md	engine/asset/network_backend.h:50
 asset::NetworkBackendConfig	struct	asset	asset-networkbackendconfig	asset.md	engine/asset/network_backend.h:55
 asset::NetworkBackendConfig::timeout_nanos	variable	asset	asset-networkbackendconfig-timeout-nanos	asset.md	engine/asset/network_backend.h:57
@@ -11217,18 +11217,18 @@ asset::SkeletonView::SkeletonView()	function	asset	asset-skeletonview-skeletonvi
 asset::SkeletonView::Open(ByteSpan,const TypeRegistry&)	function	asset	asset-skeletonview-open-bytespan-const-typeregistry-amp	asset.md	engine/asset/skeleton.h:126
 asset::SkeletonView::JointCount() const	function	asset	asset-skeletonview-jointcount-const	asset.md	engine/asset/skeleton.h:130
 asset::SkeletonView::Id() const	function	asset	asset-skeletonview-id-const	asset.md	engine/asset/skeleton.h:134
-asset::SkeletonView::Hash() const	function	asset	asset-skeletonview-hash-const	asset.md	engine/asset/skeleton.h:137
-asset::SkeletonView::HasNames() const	function	asset	asset-skeletonview-hasnames-const	asset.md	engine/asset/skeleton.h:140
-asset::SkeletonView::BoundCenter() const	function	asset	asset-skeletonview-boundcenter-const	asset.md	engine/asset/skeleton.h:143
-asset::SkeletonView::BoundRadius() const	function	asset	asset-skeletonview-boundradius-const	asset.md	engine/asset/skeleton.h:146
-asset::SkeletonView::Parent(u32) const	function	asset	asset-skeletonview-parent-u32-const	asset.md	engine/asset/skeleton.h:150
-asset::SkeletonView::Translation(u32) const	function	asset	asset-skeletonview-translation-u32-const	asset.md	engine/asset/skeleton.h:153
-asset::SkeletonView::Rotation(u32) const	function	asset	asset-skeletonview-rotation-u32-const	asset.md	engine/asset/skeleton.h:156
-asset::SkeletonView::Scale(u32) const	function	asset	asset-skeletonview-scale-u32-const	asset.md	engine/asset/skeleton.h:159
-asset::SkeletonView::InverseBind(u32) const	function	asset	asset-skeletonview-inversebind-u32-const	asset.md	engine/asset/skeleton.h:162
-asset::SkeletonView::InverseBindBytes() const	function	asset	asset-skeletonview-inversebindbytes-const	asset.md	engine/asset/skeleton.h:165
-asset::SkeletonView::Name(u32) const	function	asset	asset-skeletonview-name-u32-const	asset.md	engine/asset/skeleton.h:168
-asset::SkeletonView::FindJoint(StringView,u32*) const	function	asset	asset-skeletonview-findjoint-stringview-u32-star-const	asset.md	engine/asset/skeleton.h:175
+asset::SkeletonView::Hash() const	function	asset	asset-skeletonview-hash-const	asset.md	engine/asset/skeleton.h:138
+asset::SkeletonView::HasNames() const	function	asset	asset-skeletonview-hasnames-const	asset.md	engine/asset/skeleton.h:141
+asset::SkeletonView::BoundCenter() const	function	asset	asset-skeletonview-boundcenter-const	asset.md	engine/asset/skeleton.h:144
+asset::SkeletonView::BoundRadius() const	function	asset	asset-skeletonview-boundradius-const	asset.md	engine/asset/skeleton.h:147
+asset::SkeletonView::Parent(u32) const	function	asset	asset-skeletonview-parent-u32-const	asset.md	engine/asset/skeleton.h:151
+asset::SkeletonView::Translation(u32) const	function	asset	asset-skeletonview-translation-u32-const	asset.md	engine/asset/skeleton.h:154
+asset::SkeletonView::Rotation(u32) const	function	asset	asset-skeletonview-rotation-u32-const	asset.md	engine/asset/skeleton.h:157
+asset::SkeletonView::Scale(u32) const	function	asset	asset-skeletonview-scale-u32-const	asset.md	engine/asset/skeleton.h:160
+asset::SkeletonView::InverseBind(u32) const	function	asset	asset-skeletonview-inversebind-u32-const	asset.md	engine/asset/skeleton.h:163
+asset::SkeletonView::InverseBindBytes() const	function	asset	asset-skeletonview-inversebindbytes-const	asset.md	engine/asset/skeleton.h:166
+asset::SkeletonView::Name(u32) const	function	asset	asset-skeletonview-name-u32-const	asset.md	engine/asset/skeleton.h:169
+asset::SkeletonView::FindJoint(StringView,u32*) const	function	asset	asset-skeletonview-findjoint-stringview-u32-star-const	asset.md	engine/asset/skeleton.h:176
 asset::ErrorCode	enum	asset	asset-errorcode	asset.md	engine/asset/status.h:13
 asset::ErrorCode::Ok	enumerator	asset	asset-errorcode-ok	asset.md	engine/asset/status.h:15
 asset::ErrorCode::MissingDependency	enumerator	asset	asset-errorcode-missingdependency	asset.md	engine/asset/status.h:16

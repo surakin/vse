@@ -460,6 +460,22 @@ void AsyncLoader::StartLocked(const LoadRequestPtr& request)
     jobs::Spawn(outstanding_, ReadJob(this, request));
 }
 
+void AsyncLoader::JoinOrQueueLocked(const LoadRequestPtr& request)
+{
+    const LoadRequestPtr leader = FindActiveLocked(request->id, request->key, nullptr, request.Get());
+    if (leader)
+    {
+        // The resource is being loaded by another request: this one ends with it.
+        leader->waiters.FetchSub(1);  // a follower does not keep the leader alive: it takes the result if it ends
+        request->leader = leader;
+        request->state.Store(kWaitingTable);
+        waiting_.Push(request);
+        return;
+    }
+    request->state.Store(kQueued);
+    queued_.Push(request);
+}
+
 void AsyncLoader::PumpLocked()
 {
     // Requests by path whose table arrived.
@@ -482,8 +498,7 @@ void AsyncLoader::PumpLocked()
                 {
                     // Everyone else gave the leader up: that is not an answer for this one, which loads for itself.
                     request->leader = LoadRequestPtr();
-                    request->state.Store(kQueued);
-                    queued_.Push(request);
+                    JoinOrQueueLocked(request);
                     continue;
                 }
                 request->handle = request->leader->handle;
@@ -518,18 +533,7 @@ void AsyncLoader::PumpLocked()
             CompleteLocked(request, status);
             continue;
         }
-        const LoadRequestPtr leader = FindActiveLocked(id, request->key, nullptr, request.Get());
-        if (leader)
-        {
-            // The resource is being loaded by another request: this one ends with it.
-            leader->waiters.FetchSub(1);  // a follower does not keep the leader alive: it takes the result if it ends
-            request->leader = leader;
-            request->state.Store(kWaitingTable);
-            waiting_.Push(request);
-            continue;
-        }
-        request->state.Store(kQueued);
-        queued_.Push(request);
+        JoinOrQueueLocked(request);
     }
     // The queue, most urgent first, while there are reading slots.
     while (reading_ < options_.max_inflight && queued_.Size() != 0)
