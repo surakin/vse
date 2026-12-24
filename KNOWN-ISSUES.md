@@ -6,8 +6,6 @@ whenever a day leaves something broken, unmeasured or deferred. Entries state fa
 
 ## Failing tests
 
-- 2026-12-24 (Linux): with `DISPLAY` unset and `WAYLAND_DISPLAY` naming a headless Weston, offscreen `app_tests` under asan (`UiLayer: ...`, `Application: ...`) exit 1 on LeakSanitizer reports in `libdbus`, called from a library with no symbols. The same binaries pass with the desktop session's environment (38 of 38). Phase 6/15.
-
 | Test | Since | Cause | Status |
 |---|---|---|---|
 | `Hostile scripts: every kind of misbehavior at once, for ten seconds (a minute in soak), and the world goes on` (the short form, `tests/script/script_hostile_test.cpp:130`, phase 27, plain; the Mac, `build-macos`, Debug, 8 CPUs) | seen 2026-11-19 on Shorter test runs Day 5 | Observed: fails in every `scripts/test-phase.sh 27 --soak --no-display --no-build` run, 3 of 3: `CHECK( ticks >= 3 )` with `ticks 2, errors 45, distinct 21`. Its one-minute soak form (`... [soak]`, also 16 scheduler participants) runs at the same time and passes (60.3 s). Without it the short form passes: in the day's `--affected` run (every phase, `-j8`, 10.7 s) and 3 of 3 alone (10.2 s, 59 ticks, about 170 ms a tick; the test's comment says hundreds). Two ticks in 10 s means a tick took over 3 s, more than 20 times its time alone. Not investigated. | Open. Ordinary scoped runs leave the soak form out and pass. Not changed: only `RUN_SERIAL` on the soak form could keep the two apart (the short form is a discovered test), and it would hide the stall. Changed in the maintenance series' Day 06: the loop also runs until the 3 ticks the checks need have happened, so the claim no longer depends on speed (passes under `taskset` to two CPUs on Linux, plain and tsan); the Mac must rerun it. |
@@ -16,8 +14,7 @@ whenever a day leaves something broken, unmeasured or deferred. Entries state fa
 
 ## Flaky tests
 
-- Phase 23/24, flaky (2026-12-23, Linux): `engine_c_scene` (`FrameAndRead` returned 12 after an injected device loss) and `engine_c_acceptance_scene_asan` failed once in a full plain run and passed when rerun. Separately, a plain `vsebuild test --all` runs some `_asan`/`_tsan`-named host tests with the sanitizer binaries as last built, so they can fail on stale code until that flavor is rebuilt.
-- **Phase 18, long test (2026-12-23, Linux):** `HashGrid: 100,000 random operations against a flat model, oversized and far items included` took 46 s plain and 137 s under asan in a parallel `--affected` run, over the limits for a test without the `soak` label.
+- Phase 23/24, flaky (2026-12-23, Linux): `engine_c_scene` (`FrameAndRead` returned 12 after an injected device loss) and `engine_c_acceptance_scene_asan` failed once in a full plain run and passed when rerun.
 - **Phase 34 Day 638 (2026-12-23):** doors, crates and the level's rules have been checked by scripted tests and offscreen runs only, not played by hand, and not on Windows or macOS. A restart was run offscreen under Linux's Vulkan, not in a window.
 - **Phase 34 Day 637 (2026-12-23):** the fights have not been played by hand, so the types' numbers are untested for feel. A trooper in the control room usually has nowhere within 5 m to hide from someone inside it and backs off instead. There is no sign of damage taken but the health in the overlay and a sound.
 - **Phase 34 Day 636 (2026-12-23):** the enemies' walking and senses have been checked by scripted tests only, not watched in the game, and not on Windows or macOS. The game's script is minted only where LuaJIT is built: `asset_mint pack-files` refuses a `.script.src` elsewhere, so the game's pak cannot be built there.

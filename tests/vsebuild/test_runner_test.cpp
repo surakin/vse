@@ -574,3 +574,40 @@ TEST_CASE("vsebuild test: a program test can be limited to build types, drop its
         }
     }
 }
+
+TEST_CASE("vsebuild test: a program test runs when its program's flavor is asked for, and not otherwise", "[vsebuild]")
+{
+    const Text build = vsebuild::Concat({vse::build_paths::PROCESS_TEST_TMP_DIR, "/program_tests_flavors"});
+    REQUIRE(vsebuild::MakeDirectories(build.View()));
+    const Text listing = vsebuild::Concat({"plain|child|", vse::build_paths::PROCESS_CHILD_PATH, "\nasan|child_asan|",
+                                           vse::build_paths::PROCESS_CHILD_PATH, "\n"});
+    REQUIRE(vsebuild::WriteFileReplacing(vsebuild::JoinPath(build, "flavor_targets.txt").View(), listing.View()));
+    vsebuild::TargetSet set;
+    for (const char* name : {"child", "child_asan"})
+    {
+        vsebuild::TestSpec spec;
+        spec.name = MakeText(name);
+        spec.dir = MakeText("tests/probe");
+        spec.program = MakeText(name);
+        set.tests.Push(vse::Move(spec));
+    }
+    vsebuild::PhaseMap phases;
+    Text error = MakeText("");
+    REQUIRE(phases.Parse("test:child 29\ntest:child_asan 29\n", &error));
+    const vsebuild::Flavor flavors[] = {vsebuild::Flavor::Plain, vsebuild::Flavor::Asan};
+    const char* expected[] = {"child", "child_asan"};
+    for (vse::usize i = 0; i < 2; ++i)
+    {
+        vsebuild::CatalogRequest request;
+        request.set = &set;
+        request.root = MakeText("/src");
+        request.build_dir = MakeText(build.View());
+        request.phases = &phases;
+        request.flavors.Push(flavors[i]);
+        vsebuild::Catalog catalog;
+        REQUIRE(vsebuild::BuildCatalog(request, &catalog, &error));
+        REQUIRE(catalog.tests.Size() == 1);
+        CHECK(catalog.tests[0].name.View() == expected[i]);
+        CHECK(catalog.tests[0].flavor == flavors[i]);
+    }
+}

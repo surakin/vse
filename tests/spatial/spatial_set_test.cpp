@@ -10,6 +10,7 @@
 #include "lang/limits.h"
 #include "log/assert.h"
 #include "os/os.h"
+#include "soak.h"
 #include "spatial/query.h"
 #include "spatial_test_rng.h"
 #include "spatial_test_util.h"
@@ -165,15 +166,16 @@ Aabbd RandomItemBox(Rng& rng)
 
 }  // namespace
 
-TEST_CASE("HashGrid: 100,000 random operations against a flat model, oversized and far items included",
-          "[spatial][grid]")
+// vsebuild: soak_form
+TEST_CASE("HashGrid: random operations against a flat model, oversized and far items included", "[spatial][grid]")
 {
     Rng rng(242001);
     HashGrid grid(4.0f);
     Vector<SetModelItem> model;
     Vector<u32> live;
     u32 next_key = 0;
-    for (u32 op = 1; op <= 100000; ++op)
+    const u32 operations = test_support::SoakCount(20000, 100000);
+    for (u32 op = 1; op <= operations; ++op)
     {
         const u32 kind = rng.Below(100);
         if ((kind < 30 && live.Size() < 600) || live.Size() == 0)

@@ -657,6 +657,16 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         const char* flavor = spec.program.View().EndsWith("_asan")   ? "asan"
                              : spec.program.View().EndsWith("_tsan") ? "tsan"
                                                                      : "plain";
+        // Only the flavors asked for are built, so a program of another one is not run as it was last left.
+        bool asked = false;
+        for (const Flavor f : request.flavors)
+        {
+            asked = asked || vse::StringView(FlavorName(f)) == vse::StringView(flavor);
+        }
+        if (!asked)
+        {
+            continue;
+        }
         // `stub_unbuilt=<reason>`: a test whose program the tree does not build (the shared library's hosts in a static
         // tree) is listed and skipped with the reason, as a stub is, instead of being left out.
         List<Text> items;
@@ -711,6 +721,9 @@ bool AddProgramTests(const CatalogRequest& request, const Text& listing, Catalog
         item.name = MakeText(spec.name.View());
         item.target = MakeText(spec.program.View());
         item.program = MakeText(program.View());
+        item.flavor = vse::StringView(flavor) == vse::StringView("asan")   ? Flavor::Asan
+                      : vse::StringView(flavor) == vse::StringView("tsan") ? Flavor::Tsan
+                                                                           : Flavor::Plain;
         Text missing_executable = MakeText("");
         for (const Text& a : spec.arguments)
         {
@@ -1057,12 +1070,7 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
             }
         }
     }
-    bool plain = false;
-    for (const Flavor f : request.flavors)
-    {
-        plain = plain || f == Flavor::Plain;
-    }
-    if (request.targets.Size() == 0 && plain && !AddProgramTests(request, listing, out, error))
+    if (request.targets.Size() == 0 && !AddProgramTests(request, listing, out, error))
     {
         return false;
     }

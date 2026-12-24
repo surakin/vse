@@ -393,7 +393,7 @@ and a tab, and a quote in the middle of an item (`NAME="text"`) is an ordinary c
   test zone and may include third-party headers the production zone may not). A `[step.<name>]` runs a program target of the tree
   (`embed_text` puts a script into a source template, or with `--stage DIR` copies files beside the blobs a minter writes; `asset_mint` mints a blob) and names its `inputs` and `outputs`; a step whose
   outputs lie outside the target's own build directory is refused (the object paths would be shared across flavors). A `[test.<name>]`
-  section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable; the marker `test_name=<name>`
+  section's `program` may carry the flavor's suffix (`host_c_asan`) to run that flavor's executable, and such a test is part of a run of that flavor only (a plain run neither builds nor runs it); the marker `test_name=<name>`
   gives the test the test's name when the section's name is too long for a key (31 characters), and `test_soak_name=<name>` makes
   it the soak form `<name> [soak]`. `test_labels = <label>` adds a label to a test target's cases in every flavor. `linux_items`, `windows_items` and
   `macos_items` add items on that platform only (the profile directories a program writes to are named per system).
