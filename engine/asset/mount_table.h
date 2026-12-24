@@ -121,11 +121,15 @@ private:
         UniquePtr<TableTicket>
             ticket;            // the latest read (kept after it was merged: it cannot be destroyed in its callback)
         bool pending = false;  // a read was started and has not been merged yet
+        u32 read = 0;          // counts the reads asked for: only the latest one's ticket is kept
         MountTable* owner = nullptr;
     };
 
     static void OnTicketDone(void* slot);
-    void StartLocked(Slot* slot, Vector<UniquePtr<TableTicket>>* retired);
+    // Starts a table read for each of `ids`. Call without the lock: a backend may complete another read, and so run a
+    // callback of this table, on the calling thread.
+    void StartReads(const Vector<MountId>& ids);
+    Slot* FindLocked(MountId id);
     void TakeFinishedLocked(Slot* slot);
     static bool CouldHold(const Slot& slot, StringView path);
     static bool SlotReady(const Slot& slot) { return slot.table || slot.table_status.Failed(); }

@@ -223,39 +223,81 @@ void MountTable::OnTicketDone(void* slot_pointer)
     }
 }
 
-void MountTable::StartLocked(Slot* slot, Vector<UniquePtr<TableTicket>>* retired)
+MountTable::Slot* MountTable::FindLocked(MountId id)
 {
-    if (slot->ticket)
+    for (usize i = 0; i < slots_.Size(); ++i)
     {
-        slot->ticket->Cancel();
-        retired->Push(Move(slot->ticket));
+        if (slots_[i]->id == id)
+        {
+            return slots_[i].Get();
+        }
     }
-    slot->pending = true;
-    slot->ticket = slot->backend->ReadTableAsync();
-    if (!slot->ticket)
-    {
-        slot->pending = false;
-        slot->table_status = Status::Make(ErrorCode::Other, "memory for the table read ran out");
-        return;
-    }
-    if (!slot->ticket->SetOnComplete(&MountTable::OnTicketDone, slot))
-    {
-        TakeFinishedLocked(slot);  // it ended before the callback could be registered
-    }
+    return nullptr;
 }
 
-void MountTable::RefreshTablesAsync()
+void MountTable::StartReads(const Vector<MountId>& ids)
 {
-    Vector<UniquePtr<TableTicket>> retired;  // destroyed after the lock: a stale callback may be waiting for it
+    Vector<UniquePtr<TableTicket>> retired;  // destroyed after the locks: a stale callback may be waiting for one
+    Vector<u32> reads;
+    {
+        // All of them pending before any is started, so that the first to arrive does not look like the last.
+        LockGuard<Mutex> lock(mutex_);
+        for (usize i = 0; i < ids.Size(); ++i)
+        {
+            Slot* slot = FindLocked(ids[i]);
+            reads.Push(slot != nullptr ? ++slot->read : 0);
+            if (slot != nullptr)
+            {
+                slot->pending = true;
+                if (slot->ticket)
+                {
+                    slot->ticket->Cancel();
+                    retired.Push(Move(slot->ticket));
+                }
+            }
+        }
+    }
     void (*callback)(void*) = nullptr;
     void* user = nullptr;
+    for (usize i = 0; i < ids.Size(); ++i)
     {
-        LockGuard<Mutex> lock(mutex_);
-        for (usize i = 0; i < slots_.Size(); ++i)
+        ResourceBackend* backend = nullptr;
         {
-            StartLocked(slots_[i].Get(), &retired);
+            LockGuard<Mutex> lock(mutex_);
+            Slot* slot = FindLocked(ids[i]);
+            backend = slot != nullptr && slot->read == reads[i] ? slot->backend : nullptr;
         }
-        if (slots_.Size() > 0 && AllReadyLocked())
+        if (backend == nullptr)
+        {
+            continue;  // unmounted, or another refresh has taken over
+        }
+        UniquePtr<TableTicket> ticket = backend->ReadTableAsync();
+        LockGuard<Mutex> lock(mutex_);
+        Slot* slot = FindLocked(ids[i]);
+        if (slot == nullptr || slot->read != reads[i])
+        {
+            if (ticket)
+            {
+                ticket->Cancel();
+                retired.Push(Move(ticket));
+            }
+            continue;
+        }
+        slot->ticket = Move(ticket);
+        if (!slot->ticket)
+        {
+            slot->pending = false;
+            slot->table_status = Status::Make(ErrorCode::Other, "memory for the table read ran out");
+        }
+        else if (slot->ticket->SetOnComplete(&MountTable::OnTicketDone, slot))
+        {
+            continue;  // the callback does the rest
+        }
+        else
+        {
+            TakeFinishedLocked(slot);  // it ended before the callback could be registered
+        }
+        if (AllReadyLocked())
         {
             callback = ready_callback_;
             user = ready_user_;
@@ -266,6 +308,19 @@ void MountTable::RefreshTablesAsync()
     {
         callback(user);
     }
+}
+
+void MountTable::RefreshTablesAsync()
+{
+    Vector<MountId> ids;
+    {
+        LockGuard<Mutex> lock(mutex_);
+        for (usize i = 0; i < slots_.Size(); ++i)
+        {
+            ids.Push(slots_[i]->id);
+        }
+    }
+    StartReads(ids);
 }
 
 Status MountTable::RefreshTables()
@@ -434,20 +489,7 @@ Status MountTable::PollChanges(Vector<ChangeRecord>* changes)
             changed.Push(ids[i]);
         }
     }
-    Vector<UniquePtr<TableTicket>> retired;  // destroyed after the lock
-    {
-        LockGuard<Mutex> lock(mutex_);
-        for (usize i = 0; i < slots_.Size(); ++i)
-        {
-            for (usize c = 0; c < changed.Size(); ++c)
-            {
-                if (slots_[i]->id == changed[c])
-                {
-                    StartLocked(slots_[i].Get(), &retired);
-                }
-            }
-        }
-    }
+    StartReads(changed);
     return Status::Success();
 }
 

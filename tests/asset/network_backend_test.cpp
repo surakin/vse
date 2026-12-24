@@ -5,6 +5,7 @@
 #include "asset/asset_settings.h"
 #include "asset/blob_cache.h"
 #include "asset/memory_backend.h"
+#include "asset/mount_table.h"
 #include "asset/network_backend.h"
 #include "asset/resource_server.h"
 #include "backend_conformance.h"
@@ -452,6 +453,25 @@ TEST_CASE("network settings: declared with their defaults", "[asset][network]")
     UniquePtr<BlobCache> cache;
     REQUIRE(NetworkCacheFromSettings(registry, &cache).Ok());
     CHECK_FALSE(static_cast<bool>(cache));
+}
+
+}  // namespace vse::asset
+
+namespace vse::asset
+{
+
+TEST_CASE("network backend: a mount table refresh may supersede its own read", "[asset][backend][network][mount]")
+{
+    NetRig rig;
+    rig.Add(0xd1, 100, "/d/b.bk");
+    MountTable mounts;
+    MountId id = 0;
+    REQUIRE(mounts.Mount(test::Vp("/"), rig.client.Get(), 0, &id).Ok());
+    mounts.RefreshTablesAsync();
+    mounts.RefreshTablesAsync();  // the first read is still in flight: the backend ends it on this thread
+    REQUIRE(rig.RunUntil([&] { return mounts.TablesReady(); }));
+    ResourceId resolved;
+    CHECK(mounts.Resolve(test::Vp("/d/b.bk"), &resolved).Ok());
 }
 
 }  // namespace vse::asset
