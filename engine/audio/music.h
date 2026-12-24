@@ -207,6 +207,7 @@ private:
         u32 frames = 0;
         u64 frame = 0;
         bool loop = false;
+        bool held = false;  // refused once by a full queue: what is asked for later must not go before it
     };
 
     u64 Resolve(u64 at) const;

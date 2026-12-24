@@ -3809,7 +3809,7 @@ References turned into null references.
 usize dangling_refs;
 ```
 
-`EntityRef` fields naming an entity that is not in the world after a load; the field keeps its key.
+References in `EntityRef` fields (each element of an array) to an entity that is not in the world after a load; the field keeps its key.
 
 ### `missing_keys` {#storage-report-missing-keys}
 

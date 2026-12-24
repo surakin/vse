@@ -60,39 +60,47 @@ bool HasHexColor(StringView code)
     return false;
 }
 
-// Blanks `/* ... */`, which may run over several lines: `*inside` carries the state from line to line. A `//` comment
-// is left for the caller.
-Text StripBlockComments(StringView code, bool* inside)
+// The line with its comments and the contents of its string and character literals blanked, in one pass: a quote inside
+// a comment must not hide the comment's end. `*inside` carries a `/* */` comment from line to line.
+Text StripCommentsAndLiterals(StringView code, bool* inside)
 {
     vse::StringBuilder<vse::HeapAllocator> out(vse::HeapAllocator::Default());
     for (usize i = 0; i < code.Length(); ++i)
     {
+        const char c = code[i];
         const bool pair = i + 1 < code.Length();
         if (*inside)
         {
-            if (pair && code[i] == '*' && code[i + 1] == '/')
+            if (pair && c == '*' && code[i + 1] == '/')
             {
-                out.Append("  ");
                 ++i;
                 *inside = false;
-                continue;
             }
             out.Append(' ');
         }
-        else if (pair && code[i] == '/' && code[i + 1] == '/')
+        else if (pair && c == '/' && code[i + 1] == '/')
         {
-            out.Append(code.Substring(i));
             break;
         }
-        else if (pair && code[i] == '/' && code[i + 1] == '*')
+        else if (pair && c == '/' && code[i + 1] == '*')
         {
-            out.Append("  ");
             ++i;
             *inside = true;
+            out.Append(' ');
+        }
+        else if (c == '"' || (c == '\'' && (i == 0 || !gates::IsIdentifierChar(code[i - 1]))))  // not 1'000
+        {
+            usize j = i + 1;
+            while (j < code.Length() && code[j] != c)
+            {
+                j += code[j] == '\\' ? 2 : 1;
+            }
+            out.Append("\"\"");
+            i = j;
         }
         else
         {
-            out.Append(code[i]);
+            out.Append(c);
         }
     }
     return vsebuild::MakeText(out.View());
@@ -179,13 +187,7 @@ int main(int argc, char** argv)
         {
             // The script read the line with `;`, `[` and `]` tagged and showed it with only the `;` put back.
             const Text l = gates::TagText(lines[n]);
-            const Text unquoted = gates::StripQuotedPairs(l.View());
-            Text code = StripBlockComments(unquoted.View(), &in_comment);
-            const usize slashes = code.View().Find("//");
-            if (slashes != code.Length())
-            {
-                code = vsebuild::MakeText(code.View().Substring(0, slashes));
-            }
+            const Text code = StripCommentsAndLiterals(l.View(), &in_comment);
             const char* what = nullptr;
             if (HasHexColor(code.View()))
             {

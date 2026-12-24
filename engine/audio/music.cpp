@@ -123,8 +123,16 @@ void MusicPlayer::CancelQueued(u32 index)
     slots_[index].live = false;
 }
 
-void MusicPlayer::Queue(const Action& action)
+void MusicPlayer::Queue(const Action& asked)
 {
+    Action action = asked;
+    for (usize i = 0; i < pending_.Size(); ++i)
+    {
+        if (pending_[i].held && pending_[i].slot == action.slot && pending_[i].block > action.block)
+        {
+            action.block = pending_[i].block;
+        }
+    }
     usize at = pending_.Size();
     while (at > 0 && pending_[at - 1].block > action.block)
     {
@@ -456,20 +464,31 @@ void MusicPlayer::Post(const Action& action)
         }
         Action again = action;
         again.block = due + 1;
+        again.held = true;
         if (action.kind == Kind::Start)
         {
             again.frame = again.block * kBlockFrames;  // late now: the voice starts at the block's first frame
         }
-        // A refused command moves everything queued behind it for the slot (a fade's later segments, a seek, a stop) by
-        // as many blocks as it moved, and goes first among them: dropped or run ahead of it, they would find a track
-        // that has not started, or a later fade segment would be overwritten by this earlier one. (The mixer may make
-        // room between two posts of one update, so a later command can be accepted where this one was not.)
+        // What is queued behind a refused command for its slot (a fade's later segments, a seek, a stop) must not run
+        // ahead of it: dropped or run first, it would find a track that has not started, or a later fade segment would
+        // be overwritten by this earlier one. (The mixer may make room between two posts of one update, so a later
+        // command can be accepted where this one was not.) A refused start moves them all by as many blocks as it
+        // moved, keeping the fade-in's shape; anything else delays only what would be overtaken, so what waits for a
+        // bar stays on it.
         const u64 delta = again.block - action.block;
         for (usize i = 0; i < pending_.Size(); ++i)
         {
-            if (pending_[i].slot == action.slot)
+            if (pending_[i].slot != action.slot)
+            {
+                continue;
+            }
+            if (action.kind == Kind::Start)
             {
                 pending_[i].block += delta;
+            }
+            else if (pending_[i].block < again.block)
+            {
+                pending_[i].block = again.block;
             }
         }
         pending_.Push(again);

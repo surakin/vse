@@ -145,6 +145,10 @@ public:
         }
         if (scene_ == nullptr || world_id_ != context.WorldId())
         {
+            if (scene_ != nullptr)
+            {
+                ForgetHandles(context);
+            }
             ENGINE_ASSERT(scene_ == nullptr || scene_ == scene,
                           "RenderSync: the linked RenderScene changed between frames");
             DropAll(*scene, report);
@@ -196,6 +200,15 @@ private:
         pending_.Clear();
         keep_.Clear();
         last_removal_seq_ = 0;  // a new world numbers its removals from 1
+    }
+
+    // Another world than last frame's may be one mirrored before, whose entities still hold handles to objects that
+    // were removed since: without the handle the create queries mirror them again.
+    static void ForgetHandles(ecs::SystemContext& context)
+    {
+        auto handles = context.Query<Read<RenderHandle>>();
+        handles.ForEach([&](Entity entity, const RenderHandle&) { context.Commands().Remove<RenderHandle>(entity); });
+        handles.Finish();
     }
 
     // Removes everything the sync put into the scene: the world it mirrored is gone.

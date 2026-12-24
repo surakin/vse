@@ -238,8 +238,8 @@ the manifest and format version in the store); the world is not touched. Pass tw
 that has the key and keeps its entity id. Cancellation is checked in pass one only: once the world is being changed the load finishes.
 
 **References.** A parent whose entity is not in the load or the world is `MissingReference` under `MissingPolicy::Fail` and a root plus a count in `Report::nulled`
-under `NullReference`. An `EntityRef` field of your own component keeps the key; look the entity up with `KeyIndex::Find`. A load counts the fields that name
-an entity which is not in the world afterwards in `Report::dangling_refs` (it does not fail for them, under either policy).
+under `NullReference`. An `EntityRef` field of your own component keeps the key; look the entity up with `KeyIndex::Find`. A load counts the references (each element of an
+array) to an entity which is not in the world afterwards in `Report::dangling_refs` (it does not fail for them, under either policy).
 
 
 ## Incremental saves

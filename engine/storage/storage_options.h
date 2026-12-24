@@ -139,8 +139,8 @@ struct Report
                                ///< `SkipAndReport`.
     usize unknown_kept = 0;    ///< Records of unknown components carried opaquely (`KeepOpaque`).
     usize nulled = 0;          ///< References turned into null references.
-    usize dangling_refs = 0;   ///< `EntityRef` fields naming an entity that is not in the world after a load; the
-                               ///< field keeps its key.
+    usize dangling_refs = 0;   ///< References in `EntityRef` fields (each element of an array) to an entity that is
+                               ///< not in the world after a load; the field keeps its key.
     usize missing_keys = 0;    ///< Keys named by `Selection::Keys` that nothing has.
     usize encoded = 0;         ///< Entities encoded (a save): the cost driver; an idle incremental save encodes none.
     usize chunks_visited = 0;  ///< Chunks an incremental save walked because something in them changed.

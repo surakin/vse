@@ -814,3 +814,25 @@ TEST_CASE("Scene sync: a schedule run on a new world leaves nothing of the old o
     CHECK(rig.render_scene.ObjectCount() == 0);
     CHECK(rig.render_scene.LightCount() == 0);
 }
+
+TEST_CASE("Scene sync: a schedule that returns to an earlier world draws that world again", "[scene]")
+{
+    Rig rig;
+    rig.Spawn(1, 2, 3, rig.cube);
+    rig.world.Create(At(0, 0, 0), ecs::WorldTransform{}, LightSource{});
+    rig.Frame();
+    rig.Frame();
+    ecs::World next;
+    next.SetResource(ecs::TransformReport{});
+    next.SetResource(SceneLink{&rig.render_scene});
+    next.SetResource(SceneSyncReport{});
+    next.SetResource(ActiveCamera{});
+    next.SetResource(CameraOutput{});
+    rig.schedule.Run(next, 0.016f);
+    for (int i = 0; i < 3; ++i)
+    {
+        rig.Frame();
+    }
+    CHECK(rig.render_scene.ObjectCount() == 1);
+    CHECK(rig.render_scene.LightCount() == 1);
+}

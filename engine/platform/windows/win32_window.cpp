@@ -10,7 +10,7 @@
 #include "containers/array.h"
 #include "containers/vector.h"
 #include "log/log.h"
-#include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "os/os.h"
 #include "os/windows/utf16.h"
 #include "os/windows/win32.h"
@@ -35,8 +35,7 @@ thread_local bool t_in_modal_callback = false;
 
 void LogWin32Failure(const char* what)
 {
-    ArenaAllocator scratch(256);
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append("Window: ").Append(what).Append(" failed (error ").AppendUInt(GetLastError()).Append(')');
     Log(LogPlatform, LogVerbosity::Error, line.View());
 }
