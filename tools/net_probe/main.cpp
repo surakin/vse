@@ -122,6 +122,8 @@ int Echo(const Line& line)
     usize sent_waiting = 0;
     usize waiting_bytes = 0;
     constexpr usize kMaxWaitingBytes = 64u << 20;  // a client that does not read its echoes is closed
+    // What an entry is charged: its bytes and what holding it costs, so that tiny messages cannot pile up.
+    const auto cost = [](usize bytes) { return bytes + sizeof(Echo) + 32; };
     const auto flush = [&]
     {
         while (sent_waiting < waiting.Size())
@@ -133,7 +135,7 @@ int Echo(const Line& line)
             {
                 return;
             }
-            waiting_bytes -= echo.data.Size();  // sent, or its connection is gone
+            waiting_bytes -= cost(echo.data.Size());  // sent, or its connection is gone
             waiting[sent_waiting].data = Vector<byte>();
             ++sent_waiting;
             if (sent_waiting > 1024 && sent_waiting * 2 > waiting.Size())
@@ -159,7 +161,7 @@ int Echo(const Line& line)
                 echo.connection = e.connection;
                 echo.channel = e.channel;
                 echo.data.Append(e.message.Data(), e.message.Size());
-                waiting_bytes += echo.data.Size();
+                waiting_bytes += cost(echo.data.Size());
                 waiting.Push(Move(echo));
                 flush();
                 if (waiting_bytes > kMaxWaitingBytes)

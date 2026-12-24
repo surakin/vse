@@ -72,7 +72,8 @@ struct TcpTransportConfig
     usize max_total_send_queue_bytes = 256u << 20;   ///< Bytes waiting to be written over all connections; `Send`
                                                      ///< returns [[net::ErrorCode::LimitExceeded]] above it.
     usize max_total_receive_buffer_bytes = 256u << 20;  ///< Bytes of partly received frames over all connections; when
-                                                        ///< more is held, the connection holding the most is ended with
+                                                        ///< more is held, the largest connection of the address holding
+                                                        ///< the most is ended with
                                                         ///< [[net::DisconnectReason::ProtocolError]].
     RateLimiterConfig accept_limits = DefaultAcceptLimits();  ///< Rates of accepted streams, per address and in total;
                                                               ///< a stream over the limit is closed on arrival. A

@@ -226,6 +226,56 @@ TEST_CASE("TCP transport: partly received frames stay within the budget over all
     CHECK(rig.server.First(EventKind::Closed)->connection == ids[0]);
 }
 
+TEST_CASE("TCP transport: an address holding many small partial frames is shed before another's larger one",
+          "[net][tcp]")
+{
+    TcpTransportConfig cfg = TcpFixture<0>::Config();
+    cfg.max_message_bytes = 64 * 1024;
+    cfg.max_total_receive_buffer_bytes = 100 * 1024;
+    RawRig rig(cfg);
+    Endpoint elsewhere;
+    REQUIRE(Endpoint::Parse(StringView("127.0.0.2:40000"), &elsewhere).Ok());
+    UniquePtr<StreamProvider> other = rig.streams.MakeProvider(elsewhere);
+    const FrameWriter writer(cfg.max_message_bytes + 16);
+    const u8 hello[] = {1, 1, 4, 0, 0, 1, 0};
+    Vector<byte> greeting;
+    REQUIRE(writer.Encode(Bytes(hello, sizeof(hello)), &greeting).Ok());
+    const auto stalled = [](u32 size)
+    {
+        const u8 length[] = {0, 0, static_cast<u8>(size >> 8), static_cast<u8>(size & 0xff)};
+        Vector<byte> bytes = Bytes(length, sizeof(length));
+        bytes.Resize(sizeof(length) + size - 1);
+        return bytes;
+    };
+    Vector<UniquePtr<StreamIo>> held;
+    ConnectionId honest = 0;
+    // One connection from the other address with 40,000 bytes, then five from one address with 15,000 each.
+    for (u32 i = 0; i < 6; ++i)
+    {
+        UniquePtr<StreamIo> io;
+        REQUIRE((i == 0 ? other.Get() : rig.raw_provider.Get())->Connect(rig.server_ep, &io).Ok());
+        held.Push(Move(io));
+        rig.Step(30);
+        SendRaw(*held[i], greeting);
+        rig.Step(30);
+        if (i == 0)
+        {
+            REQUIRE(rig.server.Count(EventKind::Opened) == 1);
+            honest = rig.server.First(EventKind::Opened)->connection;
+        }
+        SendRaw(*held[i], stalled(i == 0 ? 40000u : 15000u));
+        rig.Step(100);
+    }
+    REQUIRE(rig.server.Count(EventKind::Closed) >= 1);
+    for (usize i = 0; i < rig.server.events.Size(); ++i)
+    {
+        if (rig.server.events[i].kind == EventKind::Closed)
+        {
+            CHECK(rig.server.events[i].connection != honest);
+        }
+    }
+}
+
 TEST_CASE("TCP transport: a frame header declaring four gigabytes ends the connection", "[net][tcp]")
 {
     RawRig rig;

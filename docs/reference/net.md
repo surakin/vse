@@ -6822,7 +6822,7 @@ Bytes waiting to be written over all connections; `Send` returns [`net::ErrorCod
 usize max_total_receive_buffer_bytes;
 ```
 
-Bytes of partly received frames over all connections; when more is held, the connection holding the most is ended with [`net::DisconnectReason::ProtocolError`](#net-disconnectreason-protocolerror).
+Bytes of partly received frames over all connections; when more is held, the largest connection of the address holding the most is ended with [`net::DisconnectReason::ProtocolError`](#net-disconnectreason-protocolerror).
 
 ### `accept_limits` {#net-tcptransportconfig-accept-limits}
 

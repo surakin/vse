@@ -9642,24 +9642,24 @@ net::TcpTransportConfig::read_bytes_per_poll	variable	net	net-tcptransportconfig
 net::TcpTransportConfig::max_connections_per_address	variable	net	net-tcptransportconfig-max-connections-per-address	net.md	engine/net/tcp_transport.h:70
 net::TcpTransportConfig::max_total_send_queue_bytes	variable	net	net-tcptransportconfig-max-total-send-queue-bytes	net.md	engine/net/tcp_transport.h:72
 net::TcpTransportConfig::max_total_receive_buffer_bytes	variable	net	net-tcptransportconfig-max-total-receive-buffer-bytes	net.md	engine/net/tcp_transport.h:74
-net::TcpTransportConfig::accept_limits	variable	net	net-tcptransportconfig-accept-limits	net.md	engine/net/tcp_transport.h:77
-net::TcpTransport	class	net	net-tcptransport	net.md	engine/net/tcp_transport.h:87
-net::TcpTransport::TcpTransport(StreamProvider&,const Clock&,const TcpTransportConfig&)	function	net	net-tcptransport-tcptransport-streamprovider-amp-const-clock-amp-const-tcptransportconfig-amp	net.md	engine/net/tcp_transport.h:94
-net::TcpTransport::~TcpTransport()	function	net	net-tcptransport-tilde-tcptransport	net.md	engine/net/tcp_transport.h:97
-net::TcpTransport::TcpTransport(const TcpTransport&)	function	net	net-tcptransport-tcptransport-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:99
-net::TcpTransport::operator=(const TcpTransport&)	function	net	net-tcptransport-operator-eq-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:100
-net::TcpTransport::Listen(const Endpoint&)	function	net	net-tcptransport-listen-const-endpoint-amp	net.md	engine/net/tcp_transport.h:106
-net::TcpTransport::Connect(const Endpoint&,ConnectionId*)	function	net	net-tcptransport-connect-const-endpoint-amp-connectionid-star	net.md	engine/net/tcp_transport.h:113
-net::TcpTransport::Send(ConnectionId,u8,ByteSpan,Reliability)	function	net	net-tcptransport-send-connectionid-u8-bytespan-reliability	net.md	engine/net/tcp_transport.h:123
-net::TcpTransport::Poll(Event*)	function	net	net-tcptransport-poll-event-star	net.md	engine/net/tcp_transport.h:128
-net::TcpTransport::Close(ConnectionId,u32)	function	net	net-tcptransport-close-connectionid-u32	net.md	engine/net/tcp_transport.h:134
-net::TcpTransport::Statistics(ConnectionId,ConnectionStats*) const	function	net	net-tcptransport-statistics-connectionid-connectionstats-star-const	net.md	engine/net/tcp_transport.h:141
-net::TcpTransport::Supports(Reliability) const	function	net	net-tcptransport-supports-reliability-const	net.md	engine/net/tcp_transport.h:145
-net::TcpTransport::DegradesUnreliable() const	function	net	net-tcptransport-degradesunreliable-const	net.md	engine/net/tcp_transport.h:151
-net::TcpTransport::MaxMessageBytes() const	function	net	net-tcptransport-maxmessagebytes-const	net.md	engine/net/tcp_transport.h:154
-net::TcpTransport::ChannelCount() const	function	net	net-tcptransport-channelcount-const	net.md	engine/net/tcp_transport.h:157
-net::TcpTransport::ConnectionCount() const	function	net	net-tcptransport-connectioncount-const	net.md	engine/net/tcp_transport.h:161
-net::TcpTransport::AcceptLimiterCounters() const	function	net	net-tcptransport-acceptlimitercounters-const	net.md	engine/net/tcp_transport.h:165
+net::TcpTransportConfig::accept_limits	variable	net	net-tcptransportconfig-accept-limits	net.md	engine/net/tcp_transport.h:78
+net::TcpTransport	class	net	net-tcptransport	net.md	engine/net/tcp_transport.h:88
+net::TcpTransport::TcpTransport(StreamProvider&,const Clock&,const TcpTransportConfig&)	function	net	net-tcptransport-tcptransport-streamprovider-amp-const-clock-amp-const-tcptransportconfig-amp	net.md	engine/net/tcp_transport.h:95
+net::TcpTransport::~TcpTransport()	function	net	net-tcptransport-tilde-tcptransport	net.md	engine/net/tcp_transport.h:98
+net::TcpTransport::TcpTransport(const TcpTransport&)	function	net	net-tcptransport-tcptransport-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:100
+net::TcpTransport::operator=(const TcpTransport&)	function	net	net-tcptransport-operator-eq-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:101
+net::TcpTransport::Listen(const Endpoint&)	function	net	net-tcptransport-listen-const-endpoint-amp	net.md	engine/net/tcp_transport.h:107
+net::TcpTransport::Connect(const Endpoint&,ConnectionId*)	function	net	net-tcptransport-connect-const-endpoint-amp-connectionid-star	net.md	engine/net/tcp_transport.h:114
+net::TcpTransport::Send(ConnectionId,u8,ByteSpan,Reliability)	function	net	net-tcptransport-send-connectionid-u8-bytespan-reliability	net.md	engine/net/tcp_transport.h:124
+net::TcpTransport::Poll(Event*)	function	net	net-tcptransport-poll-event-star	net.md	engine/net/tcp_transport.h:129
+net::TcpTransport::Close(ConnectionId,u32)	function	net	net-tcptransport-close-connectionid-u32	net.md	engine/net/tcp_transport.h:135
+net::TcpTransport::Statistics(ConnectionId,ConnectionStats*) const	function	net	net-tcptransport-statistics-connectionid-connectionstats-star-const	net.md	engine/net/tcp_transport.h:142
+net::TcpTransport::Supports(Reliability) const	function	net	net-tcptransport-supports-reliability-const	net.md	engine/net/tcp_transport.h:146
+net::TcpTransport::DegradesUnreliable() const	function	net	net-tcptransport-degradesunreliable-const	net.md	engine/net/tcp_transport.h:152
+net::TcpTransport::MaxMessageBytes() const	function	net	net-tcptransport-maxmessagebytes-const	net.md	engine/net/tcp_transport.h:155
+net::TcpTransport::ChannelCount() const	function	net	net-tcptransport-channelcount-const	net.md	engine/net/tcp_transport.h:158
+net::TcpTransport::ConnectionCount() const	function	net	net-tcptransport-connectioncount-const	net.md	engine/net/tcp_transport.h:162
+net::TcpTransport::AcceptLimiterCounters() const	function	net	net-tcptransport-acceptlimitercounters-const	net.md	engine/net/tcp_transport.h:166
 net::TimeBudget	class	net	net-timebudget	net.md	engine/net/time_budget.h:17
 net::TimeBudget::TimeBudget(const Reactor&,const WaitOptions&)	function	net	net-timebudget-timebudget-const-reactor-amp-const-waitoptions-amp	net.md	engine/net/time_budget.h:23
 net::TimeBudget::Next(bool*) const	function	net	net-timebudget-next-bool-star-const	net.md	engine/net/time_budget.h:38

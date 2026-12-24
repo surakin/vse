@@ -1,5 +1,6 @@
 #include "net/tcp_transport.h"
 
+#include "containers/hash_map.h"
 #include "cstr/mem_ops.h"
 #include "lang/utility.h"
 #include "net/frame.h"
@@ -511,26 +512,52 @@ struct TcpTransport::Impl
         }
     }
 
-    // Ends the connections holding the most of partly received frames until the rest fit the budget: whoever happens
-    // to be read when it fills is not the one to blame.
+    // While partly received frames pass the budget, ends the largest of the address holding the most of them in total:
+    // many small frames from one place weigh as much as one large one, and whoever is being read is not the one to
+    // blame.
     void ShedPartial()
     {
         while (total_partial > config.max_total_receive_buffer_bytes)
         {
-            TcpConn* largest = nullptr;
+            HashMap<Address, usize, HeapAllocator> held{HeapAllocator::Default()};
+            for (usize i = 0; i < conns.Size(); ++i)
+            {
+                const TcpConn* k = conns[i].Get();
+                if (k->partial != 0)
+                {
+                    const Address group = AddressGroup(k->peer.GetAddress());
+                    if (usize* sum = held.Find(group))
+                    {
+                        *sum += k->partial;
+                    }
+                    else
+                    {
+                        held.Insert(group, k->partial);
+                    }
+                }
+            }
+            TcpConn* worst = nullptr;
+            usize worst_held = 0;
             for (usize i = 0; i < conns.Size(); ++i)
             {
                 TcpConn* k = conns[i].Get();
-                if (k->state != TcpState::Closed && (largest == nullptr || k->partial > largest->partial))
+                if (k->partial == 0)
                 {
-                    largest = k;
+                    continue;
+                }
+                const usize of_group = *held.Find(AddressGroup(k->peer.GetAddress()));
+                if (worst == nullptr || of_group > worst_held ||
+                    (of_group == worst_held && k->partial > worst->partial))
+                {
+                    worst = k;
+                    worst_held = of_group;
                 }
             }
-            if (largest == nullptr || largest->partial == 0)
+            if (worst == nullptr)
             {
                 return;
             }
-            End(largest, DisconnectReason::ProtocolError, 0);
+            End(worst, DisconnectReason::ProtocolError, 0);
         }
     }
 
