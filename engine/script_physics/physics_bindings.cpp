@@ -579,16 +579,22 @@ bool MakeFilter(PartitionContext* context, const PhysicsScriptServices* services
     return true;
 }
 
-ecs::Entity EntityOfBody(const physics::PhysicsWorld& world, physics::BodyId id)
+// The entity a body stands for: its own link, or the entity whose character owns the capsule (a capsule's body has no
+// entity of its own).
+ecs::Entity EntityOfBody(const PhysicsScriptServices& services, physics::BodyId id)
 {
-    const physics::Body* body = world.Find(id);
-    return body != nullptr ? body->entity : ecs::Entity();
+    const physics::Body* body = services.world->Find(id);
+    if (body != nullptr && body->entity.IsValid())
+    {
+        return body->entity;
+    }
+    return body != nullptr && services.characters != nullptr ? services.characters->EntityOfBody(id) : ecs::Entity();
 }
 
-Value HitValue(const physics::PhysicsWorld& world, const physics::PhysicsHit& hit)
+Value HitValue(const PhysicsScriptServices& services, const physics::PhysicsHit& hit)
 {
     Value map = Value::MakeMap();
-    map.Set("entity", Value::FromEntity(EntityOfBody(world, hit.body)));
+    map.Set("entity", Value::FromEntity(EntityOfBody(services, hit.body)));
     map.Set("point", Value::FromVec3d(hit.point));
     map.Set("normal", Value::FromVec3(hit.normal));
     map.Set("distance", Value::FromFloat(hit.distance));
@@ -620,7 +626,7 @@ Value Raycast(const Vec3d& origin, const Vec3& direction, f32 max_distance, cons
     {
         return Value();
     }
-    return HitValue(*services->world, hit);
+    return HitValue(*services, hit);
 }
 
 Value PhysicsRaycast(Vec3d origin, Vec3 direction, f32 max_distance, Value layers)
@@ -716,7 +722,7 @@ Value TerrainRaycast(Vec3d origin, Vec3 direction, f32 max_distance)
     {
         return Value();
     }
-    return HitValue(*services->world, hit);
+    return HitValue(*services, hit);
 }
 
 // A shape from a table: `{kind="sphere", radius=}`, `{kind="box", half_extents=}` or `{kind="capsule", half_height=,
@@ -795,7 +801,7 @@ Value PhysicsShapeCast(Value shape_desc, Vec3d position, Quaternion rotation, Ve
     {
         return Value();
     }
-    return HitValue(*services->world, hit);
+    return HitValue(*services, hit);
 }
 
 // The entities whose colliders overlap a shape, once each, by collider id.
@@ -824,7 +830,7 @@ Value Overlapping(const physics::Shape& shape, const Vec3d& position, const Quat
         {
             continue;
         }
-        const ecs::Entity e = EntityOfBody(*services->world, record->owner);
+        const ecs::Entity e = EntityOfBody(*services, record->owner);
         if (!e.IsValid() || seen.Contains(e.ToU64()))
         {
             continue;  // a body with several colliders is one entity
@@ -884,7 +890,7 @@ Value PhysicsClosestPoint(Vec3d point, f32 max_distance, Value layers)
     {
         return Value();
     }
-    return HitValue(*services->world, hit);
+    return HitValue(*services, hit);
 }
 
 // ------------------------------------------------------------------ characters

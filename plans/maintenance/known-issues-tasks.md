@@ -36,7 +36,7 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [x] A25 (done 2026-12-24) `Socket::Connect` while connecting returns one status on POSIX and Windows (P20 D281)
 - [ ] A26 A wait that fails to re-arm keeps the other direction's waiter (P20 D281)
 - [ ] A27 Terrain: more than 1024 triangles under a shape, ridge push-out, mesh colliders' 256-triangle query (P25, P28 D491)
-- [ ] A28 Character capsule contacts and rays name the character's entity (P25 D409)
+- [x] A28 (done 2026-12-24; script ray and overlap; events, rays and the C API did already) Character capsule contacts and rays name the character's entity (P25 D409)
 - [ ] A29 A resting pair that newly meets by a mask change is tested at once (P25 D395, review)
 - [ ] A30 GJK/EPA thresholds scale with shape size; no silent face drop; a capsule lying on a face gets two points (P25 D393, review)
 - [ ] A31 Swept shape casts, so a long cast cannot tunnel a thin thing (P25 D403, review)

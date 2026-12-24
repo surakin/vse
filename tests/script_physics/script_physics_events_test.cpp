@@ -81,6 +81,14 @@ behavior('waiter', {
     component.set(self.entity, 'probe', { enters = 1, x = info.other and 1 or 0 })
   end,
 })
+behavior('seer', {
+  on_update = function(self, dt)
+    local hit = physics.raycast(vec3.new(0, 5, 0), vec3.new(0, -1, 0), 4.5, nil)
+    local near = physics.overlap_sphere(vec3.new(0, 1, 0), 0.25, nil)
+    component.set(self.entity, 'probe', { x = hit and hit.entity == self.params.target and 1 or 0,
+                                          y = near[1] == self.params.target and 1 or 0 })
+  end,
+})
 behavior('walker', {
   on_update = function(self, dt)
     if not character.exists(self.entity) then
@@ -482,6 +490,26 @@ TEST_CASE("Script events: a character that walks into a trigger volume is named 
     }
     CHECK(rig.ProbeOf(zone).enters == 1);
     CHECK(rig.ProbeOf(zone).exits == 1);  // it walked on through the volume
+}
+
+TEST_CASE("Script character: a ray and an overlap that find its capsule name its entity", "[script_physics][character]")
+{
+    Rig rig(2, true);
+    rig.Body(Vec3(0, -0.5f, 0), physics::BodyType::Static, Box(Vec3(50, 0.5f, 50)));
+    const ecs::Entity e = rig.world.Create(At(0, 1.0f, 0), Probe());
+    Value walk = Value::MakeMap();
+    walk.Set("speed", Value::FromFloat(0.0f));
+    rig.Script(e, StringView("walker"), Move(walk));
+    const ecs::Entity watcher = rig.world.Create(At(10, 10, 0), Probe());
+    Value see = Value::MakeMap();
+    see.Set("target", Value::FromEntity(e));
+    rig.Script(watcher, StringView("seer"), Move(see));
+    for (u32 frame = 0; frame < 10; ++frame)
+    {
+        rig.Frame();
+    }
+    CHECK(rig.ProbeOf(watcher).x == 1.0f);
+    CHECK(rig.ProbeOf(watcher).y == 1.0f);
 }
 
 TEST_CASE("Script character: a script walks up a gentle ramp", "[script_physics][character]")
