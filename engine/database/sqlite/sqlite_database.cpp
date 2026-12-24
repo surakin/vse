@@ -418,7 +418,13 @@ public:
 
     Status Prepare(SqlText sql, UniquePtr<Statement>* out) override
     {
-        const StringView text = sql.View();
+        StringView text = sql.View();
+        // SQLite keeps a statement's text without what trails it, and the cache is looked up by that text.
+        while (text.Length() > 0 && (text[text.Length() - 1] == ' ' || text[text.Length() - 1] == '\t' ||
+                                     text[text.Length() - 1] == '\n' || text[text.Length() - 1] == '\r'))
+        {
+            text = text.Substring(0, text.Length() - 1);
+        }
         if (text.Length() == 0)
         {
             return Failure(ErrorCode::Syntax, "the statement is empty");
@@ -679,6 +685,12 @@ Status SqliteDatabase::Open(const OpenOptions& options, UniquePtr<Connection>* o
         if (step != SQLITE_OK)
         {
             return StatusFromDb(handle->db, step);
+        }
+        // SQLite keeps the old mode, without an error, when other connections hold the file.
+        const bool asked_wal = options.journal_mode == JournalMode::WriteAhead;
+        if (options.mode != OpenMode::ReadOnly && options.journal_mode != JournalMode::Default && wal != asked_wal)
+        {
+            return Failure(ErrorCode::Busy, "the journal mode could not be changed while the database is in use");
         }
     }
     if (!memory && options.integrity_check != IntegrityCheck::Off)

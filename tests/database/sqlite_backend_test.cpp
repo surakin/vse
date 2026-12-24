@@ -463,3 +463,20 @@ TEST_CASE("Database benchmark", "[.][database-bench]")
 
 }  // namespace
 }  // namespace vse::database
+
+namespace vse::database
+{
+
+TEST_CASE("Statement cache: text that differs only in what trails it is compiled once", "[database][sqlite][cache]")
+{
+    SqliteDatabase db;
+    UniquePtr<Connection> c;
+    REQUIRE(db.Open(OpenOptions(), &c).Ok());
+    Run(*c, "CREATE TABLE t (k INTEGER PRIMARY KEY)");
+    CHECK(Prep(*c, "SELECT k FROM t \n").Get() != nullptr);
+    const unsigned long long before = sqlite_detail::PreparedStatementCount();
+    CHECK(Prep(*c, "SELECT k FROM t \n").Get() != nullptr);
+    CHECK(sqlite_detail::PreparedStatementCount() == before);
+}
+
+}  // namespace vse::database

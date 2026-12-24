@@ -201,3 +201,24 @@ TEST_CASE("SQLite file: a big transaction spills past the page cache", "[databas
 
 }  // namespace
 }  // namespace vse::database
+
+namespace vse::database
+{
+
+TEST_CASE("SQLite file: a journal mode that cannot be had is an error", "[database][sqlite][file]")
+{
+    database_test::TempDir dir;
+    const io::Path path = dir / StringView("busy.db");
+    SqliteDatabase db;
+    UniquePtr<Connection> holder;
+    REQUIRE(db.Open(At(path), &holder).Ok());  // write-ahead log
+    Run(*holder, "CREATE TABLE t (k INTEGER PRIMARY KEY)");
+    OpenOptions options = At(path);
+    options.journal_mode = JournalMode::Delete;
+    options.busy_timeout_ms = 10;
+    UniquePtr<Connection> other;
+    CHECK(db.Open(options, &other).Is(ErrorCode::Busy));
+    CHECK(other.Get() == nullptr);
+}
+
+}  // namespace vse::database

@@ -696,12 +696,9 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
   - a second process is not excluded from a WAL database (locks and the WAL index are in process memory only)
   - `VfsOpen` has no read-only fallback, and a read-only open of a WAL database creates an empty `-wal` file
   - the crash model never drops unsynced data, so it proves call order, not durability
-  - `PRAGMA journal_mode` may silently not take effect while other connections hold the file
-  - two spellings of one path may get separate lock tables
-  - `VfsAccess` ignores its flags (an empty `-wal` counts as existing)
   - `Commit`'s "still open on failure" is not true for every SQLite code
   - the TSAN suppressions cover only two functions and SQLite is not instrumented
-  - statement-cache lookups are linear and miss text with trailing blanks
+  - statement-cache lookups are linear
   - static-destruction order, and temp files orphaned when the process dies
   - fault-injection state is global
 - Phase 20 Day 275 (declined in review): an unreliable fragmented message is reassembled under the key (channel, kind, sequence); if the 16-bit sequence wraps inside `reassembly_timeout_nanos` (more than 13,000 unreliable fragmented messages per second on one channel) with a fragment lost in the first one, a new message with the same totals could complete the stale one with mixed bytes. Reliable kinds are not affected.

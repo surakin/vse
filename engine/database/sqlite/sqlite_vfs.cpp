@@ -661,10 +661,15 @@ int VfsDelete(sqlite3_vfs*, const char* name, int sync_directory)
     return SQLITE_OK;
 }
 
-int VfsAccess(sqlite3_vfs*, const char* name, int, int* result)
+int VfsAccess(sqlite3_vfs*, const char* name, int flags, int* result)
 {
     io::Path absolute;
-    *result = Absolute(StringView(name, CStrLength(name)), &absolute) && io::Exists(absolute) ? 1 : 0;
+    io::FileInfo info;
+    // As SQLite's own file system does: an empty file (a journal or log with nothing in it) does not exist.
+    *result = Absolute(StringView(name, CStrLength(name)), &absolute) && io::Stat(absolute, &info).Ok() &&
+                      (flags != SQLITE_ACCESS_EXISTS || info.size != 0 || io::IsDirectory(absolute))
+                  ? 1
+                  : 0;
     return SQLITE_OK;
 }
 
@@ -675,7 +680,16 @@ int VfsFullPathname(sqlite3_vfs*, const char* name, int capacity, char* out)
     {
         return SQLITE_CANTOPEN;
     }
-    const StringView text = absolute.View();
+    // One name per file however it was spelled, so that its connections share their locks and its log. The file may
+    // not exist yet: then its directory is resolved.
+    io::Path resolved;
+    if (io::Canonical(absolute, &resolved).Failed())
+    {
+        io::Path directory;
+        resolved = io::Canonical(absolute.Parent(), &directory).Ok() ? directory.Join(absolute.FileName())
+                                                                     : Move(absolute);
+    }
+    const StringView text = resolved.View();
     if (text.Length() + 1 > static_cast<usize>(capacity))
     {
         return SQLITE_CANTOPEN;
