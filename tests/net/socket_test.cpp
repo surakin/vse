@@ -281,6 +281,20 @@ TEST_CASE("FinishConnect needs a connect under way and reports an outcome once",
     CHECK(p.client.FinishConnect().Is(ErrorCode::Invalid));  // outcome already reported by Connect's helper
 }
 
+TEST_CASE("A second Connect while one is under way is AlreadyConnected on every system", "[network][socket]")
+{
+    REQUIRE_LOOPBACK(AddressFamily::V4);
+    // An address that answers nothing keeps the first attempt under way; loopback completes too fast.
+    const Endpoint silent(Address::V4(10, 255, 255, 1), 9);
+    Socket client;
+    REQUIRE(Socket::OpenTcp(AddressFamily::V4, &client).Ok());
+    if (!client.Connect(silent).Is(ErrorCode::WouldBlock))
+    {
+        SKIP("this network refuses the silent address at once");
+    }
+    CHECK(client.Connect(silent).Is(ErrorCode::AlreadyConnected));
+}
+
 TEST_CASE("Datagram calls on a stream socket are Invalid and leave the stream alone", "[network][socket]")
 {
     REQUIRE_LOOPBACK(AddressFamily::V4);

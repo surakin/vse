@@ -458,40 +458,39 @@ void MusicPlayer::Post(const Action& action)
         again.block = due + 1;
         if (action.kind == Kind::Start)
         {
-            // A refused start moves everything queued behind it for the slot (the fade-in's segments, a seek, a stop)
-            // by as many blocks as it moved, and goes first among them: dropped or run ahead of it, they would find a
-            // track that has not started.
             again.frame = again.block * kBlockFrames;  // late now: the voice starts at the block's first frame
-            const u64 delta = again.block - action.block;
-            for (usize i = 0; i < pending_.Size(); ++i)
-            {
-                if (pending_[i].slot == action.slot)
-                {
-                    pending_[i].block += delta;
-                }
-            }
-            pending_.Push(again);
-            for (usize i = pending_.Size() - 1; i > 0; --i)
-            {
-                const Action held = pending_[i];
-                pending_[i] = pending_[i - 1];
-                pending_[i - 1] = held;
-            }
-            // Stable order by block again: the shifted actions may now sit after later ones of other slots.
-            for (usize i = 1; i < pending_.Size(); ++i)
-            {
-                usize at = i;
-                while (at > 0 && pending_[at - 1].block > pending_[at].block)
-                {
-                    const Action held = pending_[at];
-                    pending_[at] = pending_[at - 1];
-                    pending_[at - 1] = held;
-                    at -= 1;
-                }
-            }
-            return;
         }
-        Queue(again);
+        // A refused command moves everything queued behind it for the slot (a fade's later segments, a seek, a stop) by
+        // as many blocks as it moved, and goes first among them: dropped or run ahead of it, they would find a track
+        // that has not started, or a later fade segment would be overwritten by this earlier one. (The mixer may make
+        // room between two posts of one update, so a later command can be accepted where this one was not.)
+        const u64 delta = again.block - action.block;
+        for (usize i = 0; i < pending_.Size(); ++i)
+        {
+            if (pending_[i].slot == action.slot)
+            {
+                pending_[i].block += delta;
+            }
+        }
+        pending_.Push(again);
+        for (usize i = pending_.Size() - 1; i > 0; --i)
+        {
+            const Action held = pending_[i];
+            pending_[i] = pending_[i - 1];
+            pending_[i - 1] = held;
+        }
+        // Stable order by block again: the shifted actions may now sit after later ones of other slots.
+        for (usize i = 1; i < pending_.Size(); ++i)
+        {
+            usize at = i;
+            while (at > 0 && pending_[at - 1].block > pending_[at].block)
+            {
+                const Action held = pending_[at];
+                pending_[at] = pending_[at - 1];
+                pending_[at - 1] = held;
+                at -= 1;
+            }
+        }
     };
     switch (action.kind)
     {

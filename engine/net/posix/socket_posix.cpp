@@ -292,6 +292,11 @@ Status Socket::Connect(const Endpoint& remote)
         connecting_ = true;
         return Status::Of(ErrorCode::WouldBlock);
     }
+    if (error == EALREADY)
+    {
+        // A second connect while one is under way, answered as on Windows.
+        return Status::Make(ErrorCode::AlreadyConnected, error);
+    }
     return StatusFromErrno(error);
 }
 

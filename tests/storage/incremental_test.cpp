@@ -718,6 +718,34 @@ TEST_CASE("Incremental save: a parent's new key is written into its children's r
     CHECK(EqualsFullSave(registry, world, index, store));
 }
 
+TEST_CASE("Incremental save: a parent that gains or loses its key rewrites its children", "[storage][incremental]")
+{
+    ComponentRegistry registry;
+    REQUIRE(RegisterIncComponents(&registry).Ok());
+    MemoryStore store;
+    WorldStorage storage(registry, store);
+    SaveSession session;
+    World world;
+    KeyIndex index;
+    KeyGenerator gen = KeyGenerator::Seeded(46);
+    const Entity parent = world.Create(IncB{});  // no key yet
+    const Entity child = world.Create(EntityKeyComponent{gen.Next()}, IncA{1, 2.0f});
+    REQUIRE(index.Sync(world).Ok());
+    REQUIRE(ecs::SetParent(world, child, parent) == ecs::HierarchyStatus::Ok);
+    SaveOptions options;
+    options.mode = SaveMode::Incremental;
+    options.session = &session;
+    REQUIRE(storage.Save(world, index, options, nullptr).Ok());
+    world.EndFrame();
+    REQUIRE(world.Add(parent, EntityKeyComponent{gen.Next()}) == ecs::Status::Ok);
+    REQUIRE(storage.Save(world, index, options, nullptr).Ok());
+    CHECK(EqualsFullSave(registry, world, index, store));
+    world.EndFrame();
+    REQUIRE(world.Remove<EntityKeyComponent>(parent) == ecs::Status::Ok);
+    REQUIRE(storage.Save(world, index, options, nullptr).Ok());
+    CHECK(EqualsFullSave(registry, world, index, store));
+}
+
 TEST_CASE("Incremental save: a key stays unfindable after its entity's removal left the log", "[storage][incremental]")
 {
     World world;
