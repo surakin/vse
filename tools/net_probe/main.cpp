@@ -111,8 +111,34 @@ int Echo(const Line& line)
                       (seconds_text != nullptr ? static_cast<u64>(CStrToLong(seconds_text)) : 60) * 1'000'000'000ull;
     u64 messages = 0;
     u64 bytes = 0;
+    // Echoes the full send queue did not take yet, oldest first.
+    struct Echo
+    {
+        ConnectionId connection = 0;
+        u8 channel = 0;
+        Vector<byte> data;
+    };
+    Vector<Echo> waiting;
+    usize sent_waiting = 0;
+    const auto flush = [&]
+    {
+        while (sent_waiting < waiting.Size())
+        {
+            const Echo& echo = waiting[sent_waiting];
+            if (t->Send(echo.connection, echo.channel, ByteSpan(echo.data.Data(), echo.data.Size()),
+                        Reliability::ReliableOrdered)
+                    .Is(ErrorCode::LimitExceeded))
+            {
+                return;
+            }
+            ++sent_waiting;  // sent, or its connection is gone
+        }
+        waiting.Clear();
+        sent_waiting = 0;
+    };
     while (rig.clock.NowNanos() < until)
     {
+        flush();
         Event e;
         while (t->Poll(&e))
         {
@@ -120,7 +146,12 @@ int Echo(const Line& line)
             {
                 ++messages;
                 bytes += e.message.Size();
-                (void)t->Send(e.connection, e.channel, e.message, Reliability::ReliableOrdered);
+                Echo echo;
+                echo.connection = e.connection;
+                echo.channel = e.channel;
+                echo.data.Append(e.message.Data(), e.message.Size());
+                waiting.Push(Move(echo));
+                flush();
             }
         }
         ThisThread::Yield();

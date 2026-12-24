@@ -51,6 +51,7 @@ struct TcpConn
     bool incoming = false;
     TcpState state = TcpState::Connecting;
     FrameReader reader;
+    usize partial = 0;  // bytes of the reader's frame in progress counted in the transport's total
     Vector<byte> out;
     usize out_head = 0;
     Vector<u64> ends;  // absolute stream offsets at which queued data messages end
@@ -131,7 +132,8 @@ struct TcpTransport::Impl
     TcpEventRec current;
     Vector<byte> read_buffer;
     RateLimiter accept_limiter;
-    usize total_out = 0;  // queued output over all connections: exact after a pass, never low until the next
+    usize total_partial = 0;  // partly received frames over all connections
+    usize total_out = 0;      // queued output over all connections: exact after a pass, never low until the next
 
     u64 Now() const { return clock->NowNanos(); }
     // Time since `then`; zero if `then` is later than `now` (a connection made after the pass took its time).
@@ -222,6 +224,8 @@ struct TcpTransport::Impl
             accept_limiter.Strike(AddressGroup(c->peer.GetAddress()), Now());  // a stranger that never finished
         }
         c->state = TcpState::Closed;
+        total_partial -= c->partial;
+        c->partial = 0;
         TcpEventRec rec;
         rec.kind = EventKind::Closed;
         rec.connection = c->id;
@@ -479,10 +483,20 @@ struct TcpTransport::Impl
                     return;
                 }
                 at += used;
+                Recount(c);
+                if (total_partial > config.max_total_receive_buffer_bytes)
+                {
+                    End(c, DisconnectReason::ProtocolError, 0);
+                    return;
+                }
                 if (c->reader.HasFrame())
                 {
                     const bool ok = OnFrame(c, c->reader.Frame());
-                    c->reader.Pop();
+                    if (c->state != TcpState::Closed)
+                    {
+                        c->reader.Pop();
+                        Recount(c);
+                    }
                     if (!ok)
                     {
                         End(c, DisconnectReason::ProtocolError, 0);
@@ -495,6 +509,18 @@ struct TcpTransport::Impl
                 }
             }
         }
+    }
+
+    // Keeps `total_partial` in step with what the connection's reader holds.
+    void Recount(TcpConn* c)
+    {
+        if (c->state == TcpState::Closed)
+        {
+            return;
+        }
+        const usize now = c->reader.HasFrame() ? 0 : c->reader.BufferedBytes();
+        total_partial = total_partial - c->partial + now;
+        c->partial = now;
     }
 
     void Step(TcpConn* c, u64 now)

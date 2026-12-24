@@ -1816,9 +1816,11 @@ struct UdpTransport::Impl
             {
                 DropObsoleteReassemblies(c);  // duplicates of delivered messages leave partial ones behind
             }
-            // Partial unreliable messages may never complete: the oldest go before anything else is refused.
-            while (c->reassemblies.Size() >= config.max_reassemblies ||
-                   c->receive_bytes + total > config.max_receive_buffer_bytes)
+            // Partial unreliable messages may never complete: the oldest go to make room for a reliable one. Not for
+            // another unreliable one, or a peer could have a buffer of up to the largest message made and cleared with
+            // every small fragment it sends.
+            while (reliable && (c->reassemblies.Size() >= config.max_reassemblies ||
+                                c->receive_bytes + total > config.max_receive_buffer_bytes))
             {
                 if (!DropOldestPartial(c))
                 {

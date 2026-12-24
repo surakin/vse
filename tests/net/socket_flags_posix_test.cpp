@@ -5,7 +5,10 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include "build_defs.h"
+#include "net/poller.h"
 #include "net/socket.h"
+#include "os/os.h"
 
 namespace vse::net
 {
@@ -19,6 +22,19 @@ bool NonBlockingAndCloseOnExec(const Socket& s)
     const int descriptor = ::fcntl(fd, F_GETFD);
     return status >= 0 && (status & O_NONBLOCK) != 0 && descriptor >= 0 && (descriptor & FD_CLOEXEC) != 0;
 }
+
+#if ENGINE_PLATFORM_LINUX
+TEST_CASE("Poller: a descriptor that cannot be watched is Invalid", "[network][poller]")
+{
+    // epoll refuses a regular file with EPERM; the contract calls that Invalid.
+    const int file = os::Open(StringView("/proc/self/exe"), O_RDONLY);
+    REQUIRE(file >= 0);
+    Poller poller;
+    REQUIRE(poller.IsValid());
+    CHECK(poller.Arm(file, kPollRead).Is(ErrorCode::Invalid));
+    os::Close(file);
+}
+#endif
 
 TEST_CASE("Sockets are non-blocking and close-on-exec from creation, accepted ones too", "[network][socket]")
 {

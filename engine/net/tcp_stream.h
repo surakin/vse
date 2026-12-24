@@ -160,6 +160,8 @@ public:
     /// failing when the queue is full.
     /// - Param payload: the frame's bytes; copied.
     /// - Param options: token and timeout of the whole call.
+    /// A frame within `max_frame_bytes` but larger than the whole queue is sent too: it is held alone in the queue,
+    /// which is larger than `send_queue_bytes` until it has left.
     /// - Returns: success once the socket has taken every queued byte, this frame included.
     /// - Fails: those of [[net::TcpStream::Send]] (except a full queue) and [[net::TcpStream::Flush]].
     jobs::Task<Status> SendFrame(ByteSpan payload, WaitOptions options = {});
@@ -190,6 +192,8 @@ public:
     Status Abort();
 
 private:
+    // `Send`, or with `alone` also a frame larger than the queue while the queue is empty.
+    Status Queue(ByteSpan payload, bool alone);
     // Records the first reason; later ones are ignored. Returns the reason that stands.
     CloseReason SetReason(CloseReason reason);
     // Ends the stream because of `reason`: the reason is kept, the connection is shut so waiting operations return,

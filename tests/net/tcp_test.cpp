@@ -396,6 +396,55 @@ TEST_CASE("A frame that does not fit is refused, an empty one is invalid", "[net
     CHECK(client.SendQueueBytes() == 63);
 }
 
+TEST_CASE("SendFrame sends a frame larger than the send queue, and Send keeps to the queue", "[network][tcp]")
+{
+    TcpHarness harness;
+    if (!harness.Open())
+    {
+        SKIP("loopback sockets are unavailable here");
+    }
+    TcpStreamOptions options = TcpTestOptions(0);
+    options.send_queue_bytes = 4096;
+    options.max_frame_bytes = 64 * 1024;
+    TcpStream client;
+    TcpStream server;
+    REQUIRE(harness.Pair(options, options, &client, &server).Ok());
+    Vector<byte> big;
+    TcpTestPayload(0, &big);
+    big.Resize(40000);
+    CHECK(client.Send(ByteSpan(big.Data(), big.Size())).Is(ErrorCode::LimitExceeded));
+
+    Status sent = Status::Of(ErrorCode::Other);
+    Status received = Status::Of(ErrorCode::Other);
+    usize got = 0;
+    Atomic<int> done{0};
+    struct Jobs
+    {
+        static Job Send(TcpStream* s, ByteSpan frame, Status* out, Atomic<int>* done)
+        {
+            *out = co_await s->SendFrame(frame);
+            done->FetchAdd(1, MemoryOrder::Release);
+        }
+        static Job Receive(TcpStream* s, Status* out, usize* bytes, Atomic<int>* done)
+        {
+            WaitOptions limit;
+            limit.timeout_nanos = 5'000'000'000ull;  // a send that was refused never arrives
+            *out = co_await s->ReceiveFrame(limit);
+            *bytes = out->Ok() ? s->Frame().Size() : 0;
+            done->FetchAdd(1, MemoryOrder::Release);
+        }
+    };
+    harness.GetScheduler().Submit(Jobs::Receive(&server, &received, &got, &done));
+    harness.GetScheduler().Submit(Jobs::Send(&client, ByteSpan(big.Data(), big.Size()), &sent, &done));
+    TcpTestWait(harness.GetScheduler(), done, 2);
+    CHECK(sent.Ok());
+    CHECK(received.Ok());
+    CHECK(got == big.Size());
+    // The queue is back to its capacity afterwards.
+    CHECK(client.Send(ByteSpan(big.Data(), 5000)).Is(ErrorCode::LimitExceeded));
+    CHECK(client.Send(ByteSpan(big.Data(), 100)).Ok());
+}
+
 TEST_CASE("An idle stream holds a few KiB; the queue grows with the frames and never passes its capacity",
           "[network][tcp]")
 {
@@ -908,6 +957,7 @@ TEST_CASE("Keep-alive timing and linger are accepted on a stream socket and refu
     CHECK(tcp.SetKeepAliveTiming(0, 0, 0).Ok());
     CHECK(tcp.SetLinger(true, 0).Ok());
     CHECK(tcp.SetLinger(false, 0).Ok());
+    CHECK(tcp.SetLinger(true, 1).Is(ErrorCode::Invalid));  // a close that waits would block the reactor
     CHECK(udp.SetKeepAliveTiming(30, 5, 3).Is(ErrorCode::Invalid));
     CHECK(udp.SetLinger(true, 0).Is(ErrorCode::Invalid));
     Socket closed;

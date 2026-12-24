@@ -162,6 +162,7 @@ TcpTransportConfig TcpConfigFromSettings(const settings::Registry& registry)
         c.max_send_queue_bytes = static_cast<usize>(q);
     }
     c.max_total_send_queue_bytes = static_cast<usize>(Int(registry, "net.connection_budget_bytes"));
+    c.max_total_receive_buffer_bytes = static_cast<usize>(Int(registry, "net.connection_budget_bytes"));
     c.timeout_nanos = Millis(registry, "net.timeout_ms");
     c.handshake_timeout_nanos = Millis(registry, "net.connect_timeout_ms");
     c.ping_interval_nanos = Millis(registry, "net.ping_interval_ms");

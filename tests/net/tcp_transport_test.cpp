@@ -180,6 +180,37 @@ Vector<byte> Bytes(const u8* p, usize n)
 
 }  // namespace
 
+TEST_CASE("TCP transport: partly received frames stay within the budget over all connections", "[net][tcp]")
+{
+    TcpTransportConfig cfg = TcpFixture<0>::Config();
+    cfg.max_message_bytes = 64 * 1024;
+    cfg.max_total_receive_buffer_bytes = 100 * 1024;
+    RawRig rig(cfg);
+    const FrameWriter writer(cfg.max_message_bytes + 16);
+    const u8 hello[] = {1, 1, 4, 0, 0, 1, 0};  // Hello: version 1, 4 channels, messages of 64 KiB
+    Vector<byte> greeting;
+    REQUIRE(writer.Encode(Bytes(hello, sizeof(hello)), &greeting).Ok());
+    // A frame of 40,000 bytes of which all but one arrive: two fit the budget, the third does not.
+    const u8 length[] = {0, 0, 0x9C, 0x40};
+    Vector<byte> partial = Bytes(length, sizeof(length));
+    partial.Resize(sizeof(length) + 39999);
+    Vector<UniquePtr<StreamIo>> held;
+    for (u32 i = 0; i < 4; ++i)
+    {
+        held.Push(rig.OpenRaw());
+        rig.Step(30);
+        SendRaw(*held[i], greeting);
+        rig.Step(30);
+    }
+    REQUIRE(rig.server.Count(EventKind::Opened) == 4);
+    for (u32 i = 0; i < 4; ++i)
+    {
+        SendRaw(*held[i], partial);
+        rig.Step(100);
+    }
+    CHECK(rig.server.Count(EventKind::Closed) == 2);
+}
+
 TEST_CASE("TCP transport: a frame header declaring four gigabytes ends the connection", "[net][tcp]")
 {
     RawRig rig;

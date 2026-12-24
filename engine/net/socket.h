@@ -206,10 +206,11 @@ public:
     /// - Fails: [[net::ErrorCode::Invalid]] (a UDP socket), [[net::ErrorCode::Unsupported]].
     Status SetKeepAliveTiming(u32 idle_seconds, u32 interval_seconds, u32 probes);
     /// Chooses what closing does with unsent data (`SO_LINGER`). With `on` and `seconds` of 0 the close is abortive:
-    /// unsent data is dropped and the peer sees a reset (`RST`) instead of an orderly end. Otherwise the close is the
-    /// system's default (orderly, in the background).
+    /// unsent data is dropped and the peer sees a reset (`RST`) instead of an orderly end. With `on` false the close is
+    /// the system's default (orderly, in the background). A close that waits for the data (`on` with a positive
+    /// `seconds`) would block the thread that closes and is not offered.
     /// - Backend: `setsockopt`.
-    /// - Fails: [[net::ErrorCode::Invalid]].
+    /// - Fails: [[net::ErrorCode::Invalid]] (a UDP socket, or `on` with `seconds` above 0).
     Status SetLinger(bool on, u32 seconds);
     /// Asks for a receive buffer of `bytes`; `*granted` (optional) receives what the system reports afterwards, which
     /// may differ (Linux doubles the request and caps it at its configured maximum).

@@ -108,7 +108,14 @@ Status FrameReader::Consume(ByteSpan bytes, usize* used)
 void FrameReader::Pop()
 {
     complete_ = false;
-    payload_.Clear();
+    if (payload_.Size() > 64 * 1024)
+    {
+        payload_ = Vector<byte>();  // a large frame's buffer is not kept for the life of the connection
+    }
+    else
+    {
+        payload_.Clear();
+    }
     expected_ = 0;
 }
 

@@ -71,6 +71,25 @@ Poller::~Poller()
     }
 }
 
+namespace
+{
+
+// What epoll_ctl refuses, in the words of `Poller::Arm`'s contract.
+Status ArmError(int error)
+{
+    if (error == EPERM)
+    {
+        return Status::Of(ErrorCode::Invalid);  // a descriptor that cannot be watched, such as a regular file
+    }
+    if (error == ENOSPC || error == ENOMEM)
+    {
+        return Status::Of(ErrorCode::LimitExceeded);
+    }
+    return posix::StatusFromErrno(error);
+}
+
+}  // namespace
+
 Status Poller::Arm(i64 handle, u32 interest)
 {
     epoll_event event{};
@@ -82,11 +101,11 @@ Status Poller::Arm(i64 handle, u32 interest)
     }
     if (os::LastError() != ENOENT)
     {
-        return posix::StatusFromErrno(os::LastError());
+        return ArmError(os::LastError());
     }
     if (::epoll_ctl(static_cast<int>(poller_), EPOLL_CTL_ADD, static_cast<int>(handle), &event) != 0)
     {
-        return posix::StatusFromErrno(os::LastError());
+        return ArmError(os::LastError());
     }
     return Status::Success();
 }

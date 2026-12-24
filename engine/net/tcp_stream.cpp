@@ -157,6 +157,11 @@ jobs::Task<Status> TcpStream::Connect(Reactor& reactor, const Endpoint& remote, 
 
 Status TcpStream::Send(ByteSpan payload)
 {
+    return Queue(payload, false);
+}
+
+Status TcpStream::Queue(ByteSpan payload, bool alone)
+{
     if (!socket_.IsOpen() || send_closed_.Load(MemoryOrder::Acquire))
     {
         return Status::Of(ErrorCode::Closed);
@@ -165,7 +170,9 @@ Status TcpStream::Send(ByteSpan payload)
     ENGINE_TRY(writer_.Header(payload.Size(), header));
     const usize need = kFrameHeaderBytes + payload.Size();
     LockGuard<Mutex> guard(queue_lock_);
-    if (need > queue_capacity_ - queue_size_)
+    // A frame that never fits the queue is taken when it is the only thing in it and the caller waits for it to leave.
+    const usize limit = alone && queue_size_ == 0 && need > queue_capacity_ ? need : queue_capacity_;
+    if (queue_size_ > limit || need > limit - queue_size_)
     {
         return Status::Of(ErrorCode::LimitExceeded);
     }
@@ -181,7 +188,7 @@ Status TcpStream::Send(ByteSpan payload)
         {
             grown *= 2;
         }
-        grown = grown > queue_capacity_ ? queue_capacity_ : grown;
+        grown = grown > limit ? limit : grown;
         Vector<byte> bigger;
         if (!bigger.TryResizeUninitialized(grown))
         {
@@ -357,13 +364,12 @@ jobs::Task<Status> TcpStream::SendFrame(ByteSpan payload, WaitOptions options)
     const TimeBudget budget(*reactor_, options);
     for (;;)
     {
-        const Status queued = Send(payload);
+        const Status queued = Queue(payload, true);
         if (queued.Ok())
         {
             break;
         }
-        if (!queued.Is(ErrorCode::LimitExceeded) || payload.Size() > options_.max_frame_bytes ||
-            kFrameHeaderBytes + payload.Size() > queue_capacity_)
+        if (!queued.Is(ErrorCode::LimitExceeded) || payload.Size() > options_.max_frame_bytes)
         {
             co_return queued;  // not a matter of waiting
         }
@@ -374,7 +380,8 @@ jobs::Task<Status> TcpStream::SendFrame(ByteSpan payload, WaitOptions options)
         {
             co_return Status::Of(ErrorCode::TimedOut);
         }
-        const Status flushed = co_await Flush(queue_capacity_ - (kFrameHeaderBytes + payload.Size()), next);
+        const usize need = kFrameHeaderBytes + payload.Size();
+        const Status flushed = co_await Flush(need < queue_capacity_ ? queue_capacity_ - need : 0, next);
         if (flushed.Failed())
         {
             co_return flushed;

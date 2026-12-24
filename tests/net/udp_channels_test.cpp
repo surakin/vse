@@ -734,24 +734,35 @@ TEST_CASE("UDP transport: half-received unreliable messages make room for a reli
     Attack a;
     const u16 index = 0;
     const u16 count = 2;
-    for (u16 i = 0; i < 600; ++i)
+    for (u16 i = 0; i < 256; ++i)
     {
         a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, i, 1024, &index, &count,
                             2048, 1024);
         a.Run(2);  // a burst of them would overflow the simulated link's queue
     }
     a.Run(200);
+    a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, 600, 1024, &index, &count,
+                        2048, 1024);
+    a.Run(200);
     UdpConnectionInfo before;
     REQUIRE(a.server.Info(a.sc, &before).Ok());
     REQUIRE(before.reassemblies == 256);  // the table is full
+    // Another unreliable one does not push an older one out: each would cost a buffer of its declared size.
+    const u16 last = 1;
+    a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, 0, 1024, &last, &count, 2048,
+                        1024);
+    a.Run(200);
+    CHECK(a.messages == 2);  // the one the rig sends, and the oldest of the partial ones, now whole
+    a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::Unreliable) | 0x80, 700, 1024, &index, &count,
+                        2048, 1024);
+    a.Run(200);
     a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::ReliableOrdered) | 0x80, 1, 1024, &index, &count,
                         2048, 1024);
-    const u16 last = 1;
     a.client_port.Frame(a.server_ep, 0, static_cast<u8>(Reliability::ReliableOrdered) | 0x80, 1, 1024, &last, &count,
                         2048, 1024);
     a.Run(200);
     CHECK_FALSE(a.closed);
-    CHECK(a.messages == 2);  // the one the rig sends, and this one
+    CHECK(a.messages == 3);  // the reliable one was given room
 }
 
 }  // namespace vse::net

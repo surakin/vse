@@ -9535,11 +9535,11 @@ net::Socket::SetReuseAddress(bool)	function	net	net-socket-setreuseaddress-bool	
 net::Socket::SetNoDelay(bool)	function	net	net-socket-setnodelay-bool	net.md	engine/net/socket.h:197
 net::Socket::SetKeepAlive(bool)	function	net	net-socket-setkeepalive-bool	net.md	engine/net/socket.h:201
 net::Socket::SetKeepAliveTiming(u32,u32,u32)	function	net	net-socket-setkeepalivetiming-u32-u32-u32	net.md	engine/net/socket.h:207
-net::Socket::SetLinger(bool,u32)	function	net	net-socket-setlinger-bool-u32	net.md	engine/net/socket.h:213
-net::Socket::SetReceiveBuffer(usize,usize*)	function	net	net-socket-setreceivebuffer-usize-usize-star	net.md	engine/net/socket.h:219
-net::Socket::SetSendBuffer(usize,usize*)	function	net	net-socket-setsendbuffer-usize-usize-star	net.md	engine/net/socket.h:224
-net::Socket::SetDualStack(bool)	function	net	net-socket-setdualstack-bool	net.md	engine/net/socket.h:229
-net::Socket::SetBroadcast(bool)	function	net	net-socket-setbroadcast-bool	net.md	engine/net/socket.h:233
+net::Socket::SetLinger(bool,u32)	function	net	net-socket-setlinger-bool-u32	net.md	engine/net/socket.h:214
+net::Socket::SetReceiveBuffer(usize,usize*)	function	net	net-socket-setreceivebuffer-usize-usize-star	net.md	engine/net/socket.h:220
+net::Socket::SetSendBuffer(usize,usize*)	function	net	net-socket-setsendbuffer-usize-usize-star	net.md	engine/net/socket.h:225
+net::Socket::SetDualStack(bool)	function	net	net-socket-setdualstack-bool	net.md	engine/net/socket.h:230
+net::Socket::SetBroadcast(bool)	function	net	net-socket-setbroadcast-bool	net.md	engine/net/socket.h:234
 net::SocketStreamProvider	class	net	net-socketstreamprovider	net.md	engine/net/socket_stream.h:16
 net::SocketStreamProvider::Listen(const Endpoint&)	function	net	net-socketstreamprovider-listen-const-endpoint-amp	net.md	engine/net/socket_stream.h:23
 net::SocketStreamProvider::LocalEndpoint() const	function	net	net-socketstreamprovider-localendpoint-const	net.md	engine/net/socket_stream.h:27
@@ -9623,11 +9623,11 @@ net::TcpStream::SendQueueBytes() const	function	net	net-tcpstream-sendqueuebytes
 net::TcpStream::SendQueueCapacity() const	function	net	net-tcpstream-sendqueuecapacity-const	net.md	engine/net/tcp_stream.h:141
 net::TcpStream::SendQueueAllocatedBytes() const	function	net	net-tcpstream-sendqueueallocatedbytes-const	net.md	engine/net/tcp_stream.h:146
 net::TcpStream::Flush(usize,WaitOptions)	function	net	net-tcpstream-flush-usize-waitoptions	net.md	engine/net/tcp_stream.h:157
-net::TcpStream::SendFrame(ByteSpan,WaitOptions)	function	net	net-tcpstream-sendframe-bytespan-waitoptions	net.md	engine/net/tcp_stream.h:165
-net::TcpStream::ReceiveFrame(WaitOptions)	function	net	net-tcpstream-receiveframe-waitoptions	net.md	engine/net/tcp_stream.h:175
-net::TcpStream::Frame() const	function	net	net-tcpstream-frame-const	net.md	engine/net/tcp_stream.h:179
-net::TcpStream::Close()	function	net	net-tcpstream-close	net.md	engine/net/tcp_stream.h:186
-net::TcpStream::Abort()	function	net	net-tcpstream-abort	net.md	engine/net/tcp_stream.h:190
+net::TcpStream::SendFrame(ByteSpan,WaitOptions)	function	net	net-tcpstream-sendframe-bytespan-waitoptions	net.md	engine/net/tcp_stream.h:167
+net::TcpStream::ReceiveFrame(WaitOptions)	function	net	net-tcpstream-receiveframe-waitoptions	net.md	engine/net/tcp_stream.h:177
+net::TcpStream::Frame() const	function	net	net-tcpstream-frame-const	net.md	engine/net/tcp_stream.h:181
+net::TcpStream::Close()	function	net	net-tcpstream-close	net.md	engine/net/tcp_stream.h:188
+net::TcpStream::Abort()	function	net	net-tcpstream-abort	net.md	engine/net/tcp_stream.h:192
 net::DefaultAcceptLimits()	function	net	net-defaultacceptlimits	net.md	engine/net/tcp_transport.h:46
 net::TcpTransportConfig	struct	net	net-tcptransportconfig	net.md	engine/net/tcp_transport.h:59
 net::TcpTransportConfig::channels	variable	net	net-tcptransportconfig-channels	net.md	engine/net/tcp_transport.h:61
@@ -9641,24 +9641,25 @@ net::TcpTransportConfig::close_linger_nanos	variable	net	net-tcptransportconfig-
 net::TcpTransportConfig::read_bytes_per_poll	variable	net	net-tcptransportconfig-read-bytes-per-poll	net.md	engine/net/tcp_transport.h:69
 net::TcpTransportConfig::max_connections_per_address	variable	net	net-tcptransportconfig-max-connections-per-address	net.md	engine/net/tcp_transport.h:70
 net::TcpTransportConfig::max_total_send_queue_bytes	variable	net	net-tcptransportconfig-max-total-send-queue-bytes	net.md	engine/net/tcp_transport.h:72
-net::TcpTransportConfig::accept_limits	variable	net	net-tcptransportconfig-accept-limits	net.md	engine/net/tcp_transport.h:74
-net::TcpTransport	class	net	net-tcptransport	net.md	engine/net/tcp_transport.h:84
-net::TcpTransport::TcpTransport(StreamProvider&,const Clock&,const TcpTransportConfig&)	function	net	net-tcptransport-tcptransport-streamprovider-amp-const-clock-amp-const-tcptransportconfig-amp	net.md	engine/net/tcp_transport.h:91
-net::TcpTransport::~TcpTransport()	function	net	net-tcptransport-tilde-tcptransport	net.md	engine/net/tcp_transport.h:94
-net::TcpTransport::TcpTransport(const TcpTransport&)	function	net	net-tcptransport-tcptransport-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:96
-net::TcpTransport::operator=(const TcpTransport&)	function	net	net-tcptransport-operator-eq-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:97
-net::TcpTransport::Listen(const Endpoint&)	function	net	net-tcptransport-listen-const-endpoint-amp	net.md	engine/net/tcp_transport.h:103
-net::TcpTransport::Connect(const Endpoint&,ConnectionId*)	function	net	net-tcptransport-connect-const-endpoint-amp-connectionid-star	net.md	engine/net/tcp_transport.h:110
-net::TcpTransport::Send(ConnectionId,u8,ByteSpan,Reliability)	function	net	net-tcptransport-send-connectionid-u8-bytespan-reliability	net.md	engine/net/tcp_transport.h:120
-net::TcpTransport::Poll(Event*)	function	net	net-tcptransport-poll-event-star	net.md	engine/net/tcp_transport.h:125
-net::TcpTransport::Close(ConnectionId,u32)	function	net	net-tcptransport-close-connectionid-u32	net.md	engine/net/tcp_transport.h:131
-net::TcpTransport::Statistics(ConnectionId,ConnectionStats*) const	function	net	net-tcptransport-statistics-connectionid-connectionstats-star-const	net.md	engine/net/tcp_transport.h:138
-net::TcpTransport::Supports(Reliability) const	function	net	net-tcptransport-supports-reliability-const	net.md	engine/net/tcp_transport.h:142
-net::TcpTransport::DegradesUnreliable() const	function	net	net-tcptransport-degradesunreliable-const	net.md	engine/net/tcp_transport.h:148
-net::TcpTransport::MaxMessageBytes() const	function	net	net-tcptransport-maxmessagebytes-const	net.md	engine/net/tcp_transport.h:151
-net::TcpTransport::ChannelCount() const	function	net	net-tcptransport-channelcount-const	net.md	engine/net/tcp_transport.h:154
-net::TcpTransport::ConnectionCount() const	function	net	net-tcptransport-connectioncount-const	net.md	engine/net/tcp_transport.h:158
-net::TcpTransport::AcceptLimiterCounters() const	function	net	net-tcptransport-acceptlimitercounters-const	net.md	engine/net/tcp_transport.h:162
+net::TcpTransportConfig::max_total_receive_buffer_bytes	variable	net	net-tcptransportconfig-max-total-receive-buffer-bytes	net.md	engine/net/tcp_transport.h:74
+net::TcpTransportConfig::accept_limits	variable	net	net-tcptransportconfig-accept-limits	net.md	engine/net/tcp_transport.h:77
+net::TcpTransport	class	net	net-tcptransport	net.md	engine/net/tcp_transport.h:87
+net::TcpTransport::TcpTransport(StreamProvider&,const Clock&,const TcpTransportConfig&)	function	net	net-tcptransport-tcptransport-streamprovider-amp-const-clock-amp-const-tcptransportconfig-amp	net.md	engine/net/tcp_transport.h:94
+net::TcpTransport::~TcpTransport()	function	net	net-tcptransport-tilde-tcptransport	net.md	engine/net/tcp_transport.h:97
+net::TcpTransport::TcpTransport(const TcpTransport&)	function	net	net-tcptransport-tcptransport-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:99
+net::TcpTransport::operator=(const TcpTransport&)	function	net	net-tcptransport-operator-eq-const-tcptransport-amp	net.md	engine/net/tcp_transport.h:100
+net::TcpTransport::Listen(const Endpoint&)	function	net	net-tcptransport-listen-const-endpoint-amp	net.md	engine/net/tcp_transport.h:106
+net::TcpTransport::Connect(const Endpoint&,ConnectionId*)	function	net	net-tcptransport-connect-const-endpoint-amp-connectionid-star	net.md	engine/net/tcp_transport.h:113
+net::TcpTransport::Send(ConnectionId,u8,ByteSpan,Reliability)	function	net	net-tcptransport-send-connectionid-u8-bytespan-reliability	net.md	engine/net/tcp_transport.h:123
+net::TcpTransport::Poll(Event*)	function	net	net-tcptransport-poll-event-star	net.md	engine/net/tcp_transport.h:128
+net::TcpTransport::Close(ConnectionId,u32)	function	net	net-tcptransport-close-connectionid-u32	net.md	engine/net/tcp_transport.h:134
+net::TcpTransport::Statistics(ConnectionId,ConnectionStats*) const	function	net	net-tcptransport-statistics-connectionid-connectionstats-star-const	net.md	engine/net/tcp_transport.h:141
+net::TcpTransport::Supports(Reliability) const	function	net	net-tcptransport-supports-reliability-const	net.md	engine/net/tcp_transport.h:145
+net::TcpTransport::DegradesUnreliable() const	function	net	net-tcptransport-degradesunreliable-const	net.md	engine/net/tcp_transport.h:151
+net::TcpTransport::MaxMessageBytes() const	function	net	net-tcptransport-maxmessagebytes-const	net.md	engine/net/tcp_transport.h:154
+net::TcpTransport::ChannelCount() const	function	net	net-tcptransport-channelcount-const	net.md	engine/net/tcp_transport.h:157
+net::TcpTransport::ConnectionCount() const	function	net	net-tcptransport-connectioncount-const	net.md	engine/net/tcp_transport.h:161
+net::TcpTransport::AcceptLimiterCounters() const	function	net	net-tcptransport-acceptlimitercounters-const	net.md	engine/net/tcp_transport.h:165
 net::TimeBudget	class	net	net-timebudget	net.md	engine/net/time_budget.h:17
 net::TimeBudget::TimeBudget(const Reactor&,const WaitOptions&)	function	net	net-timebudget-timebudget-const-reactor-amp-const-waitoptions-amp	net.md	engine/net/time_budget.h:23
 net::TimeBudget::Next(bool*) const	function	net	net-timebudget-next-bool-star-const	net.md	engine/net/time_budget.h:38
@@ -9743,8 +9744,8 @@ net::udp::DenyReason	enum	net	net-udp-denyreason	net.md	engine/net/udp_protocol.
 net::udp::DenyReason::ServerFull	enumerator	net	net-udp-denyreason-serverfull	net.md	engine/net/udp_protocol.h:64
 net::udp::DenyReason::AddressLimit	enumerator	net	net-udp-denyreason-addresslimit	net.md	engine/net/udp_protocol.h:65
 net::udp::DenyReason::NotListening	enumerator	net	net-udp-denyreason-notlistening	net.md	engine/net/udp_protocol.h:66
-net::udp::FirstByte(PacketKind,bool)	function	net	net-udp-firstbyte-packetkind-bool	net.md	engine/net/udp_protocol.h:74
-net::udp::ParseFirstByte(u8,PacketKind*,bool*)	function	net	net-udp-parsefirstbyte-u8-packetkind-star-bool-star	net.md	engine/net/udp_protocol.h:82
+net::udp::FirstByte(PacketKind,bool,bool)	function	net	net-udp-firstbyte-packetkind-bool-bool	net.md	engine/net/udp_protocol.h:74
+net::udp::ParseFirstByte(u8,PacketKind*,bool*,bool*)	function	net	net-udp-parsefirstbyte-u8-packetkind-star-bool-star-bool-star	net.md	engine/net/udp_protocol.h:82
 net::udp::SipHash24(u64,u64,ByteSpan)	function	net	net-udp-siphash24-u64-u64-bytespan	net.md	engine/net/udp_protocol.h:92
 net::udp::SeqNewer(u16,u16)	function	net	net-udp-seqnewer-u16-u16	net.md	engine/net/udp_protocol.h:99
 net::udp::SeqDistance(u16,u16)	function	net	net-udp-seqdistance-u16-u16	net.md	engine/net/udp_protocol.h:106
@@ -9767,8 +9768,9 @@ net::udp::PayloadHeader::sequence	variable	net	net-udp-payloadheader-sequence	ne
 net::udp::PayloadHeader::ack	variable	net	net-udp-payloadheader-ack	net.md	engine/net/udp_protocol.h:184
 net::udp::PayloadHeader::ack_bits	variable	net	net-udp-payloadheader-ack-bits	net.md	engine/net/udp_protocol.h:185
 net::udp::PayloadHeader::has_ack	variable	net	net-udp-payloadheader-has-ack	net.md	engine/net/udp_protocol.h:186
-net::udp::WritePayloadHeader(const PayloadHeader&,Vector<byte>*)	function	net	net-udp-writepayloadheader-const-payloadheader-amp-vector-lt-byte-gt-star	net.md	engine/net/udp_protocol.h:193
-net::udp::ReadPayloadHeader(ByteSpan,PayloadHeader*,ByteSpan*)	function	net	net-udp-readpayloadheader-bytespan-payloadheader-star-bytespan-star	net.md	engine/net/udp_protocol.h:201
+net::udp::PayloadHeader::from_acceptor	variable	net	net-udp-payloadheader-from-acceptor	net.md	engine/net/udp_protocol.h:187
+net::udp::WritePayloadHeader(const PayloadHeader&,Vector<byte>*)	function	net	net-udp-writepayloadheader-const-payloadheader-amp-vector-lt-byte-gt-star	net.md	engine/net/udp_protocol.h:194
+net::udp::ReadPayloadHeader(ByteSpan,PayloadHeader*,ByteSpan*)	function	net	net-udp-readpayloadheader-bytespan-payloadheader-star-bytespan-star	net.md	engine/net/udp_protocol.h:202
 net::DefaultHandshakeLimits()	function	net	net-defaulthandshakelimits	net.md	engine/net/udp_transport.h:50
 net::UdpTransportConfig	struct	net	net-udptransportconfig	net.md	engine/net/udp_transport.h:63
 net::UdpTransportConfig::channels	variable	net	net-udptransportconfig-channels	net.md	engine/net/udp_transport.h:65

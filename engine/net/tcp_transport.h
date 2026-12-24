@@ -71,6 +71,9 @@ struct TcpTransportConfig
                                                      ///< one); more are closed on arrival.
     usize max_total_send_queue_bytes = 256u << 20;   ///< Bytes waiting to be written over all connections; `Send`
                                                      ///< returns [[net::ErrorCode::LimitExceeded]] above it.
+    usize max_total_receive_buffer_bytes = 256u << 20;  ///< Bytes of partly received frames over all connections; the
+                                                        ///< connection that would pass it is ended with
+                                                        ///< [[net::DisconnectReason::ProtocolError]].
     RateLimiterConfig accept_limits = DefaultAcceptLimits();  ///< Rates of accepted streams, per address and in total;
                                                               ///< a stream over the limit is closed on arrival. A
                                                               ///< stream that breaks the protocol before its handshake

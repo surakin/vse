@@ -596,13 +596,13 @@ Status Socket::SetKeepAliveTiming(u32 idle_seconds, u32 interval_seconds, u32 pr
 
 Status Socket::SetLinger(bool on, u32 seconds)
 {
-    if (!IsOpen() || datagram_)
+    if (!IsOpen() || datagram_ || (on && seconds != 0))
     {
-        return Status::Of(ErrorCode::Invalid);
+        return Status::Of(ErrorCode::Invalid);  // a close that waits would block whoever calls it
     }
     linger value{};
     value.l_onoff = on ? 1 : 0;
-    value.l_linger = static_cast<int>(seconds);
+    value.l_linger = 0;
     if (::setsockopt(Fd(handle_), SOL_SOCKET, SO_LINGER, &value, sizeof(value)) != 0)
     {
         return StatusFromErrno(os::LastError());

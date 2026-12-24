@@ -5735,11 +5735,11 @@ Sets how long keep-alive probes wait and repeat on a stream socket whose keep-al
 Status SetLinger(bool on, u32 seconds);
 ```
 
-Chooses what closing does with unsent data (`SO_LINGER`). With `on` and `seconds` of 0 the close is abortive: unsent data is dropped and the peer sees a reset (`RST`) instead of an orderly end. Otherwise the close is the system's default (orderly, in the background).
+Chooses what closing does with unsent data (`SO_LINGER`). With `on` and `seconds` of 0 the close is abortive: unsent data is dropped and the peer sees a reset (`RST`) instead of an orderly end. With `on` false the close is the system's default (orderly, in the background). A close that waits for the data (`on` with a positive `seconds`) would block the thread that closes and is not offered.
 
 | Field | Value |
 |---|---|
-| Fails | [`net::ErrorCode::Invalid`](#net-errorcode-invalid). |
+| Fails | [`net::ErrorCode::Invalid`](#net-errorcode-invalid) (a UDP socket, or `on` with `seconds` above 0). |
 | Backend | `setsockopt`. |
 
 ### `SetReceiveBuffer(usize,usize*)` {#net-socket-setreceivebuffer-usize-usize-star}
@@ -6614,7 +6614,7 @@ Waits for room in the queue, queues the frame and flushes the queue: the form of
 | Field | Value |
 |---|---|
 | Parameter `payload` | the frame's bytes; copied. |
-| Parameter `options` | token and timeout of the whole call. |
+| Parameter `options` | token and timeout of the whole call. A frame within `max_frame_bytes` but larger than the whole queue is sent too: it is held alone in the queue, which is larger than `send_queue_bytes` until it has left. |
 | Returns | success once the socket has taken every queued byte, this frame included. |
 | Fails | those of [`net::TcpStream::Send`](#net-tcpstream-send-bytespan) (except a full queue) and [`net::TcpStream::Flush`](#net-tcpstream-flush-usize-waitoptions). |
 
@@ -6813,6 +6813,16 @@ usize max_total_send_queue_bytes;
 ```
 
 Bytes waiting to be written over all connections; `Send` returns [`net::ErrorCode::LimitExceeded`](#net-errorcode-limitexceeded) above it.
+
+### `max_total_receive_buffer_bytes` {#net-tcptransportconfig-max-total-receive-buffer-bytes}
+
+`variable net::TcpTransportConfig::max_total_receive_buffer_bytes` — defined in `engine/net/tcp_transport.h`
+
+```cpp
+usize max_total_receive_buffer_bytes;
+```
+
+Bytes of partly received frames over all connections; the connection that would pass it is ended with [`net::DisconnectReason::ProtocolError`](#net-disconnectreason-protocolerror).
 
 ### `accept_limits` {#net-tcptransportconfig-accept-limits}
 
@@ -7840,12 +7850,12 @@ Why a server refused a connection.
 | <a id="net-udp-denyreason-addresslimit"></a>`AddressLimit` | `2` | This address already has its share of connections. |
 | <a id="net-udp-denyreason-notlistening"></a>`NotListening` | `3` | The endpoint does not accept connections. |
 
-## `FirstByte(PacketKind,bool)` {#net-udp-firstbyte-packetkind-bool}
+## `FirstByte(PacketKind,bool,bool)` {#net-udp-firstbyte-packetkind-bool-bool}
 
 `function net::udp::FirstByte` — defined in `engine/net/udp_protocol.h`
 
 ```cpp
-u8 FirstByte(PacketKind kind, bool has_ack = false);
+u8 FirstByte(PacketKind kind, bool has_ack = false, bool from_acceptor = false);
 ```
 
 Builds the first byte of a packet.
@@ -7857,12 +7867,12 @@ Builds the first byte of a packet.
 | Returns | kind, flag and version. |
 | Fails | never. |
 
-## `ParseFirstByte(u8,PacketKind*,bool*)` {#net-udp-parsefirstbyte-u8-packetkind-star-bool-star}
+## `ParseFirstByte(u8,PacketKind*,bool*,bool*)` {#net-udp-parsefirstbyte-u8-packetkind-star-bool-star-bool-star}
 
 `function net::udp::ParseFirstByte` — defined in `engine/net/udp_protocol.h`
 
 ```cpp
-bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack = nullptr);
+bool ParseFirstByte(u8 first, PacketKind* kind, bool* has_ack = nullptr, bool* from_acceptor = nullptr);
 ```
 
 Reads the first byte of a packet.
@@ -8133,6 +8143,16 @@ bool has_ack;
 ```
 
 False until the sender has received a packet: `ack` and `ack_bits` mean nothing.
+
+### `from_acceptor` {#net-udp-payloadheader-from-acceptor}
+
+`variable net::udp::PayloadHeader::from_acceptor` — defined in `engine/net/udp_protocol.h`
+
+```cpp
+bool from_acceptor;
+```
+
+Sent by the side that accepted the connection, which chose `connection`.
 
 ## `WritePayloadHeader(const PayloadHeader&,Vector<byte>*)` {#net-udp-writepayloadheader-const-payloadheader-amp-vector-lt-byte-gt-star}
 
