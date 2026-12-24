@@ -94,6 +94,12 @@ public:
             pending_.Clear();
             last_removal_seq_ = 0;
             world_id_ = context.WorldId();
+            // What the last world had in the scene goes with it.
+            for (usize i = 0; i < held_.Size(); ++i)
+            {
+                const renderer::InstancedId id = held_[i].id;
+                Drop(*scene, id, report);
+            }
         }
         // An add whose handle command could not land because the entity was destroyed at once.
         for (const Pending& p : pending_)

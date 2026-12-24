@@ -99,6 +99,12 @@ public:
             pending_.Clear();
             last_removal_seq_ = 0;
             world_id_ = context.WorldId();
+            // What the last world had in the scene goes with it.
+            for (usize i = 0; i < made_.Size(); ++i)
+            {
+                Drop(*scene, made_[i], report);
+            }
+            made_.Clear();
         }
         // An add whose handle command could not land because the entity was destroyed at once.
         for (const Pending& p : pending_)
@@ -191,6 +197,11 @@ private:
                     return;
                 }
                 ++report.terrains_added;
+                if (made_.Size() <= id.index)
+                {
+                    made_.Resize(id.index + 1);
+                }
+                made_[id.index] = id;
                 TerrainHandle handle;
                 handle.id = id;
                 context.Commands().Add<TerrainHandle>(entity, handle);
@@ -225,6 +236,7 @@ private:
     TerrainQueries<Without<Hidden>> no_;
     UniquePtr<TerrainOrphans> orphans_;
     Vector<Pending> pending_;
+    Vector<renderer::TerrainId> made_;  // what is in the scene, by the scene's slot
     Vec3d origin_ = Vec3d(0, 0, 0);
     u64 world_id_ = 0;
     u64 last_removal_seq_ = 0;

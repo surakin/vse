@@ -25,7 +25,7 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [x] A14 (depth format done; one UI pass per frame is the documented contract, left so) `UiRenderer`: refuse a second UI pass per frame; `ViewportTarget` validates the depth format (P15 D206)
 - [x] A15 (done 2026-12-24) `ui_demo` script parser: case-insensitive modifiers, digit keys, strict `frame:` and `type:` parsing (P15 D206)
 - [x] A16 (comments and empty tree done; headers and short hex are meant to pass) `ui_widget_style_check`: comments, short hex, `.h` files, fail when it finds nothing (P15 D206)
-- [ ] A17 Scene sync: a new `World` clears old objects; an entity changing between mesh and light is re-created (P17 review)
+- [x] A17 (done 2026-12-24) Scene sync: a new `World` clears old objects; an entity changing between mesh and light is re-created (P17 review)
 - [x] A18 (declined: only reachable on an out-of-memory abort or through a broken contract) ECS hardening: `EntityTable::Free` order, cache a refused layout, `Validate` covers free list, stamps and removal logs (P17 review)
 - [x] A19 (declined: overflowing the key needs about 16 GiB of chunks) `World::StorageOrder` checks its 24/20/20-bit limits (query indices D2)
 - [ ] A20 A load with `Replace` or `Merge` that fails leaves the world unchanged (P19 D260, D265)

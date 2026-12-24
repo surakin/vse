@@ -120,6 +120,8 @@ using MorphedObjects = Query<Read<animation::MorphWeights>, Read<RenderHandle>>;
 using UnmorphedObjects = Query<Read<RenderHandle>, Without<animation::MorphWeights>>;
 using ObjectOrphans = Query<Added<RenderHandle>, Write<RenderHandle>, Without<MeshRenderer>>;
 using LightOrphans = Query<Added<RenderHandle>, Write<RenderHandle>, Without<LightSource>>;
+// Lights that gained a mesh: an entity mirrors one of the two.
+using MeshedLights = Query<Added<RenderHandle>, Write<RenderHandle>, With<MeshRenderer>>;
 
 class RenderSync
 {
@@ -145,6 +147,7 @@ public:
         {
             ENGINE_ASSERT(scene_ == nullptr || scene_ == scene,
                           "RenderSync: the linked RenderScene changed between frames");
+            DropAll(*scene, report);
             Build(context);
             scene_ = scene;
             world_id_ = context.WorldId();
@@ -188,9 +191,26 @@ private:
             context.Query<Added<RenderHandle>, Write<RenderHandle>, Without<MeshRenderer>>());
         light_orphans_ = MakeUnique<LightOrphans>(
             context.Query<Added<RenderHandle>, Write<RenderHandle>, Without<LightSource>>());
+        meshed_lights_ = MakeUnique<MeshedLights>(
+            context.Query<Added<RenderHandle>, Write<RenderHandle>, With<MeshRenderer>>());
         pending_.Clear();
         keep_.Clear();
         last_removal_seq_ = 0;  // a new world numbers its removals from 1
+    }
+
+    // Removes everything the sync put into the scene: the world it mirrored is gone.
+    void DropAll(renderer::RenderScene& scene, SceneSyncReport& report)
+    {
+        for (usize i = 0; i < object_ids_.Size(); ++i)
+        {
+            DropObject(scene, object_ids_[i], report);
+        }
+        for (usize i = 0; i < light_ids_.Size(); ++i)
+        {
+            DropLight(scene, light_ids_[i], report);
+        }
+        object_ids_.Clear();
+        light_ids_.Clear();
     }
 
     void DropObject(renderer::RenderScene& scene, renderer::ObjectId id, SceneSyncReport& report)
@@ -365,6 +385,11 @@ private:
                 return;
             }
             keep_[id.index] = mr.mesh;
+            if (object_ids_.Size() <= id.index)
+            {
+                object_ids_.Resize(id.index + 1);
+            }
+            object_ids_[id.index] = id;
             ++report.objects_added;
             if (i == 0)
             {
@@ -517,11 +542,15 @@ private:
 
         // 2. Entities that lost their MeshRenderer or LightSource but kept a handle.
         object_orphans_->ForEach(
-            [&](RenderHandle& handle)
+            [&](Entity entity, RenderHandle& handle)
             {
                 if (handle.object.IsValid())
                 {
                     DropObjects(scene, handle, report);
+                    if (!handle.light.IsValid())
+                    {
+                        context.Commands().Remove<RenderHandle>(entity);  // the create queries look at it again
+                    }
                 }
             });
         light_orphans_->ForEach(
@@ -535,6 +564,20 @@ private:
                 if (!handle.object.IsValid() && !handle.light.IsValid())
                 {
                     context.Commands().Remove<RenderHandle>(entity);
+                }
+            });
+
+        meshed_lights_->ForEach(
+            [&](Entity entity, RenderHandle& handle)
+            {
+                if (handle.light.IsValid())
+                {
+                    DropLight(scene, handle.light, report);
+                    handle.light = renderer::LightId{};
+                    if (!handle.object.IsValid())
+                    {
+                        context.Commands().Remove<RenderHandle>(entity);
+                    }
                 }
             });
 
@@ -612,6 +655,11 @@ private:
                     return;
                 }
                 ++report.lights_added;
+                if (light_ids_.Size() <= id.index)
+                {
+                    light_ids_.Resize(id.index + 1);
+                }
+                light_ids_[id.index] = id;
                 RenderHandle handle;
                 handle.light = id;
                 context.Commands().Add<RenderHandle>(entity, handle);
@@ -631,6 +679,7 @@ private:
         skinned_->Finish();
         object_orphans_->Finish();
         light_orphans_->Finish();
+        meshed_lights_->Finish();
     }
 
     // The matrix an entity is drawn with: relative to the render origin, between the last two ticks with a history.
@@ -656,8 +705,11 @@ private:
     UniquePtr<UnmorphedObjects> unmorphed_;
     UniquePtr<ObjectOrphans> object_orphans_;
     UniquePtr<LightOrphans> light_orphans_;
+    UniquePtr<MeshedLights> meshed_lights_;
     Vector<Pending> pending_;
     Vector<renderer::GpuMeshPtr> keep_;
+    Vector<renderer::ObjectId> object_ids_;  // what is in the scene, by the scene's slot
+    Vector<renderer::LightId> light_ids_;
     renderer::RenderScene* scene_ = nullptr;
     u64 world_id_ = 0;
     Vec3d origin_ = Vec3d(0, 0, 0);

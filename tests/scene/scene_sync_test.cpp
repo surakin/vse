@@ -768,3 +768,49 @@ TEST_CASE("Scene sync: a camera made before the first tick does not glide in fro
     rig.Frame();
     CHECK(rig.world.Resource<CameraOutput>().camera.position.z == 10.0f);
 }
+
+TEST_CASE("Scene sync: an entity that changes between a mesh and a light is mirrored as what it is now", "[scene]")
+{
+    Rig rig;
+    const ecs::Entity e = rig.Spawn(1, 2, 3, rig.cube);
+    rig.Frame();
+    rig.Frame();
+    REQUIRE(rig.render_scene.ObjectCount() == 1);
+    REQUIRE(rig.world.Remove<MeshRenderer>(e) == ecs::Status::Ok);
+    REQUIRE(rig.world.Add(e, LightSource{}) == ecs::Status::Ok);
+    for (int i = 0; i < 3; ++i)
+    {
+        rig.Frame();
+    }
+    CHECK(rig.render_scene.ObjectCount() == 0);
+    CHECK(rig.render_scene.LightCount() == 1);
+    MeshRenderer mr;
+    mr.mesh = rig.cube;
+    REQUIRE(rig.world.Add(e, mr) == ecs::Status::Ok);  // a mesh wins over a light
+    for (int i = 0; i < 3; ++i)
+    {
+        rig.Frame();
+    }
+    CHECK(rig.render_scene.ObjectCount() == 1);
+    CHECK(rig.render_scene.LightCount() == 0);
+}
+
+TEST_CASE("Scene sync: a schedule run on a new world leaves nothing of the old one", "[scene]")
+{
+    Rig rig;
+    rig.Spawn(1, 2, 3, rig.cube);
+    rig.world.Create(At(0, 0, 0), ecs::WorldTransform{}, LightSource{});
+    rig.Frame();
+    rig.Frame();
+    REQUIRE(rig.render_scene.ObjectCount() == 1);
+    REQUIRE(rig.render_scene.LightCount() == 1);
+    ecs::World next;
+    next.SetResource(ecs::TransformReport{});
+    next.SetResource(SceneLink{&rig.render_scene});
+    next.SetResource(SceneSyncReport{});
+    next.SetResource(ActiveCamera{});
+    next.SetResource(CameraOutput{});
+    rig.schedule.Run(next, 0.016f);
+    CHECK(rig.render_scene.ObjectCount() == 0);
+    CHECK(rig.render_scene.LightCount() == 0);
+}
