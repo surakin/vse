@@ -6,7 +6,7 @@
 
 #include "debug/crash_state.h"
 #include "log/log.h"
-#include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "platform/windows/win32_window.h"
 #include "string/string.h"
 
@@ -31,8 +31,7 @@ bool PlatformWindowHost::Open(WindowBackend requested, StringView title, u32 wid
     const BackendPlan plan = PlanWin32WindowBackends(requested);
     if (plan.count == 0)
     {
-        ArenaAllocator scratch(128);
-        StringBuilder<ArenaAllocator> line(scratch);
+        StringBuilder<HeapAllocator> line(HeapAllocator::Default());
         line.Append("Window: no usable backend (")
             .Append(plan.refusal != nullptr ? plan.refusal : "none asked for")
             .Append(')');

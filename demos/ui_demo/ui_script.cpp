@@ -38,10 +38,49 @@ bool StartsWithWord(StringView word, const char* prefix)
     return true;
 }
 
+// Whether `word` starts with `prefix` in any case.
+bool StartsWithName(StringView word, const char* prefix)
+{
+    const usize n = CStrLength(prefix);
+    if (word.Length() < n)
+    {
+        return false;
+    }
+    for (usize i = 0; i < n; ++i)
+    {
+        const char c = word[i];
+        if ((c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c) != prefix[i])
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
 // The text after `prefix`.
 StringView After(StringView word, const char* prefix)
 {
     return word.Substring(CStrLength(prefix));
+}
+
+// A whole decimal number with nothing after it; false for anything else (`atol` would read "3x" as 3).
+bool ParseNumber(StringView text, long* out)
+{
+    if (text.Empty() || text.Length() > 9)
+    {
+        return false;
+    }
+    long value = 0;
+    for (usize i = 0; i < text.Length(); ++i)
+    {
+        if (text[i] < '0' || text[i] > '9')
+        {
+            return false;
+        }
+        value = value * 10 + (text[i] - '0');
+    }
+    *out = value;
+    return true;
 }
 
 bool SameName(StringView a, const char* b)
@@ -82,6 +121,11 @@ bool ParseKey(StringView name, Key* key)
     if (name.Length() == 1 && name[0] >= 'A' && name[0] <= 'Z')
     {
         *key = static_cast<Key>(static_cast<u8>(Key::A) + (name[0] - 'A'));
+        return true;
+    }
+    if (name.Length() == 1 && name[0] >= '0' && name[0] <= '9')
+    {
+        *key = static_cast<Key>(static_cast<u8>(Key::Num0) + (name[0] - '0'));
         return true;
     }
     if (name.Length() >= 2 && (name[0] == 'F' || name[0] == 'f'))
@@ -168,7 +212,13 @@ bool UiScript::Run(UiDemoApp* app, Surface* surface, ScriptHost* host, long fram
         const String<HeapAllocator>& word = words_[next_++];
         if (StartsWithWord(word.View(), "frame:"))
         {
-            wait_until_ = CStrToLong(word.CStr() + 6);
+            if (!ParseNumber(After(word.View(), "frame:"), &wait_until_))
+            {
+                char text[256];
+                const int n = FormatTo(text, sizeof(text), "script: cannot do '%s'", word.CStr());
+                error_ = OwnedWord(StringView(text, FittedLength(n, sizeof(text))));
+                return false;
+            }
             continue;
         }
         if (!RunWord(word.View(), app, surface, host))
@@ -225,6 +275,10 @@ bool UiScript::RunWord(StringView word, UiDemoApp* app, Surface* surface, Script
         while (i < utf8.Length())
         {
             const u8 lead = static_cast<u8>(utf8[i]);
+            if ((lead >> 6) == 2)
+            {
+                return false;  // a continuation byte with no lead: the text is not UTF-8
+            }
             usize len = lead < 0x80 ? 1 : (lead >> 5) == 6 ? 2 : (lead >> 4) == 14 ? 3 : 4;
             if (i + len > utf8.Length())
             {
@@ -248,22 +302,22 @@ bool UiScript::RunWord(StringView word, UiDemoApp* app, Surface* surface, Script
         u32 modifiers = 0;
         for (;;)
         {
-            if (StartsWithWord(name, "ctrl+"))
+            if (StartsWithName(name, "ctrl+"))
             {
                 modifiers |= os::kModCtrl;
                 name = After(name, "ctrl+");
             }
-            else if (StartsWithWord(name, "shortcut+"))  // the command shortcuts' modifier: Command on macOS
+            else if (StartsWithName(name, "shortcut+"))  // the command shortcuts' modifier: Command on macOS
             {
                 modifiers |= os::kModShortcut;
                 name = After(name, "shortcut+");
             }
-            else if (StartsWithWord(name, "shift+"))
+            else if (StartsWithName(name, "shift+"))
             {
                 modifiers |= os::kModShift;
                 name = After(name, "shift+");
             }
-            else if (StartsWithWord(name, "alt+"))
+            else if (StartsWithName(name, "alt+"))
             {
                 modifiers |= os::kModAlt;
                 name = After(name, "alt+");

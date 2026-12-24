@@ -145,6 +145,10 @@ TEST_CASE("viewport target: sizes, resize, release and recreate on the null devi
     renderer::ViewportTargetDesc desc;
     desc.with_depth = true;
     CHECK_FALSE(target.Create(device.Get(), desc, 0, 10, &registry, "vt"));
+    renderer::ViewportTargetDesc colour_as_depth = desc;
+    colour_as_depth.depth_format = rhi::Format::RGBA8_UNorm;
+    CHECK_FALSE(target.Create(device.Get(), colour_as_depth, 64, 32, &registry, "vt"));
+    CHECK(device->Resources().textures == 0);
     REQUIRE(target.Create(device.Get(), desc, 64, 32, &registry, "vt"));
     CHECK(registry.Count() == 1);
     CHECK(target.Width() == 64);

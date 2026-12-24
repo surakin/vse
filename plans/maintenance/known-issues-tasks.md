@@ -9,8 +9,8 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 
 ## A. Code fixes, no decision needed
 
-- [ ] A1 Small fixed arenas that grow a string abort on a long name or message: `input_probe`, `hello_window`, the Linux and Windows window hosts, the X11 and Wayland windows and connection (Container audit D12)
-- [ ] A2 `--rhi dx12` on Linux says the backend "is not registered"; say it is not built on this system (P13 D174)
+- [x] A1 (done 2026-12-24) Small fixed arenas that grow a string abort on a long name or message: `input_probe`, `hello_window`, the Linux and Windows window hosts, the X11 and Wayland windows and connection (Container audit D12)
+- [x] A2 (already fixed: the message says it is not built) `--rhi dx12` on Linux says the backend "is not registered"; say it is not built on this system (P13 D174)
 - [ ] A3 Particle emitter shapes and directions turn with their entity (P31 D589, P34 D635)
 - [ ] A4 Blend morph weights, instance sets, trees, terrain and particles between ticks (P32 D601)
 - [ ] A5 Report engine-side teleports to `TransformHistory::Snap` (scripts, `CharacterSet::SetPosition`) (P32 D601)
@@ -22,9 +22,9 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [ ] A11 Clipboard: X11 oversized foreign data, Wayland offer eviction and `set_actions` below version 3, Win32 emptying before a failed set, X11 `PointerMove` during a lock (P15 D206)
 - [ ] A12 Wayland resize lags behind the mouse: handle only the newest size (P15 D204, seen by the user)
 - [ ] A13 F6 to one swapchain format darkens the picture on Wayland: find which and fix the colour space (P8 D113, seen by the user)
-- [ ] A14 `UiRenderer`: refuse a second UI pass per frame; `ViewportTarget` validates the depth format (P15 D206)
-- [ ] A15 `ui_demo` script parser: case-insensitive modifiers, digit keys, strict `frame:` and `type:` parsing (P15 D206)
-- [ ] A16 `ui_widget_style_check`: comments, short hex, `.h` files, fail when it finds nothing (P15 D206)
+- [x] A14 (depth format done; one UI pass per frame is the documented contract, left so) `UiRenderer`: refuse a second UI pass per frame; `ViewportTarget` validates the depth format (P15 D206)
+- [x] A15 (done 2026-12-24) `ui_demo` script parser: case-insensitive modifiers, digit keys, strict `frame:` and `type:` parsing (P15 D206)
+- [x] A16 (comments and empty tree done; headers and short hex are meant to pass) `ui_widget_style_check`: comments, short hex, `.h` files, fail when it finds nothing (P15 D206)
 - [ ] A17 Scene sync: a new `World` clears old objects; an entity changing between mesh and light is re-created (P17 review)
 - [ ] A18 ECS hardening: `EntityTable::Free` order, cache a refused layout, `Validate` covers free list, stamps and removal logs (P17 review)
 - [ ] A19 `World::StorageOrder` checks its 24/20/20-bit limits (query indices D2)

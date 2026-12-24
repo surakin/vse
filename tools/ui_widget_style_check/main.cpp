@@ -11,6 +11,7 @@
 #include "gate_support.h"
 
 #include "cstr/format.h"
+#include "mem/heap_allocator.h"
 #include "log/output.h"
 
 namespace
@@ -37,7 +38,7 @@ bool IsNumberNeighbor(char c)
     return gates::IsIdentifierChar(c) || c == '.';
 }
 
-// `0[xX]` and six hex digits.
+// `0[xX]` and six hex digits. Shorter hex literals are bit masks and character codes, not colors or metrics.
 bool HasHexColor(StringView code)
 {
     for (usize i = 0; i + 8 <= code.Length(); ++i)
@@ -57,6 +58,44 @@ bool HasHexColor(StringView code)
         }
     }
     return false;
+}
+
+// Blanks `/* ... */`, which may run over several lines: `*inside` carries the state from line to line. A `//` comment
+// is left for the caller.
+Text StripBlockComments(StringView code, bool* inside)
+{
+    vse::StringBuilder<vse::HeapAllocator> out(vse::HeapAllocator::Default());
+    for (usize i = 0; i < code.Length(); ++i)
+    {
+        const bool pair = i + 1 < code.Length();
+        if (*inside)
+        {
+            if (pair && code[i] == '*' && code[i + 1] == '/')
+            {
+                out.Append("  ");
+                ++i;
+                *inside = false;
+                continue;
+            }
+            out.Append(' ');
+        }
+        else if (pair && code[i] == '/' && code[i + 1] == '/')
+        {
+            out.Append(code.Substring(i));
+            break;
+        }
+        else if (pair && code[i] == '/' && code[i + 1] == '*')
+        {
+            out.Append("  ");
+            ++i;
+            *inside = true;
+        }
+        else
+        {
+            out.Append(code[i]);
+        }
+    }
+    return vsebuild::MakeText(out.View());
 }
 
 // `(^|[^A-Za-z0-9_.])([3-9]|[1-9][0-9]+)(\.[0-9]*)?[fFuUlL]*($|[^A-Za-z0-9_.])`
@@ -119,6 +158,11 @@ int main(int argc, char** argv)
         vse::out::PrintError("ui_widget_style_check: cannot read the tree under %s\n", args.root_text.CStr());
         return 2;
     }
+    if (files.Size() == 0)
+    {
+        vse::out::PrintError("ui_widget_style_check: no .cpp file under %s/engine/ui/widgets\n", args.root_text.CStr());
+        return 1;
+    }
     for (const Text& file : files)
     {
         const StringView f = file.View();
@@ -130,11 +174,13 @@ int main(int argc, char** argv)
         }
         List<StringView> lines;
         gates::Lines(whole.View(), &lines);
+        bool in_comment = false;
         for (usize n = 0; n < lines.Size(); ++n)
         {
             // The script read the line with `;`, `[` and `]` tagged and showed it with only the `;` put back.
             const Text l = gates::TagText(lines[n]);
-            Text code = gates::StripQuotedPairs(l.View());
+            const Text unquoted = gates::StripQuotedPairs(l.View());
+            Text code = StripBlockComments(unquoted.View(), &in_comment);
             const usize slashes = code.View().Find("//");
             if (slashes != code.Length())
             {

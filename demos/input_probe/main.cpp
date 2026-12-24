@@ -11,7 +11,7 @@
 // Options: --backend=wayland|x11|win32|cocoa|auto, --run-seconds=N (default 60).
 #include "app/application.h"
 #include "log/log.h"
-#include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "os/command_line.h"
 #include "os/os.h"
 #include "platform/cursor.h"
@@ -57,8 +57,7 @@ const char* TypeName(os::InputEventType type)
 
 void Print(const os::InputEvent& e)
 {
-    ArenaAllocator scratch(512);
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append(TypeName(e.type));
     switch (e.type)
     {
@@ -107,8 +106,7 @@ void Print(const os::InputEvent& e)
 
 void Say(const char* text)
 {
-    ArenaAllocator scratch(4096);  // the banner line is longer than 256 bytes
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append("probe: ").Append(text).Append('\n');
     os::Write(1, line.CStr(), line.View().Length());
 }
@@ -212,8 +210,7 @@ bool InputProbe::OnStart()
 {
     os::Window* window = Window();
     {
-        ArenaAllocator scratch(4096);  // the banner line is longer than 256 bytes
-        StringBuilder<ArenaAllocator> line(scratch);
+        StringBuilder<HeapAllocator> line(HeapAllocator::Default());
         line.Append("backend ")
             .Append(window->BackendName())
             .Append(": shapes=")
@@ -332,8 +329,7 @@ void InputProbe::OnEvent(const os::InputEvent& e)
     {
         shape_ = (shape_ + 1) % static_cast<u32>(os::CursorShape::Count);
         const bool ok = window->SetCursor(static_cast<os::CursorShape>(shape_));
-        ArenaAllocator scratch(128);
-        StringBuilder<ArenaAllocator> line(scratch);
+        StringBuilder<HeapAllocator> line(HeapAllocator::Default());
         line.Append("cursor shape ").AppendUInt(shape_).Append(ok ? " set" : " refused").Append('\n');
         os::Write(1, line.CStr(), line.View().Length());
     }
@@ -358,8 +354,7 @@ void InputProbe::OnEvent(const os::InputEvent& e)
     {
         for (os::ClipboardKind kind : {os::ClipboardKind::Clipboard, os::ClipboardKind::Primary})
         {
-            ArenaAllocator scratch(4096);  // the banner line is longer than 256 bytes
-            StringBuilder<ArenaAllocator> line(scratch);
+            StringBuilder<HeapAllocator> line(HeapAllocator::Default());
             line.Append(kind == os::ClipboardKind::Clipboard ? "clipboard" : "primary")
                 .Append(": text=")
                 .AppendUInt(window->ClipboardHasFormat(kind, os::ClipboardFormat::Text, StringView()));

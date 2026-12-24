@@ -15,7 +15,7 @@
 #undef CursorShape  // <X11/X.h> defines it as a number; the engine has os::CursorShape
 
 #include "log/log.h"
-#include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "os/os.h"
 #include "platform/linux/key_translate.h"
 #include "platform/linux/x11/x11_clipboard_impl.inc"
@@ -38,8 +38,7 @@ constexpr unsigned long kPlaceholderFillColor = 0x264F78;
 
 void LogResize(u32 width, u32 height)
 {
-    ArenaAllocator scratch(256);
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append("X11: window resized to ").AppendUInt(width).Append('x').AppendUInt(height);
     Log(LogPlatform, LogVerbosity::Info, line.View());
 }

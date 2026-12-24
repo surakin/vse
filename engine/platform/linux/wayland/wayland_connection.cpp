@@ -1,7 +1,7 @@
 #include "platform/linux/wayland/wayland_connection.h"
 
 #include "log/log.h"
-#include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "string/string.h"
 
 namespace vse::os::wayland
@@ -24,8 +24,7 @@ constexpr xdg_wm_base_listener kXdgWmBaseListener = {
 
 void LogBoundGlobal(const char* interface_name, u32 version)
 {
-    ArenaAllocator scratch(256);
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append("Wayland: bound ").Append(interface_name).Append(" v").AppendUInt(version);
     Log(LogPlatform, LogVerbosity::Info, line.View());
 }

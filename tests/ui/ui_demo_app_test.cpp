@@ -452,3 +452,17 @@ TEST_CASE("A script word that cannot be done is reported whole, however long it 
     CHECK(script.LastError().Length() < 256);  // the message is cut to its buffer; it used to read past the end of it
     CHECK(script.LastError().Length() > 200);
 }
+
+TEST_CASE("The script takes modifiers in any case and digit keys, and refuses what it cannot read", "[ui][ui_demo]")
+{
+    DemoRig rig;
+    REQUIRE(rig.h.Valid());
+    REQUIRE(RunScript(rig, "click:text_name key:7 key:Ctrl+A key:SHIFT+tab"));
+    for (const char* bad : {"frame:3x", "frame:", "type:\x80"})
+    {
+        ui_demo::UiScript script;
+        script.Parse(StringView(bad));
+        DemoHost host;
+        CHECK_FALSE(script.Run(&rig.app, &rig.h.GetSurface(), &host, 0));
+    }
+}

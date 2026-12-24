@@ -4,7 +4,7 @@
 
 #include "debug/crash_state.h"
 #include "log/log.h"
-#include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "platform/linux/wayland/wayland_platform_window.h"
 #include "platform/linux/x11/x11_window.h"
 
@@ -32,8 +32,7 @@ bool EnvSet(const char* name)
 
 void LogChosen(const char* backend)
 {
-    ArenaAllocator scratch(128);
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append("Window: using ").Append(backend).Append(" backend");
     Log(LogPlatform, LogVerbosity::Info, line.View());
     debug::SetCrashStateText("window", backend);  // the crash report says which display backend this run used
@@ -54,8 +53,7 @@ bool PlatformWindowHost::Open(WindowBackend requested, StringView title, u32 wid
     {
         if (plan.refusal != nullptr)
         {
-            ArenaAllocator scratch(128);
-            StringBuilder<ArenaAllocator> line(scratch);
+            StringBuilder<HeapAllocator> line(HeapAllocator::Default());
             line.Append("Window: no usable backend (").Append(plan.refusal).Append(')');
             Log(LogPlatform, LogVerbosity::Error, line.View());
         }

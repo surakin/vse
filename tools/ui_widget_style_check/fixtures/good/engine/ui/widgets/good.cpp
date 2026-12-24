@@ -4,4 +4,7 @@ void Good(Canvas& c) {
     const u32 white = ~0u;
     const char* s = "text with 0xFF112233 and 100";
     c.DrawLine(a, b, 1.0f, white);
+    /* 0xFF112233 and 99
+       and 40 over two lines */
+    const u32 bits = 0x7Fu | 0xC0u;
 }

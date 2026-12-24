@@ -3,6 +3,7 @@
 #include "app/application.h"
 #include "log/log.h"
 #include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "os/command_line.h"
 #include "platform/entry_point.h"
 #include "platform/input.h"
@@ -16,8 +17,7 @@ namespace
 
 void WriteLine(StringView label, StringView value)
 {
-    ArenaAllocator scratch(256);
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append(label).Append(value).Append('\n');
     os::Write(1, line.CStr(), line.View().Length());
 }
@@ -87,8 +87,7 @@ void LogInputIfChanged(const os::InputState& in, InputSnapshot& prev)
                    cur.scroll_dy != prev.scroll_dy || cur.keys_down != prev.keys_down;
     if (changed)
     {
-        ArenaAllocator scratch(512);
-        StringBuilder<ArenaAllocator> line(scratch);
+        StringBuilder<HeapAllocator> line(HeapAllocator::Default());
         line.Append("input: mouse=(").AppendFloat(cur.mouse_x, 1).Append(',').AppendFloat(cur.mouse_y, 1);
         line.Append(") inside=").AppendUInt(cur.inside ? 1 : 0);
         line.Append(" buttons=0x").AppendHex(cur.buttons);
@@ -134,8 +133,7 @@ protected:
     {
         if (print_frame_times_)
         {
-            ArenaAllocator scratch(256);
-            StringBuilder<ArenaAllocator> line(scratch);
+            StringBuilder<HeapAllocator> line(HeapAllocator::Default());
             line.Append("delta_ms: ").AppendFloat(seconds * 1000.0, 3).Append('\n');
             os::Write(1, line.CStr(), line.View().Length());
         }
@@ -221,8 +219,7 @@ int EngineMain(int argc, char** argv)
     }
     for (usize i = 0; i < cmd_line.FlagCount(); ++i)
     {
-        ArenaAllocator scratch(256);
-        StringBuilder<ArenaAllocator> line(scratch);
+        StringBuilder<HeapAllocator> line(HeapAllocator::Default());
         line.Append("flag: --").Append(cmd_line.FlagName(i));
         if (cmd_line.FlagHasValue(i))
         {

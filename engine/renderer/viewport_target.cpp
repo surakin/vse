@@ -16,6 +16,12 @@ bool ViewportTarget::Make(rhi::Device* device, u32 width, u32 height, rhi::Textu
         RenderLog(LogVerbosity::Error, "ViewportTarget '%s': a size of %ux%u is empty", name_, width, height);
         return false;
     }
+    if (desc_.with_depth && !rhi::FormatInfo(desc_.depth_format).is_depth)
+    {
+        RenderLog(LogVerbosity::Error, "ViewportTarget '%s': '%s' is not a depth format", name_,
+                  rhi::FormatInfo(desc_.depth_format).name);
+        return false;
+    }
     const rhi::DeviceCaps& caps = device->Caps();
     if (width > caps.max_texture_dimension_2d || height > caps.max_texture_dimension_2d)
     {

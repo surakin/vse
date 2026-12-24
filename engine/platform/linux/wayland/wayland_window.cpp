@@ -5,7 +5,7 @@
 #include <unistd.h>
 
 #include "log/log.h"
-#include "mem/arena_allocator.h"
+#include "mem/heap_allocator.h"
 #include "platform/window.h"
 #include "cstr/mem_ops.h"
 
@@ -44,8 +44,7 @@ constexpr u32 kPlaceholderFillColor = 0xFF264F78;
 
 void LogResize(u32 width, u32 height)
 {
-    ArenaAllocator scratch(256);
-    StringBuilder<ArenaAllocator> line(scratch);
+    StringBuilder<HeapAllocator> line(HeapAllocator::Default());
     line.Append("Wayland: window resized to ").AppendUInt(width).Append('x').AppendUInt(height);
     Log(LogPlatform, LogVerbosity::Info, line.View());
 }
