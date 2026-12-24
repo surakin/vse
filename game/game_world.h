@@ -12,6 +12,7 @@
 #include "asset/resource_table.h"
 #include "combat.h"
 #include "containers/array.h"
+#include "containers/deque.h"
 #include "containers/unique_ptr.h"
 #include "actor_components.h"
 #include "containers/vector.h"
@@ -412,7 +413,7 @@ private:
     Vector<Projectile> projectiles_;
     Array<UniquePtr<Prop>, kWeapons> held_;
     Arsenal arsenal_;
-    Vector<Cue> cues_;
+    Deque<Cue> cues_;
     f32 stride_ = 0.0f;  // metres walked since the last footstep
     Vec3 muzzle_ = Vec3(0.0f, 0.0f, 0.0f);
     Vec3 position_ = Vec3(0.0f, 0.0f, 0.0f);

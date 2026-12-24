@@ -8,6 +8,7 @@
 #include "io/file.h"
 #include "log/output.h"
 #include "asset/script_blob.h"
+#include "containers/hash.h"
 #include "containers/shared_bytes.h"
 #include "math/quaternion.h"
 #include "navigation/nav_blob.h"
@@ -25,12 +26,12 @@ constexpr f32 kEnemyEyes = 1.5f;  // over the floor, what a ray leaves from
 
 u64 TextMark(const Vector<u8>& text)
 {
-    u64 hash = 0xcbf29ce484222325ull;
+    Fnv1a64Builder hash;
     for (const u8 byte_of : text)
     {
-        hash = (hash ^ byte_of) * 0x100000001b3ull;
+        hash.AddByte(byte_of);
     }
-    return hash;
+    return hash.Value();
 }
 
 // A source as the minter stores it: no byte order mark, lines that end with a newline, and `module` asked for by its

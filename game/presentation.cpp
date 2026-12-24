@@ -194,8 +194,7 @@ void Presentation::Play(Sound sound, const Vec3& at, bool own, f32 gain)
     }
     if (sounds_.Size() == kMostSounds)
     {
-        static_cast<void>(entities_.Destroy(sounds_[0].entity));
-        sounds_.Remove(0);
+        static_cast<void>(entities_.Destroy(sounds_.PopFront().entity));
     }
     const ecs::Entity entity = entities_.Create(TransformAt(at));
     audio::AudioSource source;
@@ -210,7 +209,7 @@ void Presentation::Play(Sound sound, const Vec3& at, bool own, f32 gain)
     source.attenuation.max_distance = 60.0f;  // as far as the rifle reaches
     if (entities_.Add(entity, Move(source)) == ecs::Status::Ok)
     {
-        sounds_.Push(Live{entity, 0.0f, false, sound});
+        sounds_.PushBack(Live{entity, 0.0f, false, sound});
     }
 }
 
@@ -218,8 +217,7 @@ void Presentation::Show(Effect effect, const Vec3& at, f32 seconds, f32 scale)
 {
     if (effects_.Size() == kMostEffects)
     {
-        static_cast<void>(entities_.Destroy(effects_[0].entity));
-        effects_.Remove(0);
+        static_cast<void>(entities_.Destroy(effects_.PopFront().entity));
     }
     const ecs::Entity entity = entities_.Create(TransformAt(at));
     particles::ParticleEmitter emitter;
@@ -228,7 +226,7 @@ void Presentation::Show(Effect effect, const Vec3& at, f32 seconds, f32 scale)
     emitter.seed = ++shown_;
     if (entities_.Add(entity, emitter) == ecs::Status::Ok)
     {
-        effects_.Push(Live{entity, seconds});
+        effects_.PushBack(Live{entity, seconds});
     }
 }
 
@@ -291,15 +289,17 @@ void Presentation::Tick(const renderer::Camera& listener, const Vec3& ears, f32 
         case Cue::Kind::Pickup: Play(Sound::Pickup, cue.position, cue.own, 0.7f); break;
         }
     }
+    // Each one is taken from the front and, while it lasts, put back at the end: the order stays.
     for (usize i = effects_.Size(); i > 0; --i)
     {
-        Live& live = effects_[i - 1];
+        Live live = effects_.PopFront();
         live.left -= seconds;
         if (live.left <= 0.0f)
         {
             static_cast<void>(entities_.Destroy(live.entity));  // what is in the air lives out
-            effects_.Remove(i - 1);
+            continue;
         }
+        effects_.PushBack(live);
     }
     system_->Update(entities_, seconds, nanos);
     if (mixer_ == nullptr)
@@ -321,14 +321,15 @@ void Presentation::Tick(const renderer::Camera& listener, const Vec3& ears, f32 
     // A sound that got no voice in its first update (out of earshot, or too many) is not kept to be played later.
     for (usize i = sounds_.Size(); i > 0; --i)
     {
-        const ecs::Entity entity = sounds_[i - 1].entity;
-        const bool silent = !sounds_[i - 1].heard && !spatial_.IsReal(entity);
-        sounds_[i - 1].heard = true;
-        if (silent || spatial_.IsFinished(entity))
+        Live live = sounds_.PopFront();
+        const bool silent = !live.heard && !spatial_.IsReal(live.entity);
+        live.heard = true;
+        if (silent || spatial_.IsFinished(live.entity))
         {
-            static_cast<void>(entities_.Destroy(entity));
-            sounds_.Remove(i - 1);
+            static_cast<void>(entities_.Destroy(live.entity));
+            continue;
         }
+        sounds_.PushBack(live);
     }
 }
 

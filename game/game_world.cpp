@@ -17,6 +17,7 @@
 #include "asset/resource_table.h"
 #include "cstr/format.h"
 #include "containers/array.h"
+#include "containers/hash.h"
 #include "ecs/query.h"
 #include "ecs/transform.h"
 #include "io/file.h"
@@ -70,7 +71,7 @@ u64 Mix(u64 hash, f64 value)
 {
     u64 bits = 0;
     MemCopy(&bits, &value, sizeof(bits));
-    return (hash ^ bits) * 1099511628211ull;
+    return (hash ^ bits) * kFnv1a64Prime;  // one step over the whole word, not byte by byte
 }
 
 }  // namespace
@@ -667,9 +668,9 @@ void GameWorld::AddCue(Cue::Kind kind, const Vec3& position, const Vec3& normal,
 {
     if (cues_.Size() == kCuesKept)
     {
-        cues_.Remove(0);
+        static_cast<void>(cues_.PopFront());
     }
-    cues_.Push(Cue{kind, position, normal, own});
+    cues_.PushBack(Cue{kind, position, normal, own});
 }
 
 void GameWorld::TakeCues(Vector<Cue>* out)

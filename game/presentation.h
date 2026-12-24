@@ -8,6 +8,7 @@
 #include "audio/spatial_audio.h"
 #include "audio_physics/physics_occlusion.h"
 #include "containers/array.h"
+#include "containers/deque.h"
 #include "containers/unique_ptr.h"
 #include "containers/vector.h"
 #include "ecs/world.h"
@@ -131,8 +132,8 @@ private:
     audio::VoiceId music_voice_;
     bool music_playing_ = false;
     ecs::Entity listener_;
-    Vector<Live> sounds_;
-    Vector<Live> effects_;
+    Deque<Live> sounds_;   // oldest first
+    Deque<Live> effects_;  // oldest first
     Vector<Cue> cues_;
     Vec3 ears_ = Vec3(0.0f, 0.0f, 0.0f);
 };
