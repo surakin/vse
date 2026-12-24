@@ -5,7 +5,7 @@
 #include "app/application.h"
 #include "audio/audio_settings.h"
 #include "audio/audio_system.h"
-#include "build_paths.h"
+#include "data_files.h"
 #include "containers/array.h"
 #include "cstr/format.h"
 #include "app_ui/ui_layer.h"
@@ -34,15 +34,26 @@ constexpr const char* kViews[] = {"top_down", "first_person"};
 
 const char kUsage[] =
     "usage: game [--view top_down|first_person] [--pak FILE] [--frames N] [--screenshot out.ppm] [--backend wayland|x11|win32|cocoa]\n"
-    "  --pak FILE      the game's assets (default: the pak the build made)\n"
+    "  --pak FILE      the game's assets (default: game.pak beside the program, else the build's)\n"
     "  --frames N      stop after N frames\n"
     "  --screenshot P  draw offscreen, no window, and write the last frame to P (a binary PPM)\n"
     "Keys: W/A/S/D or the arrows move, Shift sprints, the pointer aims or looks, the left button fires,\n"
     "      R reloads, 1 and 2 choose the weapon, V changes view, E uses, F5 saves, F9 loads, F11 is fullscreen, Escape pauses.\n";
 
+// The files beside the program in a package, else the build's: looked up once.
+const game::DataFiles& Files()
+{
+    static const game::DataFiles files = []
+    {
+        io::Path folder;
+        return game::FindDataFiles(io::ExecutableDirectory(&folder).Ok() ? folder : io::Path());
+    }();
+    return files;
+}
+
 void RegisterGameSettings(settings::Registry* registry, void*)
 {
-    settings::SettingDesc pak = settings::MakeText("game.pak", GAME_PAK_FILE);
+    settings::SettingDesc pak = settings::MakeText("game.pak", Files().pak.CStr());
     pak.env = "ENGINE_GAME_PAK";
     pak.flag = "pak";
     pak.label = "Game assets";
@@ -232,7 +243,7 @@ protected:
     {
         setup.max_objects = 4096;
         setup.max_lights = 64;
-        setup.font_path = build_paths::LIBERATION_SANS_FONT_FILE;
+        setup.font_path = Files().text_font.CStr();
     }
 
     bool OnStart() override
@@ -252,7 +263,7 @@ protected:
                                                                    : audio::DeviceKind::Platform;
         sound_.Init(sound, os::MonotonicTimeNanos());
         app::UiLayerDesc ui;
-        ui.font_file = StringView(GAME_ASSETS_DIR "/fonts/Kenney Future.ttf");
+        ui.font_file = Files().ui_font.View();
         if (!ui_.Start(*this, ui) || !StartLevel())
         {
             return false;

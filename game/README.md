@@ -24,3 +24,8 @@ Everything in `assets/` but `scripts/` and `levels/` is from Kenney's packs (www
 - `fonts/`: the HUD and menu font, used as the file it is.
 
 All but the font are minted into one pak by `asset_mint pack-files`, a step of the game's build (`game/build.conf`); `vsebuild build game` leaves it in the build tree. A new asset is added to that step's `inputs` and `arguments` (a test mints every file it finds here and fails on a difference).
+
+## A copy that runs on its own
+
+`scripts/package-game.sh <folder>` builds the game in `build/vse-linux-release` and copies it, its pak, its fonts and the licences into the folder (Linux). A folder that holds `game.pak` and `fonts/` beside the program is used as
+a package: nothing is read from the source or build tree.
