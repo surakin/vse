@@ -3,7 +3,7 @@
 **Depends on:** Phase 33 (anti-aliasing), Phase 32 (the application loop: the game derives from its `Application`), and Phases 0-30 at minimum (Phase 29: the build tool; Phase 30: pathfinding and navigation, which the game's characters use) (core engine, physics, audio,
 scripting), plus Phase 13 (Windows port) since the definition of done below
 requires running on Windows too. The editor (a future project) comes after this phase, so content is
-hand-authored via the asset pipeline. Doesn't need Unreal import (Phases 36-37) — this demo is
+hand-authored via the asset pipeline. Doesn't need Unreal import — this demo is
 hand-authored content, not an Unreal-sourced one.
 **Goal:** a small real game built with the engine — the first genuine
 dogfooding of every system, surfacing real bugs and API ergonomics

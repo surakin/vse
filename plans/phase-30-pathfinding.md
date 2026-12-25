@@ -46,12 +46,12 @@ Design and setup (541), vocabulary (542), the bake pipeline (543-549), the runti
 - **3D tiled navigation mesh first; a grid for 2D** (Day 561), both behind one `Status`, `Filter` and ticket vocabulary so the path service and the crowd accept either.
 - **A tile cache for dynamic worlds** (Day 558): the baked tile keeps its compact layer data so an obstacle rebuilds only the late stages, a few tiles per frame on the job system.
 - **Queries are jobs**: tickets, a per-frame node budget, sliced searches, results published at the sync point in ticket order.
-- **Large worlds: tiles stream** (Day 559, add and remove at the sync point, a memory budget, a coarse tile graph); the world-streaming policy that decides what to load stays Phase 38.
+- **Large worlds: tiles stream** (Day 559, add and remove at the sync point, a memory budget, a coarse tile graph); the world-streaming policy that decides what to load stays the feature-parity project.
 - **CPU only, portable**: no RHI, no shaders; nothing to reset on a device loss.
 
 ## Out of scope
 
-Animation-driven root motion on the path (the follower exposes velocities and link events only), flying and swimming volumes (a 3D voxel navigation space), hierarchical planners above the coarse tile graph, learned or utility-AI behaviors, and the world streaming policy (Phase 38).
+Animation-driven root motion on the path (the follower exposes velocities and link events only), flying and swimming volumes (a 3D voxel navigation space), hierarchical planners above the coarse tile graph, learned or utility-AI behaviors, and the world streaming policy (the feature-parity project).
 
 ## Open questions
 

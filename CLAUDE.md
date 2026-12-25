@@ -434,10 +434,10 @@ table in `PLAN.md`.
   justified exception to the third-party-dependency line, ships inside
   the runtime engine/game binary — see `PLAN.md` assumption #13. Designed
   with a pluggable language-backend seam so more languages can be added
-  later without a redesign. Phase 37's Blueprint importer targets this
+  later without a redesign. The Unreal Blueprint importer targets this
   (transpiling to Lua) instead of a custom VM.
-- **Unreal Engine project import is a headline objective**, not a nice-to-
-  have (Phases 36 and 37): loading a real, unmodified UE 5.3+ project's
+- **Unreal Engine project import is a headline objective** (not scheduled: its projects are in `plans/future/` since 2026-12-26), not a nice-to-
+  have (the Unreal import projects): loading a real, unmodified UE 5.3+ project's
   meshes/textures/materials/levels, and eventually Blueprint gameplay
   logic, directly into this engine. Deliberately sequenced *after*
   multiplatform support (Phases 13 and 21 and the future mobile and console ports) rather than right after the asset
@@ -448,7 +448,7 @@ table in `PLAN.md`.
   from-scratch reverse-engineered parser — scoped to the import tool
   only, never linked or shipped in the engine/game runtime (see
   `PLAN.md` assumption #6). **Open risk, unresolved:** Epic's UE EULA
-  terms need review before Phase 36 work starts — flagged in `PLAN.md`,
+  terms need review before the Unreal asset import project work starts — flagged in `PLAN.md`,
   not yet resolved.
 - **The GUI is the engine's own widget toolkit, not a third-party one**
   (Phase 15): a retained-mode widget set (menus, buttons, comboboxes,

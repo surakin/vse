@@ -43,7 +43,7 @@ compiler.
    editor tools. The offline import tool links a DLL built from Unreal's
    own source to do the parsing (assumption #6) — scoped to that tool,
    never shipped in the engine/game runtime. This is a headline
-   differentiator, not an afterthought.
+   differentiator, not an afterthought. Its work is not scheduled: it is a future project since 2026-12-26 (below).
 
 This is a solo, AI-assisted effort with no fixed calendar — progress happens
 in whatever increments of time/credits are available. The plan is written
@@ -208,7 +208,7 @@ interpretations keep it buildable — flag any that don't match intent:
    license terms, not permissively-licensed open source, and has its own
    rules about how UE code can be used and redistributed. Given this
    project's stated mission is to build a competing engine, the EULA
-   terms need an actual review before Phase 36 work starts — don't assume
+   terms need an actual review before the Unreal asset import project work starts — don't assume
    this is fine by default.
 7. **First target CPU/ABI: x86-64 Linux, System V ABI.** Since Phase 13 also **Windows x64** (the Microsoft x64 calling convention,
    MSVC and `clang-cl` with the MSVC ABI). ARM64 is handled when a platform phase needs it (no Windows ARM64 build yet). **First target Unreal version: UE 5.3+** (property serialization
@@ -318,7 +318,7 @@ interpretations keep it buildable — flag any that don't match intent:
     with a pluggable language-backend seam (matching the pattern already
     used for the RHI, resource, and window backends) so more "well-known
     languages" can be added later as additive backends, not a redesign.
-    Phase 37's Blueprint importer targets this scripting subsystem
+    the Unreal Blueprint importer targets this scripting subsystem
     (transpiling Blueprint graphs into Lua) instead of a custom VM.
     **Open note, not yet resolved:** LuaJIT's JIT (runtime code
     generation) is disallowed on iOS App Store builds and typically on
@@ -338,7 +338,7 @@ interpretations keep it buildable — flag any that don't match intent:
     are no synchronous cross-entity calls and no shared mutable script
     state. Details in `plans/phase-27-scripting.md` (Days 444-477).
     **Final design (Day 477):** built as described, see assumption #31 for the model, its limits and the measured cost.
-14. **Unreal import (Phases 36-37) is sequenced after multiplatform
+14. **Unreal import is sequenced after multiplatform
     support (Phases 13 and 21 and the future mobile and console ports), not immediately after the asset pipeline
     (Phase 22).** Originally Phases 13 and 14 in an earlier draft's
     numbering (superseded by this reordering itself, not part of the
@@ -775,9 +775,6 @@ PLAN.md
 | 33 | **Anti-aliasing** (added 2026-12-22, the user's request; Days 609-624) | Linux first, then Windows and macOS | [plans/phase-33-anti-aliasing.md](plans/phase-33-anti-aliasing.md) | Post-process filter, supersampling through the render scale, temporal and multisample anti-aliasing on every backend, switchable at run time |
 | 34 | First playable demo | Linux, Windows | [plans/phase-34-first-playable-demo.md](plans/phase-34-first-playable-demo.md) | A small real game built with the engine, dogfooding every system |
 | 35 | **Shadows** (added 2026-12-25, the user's request; Days 645-666) | Linux first, then Windows and macOS | [plans/phase-35-shadows.md](plans/phase-35-shadows.md) | Sun, spot and point lights cast shadows on every backend, on by default, with stable edges, a bounded and measured cost, and the game's rooms lit only by their own lamps |
-| 36 | **Unreal asset & level import** | Linux | [plans/phase-36-unreal-asset-import.md](plans/phase-36-unreal-asset-import.md) | A real UE5 project's meshes/textures/materials/one level import and render in-engine |
-| 37 | **Unreal Blueprint import** | Linux | [plans/phase-37-unreal-blueprint-import.md](plans/phase-37-unreal-blueprint-import.md) | A simple real Blueprint's logic runs correctly, transpiled to Lua and executed via Phase 27's scripting subsystem |
-| 38 | Feature-parity push | all | [plans/phase-38-feature-parity.md](plans/phase-38-feature-parity.md) | Ongoing: advanced rendering, world streaming, replication on top of Phase 20's transport — scoped when reached |
 
 ## Future projects (not scheduled, not phases)
 
@@ -788,6 +785,9 @@ PLAN.md
 - [WebAssembly and WebGPU port](plans/future/webgpu-wasm.md): evaluated 2026-11-22, feasible, needs two spikes and three decisions from the user first.
 - [Video playback](plans/future/video-playback.md): video assets and a decoder in the engine, and a video player in the editor; written down 2026-12-25 (the user), not part of the editor project's first version.
 - [The editor](plans/future/editor.md): projects outside the engine, a shell of applets, a reloadable game library, text, asset, scene and character editing; designed, spiked on Linux and broken into 57 day files. Moved out of the roadmap 2026-12-25 (the user).
+- [Unreal asset and level import](plans/future/unreal-asset-import.md): a real UE 5.3+ project's meshes, textures, materials and levels; the EULA review comes first. Moved out of the roadmap 2026-12-26 (the user), with the two below.
+- [Unreal Blueprint import](plans/future/unreal-blueprint-import.md): Blueprint logic transpiled to Lua; needs the asset import.
+- [Feature-parity push](plans/future/feature-parity.md): advanced rendering, world streaming, replication; scoped against real priorities when scheduled.
 
 ## Progress log
 
@@ -1102,3 +1102,4 @@ that changed from the plan and why.)_
 - **2026-12-25 — The editor (Phase 35, Days 645-701) moved to the future projects (the user).** `plans/future/editor.md` and its 57 day files, renumbered 1 to 57 within the project; the design and the spike stay valid. No later phase moves: shadows take its number.
 - **2026-12-25 — New Phase 35, shadows, planned, Days 645-666 (the user).** It was a future project for a few hours. Sun, spot and point lights (the game's level has 15 point lights and no sun), a fixed soft edge with contact hardening as an optional day, on by default with a switch on each light. Design `docs/superpowers/specs/2026-12-25-shadows-design.md`, approved (the user, 2026-12-25).
 - **2026-12-25 — Phase 35 started; Day 645's spikes hold the design up.** All 90 lamp tiles of the game's level cost 0.61 ms of GPU (0.74 ms with 102 enemies) against a target of 2 ms; 16-bit depth is good enough; `DepthTexture2D` is the spelling that works for Metal.
+- **2026-12-26 — Phases 36-38 moved to the future projects (the user):** Unreal asset import, Unreal Blueprint import and the feature-parity push. The roadmap now ends at Phase 35; no numbers move.

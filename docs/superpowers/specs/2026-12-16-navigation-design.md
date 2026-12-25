@@ -19,7 +19,7 @@ questions of `plans/phase-30-pathfinding.md` with numbers from five spikes (appe
 - **CPU only, portable.** No RHI, no shaders, nothing to rebuild on a device reset. The debug draw (Day 564) draws through the existing debug-draw
   facility.
 - **Not built:** flying or swimming volumes (a 3D voxel space), root motion, learned behaviors, hierarchical planners above the coarse tile graph, a path
-  cache shared between agents, the world-streaming policy (Phase 38).
+  cache shared between agents, the world-streaming policy (the feature-parity project).
 
 ## 2. Decisions
 

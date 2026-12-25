@@ -1,4 +1,7 @@
-# Phase 38+ — Feature-Parity Push
+# Future project — Feature-Parity Push
+
+**Status: a future project, not scheduled (the user, 2026-12-26).** It was Phase 38. It takes the next phase number when it is scheduled, and its plan, `PLAN.md`'s roadmap and
+the references to it are updated then. Phase numbers below that name another phase are those phases' own.
 
 **Depends on:** a working engine core and at least one real demo (Phase
 29) to ground priorities against real usage rather than a feature

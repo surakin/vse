@@ -1,4 +1,7 @@
-# Phase 36 — Unreal Asset & Level Import
+# Future project — Unreal Asset & Level Import
+
+**Status: a future project, not scheduled (the user, 2026-12-26).** It was Phase 36. It takes the next phase number when it is scheduled, and its plan, `PLAN.md`'s roadmap and
+the references to it are updated then. Phase numbers below that name another phase are those phases' own.
 
 **Depends on:** Phase 22 (Asset pipeline) — this importer's job is to
 produce Phase 22's engine-native formats from Unreal source data. Also
@@ -91,7 +94,7 @@ kind:
 
 ## Explicitly out of scope for this phase
 
-Blueprint gameplay logic (Phase 37), Landscape/terrain, foliage systems,
+Blueprint gameplay logic (the Unreal Blueprint import project), Landscape/terrain, foliage systems,
 Niagara/particle systems, Sequencer/cinematics, and cooked/shipped-game
 formats. Each of these would be its own follow-on import track, scoped
 against real demand once the core import path works.
