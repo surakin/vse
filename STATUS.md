@@ -44,7 +44,9 @@ Maintenance, SQLite files (2026-12-25, the user): database files go through SQLi
 
 **Phase 33 complete (Day 624, 2026-12-22, Linux): anti-aliasing.** A guide page and a tutorial; the end-of-phase review's 9 findings (7 fixed, 1 declined, 1 left open for the Mac). Full run `ran 14724 of 14724 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 619 s`, 14531 passed, 192 skipped, 1 failed (an intermittent X11 clipboard test). The review's fixes are not yet built on Windows or macOS. Next is Phase 34, the first playable demo, which needs its day files first; `CURRENT_PHASE` stays 33 until then.
 
-**Phase 35 (shadows) is planned, not started (2026-12-25):** 22 day files (Days 645-666), design `docs/superpowers/specs/2026-12-25-shadows-design.md`, approved (the user, 2026-12-25). `CURRENT_PHASE` is still 34.
+**Phase 35 (shadows) in progress (Days 645-666); `CURRENT_PHASE` is 35.** Design `docs/superpowers/specs/2026-12-25-shadows-design.md`.
+
+**Phase 35, Day 645 (2026-12-25, Linux): the spikes.** 15 lamps, 90 tiles: 0.61 ms of GPU for all of them, 0.74 ms with 102 enemies (target 2 ms). 16-bit depth is good enough; `DepthTexture2D` compiles to a real depth texture for Metal. No code committed. **Next:** Day 646 (depth bias and clamp).
 
 **The editor is a future project (2026-12-25, the user):** it was Phase 35; its design, Linux spike and 57 day files are kept in `plans/future/editor.md`.
 

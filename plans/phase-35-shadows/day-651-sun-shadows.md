@@ -9,6 +9,7 @@ The first picture with a shadow in it.
 
 - [ ] The sun's map: a transient depth texture for the rendered view, one tile per cascade.
 - [ ] `LightData` grows to 64 bytes (first shadow view, view count) in the C++ and in every shader that declares it, in one commit; the shadow view buffer; the new bindings of the lighting set, with 1 x 1 stand-ins when shadows are off.
+- [ ] The maps are declared `DepthTexture2D` in the shaders (spike 3): a plain `Texture2D` gives a pointer cast on Metal.
 - [ ] `shaders/shadow_common.slang`: pick the cascade, project, compare once, blend neighbours, fade the last. `lighting.frag` and its multisampled form use it for directional lights.
 - [ ] The CPU twin in `renderer/lighting.*`, compared with the GPU's result.
 - [ ] Only the first casting directional light has a map; the others are counted and logged once.

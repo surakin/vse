@@ -125,3 +125,46 @@ A missed target is reported to the user with what it would take. It is not quiet
 2. **Metal.** Slang must emit a depth texture type for a comparison; a plain texture may not compile. Spike 3 looks at the generated Metal source on Linux; the proof is the Mac day.
 3. **The game gets darker.** Its lamps were tuned while light passed through walls. A day is set aside, and the user judges the result.
 4. **Bias.** Acne and detached shadows trade against each other; the tests hold both bounds at once.
+
+## Spike results (Day 645, 2026-12-25)
+
+Throwaway code, not committed. Release build, RTX 3060, 1920x1080, offscreen, temporal anti-aliasing, means of a few hundred frames from the engine's own GPU timings. "Crowd" is the game's `--crowd`; it makes 7 and 102 enemies.
+
+**Starting cost, no shadow code:**
+
+| Program | G-buffer | Lighting | All passes |
+|---|---|---|---|
+| game, 7 enemies | 0.24 ms | 0.13 ms | 0.60 ms |
+| game, 102 enemies | 0.24 ms | 0.13 ms | 0.59 ms |
+| `renderer_demo` (540 objects, 300 point lights) | 0.36 ms | 0.59 ms | 1.16 ms |
+| `render_features_demo` | 0.98 ms (terrain 0.37 more) | 0.13 ms | 1.77 ms |
+
+**Spike 1, point lights: the 2 ms target holds with room.** 15 lights, 90 tiles of 512, one draw per object and tile (no instancing), 9 comparisons a pixel and light:
+
+| | 7 enemies | 102 enemies |
+|---|---|---|
+| All 90 tiles every frame, GPU | 0.61 ms | 0.74 ms |
+| Only changed tiles, GPU | 0.24 ms | 0.63 ms |
+| Tiles that change in a frame (most) | 35 (39) | 63 (74) |
+| Draws, all tiles | 488 | 1761 |
+| Triangles, all tiles | 1.2 million | 1.7 million |
+| CPU, gather + record, one thread | 0.31 ms | 0.67 ms |
+| Lighting pass, with the comparison | 0.22 ms | 0.23 ms |
+
+- No cap on changed tiles is needed. The comparison adds about 0.09 ms seen from above; in first person the lighting pass is 0.39 ms with it (not measured without).
+- **The game never stands still:** of the 35 tiles, 27 change because something rigid moves, before any skinned character is counted. Which objects those are was not looked at; Day 657 does.
+- 90 tiles of 512 do not fit the medium atlas (4096 holds 64), so some of the game's lights get a smaller tile on medium. Day 662 settles the sizes with that in view.
+
+**Spike 2, depth format: 16-bit is good enough.** Lamps (near 0.05 m, their radius as far), and one 80 m sun tile of 2048 over a 160 m depth range, each with a receiver offset of two texels along the normal:
+
+| | 32-bit | 16-bit |
+|---|---|---|
+| 90 lamp tiles, GPU | 0.61 ms | 0.50 ms |
+| Sun tile, 524 objects, GPU | 0.099 ms | 0.088 ms |
+| Atlas of 4096 | 64 MiB | 32 MiB |
+
+The pictures look the same side by side, with no acne in either; a small number of pixels differ on shadow edges, by up to 16% in first person. The RHI has no 16-bit depth format, so Day 650 adds one. The pictures did not include a surface at a grazing angle 14 m from a lamp, the worst case for 16 bits; the tests of Days 652 and 656 do.
+
+**Spike 3, the shader: declare the map `DepthTexture2D`.** With it `slangc` 2026.18.2 writes `depth2d<float>` and `sample_compare(..., level(0))` for Metal, a depth image for SPIR-V, and a plain `Texture2D` in HLSL. With `Texture2D` the SPIR-V also works, but the Metal source keeps a `texture2d` and reinterprets it through a pointer cast, which is not to be relied on. The Metal compiler itself has not seen it: Day 665.
+
+**Also learned:** the RHI cannot clear part of a target. A kept atlas clears a tile by drawing a triangle at depth 1 with the comparison `Always` inside the tile's scissor (Day 650).

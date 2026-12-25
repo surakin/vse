@@ -13,6 +13,7 @@ Ninety views a frame become the few that moved.
 - [ ] A setting-free test switch that draws every tile every frame.
 - [ ] Test: over a scripted sequence (spawn, move, remove, hide, change material, change pose, move a light, change its size, move the origin, reset the device) the kept atlas is bit for bit the atlas drawn whole. Each step is shown to fail when its field is taken out of the signature.
 - [ ] Statistics: tiles wanted, drawn, kept, left out; shown in the demos' overlay.
+- [ ] In the spike 27 of 90 tiles changed each frame of a still level because of rigid objects: name them, and stop writing transforms that did not change.
 - [ ] Measure the game standing still and in a fight against the design's targets.
 
 **Done:** The kept atlas equals the full one in every step, and a still scene draws no tile.

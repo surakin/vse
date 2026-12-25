@@ -3,7 +3,7 @@
 **Depends on:** Phase 5 (the deferred renderer and render graph), Phase 8 (settings and the RHI reset), Phase 22 (skinned meshes), Phase 28 (terrain, instances and their culls), Phase 31 (lit particles), Phase 33 (anti-aliasing and GPU
 timings) and Phase 34 (the game, whose level is what the phase is judged on).
 
-**Status: planned, not started (2026-12-25, Days 645-666).** The design is approved (the user, 2026-12-25).
+**Status: in progress (Days 645-666; Day 645 done 2026-12-25).** The design is approved (the user, 2026-12-25).
 
 **Goal:** the sun, spot lights and point lights cast shadows, on every backend, with no code in a program.
 **Definition of done:** every kind of geometry the renderer draws casts, except particles and blended surfaces; lit surfaces and lit particles receive; one setting with three presets, on by default, changeable at run time and across a device reset;
