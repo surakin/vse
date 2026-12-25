@@ -647,6 +647,25 @@ TEST_CASE("GraphicsPipelineDesc validation", "[rhi][desc]")
         d.color_targets[0].format = Format::Undefined;
         CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: color target format"));
     }
+    SECTION("depth bias and clamp")
+    {
+        d.depth_bias = 1;
+        CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: depth bias"));
+        d.depth_bias = 0;
+        d.depth_bias_slope = -1.0f;
+        CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: depth bias"));
+        d.depth_bias_slope = 0.0f;
+        d.depth_clamp = true;
+        CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: depth bias"));
+        d.depth_bias = -3;
+        d.depth_bias_slope = 2.0f;
+        d.depth_format = Format::D32_Float;
+        CHECK(d.Validate() == nullptr);
+        d.depth_bias_slope = Limits<f32>::Infinity();
+        CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: depth_bias_slope"));
+        d.depth_bias_slope = Limits<f32>::QuietNaN();
+        CHECK(Rejects(d.Validate(), "GraphicsPipelineDesc: depth_bias_slope"));
+    }
     SECTION("depth state without a depth format")
     {
         d.depth_test = true;

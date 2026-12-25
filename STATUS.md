@@ -46,7 +46,9 @@ Maintenance, SQLite files (2026-12-25, the user): database files go through SQLi
 
 **Phase 35 (shadows) in progress (Days 645-666); `CURRENT_PHASE` is 35.** Design `docs/superpowers/specs/2026-12-25-shadows-design.md`.
 
-**Phase 35, Day 645 (2026-12-25, Linux): the spikes.** 15 lamps, 90 tiles: 0.61 ms of GPU for all of them, 0.74 ms with 102 enemies (target 2 ms). 16-bit depth is good enough; `DepthTexture2D` compiles to a real depth texture for Metal. No code committed. **Next:** Day 646 (depth bias and clamp).
+**Phase 35, Day 645 (2026-12-25, Linux): the spikes.** 15 lamps, 90 tiles: 0.61 ms of GPU for all of them, 0.74 ms with 102 enemies (target 2 ms). 16-bit depth is good enough; `DepthTexture2D` compiles to a real depth texture for Metal. No code committed.
+
+**Phase 35, Day 646 (2026-12-25, Linux): depth bias and depth clamp in the RHI.** `GraphicsPipelineDesc::depth_bias`, `depth_bias_slope`, `depth_clamp` and `DeviceCaps::depth_clamp`, tested on Vulkan and the null device; the Direct3D 12 and Metal code has not run (Days 664, 665). Affected tests `ran 679 of 5820 tests (phases: 3 4 5 6 35; flavors: plain; ...)`: 3 bookkeeping failures, fixed and rerun. The code review found no important issues. **Next:** Day 647 (the settings and the light's switch).
 
 **The editor is a future project (2026-12-25, the user):** it was Phase 35; its design, Linux spike and 57 day files are kept in `plans/future/editor.md`.
 

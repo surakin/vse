@@ -429,6 +429,9 @@ PipelineHandle MetalDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& d
     // The RHI's winding is in framebuffer space, which the projection's Y flip keeps the same as Metal's.
     info.winding = desc.front_face == FrontFace::Clockwise ? MTLWindingClockwise : MTLWindingCounterClockwise;
     info.fill = desc.wireframe ? MTLTriangleFillModeLines : MTLTriangleFillModeFill;
+    info.depth_clip = desc.depth_clamp ? MTLDepthClipModeClamp : MTLDepthClipModeClip;
+    info.depth_bias = static_cast<f32>(desc.depth_bias);
+    info.depth_bias_slope = desc.depth_bias_slope;
     @autoreleasepool
     {
         info.depth = DepthStencilState(desc.depth_test, desc.depth_write, desc.depth_compare);
@@ -591,6 +594,9 @@ bool MetalDevice::LookupPipeline(PipelineHandle pipeline, MetalPipelineInfo* out
     out->cull = from.cull;
     out->winding = from.winding;
     out->fill = from.fill;
+    out->depth_clip = from.depth_clip;
+    out->depth_bias = from.depth_bias;
+    out->depth_bias_slope = from.depth_bias_slope;
     out->vertex_binding_count = from.vertex_binding_count;
     out->threadgroup = from.threadgroup;
     CopySlots(from.vertex, &out->vertex);

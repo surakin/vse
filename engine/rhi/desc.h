@@ -534,6 +534,21 @@ struct GraphicsPipelineDesc
     bool depth_write = false;
     /// The depth comparison.
     CompareOp depth_compare = CompareOp::Less;
+    /// Added to the depth of every polygon before the test and the write; requires `depth_format`.
+    ///
+    /// Counted in the smallest steps the depth format can tell apart near the polygon: 1/65536 for a 16-bit one, and
+    /// for a floating-point one a step that shrinks with the depth itself. Positive moves away from the viewer.
+    i32 depth_bias = 0;
+    /// Added on top of `depth_bias`, times the polygon's steepest change of depth from one pixel to the next.
+    ///
+    /// Finite; requires `depth_format`. A polygon that faces the viewer squarely gets nothing from it.
+    f32 depth_bias_slope = 0.0f;
+    /// Whether geometry in front of the near plane or behind the far plane is kept, with its depth clamped to the
+    /// viewport's range, rather than cut away.
+    ///
+    /// Requires `depth_format` and [[rhi::DeviceCaps::depth_clamp]]. A shadow map uses it to keep a caster that stands
+    /// between the light and the map's volume.
+    bool depth_clamp = false;
     /// Color attachments written, in attachment order; the first `color_target_count` are used.
     ColorTargetDesc color_targets[kMaxColorAttachments];
     /// Number of valid entries in `color_targets`.

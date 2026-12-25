@@ -912,6 +912,16 @@ bool fill_mode_non_solid;
 
 Whether `fillModeNonSolid` is supported (wireframe pipelines).
 
+### `depth_clamp` {#rhi-vulkan-physicaldeviceinfo-depth-clamp}
+
+`variable rhi::vulkan::PhysicalDeviceInfo::depth_clamp` — defined in `engine/rhi/vulkan/vk_device_select.h`
+
+```cpp
+bool depth_clamp;
+```
+
+A pipeline may clamp depth rather than clip (`depthClamp`).
+
 ### `sample_rate_shading` {#rhi-vulkan-physicaldeviceinfo-sample-rate-shading}
 
 `variable rhi::vulkan::PhysicalDeviceInfo::sample_rate_shading` — defined in `engine/rhi/vulkan/vk_device_select.h`

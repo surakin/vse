@@ -67,6 +67,7 @@ struct PhysicalDeviceInfo
     bool draw_indirect_first_instance = false;
     /// Whether `fillModeNonSolid` is supported (wireframe pipelines).
     bool fill_mode_non_solid = false;
+    bool depth_clamp = false;          ///< A pipeline may clamp depth rather than clip (`depthClamp`).
     bool sample_rate_shading = false;  ///< A fragment shader may run once a sample.
     /// Whether the device supports the swapchain extension.
     bool swapchain_extension = false;

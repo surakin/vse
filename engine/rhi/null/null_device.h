@@ -25,11 +25,12 @@ struct NullDeviceOptions
 {
     /// Creates options with the RHI-guaranteed minimum limits (indirect work supported, as the backends do; code
     /// that uses it checks `Caps()` first, because a device may not), except that the sampler
-    /// anisotropy limit is 16 and cube textures are supported.
+    /// anisotropy limit is 16 and cube textures and depth clamp are supported.
     NullDeviceOptions()
     {
         caps.max_sampler_anisotropy = 16.0f;
         caps.cube_textures = true;
+        caps.depth_clamp = true;
         caps.sample_counts = 1 | 2 | 4 | 8;
         caps.indirect_draw = true;
         caps.indirect_dispatch = true;

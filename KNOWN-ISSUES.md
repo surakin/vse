@@ -225,6 +225,8 @@ Seen failing once or intermittently, passing on rerun. Cause not investigated un
 
 - Phase 2, flaky: `Throughput scales with participant count` also failed once in each of seven Windows runs of 2026-11-08 and 2026-11-09 (Phase 13 Days 167-174, Phase 15 Day 205), passing alone.
 
+- Phases 4, 5, 22, 25 and 31 (2026-12-25, Linux, RTX 3060 with 12 GB, about 2 GB of it used by the desktop): `vsebuild test --all -R 'cross_syntax|golden|screenshot'` with the default number of jobs failed 6 and then 12 of 58 tests; the log had `GPU memory: block allocation of 268435456 bytes failed (out of device memory)` 13 and 27 times. With `--jobs 8` all 58 passed and the message did not appear.
+
 ## Unverified by a human
 
 - **Phase 34 Day 638 (2026-12-23):** doors, crates and the level's rules have been checked by scripted tests and offscreen runs only, not played by hand, and not on Windows or macOS. A restart was run offscreen under Linux's Vulkan, not in a window.
@@ -1319,6 +1321,7 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
   - the `compile_fail` cases exist for `tests/ecs` only and do not run with `cl`;
   - `tests/foundation/x11_window_test.cpp` is left out of unity batches.
 - **Phase 34 closing review (2026-12-25):** `app::UiLayer` runs a UI frame for every input event it judges, pointer moves included, besides the frame's own update and draw. By reading the code, a high-rate mouse multiplies that work; not measured. Left as it is: each event has to be judged against the interface as that event finds it.
+- **Phase 35 Day 646 (2026-12-25): depth bias and depth clamp have not run on Direct3D 12 or Metal.** The code was written on Linux; `tests/rhi/depth_state_test.cpp` covers both backends and waits for the Windows PC (Day 664) and the Mac (Day 665).
 
 ## Needed before a later step
 

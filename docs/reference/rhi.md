@@ -890,6 +890,16 @@ bool object_index_stream;
 
 Whether vertex shaders read the per-draw object index from an instance-rate vertex attribute rather than the draw's first instance: true on Direct3D 12, whose shaders have no base instance. When set, a pipeline that draws objects declares the attribute and the pass binds the renderer's index stream (`renderer::ObjectIndexStream`); Vulkan reads `gl_InstanceIndex` and leaves it false.
 
+### `depth_clamp` {#rhi-devicecaps-depth-clamp}
+
+`variable rhi::DeviceCaps::depth_clamp` — defined in `engine/rhi/caps.h`
+
+```cpp
+bool depth_clamp;
+```
+
+Whether a pipeline may keep geometry outside the near and far planes ([`rhi::GraphicsPipelineDesc::depth_clamp`](#rhi-graphicspipelinedesc-depth-clamp)). Direct3D 12, Metal and the null device always can; Vulkan where the GPU has the `depthClamp` feature.
+
 ## `Viewport` {#rhi-viewport}
 
 `struct rhi::Viewport` — defined in `engine/rhi/command_list.h`
@@ -3418,6 +3428,42 @@ CompareOp depth_compare;
 ```
 
 The depth comparison.
+
+### `depth_bias` {#rhi-graphicspipelinedesc-depth-bias}
+
+`variable rhi::GraphicsPipelineDesc::depth_bias` — defined in `engine/rhi/desc.h`
+
+```cpp
+i32 depth_bias;
+```
+
+Added to the depth of every polygon before the test and the write; requires `depth_format`.
+
+Counted in the smallest steps the depth format can tell apart near the polygon: 1/65536 for a 16-bit one, and for a floating-point one a step that shrinks with the depth itself. Positive moves away from the viewer.
+
+### `depth_bias_slope` {#rhi-graphicspipelinedesc-depth-bias-slope}
+
+`variable rhi::GraphicsPipelineDesc::depth_bias_slope` — defined in `engine/rhi/desc.h`
+
+```cpp
+f32 depth_bias_slope;
+```
+
+Added on top of `depth_bias`, times the polygon's steepest change of depth from one pixel to the next.
+
+Finite; requires `depth_format`. A polygon that faces the viewer squarely gets nothing from it.
+
+### `depth_clamp` {#rhi-graphicspipelinedesc-depth-clamp}
+
+`variable rhi::GraphicsPipelineDesc::depth_clamp` — defined in `engine/rhi/desc.h`
+
+```cpp
+bool depth_clamp;
+```
+
+Whether geometry in front of the near plane or behind the far plane is kept, with its depth clamped to the viewport's range, rather than cut away.
+
+Requires `depth_format` and [`rhi::DeviceCaps::depth_clamp`](#rhi-devicecaps-depth-clamp). A shadow map uses it to keep a caster that stands between the light and the map's volume.
 
 ### `color_targets` {#rhi-graphicspipelinedesc-color-targets}
 
@@ -6714,7 +6760,7 @@ Options for [`rhi::CreateNullDevice`](#rhi-createnulldevice-const-nulldeviceopti
 NullDeviceOptions();
 ```
 
-Creates options with the RHI-guaranteed minimum limits (indirect work supported, as the backends do; code that uses it checks `Caps()` first, because a device may not), except that the sampler anisotropy limit is 16 and cube textures are supported.
+Creates options with the RHI-guaranteed minimum limits (indirect work supported, as the backends do; code that uses it checks `Caps()` first, because a device may not), except that the sampler anisotropy limit is 16 and cube textures and depth clamp are supported.
 
 ### `caps` {#rhi-nulldeviceoptions-caps}
 

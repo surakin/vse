@@ -146,6 +146,9 @@ struct MetalPipelineInfo
     MTLCullMode cull = MTLCullModeBack;
     MTLWinding winding = MTLWindingCounterClockwise;
     MTLTriangleFillMode fill = MTLTriangleFillModeFill;
+    MTLDepthClipMode depth_clip = MTLDepthClipModeClip;
+    f32 depth_bias = 0.0f;
+    f32 depth_bias_slope = 0.0f;
     u32 vertex_binding_count = 0;
     MetalStageSlots vertex;
     MetalStageSlots fragment;

@@ -84,6 +84,10 @@ struct DeviceCaps
     /// objects declares the attribute and the pass binds the renderer's index stream (`renderer::ObjectIndexStream`);
     /// Vulkan reads `gl_InstanceIndex` and leaves it false.
     bool object_index_stream = false;
+    /// Whether a pipeline may keep geometry outside the near and far planes
+    /// ([[rhi::GraphicsPipelineDesc::depth_clamp]]). Direct3D 12, Metal and the null device always can; Vulkan where
+    /// the GPU has the `depthClamp` feature.
+    bool depth_clamp = false;
 };
 
 }  // namespace vse::rhi

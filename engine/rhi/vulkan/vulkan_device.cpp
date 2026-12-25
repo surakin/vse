@@ -99,6 +99,7 @@ void DescribeDevice(const VkInstanceFns& fns, VkPhysicalDevice device, VkSurface
         out->sampler_anisotropy = f2.features.samplerAnisotropy == VK_TRUE;
         out->fill_mode_non_solid = f2.features.fillModeNonSolid == VK_TRUE;
         out->sample_rate_shading = f2.features.sampleRateShading == VK_TRUE;
+        out->depth_clamp = f2.features.depthClamp == VK_TRUE;
         out->multi_draw_indirect = f2.features.multiDrawIndirect == VK_TRUE;
         out->draw_indirect_first_instance = f2.features.drawIndirectFirstInstance == VK_TRUE;
     }
@@ -305,6 +306,7 @@ bool VulkanDevice::Initialize(const DeviceCreateInfo& info)
     fill_mode_non_solid_ = gpu_info_.fill_mode_non_solid;
     f2.features.fillModeNonSolid = fill_mode_non_solid_ ? VK_TRUE : VK_FALSE;
     f2.features.sampleRateShading = gpu_info_.sample_rate_shading ? VK_TRUE : VK_FALSE;
+    f2.features.depthClamp = gpu_info_.depth_clamp ? VK_TRUE : VK_FALSE;
     f2.features.multiDrawIndirect = gpu_info_.multi_draw_indirect ? VK_TRUE : VK_FALSE;
     f2.features.drawIndirectFirstInstance = gpu_info_.draw_indirect_first_instance ? VK_TRUE : VK_FALSE;
 
@@ -414,6 +416,7 @@ void VulkanDevice::FillCaps()
     caps_.max_texture_dimension_cube = limits.maxImageDimensionCube;
     caps_.max_texture_array_layers = limits.maxImageArrayLayers;
     caps_.cube_textures = true;
+    caps_.depth_clamp = gpu_info_.depth_clamp;
     caps_.max_bind_groups = limits.maxBoundDescriptorSets < kMaxBindGroups ? limits.maxBoundDescriptorSets
                                                                            : kMaxBindGroups;
     caps_.max_color_attachments = limits.maxColorAttachments < kMaxColorAttachments ? limits.maxColorAttachments

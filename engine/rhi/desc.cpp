@@ -1,5 +1,6 @@
 #include "rhi/desc.h"
 
+#include "lang/scalar.h"
 #include "rhi/spirv.h"
 
 namespace vse::rhi
@@ -471,6 +472,14 @@ const char* GraphicsPipelineDesc::Validate() const
     if ((depth_test || depth_write) && depth_format == Format::Undefined)
     {
         return "GraphicsPipelineDesc: depth state requires a depth format";
+    }
+    if (!IsFinite(depth_bias_slope))
+    {
+        return "GraphicsPipelineDesc: depth_bias_slope is not finite";
+    }
+    if ((depth_bias != 0 || depth_bias_slope != 0.0f || depth_clamp) && depth_format == Format::Undefined)
+    {
+        return "GraphicsPipelineDesc: depth bias and depth clamp require a depth format";
     }
     if (samples != 1 && samples != 2 && samples != 4 && samples != 8)
     {

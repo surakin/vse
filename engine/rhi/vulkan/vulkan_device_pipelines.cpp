@@ -452,6 +452,11 @@ PipelineHandle VulkanDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& 
                FormatInfo(desc.depth_format).name);
         return {};
     }
+    if (desc.depth_clamp && !caps_.depth_clamp)
+    {
+        RhiLog(LogVerbosity::Error, "CreateGraphicsPipeline: this device has no depth clamp (DeviceCaps::depth_clamp)");
+        return {};
+    }
 
     PipelineRes res;
     VkPipelineLayout layout = nullptr;
@@ -533,6 +538,10 @@ PipelineHandle VulkanDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& 
     raster.cullMode = ToVkCullMode(desc.cull_mode);
     raster.frontFace = ToVkFrontFace(desc.front_face);
     raster.lineWidth = 1.0f;
+    raster.depthClampEnable = desc.depth_clamp ? VK_TRUE : VK_FALSE;  // it also turns the depth clipping off
+    raster.depthBiasEnable = desc.depth_bias != 0 || desc.depth_bias_slope != 0.0f ? VK_TRUE : VK_FALSE;
+    raster.depthBiasConstantFactor = static_cast<f32>(desc.depth_bias);
+    raster.depthBiasSlopeFactor = desc.depth_bias_slope;
 
     VkPipelineMultisampleStateCreateInfo multisample{};
     multisample.sType = VK_STRUCTURE_TYPE_PIPELINE_MULTISAMPLE_STATE_CREATE_INFO;

@@ -553,7 +553,9 @@ PipelineHandle Dx12Device::CreateGraphicsPipeline(const GraphicsPipelineDesc& de
         d.RasterizerState.FillMode = desc.wireframe ? D3D12_FILL_MODE_WIREFRAME : D3D12_FILL_MODE_SOLID;
         d.RasterizerState.CullMode = Cull(desc.cull_mode);
         d.RasterizerState.FrontCounterClockwise = desc.front_face == FrontFace::CounterClockwise ? TRUE : FALSE;
-        d.RasterizerState.DepthClipEnable = TRUE;
+        d.RasterizerState.DepthClipEnable = desc.depth_clamp ? FALSE : TRUE;  // unclipped depth is clamped
+        d.RasterizerState.DepthBias = desc.depth_bias;
+        d.RasterizerState.SlopeScaledDepthBias = desc.depth_bias_slope;
         d.RasterizerState.MultisampleEnable = desc.samples > 1 ? TRUE : FALSE;
         d.BlendState.IndependentBlendEnable = desc.color_target_count > 1 ? TRUE : FALSE;
         for (u32 i = 0; i < desc.color_target_count; ++i)

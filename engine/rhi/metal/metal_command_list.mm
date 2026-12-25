@@ -638,6 +638,8 @@ bool MetalCommandList::ApplyRender()
         [render_ setCullMode:point.info.cull];
         [render_ setFrontFacingWinding:point.info.winding];
         [render_ setTriangleFillMode:point.info.fill];
+        [render_ setDepthClipMode:point.info.depth_clip];
+        [render_ setDepthBias:point.info.depth_bias slopeScale:point.info.depth_bias_slope clamp:0.0f];
         point.pipeline_dirty = false;
     }
     const MetalStageSlots* fragment = &point.info.fragment;  // empty for a depth-only pipeline

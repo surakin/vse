@@ -1971,6 +1971,11 @@ PipelineHandle NullDevice::CreateGraphicsPipeline(const GraphicsPipelineDesc& de
         s.Error("CreateGraphicsPipeline: %u samples are not supported on this device", desc.samples);
         return PipelineHandle{};
     }
+    if (desc.depth_clamp && !caps.depth_clamp)
+    {
+        s.Error("CreateGraphicsPipeline: depth clamp is not supported on this device");
+        return PipelineHandle{};
+    }
     LockGuard<Mutex> lock(s.mu);
     ShaderRes* vs = s.shaders.Get(desc.vertex_shader);
     if (vs == nullptr || vs->stage != ShaderStage::Vertex)

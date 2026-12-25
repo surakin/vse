@@ -78,6 +78,9 @@ flavors 33  macos: plain,asan,tsan
 flavors 34  linux: plain,asan,tsan # the first playable demo (tests/game)
 flavors 34  windows: plain,asan
 flavors 34  macos: plain,asan,tsan
+flavors 35  linux: plain,asan,tsan # shadows (tests/rhi, tests/renderer)
+flavors 35  windows: plain,asan
+flavors 35  macos: plain,asan,tsan
 flavors 15  windows: plain,asan
 # What the Windows build has of each phase (Phase 13 ports one layer per day; each day updates its phases here; `none` = no tests yet).
 # MSVC has no ThreadSanitizer, so no Windows line lists tsan.
@@ -566,6 +569,9 @@ tests/rhi/motion_gpu_test.cpp                   33
 tests/rhi/msaa_gpu_test.cpp                     33
 tests/rhi/multisample_test.cpp                    33
 tests/rhi/taa_gpu_test.cpp                      33
+
+# --- Phase 35: shadows ---
+tests/rhi/depth_state_test.cpp                  35
 test:game_screenshot                              34   # Phase 34 Day 632: the game drawn offscreen
 test:game_title_screenshot                        34   # Phase 34 Day 639: the title menu over the level, offscreen
 test:game_first_person_screenshot                 34   # Phase 34 Day 633: the game from the player's eyes, offscreen

@@ -733,7 +733,7 @@ list->Draw(3, 1, 0, 0);
 A pipeline works only in a pass whose attachment formats equal its own, and binding it ends with the pass, so bind
 it again in the next one. Creation fails (returns an invalid handle, logs why, and never reaches the driver for
 these) when a shader is missing, destroyed or of the wrong stage, a bind group layout is stale, a limit is exceeded, or a
-format cannot be rendered to on this device. Wireframe needs the device feature and fails without it.
+format cannot be rendered to on this device. Wireframe and depth clamp need the device feature and fail without it.
 
 **Sharing.** Two bind group layouts with the same bindings share one `VkDescriptorSetLayout`, and pipelines with
 equal bind group layouts and push-constant range share one `VkPipelineLayout`. The handles stay distinct; the sharing is
@@ -830,6 +830,13 @@ depth sets `depth_format` to the same format, `depth_test`, `depth_write` and a 
 `SetPipeline` checks that the pipeline's color and depth formats match the pass. A depth texture is as large as the
 color target it goes with: when a swapchain is resized, create a new depth texture of the new size (the device destroys
 the old one once the GPU is done with it); `rhi_demo` does this every frame it notices a different size.
+
+**Depth bias and depth clamp.** `depth_bias` and `depth_bias_slope` of a [[rhi::GraphicsPipelineDesc]] move every polygon's depth before the test
+and the write: the first by a fixed number of the depth format's smallest steps, the second by a multiple of how steeply the polygon's depth
+changes from pixel to pixel. A pass that draws a shadow map pushes its casters away with them, so that a lit surface does not shadow itself.
+`depth_clamp` keeps geometry in front of the near plane or behind the far one, flattened onto that plane, where a pipeline without it cuts it
+away. It needs [[rhi::DeviceCaps::depth_clamp]]: creating a pipeline that asks for it elsewhere fails with a log line. All three need a
+`depth_format`, and `depth_bias_slope` must be finite.
 
 **Indexed draws.** Put 16- or 32-bit indices in a buffer with `BufferUsage::Index`, bind it with
 `SetIndexBuffer(buffer, offset, IndexType)` and call `DrawIndexed(index_count, instance_count, first_index,
