@@ -488,6 +488,11 @@ public:
     /// - Param id: a live material.
     /// - Aborts: `id` is invalid or stale.
     bool IsBlended(MaterialId id) const;
+    /// Returns which faces the material's template does not draw.
+    ///
+    /// - Param id: a live material.
+    /// - Aborts: `id` is invalid or stale.
+    rhi::CullMode CullModeOf(MaterialId id) const;
 
     /// Sets a scalar float member of the parameter block.
     ///

@@ -136,6 +136,11 @@ TEST_CASE("Every RHI format has a DXGI format, sRGB pairs map to sRGB, and depth
           DXGI_FORMAT_R32_TYPELESS);
     CHECK(ToDxgiResource(Format::D24_UNorm_S8_UInt, TextureUsage::Sampled) == DXGI_FORMAT_R24G8_TYPELESS);
     CHECK(ToDxgiShaderView(Format::D32_Float) == DXGI_FORMAT_R32_FLOAT);
+    CHECK(ToDxgiResource(Format::D16_UNorm, TextureUsage::DepthAttachment) == DXGI_FORMAT_D16_UNORM);
+    CHECK(ToDxgiResource(Format::D16_UNorm, TextureUsage::DepthAttachment | TextureUsage::Sampled) ==
+          DXGI_FORMAT_R16_TYPELESS);
+    CHECK(ToDxgiShaderView(Format::D16_UNorm) == DXGI_FORMAT_R16_UNORM);
+    CHECK(ToDxgiDepthView(Format::D16_UNorm) == DXGI_FORMAT_D16_UNORM);
     CHECK(ToDxgiShaderView(Format::D24_UNorm_S8_UInt) == DXGI_FORMAT_R24_UNORM_X8_TYPELESS);
     CHECK(ToDxgiDepthView(Format::D32_Float) == DXGI_FORMAT_D32_FLOAT);
     CHECK(ToDxgiDepthView(Format::RGBA8_UNorm) == DXGI_FORMAT_UNKNOWN);

@@ -1358,6 +1358,11 @@ bool MaterialSystem::IsBlended(MaterialId id) const
     return templates_[Get(id).template_index].desc.state.alpha_blend;
 }
 
+rhi::CullMode MaterialSystem::CullModeOf(MaterialId id) const
+{
+    return templates_[Get(id).template_index].desc.state.cull;
+}
+
 MaterialId MaterialSystem::CreateMaterial(TemplateId tmpl, PermutationKey key, const char* name)
 {
     ENGINE_ASSERT(tmpl.IsValid() && tmpl.index < desc_.max_templates && templates_[tmpl.index].alive &&

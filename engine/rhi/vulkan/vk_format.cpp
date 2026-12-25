@@ -42,6 +42,7 @@ constexpr FormatPair kFormats[] = {
     {Format::BC7_SRGB, VK_FORMAT_BC7_SRGB_BLOCK},
     {Format::BC4_UNorm, VK_FORMAT_BC4_UNORM_BLOCK},
     {Format::R16_UNorm, VK_FORMAT_R16_UNORM},
+    {Format::D16_UNorm, VK_FORMAT_D16_UNORM},
 };
 
 }  // namespace

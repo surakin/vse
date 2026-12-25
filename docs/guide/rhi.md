@@ -833,7 +833,7 @@ the old one once the GPU is done with it); `rhi_demo` does this every frame it n
 
 **Depth bias and depth clamp.** `depth_bias` and `depth_bias_slope` of a [[rhi::GraphicsPipelineDesc]] move every polygon's depth before the test
 and the write: the first by a fixed number of the depth format's smallest steps, the second by a multiple of how steeply the polygon's depth
-changes from pixel to pixel. A pass that draws a shadow map pushes its casters away with them, so that a lit surface does not shadow itself.
+changes from pixel to pixel. A Vulkan driver may take the format's step twice as large (NVIDIA's does for `D16_UNorm`), so choose a bias that is right for both. A pass that draws a shadow map pushes its casters away with them, so that a lit surface does not shadow itself.
 `depth_clamp` keeps geometry in front of the near plane or behind the far one, flattened onto that plane, where a pipeline without it cuts it
 away. It needs [[rhi::DeviceCaps::depth_clamp]]: creating a pipeline that asks for it elsewhere fails with a log line. All three need a
 `depth_format`, and `depth_bias_slope` must be finite.
@@ -1047,7 +1047,7 @@ Direct3D 12 is the native backend on Windows, library `rhi_dx12`, registered by
   heap and `GpuToCpu` on the readback heap; both of those are mapped once for the buffer's life (D3D12 allows it, and its upload and
   readback heaps are coherent, so [[rhi::Device::FlushMappedBuffer]] does nothing), and they keep a fixed state: an upload-heap buffer
   cannot be a storage (unordered-access) buffer. A buffer with `Uniform` usage is rounded up to 256 bytes, so every constant-buffer view
-  over it fits. A sampled depth texture is created typeless (`R32_TYPELESS` for `D32_Float`) with a typed depth view and a shader view
+  over it fits. A sampled depth texture is created typeless (`R32_TYPELESS` for `D32_Float`, `R16_TYPELESS` for `D16_UNorm`) with a typed depth view and a shader view
   (`R32_FLOAT`). Uploads and readbacks repack rows to and from D3D12's 256-byte row pitch through a 64 MiB staging ring, in 16 MiB parts;
   a depth level is copied whole, as D3D12 requires. D3D12 has no "undefined" before-state, so the device records each texture's actual
   state after everything submitted, and uses it where the RHI says `Undefined`. Creating 1000 small buffers takes about 310 ms here

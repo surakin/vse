@@ -14438,26 +14438,26 @@ rhi::GraphicsPipelineDesc::wireframe	variable	rhi	rhi-graphicspipelinedesc-wiref
 rhi::GraphicsPipelineDesc::depth_test	variable	rhi	rhi-graphicspipelinedesc-depth-test	rhi.md	engine/rhi/desc.h:532
 rhi::GraphicsPipelineDesc::depth_write	variable	rhi	rhi-graphicspipelinedesc-depth-write	rhi.md	engine/rhi/desc.h:534
 rhi::GraphicsPipelineDesc::depth_compare	variable	rhi	rhi-graphicspipelinedesc-depth-compare	rhi.md	engine/rhi/desc.h:536
-rhi::GraphicsPipelineDesc::depth_bias	variable	rhi	rhi-graphicspipelinedesc-depth-bias	rhi.md	engine/rhi/desc.h:541
-rhi::GraphicsPipelineDesc::depth_bias_slope	variable	rhi	rhi-graphicspipelinedesc-depth-bias-slope	rhi.md	engine/rhi/desc.h:545
-rhi::GraphicsPipelineDesc::depth_clamp	variable	rhi	rhi-graphicspipelinedesc-depth-clamp	rhi.md	engine/rhi/desc.h:551
-rhi::GraphicsPipelineDesc::color_targets	variable	rhi	rhi-graphicspipelinedesc-color-targets	rhi.md	engine/rhi/desc.h:553
-rhi::GraphicsPipelineDesc::color_target_count	variable	rhi	rhi-graphicspipelinedesc-color-target-count	rhi.md	engine/rhi/desc.h:555
-rhi::GraphicsPipelineDesc::depth_format	variable	rhi	rhi-graphicspipelinedesc-depth-format	rhi.md	engine/rhi/desc.h:557
-rhi::GraphicsPipelineDesc::bind_group_layouts	variable	rhi	rhi-graphicspipelinedesc-bind-group-layouts	rhi.md	engine/rhi/desc.h:559
-rhi::GraphicsPipelineDesc::bind_group_layout_count	variable	rhi	rhi-graphicspipelinedesc-bind-group-layout-count	rhi.md	engine/rhi/desc.h:561
-rhi::GraphicsPipelineDesc::push_constant_bytes	variable	rhi	rhi-graphicspipelinedesc-push-constant-bytes	rhi.md	engine/rhi/desc.h:563
-rhi::GraphicsPipelineDesc::push_constant_stages	variable	rhi	rhi-graphicspipelinedesc-push-constant-stages	rhi.md	engine/rhi/desc.h:565
-rhi::GraphicsPipelineDesc::samples	variable	rhi	rhi-graphicspipelinedesc-samples	rhi.md	engine/rhi/desc.h:567
-rhi::GraphicsPipelineDesc::debug_name	variable	rhi	rhi-graphicspipelinedesc-debug-name	rhi.md	engine/rhi/desc.h:569
-rhi::GraphicsPipelineDesc::Validate() const	function	rhi	rhi-graphicspipelinedesc-validate-const	rhi.md	engine/rhi/desc.h:576
-rhi::ComputePipelineDesc	struct	rhi	rhi-computepipelinedesc	rhi.md	engine/rhi/desc.h:584
-rhi::ComputePipelineDesc::shader	variable	rhi	rhi-computepipelinedesc-shader	rhi.md	engine/rhi/desc.h:587
-rhi::ComputePipelineDesc::bind_group_layouts	variable	rhi	rhi-computepipelinedesc-bind-group-layouts	rhi.md	engine/rhi/desc.h:589
-rhi::ComputePipelineDesc::bind_group_layout_count	variable	rhi	rhi-computepipelinedesc-bind-group-layout-count	rhi.md	engine/rhi/desc.h:591
-rhi::ComputePipelineDesc::push_constant_bytes	variable	rhi	rhi-computepipelinedesc-push-constant-bytes	rhi.md	engine/rhi/desc.h:593
-rhi::ComputePipelineDesc::debug_name	variable	rhi	rhi-computepipelinedesc-debug-name	rhi.md	engine/rhi/desc.h:595
-rhi::ComputePipelineDesc::Validate() const	function	rhi	rhi-computepipelinedesc-validate-const	rhi.md	engine/rhi/desc.h:602
+rhi::GraphicsPipelineDesc::depth_bias	variable	rhi	rhi-graphicspipelinedesc-depth-bias	rhi.md	engine/rhi/desc.h:542
+rhi::GraphicsPipelineDesc::depth_bias_slope	variable	rhi	rhi-graphicspipelinedesc-depth-bias-slope	rhi.md	engine/rhi/desc.h:546
+rhi::GraphicsPipelineDesc::depth_clamp	variable	rhi	rhi-graphicspipelinedesc-depth-clamp	rhi.md	engine/rhi/desc.h:552
+rhi::GraphicsPipelineDesc::color_targets	variable	rhi	rhi-graphicspipelinedesc-color-targets	rhi.md	engine/rhi/desc.h:554
+rhi::GraphicsPipelineDesc::color_target_count	variable	rhi	rhi-graphicspipelinedesc-color-target-count	rhi.md	engine/rhi/desc.h:556
+rhi::GraphicsPipelineDesc::depth_format	variable	rhi	rhi-graphicspipelinedesc-depth-format	rhi.md	engine/rhi/desc.h:558
+rhi::GraphicsPipelineDesc::bind_group_layouts	variable	rhi	rhi-graphicspipelinedesc-bind-group-layouts	rhi.md	engine/rhi/desc.h:560
+rhi::GraphicsPipelineDesc::bind_group_layout_count	variable	rhi	rhi-graphicspipelinedesc-bind-group-layout-count	rhi.md	engine/rhi/desc.h:562
+rhi::GraphicsPipelineDesc::push_constant_bytes	variable	rhi	rhi-graphicspipelinedesc-push-constant-bytes	rhi.md	engine/rhi/desc.h:564
+rhi::GraphicsPipelineDesc::push_constant_stages	variable	rhi	rhi-graphicspipelinedesc-push-constant-stages	rhi.md	engine/rhi/desc.h:566
+rhi::GraphicsPipelineDesc::samples	variable	rhi	rhi-graphicspipelinedesc-samples	rhi.md	engine/rhi/desc.h:568
+rhi::GraphicsPipelineDesc::debug_name	variable	rhi	rhi-graphicspipelinedesc-debug-name	rhi.md	engine/rhi/desc.h:570
+rhi::GraphicsPipelineDesc::Validate() const	function	rhi	rhi-graphicspipelinedesc-validate-const	rhi.md	engine/rhi/desc.h:577
+rhi::ComputePipelineDesc	struct	rhi	rhi-computepipelinedesc	rhi.md	engine/rhi/desc.h:585
+rhi::ComputePipelineDesc::shader	variable	rhi	rhi-computepipelinedesc-shader	rhi.md	engine/rhi/desc.h:588
+rhi::ComputePipelineDesc::bind_group_layouts	variable	rhi	rhi-computepipelinedesc-bind-group-layouts	rhi.md	engine/rhi/desc.h:590
+rhi::ComputePipelineDesc::bind_group_layout_count	variable	rhi	rhi-computepipelinedesc-bind-group-layout-count	rhi.md	engine/rhi/desc.h:592
+rhi::ComputePipelineDesc::push_constant_bytes	variable	rhi	rhi-computepipelinedesc-push-constant-bytes	rhi.md	engine/rhi/desc.h:594
+rhi::ComputePipelineDesc::debug_name	variable	rhi	rhi-computepipelinedesc-debug-name	rhi.md	engine/rhi/desc.h:596
+rhi::ComputePipelineDesc::Validate() const	function	rhi	rhi-computepipelinedesc-validate-const	rhi.md	engine/rhi/desc.h:603
 rhi::FenceValue	alias	rhi	rhi-fencevalue	rhi.md	engine/rhi/device.h:20
 rhi::UploadTicket	struct	rhi	rhi-uploadticket	rhi.md	engine/rhi/device.h:25
 rhi::UploadTicket::fence	variable	rhi	rhi-uploadticket-fence	rhi.md	engine/rhi/device.h:29
@@ -14761,21 +14761,22 @@ rhi::Format::BC7_UNorm	enumerator	rhi	rhi-format-bc7-unorm	rhi.md	engine/rhi/for
 rhi::Format::BC7_SRGB	enumerator	rhi	rhi-format-bc7-srgb	rhi.md	engine/rhi/format.h:44
 rhi::Format::BC4_UNorm	enumerator	rhi	rhi-format-bc4-unorm	rhi.md	engine/rhi/format.h:45
 rhi::Format::R16_UNorm	enumerator	rhi	rhi-format-r16-unorm	rhi.md	engine/rhi/format.h:46
-rhi::Format::Count	enumerator	rhi	rhi-format-count	rhi.md	engine/rhi/format.h:47
-rhi::FormatProperties	struct	rhi	rhi-formatproperties	rhi.md	engine/rhi/format.h:53
-rhi::FormatProperties::name	variable	rhi	rhi-formatproperties-name	rhi.md	engine/rhi/format.h:56
-rhi::FormatProperties::bytes_per_block	variable	rhi	rhi-formatproperties-bytes-per-block	rhi.md	engine/rhi/format.h:61
-rhi::FormatProperties::block_width	variable	rhi	rhi-formatproperties-block-width	rhi.md	engine/rhi/format.h:63
-rhi::FormatProperties::block_height	variable	rhi	rhi-formatproperties-block-height	rhi.md	engine/rhi/format.h:65
-rhi::FormatProperties::channels	variable	rhi	rhi-formatproperties-channels	rhi.md	engine/rhi/format.h:67
-rhi::FormatProperties::is_depth	variable	rhi	rhi-formatproperties-is-depth	rhi.md	engine/rhi/format.h:69
-rhi::FormatProperties::has_stencil	variable	rhi	rhi-formatproperties-has-stencil	rhi.md	engine/rhi/format.h:71
-rhi::FormatProperties::is_srgb	variable	rhi	rhi-formatproperties-is-srgb	rhi.md	engine/rhi/format.h:73
-rhi::FormatProperties::is_compressed	variable	rhi	rhi-formatproperties-is-compressed	rhi.md	engine/rhi/format.h:75
-rhi::FormatInfo(Format)	function	rhi	rhi-formatinfo-format	rhi.md	engine/rhi/format.h:117
-rhi::MipExtent(u32,u32)	function	rhi	rhi-mipextent-u32-u32	rhi.md	engine/rhi/format.h:131
-rhi::FormatRowBytes(Format,u32)	function	rhi	rhi-formatrowbytes-format-u32	rhi.md	engine/rhi/format.h:142
-rhi::FormatSliceBytes(Format,u32,u32)	function	rhi	rhi-formatslicebytes-format-u32-u32	rhi.md	engine/rhi/format.h:155
+rhi::Format::D16_UNorm	enumerator	rhi	rhi-format-d16-unorm	rhi.md	engine/rhi/format.h:47
+rhi::Format::Count	enumerator	rhi	rhi-format-count	rhi.md	engine/rhi/format.h:48
+rhi::FormatProperties	struct	rhi	rhi-formatproperties	rhi.md	engine/rhi/format.h:54
+rhi::FormatProperties::name	variable	rhi	rhi-formatproperties-name	rhi.md	engine/rhi/format.h:57
+rhi::FormatProperties::bytes_per_block	variable	rhi	rhi-formatproperties-bytes-per-block	rhi.md	engine/rhi/format.h:62
+rhi::FormatProperties::block_width	variable	rhi	rhi-formatproperties-block-width	rhi.md	engine/rhi/format.h:64
+rhi::FormatProperties::block_height	variable	rhi	rhi-formatproperties-block-height	rhi.md	engine/rhi/format.h:66
+rhi::FormatProperties::channels	variable	rhi	rhi-formatproperties-channels	rhi.md	engine/rhi/format.h:68
+rhi::FormatProperties::is_depth	variable	rhi	rhi-formatproperties-is-depth	rhi.md	engine/rhi/format.h:70
+rhi::FormatProperties::has_stencil	variable	rhi	rhi-formatproperties-has-stencil	rhi.md	engine/rhi/format.h:72
+rhi::FormatProperties::is_srgb	variable	rhi	rhi-formatproperties-is-srgb	rhi.md	engine/rhi/format.h:74
+rhi::FormatProperties::is_compressed	variable	rhi	rhi-formatproperties-is-compressed	rhi.md	engine/rhi/format.h:76
+rhi::FormatInfo(Format)	function	rhi	rhi-formatinfo-format	rhi.md	engine/rhi/format.h:119
+rhi::MipExtent(u32,u32)	function	rhi	rhi-mipextent-u32-u32	rhi.md	engine/rhi/format.h:133
+rhi::FormatRowBytes(Format,u32)	function	rhi	rhi-formatrowbytes-format-u32	rhi.md	engine/rhi/format.h:144
+rhi::FormatSliceBytes(Format,u32,u32)	function	rhi	rhi-formatslicebytes-format-u32-u32	rhi.md	engine/rhi/format.h:157
 rhi::Handle	struct	rhi	rhi-handle	rhi.md	engine/rhi/handle.h:23
 rhi::Handle::index	variable	rhi	rhi-handle-index	rhi.md	engine/rhi/handle.h:26
 rhi::Handle::generation	variable	rhi	rhi-handle-generation	rhi.md	engine/rhi/handle.h:28
@@ -15743,38 +15744,39 @@ renderer::MaterialSystem::MorphLayout() const	function	renderer	renderer-materia
 renderer::MaterialSystem::ReadsVertexInput(MaterialId,u32) const	function	renderer	renderer-materialsystem-readsvertexinput-materialid-u32-const	renderer.md	engine/renderer/material.h:480
 renderer::MaterialSystem::IsInstanced(MaterialId) const	function	renderer	renderer-materialsystem-isinstanced-materialid-const	renderer.md	engine/renderer/material.h:485
 renderer::MaterialSystem::IsBlended(MaterialId) const	function	renderer	renderer-materialsystem-isblended-materialid-const	renderer.md	engine/renderer/material.h:490
-renderer::MaterialSystem::SetFloat(MaterialId,const char*,f32)	function	renderer	renderer-materialsystem-setfloat-materialid-const-char-star-f32	renderer.md	engine/renderer/material.h:500
-renderer::MaterialSystem::SetInt(MaterialId,const char*,i32)	function	renderer	renderer-materialsystem-setint-materialid-const-char-star-i32	renderer.md	engine/renderer/material.h:509
-renderer::MaterialSystem::SetUInt(MaterialId,const char*,u32)	function	renderer	renderer-materialsystem-setuint-materialid-const-char-star-u32	renderer.md	engine/renderer/material.h:518
-renderer::MaterialSystem::SetVec2(MaterialId,const char*,const Vec2&)	function	renderer	renderer-materialsystem-setvec2-materialid-const-char-star-const-vec2-amp	renderer.md	engine/renderer/material.h:527
-renderer::MaterialSystem::SetVec3(MaterialId,const char*,const Vec3&)	function	renderer	renderer-materialsystem-setvec3-materialid-const-char-star-const-vec3-amp	renderer.md	engine/renderer/material.h:536
-renderer::MaterialSystem::SetVec4(MaterialId,const char*,const Vec4&)	function	renderer	renderer-materialsystem-setvec4-materialid-const-char-star-const-vec4-amp	renderer.md	engine/renderer/material.h:545
-renderer::MaterialSystem::SetMat4(MaterialId,const char*,const Mat4&)	function	renderer	renderer-materialsystem-setmat4-materialid-const-char-star-const-mat4-amp	renderer.md	engine/renderer/material.h:554
-renderer::MaterialSystem::SetTexture(MaterialId,const char*,rhi::TextureHandle)	function	renderer	renderer-materialsystem-settexture-materialid-const-char-star-rhi-texturehandle	renderer.md	engine/renderer/material.h:566
-renderer::MaterialSystem::SetTexture(MaterialId,const char*,const GpuTextureConstPtr&)	function	renderer	renderer-materialsystem-settexture-materialid-const-char-star-const-gputextureconstptr-amp	renderer.md	engine/renderer/material.h:578
-renderer::MaterialSystem::SetSampler(MaterialId,const char*,const GpuSamplerConstPtr&)	function	renderer	renderer-materialsystem-setsampler-materialid-const-char-star-const-gpusamplerconstptr-amp	renderer.md	engine/renderer/material.h:589
-renderer::MaterialSystem::SetSampler(MaterialId,const char*,rhi::SamplerHandle)	function	renderer	renderer-materialsystem-setsampler-materialid-const-char-star-rhi-samplerhandle	renderer.md	engine/renderer/material.h:600
-renderer::MaterialSystem::BeginFrame(u64)	function	renderer	renderer-materialsystem-beginframe-u64	renderer.md	engine/renderer/material.h:605
-renderer::MaterialSystem::FlushMaterials()	function	renderer	renderer-materialsystem-flushmaterials	renderer.md	engine/renderer/material.h:611
-renderer::MaterialSystem::MaterialBindGroup(MaterialId) const	function	renderer	renderer-materialsystem-materialbindgroup-materialid-const	renderer.md	engine/renderer/material.h:619
-renderer::MaterialSystem::ParameterRegion(MaterialId) const	function	renderer	renderer-materialsystem-parameterregion-materialid-const	renderer.md	engine/renderer/material.h:626
-renderer::MaterialSystem::FrameLayout() const	function	renderer	renderer-materialsystem-framelayout-const	renderer.md	engine/renderer/material.h:630
-renderer::MaterialSystem::ObjectLayout() const	function	renderer	renderer-materialsystem-objectlayout-const	renderer.md	engine/renderer/material.h:633
-renderer::MaterialSystem::ObjectIndexStream() const	function	renderer	renderer-materialsystem-objectindexstream-const	renderer.md	engine/renderer/material.h:644
-renderer::MaterialSystem::ObjectIndexSlot()	function	renderer	renderer-materialsystem-objectindexslot	renderer.md	engine/renderer/material.h:650
-renderer::MaterialSystem::ObjectIndexSlotFor(bool)	function	renderer	renderer-materialsystem-objectindexslotfor-bool	renderer.md	engine/renderer/material.h:657
-renderer::MaterialSystem::AddObjectIndexAttribute(const rhi::Device&,rhi::VertexBindingDesc*,u32*,u32,rhi::VertexAttributeDesc*,u32*,u32,u32)	function	renderer	renderer-materialsystem-addobjectindexattribute-const-rhi-device-amp-rhi-vertexbindingdesc-star-u32-star-u32-rhi-vertexattributedesc-star-u32-star-u32-u32	renderer.md	engine/renderer/material.h:675
-renderer::MaterialSystem::MaterialLayout(MaterialId) const	function	renderer	renderer-materialsystem-materiallayout-materialid-const	renderer.md	engine/renderer/material.h:682
-renderer::MaterialSystem::EffectiveTexture(MaterialId,const char*) const	function	renderer	renderer-materialsystem-effectivetexture-materialid-const-char-star-const	renderer.md	engine/renderer/material.h:692
-renderer::MaterialSystem::GetDefaultTexture(DefaultTexture) const	function	renderer	renderer-materialsystem-getdefaulttexture-defaulttexture-const	renderer.md	engine/renderer/material.h:700
-renderer::MaterialSystem::GetPipeline(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-getpipeline-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:720
-renderer::MaterialSystem::Warmup(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-warmup-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:734
-renderer::MaterialSystem::BindGroupRebuilds(MaterialId) const	function	renderer	renderer-materialsystem-bindgrouprebuilds-materialid-const	renderer.md	engine/renderer/material.h:741
-renderer::MaterialSystem::Stats() const	function	renderer	renderer-materialsystem-stats-const	renderer.md	engine/renderer/material.h:745
-renderer::MaterialSystem::Release()	function	renderer	renderer-materialsystem-release	renderer.md	engine/renderer/material.h:750
-renderer::MaterialSystem::Recreate(rhi::Device*)	function	renderer	renderer-materialsystem-recreate-rhi-device-star	renderer.md	engine/renderer/material.h:758
-renderer::MaterialSystem::Live() const	function	renderer	renderer-materialsystem-live-const	renderer.md	engine/renderer/material.h:759
-renderer::MaterialSystem::RecreatableName() const	function	renderer	renderer-materialsystem-recreatablename-const	renderer.md	engine/renderer/material.h:760
+renderer::MaterialSystem::CullModeOf(MaterialId) const	function	renderer	renderer-materialsystem-cullmodeof-materialid-const	renderer.md	engine/renderer/material.h:495
+renderer::MaterialSystem::SetFloat(MaterialId,const char*,f32)	function	renderer	renderer-materialsystem-setfloat-materialid-const-char-star-f32	renderer.md	engine/renderer/material.h:505
+renderer::MaterialSystem::SetInt(MaterialId,const char*,i32)	function	renderer	renderer-materialsystem-setint-materialid-const-char-star-i32	renderer.md	engine/renderer/material.h:514
+renderer::MaterialSystem::SetUInt(MaterialId,const char*,u32)	function	renderer	renderer-materialsystem-setuint-materialid-const-char-star-u32	renderer.md	engine/renderer/material.h:523
+renderer::MaterialSystem::SetVec2(MaterialId,const char*,const Vec2&)	function	renderer	renderer-materialsystem-setvec2-materialid-const-char-star-const-vec2-amp	renderer.md	engine/renderer/material.h:532
+renderer::MaterialSystem::SetVec3(MaterialId,const char*,const Vec3&)	function	renderer	renderer-materialsystem-setvec3-materialid-const-char-star-const-vec3-amp	renderer.md	engine/renderer/material.h:541
+renderer::MaterialSystem::SetVec4(MaterialId,const char*,const Vec4&)	function	renderer	renderer-materialsystem-setvec4-materialid-const-char-star-const-vec4-amp	renderer.md	engine/renderer/material.h:550
+renderer::MaterialSystem::SetMat4(MaterialId,const char*,const Mat4&)	function	renderer	renderer-materialsystem-setmat4-materialid-const-char-star-const-mat4-amp	renderer.md	engine/renderer/material.h:559
+renderer::MaterialSystem::SetTexture(MaterialId,const char*,rhi::TextureHandle)	function	renderer	renderer-materialsystem-settexture-materialid-const-char-star-rhi-texturehandle	renderer.md	engine/renderer/material.h:571
+renderer::MaterialSystem::SetTexture(MaterialId,const char*,const GpuTextureConstPtr&)	function	renderer	renderer-materialsystem-settexture-materialid-const-char-star-const-gputextureconstptr-amp	renderer.md	engine/renderer/material.h:583
+renderer::MaterialSystem::SetSampler(MaterialId,const char*,const GpuSamplerConstPtr&)	function	renderer	renderer-materialsystem-setsampler-materialid-const-char-star-const-gpusamplerconstptr-amp	renderer.md	engine/renderer/material.h:594
+renderer::MaterialSystem::SetSampler(MaterialId,const char*,rhi::SamplerHandle)	function	renderer	renderer-materialsystem-setsampler-materialid-const-char-star-rhi-samplerhandle	renderer.md	engine/renderer/material.h:605
+renderer::MaterialSystem::BeginFrame(u64)	function	renderer	renderer-materialsystem-beginframe-u64	renderer.md	engine/renderer/material.h:610
+renderer::MaterialSystem::FlushMaterials()	function	renderer	renderer-materialsystem-flushmaterials	renderer.md	engine/renderer/material.h:616
+renderer::MaterialSystem::MaterialBindGroup(MaterialId) const	function	renderer	renderer-materialsystem-materialbindgroup-materialid-const	renderer.md	engine/renderer/material.h:624
+renderer::MaterialSystem::ParameterRegion(MaterialId) const	function	renderer	renderer-materialsystem-parameterregion-materialid-const	renderer.md	engine/renderer/material.h:631
+renderer::MaterialSystem::FrameLayout() const	function	renderer	renderer-materialsystem-framelayout-const	renderer.md	engine/renderer/material.h:635
+renderer::MaterialSystem::ObjectLayout() const	function	renderer	renderer-materialsystem-objectlayout-const	renderer.md	engine/renderer/material.h:638
+renderer::MaterialSystem::ObjectIndexStream() const	function	renderer	renderer-materialsystem-objectindexstream-const	renderer.md	engine/renderer/material.h:649
+renderer::MaterialSystem::ObjectIndexSlot()	function	renderer	renderer-materialsystem-objectindexslot	renderer.md	engine/renderer/material.h:655
+renderer::MaterialSystem::ObjectIndexSlotFor(bool)	function	renderer	renderer-materialsystem-objectindexslotfor-bool	renderer.md	engine/renderer/material.h:662
+renderer::MaterialSystem::AddObjectIndexAttribute(const rhi::Device&,rhi::VertexBindingDesc*,u32*,u32,rhi::VertexAttributeDesc*,u32*,u32,u32)	function	renderer	renderer-materialsystem-addobjectindexattribute-const-rhi-device-amp-rhi-vertexbindingdesc-star-u32-star-u32-rhi-vertexattributedesc-star-u32-star-u32-u32	renderer.md	engine/renderer/material.h:680
+renderer::MaterialSystem::MaterialLayout(MaterialId) const	function	renderer	renderer-materialsystem-materiallayout-materialid-const	renderer.md	engine/renderer/material.h:687
+renderer::MaterialSystem::EffectiveTexture(MaterialId,const char*) const	function	renderer	renderer-materialsystem-effectivetexture-materialid-const-char-star-const	renderer.md	engine/renderer/material.h:697
+renderer::MaterialSystem::GetDefaultTexture(DefaultTexture) const	function	renderer	renderer-materialsystem-getdefaulttexture-defaulttexture-const	renderer.md	engine/renderer/material.h:705
+renderer::MaterialSystem::GetPipeline(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-getpipeline-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:725
+renderer::MaterialSystem::Warmup(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-warmup-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:739
+renderer::MaterialSystem::BindGroupRebuilds(MaterialId) const	function	renderer	renderer-materialsystem-bindgrouprebuilds-materialid-const	renderer.md	engine/renderer/material.h:746
+renderer::MaterialSystem::Stats() const	function	renderer	renderer-materialsystem-stats-const	renderer.md	engine/renderer/material.h:750
+renderer::MaterialSystem::Release()	function	renderer	renderer-materialsystem-release	renderer.md	engine/renderer/material.h:755
+renderer::MaterialSystem::Recreate(rhi::Device*)	function	renderer	renderer-materialsystem-recreate-rhi-device-star	renderer.md	engine/renderer/material.h:763
+renderer::MaterialSystem::Live() const	function	renderer	renderer-materialsystem-live-const	renderer.md	engine/renderer/material.h:764
+renderer::MaterialSystem::RecreatableName() const	function	renderer	renderer-materialsystem-recreatablename-const	renderer.md	engine/renderer/material.h:765
 renderer::StandardVertex	struct	renderer	renderer-standardvertex	renderer.md	engine/renderer/mesh.h:25
 renderer::StandardVertex::position	variable	renderer	renderer-standardvertex-position	renderer.md	engine/renderer/mesh.h:28
 renderer::StandardVertex::normal	variable	renderer	renderer-standardvertex-normal	renderer.md	engine/renderer/mesh.h:30
@@ -16635,6 +16637,38 @@ renderer::ShadowCasters::Gather(const RenderScene&,Span<const ShadowView>,GBuffe
 renderer::ShadowCasters::Casters() const	function	renderer	renderer-shadowcasters-casters-const	renderer.md	engine/renderer/shadow_casters.h:91
 renderer::ShadowCasters::InView(u32) const	function	renderer	renderer-shadowcasters-inview-u32-const	renderer.md	engine/renderer/shadow_casters.h:97
 renderer::ShadowCasters::Stats() const	function	renderer	renderer-shadowcasters-stats-const	renderer.md	engine/renderer/shadow_casters.h:100
+renderer::ShadowMapFormat(const rhi::Device&)	function	renderer	renderer-shadowmapformat-const-rhi-device-amp	renderer.md	engine/renderer/shadow_pass.h:26
+renderer::ShadowTile	struct	renderer	renderer-shadowtile	renderer.md	engine/renderer/shadow_pass.h:31
+renderer::ShadowTile::view	variable	renderer	renderer-shadowtile-view	renderer.md	engine/renderer/shadow_pass.h:34
+renderer::ShadowTile::rect	variable	renderer	renderer-shadowtile-rect	renderer.md	engine/renderer/shadow_pass.h:36
+renderer::ShadowTarget	struct	renderer	renderer-shadowtarget	renderer.md	engine/renderer/shadow_pass.h:43
+renderer::ShadowTarget::depth	variable	renderer	renderer-shadowtarget-depth	renderer.md	engine/renderer/shadow_pass.h:46
+renderer::ShadowTarget::format	variable	renderer	renderer-shadowtarget-format	renderer.md	engine/renderer/shadow_pass.h:48
+renderer::ShadowTarget::width	variable	renderer	renderer-shadowtarget-width	renderer.md	engine/renderer/shadow_pass.h:50
+renderer::ShadowTarget::height	variable	renderer	renderer-shadowtarget-height	renderer.md	engine/renderer/shadow_pass.h:52
+renderer::ShadowTarget::keep_contents	variable	renderer	renderer-shadowtarget-keep-contents	renderer.md	engine/renderer/shadow_pass.h:55
+renderer::ShadowTarget::depth_bias	variable	renderer	renderer-shadowtarget-depth-bias	renderer.md	engine/renderer/shadow_pass.h:57
+renderer::ShadowTarget::depth_bias_slope	variable	renderer	renderer-shadowtarget-depth-bias-slope	renderer.md	engine/renderer/shadow_pass.h:59
+renderer::ShadowTarget::name	variable	renderer	renderer-shadowtarget-name	renderer.md	engine/renderer/shadow_pass.h:61
+renderer::ShadowPassStats	struct	renderer	renderer-shadowpassstats	renderer.md	engine/renderer/shadow_pass.h:67
+renderer::ShadowPassStats::tiles	variable	renderer	renderer-shadowpassstats-tiles	renderer.md	engine/renderer/shadow_pass.h:70
+renderer::ShadowPassStats::draws	variable	renderer	renderer-shadowpassstats-draws	renderer.md	engine/renderer/shadow_pass.h:72
+renderer::ShadowPassStats::deformed	variable	renderer	renderer-shadowpassstats-deformed	renderer.md	engine/renderer/shadow_pass.h:74
+renderer::ShadowPassStats::refused	variable	renderer	renderer-shadowpassstats-refused	renderer.md	engine/renderer/shadow_pass.h:77
+renderer::ShadowPass	class	renderer	renderer-shadowpass	renderer.md	engine/renderer/shadow_pass.h:90
+renderer::ShadowPass::ShadowPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-shadowpass-shadowpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/shadow_pass.h:100
+renderer::ShadowPass::~ShadowPass()	function	renderer	renderer-shadowpass-tilde-shadowpass	renderer.md	engine/renderer/shadow_pass.h:102
+renderer::ShadowPass::ShadowPass(const ShadowPass&)	function	renderer	renderer-shadowpass-shadowpass-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:103
+renderer::ShadowPass::operator=(const ShadowPass&)	function	renderer	renderer-shadowpass-operator-eq-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:104
+renderer::ShadowPass::RegisterWith(DeviceResources*)	function	renderer	renderer-shadowpass-registerwith-deviceresources-star	renderer.md	engine/renderer/shadow_pass.h:112
+renderer::ShadowPass::Release()	function	renderer	renderer-shadowpass-release	renderer.md	engine/renderer/shadow_pass.h:114
+renderer::ShadowPass::Recreate(rhi::Device*)	function	renderer	renderer-shadowpass-recreate-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:115
+renderer::ShadowPass::Live() const	function	renderer	renderer-shadowpass-live-const	renderer.md	engine/renderer/shadow_pass.h:116
+renderer::ShadowPass::RecreatableName() const	function	renderer	renderer-shadowpass-recreatablename-const	renderer.md	engine/renderer/shadow_pass.h:117
+renderer::ShadowPass::Valid() const	function	renderer	renderer-shadowpass-valid-const	renderer.md	engine/renderer/shadow_pass.h:121
+renderer::ShadowPass::AddToGraph(RenderGraph*,const ShadowTarget&,const RenderScene&,const ShadowCasters&,Span<const ShadowView>,Span<const ShadowTile>)	function	renderer	renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt	renderer.md	engine/renderer/shadow_pass.h:137
+renderer::ShadowPass::Stats() const	function	renderer	renderer-shadowpass-stats-const	renderer.md	engine/renderer/shadow_pass.h:142
+renderer::ShadowPass::PipelineCount() const	function	renderer	renderer-shadowpass-pipelinecount-const	renderer.md	engine/renderer/shadow_pass.h:145
 renderer::kCascadeBlend	variable	renderer	renderer-kcascadeblend	renderer.md	engine/renderer/shadow_views.h:22
 renderer::kCascadeLogarithmic	variable	renderer	renderer-kcascadelogarithmic	renderer.md	engine/renderer/shadow_views.h:24
 renderer::kMaxSpotShadowAngle	variable	renderer	renderer-kmaxspotshadowangle	renderer.md	engine/renderer/shadow_views.h:27

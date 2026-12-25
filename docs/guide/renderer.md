@@ -677,7 +677,7 @@ must be an `*_SRGB` format, which is what the swapchain format is chosen to be, 
 
 ### Shadow views
 
-`engine/renderer/shadow_views.h` says where the depth pictures of a shadow look. Its functions need no device, and no pass draws with them yet.
+`engine/renderer/shadow_views.h` says where the depth pictures of a shadow look. Its functions need no device; [[renderer::ShadowPass]] draws with them.
 
 - **Directions are the light's own** (`Light::direction`, from the surface toward the light): a spot light's picture looks along the negative of it.
 - **The sun: `SunCascades`.** The distance shadows reach is split into the preset's cascades (`CascadeSplits`). Each one is the sphere around its part of the camera's view, so its size stays the same as the camera turns, and it is moved to a whole texel
@@ -690,7 +690,7 @@ must be an `*_SRGB` format, which is what the swapchain format is chosen to be, 
 
 ### Shadow casters
 
-[[renderer::ShadowCasters]] (`engine/renderer/shadow_casters.h`) finds the objects each shadow view sees and gives every one the data its draw needs, also the objects behind the camera. No pass draws them yet. Call `Gather(scene, views, gbuffer)` once a frame, after
+[[renderer::ShadowCasters]] (`engine/renderer/shadow_casters.h`) finds the objects each shadow view sees and gives every one the data its draw needs, also the objects behind the camera. Call `Gather(scene, views, gbuffer)` once a frame, after
 `GBufferPass::Prepare` and before `FrameResources::Flush` and `GBufferPass::AddToGraph`.
 
 - **One record an object**, however many views see it: `Casters()` lists each once, in slot order, and `InView(i)` lists view `i`'s as indices into it. An object the G-buffer draws keeps its record, its palette and its morph job (`GBufferPass::DrawnAt`). The others get
@@ -700,6 +700,19 @@ must be an `*_SRGB` format, which is what the swapchain format is chosen to be, 
 - **What casts.** Not an object with `ObjectFlags::kHidden` or `kNoShadow`; one with `kShadowOnly` does. A blended material (`MaterialSystem::IsBlended`) casts nothing, and neither does what the G-buffer pass would refuse to draw. `RenderScene::Cull` takes the flags to
   leave out as its last argument.
 - **Cost** (`renderer_bench --section shadows --rhi null`, Release, AMD Ryzen 9 7950X3D, one thread): the sun's 4 views over 1,000 and 10,000 objects take 0.09 and 1.4 ms, nearly every object being a caster; the 90 views of 15 point lights take 0.31 and 0.66 ms.
+
+### The shadow depth pass
+
+[[renderer::ShadowPass]] (`engine/renderer/shadow_pass.h`) draws those casters, depth only, into tiles of one depth texture. `SceneFrame` does not use it yet, so no picture shows a shadow. Call `AddToGraph(graph, target, scene, casters, views, tiles)` once a frame,
+after `ShadowCasters::Gather`; a [[renderer::ShadowTile]] names a view and the texels it goes to.
+
+- **The texture** is the caller's, in the format `ShadowMapFormat(device)` gives: `D16_UNorm` where the device can draw and sample it, else `D32_Float`. With `ShadowTarget::keep_contents` only the tiles named are cleared and drawn, and every other texel stays as it was;
+  the RHI clears whole textures only, so a tile is cleared by a triangle at depth 1. Without it the whole texture is cleared first, which is cheaper when every tile is drawn.
+- **Pipelines** depend on what the depth of a mesh depends on: where the position is in its vertices, the topology, the material's cull mode (`MaterialSystem::CullModeOf`) and whether the view needs depth clamp. They are made when first needed, and again when the
+  target's format or bias changes. In a tile the draws are ordered by pipeline, then mesh.
+- **What is drawn.** Rigid meshes: with or without vertex colours, lists and strips, whole or one index range. Skinned and morphed casters are left out and counted in `ShadowPassStats::deformed`; an alpha-tested material casts as an opaque one.
+- **One texture an object.** A pass object holds one frame's draws for one texture; two shadow textures need two objects, each with its own `ShadowTarget::name`, the name the GPU timings show (`shadows` by default).
+- The pass is `Valid()` only where the shadow shaders are minted (`HasShadowShaders`, Vulkan).
 
 ### The sky
 

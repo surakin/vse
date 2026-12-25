@@ -266,6 +266,9 @@ TEST_CASE("Metal pixel formats: depth is never a color target, sRGB never storag
         CHECK(ToMtlPixelFormat(Format::RGBA8_UNorm, device) == MTLPixelFormatRGBA8Unorm);
         CHECK(ToMtlPixelFormat(Format::BGRA8_SRGB, device) == MTLPixelFormatBGRA8Unorm_sRGB);
         CHECK(ToMtlPixelFormat(Format::D32_Float, device) == MTLPixelFormatDepth32Float);
+        CHECK(ToMtlPixelFormat(Format::D16_UNorm, device) == MTLPixelFormatDepth16Unorm);
+        CHECK(MtlFormatSupports(Format::D16_UNorm, TextureUsage::DepthAttachment | TextureUsage::Sampled, device));
+        CHECK_FALSE(MtlFormatSupports(Format::D16_UNorm, TextureUsage::ColorAttachment, device));
         CHECK(ToMtlPixelFormat(Format::RGB32_Float, device) == MTLPixelFormatInvalid);
         CHECK(ToMtlPixelFormat(Format::Undefined, device) == MTLPixelFormatInvalid);
         CHECK_FALSE(MtlFormatSupports(Format::D32_Float, TextureUsage::ColorAttachment, device));

@@ -51,8 +51,8 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [The UI Toolkit](ui.md) | 46 | 1425 |
 | [The UI Window Adapter](ui_window.md) | 2 | 27 |
 | [The Job System](jobs.md) | 13 | 206 |
-| [The Render Hardware Interface](rhi.md) | 21 | 877 |
-| [The renderer](renderer.md) | 47 | 2069 |
+| [The Render Hardware Interface](rhi.md) | 21 | 878 |
+| [The renderer](renderer.md) | 48 | 2102 |
 | [The Vulkan backend (loader, function tables, result helpers)](rhi-vulkan.md) | 17 | 466 |
 | [The Direct3D 12 backend (Windows)](rhi-dx12.md) | 12 | 340 |
 | [The Metal backend (macOS)](rhi-metal.md) | 1 | 1 |

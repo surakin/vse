@@ -1322,6 +1322,7 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
   - `tests/foundation/x11_window_test.cpp` is left out of unity batches.
 - **Phase 34 closing review (2026-12-25):** `app::UiLayer` runs a UI frame for every input event it judges, pointer moves included, besides the frame's own update and draw. By reading the code, a high-rate mouse multiplies that work; not measured. Left as it is: each event has to be judged against the interface as that event finds it.
 - **Phase 35 Day 646 (2026-12-25): depth bias and depth clamp have not run on Direct3D 12 or Metal.** The code was written on Linux; `tests/rhi/depth_state_test.cpp` covers both backends and waits for the Windows PC (Day 664) and the Mac (Day 665).
+- **Phase 35 Day 650 (2026-12-25): the shadow depth pass runs on Vulkan only.** `shadow.vert` has no DXIL or Metal library, so `ShadowPass` is not valid there (minted on Days 664 and 665). `Format::D16_UNorm` is written for Direct3D 12 and Metal and has not been compiled or run on them; `tests/rhi/dx12_resource_test.cpp`, `tests/rhi/macos/metal_device_test.mm` and `tests/rhi/shadow_pass_gpu_test.cpp` wait for the same days. Skinned and morphed casters are left out and counted (Day 653).
 
 ## Needed before a later step
 

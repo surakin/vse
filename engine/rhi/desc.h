@@ -537,7 +537,8 @@ struct GraphicsPipelineDesc
     /// Added to the depth of every polygon before the test and the write; requires `depth_format`.
     ///
     /// Counted in the smallest steps the depth format can tell apart near the polygon: 1/65536 for a 16-bit one, and
-    /// for a floating-point one a step that shrinks with the depth itself. Positive moves away from the viewer.
+    /// for a floating-point one a step that shrinks with the depth itself. Positive moves away from the viewer. A
+    /// Vulkan driver may count in steps twice as large.
     i32 depth_bias = 0;
     /// Added on top of `depth_bias`, times the polygon's steepest change of depth from one pixel to the next.
     ///

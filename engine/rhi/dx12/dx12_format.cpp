@@ -34,6 +34,7 @@ DXGI_FORMAT ToDxgi(Format format)
     case Format::BC7_SRGB: return DXGI_FORMAT_BC7_UNORM_SRGB;
     case Format::BC4_UNorm: return DXGI_FORMAT_BC4_UNORM;
     case Format::R16_UNorm: return DXGI_FORMAT_R16_UNORM;
+    case Format::D16_UNorm: return DXGI_FORMAT_D16_UNORM;
     case Format::Count: break;
     }
     return DXGI_FORMAT_UNKNOWN;
@@ -48,6 +49,7 @@ DXGI_FORMAT ToDxgiResource(Format format, TextureUsage usage)
     switch (format)
     {
     case Format::D32_Float: return DXGI_FORMAT_R32_TYPELESS;
+    case Format::D16_UNorm: return DXGI_FORMAT_R16_TYPELESS;
     case Format::D24_UNorm_S8_UInt: return DXGI_FORMAT_R24G8_TYPELESS;
     case Format::D32_Float_S8_UInt: return DXGI_FORMAT_R32G8X24_TYPELESS;
     default: return ToDxgi(format);
@@ -59,6 +61,7 @@ DXGI_FORMAT ToDxgiShaderView(Format format)
     switch (format)
     {
     case Format::D32_Float: return DXGI_FORMAT_R32_FLOAT;
+    case Format::D16_UNorm: return DXGI_FORMAT_R16_UNORM;
     case Format::D24_UNorm_S8_UInt: return DXGI_FORMAT_R24_UNORM_X8_TYPELESS;
     case Format::D32_Float_S8_UInt: return DXGI_FORMAT_R32_FLOAT_X8X24_TYPELESS;
     default: return ToDxgi(format);

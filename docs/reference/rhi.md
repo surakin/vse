@@ -3439,7 +3439,7 @@ i32 depth_bias;
 
 Added to the depth of every polygon before the test and the write; requires `depth_format`.
 
-Counted in the smallest steps the depth format can tell apart near the polygon: 1/65536 for a 16-bit one, and for a floating-point one a step that shrinks with the depth itself. Positive moves away from the viewer.
+Counted in the smallest steps the depth format can tell apart near the polygon: 1/65536 for a 16-bit one, and for a floating-point one a step that shrinks with the depth itself. Positive moves away from the viewer. A Vulkan driver may count in steps twice as large.
 
 ### `depth_bias_slope` {#rhi-graphicspipelinedesc-depth-bias-slope}
 
@@ -5935,6 +5935,7 @@ A texture or render-target pixel format.
 | <a id="rhi-format-bc7-srgb"></a>`BC7_SRGB` |  | BC7 with sRGB-encoded color. Reserved. |
 | <a id="rhi-format-bc4-unorm"></a>`BC4_UNorm` |  | Block-compressed single channel, 4x4 blocks of 8 bytes, linear. |
 | <a id="rhi-format-r16-unorm"></a>`R16_UNorm` |  | One 16-bit normalized channel (height maps). |
+| <a id="rhi-format-d16-unorm"></a>`D16_UNorm` |  | 16-bit normalized depth (shadow maps). |
 | <a id="rhi-format-count"></a>`Count` |  | Number of formats including `Undefined`; not a format. |
 
 ## `FormatProperties` {#rhi-formatproperties}
