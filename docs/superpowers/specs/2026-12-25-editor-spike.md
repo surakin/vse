@@ -23,3 +23,22 @@ Windows: not measured. A DLL exports at most 65,535 symbols; the count there, an
 ## Not tried
 
 Settings, log channels, jobs, threads, thread-local destructors and other registrations left by a game library; a sanitizer build; macOS.
+
+## Second round: hidden by default, only what is marked exported
+
+Same clone, hidden visibility back on, no version script, a `VSE_EXPORT` macro on what the small game library needed. The library now creates entities with its own two components and `ecs::LocalTransform`, queries them, builds a string and logs.
+
+| | |
+|---|---|
+| Marked for the game library to link | 7: `ComponentRegistry`, `World`, `EntityTable`, `Archetype`, `Log`, `LogCore`, `detail::AssertFailed` |
+| Exports | 939, of which 62 `vse::`; the rest is third-party code, which the build does not compile hidden |
+| Component ids, host and game library | the same, matched by a hash of the type's signature |
+| 200 reloads | the table holds 3 types |
+
+- **Only two engine components declare `kComponentName`**; the others were told apart only by order of first use. A hash of `__PRETTY_FUNCTION__` served here. It needs one compiler for engine and game, and two different types of the same name in anonymous namespaces would share it: the real change must refuse that or require names.
+- **`HeapAllocator::Default()` is one object per module.** It has no data, so this is harmless.
+- **A game library's `ENGINE_ENSURE` registers its call site in the engine's list** (`tools/shared_state_check/allowlist.txt`), which would point into unloaded code. Not tried; it has to be removed on unload.
+- **Third-party symbols need hiding** in the shared build.
+- Linking a game library does not fail on a missing export; loading it does. Link game libraries with `--no-undefined`.
+
+Not tried in this round: a GCC-built library, Windows, macOS, class-wide export under MSVC (C4251).
