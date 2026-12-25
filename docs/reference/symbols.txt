@@ -16597,6 +16597,39 @@ renderer::VertexLayoutData::attribute_count	variable	renderer	renderer-vertexlay
 renderer::VertexLayoutData::stride	variable	renderer	renderer-vertexlayoutdata-stride	renderer.md	engine/renderer/shader_reflection.h:306
 renderer::VertexLayoutData::skin_stride	variable	renderer	renderer-vertexlayoutdata-skin-stride	renderer.md	engine/renderer/shader_reflection.h:309
 renderer::BuildVertexLayout(const ShaderReflection&,u32,VertexLayoutData*,ReflectionError*)	function	renderer	renderer-buildvertexlayout-const-shaderreflection-amp-u32-vertexlayoutdata-star-reflectionerror-star	renderer.md	engine/renderer/shader_reflection.h:325
+renderer::kCascadeBlend	variable	renderer	renderer-kcascadeblend	renderer.md	engine/renderer/shadow_views.h:22
+renderer::kCascadeLogarithmic	variable	renderer	renderer-kcascadelogarithmic	renderer.md	engine/renderer/shadow_views.h:24
+renderer::kMaxSpotShadowAngle	variable	renderer	renderer-kmaxspotshadowangle	renderer.md	engine/renderer/shadow_views.h:27
+renderer::kPointShadowFaces	variable	renderer	renderer-kpointshadowfaces	renderer.md	engine/renderer/shadow_views.h:29
+renderer::ShadowView	struct	renderer	renderer-shadowview	renderer.md	engine/renderer/shadow_views.h:34
+renderer::ShadowView::view_projection	variable	renderer	renderer-shadowview-view-projection	renderer.md	engine/renderer/shadow_views.h:37
+renderer::ShadowView::frustum	variable	renderer	renderer-shadowview-frustum	renderer.md	engine/renderer/shadow_views.h:39
+renderer::ShadowView::texel_size	variable	renderer	renderer-shadowview-texel-size	renderer.md	engine/renderer/shadow_views.h:42
+renderer::ShadowView::near_distance	variable	renderer	renderer-shadowview-near-distance	renderer.md	engine/renderer/shadow_views.h:45
+renderer::ShadowView::far_distance	variable	renderer	renderer-shadowview-far-distance	renderer.md	engine/renderer/shadow_views.h:47
+renderer::ShadowView::open_near	variable	renderer	renderer-shadowview-open-near	renderer.md	engine/renderer/shadow_views.h:49
+renderer::ShadowCascade	struct	renderer	renderer-shadowcascade	renderer.md	engine/renderer/shadow_views.h:55
+renderer::ShadowCascade::view	variable	renderer	renderer-shadowcascade-view	renderer.md	engine/renderer/shadow_views.h:58
+renderer::ShadowCascade::near_distance	variable	renderer	renderer-shadowcascade-near-distance	renderer.md	engine/renderer/shadow_views.h:60
+renderer::ShadowCascade::far_distance	variable	renderer	renderer-shadowcascade-far-distance	renderer.md	engine/renderer/shadow_views.h:62
+renderer::ShadowCascade::blend_distance	variable	renderer	renderer-shadowcascade-blend-distance	renderer.md	engine/renderer/shadow_views.h:64
+renderer::ShadowCascade::sphere	variable	renderer	renderer-shadowcascade-sphere	renderer.md	engine/renderer/shadow_views.h:66
+renderer::SunViewDesc	struct	renderer	renderer-sunviewdesc	renderer.md	engine/renderer/shadow_views.h:72
+renderer::SunViewDesc::to_light	variable	renderer	renderer-sunviewdesc-to-light	renderer.md	engine/renderer/shadow_views.h:75
+renderer::SunViewDesc::sphere	variable	renderer	renderer-sunviewdesc-sphere	renderer.md	engine/renderer/shadow_views.h:77
+renderer::SunViewDesc::render_origin	variable	renderer	renderer-sunviewdesc-render-origin	renderer.md	engine/renderer/shadow_views.h:80
+renderer::SunViewDesc::tile_size	variable	renderer	renderer-sunviewdesc-tile-size	renderer.md	engine/renderer/shadow_views.h:82
+renderer::SunViewDesc::border	variable	renderer	renderer-sunviewdesc-border	renderer.md	engine/renderer/shadow_views.h:84
+renderer::SunViewDesc::casters	variable	renderer	renderer-sunviewdesc-casters	renderer.md	engine/renderer/shadow_views.h:88
+renderer::ShadowBorder(const ShadowPreset&)	function	renderer	renderer-shadowborder-const-shadowpreset-amp	renderer.md	engine/renderer/shadow_views.h:97
+renderer::ShadowFrustum(const Mat4&,bool)	function	renderer	renderer-shadowfrustum-const-mat4-amp-bool	renderer.md	engine/renderer/shadow_views.h:106
+renderer::CascadeSplits(f32,f32,u32)	function	renderer	renderer-cascadesplits-f32-f32-u32	renderer.md	engine/renderer/shadow_views.h:116
+renderer::CascadeSphere(const Camera&,f32,f32)	function	renderer	renderer-cascadesphere-const-camera-amp-f32-f32	renderer.md	engine/renderer/shadow_views.h:126
+renderer::SunShadowView(const SunViewDesc&)	function	renderer	renderer-sunshadowview-const-sunviewdesc-amp	renderer.md	engine/renderer/shadow_views.h:134
+renderer::SunCascades(const Camera&,const Vec3&,const Vec3d&,const ShadowPreset&,f32,const Aabb*,Array<ShadowCascade,kMaxShadowCascades>*)	function	renderer	renderer-suncascades-const-camera-amp-const-vec3-amp-const-vec3d-amp-const-shadowpreset-amp-f32-const-aabb-star-array-lt-shadowcascade-kmaxshadowcascades-gt-star	renderer.md	engine/renderer/shadow_views.h:149
+renderer::SpotShadowView(const Light&,u32,u32)	function	renderer	renderer-spotshadowview-const-light-amp-u32-u32	renderer.md	engine/renderer/shadow_views.h:160
+renderer::PointShadowView(const Light&,u32,u32,u32)	function	renderer	renderer-pointshadowview-const-light-amp-u32-u32-u32	renderer.md	engine/renderer/shadow_views.h:171
+renderer::ShadowFaceOf(const Vec3&)	function	renderer	renderer-shadowfaceof-const-vec3-amp	renderer.md	engine/renderer/shadow_views.h:179
 renderer::ShadowQuality	enum	renderer	renderer-shadowquality	renderer.md	engine/renderer/shadows.h:14
 renderer::ShadowQuality::Off	enumerator	renderer	renderer-shadowquality-off	renderer.md	engine/renderer/shadows.h:16
 renderer::ShadowQuality::Low	enumerator	renderer	renderer-shadowquality-low	renderer.md	engine/renderer/shadows.h:17

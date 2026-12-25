@@ -675,6 +675,19 @@ a factor `pi` to match.
 `clamp(x (2.51 x + 0.03) / (x (2.43 x + 0.59) + 0.14), 0, 1)` (`TonemapAces`). It does not encode sRGB itself; the target
 must be an `*_SRGB` format, which is what the swapchain format is chosen to be, so the hardware does the encoding.
 
+### Shadow views
+
+`engine/renderer/shadow_views.h` says where the depth pictures of a shadow look. Its functions need no device, and no pass draws with them yet.
+
+- **Directions are the light's own** (`Light::direction`, from the surface toward the light): a spot light's picture looks along the negative of it.
+- **The sun: `SunCascades`.** The distance shadows reach is split into the preset's cascades (`CascadeSplits`). Each one is the sphere around its part of the camera's view, so its size stays the same as the camera turns, and it is moved to a whole texel
+  of a grid fixed in the world: the positions are taken with `RenderScene::RenderOrigin()` in double precision, so the grid also stays when the origin moves. A cascade covers the last tenth of the one before it too, where the two are mixed.
+- **A caster above the picture** is still found: the sun's frustum has no near side (`ShadowView::open_near`, `ShadowFrustum`). The pipeline's `depth_clamp` flattens it onto the picture's near side. On a device without `DeviceCaps::depth_clamp`, give
+  `SunCascades` the box around the casters, and the picture reaches back to them (10 km at most).
+- **A spot light: `SpotShadowView`.** One picture of the cone. A half-angle above 80 degrees (`kMaxSpotShadowAngle`) is lit to its edge, and the part beyond 80 degrees has no shadow.
+- **A point light: `PointShadowView`.** Six pictures of 90 degrees plus the filter's border (`ShadowBorder`), along +X, -X, +Y, -Y, +Z and -Z. `ShadowFaceOf(direction)` says which one a lit point is in.
+- Nothing nearer to a spot or point light than 5 cm (a hundredth of a light's radius below 5 m, a ten-thousandth of one above 500 m) casts.
+
 ### The sky
 
 [[renderer::SkySettings]] says what shows where no surface was drawn: `SkyMode::Color` (the default; the flat colour the

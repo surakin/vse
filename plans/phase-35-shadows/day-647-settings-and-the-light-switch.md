@@ -23,6 +23,7 @@ Everything a program can say about shadows, before anything draws one.
 - No picture changes: `renderer_demo --screenshot` with `renderer.shadows` off and high gives the same bytes.
 - Affected tests, plain: `ran 1704 of 5829 tests (phases: 3 4 5 6 15 17 18 19 35; flavors: plain; display: excluded; crash tests: excluded; soak: excluded) in 85 s`, 1667 passed, 35 skipped (database fixtures and an optimized-build benchmark), 2 failed (documentation lint: two missing doc comments), fixed; then `--all -L docs` 13 of 13, and the gates, settings, golden and screenshot tests 199 of 199. GCC with `--unity=off` builds clean.
 - Pages touched: `docs/guide/render-settings.md`, `ecs.md`, `scripting.md`, `docs/reference/`.
+- Sanitizers (run the same evening, after the commit, by test program): the ECS and scene tests and the shadow tests pass under asan and tsan. The 13 scene cases that draw were skipped under tsan (`ENGINE_RHI_GPU=llvmpipe`); on the real GPU driver they stop inside ThreadSanitizer, the known issue of Phase 17 Day 235.
 
 ## Post-implementation code review
 
