@@ -678,6 +678,75 @@ static void TestEventsAndSnapshot(engine_handle engine)
     CHECK_STATUS(g_api->world_destroy(world), ENGINE_OK);
 }
 
+static void TestRewindKeepsTheWorldsSides(engine_handle engine)
+{
+    engine_handle world;
+    uint64_t lift;
+    uint64_t anchor;
+    uint64_t ball;
+    uint64_t owner = 0;
+    uint64_t late_owner = 0;
+    engine_joint joint;
+    engine_transform t;
+    engine_buffer snap;
+    float speed[3] = {1.0f, 0.0f, 0.0f};
+    int has = 0;
+    int i;
+
+    memset(&world, 0, sizeof(world));
+    CHECK_STATUS(g_api->world_create(engine, &world), ENGINE_OK);
+    MakeFloor(world);
+    lift = MakeBox(world, ENGINE_BODY_KINEMATIC, 10.0f, 2.0f, 0.0f, 0.5f);
+    anchor = MakeBox(world, ENGINE_BODY_STATIC, -10.0f, 5.0f, 0.0f, 0.2f);
+    ball = MakeBall(world, 3.0f, 0.0f);
+    SetTransform(world, ball, -10.0f, 3.0f, 0.0f);
+    CHECK_STATUS(g_api->entity_create(world, &owner), ENGINE_OK);
+    CHECK_STATUS(g_api->entity_create(world, &late_owner), ENGINE_OK);
+    Frames(engine, 2, 1.0 / 60.0);
+    CHECK_STATUS(g_api->body_set_velocity(world, lift, speed, NULL), ENGINE_ERROR_INVALID_ARGUMENT);
+
+    joint = MakeJoint(ENGINE_JOINT_DISTANCE, anchor, ball, -10.0f, 5.0f, 0.0f);
+    joint.point_b[0] = -10.0f;
+    joint.point_b[1] = 3.0f;
+    CHECK_STATUS(g_api->component_set(world, owner, ENGINE_COMPONENT_JOINT, &joint), ENGINE_OK);
+    Frames(engine, 2, 1.0 / 60.0);
+    SetTransform(world, lift, 10.5f, 2.0f, 0.0f); /* a move no step has made yet */
+    CHECK_STATUS(g_api->physics_snapshot(world, &snap), ENGINE_OK);
+
+    /* after the snapshot: the lift moves, the joint goes, another is made */
+    SetTransform(world, lift, 12.0f, 2.0f, 0.0f);
+    CHECK_STATUS(g_api->component_remove(world, owner, ENGINE_COMPONENT_JOINT), ENGINE_OK);
+    CHECK_STATUS(g_api->component_set(world, late_owner, ENGINE_COMPONENT_JOINT, &joint), ENGINE_OK);
+    Frames(engine, 10, 1.0 / 60.0);
+    CHECK_STATUS(g_api->physics_restore(world, snap.data, snap.size), ENGINE_OK);
+    engine_buffer_release(&snap);
+    CHECK_STATUS(g_api->component_has(world, owner, ENGINE_COMPONENT_JOINT, &has), ENGINE_OK);
+    CHECK(has == 1);
+
+    Frames(engine, 30, 1.0 / 60.0);
+    memset(&t, 0, sizeof(t));
+    t.struct_size = sizeof(t);
+    CHECK_STATUS(g_api->component_get(world, lift, ENGINE_COMPONENT_TRANSFORM, &t), ENGINE_OK);
+    CHECK(fabs(t.position[0] - 10.5) < 0.01); /* it goes where it was going at the snapshot */
+    CHECK_STATUS(g_api->component_has(world, late_owner, ENGINE_COMPONENT_JOINT, &has), ENGINE_OK);
+    CHECK(has == 1);
+    CHECK_STATUS(g_api->joint_reaction(world, late_owner, NULL, NULL), ENGINE_OK);
+    CHECK_STATUS(g_api->joint_reaction(world, owner, NULL, NULL), ENGINE_OK);
+    /* many joints, and a holder destroyed since the snapshot: its joint does not come back on its own */
+    for (i = 0; i < 70; ++i)
+    {
+        uint64_t holder = 0;
+        CHECK_STATUS(g_api->entity_create(world, &holder), ENGINE_OK);
+        CHECK_STATUS(g_api->component_set(world, holder, ENGINE_COMPONENT_JOINT, &joint), ENGINE_OK);
+    }
+    Frames(engine, 1, 1.0 / 60.0);
+    CHECK_STATUS(g_api->physics_snapshot(world, &snap), ENGINE_OK);
+    CHECK_STATUS(g_api->entity_destroy(world, owner), ENGINE_OK);
+    CHECK_STATUS(g_api->physics_restore(world, snap.data, snap.size), ENGINE_OK);
+    engine_buffer_release(&snap);
+    CHECK_STATUS(g_api->world_destroy(world), ENGINE_OK);
+}
+
 int main(void)
 {
     engine_handle engine;
@@ -693,6 +762,7 @@ int main(void)
     TestCharacter(engine);
     TestDestroyJointOwner(engine);
     TestEventsAndSnapshot(engine);
+    TestRewindKeepsTheWorldsSides(engine);
     CHECK_STATUS(g_api->destroy(engine), ENGINE_OK);
     g_api->thread_detach();
     if (g_failures != 0)

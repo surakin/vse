@@ -189,7 +189,7 @@ public:
     /// Puts back what `Snapshot` wrote, after the physics world was restored from the snapshot of the same moment: a
     /// character of the set takes its kept state, and its kept body when the restored world has it as a kinematic body
     /// (else `Recreate` makes one); a kept body whose entity has no character any more is destroyed. A character the
-    /// data does not name keeps its state.
+    /// data does not name (made since) keeps its height and held move and gets a new body from `Recreate`.
     ///
     /// - Param data: the bytes.
     /// - Returns: false (and nothing changes) when `ValidSnapshot` refuses them.

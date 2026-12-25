@@ -2422,7 +2422,8 @@ extern "C"
         engine_status (*body_apply_impulse)(engine_handle world, uint64_t key, const float* impulse,
                                             const double* point);
 
-        /* Sets the velocity of a body (metres and radians per second; either may be NULL to leave it). */
+        /* Sets the velocity of a body (metres and radians per second; either may be NULL to leave it). A kinematic body
+         * is refused (INVALID_ARGUMENT): its velocity comes from where its entity's transform is moved. */
         engine_status (*body_set_velocity)(engine_handle world, uint64_t key, const float* linear,
                                            const float* angular);
 
@@ -2481,13 +2482,14 @@ extern "C"
         /* Writes the whole state of a world's physics into `*out` (release it with engine_buffer_release), with its
          * characters' state (vertical speed, ground, held move): a host can rewind with physics_restore, also in
          * another process of the same build. Fails with: STALE_HANDLE,
-         * INVALID_ARGUMENT, TYPE_MISMATCH. */
+         * INVALID_ARGUMENT, TYPE_MISMATCH, LIMIT_EXCEEDED. */
         engine_status (*physics_snapshot)(engine_handle world, engine_buffer* out);
 
         /* Puts a snapshot of the same world's physics back: bodies, velocities and contacts return to the state they
-         * had, and the entities' transforms follow. The world is unchanged when the data is refused. Fails with:
-         * STALE_HANDLE, INVALID_ARGUMENT, TYPE_MISMATCH, CORRUPT (not a snapshot, truncated or damaged),
-         * UNSUPPORTED_VERSION, MISSING_DEPENDENCY (a shape it names is not in the world), LIMIT_EXCEEDED. */
+         * had, the entities' transforms follow (those of kinematic bodies are as the host had set them) and the joint
+         * components come back. The world is unchanged when the data is refused. Fails with: STALE_HANDLE,
+         * INVALID_ARGUMENT, TYPE_MISMATCH, CORRUPT (not a snapshot, truncated or damaged), UNSUPPORTED_VERSION,
+         * MISSING_DEPENDENCY (a shape it names is not in the world), LIMIT_EXCEEDED. */
         engine_status (*physics_restore)(engine_handle world, const void* data, size_t size);
 
         /* ---- Phase 24 Day 377: a material per mesh slot ---- */

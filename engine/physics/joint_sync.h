@@ -2,6 +2,8 @@
 // `SyncJoints` makes the physics joint.
 #pragma once
 
+#include "bytes/byte_writer.h"
+#include "containers/span.h"
 #include "ecs/entity.h"
 #include "ecs/world.h"
 #include "math/vector.h"
@@ -116,5 +118,33 @@ struct JointSyncReport
 /// - Aborts: called while the ECS world is being iterated.
 /// - Fails: a joint whose description is not valid is counted in `refused` and skipped.
 JointSyncReport SyncJoints(ecs::World& ecs, PhysicsWorld& physics);
+
+/// Writes what the physics snapshot does not hold of the joint components: which entity each made joint belongs to and
+/// the `Joint` it was made from. Call it after `SyncJoints`.
+///
+/// - Param ecs: the ECS world.
+/// - Param out: the writer; the bytes are appended.
+/// - Ownership: nothing is kept.
+/// - Aborts: called while the ECS world is being iterated.
+void SnapshotJoints(ecs::World& ecs, bytes::ByteWriter* out);
+
+/// Whether `data` is a whole, well-formed [[SnapshotJoints]]. It does not look at a world.
+///
+/// - Param data: the bytes.
+/// - Returns: whether [[RestoreJoints]] would accept them.
+/// - Fails: returns false, as described.
+bool ValidJointSnapshot(ByteSpan data);
+
+/// Puts the joint components back after the physics world was restored from the snapshot of the same moment: an entity
+/// that had a made joint gets its `Joint` and `JointLink` again (also when the joint broke or was removed since), and a
+/// joint made since loses its link, so the next `SyncJoints` makes it again from its component.
+///
+/// - Param ecs: the ECS world.
+/// - Param physics: the restored physics world.
+/// - Param data: the bytes of [[SnapshotJoints]].
+/// - Returns: false (and nothing changes) when `ValidJointSnapshot` refuses them.
+/// - Aborts: called while the ECS world is being iterated.
+/// - Fails: the joint of an entity that is gone is destroyed.
+bool RestoreJoints(ecs::World& ecs, PhysicsWorld& physics, ByteSpan data);
 
 }  // namespace vse::physics

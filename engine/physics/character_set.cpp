@@ -419,6 +419,20 @@ bool CharacterSet::Restore(ByteSpan data)
         entry.height = k.height;
         entry.events = CharacterEvents();
     }
+    // A character made since the snapshot: its body is not in the restored world, and the id it holds may be handed to
+    // the next body made, so it is forgotten and `Recreate` gives it a new one.
+    for (usize i = 0; i < entries_.Size(); ++i)
+    {
+        bool named = false;
+        for (usize k = 0; k < kept.Size() && !named; ++k)
+        {
+            named = kept[k].key == entries_[i].key;
+        }
+        if (!named)
+        {
+            entries_[i].controller.RestoreState(BodyId(), CharacterState());
+        }
+    }
     return true;
 }
 

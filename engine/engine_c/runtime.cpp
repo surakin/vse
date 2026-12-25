@@ -4244,6 +4244,11 @@ engine_status BodySetVelocityFn(engine_handle world, u64 key, const float* linea
                          }
                          physics::PhysicsWorld& physics = object.world.Resource<physics::PhysicsWorld>();
                          const physics::Body* body = physics.Find(id);
+                         if (body != nullptr && body->settings.type == physics::BodyType::Kinematic)
+                         {
+                             return Fail(ENGINE_ERROR_INVALID_ARGUMENT,
+                                         "a kinematic body follows its entity's transform: set that instead");
+                         }
                          physics::Velocity velocity;
                          velocity.linear = linear != nullptr ? ToVec3(linear) : body->linear_velocity;
                          velocity.angular = angular != nullptr ? ToVec3(angular) : body->angular_velocity;
@@ -4662,6 +4667,8 @@ engine_status PhysicsEventsFn(engine_handle world, engine_physics_event* out, si
 // A physics snapshot of the C API is the physics world's snapshot, then the character set's, then a footer: the size of
 // the characters' part and a magic number. A buffer without the footer is the physics world's alone.
 constexpr u32 kCharacterTrailerMagic = 0x53524843u;  // "CHRS"
+constexpr u32 kJointTrailerMagic = 0x53544E4Au;      // "JNTS"
+constexpr u32 kKinematicTrailerMagic = 0x534E494Bu;  // "KINS"
 
 u32 ReadU32Le(const byte* p)
 {
@@ -4669,23 +4676,23 @@ u32 ReadU32Le(const byte* p)
            (static_cast<u32>(p[3]) << 24);
 }
 
-void SplitCharacterTrailer(ByteSpan data, ByteSpan* physics_bytes, ByteSpan* character_bytes)
+// Takes the part that ends with `magic` off the end of `*data`: `[body][u32 body size][u32 magic]`.
+ByteSpan SplitTrailer(ByteSpan* data, u32 magic)
 {
-    *physics_bytes = data;
-    *character_bytes = ByteSpan();
-    const usize size = data.Size();
-    if (size < 8 || ReadU32Le(data.Data() + size - 4) != kCharacterTrailerMagic)
+    const usize size = data->Size();
+    if (size < 8 || ReadU32Le(data->Data() + size - 4) != magic)
     {
-        return;
+        return ByteSpan();
     }
-    const usize characters = ReadU32Le(data.Data() + size - 8);
-    if (characters > size - 8)
+    const usize body = ReadU32Le(data->Data() + size - 8);
+    if (body > size - 8)
     {
-        return;  // not a footer of ours: the physics world refuses the bytes
+        return ByteSpan();  // not a footer of ours: the physics world refuses the bytes
     }
-    const usize physics_size = size - 8 - characters;
-    *physics_bytes = ByteSpan(data.Data(), physics_size);
-    *character_bytes = ByteSpan(data.Data() + physics_size, characters);
+    const usize rest = size - 8 - body;
+    const ByteSpan out(data->Data() + rest, body);
+    *data = ByteSpan(data->Data(), rest);
+    return out;
 }
 
 engine_status PhysicsSnapshotFn(engine_handle world, engine_buffer* out)
@@ -4709,13 +4716,27 @@ engine_status PhysicsSnapshotFn(engine_handle world, engine_buffer* out)
                          }
                          bytes::ByteWriter writer;
                          physics.Snapshot(&writer);
-                         // The characters' own state follows, framed by a footer (WriteCharacterTrailer).
+                         // What the ECS holds (kinematic poses, joint components) and the characters' own state
+                         // follow, each framed by a footer.
+                         const usize poses_start = writer.Size();
+                         physics::SnapshotKinematicTransforms(object.world, physics, &writer);
+                         writer.WriteU32(static_cast<u32>(writer.Size() - poses_start));
+                         writer.WriteU32(kKinematicTrailerMagic);
                          const usize physics_size = writer.Size();
-                         object.characters->Snapshot(&writer);
+                         physics::SnapshotJoints(object.world, &writer);
                          writer.WriteU32(static_cast<u32>(writer.Size() - physics_size));
+                         writer.WriteU32(kJointTrailerMagic);
+                         const usize joints_end = writer.Size();
+                         object.characters->Snapshot(&writer);
+                         writer.WriteU32(static_cast<u32>(writer.Size() - joints_end));
                          writer.WriteU32(kCharacterTrailerMagic);
                          const ByteSpan bytes = writer.Bytes();
-                         MakeTextBuffer(StringView(reinterpret_cast<const char*>(bytes.Data()), bytes.Size()), out);
+                         char* block = MakeBlankBuffer(bytes.Size(), out);
+                         if (block == nullptr)
+                         {
+                             return Fail(ENGINE_ERROR_LIMIT_EXCEEDED, "out of memory");
+                         }
+                         MemCopy(block, bytes.Data(), bytes.Size());
                          return ENGINE_OK;
                      });
 }
@@ -4730,9 +4751,20 @@ engine_status PhysicsRestoreFn(engine_handle world, const void* data, size_t siz
         world, false, 0,
         [&](WorldObject& object, ecs::Entity)
         {
-            ByteSpan physics_bytes;
-            ByteSpan character_bytes;
-            SplitCharacterTrailer(ByteSpan(static_cast<const byte*>(data), size), &physics_bytes, &character_bytes);
+            ByteSpan physics_bytes(static_cast<const byte*>(data), size);
+            const ByteSpan character_bytes = SplitTrailer(&physics_bytes, kCharacterTrailerMagic);
+            const ByteSpan joint_bytes = SplitTrailer(&physics_bytes, kJointTrailerMagic);
+            const ByteSpan pose_bytes = SplitTrailer(&physics_bytes, kKinematicTrailerMagic);
+            if (!pose_bytes.Empty() && !physics::ValidKinematicSnapshot(pose_bytes))
+            {
+                SetLastError("corrupt: the kinematic poses of the physics snapshot are refused");
+                return ENGINE_ERROR_CORRUPT;
+            }
+            if (!joint_bytes.Empty() && !physics::ValidJointSnapshot(joint_bytes))
+            {
+                SetLastError("corrupt: the joints of the physics snapshot are refused");
+                return ENGINE_ERROR_CORRUPT;
+            }
             if (!character_bytes.Empty() && !physics::CharacterSet::ValidSnapshot(character_bytes))
             {
                 SetLastError("corrupt: the characters of the physics snapshot are refused");
@@ -4758,6 +4790,14 @@ engine_status PhysicsRestoreFn(engine_handle world, const void* data, size_t siz
                 return ENGINE_ERROR_CORRUPT;
             }
             physics::WriteBackTransforms(object.world, physics, physics.Alpha());
+            if (!pose_bytes.Empty())
+            {
+                physics::RestoreKinematicTransforms(object.world, pose_bytes);  // checked above: it cannot refuse
+            }
+            if (!joint_bytes.Empty())
+            {
+                physics::RestoreJoints(object.world, physics, joint_bytes);  // checked above: it cannot refuse
+            }
             if (!character_bytes.Empty())
             {
                 object.characters->Restore(character_bytes);  // checked above: it cannot refuse

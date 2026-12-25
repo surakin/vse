@@ -1179,7 +1179,7 @@ Whether `data` is a whole, well-formed `Snapshot` (finite numbers, entities in i
 bool Restore(ByteSpan data);
 ```
 
-Puts back what `Snapshot` wrote, after the physics world was restored from the snapshot of the same moment: a character of the set takes its kept state, and its kept body when the restored world has it as a kinematic body (else `Recreate` makes one); a kept body whose entity has no character any more is destroyed. A character the data does not name keeps its state.
+Puts back what `Snapshot` wrote, after the physics world was restored from the snapshot of the same moment: a character of the set takes its kept state, and its kept body when the restored world has it as a kinematic body (else `Recreate` makes one); a kept body whose entity has no character any more is destroyed. A character the data does not name (made since) keeps its height and held move and gets a new body from `Recreate`.
 
 | Field | Value |
 |---|---|
@@ -5452,6 +5452,58 @@ Call it after `SyncBodies`, at a sync point: it adds and removes `JointLink` (an
 | Fails | a joint whose description is not valid is counted in `refused` and skipped. |
 | Aborts | called while the ECS world is being iterated. |
 
+## `SnapshotJoints(ecs::World&,bytes::ByteWriter*)` {#physics-snapshotjoints-ecs-world-amp-bytes-bytewriter-star}
+
+`function physics::SnapshotJoints` — defined in `engine/physics/joint_sync.h`
+
+```cpp
+void SnapshotJoints(ecs::World& ecs, bytes::ByteWriter* out);
+```
+
+Writes what the physics snapshot does not hold of the joint components: which entity each made joint belongs to and the `Joint` it was made from. Call it after `SyncJoints`.
+
+| Field | Value |
+|---|---|
+| Parameter `ecs` | the ECS world. |
+| Parameter `out` | the writer; the bytes are appended. |
+| Aborts | called while the ECS world is being iterated. |
+| Ownership | nothing is kept. |
+
+## `ValidJointSnapshot(ByteSpan)` {#physics-validjointsnapshot-bytespan}
+
+`function physics::ValidJointSnapshot` — defined in `engine/physics/joint_sync.h`
+
+```cpp
+bool ValidJointSnapshot(ByteSpan data);
+```
+
+Whether `data` is a whole, well-formed [`SnapshotJoints`](#physics-snapshotjoints-ecs-world-amp-bytes-bytewriter-star). It does not look at a world.
+
+| Field | Value |
+|---|---|
+| Parameter `data` | the bytes. |
+| Returns | whether [`RestoreJoints`](#physics-restorejoints-ecs-world-amp-physicsworld-amp-bytespan) would accept them. |
+| Fails | returns false, as described. |
+
+## `RestoreJoints(ecs::World&,PhysicsWorld&,ByteSpan)` {#physics-restorejoints-ecs-world-amp-physicsworld-amp-bytespan}
+
+`function physics::RestoreJoints` — defined in `engine/physics/joint_sync.h`
+
+```cpp
+bool RestoreJoints(ecs::World& ecs, PhysicsWorld& physics, ByteSpan data);
+```
+
+Puts the joint components back after the physics world was restored from the snapshot of the same moment: an entity that had a made joint gets its `Joint` and `JointLink` again (also when the joint broke or was removed since), and a joint made since loses its link, so the next `SyncJoints` makes it again from its component.
+
+| Field | Value |
+|---|---|
+| Parameter `ecs` | the ECS world. |
+| Parameter `physics` | the restored physics world. |
+| Parameter `data` | the bytes of [`SnapshotJoints`](#physics-snapshotjoints-ecs-world-amp-bytes-bytewriter-star). |
+| Returns | false (and nothing changes) when `ValidJointSnapshot` refuses them. |
+| Fails | the joint of an entity that is gone is destroyed. |
+| Aborts | called while the ECS world is being iterated. |
+
 ## `MassProperties` {#physics-massproperties}
 
 `struct physics::MassProperties` — defined in `engine/physics/mass.h`
@@ -7695,6 +7747,58 @@ The value is the blend of the body's last two states by `alpha` (the position an
 | Parameter `physics` | the physics world. |
 | Parameter `alpha` | from 0 to 1, usually `PhysicsWorld::Alpha()`. |
 | Returns | the number of transforms written. |
+| Fails | an entity that is gone or has no `LocalTransform` is skipped. |
+| Aborts | called while the ECS world is being iterated. |
+
+## `SnapshotKinematicTransforms(ecs::World&,const PhysicsWorld&,bytes::ByteWriter*)` {#physics-snapshotkinematictransforms-ecs-world-amp-const-physicsworld-amp-bytes-bytewriter-star}
+
+`function physics::SnapshotKinematicTransforms` — defined in `engine/physics/system.h`
+
+```cpp
+void SnapshotKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, bytes::ByteWriter* out);
+```
+
+Writes where the entities of the kinematic bodies are: the program moves them, and a move the bodies have not made yet is not in the physics snapshot.
+
+| Field | Value |
+|---|---|
+| Parameter `ecs` | the ECS world. |
+| Parameter `physics` | the physics world. |
+| Parameter `out` | the writer; the bytes are appended. |
+| Aborts | called while the ECS world is being iterated. |
+| Ownership | nothing is kept. |
+
+## `ValidKinematicSnapshot(ByteSpan)` {#physics-validkinematicsnapshot-bytespan}
+
+`function physics::ValidKinematicSnapshot` — defined in `engine/physics/system.h`
+
+```cpp
+bool ValidKinematicSnapshot(ByteSpan data);
+```
+
+Whether `data` is a whole, well-formed [`SnapshotKinematicTransforms`](#physics-snapshotkinematictransforms-ecs-world-amp-const-physicsworld-amp-bytes-bytewriter-star).
+
+| Field | Value |
+|---|---|
+| Parameter `data` | the bytes. |
+| Returns | whether [`RestoreKinematicTransforms`](#physics-restorekinematictransforms-ecs-world-amp-bytespan) would accept them. |
+| Fails | returns false, as described. |
+
+## `RestoreKinematicTransforms(ecs::World&,ByteSpan)` {#physics-restorekinematictransforms-ecs-world-amp-bytespan}
+
+`function physics::RestoreKinematicTransforms` — defined in `engine/physics/system.h`
+
+```cpp
+bool RestoreKinematicTransforms(ecs::World& ecs, ByteSpan data);
+```
+
+Puts those entities back (position and rotation; the scale is left alone), after a snapshot restore, so that [`DriveKinematicBodies`](#physics-drivekinematicbodies-ecs-world-amp-physicsworld-amp-f32) moves each body where it was going at the time of the snapshot.
+
+| Field | Value |
+|---|---|
+| Parameter `ecs` | the ECS world. |
+| Parameter `data` | the bytes of [`SnapshotKinematicTransforms`](#physics-snapshotkinematictransforms-ecs-world-amp-const-physicsworld-amp-bytes-bytewriter-star). |
+| Returns | false (and nothing changes) when `ValidKinematicSnapshot` refuses them. |
 | Fails | an entity that is gone or has no `LocalTransform` is skipped. |
 | Aborts | called while the ECS world is being iterated. |
 

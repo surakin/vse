@@ -5,7 +5,10 @@
 #include "algorithm.h"
 #include "lang/limits.h"
 #include "lang/scalar.h"
+#include "bytes/byte_writer.h"
+#include "ecs/transform.h"
 #include "physics/character.h"
+#include "physics/character_set.h"
 
 using namespace vse;
 using namespace vse::physics;
@@ -439,4 +442,44 @@ TEST_CASE("Character: a capsule that starts touching the floor or a little insid
         CHECK(w.Position().y < 0.93f);
         CHECK(w.controller.State().on_ground);
     }
+}
+
+TEST_CASE("CharacterSet: a restore does not leave a later character holding another's body", "[character]")
+{
+    ecs::World ecs;
+    PhysicsWorld physics;
+    CharacterSet set(&physics);
+    const ecs::Entity first = ecs.Create();
+    const ecs::Entity second = ecs.Create();
+    ecs.Add(first, ecs::LocalTransform());
+    ecs.Add(second, ecs::LocalTransform());
+
+    bytes::ByteWriter world_bytes;
+    physics.Snapshot(&world_bytes);
+    bytes::ByteWriter set_bytes;
+    set.Snapshot(&set_bytes);
+    // Made since the snapshot, in the reverse of the order `Recreate` visits them.
+    REQUIRE(set.Add(second, CharacterConfig(), Vec3d(3.0, 1.0, 0.0)));
+    REQUIRE(set.Add(first, CharacterConfig(), Vec3d(0.0, 1.0, 0.0)));
+
+    REQUIRE(physics.Restore(world_bytes.Bytes()) == SnapshotStatus::Ok);
+    REQUIRE(set.Restore(set_bytes.Bytes()));
+    CHECK(set.Recreate(ecs) == 2);
+    CHECK_FALSE(set.Find(first)->BodyHandle() == set.Find(second)->BodyHandle());
+}
+
+TEST_CASE("CharacterController: a rewound state does not continue the move of the run it left", "[character]")
+{
+    Walker w(Vec3(0, 0.9f, 0));
+    w.Run(Vec3(0, 0, 0), 30);
+    bytes::ByteWriter kept;
+    w.world.Snapshot(&kept);
+    const CharacterState state = w.controller.State();
+    w.Run(Vec3(2, 0, 0), 1);
+    const Vec3 first = w.Position();
+
+    REQUIRE(w.world.Restore(kept.Bytes()) == SnapshotStatus::Ok);
+    w.controller.RestoreState(w.controller.BodyHandle(), state);
+    w.Run(Vec3(2, 0, 0), 1);
+    CHECK(w.Position().x == first.x);
 }

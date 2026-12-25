@@ -1,5 +1,9 @@
 #include "physics/system.h"
 
+#include "algorithm.h"
+#include "containers/vector.h"
+#include "physics/snapshot_io.h"
+
 #include "ecs/query.h"
 #include "ecs/transform.h"
 
@@ -70,6 +74,28 @@ u32 WriteChunk(const PhysicsWorld& physics, f32 alpha, ecs::ChunkView& view)
     return written;
 }
 
+struct KeptPose
+{
+    ecs::Entity entity;
+    Vec3d position;
+    Quaternion rotation;
+};
+
+bool ReadKeptPoses(ByteSpan data, Vector<KeptPose>* out)
+{
+    SnapshotIn r(data);
+    const usize count = r.Count(r.Remaining() / 48);  // an entry is 48 bytes
+    for (usize i = 0; i < count && r.Ok(); ++i)
+    {
+        KeptPose k;
+        k.entity = ecs::Entity::FromU64(r.U64());
+        k.position = r.V3d();
+        k.rotation = r.Q();
+        out->Push(k);
+    }
+    return r.Ok() && r.Remaining() == 0;
+}
+
 }  // namespace
 
 u32 WriteBackTransforms(ecs::World& ecs, const PhysicsWorld& physics, f32 alpha)
@@ -78,6 +104,58 @@ u32 WriteBackTransforms(ecs::World& ecs, const PhysicsWorld& physics, f32 alpha)
     auto query = ecs.Query<ecs::Read<BodyLink>, ecs::LazyWrite<ecs::LocalTransform>>();
     query.ForEachChunk([&](ecs::ChunkView& view) { written += WriteChunk(physics, alpha, view); });
     return written;
+}
+
+void SnapshotKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, bytes::ByteWriter* out)
+{
+    Vector<KeptPose> kept;
+    ecs.Query<ecs::Read<BodyLink>, ecs::Read<ecs::LocalTransform>>().ForEach(
+        [&](ecs::Entity entity, const BodyLink& link, const ecs::LocalTransform& transform)
+        {
+            const Body* body = physics.Find(link.id);
+            if (body != nullptr && body->settings.type == BodyType::Kinematic)
+            {
+                kept.Push(KeptPose{entity, transform.position, transform.rotation});
+            }
+        });
+    Sort(Span<KeptPose>(kept.Data(), kept.Size()),
+         [](const KeptPose& x, const KeptPose& y) { return x.entity.ToU64() < y.entity.ToU64(); });
+    SnapshotOut w(out);
+    w.Count(kept.Size());
+    for (usize i = 0; i < kept.Size(); ++i)
+    {
+        w.U64(kept[i].entity.ToU64());
+        w.V3d(kept[i].position);
+        w.Q(kept[i].rotation);
+    }
+}
+
+bool ValidKinematicSnapshot(ByteSpan data)
+{
+    Vector<KeptPose> kept;
+    return ReadKeptPoses(data, &kept);
+}
+
+bool RestoreKinematicTransforms(ecs::World& ecs, ByteSpan data)
+{
+    Vector<KeptPose> kept;
+    if (!ReadKeptPoses(data, &kept))
+    {
+        return false;
+    }
+    for (usize i = 0; i < kept.Size(); ++i)
+    {
+        if (!ecs.Exists(kept[i].entity))
+        {
+            continue;
+        }
+        if (ecs::LocalTransform* transform = ecs.Get<ecs::LocalTransform>(kept[i].entity))
+        {
+            transform->position = kept[i].position;
+            transform->rotation = kept[i].rotation;
+        }
+    }
+    return true;
 }
 
 u32 DriveKinematicBodies(ecs::World& ecs, PhysicsWorld& physics, f32 dt)

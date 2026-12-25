@@ -40,7 +40,7 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [ ] A30 GJK/EPA thresholds scale with shape size; no silent face drop; a capsule lying on a face gets two points (P25 D393, review)
 - [ ] A31 Swept shape casts, so a long cast cannot tunnel a thin thing (P25 D403, review)
 - [ ] A32 C API physics: body order independent of queries, `Restore` leaves no ghost capsules or duplicates, events survive a frame with no step (P25 review)
-- [ ] A33 Check the nine unverified Day 409 findings in `engine_c/runtime.cpp` and fix the real ones (P25 D411)
+- [x] A33 (done 2026-12-25: fixed kinematic velocity refused, kinematic pose and joint components on restore, capsule ids of later characters, unchecked snapshot allocation; declined: refusing a joint between two bodies that cannot move yet, since it waits for one to turn dynamic; held move, restored character state, interpolated follow and naming a character were already so) Check the nine unverified Day 409 findings in `engine_c/runtime.cpp` and fix the real ones (P25 D411)
 - [ ] A34 `BlobCache`: hash off the calling thread, append instead of rewriting the index, indexed lookup, check on read (P22 D332, D341)
 - [ ] A35 `ResourceServer` does not rescan on every list; `FilesystemBackend` does not hold its lock for a whole rescan (P22 D315, D341)
 - [ ] A36 Apply a material blob's render-state overrides, or refuse them at mint (P22 D329)

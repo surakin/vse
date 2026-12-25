@@ -3,6 +3,7 @@
 #include "algorithm.h"
 #include "containers/vector.h"
 #include "ecs/query.h"
+#include "physics/snapshot_io.h"
 #include "physics/sync.h"
 
 namespace vse::physics
@@ -93,7 +94,132 @@ bool SameJoint(const Joint& a, const Joint& b)
            a.motor_speed == b.motor_speed && a.max_motor_torque == b.max_motor_torque;
 }
 
+struct Kept
+{
+    ecs::Entity entity;
+    JointLink link;
+};
+
+bool ReadKeptJoints(ByteSpan data, Vector<Kept>* out)
+{
+    SnapshotIn r(data);
+    const u64 count = r.Count(r.Remaining() / 64);  // an entry is longer than that
+    for (u64 i = 0; i < count && r.Ok(); ++i)
+    {
+        Kept k;
+        k.entity = ecs::Entity::FromU64(r.U64());
+        k.link.id.index = r.U32();
+        k.link.id.generation = r.U32();
+        Joint& j = k.link.made_from;
+        j.entity_a = ecs::Entity::FromU64(r.U64());
+        j.entity_b = ecs::Entity::FromU64(r.U64());
+        j.type = static_cast<JointType>(r.U8());
+        j.point_a = r.V3();
+        j.point_b = r.V3();
+        j.axis = r.V3();
+        j.min_length = r.F32();
+        j.max_length = r.F32();
+        j.hertz = r.F32();
+        j.damping_ratio = r.F32();
+        j.break_force = r.F32();
+        j.break_torque = r.F32();
+        j.collide_connected = r.Bool();
+        j.enable_limit = r.Bool();
+        j.lower_angle = r.F32();
+        j.upper_angle = r.F32();
+        j.enable_motor = r.Bool();
+        j.motor_speed = r.F32();
+        j.max_motor_torque = r.F32();
+        if (r.Ok() && j.Validate() != Validation::Ok)
+        {
+            return false;
+        }
+        out->Push(k);
+    }
+    return r.Ok() && r.Remaining() == 0;
+}
+
 }  // namespace
+
+void SnapshotJoints(ecs::World& ecs, bytes::ByteWriter* out)
+{
+    Vector<Kept> kept;
+    ecs.Query<ecs::Read<JointLink>>().ForEach([&](ecs::Entity entity, const JointLink& link)
+                                              { kept.Push(Kept{entity, link}); });
+    Sort(Span<Kept>(kept.Data(), kept.Size()),
+         [](const Kept& x, const Kept& y) { return x.entity.ToU64() < y.entity.ToU64(); });
+    SnapshotOut w(out);
+    w.Count(kept.Size());
+    for (usize i = 0; i < kept.Size(); ++i)
+    {
+        const Joint& j = kept[i].link.made_from;
+        w.U64(kept[i].entity.ToU64());
+        w.Id(kept[i].link.id.index, kept[i].link.id.generation);
+        w.U64(j.entity_a.ToU64());
+        w.U64(j.entity_b.ToU64());
+        w.U8(static_cast<u32>(j.type));
+        w.V3(j.point_a);
+        w.V3(j.point_b);
+        w.V3(j.axis);
+        w.F32(j.min_length);
+        w.F32(j.max_length);
+        w.F32(j.hertz);
+        w.F32(j.damping_ratio);
+        w.F32(j.break_force);
+        w.F32(j.break_torque);
+        w.Bool(j.collide_connected);
+        w.Bool(j.enable_limit);
+        w.F32(j.lower_angle);
+        w.F32(j.upper_angle);
+        w.Bool(j.enable_motor);
+        w.F32(j.motor_speed);
+        w.F32(j.max_motor_torque);
+    }
+}
+
+bool ValidJointSnapshot(ByteSpan data)
+{
+    Vector<Kept> kept;
+    return ReadKeptJoints(data, &kept);
+}
+
+bool RestoreJoints(ecs::World& ecs, PhysicsWorld& physics, ByteSpan data)
+{
+    Vector<Kept> kept;
+    if (!ReadKeptJoints(data, &kept))
+    {
+        return false;
+    }
+    Vector<ecs::Entity> linked;
+    ecs.Query<ecs::Read<JointLink>>().ForEach([&](ecs::Entity entity, const JointLink&) { linked.Push(entity); });
+    for (usize i = 0; i < linked.Size(); ++i)
+    {
+        ecs.Remove<JointLink>(linked[i]);
+    }
+    for (usize i = 0; i < kept.Size(); ++i)
+    {
+        const Kept& k = kept[i];
+        if (physics.FindJoint(k.link.id) == nullptr)
+        {
+            continue;
+        }
+        if (!ecs.Exists(k.entity))
+        {
+            physics.DestroyJoint(k.link.id);  // its holder was destroyed since: nothing could ever remove it
+            continue;
+        }
+        if (Joint* joint = ecs.Get<Joint>(k.entity))
+        {
+            *joint = k.link.made_from;
+        }
+        else
+        {
+            ecs.Add(k.entity, k.link.made_from);
+        }
+        ecs.Add(k.entity, k.link);
+    }
+    return true;
+}
 
 Validation Joint::Validate() const
 {

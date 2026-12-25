@@ -2,6 +2,8 @@
 // transforms.
 #pragma once
 
+#include "bytes/byte_writer.h"
+#include "containers/span.h"
 #include "ecs/schedule.h"
 #include "ecs/world.h"
 #include "physics/sync.h"
@@ -24,6 +26,33 @@ namespace vse::physics
 /// - Aborts: called while the ECS world is being iterated.
 /// - Fails: an entity that is gone or has no `LocalTransform` is skipped.
 u32 WriteBackTransforms(ecs::World& ecs, const PhysicsWorld& physics, f32 alpha);
+
+/// Writes where the entities of the kinematic bodies are: the program moves them, and a move the bodies have not
+/// made yet is not in the physics snapshot.
+///
+/// - Param ecs: the ECS world.
+/// - Param physics: the physics world.
+/// - Param out: the writer; the bytes are appended.
+/// - Ownership: nothing is kept.
+/// - Aborts: called while the ECS world is being iterated.
+void SnapshotKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, bytes::ByteWriter* out);
+
+/// Whether `data` is a whole, well-formed [[SnapshotKinematicTransforms]].
+///
+/// - Param data: the bytes.
+/// - Returns: whether [[RestoreKinematicTransforms]] would accept them.
+/// - Fails: returns false, as described.
+bool ValidKinematicSnapshot(ByteSpan data);
+
+/// Puts those entities back (position and rotation; the scale is left alone), after a snapshot restore, so that
+/// [[DriveKinematicBodies]] moves each body where it was going at the time of the snapshot.
+///
+/// - Param ecs: the ECS world.
+/// - Param data: the bytes of [[SnapshotKinematicTransforms]].
+/// - Returns: false (and nothing changes) when `ValidKinematicSnapshot` refuses them.
+/// - Aborts: called while the ECS world is being iterated.
+/// - Fails: an entity that is gone or has no `LocalTransform` is skipped.
+bool RestoreKinematicTransforms(ecs::World& ecs, ByteSpan data);
 
 /// Sets the velocity of every kinematic body that has an entity so the next step carries it to the entity's
 /// `LocalTransform`.

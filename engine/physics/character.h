@@ -160,6 +160,7 @@ public:
     {
         body_ = body;
         state_ = state;
+        pending_ = PendingMove();  // a move of the run being left must not be continued from
     }
 
 private:
