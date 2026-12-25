@@ -1,33 +1,15 @@
 #include "database/sqlite/sqlite_vfs.h"
 
-#include "containers/unique_ptr.h"
-#include "containers/vector.h"
+#include "build_defs.h"
 #include "cstr/cstr.h"
 #include "cstr/mem_ops.h"
 #include "database/sqlite/sqlite_os.h"
-#include "io/file.h"
-#include "io/file_system.h"
-#include "io/path.h"
-#include "lang/new.h"
-#include "os/os.h"
 #include "sync/atomic.h"
-#include "sync/mutex.h"
-#include "sync/thread.h"
 #include "types.h"
 
-// SQLite reaches the disk only through this file: every open, read, write, sync, truncation and deletion goes through
-// the file layer (`io::File`, `io::Path`), so `file_access_check` holds and a new platform needs no SQLite port. The
-// file layer has no file locks and no shared memory, so:
-//
-// - The five SQLite file locks (shared, reserved, pending, exclusive) are kept in a table in this process, keyed by the
-// file's absolute path.
-//   Several connections in one process follow SQLite's real rules; **a second process is not excluded** (a database
-//   belongs to one process at a time; a cross-process lock needs a file-layer facility, KNOWN-ISSUES.md).
-// - The write-ahead-log index (the "shared memory" of WAL) lives on the heap, per database file, shared by the
-// connections of this process, and is
-//   freed when the last of them closes; reopening rebuilds it from the log file, as SQLite does after any crash.
-//
-// A version-1 VFS silently refuses WAL (Day 250 spike (a)), hence iVersion 2 and the four shared-memory methods.
+// Files, locks and the write-ahead log's shared memory are SQLite's own (its unix and Windows file systems), so several
+// processes can use one database as SQLite documents. This file only passes every call through to that file system, so
+// that a test can make writes, syncs and truncations fail.
 
 namespace vse::database::sqlite_detail
 {
@@ -66,710 +48,219 @@ bool FaultNow(unsigned op)
     return true;
 }
 
-// --- per-file shared state: locks and the WAL index
-// -----------------------------------------------------------------------------------------------
-
-constexpr int kShmSlots = SQLITE_SHM_NLOCK;
-
-struct Identity
-{
-    Vector<char> key;  // the absolute path, with a terminating NUL
-    u32 refs = 0;
-    // File locks (SQLITE_LOCK_*): how many connections hold SHARED, and who holds the others.
-    u32 shared = 0;
-    const void* reserved = nullptr;
-    const void* pending = nullptr;
-    const void* exclusive = nullptr;
-    // The WAL index: regions of the size SQLite asked for, and its eight locks.
-    Vector<UniquePtr<Vector<u8>>> regions;
-    u32 shm_shared[kShmSlots] = {};
-    const void* shm_exclusive[kShmSlots] = {};
-};
-
-struct Table
-{
-    Mutex mutex;
-    Vector<Identity*> identities;
-    ~Table()
-    {
-        for (usize i = 0; i < identities.Size(); ++i)
-        {
-            UniquePtr<Identity> release(identities[i]);
-        }
-    }
-};
-
-Table& GetTable()
-{
-    static Table table;
-    return table;
-}
-
-bool SameKey(const Vector<char>& a, const char* b, usize b_length)
-{
-    return a.Size() == b_length + 1 && MemCompare(a.Data(), b, b_length) == 0;
-}
-
-Identity* AcquireIdentity(const io::Path& absolute)
-{
-    Table& table = GetTable();
-    LockGuard<Mutex> guard(table.mutex);
-    const StringView text = absolute.View();
-    for (usize i = 0; i < table.identities.Size(); ++i)
-    {
-        if (SameKey(table.identities[i]->key, text.Data(), text.Length()))
-        {
-            ++table.identities[i]->refs;
-            return table.identities[i];
-        }
-    }
-    UniquePtr<Identity> made = MakeUnique<Identity>();
-    made->key.Resize(text.Length() + 1);
-    MemCopy(made->key.Data(), text.Data(), text.Length());
-    made->key[text.Length()] = '\0';
-    made->refs = 1;
-    Identity* raw = made.Release();
-    table.identities.Push(raw);
-    return raw;
-}
-
-void ReleaseIdentity(Identity* identity)
-{
-    Table& table = GetTable();
-    LockGuard<Mutex> guard(table.mutex);
-    if (--identity->refs != 0)
-    {
-        return;
-    }
-    for (usize i = 0; i < table.identities.Size(); ++i)
-    {
-        if (table.identities[i] == identity)
-        {
-            table.identities.Remove(i);
-            break;
-        }
-    }
-    UniquePtr<Identity> release(identity);
-}
-
-// --- the open file
+// --- the pass-through file
 // ---------------------------------------------------------------------------------------------------------------------
 
-struct EngineFile : sqlite3_file
+// The system's file follows this header in the memory SQLite allocates.
+struct PassFile
 {
-    UniquePtr<io::File> file;
-    io::Path path;
-    Identity* identity = nullptr;
-    int level = SQLITE_LOCK_NONE;
-    bool delete_on_close = false;
-    bool sync_directory = false;  // a journal or log was created: its directory entry is synced with the first sync
-    unsigned shm_shared_held = 0;
-    unsigned shm_exclusive_held = 0;
+    sqlite3_file base;
+    sqlite3_io_methods methods;  // the system file's, with the faulting calls replaced
 };
 
-EngineFile* Of(sqlite3_file* f)
+sqlite3_file* Real(sqlite3_file* file)
 {
-    return static_cast<EngineFile*>(f);
-}
-
-int FromStatus(const io::Status& status, int fallback)
-{
-    if (status.Is(io::Error::NoSpace))
-    {
-        return SQLITE_FULL;
-    }
-    if (status.Is(io::Error::ReadOnly))
-    {
-        return SQLITE_READONLY;
-    }
-    return fallback;
-}
-
-io::Path ParentOf(const io::Path& path)
-{
-    return path.Parent();
+    return reinterpret_cast<sqlite3_file*>(reinterpret_cast<PassFile*>(file) + 1);
 }
 
 int FileClose(sqlite3_file* f)
 {
-    EngineFile* self = Of(f);
-    // Give up every lock the connection still holds.
-    if (self->identity != nullptr)
-    {
-        {
-            Table& table = GetTable();
-            LockGuard<Mutex> guard(table.mutex);
-            Identity& id = *self->identity;
-            if (self->level >= SQLITE_LOCK_SHARED)
-            {
-                if (id.reserved == self)
-                {
-                    id.reserved = nullptr;
-                }
-                if (id.pending == self)
-                {
-                    id.pending = nullptr;
-                }
-                if (id.exclusive == self)
-                {
-                    id.exclusive = nullptr;
-                }
-                --id.shared;
-            }
-            for (int slot = 0; slot < kShmSlots; ++slot)
-            {
-                if ((self->shm_shared_held & (1u << slot)) != 0)
-                {
-                    --id.shm_shared[slot];
-                }
-                if ((self->shm_exclusive_held & (1u << slot)) != 0)
-                {
-                    id.shm_exclusive[slot] = nullptr;
-                }
-            }
-        }
-        ReleaseIdentity(self->identity);
-    }
-    if (self->file != nullptr)
-    {
-        self->file->Close();
-    }
-    if (self->delete_on_close)
-    {
-        io::Remove(self->path);
-    }
-    self->~EngineFile();
-    return SQLITE_OK;
+    return Real(f)->pMethods->xClose(Real(f));
 }
-
 int FileRead(sqlite3_file* f, void* buffer, int amount, sqlite3_int64 offset)
 {
-    EngineFile* self = Of(f);
-    char* out = static_cast<char*>(buffer);
-    usize done = 0;
-    const usize want = static_cast<usize>(amount);
-    while (done < want)
-    {
-        usize got = 0;
-        const io::Status status = self->file->Read(out + done, want - done, static_cast<u64>(offset) + done, &got);
-        if (status.Failed())
-        {
-            return SQLITE_IOERR_READ;
-        }
-        if (got == 0)
-        {
-            break;
-        }
-        done += got;
-    }
-    if (done < want)
-    {  // SQLite requires the unread part zero-filled
-        MemSet(out + done, 0, want - done);
-        return SQLITE_IOERR_SHORT_READ;
-    }
-    return SQLITE_OK;
+    return Real(f)->pMethods->xRead(Real(f), buffer, amount, offset);
 }
-
 int FileWrite(sqlite3_file* f, const void* buffer, int amount, sqlite3_int64 offset)
 {
-    if (FaultNow(kFaultWrite))
-    {
-        return SQLITE_IOERR_WRITE;
-    }
-    const io::Status status = Of(f)->file->Write(buffer, static_cast<usize>(amount), static_cast<u64>(offset));
-    return status.Ok() ? SQLITE_OK : FromStatus(status, SQLITE_IOERR_WRITE);
+    return FaultNow(kFaultWrite) ? SQLITE_IOERR_WRITE : Real(f)->pMethods->xWrite(Real(f), buffer, amount, offset);
 }
-
 int FileTruncate(sqlite3_file* f, sqlite3_int64 size)
 {
-    if (FaultNow(kFaultTruncate))
-    {
-        return SQLITE_IOERR_TRUNCATE;
-    }
-    const io::Status status = Of(f)->file->Truncate(static_cast<u64>(size));
-    return status.Ok() ? SQLITE_OK : SQLITE_IOERR_TRUNCATE;
+    return FaultNow(kFaultTruncate) ? SQLITE_IOERR_TRUNCATE : Real(f)->pMethods->xTruncate(Real(f), size);
 }
-
-int FileSync(sqlite3_file* f, int)
+int FileSync(sqlite3_file* f, int flags)
 {
-    EngineFile* self = Of(f);
-    if (FaultNow(kFaultSync))
-    {
-        return SQLITE_IOERR_FSYNC;
-    }
-    if (self->file->Sync().Failed())
-    {
-        return SQLITE_IOERR_FSYNC;
-    }
-    if (self->sync_directory)
-    {
-        if (io::SyncDirectory(ParentOf(self->path)).Failed())
-        {
-            return SQLITE_IOERR_DIR_FSYNC;
-        }
-        self->sync_directory = false;
-    }
-    return SQLITE_OK;
+    return FaultNow(kFaultSync) ? SQLITE_IOERR_FSYNC : Real(f)->pMethods->xSync(Real(f), flags);
 }
-
 int FileSize(sqlite3_file* f, sqlite3_int64* size)
 {
-    u64 bytes = 0;
-    if (Of(f)->file->Size(&bytes).Failed())
-    {
-        return SQLITE_IOERR_FSTAT;
-    }
-    *size = static_cast<sqlite3_int64>(bytes);
-    return SQLITE_OK;
+    return Real(f)->pMethods->xFileSize(Real(f), size);
 }
-
-// --- file locks: SQLite's five levels, among the connections of this process
-// -----------------------------------------------------------------------
-
-int FileLock(sqlite3_file* f, int want)
+int FileLock(sqlite3_file* f, int level)
 {
-    EngineFile* self = Of(f);
-    if (self->level >= want)
-    {
-        return SQLITE_OK;
-    }
-    Table& table = GetTable();
-    LockGuard<Mutex> guard(table.mutex);
-    Identity& id = *self->identity;
-    const void* me = self;
-    if (self->level == SQLITE_LOCK_NONE)
-    {  // SHARED: refused while a writer is pending or exclusive
-        if ((id.pending != nullptr && id.pending != me) || (id.exclusive != nullptr && id.exclusive != me))
-        {
-            return SQLITE_BUSY;
-        }
-        ++id.shared;
-        self->level = SQLITE_LOCK_SHARED;
-        if (want == SQLITE_LOCK_SHARED)
-        {
-            return SQLITE_OK;
-        }
-    }
-    if (want == SQLITE_LOCK_RESERVED)
-    {
-        if (id.reserved != nullptr && id.reserved != me)
-        {
-            return SQLITE_BUSY;
-        }
-        id.reserved = me;
-        self->level = SQLITE_LOCK_RESERVED;
-        return SQLITE_OK;
-    }
-    if (want == SQLITE_LOCK_PENDING || want == SQLITE_LOCK_EXCLUSIVE)
-    {
-        if ((id.pending != nullptr && id.pending != me) || (id.exclusive != nullptr && id.exclusive != me))
-        {
-            return SQLITE_BUSY;
-        }
-        if (self->level < SQLITE_LOCK_PENDING)
-        {
-            id.pending = me;  // stops new readers while this one waits for the old ones
-            self->level = SQLITE_LOCK_PENDING;
-        }
-        if (want == SQLITE_LOCK_PENDING)
-        {
-            return SQLITE_OK;
-        }
-        if (id.shared > 1)
-        {  // other readers remain; the pending lock stays, and the caller retries
-            return SQLITE_BUSY;
-        }
-        id.exclusive = me;
-        self->level = SQLITE_LOCK_EXCLUSIVE;
-    }
-    return SQLITE_OK;
+    return Real(f)->pMethods->xLock(Real(f), level);
 }
-
-int FileUnlock(sqlite3_file* f, int want)
+int FileUnlock(sqlite3_file* f, int level)
 {
-    EngineFile* self = Of(f);
-    if (self->level <= want)
-    {
-        return SQLITE_OK;
-    }
-    Table& table = GetTable();
-    LockGuard<Mutex> guard(table.mutex);
-    Identity& id = *self->identity;
-    if (id.reserved == self)
-    {
-        id.reserved = nullptr;
-    }
-    if (id.pending == self)
-    {
-        id.pending = nullptr;
-    }
-    if (id.exclusive == self)
-    {
-        id.exclusive = nullptr;
-    }
-    if (want == SQLITE_LOCK_NONE && self->level >= SQLITE_LOCK_SHARED)
-    {
-        --id.shared;
-    }
-    self->level = want;
-    return SQLITE_OK;
+    return Real(f)->pMethods->xUnlock(Real(f), level);
 }
-
 int FileCheckReservedLock(sqlite3_file* f, int* result)
 {
-    EngineFile* self = Of(f);
-    Table& table = GetTable();
-    LockGuard<Mutex> guard(table.mutex);
-    const Identity& id = *self->identity;
-    *result = (id.reserved != nullptr || id.pending != nullptr || id.exclusive != nullptr) ? 1 : 0;
-    return SQLITE_OK;
+    return Real(f)->pMethods->xCheckReservedLock(Real(f), result);
+}
+int FileControl(sqlite3_file* f, int op, void* argument)
+{
+    return Real(f)->pMethods->xFileControl(Real(f), op, argument);
+}
+int FileSectorSize(sqlite3_file* f)
+{
+    return Real(f)->pMethods->xSectorSize(Real(f));
+}
+int FileDeviceCharacteristics(sqlite3_file* f)
+{
+    return Real(f)->pMethods->xDeviceCharacteristics(Real(f));
+}
+int FileShmMap(sqlite3_file* f, int page, int size, int extend, void volatile** out)
+{
+    return Real(f)->pMethods->xShmMap(Real(f), page, size, extend, out);
+}
+int FileShmLock(sqlite3_file* f, int offset, int n, int flags)
+{
+    return Real(f)->pMethods->xShmLock(Real(f), offset, n, flags);
+}
+void FileShmBarrier(sqlite3_file* f)
+{
+    Real(f)->pMethods->xShmBarrier(Real(f));
+}
+int FileShmUnmap(sqlite3_file* f, int delete_flag)
+{
+    return Real(f)->pMethods->xShmUnmap(Real(f), delete_flag);
+}
+int FileFetch(sqlite3_file* f, sqlite3_int64 offset, int amount, void** out)
+{
+    return Real(f)->pMethods->xFetch(Real(f), offset, amount, out);
+}
+int FileUnfetch(sqlite3_file* f, sqlite3_int64 offset, void* page)
+{
+    return Real(f)->pMethods->xUnfetch(Real(f), offset, page);
 }
 
-int FileControl(sqlite3_file*, int, void*)
-{
-    return SQLITE_NOTFOUND;
-}
-int FileSectorSize(sqlite3_file*)
-{
-    return 4096;
-}
-int FileDeviceCharacteristics(sqlite3_file*)
-{
-    return 0;
-}  // no promise of atomic writes: SQLite journals every page it changes
-
-// --- the write-ahead-log index, on the heap
-// ---------------------------------------------------------------------------------------------------------
-
-int FileShmMap(sqlite3_file* f, int region, int size, int extend, void volatile** out)
-{
-    EngineFile* self = Of(f);
-    Table& table = GetTable();
-    LockGuard<Mutex> guard(table.mutex);
-    Identity& id = *self->identity;
-    const usize index = static_cast<usize>(region);
-    if (index >= id.regions.Size())
-    {
-        if (extend == 0)
-        {
-            *out = nullptr;
-            return SQLITE_OK;
-        }
-        while (id.regions.Size() <= index)
-        {
-            UniquePtr<Vector<u8>> made = MakeUnique<Vector<u8>>();
-            made->Resize(static_cast<usize>(size));
-            MemSet(made->Data(), 0, made->Size());
-            id.regions.Push(Move(made));
-        }
-    }
-    *out = id.regions[index]->Data();
-    return SQLITE_OK;
-}
-
-int FileShmLock(sqlite3_file* f, int offset, int count, int flags)
-{
-    EngineFile* self = Of(f);
-    Table& table = GetTable();
-    LockGuard<Mutex> guard(table.mutex);
-    Identity& id = *self->identity;
-    const void* me = self;
-    const bool exclusive = (flags & SQLITE_SHM_EXCLUSIVE) != 0;
-    if ((flags & SQLITE_SHM_LOCK) != 0)
-    {
-        for (int slot = offset; slot < offset + count; ++slot)
-        {  // all or none
-            const bool others_share = id.shm_shared[slot] - (((self->shm_shared_held >> slot) & 1u) != 0 ? 1u : 0u) !=
-                                      0;
-            const bool other_exclusive = id.shm_exclusive[slot] != nullptr && id.shm_exclusive[slot] != me;
-            if (exclusive ? (others_share || other_exclusive) : other_exclusive)
-            {
-                return SQLITE_BUSY;
-            }
-        }
-        for (int slot = offset; slot < offset + count; ++slot)
-        {
-            if (exclusive)
-            {
-                id.shm_exclusive[slot] = me;
-                self->shm_exclusive_held |= 1u << slot;
-            }
-            else
-            {
-                ++id.shm_shared[slot];
-                self->shm_shared_held |= 1u << slot;
-            }
-        }
-        return SQLITE_OK;
-    }
-    for (int slot = offset; slot < offset + count; ++slot)
-    {
-        if (exclusive)
-        {
-            if (id.shm_exclusive[slot] == me)
-            {
-                id.shm_exclusive[slot] = nullptr;
-            }
-            self->shm_exclusive_held &= ~(1u << slot);
-        }
-        else if ((self->shm_shared_held & (1u << slot)) != 0)
-        {
-            --id.shm_shared[slot];
-            self->shm_shared_held &= ~(1u << slot);
-        }
-    }
-    return SQLITE_OK;
-}
-
-void FileShmBarrier(sqlite3_file*)
-{
-    Table& table = GetTable();  // taking and releasing a lock is a full memory barrier
-    LockGuard<Mutex> guard(table.mutex);
-}
-
-int FileShmUnmap(sqlite3_file*, int)
-{
-    return SQLITE_OK;
-}  // the index lives as long as any connection to the file
-
-const sqlite3_io_methods* IoMethods()
-{
-    static const sqlite3_io_methods methods = {
-        2,  // iVersion: the shared-memory methods
-        FileClose,
-        FileRead,
-        FileWrite,
-        FileTruncate,
-        FileSync,
-        FileSize,
-        FileLock,
-        FileUnlock,
-        FileCheckReservedLock,
-        FileControl,
-        FileSectorSize,
-        FileDeviceCharacteristics,
-        FileShmMap,
-        FileShmLock,
-        FileShmBarrier,
-        FileShmUnmap,
-        nullptr,
-        nullptr,  // xFetch, xUnfetch (memory-mapped I/O is not used)
-    };
-    return &methods;
-}
-
-// --- the VFS
+// --- the pass-through file system
 // ---------------------------------------------------------------------------------------------------------------------
 
-constexpr int kMaxPathname = 1024;
-
-bool Absolute(StringView name, io::Path* out)
+sqlite3_vfs* System(sqlite3_vfs* vfs)
 {
-    return io::Absolute(io::Path(name), out).Ok();
+    return static_cast<sqlite3_vfs*>(vfs->pAppData);
 }
 
-int VfsOpen(sqlite3_vfs*, sqlite3_filename name, sqlite3_file* file, int flags, int* out_flags)
+int VfsOpen(sqlite3_vfs* vfs, sqlite3_filename name, sqlite3_file* file, int flags, int* out_flags)
 {
-    file->pMethods = nullptr;  // until the open has succeeded, SQLite must not call xClose
-    EngineFile* self = ConstructAt<EngineFile>(file);
-    auto fail = [&](int rc)
-    {
-        self->~EngineFile();
-        file->pMethods = nullptr;
-        return rc;
-    };
-    const bool create = (flags & SQLITE_OPEN_CREATE) != 0;
-    io::OpenMode mode = (flags & SQLITE_OPEN_READWRITE) != 0 ? io::OpenMode::ReadWrite : io::OpenMode::Read;
-    u32 open_flags = io::kOpenNone;
-    if (name == nullptr)
-    {  // a temporary file (a statement journal that outgrew memory): created now, removed when closed
-        io::Path directory;
-        io::Path made;
-        if (io::TempDirectory(&directory).Failed() || io::CreateTempFile(directory, "sqlite-temp", &made).Failed())
-        {
-            return fail(SQLITE_CANTOPEN);
-        }
-        self->path = Move(made);
-        self->delete_on_close = true;
-        mode = io::OpenMode::ReadWrite;
-    }
-    else
-    {
-        io::Path absolute;
-        if (!Absolute(StringView(name, CStrLength(name)), &absolute))
-        {
-            return fail(SQLITE_CANTOPEN);
-        }
-        self->path = Move(absolute);
-        self->delete_on_close = (flags & SQLITE_OPEN_DELETEONCLOSE) != 0;
-        if (create)
-        {
-            open_flags |= io::kOpenCreate;
-            if ((flags & SQLITE_OPEN_EXCLUSIVE) != 0)
-            {
-                open_flags |= io::kOpenCreateNew;
-            }
-        }
-    }
-    const bool existed = io::Exists(self->path);
-    if (!existed && create && FaultNow(0))
-    {  // FaultNow(0) asks only whether the process has crashed: a crashed process creates nothing
-        return fail(SQLITE_CANTOPEN);
-    }
-    if (io::File::Open(self->path, mode, open_flags, &self->file).Failed())
-    {
-        if (name == nullptr)
-        {
-            static_cast<void>(io::Remove(self->path));  // the temporary file was created above and nobody will close it
-        }
-        return fail(SQLITE_CANTOPEN);
-    }
-    self->sync_directory = !existed && ((flags & (SQLITE_OPEN_MAIN_JOURNAL | SQLITE_OPEN_WAL)) != 0);
-    self->identity = AcquireIdentity(self->path);
-    if (out_flags != nullptr)
-    {
-        *out_flags = flags;
-    }
-    file->pMethods = IoMethods();
-    return SQLITE_OK;
-}
-
-int VfsDelete(sqlite3_vfs*, const char* name, int sync_directory)
-{
-    if (FaultNow(0))
-    {
-        return SQLITE_IOERR_DELETE;
-    }
-    io::Path absolute;
-    if (!Absolute(StringView(name, CStrLength(name)), &absolute))
-    {
-        return SQLITE_IOERR_DELETE;
-    }
-    const io::Status removed = io::Remove(absolute);
-    if (removed.Is(io::Error::NotFound))
-    {
-        return SQLITE_IOERR_DELETE_NOENT;
-    }
-    if (removed.Failed())
-    {
-        return SQLITE_IOERR_DELETE;
-    }
-    if (sync_directory != 0 && io::SyncDirectory(ParentOf(absolute)).Failed())
-    {
-        return SQLITE_IOERR_DIR_FSYNC;
-    }
-    return SQLITE_OK;
-}
-
-int VfsAccess(sqlite3_vfs*, const char* name, int flags, int* result)
-{
-    io::Path absolute;
-    io::FileInfo info;
-    // As SQLite's own file system does: an empty file (a journal or log with nothing in it) does not exist.
-    *result = Absolute(StringView(name, CStrLength(name)), &absolute) && io::Stat(absolute, &info).Ok() &&
-                      (flags != SQLITE_ACCESS_EXISTS || info.size != 0 || io::IsDirectory(absolute))
-                  ? 1
-                  : 0;
-    return SQLITE_OK;
-}
-
-int VfsFullPathname(sqlite3_vfs*, const char* name, int capacity, char* out)
-{
-    io::Path absolute;
-    if (!Absolute(StringView(name, CStrLength(name)), &absolute))
+    file->pMethods = nullptr;
+    // A crashed process creates nothing (FaultNow(0) asks only whether it has crashed).
+    if ((flags & SQLITE_OPEN_CREATE) != 0 && FaultNow(0))
     {
         return SQLITE_CANTOPEN;
     }
-    // One name per file however it was spelled, so that its connections share their locks and its log. The file may
-    // not exist yet: then its directory is resolved.
-    io::Path resolved;
-    if (io::Canonical(absolute, &resolved).Failed())
+    const int rc = System(vfs)->xOpen(System(vfs), name, Real(file), flags, out_flags);
+    const sqlite3_io_methods* real = Real(file)->pMethods;
+    if (real == nullptr)
     {
-        io::Path directory;
-        resolved = io::Canonical(absolute.Parent(), &directory).Ok() ? directory.Join(absolute.FileName())
-                                                                     : Move(absolute);
+        return rc;  // nothing to close
     }
-    const StringView text = resolved.View();
-    if (text.Length() + 1 > static_cast<usize>(capacity))
+    PassFile* self = reinterpret_cast<PassFile*>(file);
+    // The version of the system's file: SQLite calls only what that version has.
+    self->methods = {real->iVersion,
+                     FileClose,
+                     FileRead,
+                     FileWrite,
+                     FileTruncate,
+                     FileSync,
+                     FileSize,
+                     FileLock,
+                     FileUnlock,
+                     FileCheckReservedLock,
+                     FileControl,
+                     FileSectorSize,
+                     FileDeviceCharacteristics,
+                     FileShmMap,
+                     FileShmLock,
+                     FileShmBarrier,
+                     FileShmUnmap,
+                     FileFetch,
+                     FileUnfetch};
+    file->pMethods = &self->methods;
+    return rc;  // a failed open that left a file to close still closes through us
+}
+
+int VfsDelete(sqlite3_vfs* vfs, const char* name, int sync_directory)
+{
+    return FaultNow(0) ? SQLITE_IOERR_DELETE : System(vfs)->xDelete(System(vfs), name, sync_directory);
+}
+int VfsAccess(sqlite3_vfs* vfs, const char* name, int flags, int* result)
+{
+    return System(vfs)->xAccess(System(vfs), name, flags, result);
+}
+int VfsFullPathname(sqlite3_vfs* vfs, const char* name, int capacity, char* out)
+{
+    const int rc = System(vfs)->xFullPathname(System(vfs), name, capacity, out);
+#if ENGINE_PLATFORM_WINDOWS
+    // SQLite adds no `\\?\` prefix, without which Windows refuses a long path; its journal and log names derive from
+    // this one.
+    constexpr usize kShortPath = 247;
+    const usize length = rc == SQLITE_OK ? CStrLength(out) : 0;
+    if (length > kShortPath && out[1] == ':' && static_cast<usize>(capacity) > length + 4)
     {
-        return SQLITE_CANTOPEN;
+        MemMove(out + 4, out, length + 1);
+        MemCopy(out, "\\\\?\\", 4);
     }
-    MemCopy(out, text.Data(), text.Length());
-    out[text.Length()] = '\0';
-    return SQLITE_OK;
+#endif
+    return rc;
 }
-
-int VfsRandomness(sqlite3_vfs*, int count, char* out)
+int VfsRandomness(sqlite3_vfs* vfs, int count, char* out)
 {
-    os::FillRandomBytes(out, static_cast<usize>(count));
-    return count;
+    return System(vfs)->xRandomness(System(vfs), count, out);
 }
-
-int VfsSleep(sqlite3_vfs*, int microseconds)
+int VfsSleep(sqlite3_vfs* vfs, int microseconds)
 {
-    ThisThread::SleepForMicroseconds(static_cast<u64>(microseconds));
-    return microseconds;
+    return System(vfs)->xSleep(System(vfs), microseconds);
 }
-
-// Julian day number 0 is 4714 BC; the Unix epoch is 210866760000000 ms after it.
-constexpr sqlite3_int64 kUnixEpochInJulianMillis = 210866760000000LL;
-
-int VfsCurrentTimeInt64(sqlite3_vfs*, sqlite3_int64* out)
-{
-    *out = kUnixEpochInJulianMillis + static_cast<sqlite3_int64>(os::WallClockUnixMillis());
-    return SQLITE_OK;
-}
-
 int VfsCurrentTime(sqlite3_vfs* vfs, double* out)
 {
-    sqlite3_int64 millis = 0;
-    VfsCurrentTimeInt64(vfs, &millis);
-    *out = static_cast<double>(millis) / 86400000.0;
-    return SQLITE_OK;
+    return System(vfs)->xCurrentTime(System(vfs), out);
 }
-
-int VfsGetLastError(sqlite3_vfs*, int, char*)
+int VfsGetLastError(sqlite3_vfs* vfs, int size, char* out)
 {
-    return 0;
+    return System(vfs)->xGetLastError(System(vfs), size, out);
+}
+int VfsCurrentTimeInt64(sqlite3_vfs* vfs, sqlite3_int64* out)
+{
+    return System(vfs)->xCurrentTimeInt64(System(vfs), out);
 }
 
 }  // namespace
 
-sqlite3_vfs* EngineVfs()
+int RegisterEngineVfs()
 {
-    static sqlite3_vfs vfs = {
-        2,                                     // iVersion
-        static_cast<int>(sizeof(EngineFile)),  // szOsFile
-        kMaxPathname,                          // mxPathname
-        nullptr,                               // pNext
-        "engine",                              // zName
-        nullptr,                               // pAppData
-        VfsOpen,
-        VfsDelete,
-        VfsAccess,
-        VfsFullPathname,
-        nullptr,
-        nullptr,
-        nullptr,
-        nullptr,  // xDlOpen, xDlError, xDlSym, xDlClose (extension loading is omitted)
-        VfsRandomness,
-        VfsSleep,
-        VfsCurrentTime,
-        VfsGetLastError,
-        VfsCurrentTimeInt64,
-        nullptr,
-        nullptr,
-        nullptr,  // xSetSystemCall, xGetSystemCall, xNextSystemCall
-    };
-    return &vfs;
+    static sqlite3_vfs vfs = {};
+    sqlite3_vfs* system = sqlite3_vfs_find(ENGINE_PLATFORM_WINDOWS ? "win32-longpath" : nullptr);
+    if (system == nullptr || system->iVersion < 2)
+    {
+        return SQLITE_ERROR;
+    }
+    vfs.iVersion = 2;  // the version without the system-call overrides
+    vfs.szOsFile = static_cast<int>(sizeof(PassFile)) + system->szOsFile;
+    vfs.mxPathname = system->mxPathname;
+    vfs.zName = "engine";
+    vfs.pAppData = system;
+    vfs.xOpen = VfsOpen;
+    vfs.xDelete = VfsDelete;
+    vfs.xAccess = VfsAccess;
+    vfs.xFullPathname = VfsFullPathname;
+    vfs.xRandomness = VfsRandomness;
+    vfs.xSleep = VfsSleep;
+    vfs.xCurrentTime = VfsCurrentTime;
+    vfs.xGetLastError = VfsGetLastError;
+    vfs.xCurrentTimeInt64 = VfsCurrentTimeInt64;
+    return sqlite3_vfs_register(&vfs, 0);  // not the default: the backend names it
 }
 
 void SetFileFaults(unsigned ops, long long fail_at, bool crash)
 {
     g_fault_dead.Store(false);
     g_fault_seen.Store(0);
-    g_fault_countdown.Store(fail_at);
     g_fault_crash.Store(crash);
+    g_fault_countdown.Store(fail_at);
     g_fault_ops.Store(ops);
 }
 
@@ -777,8 +268,6 @@ void ClearFileFaults()
 {
     g_fault_ops.Store(0);
     g_fault_dead.Store(false);
-    g_fault_crash.Store(false);
-    g_fault_countdown.Store(-1);
 }
 
 long long FileFaultOpsSeen()

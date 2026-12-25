@@ -391,7 +391,7 @@ bounds-checked byte by byte, every length and count is compared with the limits 
 everything before it touches the world, and any failure leaves the world as it was. `tests/storage/hostile_file_test.cpp` flips bytes, truncates, swaps and zeroes pages of a saved SQLite
 file, offers other schemas, text and noise, and a record far above the limit: each case ends in a `Status` under ASan. What the library cannot do: tell a *valid* file with silly contents
 (an entity at 1e30) from a good one, or make a file confidential. Set `database.integrity_check` to `quick` or `full` to have the database engine check its own structure when a file is opened
-(`full` reads the whole file). Keep the limits low for files you do not control. Another process must not write the file while it is open (the file layer has no file locks, KNOWN-ISSUES.md).
+(`full` reads the whole file). Keep the limits low for files you do not control. Other processes may use the file at the same time, under SQLite's locks (`database.md`). Every program sharing a store must open it with the same layout options, and a load by keys reads record by record, so it can see some of another program's save and not the rest.
 
 ## Adding a store
 

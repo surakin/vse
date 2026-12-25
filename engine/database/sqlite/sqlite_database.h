@@ -11,10 +11,10 @@ namespace vse::database
 /// this interface.
 ///
 /// An empty `OpenOptions::location` or `":memory:"` opens a private in-memory database that belongs to the one
-/// connection that opened it; any other location is a file, read and written through the file layer (`io::File`) by the
-/// engine's VFS. A file opens in write-ahead-log mode by default, so readers do not block the writer; `Delete` and
-/// `Truncate` journals stay selectable. The locks and the log's index live in this process: **a database file belongs
-/// to one process at a time** (a second process is not excluded). Savepoints, `WITHOUT ROWID`, `ALTER TABLE ADD
+/// connection that opened it; any other location is a file, opened by SQLite's own unix or Windows file system (not
+/// through `io::File`). A file opens in write-ahead-log mode by default, so readers do not block the writer; `Delete`
+/// and `Truncate` journals stay selectable. Several processes may use one file under SQLite's locks (not on a network
+/// file system with the write-ahead log). Savepoints, `WITHOUT ROWID`, `ALTER TABLE ADD
 /// COLUMN`, named parameters and foreign keys are supported; the write-ahead log and concurrent readers need a file.
 ///
 /// - Thread-safety: thread-safe. `Open` may be called from any thread; each connection and its statements belong to one
@@ -42,8 +42,9 @@ public:
     /// - Ownership: `options.location` is read during the call only; the connection owns its database and does not need
     /// this object.
     /// - Fails: `Unsupported` (in memory: read-only or write-ahead log); `NotFound` (a missing file without `Create`);
-    /// `Corrupt` (the file is not a database, or fails the integrity check); `Io`; `Busy`; `TooBig` (location longer
-    /// than 1,023 bytes); `Other` if SQLite cannot start.
+    /// `Corrupt` (the file is not a database, or fails the integrity check); `ReadOnly` (the file cannot be written and
+    /// `mode` is not `ReadOnly`); `Io`; `Busy`; `TooBig` (location longer than 500 bytes on Linux and macOS, 1,023 on
+    /// Windows); `Other` if SQLite cannot start.
     Status Open(const OpenOptions& options, UniquePtr<Connection>* out) override;
 };
 

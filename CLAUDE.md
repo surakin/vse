@@ -383,7 +383,7 @@ table in `PLAN.md`.
   `realpath`, `getcwd`, `std::ifstream` and the like, or paste path strings, in `engine/`, `game/`, `demos/`, `benches/`, `tools/` or `tests/`: the `file_access_check` gate
   (`tools/file_access_check`, test `file_access_check`) fails on them. Its allow list (`tools/file_access_check/allowlist.txt`, a reason per entry, a stale
   entry fails) holds the documented exceptions: the Linux backend itself, the descriptor primitives of `os/` (`os::Open`, `os::CreateFileForWriting`), code between
-  `SIGNAL-SAFE` markers, `memfd` shared memory, console output (`os::Write`, stdout and stderr), tests that plant raw file-system shapes on purpose, and third-party
+  `SIGNAL-SAFE` markers, `memfd` shared memory, **database files** (SQLite opens, locks and maps them with its own file systems, so that several processes can share one; the user, 2026-12-25: a solved problem is not reimplemented), console output (`os::Write`, stdout and stderr), tests that plant raw file-system shapes on purpose, and third-party
   code. A new platform implements `engine/foundation/io/BACKEND.md` (kept in step by `io_backend_lists`). Config files and the settings system (Phase 11) are built
   on this layer.
 - **Anything a user can configure is a setting** (Phase 11): declared with `settings::Registry` (`engine/foundation/settings/`; guide `docs/guide/settings.md`;

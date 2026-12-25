@@ -2,6 +2,8 @@
 
 #include <sqlite3.h>
 
+#include "build_defs.h"
+
 #include "containers/shared_ptr.h"
 #include "containers/unique_ptr.h"
 #include "cstr/cstr.h"
@@ -611,7 +613,8 @@ Status SqliteDatabase::Open(const OpenOptions& options, UniquePtr<Connection>* o
     }
     else
     {
-        if (options.location.Length() >= sizeof(name))
+        // SQLite's unix file system takes 512 bytes of full path.
+        if (options.location.Length() >= (ENGINE_PLATFORM_WINDOWS ? sizeof(name) : 501))
         {
             return Failure(ErrorCode::TooBig, "the database location is too long");
         }
@@ -643,7 +646,19 @@ Status SqliteDatabase::Open(const OpenOptions& options, UniquePtr<Connection>* o
     {
         return StatusFromDb(handle->db, rc);  // the handle closes whatever was allocated
     }
+    // SQLite opens a file this user cannot write read-only and says nothing: a connection asked to write does not.
+    if (!memory && options.mode != OpenMode::ReadOnly && sqlite3_db_readonly(handle->db, "main") == 1)
+    {
+        return Failure(ErrorCode::ReadOnly, "the database file cannot be written");
+    }
     sqlite3_extended_result_codes(handle->db, 1);
+    // macOS: `fsync` stops at the drive's cache; elsewhere these do nothing.
+    const int durable = sqlite3_exec(handle->db, "PRAGMA fullfsync = ON; PRAGMA checkpoint_fullfsync = ON", nullptr,
+                                     nullptr, nullptr);
+    if (durable != SQLITE_OK)
+    {
+        return StatusFromDb(handle->db, durable);
+    }
     sqlite3_busy_timeout(handle->db, options.busy_timeout_ms > 0x7fffffffu ? 0x7fffffff
                                                                            : static_cast<int>(options.busy_timeout_ms));
 

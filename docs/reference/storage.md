@@ -4395,7 +4395,7 @@ Makes the open batch visible, all of it.
 
 | Field | Value |
 |---|---|
-| Fails | `Invalid` (no batch, or another thread's); `Io` (the batch stays open; roll it back). |
+| Fails | `Invalid` (no batch, or another thread's); `Busy` or `Io` (roll back: the batch may still be open). |
 
 ### `Rollback()` {#storage-store-rollback}
 

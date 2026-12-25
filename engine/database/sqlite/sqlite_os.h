@@ -1,15 +1,14 @@
 #pragma once
 
-//! The SQLite library's start-up: its mutex methods and its virtual file system (internal to `engine/database/sqlite/`,
+//! The SQLite library's start-up and its fault injection (internal to `engine/database/sqlite/`,
 //! not a public API).
 
 namespace vse::database::sqlite_detail
 {
 
-/// Installs the engine's mutex methods, then initializes SQLite, which registers the engine's VFS (`sqlite3_os_init`).
+/// Initializes SQLite and registers the engine's VFS ([[database::sqlite_detail::RegisterEngineVfs]]).
 /// Runs once; every later call returns the first call's result. Every translation unit that calls SQLite calls this
-/// first, which also keeps the object that defines `sqlite3_os_init` in the link (a static library is searched once, in
-/// link order).
+/// first.
 ///
 /// - Thread-safety: thread-safe.
 /// - Returns: 0 (`SQLITE_OK`) or the SQLite result code of the failure.
@@ -30,7 +29,7 @@ unsigned long long PreparedStatementCount();
 enum FileFaultOp : unsigned
 {
     kFaultWrite = 1,     ///< A write to a file.
-    kFaultSync = 2,      ///< A sync of a file (and of its directory).
+    kFaultSync = 2,      ///< A sync of a file.
     kFaultTruncate = 4,  ///< A truncation.
 };
 

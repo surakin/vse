@@ -4,8 +4,11 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "conformance.h"
+#include "cstr/mem_ops.h"
 #include "database/sqlite/sqlite_database.h"
+#include "debug/death_test.h"
 #include "io/file.h"
+#include "io/file_system.h"
 #include "temp_dir.h"
 
 namespace vse::database
@@ -47,6 +50,46 @@ OpenOptions At(const io::Path& path, OpenMode mode = OpenMode::Create)
     options.location = path.View();
     options.mode = mode;
     return options;
+}
+
+// The child takes a NUL-terminated argument.
+const char* Str(const io::Path& path)
+{
+    static char text[512];
+    ENGINE_ASSERT(path.View().Length() < sizeof(text), "the path is too long");
+    MemCopy(text, path.View().Data(), path.View().Length());
+    text[path.View().Length()] = '\0';
+    return text;
+}
+
+// The other process: reads the row the parent wrote and adds one.
+ENGINE_DEATH_TEST_FN(sqlite_second_process)
+{
+    SqliteDatabase db;
+    UniquePtr<Connection> c;
+    REQUIRE(db.Open(At(io::Path(StringView(argument)), OpenMode::ReadWrite), &c).Ok());
+    REQUIRE(Scalar(*c, "SELECT count(*) FROM t") == 1);
+    Run(*c, "INSERT INTO t (k) VALUES (2)");
+}
+
+TEST_CASE("SQLite file: a second process reads and writes a database that is open", "[database][sqlite][file]")
+{
+    database_test::TempDir dir;
+    const io::Path path = dir / StringView("shared.db");
+    SqliteDatabase db;
+    UniquePtr<Connection> c;
+    REQUIRE(db.Open(At(path), &c).Ok());
+    Run(*c, "CREATE TABLE t (k INTEGER PRIMARY KEY)");
+    Run(*c, "INSERT INTO t (k) VALUES (1)");
+
+    const debug::ChildResult child = debug::RunInChild("sqlite_second_process", Str(path));
+    if (!child.supported)
+    {
+        SKIP("this platform cannot start a process");
+    }
+    REQUIRE(child.exited);
+    CHECK(child.exit_code == 0);
+    CHECK(Scalar(*c, "SELECT count(*) FROM t") == 2);
 }
 
 TEST_CASE("SQLite file: create, close, reopen and read back", "[database][sqlite][file]")
@@ -104,6 +147,45 @@ TEST_CASE("SQLite file: modes - a missing file, read-only", "[database][sqlite][
     CHECK(c->Execute("INSERT INTO t (k) VALUES (2)").Is(ErrorCode::ReadOnly));
     CHECK(c->Supports(Feature::ConcurrentReaders));  // the file is in the write-ahead log, which a read-only connection
                                                      // reports as it finds it
+}
+
+TEST_CASE("SQLite file: a path longer than Windows' short limit opens", "[database][sqlite][file]")
+{
+    database_test::TempDir dir;
+    io::Path path = dir / StringView("a-directory-name-of-some-length-to-make-the-whole-path-long-0123456789");
+    REQUIRE(io::CreateDirectory(path).Ok());
+    path = path.Join("another-directory-name-of-some-length-to-pass-the-limit-0123456789-0123456789");
+    REQUIRE(io::CreateDirectory(path).Ok());
+    path = path.Join("and-a-database-file-name-that-is-long-as-well-0123456789-0123456789-0123456789.db");
+    REQUIRE(path.View().Length() > 247);
+    SqliteDatabase db;
+    UniquePtr<Connection> c;
+    REQUIRE(db.Open(At(path), &c).Ok());
+    Run(*c, "CREATE TABLE t (k INTEGER PRIMARY KEY)");
+    c.Reset();
+    REQUIRE(db.Open(At(path, OpenMode::ReadWrite), &c).Ok());
+    CHECK(Scalar(*c, "SELECT count(*) FROM t") == 0);
+}
+
+TEST_CASE("SQLite file: a file that cannot be written is not opened for writing", "[database][sqlite][file]")
+{
+    database_test::TempDir dir;
+    const io::Path path = dir / StringView("fixed.db");
+    SqliteDatabase db;
+    UniquePtr<Connection> c;
+    REQUIRE(db.Open(At(path), &c).Ok());
+    Run(*c, "CREATE TABLE t (k INTEGER PRIMARY KEY)");
+    c.Reset();
+    REQUIRE(io::SetPermissions(path, 0444).Ok());
+    io::FilePtr probe;
+    if (io::File::Open(path, io::OpenMode::ReadWrite, io::kOpenNone, &probe).Ok())
+    {
+        SKIP("this user writes read-only files");
+    }
+    CHECK(db.Open(At(path, OpenMode::ReadWrite), &c).Is(ErrorCode::ReadOnly));
+    CHECK(db.Open(At(path, OpenMode::ReadOnly), &c).Ok());
+    c.Reset();
+    REQUIRE(io::SetPermissions(path, 0644).Ok());
 }
 
 TEST_CASE("SQLite file: a file that is not a database is Corrupt", "[database][sqlite][file]")

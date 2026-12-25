@@ -953,7 +953,11 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
 
 - Phase 18 Day 246 (2026-11-10, Linux machine, plain): X11 window tests failed in whole-plain `--affected` runs, a different pair each run (`X11Window takes the pointer grab on request...`, `X11Window::Create opens a mapped window on the real X server`, `X11Window releases keys and modifiers on a real focus loss...`, `X11Window maps event state bits to engine modifiers`); not investigated (the Day 237 entry is the same family).
 
-- Phase 19 Day 254 (2026-11-11, Linux machine): a database file is not protected against a second process. The file layer has no file locks, and a lock file would stay behind after a crash; SQLite's locks and the write-ahead-log index live in this process. Options: a lock operation on `io::File` (`flock` / `LockFileEx` in the backends), or a lock file with a liveness check. Until then a database belongs to one process (documented in `docs/guide/database.md`).
+
+- **SQLite on its own file systems (2026-12-25, Linux):** database files now go through SQLite's unix and Windows file systems (`SQLITE_OS_OTHER` is gone). Built and tested on Linux only: the Windows PC and the Mac have not compiled that part of `sqlite3.c` nor run `database_tests` and `storage_tests` since.
+
+- **Several processes on one store (2026-12-25, found by review):** (1) a store opened with `columns` and one opened without do not notice each other: rows written by the second are missing from the first's component queries until a later columns open. (2) `WorldStorage::Load` by keys reads each record in its own transaction, so it can mix two saves. Both are documented in `docs/guide/storage.md`.
+- **SQLite's long paths on Windows (2026-12-25):** the engine adds the `\\?\` prefix to a database path over 247 bytes; written on Linux and not yet compiled or run there (`SQLite file: a path longer than Windows' short limit opens`).
 
 - Phase 19 Day 255 (2026-11-11, Linux machine): The tsan suppression (`tests/database/tsan.supp`) is Linux only. Benchmark taken on one machine only (20,000 rows; no scan or `:memory:` figures).
 
@@ -983,10 +987,7 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
   - a `Load` with `Replace` or `Merge` that fails because the world is full leaves the world changed
 
 - Phase 19 Day 265 (2026-11-11): end-of-phase review findings **filed, not fixed**, database module (the gate, temp-file, sync-mode, `ByteWriter` and documentation findings of the same review were fixed in the triage pass):
-  - a second process is not excluded from a WAL database (locks and the WAL index are in process memory only)
-  - `VfsOpen` has no read-only fallback, and a read-only open of a WAL database creates an empty `-wal` file
   - the crash model never drops unsynced data, so it proves call order, not durability
-  - `Commit`'s "still open on failure" is not true for every SQLite code
   - the TSAN suppressions cover only two functions and SQLite is not instrumented
   - statement-cache lookups are linear
   - static-destruction order, and temp files orphaned when the process dies

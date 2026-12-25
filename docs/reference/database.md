@@ -12,11 +12,11 @@ The database settings: [`database::RegisterDatabaseSettings`](#database-register
 
 [`database::SqliteDatabase`](#database-sqlitedatabase): the SQLite backend of the database interface.
 
-The SQLite library's start-up: its mutex methods and its virtual file system (internal to `engine/database/sqlite/`, not a public API).
+The SQLite library's start-up and its fault injection (internal to `engine/database/sqlite/`, not a public API).
 
 The SQLite backend of the database interface. Nothing in this directory's public headers names a SQLite type; the implementation files here are the only ones that include `sqlite3.h` (`tools/sqlite_boundary_check`).
 
-The engine's SQLite virtual file system over the file layer (internal to `engine/database/sqlite/`).
+The engine's SQLite virtual file system (internal to `engine/database/sqlite/`): SQLite's own, passed through so that tests can inject faults.
 
 Errors of the database layer, reported as values: [`database::ErrorCode`](#database-errorcode) and [`database::Status`](#database-status). No database failure aborts.
 
@@ -477,7 +477,7 @@ Makes the transaction's changes durable and ends it.
 
 | Field | Value |
 |---|---|
-| Fails | `Misuse` outside a transaction; `Busy`, `Io`, `Full`, `Constraint` (a deferred foreign key); on failure the transaction is still open. |
+| Fails | `Misuse` outside a transaction; `Busy`, `Io`, `Full`, `Constraint` (a deferred foreign key). After `Busy` or `Constraint` the transaction is still open; after `Io`, `Full` or running out of memory the backend may have rolled it back itself: ask [`database::Connection::InTransaction`](#database-connection-intransaction-const). |
 
 ### `Rollback()` {#database-connection-rollback}
 
@@ -755,7 +755,7 @@ The result of the `Begin` made by the constructor.
 Status Commit();
 ```
 
-Commits. After a successful commit the destructor does nothing; after a failed one the transaction is still open and the destructor rolls it back.
+Commits. After a successful commit the destructor does nothing; after a failed one it rolls back whatever is still open.
 
 | Field | Value |
 |---|---|
@@ -860,7 +860,7 @@ class SqliteDatabase final : public Database { ... }
 
 The database interface on SQLite. Built from the vendored amalgamation (`third_party/sqlite`), reached only through this interface.
 
-An empty `OpenOptions::location` or `":memory:"` opens a private in-memory database that belongs to the one connection that opened it; any other location is a file, read and written through the file layer (`io::File`) by the engine's VFS. A file opens in write-ahead-log mode by default, so readers do not block the writer; `Delete` and `Truncate` journals stay selectable. The locks and the log's index live in this process: **a database file belongs to one process at a time** (a second process is not excluded). Savepoints, `WITHOUT ROWID`, `ALTER TABLE ADD COLUMN`, named parameters and foreign keys are supported; the write-ahead log and concurrent readers need a file.
+An empty `OpenOptions::location` or `":memory:"` opens a private in-memory database that belongs to the one connection that opened it; any other location is a file, opened by SQLite's own unix or Windows file system (not through `io::File`). A file opens in write-ahead-log mode by default, so readers do not block the writer; `Delete` and `Truncate` journals stay selectable. Several processes may use one file under SQLite's locks (not on a network file system with the write-ahead log). Savepoints, `WITHOUT ROWID`, `ALTER TABLE ADD COLUMN`, named parameters and foreign keys are supported; the write-ahead log and concurrent readers need a file.
 
 | Field | Value |
 |---|---|
@@ -910,7 +910,7 @@ Opens an in-memory database or a file.
 |---|---|
 | Parameter `options` | `location` empty or `":memory:"` (private, memory), or a path; `mode` `Create` makes a missing file, the others need it to exist; an in-memory database cannot be `ReadOnly` or `WriteAhead`; `journal_mode` `Default` is the write-ahead log for a file; `sync_mode` `Default` is `Normal`; `busy_timeout_ms`, `foreign_keys`, `integrity_check` (a file) and `statement_cache` apply. |
 | Parameter `out` | receives the connection on success; unchanged on failure. |
-| Fails | `Unsupported` (in memory: read-only or write-ahead log); `NotFound` (a missing file without `Create`); `Corrupt` (the file is not a database, or fails the integrity check); `Io`; `Busy`; `TooBig` (location longer than 1,023 bytes); `Other` if SQLite cannot start. |
+| Fails | `Unsupported` (in memory: read-only or write-ahead log); `NotFound` (a missing file without `Create`); `Corrupt` (the file is not a database, or fails the integrity check); `ReadOnly` (the file cannot be written and `mode` is not `ReadOnly`); `Io`; `Busy`; `TooBig` (location longer than 500 bytes on Linux and macOS, 1,023 on Windows); `Other` if SQLite cannot start. |
 | Ownership | `options.location` is read during the call only; the connection owns its database and does not need this object. |
 
 ## `InitializeSqlite()` {#database-sqlite-detail-initializesqlite}
@@ -921,7 +921,7 @@ Opens an in-memory database or a file.
 int InitializeSqlite();
 ```
 
-Installs the engine's mutex methods, then initializes SQLite, which registers the engine's VFS (`sqlite3_os_init`). Runs once; every later call returns the first call's result. Every translation unit that calls SQLite calls this first, which also keeps the object that defines `sqlite3_os_init` in the link (a static library is searched once, in link order).
+Initializes SQLite and registers the engine's VFS ([`database::sqlite_detail::RegisterEngineVfs`](#database-sqlite-detail-registerenginevfs)). Runs once; every later call returns the first call's result. Every translation unit that calls SQLite calls this first.
 
 | Field | Value |
 |---|---|
@@ -969,7 +969,7 @@ The file operations a test can make fail ([`database::sqlite_detail::SetFileFaul
 | Enumerator | Value | Description |
 |---|---|---|
 | <a id="database-sqlite-detail-kfaultwrite"></a>`kFaultWrite` | `1` | A write to a file. |
-| <a id="database-sqlite-detail-kfaultsync"></a>`kFaultSync` | `2` | A sync of a file (and of its directory). |
+| <a id="database-sqlite-detail-kfaultsync"></a>`kFaultSync` | `2` | A sync of a file. |
 | <a id="database-sqlite-detail-kfaulttruncate"></a>`kFaultTruncate` | `4` | A truncation. |
 
 ## `SetFileFaults(unsigned,long long,bool)` {#database-sqlite-detail-setfilefaults-unsigned-long-long-bool}
@@ -1030,21 +1030,21 @@ The version of the vendored SQLite library, as its own text (for example `3.54.1
 | Fails | never. |
 | Ownership | the string is static. |
 
-## `EngineVfs()` {#database-sqlite-detail-enginevfs}
+## `RegisterEngineVfs()` {#database-sqlite-detail-registerenginevfs}
 
-`function database::sqlite_detail::EngineVfs` — defined in `engine/database/sqlite/sqlite_vfs.h`
+`function database::sqlite_detail::RegisterEngineVfs` — defined in `engine/database/sqlite/sqlite_vfs.h`
 
 ```cpp
-sqlite3_vfs* EngineVfs();
+int RegisterEngineVfs();
 ```
 
-The VFS named `"engine"`: files through `io::File`, locks and the write-ahead-log index in process memory.
+Registers the VFS named `"engine"` over SQLite's default one (files, locks and shared memory are the system's). Call once, after `sqlite3_initialize`.
 
 | Field | Value |
 |---|---|
-| Fails | never. |
-| Thread-safety | thread-safe. |
-| Ownership | the VFS is static and lives for the whole program. |
+| Returns | `SQLITE_OK`, or the SQLite result code of the failure. |
+| Fails | returns the code, as described. |
+| Thread-safety | not-thread-safe. |
 
 ## `ErrorCode` {#database-errorcode}
 

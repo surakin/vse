@@ -200,8 +200,9 @@ public:
     /// writer holds the lock.
     virtual Status Begin(TransactionKind kind) = 0;
     /// Makes the transaction's changes durable and ends it.
-    /// - Fails: `Misuse` outside a transaction; `Busy`, `Io`, `Full`, `Constraint` (a deferred foreign key); on failure
-    /// the transaction is still open.
+    /// - Fails: `Misuse` outside a transaction; `Busy`, `Io`, `Full`, `Constraint` (a deferred foreign key). After
+    /// `Busy` or `Constraint` the transaction is still open; after `Io`, `Full` or running out of memory the backend
+    /// may have rolled it back itself: ask [[database::Connection::InTransaction]].
     virtual Status Commit() = 0;
     /// Undoes the transaction's changes and ends it.
     /// - Fails: `Misuse` outside a transaction.
@@ -288,8 +289,8 @@ public:
     /// The result of the `Begin` made by the constructor.
     /// - Fails: never.
     const Status& BeginStatus() const { return begin_; }
-    /// Commits. After a successful commit the destructor does nothing; after a failed one the transaction is still open
-    /// and the destructor rolls it back.
+    /// Commits. After a successful commit the destructor does nothing; after a failed one it rolls back whatever is
+    /// still open.
     ///
     /// - Fails: the connection's `Commit` failure; `Misuse` when `Begin` failed or the transaction was already
     /// committed.

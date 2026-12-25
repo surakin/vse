@@ -9,8 +9,7 @@ namespace vse::database
 
 const char* SqliteVersion()
 {
-    // The version needs no initialization, but asking for it initializes: that links the object that defines
-    // sqlite3_os_init (see sqlite_os.h).
+    // The version needs no initialization; asking for it starts SQLite, so a failure to start shows here.
     if (sqlite_detail::InitializeSqlite() != SQLITE_OK)
     {
         return nullptr;

@@ -1413,7 +1413,13 @@ Status SqlStore::EndAuto(bool started, Status result)
         static_cast<void>(connection_->Rollback());
         return result;
     }
-    SQL_TRY(connection_->Commit());
+    const database::Status committed = connection_->Commit();
+    if (!committed.Ok() && connection_->InTransaction())
+    {
+        // Busy (another process is reading a rollback-journal database) leaves it open, holding the write lock.
+        static_cast<void>(connection_->Rollback());
+    }
+    SQL_TRY(committed);
     return result;
 }
 
@@ -1684,7 +1690,12 @@ Status SqlStore::Commit()
     {
         return Status::Make(ErrorCode::Io, "an injected failure");  // the batch stays open
     }
-    SQL_TRY(connection_->Commit());
+    const database::Status committed = connection_->Commit();
+    if (!committed.Ok() && !connection_->InTransaction())
+    {
+        in_batch_ = false;  // the database rolled back by itself (a full disk, an I/O error): there is no batch
+    }
+    SQL_TRY(committed);
     in_batch_ = false;
     return Status::Success();
 }
@@ -1696,7 +1707,10 @@ Status SqlStore::Rollback()
     {
         return Status::Make(ErrorCode::Invalid, "this thread has no open batch");
     }
-    SQL_TRY(connection_->Rollback());
+    if (connection_->InTransaction())  // not when the database has already rolled it back by itself
+    {
+        SQL_TRY(connection_->Rollback());
+    }
     in_batch_ = false;  // only once the database has let go of the transaction
     return Status::Success();
 }

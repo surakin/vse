@@ -1,17 +1,19 @@
 #pragma once
 
-//! The engine's SQLite virtual file system over the file layer (internal to `engine/database/sqlite/`).
+//! The engine's SQLite virtual file system (internal to `engine/database/sqlite/`): SQLite's own, passed through so
+//! that tests can inject faults.
 
 #include <sqlite3.h>
 
 namespace vse::database::sqlite_detail
 {
 
-/// The VFS named `"engine"`: files through `io::File`, locks and the write-ahead-log index in process memory.
+/// Registers the VFS named `"engine"` over SQLite's default one (files, locks and shared memory are the system's). Call
+/// once, after `sqlite3_initialize`.
 ///
-/// - Thread-safety: thread-safe.
-/// - Ownership: the VFS is static and lives for the whole program.
-/// - Fails: never.
-sqlite3_vfs* EngineVfs();
+/// - Thread-safety: not-thread-safe.
+/// - Returns: `SQLITE_OK`, or the SQLite result code of the failure.
+/// - Fails: returns the code, as described.
+int RegisterEngineVfs();
 
 }  // namespace vse::database::sqlite_detail

@@ -22,16 +22,16 @@ SQLite). Compile definitions:
 
 | Definition | Why |
 |---|---|
-| `SQLITE_OS_OTHER=1` | No built-in unix or Windows OS layer: the engine's VFS over `io::File` (Phase 19 Day 254) is the only one, and `sqlite3_os_init` is ours. |
-| `SQLITE_THREADSAFE=2` | Multi-thread mode: a connection is used by one thread at a time. The mutex methods are installed by the engine (`sqlite3_config(SQLITE_CONFIG_MUTEX)`, Day 254) on its own `Mutex`, because `SQLITE_OS_OTHER` has no mutex implementation. |
-| `SQLITE_OMIT_DESERIALIZE` | Drops the `memdb` VFS, whose initialisation needs a default VFS to exist already (without it `sqlite3_initialize` fails until a VFS is registered); the engine does not serialize databases. |
+| `SQLITE_ENABLE_LOCKING_STYLE=0` | macOS: plain POSIX locks only (the other styles need CoreServices). SQLite's own unix and Windows file systems are built: files, locks and the write-ahead log's shared memory are SQLite's, so several processes can use one database (the user, 2026-12-25). |
+| `SQLITE_THREADSAFE=2` | Multi-thread mode: a connection is used by one thread at a time. |
+| `SQLITE_OMIT_DESERIALIZE` | Drops the `memdb` VFS: the engine does not serialize databases. |
 | `SQLITE_OMIT_LOAD_EXTENSION` | No extension loading. |
 | `SQLITE_OMIT_DEPRECATED` | No deprecated interfaces. |
 | `SQLITE_OMIT_SHARED_CACHE` | No shared-cache mode (a connection is private). |
 | `SQLITE_DQS=0` | A double-quoted string is an identifier, never a string literal. |
 | `SQLITE_DEFAULT_FOREIGN_KEYS=1` | Foreign keys on by default. |
 | `SQLITE_DEFAULT_MEMSTATUS=0` | No global memory statistics (they take a mutex on every allocation). |
-| `SQLITE_TEMP_STORE=3` | Temporary tables and sort spills stay in memory: the VFS of an in-memory database opens no temporary files. |
+| `SQLITE_TEMP_STORE=3` | Temporary tables and sort spills stay in memory. |
 
 The vendored target keeps its own warning flags (the engine's `-Werror` is added after `third_party/`), is excluded from unity builds, and is not
 instrumented by the sanitizers.

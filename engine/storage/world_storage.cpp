@@ -501,15 +501,15 @@ Status WorldStorage::Write(detail::SavePlan& plan)
     }
     // A store a newer program wrote is not written over.
     ENGINE_TRY(CheckHeader(*registry_, *store_));
+    ENGINE_TRY(store_->Begin());
     // The records already stored, to count replacements, to skip what is unchanged (reconcile) and to find the records
-    // of entities that are gone.
+    // of entities that are gone. Read inside the batch: another process cannot write between this and the commit.
     StoredHashes stored;
+    Status failure = Status::Success();
     if (!plan.changed_style)
     {
-        ENGINE_TRY(store_->Scan(KeyRange(), stored));
+        failure = store_->Scan(KeyRange(), stored);
     }
-    ENGINE_TRY(store_->Begin());
-    Status failure = Status::Success();
     PutQueue queue(*store_);
     if (plan.changed_style)
     {
@@ -1333,7 +1333,12 @@ Status WorldStorage::Delete(Span<const EntityKey> keys)
             return s;
         }
     }
-    return store_->Commit();
+    const Status committed = store_->Commit();
+    if (committed.Failed())
+    {
+        static_cast<void>(store_->Rollback());  // a batch that stayed open would refuse every later save
+    }
+    return committed;
 }
 
 Status WorldStorage::List(const KeyRange& range, usize limit, Vector<EntityKey>* out) const

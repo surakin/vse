@@ -164,7 +164,7 @@ public:
     /// - Fails: `Busy` (a batch is open); `Io`.
     virtual Status Begin() = 0;
     /// Makes the open batch visible, all of it.
-    /// - Fails: `Invalid` (no batch, or another thread's); `Io` (the batch stays open; roll it back).
+    /// - Fails: `Invalid` (no batch, or another thread's); `Busy` or `Io` (roll back: the batch may still be open).
     virtual Status Commit() = 0;
     /// Drops the open batch.
     /// - Fails: `Invalid` (no batch, or another thread's).

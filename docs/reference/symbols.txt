@@ -11826,28 +11826,28 @@ database::Connection::Supports(Feature) const	function	database	database-connect
 database::Connection::Prepare(SqlText,UniquePtr<Statement>*)	function	database	database-connection-prepare-sqltext-uniqueptr-lt-statement-gt-star	database.md	engine/database/database.h:190
 database::Connection::Execute(SqlText)	function	database	database-connection-execute-sqltext	database.md	engine/database/database.h:195
 database::Connection::Begin(TransactionKind)	function	database	database-connection-begin-transactionkind	database.md	engine/database/database.h:201
-database::Connection::Commit()	function	database	database-connection-commit	database.md	engine/database/database.h:205
-database::Connection::Rollback()	function	database	database-connection-rollback	database.md	engine/database/database.h:208
-database::Connection::InTransaction() const	function	database	database-connection-intransaction-const	database.md	engine/database/database.h:211
-database::Connection::Savepoint(StringView)	function	database	database-connection-savepoint-stringview	database.md	engine/database/database.h:218
-database::Connection::ReleaseSavepoint(StringView)	function	database	database-connection-releasesavepoint-stringview	database.md	engine/database/database.h:221
-database::Connection::RollbackToSavepoint(StringView)	function	database	database-connection-rollbacktosavepoint-stringview	database.md	engine/database/database.h:224
-database::Connection::LastInsertRowId() const	function	database	database-connection-lastinsertrowid-const	database.md	engine/database/database.h:229
-database::Connection::ChangedRows() const	function	database	database-connection-changedrows-const	database.md	engine/database/database.h:232
-database::Connection::SchemaVersion(i64*)	function	database	database-connection-schemaversion-i64-star	database.md	engine/database/database.h:238
-database::Connection::WriteSchemaVersion(i64)	function	database	database-connection-writeschemaversion-i64	database.md	engine/database/database.h:241
-database::Database	class	database	database-database	database.md	engine/database/database.h:249
-database::Database::~Database()	function	database	database-database-tilde-database	database.md	engine/database/database.h:252
-database::Database::Name() const	function	database	database-database-name-const	database.md	engine/database/database.h:257
-database::Database::Supports(Feature) const	function	database	database-database-supports-feature-const	database.md	engine/database/database.h:261
-database::Database::Open(const OpenOptions&,UniquePtr<Connection>*)	function	database	database-database-open-const-openoptions-amp-uniqueptr-lt-connection-gt-star	database.md	engine/database/database.h:270
-database::Transaction	class	database	database-transaction	database.md	engine/database/database.h:278
-database::Transaction::Transaction(Connection&,TransactionKind)	function	database	database-transaction-transaction-connection-amp-transactionkind	database.md	engine/database/database.h:282
-database::Transaction::~Transaction()	function	database	database-transaction-tilde-transaction	database.md	engine/database/database.h:284
-database::Transaction::Transaction(const Transaction&)	function	database	database-transaction-transaction-const-transaction-amp	database.md	engine/database/database.h:285
-database::Transaction::operator=(const Transaction&)	function	database	database-transaction-operator-eq-const-transaction-amp	database.md	engine/database/database.h:286
-database::Transaction::BeginStatus() const	function	database	database-transaction-beginstatus-const	database.md	engine/database/database.h:290
-database::Transaction::Commit()	function	database	database-transaction-commit	database.md	engine/database/database.h:296
+database::Connection::Commit()	function	database	database-connection-commit	database.md	engine/database/database.h:206
+database::Connection::Rollback()	function	database	database-connection-rollback	database.md	engine/database/database.h:209
+database::Connection::InTransaction() const	function	database	database-connection-intransaction-const	database.md	engine/database/database.h:212
+database::Connection::Savepoint(StringView)	function	database	database-connection-savepoint-stringview	database.md	engine/database/database.h:219
+database::Connection::ReleaseSavepoint(StringView)	function	database	database-connection-releasesavepoint-stringview	database.md	engine/database/database.h:222
+database::Connection::RollbackToSavepoint(StringView)	function	database	database-connection-rollbacktosavepoint-stringview	database.md	engine/database/database.h:225
+database::Connection::LastInsertRowId() const	function	database	database-connection-lastinsertrowid-const	database.md	engine/database/database.h:230
+database::Connection::ChangedRows() const	function	database	database-connection-changedrows-const	database.md	engine/database/database.h:233
+database::Connection::SchemaVersion(i64*)	function	database	database-connection-schemaversion-i64-star	database.md	engine/database/database.h:239
+database::Connection::WriteSchemaVersion(i64)	function	database	database-connection-writeschemaversion-i64	database.md	engine/database/database.h:242
+database::Database	class	database	database-database	database.md	engine/database/database.h:250
+database::Database::~Database()	function	database	database-database-tilde-database	database.md	engine/database/database.h:253
+database::Database::Name() const	function	database	database-database-name-const	database.md	engine/database/database.h:258
+database::Database::Supports(Feature) const	function	database	database-database-supports-feature-const	database.md	engine/database/database.h:262
+database::Database::Open(const OpenOptions&,UniquePtr<Connection>*)	function	database	database-database-open-const-openoptions-amp-uniqueptr-lt-connection-gt-star	database.md	engine/database/database.h:271
+database::Transaction	class	database	database-transaction	database.md	engine/database/database.h:279
+database::Transaction::Transaction(Connection&,TransactionKind)	function	database	database-transaction-transaction-connection-amp-transactionkind	database.md	engine/database/database.h:283
+database::Transaction::~Transaction()	function	database	database-transaction-tilde-transaction	database.md	engine/database/database.h:285
+database::Transaction::Transaction(const Transaction&)	function	database	database-transaction-transaction-const-transaction-amp	database.md	engine/database/database.h:286
+database::Transaction::operator=(const Transaction&)	function	database	database-transaction-operator-eq-const-transaction-amp	database.md	engine/database/database.h:287
+database::Transaction::BeginStatus() const	function	database	database-transaction-beginstatus-const	database.md	engine/database/database.h:291
+database::Transaction::Commit()	function	database	database-transaction-commit	database.md	engine/database/database.h:297
 database::RegisterDatabaseSettings(settings::Registry*)	function	database	database-registerdatabasesettings-settings-registry-star	database.md	engine/database/database_settings.h:21
 database::OptionsFromSettings(const settings::Registry&,StringView)	function	database	database-optionsfromsettings-const-settings-registry-amp-stringview	database.md	engine/database/database_settings.h:31
 database::SqlText	class	database	database-sqltext	database.md	engine/database/sql_text.h:22
@@ -11857,19 +11857,19 @@ database::SqlText::View() const	function	database	database-sqltext-view-const	da
 database::SqliteDatabase	class	database	database-sqlitedatabase	database.md	engine/database/sqlite/sqlite_database.h:23
 database::SqliteDatabase::Name() const	function	database	database-sqlitedatabase-name-const	database.md	engine/database/sqlite/sqlite_database.h:29
 database::SqliteDatabase::Supports(Feature) const	function	database	database-sqlitedatabase-supports-feature-const	database.md	engine/database/sqlite/sqlite_database.h:34
-database::SqliteDatabase::Open(const OpenOptions&,UniquePtr<Connection>*)	function	database	database-sqlitedatabase-open-const-openoptions-amp-uniqueptr-lt-connection-gt-star	database.md	engine/database/sqlite/sqlite_database.h:47
-database::sqlite_detail::InitializeSqlite()	function	database	database-sqlite-detail-initializesqlite	database.md	engine/database/sqlite/sqlite_os.h:16
-database::sqlite_detail::NotePreparedStatement()	function	database	database-sqlite-detail-notepreparedstatement	database.md	engine/database/sqlite/sqlite_os.h:21
-database::sqlite_detail::PreparedStatementCount()	function	database	database-sqlite-detail-preparedstatementcount	database.md	engine/database/sqlite/sqlite_os.h:27
-database::sqlite_detail::FileFaultOp	enum	database	database-sqlite-detail-filefaultop	database.md	engine/database/sqlite/sqlite_os.h:30
-database::sqlite_detail::kFaultWrite	enumerator	database	database-sqlite-detail-kfaultwrite	database.md	engine/database/sqlite/sqlite_os.h:32
-database::sqlite_detail::kFaultSync	enumerator	database	database-sqlite-detail-kfaultsync	database.md	engine/database/sqlite/sqlite_os.h:33
-database::sqlite_detail::kFaultTruncate	enumerator	database	database-sqlite-detail-kfaulttruncate	database.md	engine/database/sqlite/sqlite_os.h:34
-database::sqlite_detail::SetFileFaults(unsigned,long long,bool)	function	database	database-sqlite-detail-setfilefaults-unsigned-long-long-bool	database.md	engine/database/sqlite/sqlite_os.h:43
-database::sqlite_detail::ClearFileFaults()	function	database	database-sqlite-detail-clearfilefaults	database.md	engine/database/sqlite/sqlite_os.h:48
-database::sqlite_detail::FileFaultOpsSeen()	function	database	database-sqlite-detail-filefaultopsseen	database.md	engine/database/sqlite/sqlite_os.h:54
+database::SqliteDatabase::Open(const OpenOptions&,UniquePtr<Connection>*)	function	database	database-sqlitedatabase-open-const-openoptions-amp-uniqueptr-lt-connection-gt-star	database.md	engine/database/sqlite/sqlite_database.h:48
+database::sqlite_detail::InitializeSqlite()	function	database	database-sqlite-detail-initializesqlite	database.md	engine/database/sqlite/sqlite_os.h:15
+database::sqlite_detail::NotePreparedStatement()	function	database	database-sqlite-detail-notepreparedstatement	database.md	engine/database/sqlite/sqlite_os.h:20
+database::sqlite_detail::PreparedStatementCount()	function	database	database-sqlite-detail-preparedstatementcount	database.md	engine/database/sqlite/sqlite_os.h:26
+database::sqlite_detail::FileFaultOp	enum	database	database-sqlite-detail-filefaultop	database.md	engine/database/sqlite/sqlite_os.h:29
+database::sqlite_detail::kFaultWrite	enumerator	database	database-sqlite-detail-kfaultwrite	database.md	engine/database/sqlite/sqlite_os.h:31
+database::sqlite_detail::kFaultSync	enumerator	database	database-sqlite-detail-kfaultsync	database.md	engine/database/sqlite/sqlite_os.h:32
+database::sqlite_detail::kFaultTruncate	enumerator	database	database-sqlite-detail-kfaulttruncate	database.md	engine/database/sqlite/sqlite_os.h:33
+database::sqlite_detail::SetFileFaults(unsigned,long long,bool)	function	database	database-sqlite-detail-setfilefaults-unsigned-long-long-bool	database.md	engine/database/sqlite/sqlite_os.h:42
+database::sqlite_detail::ClearFileFaults()	function	database	database-sqlite-detail-clearfilefaults	database.md	engine/database/sqlite/sqlite_os.h:47
+database::sqlite_detail::FileFaultOpsSeen()	function	database	database-sqlite-detail-filefaultopsseen	database.md	engine/database/sqlite/sqlite_os.h:53
 database::SqliteVersion()	function	database	database-sqliteversion	database.md	engine/database/sqlite/sqlite_version.h:14
-database::sqlite_detail::EngineVfs()	function	database	database-sqlite-detail-enginevfs	database.md	engine/database/sqlite/sqlite_vfs.h:15
+database::sqlite_detail::RegisterEngineVfs()	function	database	database-sqlite-detail-registerenginevfs	database.md	engine/database/sqlite/sqlite_vfs.h:17
 database::ErrorCode	enum	database	database-errorcode	database.md	engine/database/status.h:16
 database::ErrorCode::Ok	enumerator	database	database-errorcode-ok	database.md	engine/database/status.h:18
 database::ErrorCode::Busy	enumerator	database	database-errorcode-busy	database.md	engine/database/status.h:19

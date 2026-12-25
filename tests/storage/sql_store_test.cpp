@@ -418,4 +418,37 @@ TEST_CASE("SqlStore: a world saved to a SQL file loads back equal, and increment
     CHECK(loaded_index.Size() == 299);
 }
 
+TEST_CASE("SqlStore: a commit refused as Busy leaves no transaction behind", "[storage][store][sql]")
+{
+    database_test::TempDir dir;
+    const io::Path path = dir / StringView("busy.db");
+    database::SqliteDatabase db;
+    database::OpenOptions options;
+    options.location = path.View();
+    options.journal_mode = database::JournalMode::Delete;  // a reader blocks the commit, not the write
+    options.busy_timeout_ms = 1;
+    UniquePtr<database::Connection> writer;
+    REQUIRE(db.Open(options, &writer).Ok());
+    UniquePtr<SqlStore> store;
+    ComponentRegistry registry;
+    REQUIRE(RegisterBuiltinComponents(&registry).Ok());
+    SqlStoreOptions columns;
+    columns.registry = &registry;
+    columns.columns = true;  // a column store wraps each Put in a transaction of its own
+    REQUIRE(SqlStore::Open(*writer, &store, columns).Ok());
+    REQUIRE(store->Put(conformance::Rec(1, 5, 40)).Ok());
+
+    UniquePtr<database::Connection> reader;
+    REQUIRE(db.Open(options, &reader).Ok());
+    REQUIRE(reader->Execute("BEGIN").Ok());
+    REQUIRE(reader->Execute("SELECT count(*) FROM sqlite_master").Ok());  // takes the shared lock
+    CHECK(store->Put(conformance::Rec(2, 5, 40)).Code() == ErrorCode::Busy);
+    CHECK_FALSE(writer->InTransaction());
+    REQUIRE(reader->Execute("COMMIT").Ok());
+
+    CHECK(store->Put(conformance::Rec(3, 5, 40)).Ok());
+    CHECK(store->Begin().Ok());
+    CHECK(store->Commit().Ok());
+}
+
 }  // namespace vse::storage
