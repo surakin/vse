@@ -1,6 +1,6 @@
 # The editor (Phase 35): design
 
-Status: **draft, waiting for the user's approval.** Points marked *(my call)* were not discussed and can be overruled.
+Status: **approved by the user, 2026-12-25.** Points marked *(my call)* were not discussed and can be overruled.
 
 ## Intent
 
