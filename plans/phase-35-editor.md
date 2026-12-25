@@ -134,6 +134,8 @@ The game's level (`game/assets/levels/station.level.src`, about 270 entities) wa
 
 **Also seen.** An emitter's directions do not turn with its entity, so an effect cannot be aimed in a viewport. Navigation has no snapshot. Whether a game run inside the editor can stop cleanly is not helped by either.
 
+**Design:** `docs/superpowers/specs/2026-12-25-editor-design.md` (draft, waiting for approval).
+
 ## Scope and checkpoints (the user, 2026-12-25; design in progress)
 
 The editor stays **one phase**, with internal checkpoints and many days. Each checkpoint ends with something to run and try, and later days are adjusted to what that shows. The order is approved (the user, 2026-12-25).
