@@ -2,7 +2,7 @@
 
 **Depends on:** Phase 33 (anti-aliasing), Phase 32 (the application loop: the game derives from its `Application`), and Phases 0-30 at minimum (Phase 29: the build tool; Phase 30: pathfinding and navigation, which the game's characters use) (core engine, physics, audio,
 scripting), plus Phase 13 (Windows port) since the definition of done below
-requires running on Windows too. The editor (Phase 35) follows this phase, so content is
+requires running on Windows too. The editor (a future project) comes after this phase, so content is
 hand-authored via the asset pipeline. Doesn't need Unreal import (Phases 36-37) — this demo is
 hand-authored content, not an Unreal-sourced one.
 **Goal:** a small real game built with the engine — the first genuine
@@ -18,7 +18,7 @@ Windows.
 
 - **One level**, small: two weapons, three enemy types, HUD, menu, pause, winning and losing.
 - **Keyboard and mouse only**; no gamepad support in this phase.
-- **The game lives in the engine's repository**, in `game/`, which by convention is the engine's game project; the demos and benchmarks move out of it first (Day 626). It is built like every other program. Building a project outside the engine's folder belongs to the editor (Phase 35).
+- **The game lives in the engine's repository**, in `game/`, which by convention is the engine's game project; the demos and benchmarks move out of it first (Day 626). It is built like every other program. Building a project outside the engine's folder belongs to the editor (a future project).
 - **C++ for the core** (player, cameras, weapons), **Lua for enemy behaviour, doors and level rules**.
 
 ## Key deliverables
@@ -70,7 +70,7 @@ The ideas the day files were written from. Where the decisions above differ (the
 - **Enemies with AI:** they find their way with `engine/navigation` (baked level, agents, tile cache for doors and crates), sense the player (sight with a physics ray, hearing from gunshots through events), and run a small behaviour (patrol, notice, chase, attack, take cover or retreat when hurt) as Lua scripts on the scripting module, with the state machine or behaviour tree a script library, not engine code. Their count is the stress test: many agents on the job system with the navigation avoidance, and the scripts' partition model (`script.partitions`) at the thread counts the engine tests.
 - **Systems the game touches** (so the day files can name each one's entry point): physics for the character, bullets (rays or small bodies) and hit reactions; audio for gunfire, footsteps and the music with positional 3D; particles for muzzle flashes, impacts, sparks and smoke (`game/particles_demo` is the working example); the UI toolkit for the HUD, menu and pause screen; the renderer for lighting, shadows and the sky; the settings system for the view, the keys and the quality; saving through the storage interface; the C API is not needed by this game (it is a native one).
 - **Platforms:** Linux and Windows, as the definition of done says; macOS joins if its day is cheap.
-- **Out of scope for the first cut (candidates for a later pass):** multiplayer (the networking layer exists, a networked shooter is another project), a level editor (Phase 35), procedural levels, a large campaign, vehicles.
+- **Out of scope for the first cut (candidates for a later pass):** multiplayer (the networking layer exists, a networked shooter is another project), a level editor (the editor project), procedural levels, a large campaign, vehicles.
 
 ## Entry points from Phase 32
 

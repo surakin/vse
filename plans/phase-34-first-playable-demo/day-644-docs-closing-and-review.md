@@ -8,7 +8,7 @@ Close the phase.
 ## Tasks
 
 - [x] A guide page on how the game is put together (layout, assets, the engine pieces it uses) and a tutorial for them; glossary and indexes; `scripts/test-phase.sh --all -L docs`.
-- [x] What the game taught about the engine goes into the plans it belongs to, above all `plans/phase-35-editor.md` (project template, asset manager, UI).
+- [x] What the game taught about the engine goes into the plans it belongs to, above all `plans/future/editor.md` (project template, asset manager, UI).
 - [x] `scripts/test-phase.sh --all --flavor all`, with the final line recorded.
 - [x] The uncapped end-of-phase review (`/code-review high --max-findings all`) over the phase's whole diff.
 - [x] `PLAN.md`, the phase file, `STATUS.md` and `KNOWN-ISSUES.md` updated.
@@ -20,7 +20,7 @@ Done on Linux on 2026-12-25, ahead of Days 642 (Windows) and 643 (macOS) at the 
 ## What was done
 
 - Guide page `docs/guide/game.md`, tutorial `docs/tutorials/a-game-with-two-views.md` (its program compiles in `docs_samples`), glossary, both indexes and find-your-way; `docs/guide/storage.md` for the keyed load.
-- The lessons for the editor are in `plans/phase-35-editor.md`, "What the rest of the game showed".
+- The lessons for the editor are in `plans/future/editor.md`, "What the rest of the game showed".
 - Closing run (Linux): `scripts/test-phase.sh --all --flavor all`: `ran 15278 of 15278 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included)`, 15083 passed, 193 skipped, 2 failed (`Spike 1: a renderer on a window's device ...` and `engine_c_scene`, window tests beside the others), both passing run again alone. `-L docs`: `ran 13 of 5819`, all passed. Windows and macOS: not run.
 - Run again the same day with `8b413aa8` and `15401dad` (from the Windows PC and the Mac) in the tree: `ran 15278 of 15278`, 15081 passed, 193 skipped, 4 failed (window tests in plain and asan), all passing run again alone; `-L docs` 13 of 13.
 

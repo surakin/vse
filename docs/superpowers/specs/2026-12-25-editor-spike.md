@@ -1,4 +1,4 @@
-# Spike: the engine as a C++ shared library and a reloaded game library (Phase 35)
+# Spike: the engine as a C++ shared library and a reloaded game library (the editor project)
 
 Done 2026-12-25 on Linux x86-64, in a throwaway clone (the shared build with hidden visibility and the version script turned off, every engine module whole-archived). No project code changed.
 

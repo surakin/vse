@@ -1278,7 +1278,7 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
 
 - **Phase 31 Day 588 (2026-12-21): two simulators.** Moving emitters to the CPU replays on the calling thread (100,000 particles, 5 s: 162 ms). Metal libraries of the particle shaders are minted (Day 595); the flag's line there is not built. GPU emitters see no depth image through the world. A reset is tested on the null device only.
 
-- **Phase 31 Day 587 (2026-12-21): lit particles.** They see no shadows, spot lights or a sky's ambient light (the host sets `ParticleView::lighting.ambient`); meshes and trails are unlit.
+- **Phase 31 Day 587 (2026-12-21): lit particles.** They see no shadows (planned: Phase 35 Day 658), spot lights or a sky's ambient light (the host sets `ParticleView::lighting.ambient`); meshes and trails are unlit.
 
 - **Phase 31 Day 586 (2026-12-21): ribbon trails.** A trail is per particle; the per-emitter ribbon of a single moving emitter that the day file mentions as an alternative is not built.
 

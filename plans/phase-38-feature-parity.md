@@ -11,7 +11,7 @@ detail only once reached, against real priorities at that time.
 ## Candidate areas (not yet scoped — placeholders for future planning)
 
 - Advanced rendering (the sky box, cube maps and reflections are Phase 28's;
-  the lighting pass has no shadows yet): shadow mapping, global illumination, virtualized geometry/textures
+  shadow maps are Phase 35's): ambient occlusion, global illumination, virtualized geometry/textures
   (Nanite/Lumen-class features), advanced shadowing.
 - World streaming / world partition for large open worlds.
 - Replication, prediction and matchmaking on top of Phase 20's transport layer (the sockets, TCP/UDP and the transport interface are Phase 20's).
@@ -30,7 +30,7 @@ detail only once reached, against real priorities at that time.
 
 - Checked 2026-11-23 against what is built: morph targets, terrain, sky and
   instancing (Phase 28) are out of the list or narrowed; replication,
-  world streaming, shadows and the rest are not built (`engine/net`
+  world streaming and the rest are not built; shadows are Phase 35 (`engine/net`
   has delta writers but no replication; `storage` has `Merge` as the
   primitive for cell loading).
 - Deliberately left unscoped. Break this into real phase-NN files (38,

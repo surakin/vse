@@ -773,7 +773,7 @@ PLAN.md
 | 32 | **Application loop** (complete 2026-12-22, Days 598-608) | Linux first, then Windows and macOS | [plans/phase-32-application-loop.md](plans/phase-32-application-loop.md) | Every demo runs on `Application`, with no loop of its own and one system order |
 | 33 | **Anti-aliasing** (added 2026-12-22, the user's request; Days 609-624) | Linux first, then Windows and macOS | [plans/phase-33-anti-aliasing.md](plans/phase-33-anti-aliasing.md) | Post-process filter, supersampling through the render scale, temporal and multisample anti-aliasing on every backend, switchable at run time |
 | 34 | First playable demo | Linux, Windows | [plans/phase-34-first-playable-demo.md](plans/phase-34-first-playable-demo.md) | A small real game built with the engine, dogfooding every system |
-| 35 | Editor tooling | Linux first | [plans/phase-35-editor.md](plans/phase-35-editor.md) | In-engine editor: scene view, entity inspector, asset browser |
+| 35 | **Shadows** (added 2026-12-25, the user's request; Days 645-666) | Linux first, then Windows and macOS | [plans/phase-35-shadows.md](plans/phase-35-shadows.md) | Sun, spot and point lights cast shadows on every backend, on by default, with stable edges, a bounded and measured cost, and the game's rooms lit only by their own lamps |
 | 36 | **Unreal asset & level import** | Linux | [plans/phase-36-unreal-asset-import.md](plans/phase-36-unreal-asset-import.md) | A real UE5 project's meshes/textures/materials/one level import and render in-engine |
 | 37 | **Unreal Blueprint import** | Linux | [plans/phase-37-unreal-blueprint-import.md](plans/phase-37-unreal-blueprint-import.md) | A simple real Blueprint's logic runs correctly, transpiled to Lua and executed via Phase 27's scripting subsystem |
 | 38 | Feature-parity push | all | [plans/phase-38-feature-parity.md](plans/phase-38-feature-parity.md) | Ongoing: advanced rendering, world streaming, replication on top of Phase 20's transport — scoped when reached |
@@ -785,8 +785,8 @@ PLAN.md
 - [A regular-expression module in the foundation](plans/future/foundation-regex.md): a linear-time ERE engine for tools, gates and tests; written down 2026-11-29 (Phase 29 Day 508, the user), decided on Phase 29 Day 527 if the gates' ports need it.
 - **IDE project generators** (Visual Studio solutions, Xcode projects): the user, 2026-11-29: "we will need IDE project generators at the end. But we can live with compile_commands.json for now." Not scheduled; `vsebuild compdb` and `vsebuild vscode` cover editors today.
 - [WebAssembly and WebGPU port](plans/future/webgpu-wasm.md): evaluated 2026-11-22, feasible, needs two spikes and three decisions from the user first.
-- [Video playback](plans/future/video-playback.md): video assets and a decoder in the engine, and a video player in the editor; written down 2026-12-25 (the user), not part of Phase 35.
-- [Shadow rendering](plans/future/shadows.md): the renderer casts none; written down 2026-12-25 (the user).
+- [Video playback](plans/future/video-playback.md): video assets and a decoder in the engine, and a video player in the editor; written down 2026-12-25 (the user), not part of the editor project's first version.
+- [The editor](plans/future/editor.md): projects outside the engine, a shell of applets, a reloadable game library, text, asset, scene and character editing; designed, spiked on Linux and broken into 57 day files. Moved out of the roadmap 2026-12-25 (the user).
 
 ## Progress log
 
@@ -1098,3 +1098,5 @@ that changed from the plan and why.)_
 - **2026-12-22 — Phase 34 planned, Days 625-644.** One level, keyboard and mouse, C++ core with Lua AI, in `game/`; the demos and benchmarks move out of it first. Still before the editor.
 - **2026-12-25 — Phase 34 done on Linux (Days 625-641 and 644).** The game, its guide and tutorial, the closing run in every flavor and the phase review. The user then ran it on Windows and macOS (Days 642 and 643): the phase is complete.
 - **2026-12-25 — Phase 35 planned, Days 645-701.** The editor: projects outside the engine, a shell of applets, a reloadable C++ game library over an engine that exports only what it marks, a text editor, assets, scenes and a character editor. One phase with seven checkpoints (the user). Video playback and shadows added to the future projects.
+- **2026-12-25 — The editor (Phase 35, Days 645-701) moved to the future projects (the user).** `plans/future/editor.md` and its 57 day files, renumbered 1 to 57 within the project; the design and the spike stay valid. No later phase moves: shadows take its number.
+- **2026-12-25 — New Phase 35, shadows, planned, Days 645-666 (the user).** It was a future project for a few hours. Sun, spot and point lights (the game's level has 15 point lights and no sun), a fixed soft edge with contact hardening as an optional day, on by default with a switch on each light. Design `docs/superpowers/specs/2026-12-25-shadows-design.md`, approved (the user, 2026-12-25).

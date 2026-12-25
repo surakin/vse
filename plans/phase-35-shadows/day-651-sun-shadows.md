@@ -1,0 +1,17 @@
+# Phase 35 / Day 651 — Shadows from the Sun
+
+**Phase:** [Phase 35 — Shadows](../phase-35-shadows.md)
+**Depends on:** Day 650.
+
+The first picture with a shadow in it.
+
+## Tasks
+
+- [ ] The sun's map: a transient depth texture for the rendered view, one tile per cascade.
+- [ ] `LightData` grows to 64 bytes (first shadow view, view count) in the C++ and in every shader that declares it, in one commit; the shadow view buffer; the new bindings of the lighting set, with 1 x 1 stand-ins when shadows are off.
+- [ ] `shaders/shadow_common.slang`: pick the cascade, project, compare once, blend neighbours, fade the last. `lighting.frag` and its multisampled form use it for directional lights.
+- [ ] The CPU twin in `renderer/lighting.*`, compared with the GPU's result.
+- [ ] Only the first casting directional light has a map; the others are counted and logged once.
+- [ ] Tests: a box over a floor, the sun at three heights: lit and shadowed pixels agree with a ray against the box; two viewports with different cameras each have their own map; with `off` every existing reference is byte for byte the same.
+
+**Done:** The sun casts shadows from rigid meshes under every anti-aliasing method on Vulkan.

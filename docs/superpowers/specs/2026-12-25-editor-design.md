@@ -1,4 +1,6 @@
-# The editor (Phase 35): design
+# The editor: design
+
+Written as Phase 35; a future project since 2026-12-25 (`plans/future/editor.md`).
 
 Status: **approved by the user, 2026-12-25.** Points marked *(my call)* were not discussed and can be overruled.
 

@@ -490,7 +490,7 @@ table in `PLAN.md`.
   only when describing Unreal's pipeline. Minting must be deterministic:
   same inputs and tool version give byte-identical outputs, tested for
   every minter (see `PLAN.md`, guiding principles).
-- **Engine core before editor.** The editor (Phase 35) is built after the engine core and the first playable demo (Phase 34),
+- **Engine core before editor.** The editor (a future project since 2026-12-25, `plans/future/editor.md`) is built after the engine core and the first playable demo (Phase 34),
   using the engine's own renderer/ECS and Phase 15 UI system — not a
   separate GUI toolkit.
 

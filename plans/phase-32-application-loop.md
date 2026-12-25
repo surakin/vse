@@ -37,7 +37,7 @@ Three layers, each usable without the ones above it:
 
 ## Out of scope
 
-Overlapped simulation and rendering; a fixed clock owned by the C API; networking roll-back; the editor itself (Phase 35).
+Overlapped simulation and rendering; a fixed clock owned by the C API; networking roll-back; the editor itself (a future project).
 
 ## Open questions
 

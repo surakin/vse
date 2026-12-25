@@ -52,7 +52,7 @@ Design and setup (569), the vocabulary, the asset and the CPU reference simulato
 
 ## Notes / open questions
 
-- **Not a visual-effects graph.** A node-based effects editor and the Niagara-style module stack are Phase 35's and Phase 38's business; this phase is the runtime and the data format they would write.
+- **Not a visual-effects graph.** A node-based effects editor and the Niagara-style module stack are the editor project's and Phase 38's business; this phase is the runtime and the data format they would write.
 - **Determinism.** The step uses `+ - * /` and `Sqrt` only, with a fixed particle order and per-emitter counter-based random numbers, like physics and navigation, so the state hash is the same at any thread count. Whether the hash is also equal across machines, or compared within a tolerance as audio is, is decided in the design spec (the draw is never compared).
 - **Mobile and web.** The storage and the draw path stay free of anything a later Android, iOS or WebGPU backend could not do (`plans/future/`); a GPU path, if any, is an addition behind the same emitter description.
 - **Sound and physics.** An emitter may raise an event on spawn or on a collision (for a sound or a decal); it never owns audio voices or bodies itself.

@@ -1,0 +1,20 @@
+# Editor project / Day 6 — New Project
+
+**Phase:** [Editor Tooling](../editor.md)
+**Depends on:** Day 5.
+**Checkpoint:** Projects.
+
+A new project works at once.
+
+## Tasks
+
+- [ ] Write the project file, `src/` (a world taking controls and a program around it, as `docs/guide/game.md`), `scripts/`, `assets/` and a default scene.
+- [ ] A command creates one; the editor will call the same code.
+- [ ] A test creates, builds and runs it headless.
+- [ ] The user creates and builds a project (checkpoint 1).
+
+**Done:** The user has tried it, and what they found is fixed or recorded.
+
+## Post-implementation code review
+
+(To be filled in when the day is done.)

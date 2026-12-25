@@ -8,4 +8,4 @@ To be settled when it is scheduled:
 
 - **The codec:** a vendored decoder library (as for Vorbis; VP9 and AV1 are candidates) or each operating system's own decoder. Writing one is not planned. A vendored library is an exception to the third-party rule and needs its own entry in `PLAN.md`.
 - **The pipeline:** a container, minting, streaming, audio kept in step with the picture, and decoded frames as textures.
-- **The editor:** the media applet of Phase 35 (the audio asset player) is where a video player would slot in.
+- **The editor:** the media applet of the editor project (the audio asset player) is where a video player would slot in.

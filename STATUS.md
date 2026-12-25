@@ -44,7 +44,9 @@ Maintenance, SQLite files (2026-12-25, the user): database files go through SQLi
 
 **Phase 33 complete (Day 624, 2026-12-22, Linux): anti-aliasing.** A guide page and a tutorial; the end-of-phase review's 9 findings (7 fixed, 1 declined, 1 left open for the Mac). Full run `ran 14724 of 14724 tests (phases: all; flavors: all; display: included; crash tests: included; soak: included) in 619 s`, 14531 passed, 192 skipped, 1 failed (an intermittent X11 clipboard test). The review's fixes are not yet built on Windows or macOS. Next is Phase 34, the first playable demo, which needs its day files first; `CURRENT_PHASE` stays 33 until then.
 
-**Phase 35 (editor) is planned, not started:** design approved and spiked on Linux (`docs/superpowers/specs/2026-12-25-editor-design.md`, `-editor-spike.md`), 57 day files (Days 645-701, seven checkpoints). `CURRENT_PHASE` is still 34.
+**Phase 35 (shadows) is planned, not started (2026-12-25):** 22 day files (Days 645-666), design `docs/superpowers/specs/2026-12-25-shadows-design.md`, approved (the user, 2026-12-25). `CURRENT_PHASE` is still 34.
+
+**The editor is a future project (2026-12-25, the user):** it was Phase 35; its design, Linux spike and 57 day files are kept in `plans/future/editor.md`.
 
 **Phase 34, Day 644 (done 2026-12-25 on Linux, ahead of Days 642-643): documentation, closing run and review.** A guide page (`docs/guide/game.md`) and a tutorial; the editor plan has what the game taught. The phase-wide review found 8 (7 fixed, 1 declined). Full run `ran 15278 of 15278` in all flavors, 2 window tests passing only alone; docs 13 of 13. **Phase 34 is complete:** the user ran the game on Windows and macOS (Days 642 and 643). No full closing run was recorded for Windows.
 

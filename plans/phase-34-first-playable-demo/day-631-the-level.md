@@ -9,7 +9,7 @@ One hand-authored level that can be walked through.
 
 - [x] The level as `.level.src` files: geometry, static colliders, lights, sky, named places for spawns, pickups and patrol points.
 - [x] The navigation mesh baked from it, with the doors and crates as tile-cache obstacles. (Authored as `nav_obstacle`s and left out of the bake; the `TileCache` that cuts them at run time comes with the doors, Day 638.)
-- [x] Where writing levels by hand hurts, record it as an editor requirement in `plans/phase-35-editor.md`.
+- [x] Where writing levels by hand hurts, record it as an editor requirement in `plans/future/editor.md`.
 - [ ] A free-fly run through it (not done: nobody has flown it; moved to Day 632's first run); [x] a test that every named place is on the navigation mesh and reachable.
 
 **Done:** The level loads with `scene::SpawnLevel`, has a navigation mesh, and the reachability test passes.
