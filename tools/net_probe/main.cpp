@@ -162,15 +162,15 @@ int Echo(const Line& line)
         Event e;
         while (t->Poll(&e))
         {
-            usize at = 0;
-            while (at < clients.Size() && clients[at].connection != e.connection)
+            usize index = 0;
+            while (index < clients.Size() && clients[index].connection != e.connection)
             {
-                ++at;
+                ++index;
             }
-            if (e.kind == EventKind::Closed && at < clients.Size())
+            if (e.kind == EventKind::Closed && index < clients.Size())
             {
-                total -= clients[at].bytes;
-                clients.Remove(at);
+                total -= clients[index].bytes;
+                clients.Remove(index);
             }
             if (e.kind != EventKind::Message)
             {
@@ -178,13 +178,13 @@ int Echo(const Line& line)
             }
             ++messages;
             bytes += e.message.Size();
-            if (at == clients.Size())
+            if (index == clients.Size())
             {
                 Client client;
                 client.connection = e.connection;
                 clients.Push(Move(client));
             }
-            Client& client = clients[at];
+            Client& client = clients[index];
             Echo echo;
             echo.channel = e.channel;
             echo.data.Append(e.message.Data(), e.message.Size());
@@ -196,7 +196,7 @@ int Echo(const Line& line)
             {
                 (void)t->Close(client.connection, 1);
                 total -= client.bytes;
-                clients.Remove(at);
+                clients.Remove(index);
             }
             while (total > kMaxTotalWaitingBytes)
             {

@@ -46,7 +46,7 @@ struct Show : GameRig
         presentation.StartMusic();
     }
 
-    void Run(const game::PlayerControls& controls, u32 count, audio::AudioDevice* device = nullptr)
+    void Run(const game::PlayerControls& controls, u32 count, audio::AudioDevice* audio_device = nullptr)
     {
         for (u32 i = 0; i < count; ++i)
         {
@@ -57,9 +57,9 @@ struct Show : GameRig
             presentation.Tick(camera,
                               ears_away ? Vec3(500.0f, 0.0f, 0.0f) : world.PlayerPosition() + Vec3(0.0f, 1.6f, 0.0f),
                               kShowDt, kShowTickNanos);
-            if (device != nullptr)
+            if (audio_device != nullptr)
             {
-                REQUIRE(device->Pump(800) == audio::DeviceStatus::Ok);
+                REQUIRE(audio_device->Pump(800) == audio::DeviceStatus::Ok);
             }
             else
             {

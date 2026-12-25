@@ -151,11 +151,11 @@ TEST_CASE("Game assets: every model of the design loads from the pak", "[game][a
                  {"idle_skin1", "walk_skin1", "sprint_skin1", "die_skin1", "holding-right-shoot_skin1"})
             {
                 INFO(name);
-                String<HeapAllocator> path(HeapAllocator::Default(), prefix.View());
-                path.Append(StringView("clips/"));
-                path.Append(StringView(name));
+                String<HeapAllocator> clip_path(HeapAllocator::Default(), prefix.View());
+                clip_path.Append(StringView("clips/"));
+                clip_path.Append(StringView(name));
                 asset::ResourceId id;
-                CHECK(pak.names.Resolve(path.View(), &id));
+                CHECK(pak.names.Resolve(clip_path.View(), &id));
             }
         }
     }
