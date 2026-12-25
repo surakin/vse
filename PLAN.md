@@ -785,6 +785,8 @@ PLAN.md
 - [A regular-expression module in the foundation](plans/future/foundation-regex.md): a linear-time ERE engine for tools, gates and tests; written down 2026-11-29 (Phase 29 Day 508, the user), decided on Phase 29 Day 527 if the gates' ports need it.
 - **IDE project generators** (Visual Studio solutions, Xcode projects): the user, 2026-11-29: "we will need IDE project generators at the end. But we can live with compile_commands.json for now." Not scheduled; `vsebuild compdb` and `vsebuild vscode` cover editors today.
 - [WebAssembly and WebGPU port](plans/future/webgpu-wasm.md): evaluated 2026-11-22, feasible, needs two spikes and three decisions from the user first.
+- [Video playback](plans/future/video-playback.md): video assets and a decoder in the engine, and a video player in the editor; written down 2026-12-25 (the user), not part of Phase 35.
+- [Shadow rendering](plans/future/shadows.md): the renderer casts none; written down 2026-12-25 (the user).
 
 ## Progress log
 

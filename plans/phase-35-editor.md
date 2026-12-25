@@ -134,6 +134,34 @@ The game's level (`game/assets/levels/station.level.src`, about 270 entities) wa
 
 **Also seen.** An emitter's directions do not turn with its entity, so an effect cannot be aimed in a viewport. Navigation has no snapshot. Whether a game run inside the editor can stop cleanly is not helped by either.
 
+## Scope and checkpoints (the user, 2026-12-25; design in progress)
+
+The editor stays **one phase**, with internal checkpoints and many days. Each checkpoint ends with something to run and try, and later days are adjusted to what that shows. The order is approved (the user, 2026-12-25).
+
+| # | Checkpoint | What can be done at its end |
+|---|---|---|
+| 1 | Projects | create a project outside the engine's folder and build it from the command line |
+| 2 | Shell | open the editor; create, open and close a project from its menus |
+| 3 | Game library | build the project's C++ as a library, load it, reload it and refresh the game's components |
+| 4 | Start game | run the project inside the editor or as a separate process |
+| 5 | Text editor | edit scripts and asset files with syntax highlighting |
+| 6 | Assets | browse, import, organise and mint assets |
+| 7 | Scenes | place and edit things in a viewport, save the level |
+
+Before the day files are written: a spike that exports the engine's C++ interface from a shared build and reloads a small game library against it (Windows limits a DLL to 65,535 exports).
+
+**Text editing with syntax highlighting** (the user). The UI's `TextField` is single-line, so this needs a new multi-line widget. It is for Lua scripts and the `.src` asset files. **Editing C++ is out of scope** (the user): it wants a proper IDE, so a project's C++ is written elsewhere and the editor only builds it. Slang is not decided.
+
+**Level files** (decided, the user, 2026-12-25). The editor works on the `.level.src` source and mints from it. Saving from the scene view changes only what was edited: comments, layout and order are kept.
+
+**The game library** (decided, the user, 2026-12-25). The editor builds the project's C++ as a library, loads it, reloads it after a build and refreshes every component the game defines. Scene editing depends on it, so it cannot wait for the in-editor run checkpoint: so it is checkpoint 3. A reload saves the affected entities, unloads, loads and restores them; a removed or renamed field stays in the level source until deleted; a failed build keeps the old library; game code must leave no thread, job, setting or registration behind, and a check catches violations; a crash in game code takes the editor, so it autosaves. It needs a shared build of the engine that exports its C++ interface.
+
+**Project tools** (decided, the user, 2026-12-25). **A project can add its own tools to the editor in this phase:** applets and custom component inspectors registered by its game library (a wave designer for its enemies, for example). So the applet interface is public API that projects depend on, and a reload has to close the project's applets and inspectors, remove their registrations and open them again.
+
+**The first project tool** (the user, 2026-12-25): a character editor, where a character is assembled from multiple components. It is what the applet interface is designed against. A character is assembled from all three of: **visual parts** (body, head, hair, gear, weapons, swapped and attached to points on the skeleton, with a live animated preview), **game components** (engine and game ones: health, speed, weapon stats, AI script) and **animations** (which clip plays for idle, walk, attack and death). Our reading: what it saves is a prefab source file, under the same keep-everything rule as levels.
+
+**Media players** (the user, 2026-12-25): an **audio asset player** applet is in this phase. A **video player** is not: the engine has no video, which is a future project (`plans/future/video-playback.md`).
+
 ## Later deliverables (to be expanded into day-by-day tasks when started)
 
 - Editor-specific widgets on top of **Phase 15's UI system** (which owns
