@@ -41,6 +41,12 @@ The user chose the first: the editor builds and reloads the game library. The ex
 
 ## Parts
 
+### The shared engine's exports
+
+(Decided, the user, 2026-12-25.) The engine exports what it marks, with the usual DLL export and import idiom: a macro on a public declaration that exports it when the engine is built, imports it in a game library, and is empty in a static build. Everything else stays hidden, third-party code included, on every platform. The spike's export-everything build (34,575 symbols) is not the way.
+
+It follows that a static in a header template exists once in the engine and once in each game library (on Windows always, elsewhere with hidden symbols). The component id of `ecs::ComponentOf<T>` is one: the ECS must find a component by name, so that both get the same id and a reload replaces it.
+
 ### Project
 
 One project file holds the game's settings, the engine's source folder, and what `assets.project` says today (sources, output, pak, exclusions, rules); `asset_mint` learns to read it. New project writes that file, `src/` (a minimal application with a default scene, in the shape of `docs/guide/game.md`), `scripts/` and `assets/`. `vsebuild` learns to build a project outside its tree together with the engine; today it takes one `--root`.
