@@ -3691,6 +3691,36 @@ Asks for the morphed vertices of an object that this pass does not draw, a shado
 | Aborts | called after `AddToGraph`, or the object has no mesh. |
 | Ownership | the object's mesh and weights are borrowed until the pass has been recorded. |
 
+### `MorphedVertices()` {#renderer-gbufferpass-morphedvertices-const}
+
+`method renderer::GBufferPass::MorphedVertices` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+GraphResource MorphedVertices() const;
+```
+
+Returns the buffer the frame's morph pass writes: every job's vertices, in the layout of the job's mesh. A pass added after this one reads it as `GraphUsage::VertexBuffer`.
+
+| Field | Value |
+|---|---|
+| Returns | the buffer; no resource before `AddToGraph`, or when nothing morphs this frame. |
+| Fails | never. |
+
+### `MorphedOffset(u32)` {#renderer-gbufferpass-morphedoffset-u32-const}
+
+`method renderer::GBufferPass::MorphedOffset` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+u64 MorphedOffset(u32 job) const;
+```
+
+Returns where a job's vertices start in `MorphedVertices()`, in bytes.
+
+| Field | Value |
+|---|---|
+| Parameter `job` | a job of this frame, as `DrawnAt` or `RequestMorph` gave it. |
+| Aborts | `job` is not one of this frame's. |
+
 ## `GBufferDebugView` {#renderer-gbufferdebugview}
 
 `class renderer::GBufferDebugView` — defined in `engine/renderer/gbuffer.h`
@@ -8306,6 +8336,85 @@ const ShaderPermutations* motion_fragment_permutations;
 
 See `motion_vertex`.
 
+### `shadow_vertex` {#renderer-materialtemplatedesc-shadow-vertex}
+
+`variable renderer::MaterialTemplateDesc::shadow_vertex` — defined in `engine/renderer/material.h`
+
+```cpp
+PermutationModule shadow_vertex;
+```
+
+The vertex and fragment modules that draw the shadow of a material with holes, or none. They have the bind groups and the push constant of `shaders/shadow.vert.slang` and `shadow.frag.slang` with `ALPHA_TEST`: the objects at set 0, the material's own bind group at set 1, the joint palette at set 2, and the view's matrix. A material's options are matched by name, and those this table does not have are left out; a material that is left with none of them has no holes. Without holes, and in a template without these modules, a material casts the shadow of an opaque one.
+
+### `shadow_fragment_permutations` {#renderer-materialtemplatedesc-shadow-fragment-permutations}
+
+`variable renderer::MaterialTemplateDesc::shadow_fragment_permutations` — defined in `engine/renderer/material.h`
+
+```cpp
+const ShaderPermutations* shadow_fragment_permutations;
+```
+
+See `shadow_vertex`.
+
+## `ShadowShaders` {#renderer-shadowshaders}
+
+`struct renderer::ShadowShaders` — defined in `engine/renderer/material.h`
+
+```cpp
+struct ShadowShaders { ... }
+```
+
+The shader modules a material with holes casts its shadow with ([`renderer::MaterialSystem::ShadowShadersOf`](#renderer-materialsystem-shadowshadersof-materialid)).
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | the shaders and the reflection belong to the material system. |
+
+### `vertex` {#renderer-shadowshaders-vertex}
+
+`variable renderer::ShadowShaders::vertex` — defined in `engine/renderer/material.h`
+
+```cpp
+rhi::ShaderHandle vertex;
+```
+
+The vertex module; invalid for an opaque caster.
+
+### `fragment` {#renderer-shadowshaders-fragment}
+
+`variable renderer::ShadowShaders::fragment` — defined in `engine/renderer/material.h`
+
+```cpp
+rhi::ShaderHandle fragment;
+```
+
+The fragment module, which discards the holes.
+
+### `reflection` {#renderer-shadowshaders-reflection}
+
+`variable renderer::ShadowShaders::reflection` — defined in `engine/renderer/material.h`
+
+```cpp
+const ShaderReflection* reflection;
+```
+
+The vertex module's, for its inputs.
+
+### `CutOut()` {#renderer-shadowshaders-cutout-const}
+
+`method renderer::ShadowShaders::CutOut` — defined in `engine/renderer/material.h`
+
+```cpp
+bool CutOut() const;
+```
+
+Returns whether the material has holes: with these modules, not as an opaque caster.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
 ## `PipelineTarget` {#renderer-pipelinetarget}
 
 `struct renderer::PipelineTarget` — defined in `engine/renderer/material.h`
@@ -9017,6 +9126,24 @@ Returns which faces the material's template does not draw.
 | Parameter `id` | a live material. |
 | Aborts | `id` is invalid or stale. |
 
+### `ShadowShadersOf(MaterialId)` {#renderer-materialsystem-shadowshadersof-materialid}
+
+`method renderer::MaterialSystem::ShadowShadersOf` — defined in `engine/renderer/material.h`
+
+```cpp
+ShadowShaders ShadowShadersOf(MaterialId id);
+```
+
+Returns the modules a material's shadow is drawn with, made when first asked for ([`renderer::MaterialTemplateDesc::shadow_vertex`](#renderer-materialtemplatedesc-shadow-vertex)).
+
+| Field | Value |
+|---|---|
+| Parameter `id` | a live material. |
+| Returns | the modules; none for a material that casts as an opaque one. |
+| Fails | a module that was not built or that the device refuses is logged once, and the material casts as an opaque one. |
+| Aborts | `id` is invalid or stale. |
+| Ownership | valid until the template is destroyed or the device is released. |
+
 ### `SetFloat(MaterialId,const char*,f32)` {#renderer-materialsystem-setfloat-materialid-const-char-star-f32}
 
 `method renderer::MaterialSystem::SetFloat` — defined in `engine/renderer/material.h`
@@ -9314,6 +9441,20 @@ rhi::BindGroupLayoutHandle ObjectLayout() const;
 ```
 
 Returns the layout of the object storage group (set 2).
+
+| Field | Value |
+|---|---|
+| Fails | never. |
+
+### `JointLayout()` {#renderer-materialsystem-jointlayout-const}
+
+`method renderer::MaterialSystem::JointLayout` — defined in `engine/renderer/material.h`
+
+```cpp
+rhi::BindGroupLayoutHandle JointLayout() const;
+```
+
+Returns the layout of the joint palette's bind group ([`renderer::MaterialSystem::JointBindGroup`](#renderer-materialsystem-jointbindgroup-const-bufferregion-amp)).
 
 | Field | Value |
 |---|---|
@@ -20171,7 +20312,7 @@ The graph pass's name, which is also its name in the GPU timings.
 struct ShadowPassStats { ... }
 ```
 
-What the last [`renderer::ShadowPass::AddToGraph`](#renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt) will draw.
+What the last [`renderer::ShadowPass::AddToGraph`](#renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-const-gbufferpass-star-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt) will draw.
 
 | Field | Value |
 |---|---|
@@ -20197,15 +20338,35 @@ u32 draws;
 
 Draw calls of casters, over all tiles.
 
-### `deformed` {#renderer-shadowpassstats-deformed}
+### `skinned` {#renderer-shadowpassstats-skinned}
 
-`variable renderer::ShadowPassStats::deformed` — defined in `engine/renderer/shadow_pass.h`
+`variable renderer::ShadowPassStats::skinned` — defined in `engine/renderer/shadow_pass.h`
 
 ```cpp
-u32 deformed;
+u32 skinned;
 ```
 
-Casters left out, over all tiles, because they are skinned or morphed: only rigid meshes are drawn.
+Of those, the ones of skinned meshes.
+
+### `morphed` {#renderer-shadowpassstats-morphed}
+
+`variable renderer::ShadowPassStats::morphed` — defined in `engine/renderer/shadow_pass.h`
+
+```cpp
+u32 morphed;
+```
+
+Of those, the ones with morphed vertices.
+
+### `cut_out` {#renderer-shadowpassstats-cut-out}
+
+`variable renderer::ShadowPassStats::cut_out` — defined in `engine/renderer/shadow_pass.h`
+
+```cpp
+u32 cut_out;
+```
+
+Of those, the ones whose material has holes ([`renderer::MaterialSystem::ShadowShadersOf`](#renderer-materialsystem-shadowshadersof-materialid)).
 
 ### `refused` {#renderer-shadowpassstats-refused}
 
@@ -20215,7 +20376,7 @@ Casters left out, over all tiles, because they are skinned or morphed: only rigi
 u32 refused;
 ```
 
-Casters left out, over all tiles, because the device made no pipeline or no bind group for them, or their mesh has no usable position.
+Casters left out, over all tiles, because the device made no pipeline or no bind group for them, or their mesh lacks something their vertex shader reads.
 
 ## `ShadowPass` {#renderer-shadowpass}
 
@@ -20227,7 +20388,7 @@ class ShadowPass final : public Recreatable { ... }
 
 Draws shadow casters, depth only, into tiles of one texture.
 
-Each tile is set to depth 1 and then holds the depth of the nearest caster. Alpha-tested materials cast as opaque ones. A sun view (`ShadowView::open_near`) flattens casters in front of its picture onto depth 0 where the device has `DeviceCaps::depth_clamp`.
+Each tile is set to depth 1 and then holds the depth of the nearest caster, in the shape the G-buffer pass draws it: skinned, morphed, and with the holes of an alpha-tested material ([`renderer::MaterialTemplateDesc::shadow_vertex`](#renderer-materialtemplatedesc-shadow-vertex)). A sun view (`ShadowView::open_near`) flattens casters in front of its picture onto depth 0 where the device has `DeviceCaps::depth_clamp`.
 
 One object draws into one texture per graph execution; a program with two shadow textures has two passes.
 
@@ -20363,12 +20524,12 @@ Returns whether the shaders were created: false on a device without [`renderer::
 |---|---|
 | Fails | never. |
 
-### `AddToGraph(RenderGraph*,const ShadowTarget&,const RenderScene&,const ShadowCasters&,Span<const ShadowView>,Span<const ShadowTile>)` {#renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt}
+### `AddToGraph(RenderGraph*,const ShadowTarget&,const RenderScene&,const ShadowCasters&,const GBufferPass*,Span<const ShadowView>,Span<const ShadowTile>)` {#renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-const-gbufferpass-star-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt}
 
 `method renderer::ShadowPass::AddToGraph` — defined in `engine/renderer/shadow_pass.h`
 
 ```cpp
-void AddToGraph(RenderGraph* graph, const ShadowTarget& target, const RenderScene& scene, const ShadowCasters& casters, Span<const ShadowView> views, Span<const ShadowTile> tiles);
+void AddToGraph(RenderGraph* graph, const ShadowTarget& target, const RenderScene& scene, const ShadowCasters& casters, const GBufferPass* gbuffer, Span<const ShadowView> views, Span<const ShadowTile> tiles);
 ```
 
 Declares the pass that draws the tiles, and makes the pipelines it needs. Call it once a frame, after `ShadowCasters::Gather`.
@@ -20380,8 +20541,9 @@ Declares the pass that draws the tiles, and makes the pipelines it needs. Call i
 | Parameter `scene` | the scene the casters were gathered from. |
 | Parameter `casters` | the frame's casters. |
 | Parameter `views` | the views given to `Gather`. |
+| Parameter `gbuffer` | the pass given to `Gather`, already added to this graph, which morphs the casters; null when none was given. |
 | Parameter `tiles` | the views to draw and where; a view may be left out. With none, a pass that keeps the contents is not declared at all. |
-| Aborts | `graph` is null, the pass is not `Valid()`, the format is not a depth format, or a tile is empty, leaves the texture or names a view that does not exist. |
+| Aborts | `graph` is null, the pass is not `Valid()`, the format is not a depth format, or a tile is empty, leaves the texture or names a view that does not exist, or a caster morphs and `gbuffer` is null or not in the graph. |
 | Ownership | the graph keeps a pointer to this object, and this object one to `scene`, until the graph is executed; the rest is borrowed for the call. |
 
 ### `Stats()` {#renderer-shadowpass-stats-const}

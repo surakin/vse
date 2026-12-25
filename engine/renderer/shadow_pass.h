@@ -79,18 +79,23 @@ struct ShadowPassStats
     u32 tiles = 0;
     /// Draw calls of casters, over all tiles.
     u32 draws = 0;
-    /// Casters left out, over all tiles, because they are skinned or morphed: only rigid meshes are drawn.
-    u32 deformed = 0;
+    /// Of those, the ones of skinned meshes.
+    u32 skinned = 0;
+    /// Of those, the ones with morphed vertices.
+    u32 morphed = 0;
+    /// Of those, the ones whose material has holes ([[renderer::MaterialSystem::ShadowShadersOf]]).
+    u32 cut_out = 0;
     /// Casters left out, over all tiles, because the device made no pipeline or no bind group for them, or their mesh
-    /// has no usable position.
+    /// lacks something their vertex shader reads.
     u32 refused = 0;
 };
 
 /// Draws shadow casters, depth only, into tiles of one texture.
 ///
-/// Each tile is set to depth 1 and then holds the depth of the nearest caster. Alpha-tested materials cast as opaque
-/// ones. A sun view (`ShadowView::open_near`) flattens casters in front of its picture onto depth 0 where the device
-/// has `DeviceCaps::depth_clamp`.
+/// Each tile is set to depth 1 and then holds the depth of the nearest caster, in the shape the G-buffer pass draws it:
+/// skinned, morphed, and with the holes of an alpha-tested material
+/// ([[renderer::MaterialTemplateDesc::shadow_vertex]]). A sun view (`ShadowView::open_near`) flattens casters in front
+/// of its picture onto depth 0 where the device has `DeviceCaps::depth_clamp`.
 ///
 /// One object draws into one texture per graph execution; a program with two shadow textures has two passes.
 ///
@@ -127,7 +132,7 @@ public:
 
     /// Returns whether the shaders were created: false on a device without [[renderer::HasShadowShaders]].
     /// - Fails: never.
-    bool Valid() const { return clear_vertex_.IsValid() && vertex_.IsValid(); }
+    bool Valid() const { return clear_vertex_.IsValid() && opaque_[0].vertex.IsValid() && opaque_[1].vertex.IsValid(); }
 
     /// Declares the pass that draws the tiles, and makes the pipelines it needs. Call it once a frame, after
     /// `ShadowCasters::Gather`.
@@ -137,14 +142,18 @@ public:
     /// - Param scene: the scene the casters were gathered from.
     /// - Param casters: the frame's casters.
     /// - Param views: the views given to `Gather`.
+    /// - Param gbuffer: the pass given to `Gather`, already added to this graph, which morphs the casters; null when
+    ///   none was given.
     /// - Param tiles: the views to draw and where; a view may be left out. With none, a pass that keeps the contents
     ///   is not declared at all.
     /// - Aborts: `graph` is null, the pass is not `Valid()`, the format is not a depth format, or a tile is empty,
-    ///   leaves the texture or names a view that does not exist.
+    ///   leaves the texture or names a view that does not exist, or a caster morphs and `gbuffer` is null or not in the
+    ///   graph.
     /// - Ownership: the graph keeps a pointer to this object, and this object one to `scene`, until the graph is
     ///   executed; the rest is borrowed for the call.
     void AddToGraph(RenderGraph* graph, const ShadowTarget& target, const RenderScene& scene,
-                    const ShadowCasters& casters, Span<const ShadowView> views, Span<const ShadowTile> tiles);
+                    const ShadowCasters& casters, const GBufferPass* gbuffer, Span<const ShadowView> views,
+                    Span<const ShadowTile> tiles);
 
     /// Returns the counts of the last `AddToGraph`.
     /// - Fails: never.
@@ -154,18 +163,27 @@ public:
     u32 PipelineCount() const;
 
 private:
-    // What two casters must share to be drawn with one pipeline. The rest of a mesh's layout does not matter: only the
-    // position is read.
+    // A vertex module and what it reads.
+    struct VertexModule
+    {
+        rhi::ShaderHandle vertex;
+        ShaderReflection reflection;
+    };
+    // What two casters must share to be drawn with one pipeline. Of a mesh's layout only the inputs the vertex module
+    // reads are here, in its order.
     struct PipelineKey
     {
+        rhi::ShaderHandle vertex;
+        rhi::ShaderHandle fragment;  // invalid for an opaque caster
         u32 stride = 0;
-        u32 position_offset = 0;
-        rhi::VertexFormat position_format = rhi::VertexFormat::Float3;
+        u32 skin_stride = 0;  // 0 for a rigid mesh
+        u32 attribute_count = 0;
         rhi::PrimitiveTopology topology = rhi::PrimitiveTopology::TriangleList;
         rhi::CullMode cull = rhi::CullMode::Back;
         bool restart = false;
         bool clamp = false;
-        bool operator==(const PipelineKey& other) const = default;
+        Array<rhi::VertexAttributeDesc, rhi::kMaxVertexAttributes> attributes;
+        bool operator==(const PipelineKey& other) const;
     };
     struct PipelineEntry
     {
@@ -174,10 +192,12 @@ private:
     };
     struct Draw
     {
-        u64 key = 0;       // pipeline, then mesh
+        u64 key = 0;       // pipeline, then the material of a cut-out caster, then mesh
         u32 slot = 0;      // the scene's object
         u32 record = 0;    // first_instance
         u32 pipeline = 0;  // index in pipelines_
+        u32 morph_job = kNoMorphJob;
+        rhi::BindGroupHandle material;  // of a cut-out caster
     };
     struct TileDraws
     {
@@ -189,8 +209,11 @@ private:
     static void Record(const PassExecuteContext& context, void* user);
     void Build();
     void DestroyPipelines();
-    u32 PipelineFor(const PipelineKey& key);
-    rhi::PipelineHandle MakePipeline(const PipelineKey& key) const;
+    // Takes what the module reads from a mesh's layout; false if something is missing or of another kind.
+    static bool TakeInputs(const ShaderReflection& reads, const VertexLayoutData& layout, PipelineKey* key);
+    // `material` gives a cut-out caster's bind group layout.
+    u32 PipelineFor(const PipelineKey& key, MaterialId material);
+    rhi::PipelineHandle MakePipeline(const PipelineKey& key, MaterialId material) const;
     rhi::PipelineHandle MakeClearPipeline() const;
 
     ScopedRegistration registration_;
@@ -198,7 +221,7 @@ private:
     MaterialSystem* materials_ = nullptr;
     FrameResources* frame_ = nullptr;
     rhi::ShaderHandle clear_vertex_;
-    rhi::ShaderHandle vertex_;
+    VertexModule opaque_[2];  // for rigid meshes, for skinned ones
     rhi::PipelineHandle clear_pipeline_;
     Vector<PipelineEntry> pipelines_;
     // What every pipeline above was made for; a change makes them all again.
@@ -209,7 +232,9 @@ private:
     GraphResource depth_;
     bool keep_contents_ = false;
     const RenderScene* scene_ = nullptr;
+    const GBufferPass* gbuffer_ = nullptr;
     rhi::BindGroupHandle object_group_;
+    rhi::BindGroupHandle joint_group_;
     Vector<Draw> draws_;
     Vector<TileDraws> tiles_;
     ShadowPassStats stats_;

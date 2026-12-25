@@ -3,6 +3,7 @@
 // without reading outside its input (this binary also runs under ASan).
 #include "os/console.h"
 #include "cstr/cstr.h"
+#include "lang/initializer_list.h"
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -18,12 +19,15 @@
 #include "cube.vert.refl.inc"
 #include "fill.comp.refl.inc"
 #include "fullscreen.vert.refl.inc"
-#include "gbuffer.vert.refl.inc"
+#include "gbuffer.frag.perm.inc"
+#include "gbuffer.vert.perm.inc"
 #include "gradient.comp.refl.inc"
 #include "lighting.frag.refl.inc"
 #include "lit.frag.refl.inc"
 #include "lit.vert.refl.inc"
 #include "saxpy.comp.refl.inc"
+#include "shadow.frag.perm.inc"
+#include "shadow.vert.perm.inc"
 #include "textured.frag.refl.inc"
 #include "textured.vert.refl.inc"
 #include "triangle.frag.refl.inc"
@@ -202,6 +206,80 @@ TEST_CASE("Reflection says what the shader sources say", "[renderer][reflection]
         CHECK(tri.vertex_inputs[0].format == VertexFormat::Float2);
         CHECK(tri.vertex_inputs[1].format == VertexFormat::Float3);
         CHECK(LOAD(kFullscreenVert).vertex_input_count == 0);
+    }
+}
+
+namespace
+{
+
+ShaderReflection LoadModule(const renderer::ShaderPermutations& table, vse::InitializerList<const char*> options)
+{
+    PermutationKey key;
+    ReflectionError error;
+    REQUIRE(MakePermutationKey(table, options.begin(), static_cast<u32>(options.size()), &key, &error));
+    const PermutationModule* module = FindPermutation(table, key, &error);
+    REQUIRE(module != nullptr);
+    ShaderReflection r;
+    REQUIRE(ParseShaderReflection(module->reflection, module->reflection_size, &r) == nullptr);
+    return r;
+}
+
+}  // namespace
+
+TEST_CASE("The shadow shaders read materials, joints and meshes as the G-buffer's do",
+          "[renderer][reflection][shadows]")
+{
+    const ShaderReflection shadow = LoadModule(shaders::kShadowFragPermutations, {"ALPHA_TEST"});
+    const ShaderReflection gbuffer = LoadModule(shaders::kGbufferFragPermutations, {"ALPHA_TEST"});
+    REQUIRE(shadow.binding_count == 3);
+    for (u32 i = 0; i < shadow.binding_count; ++i)
+    {
+        const ReflectedBinding& mine = shadow.bindings[i];
+        INFO("set " << mine.set << " binding " << mine.binding);
+        const ReflectedBinding* theirs = nullptr;
+        for (u32 k = 0; k < gbuffer.binding_count; ++k)
+        {
+            if (gbuffer.bindings[k].set == mine.set && gbuffer.bindings[k].binding == mine.binding)
+            {
+                theirs = &gbuffer.bindings[k];
+            }
+        }
+        REQUIRE(theirs != nullptr);
+        CHECK(mine.type == theirs->type);
+        if (mine.type != BindingType::UniformBuffer)
+        {
+            continue;
+        }
+        const ReflectedBlock& a = shadow.blocks[mine.block];
+        const ReflectedBlock& b = gbuffer.blocks[theirs->block];
+        CHECK(a.size <= b.size);
+        for (u32 m = 0; m < a.member_count; ++m)
+        {
+            INFO(a.members[m].name);
+            bool found = false;
+            for (u32 k = 0; k < b.member_count; ++k)
+            {
+                found = found || (CStrCompare(a.members[m].name, b.members[k].name) == 0 &&
+                                  a.members[m].offset == b.members[k].offset &&
+                                  a.members[m].size == b.members[k].size && a.members[m].kind == b.members[k].kind);
+            }
+            CHECK(found);
+        }
+    }
+    const ShaderReflection vertex = LoadModule(shaders::kShadowVertPermutations,
+                                               {"SKINNED", "ALPHA_TEST", "VERTEX_COLOR"});
+    const ShaderReflection full = LoadModule(shaders::kGbufferVertPermutations, {"SKINNED", "VERTEX_COLOR"});
+    CHECK(vertex.vertex_input_count == 5);
+    for (u32 i = 0; i < vertex.vertex_input_count; ++i)
+    {
+        bool found = false;
+        for (u32 k = 0; k < full.vertex_input_count; ++k)
+        {
+            found = found || (full.vertex_inputs[k].location == vertex.vertex_inputs[i].location &&
+                              full.vertex_inputs[k].format == vertex.vertex_inputs[i].format);
+        }
+        INFO("location " << vertex.vertex_inputs[i].location);
+        CHECK(found);
     }
 }
 

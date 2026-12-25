@@ -101,7 +101,7 @@ TEST_CASE("A shadow pass without tiles is only declared to clear the texture", "
     CHECK(s.device->ErrorCount() == 0);
 }
 
-TEST_CASE("A skinned caster is left out of the shadow pass and counted", "[renderer][shadows][skinning]")
+TEST_CASE("A skinned caster is drawn in every tile and counted", "[renderer][shadows][skinning]")
 {
     NullShadow s;
     MeshData data;
@@ -131,8 +131,67 @@ TEST_CASE("A skinned caster is left out of the shadow pass and counted", "[rende
     scene.AddObject(Object(s.cube, s.rig.plain, At(1, 0)));
     s.rig.Draw(scene, Of(s.views), Of(s.tiles), false);
     CHECK(s.rig.casters->Stats().casters == 2);
+    CHECK(s.rig.pass->Stats().draws == 4);
+    CHECK(s.rig.pass->Stats().skinned == 2);  // once a tile
+    CHECK(s.rig.pass->Stats().refused == 0);
+    CHECK(s.device->ErrorCount() == 0);
+}
+
+TEST_CASE("Casters with holes share their pipelines, and one without a uv is refused", "[renderer][shadows]")
+{
+    NullShadow s;
+    const GBufferTemplates templates = CreateGBufferTemplates(s.rig.sys.Get());
+    GBufferOptions options;
+    options.alpha_test = true;
+    const MaterialId first = CreateGBufferMaterial(s.rig.sys.Get(), templates, options, "first");
+    const MaterialId second = CreateGBufferMaterial(s.rig.sys.Get(), templates, options, "second");
+    options.normal_map = true;  // another variant, with a fragment shader of its own
+    const MaterialId third = CreateGBufferMaterial(s.rig.sys.Get(), templates, options, "third");
+    REQUIRE(third.IsValid());
+    CHECK(s.rig.sys->ShadowShadersOf(first).CutOut());
+    CHECK(s.rig.sys->ShadowShadersOf(first).fragment == s.rig.sys->ShadowShadersOf(second).fragment);
+    CHECK(s.rig.sys->ShadowShadersOf(third).CutOut());
+    options.alpha_test = false;  // options are matched by name, not by place
+    CHECK_FALSE(
+        s.rig.sys->ShadowShadersOf(CreateGBufferMaterial(s.rig.sys.Get(), templates, options, "bumps")).CutOut());
+    CHECK_FALSE(s.rig.sys->ShadowShadersOf(s.rig.plain).CutOut());
+    CHECK_FALSE(s.rig.sys->ShadowShadersOf(s.rig.two_sided).CutOut());  // its template has no shadow modules
+
+    RenderScene scene(RenderSceneDesc{});
+    scene.AddObject(Object(s.cube, first, At(0, 0)));
+    scene.AddObject(Object(s.cube, second, At(1, 0)));
+    scene.AddObject(Object(s.cube, s.rig.plain, At(0, 1)));
+    s.rig.Draw(scene, Of(s.views), Of(s.tiles), false);
+    CHECK(s.rig.pass->Stats().draws == 6);
+    CHECK(s.rig.pass->Stats().cut_out == 4);
+    CHECK(s.rig.pass->PipelineCount() == 2);
+
+    // Positions only: its shadow is drawn while the material is opaque; the holes need a uv.
+    MeshGeometry geometry = s.cube_data.CopyGeometry();
+    REQUIRE(geometry.layout.attributes[0].location == 0);
+    geometry.layout.attribute_count = 1;
+    REQUIRE(geometry.Validate() == nullptr);
+    GpuMesh bare;
+    REQUIRE(bare.CreateFromGeometry(s.device.Get(), geometry, nullptr, "bare"));
+    s.rig.Ready({&bare});
+    RenderScene bare_scene(RenderSceneDesc{});
+    bare_scene.AddObject(Object(bare, s.rig.plain, At(0, 0)));
+    bare_scene.AddObject(Object(bare, first, At(1, 0)));
+    s.rig.Draw(bare_scene, Of(s.views), Of(s.tiles), false);
     CHECK(s.rig.pass->Stats().draws == 2);
-    CHECK(s.rig.pass->Stats().deformed == 2);  // once a tile
+    CHECK(s.rig.pass->Stats().cut_out == 0);
+    CHECK(s.rig.pass->Stats().refused == 2);
+
+    // As many bytes a vertex, and the position elsewhere: a pipeline of its own.
+    const u32 made = s.rig.pass->PipelineCount();
+    geometry.layout.attributes[0].offset += 4;
+    REQUIRE(geometry.Validate() == nullptr);
+    GpuMesh moved;
+    REQUIRE(moved.CreateFromGeometry(s.device.Get(), geometry, nullptr, "moved"));
+    s.rig.Ready({&moved});
+    bare_scene.AddObject(Object(moved, s.rig.plain, At(0, 1)));
+    s.rig.Draw(bare_scene, Of(s.views), Of(s.tiles), false);
+    CHECK(s.rig.pass->PipelineCount() == made + 1);
     CHECK(s.device->ErrorCount() == 0);
 }
 
@@ -173,7 +232,7 @@ TEST_CASE("Without a bind group for the records the shadow pass draws nothing an
     target.format = s.rig.format;
     target.width = kMapW;
     target.height = kMapH;
-    s.rig.pass->AddToGraph(&graph, target, scene, *s.rig.casters, Of(s.views), Of(s.tiles));
+    s.rig.pass->AddToGraph(&graph, target, scene, *s.rig.casters, nullptr, Of(s.views), Of(s.tiles));
     CHECK(s.rig.pass->Stats().tiles == 2);
     CHECK(s.rig.pass->Stats().draws == 0);
     CHECK(s.rig.pass->Stats().refused == 2);

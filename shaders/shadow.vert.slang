@@ -1,12 +1,23 @@
-// shadow.vert: a caster drawn into a tile of a shadow map (renderer::ShadowPass). Depth only: there is no fragment shader.
+// shadow.vert: a caster drawn into a tile of a shadow map (renderer::ShadowPass). An opaque caster has no fragment shader;
+// a cut-out one is drawn with shadow.frag.
 //
 // Math
 //   clip = view_projection * objects[instance].world * position
+// Option SKINNED blends the position by up to four joint matrices first, as gbuffer.vert does; the palette offset is the
+// translation x of the object's normal matrix (renderer::FrameResources::WriteObjects).
+// Option ALPHA_TEST passes on what shadow.frag reads: the uv and, with VERTEX_COLOR, the vertex color's alpha.
+// A morphed mesh needs nothing here: its vertices come from the morph pass's buffer.
 //
 // Interface
-//   vertex input  location 0: float3 position
+//   vertex input  location 0: float3 position; 3: float2 uv (ALPHA_TEST); 4: float4 color (ALPHA_TEST and VERTEX_COLOR);
+//                 5: uint4 joints, 6: float4 weights (SKINNED)
+//   vertex output location 0: float2 uv; 1: float alpha (both only with ALPHA_TEST)
 //   set 0, binding 0: storage buffer of ObjectData (renderer::ObjectData, 128 bytes each), indexed by instance
+//   set 1: the material (shadow.frag; only with ALPHA_TEST)
+//   the set after those, binding 0: storage buffer of JointMatrix, 48 bytes each (SKINNED): 2 with ALPHA_TEST, else 1
 //   push constant: float4x4 view_projection, the tile's view (renderer::ShadowView)
+//
+// permutation-options: SKINNED ALPHA_TEST VERTEX_COLOR
 
 #include "target_common.slang"
 
@@ -22,8 +33,32 @@ struct Push {
 [[vk::binding(0, 0)]] StructuredBuffer<ObjectData> objects ENGINE_REGISTER(t0, space0);
 [[vk::push_constant]] ConstantBuffer<Push> push ENGINE_REGISTER(b0, space15);
 
+#ifdef SKINNED
+// One joint matrix: the three rows of a 3x4 row-major matrix (renderer::kJointMatrixBytes).
+struct JointMatrix {
+    float4 row0;
+    float4 row1;
+    float4 row2;
+};
+#ifdef ALPHA_TEST
+[[vk::binding(0, 2)]] StructuredBuffer<JointMatrix> joints ENGINE_REGISTER(t0, space2);
+#else
+[[vk::binding(0, 1)]] StructuredBuffer<JointMatrix> joints ENGINE_REGISTER(t0, space1);
+#endif
+#endif
+
 struct VertexInput {
     [[vk::location(0)]] float3 position : TEXCOORD0;
+#ifdef ALPHA_TEST
+    [[vk::location(3)]] float2 uv : TEXCOORD3;
+#ifdef VERTEX_COLOR
+    [[vk::location(4)]] float4 color : TEXCOORD4;
+#endif
+#endif
+#ifdef SKINNED
+    [[vk::location(5)]] uint4 joint_indices : TEXCOORD5;
+    [[vk::location(6)]] float4 joint_weights : TEXCOORD6;
+#endif
 #ifdef ENGINE_OBJECT_INDEX_STREAM
     [[vk::location(15)]] uint instance : TEXCOORD15; // renderer::ObjectIndexStream (D3D12: no base instance)
 #else
@@ -31,7 +66,37 @@ struct VertexInput {
 #endif
 };
 
+struct VertexOutput {
+#ifdef ALPHA_TEST
+    [[vk::location(0)]] float2 uv : TEXCOORD0;
+    [[vk::location(1)]] float alpha : TEXCOORD1;
+#endif
+    float4 position : SV_Position;
+};
+
 [shader("vertex")]
-float4 main(VertexInput input) : SV_Position {
-    return ENGINE_CLIP(mul(push.view_projection, mul(objects[input.instance].world, float4(input.position, 1.0))));
+VertexOutput main(VertexInput input) {
+    VertexOutput output;
+    ObjectData object = objects[input.instance];
+    float3 position = input.position;
+#ifdef SKINNED
+    uint base = (uint)(mul(object.normal, float4(0.0, 0.0, 0.0, 1.0)).x + 0.5);
+    float3 skinned = float3(0.0, 0.0, 0.0);
+    float4 p = float4(input.position, 1.0);
+    for (int k = 0; k < 4; ++k) {
+        JointMatrix m = joints[base + input.joint_indices[k]];
+        skinned += input.joint_weights[k] * float3(dot(m.row0, p), dot(m.row1, p), dot(m.row2, p));
+    }
+    position = skinned;
+#endif
+    output.position = ENGINE_CLIP(mul(push.view_projection, mul(object.world, float4(position, 1.0))));
+#ifdef ALPHA_TEST
+    output.uv = input.uv;
+#ifdef VERTEX_COLOR
+    output.alpha = input.color.a;
+#else
+    output.alpha = 1.0;
+#endif
+#endif
+    return output;
 }

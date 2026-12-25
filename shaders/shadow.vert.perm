@@ -1,0 +1,7 @@
+# Keys to build for shadow.vert: rigid and skinned meshes; for alpha-tested materials also with the uv and the vertex alpha.
+key -
+key SKINNED
+key ALPHA_TEST
+key ALPHA_TEST SKINNED
+key ALPHA_TEST VERTEX_COLOR
+key ALPHA_TEST VERTEX_COLOR SKINNED

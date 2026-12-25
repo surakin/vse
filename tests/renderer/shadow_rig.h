@@ -162,7 +162,7 @@ struct ShadowRig
         target.keep_contents = keep;
         target.depth_bias = bias;
         target.depth_bias_slope = slope;
-        pass->AddToGraph(&graph, target, scene, *casters, views, tiles);
+        pass->AddToGraph(&graph, target, scene, *casters, nullptr, views, tiles);
         rhi::CommandList* list = device->CreateCommandList();
         list->Begin();
         timer->BeginFrame(&graph, number);

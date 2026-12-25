@@ -1,8 +1,7 @@
 #include "renderer/shadow_pass.h"
 
 #include "fullscreen.vert.dxil.inc"
-#include "shadow.vert.refl.inc"
-#include "shadow.vert.spv.inc"
+#include "shadow.vert.perm.inc"
 
 #include "algorithm.h"
 #include "lang/initializer_list.h"
@@ -17,7 +16,7 @@ namespace
 {
 
 constexpr u32 kShadowObjectSet = 0;
-constexpr u32 kPositionLocation = 0;
+constexpr u32 kShadowMaterialSet = 1;  // of a cut-out caster; the joint palette is at the set after the last one used
 static_assert(sizeof(Mat4) == shaders::kShadowVertPushSize, "the push constant is the view's matrix");
 
 }  // namespace
@@ -62,13 +61,30 @@ ShadowPass::~ShadowPass()
 void ShadowPass::Build()
 {
     clear_vertex_ = rhi::CreateShaderFromSet(*device_, shaders::kFullscreenVertShader, rhi::ShaderStage::Vertex);
-    if (HasShadowShaders(device_->Caps().shader_format))
+    const rhi::ShaderFormat format = device_->Caps().shader_format;
+    const char* const skinned = "SKINNED";
+    for (u32 i = 0; i < 2 && HasShadowShaders(format); ++i)
     {
+        PermutationKey key;
+        ReflectionError error;
+        const PermutationModule* module = nullptr;
+        if (MakePermutationKey(shaders::kShadowVertPermutations, &skinned, i, &key, &error))
+        {
+            module = FindPermutation(shaders::kShadowVertPermutations, key, &error);
+        }
+        const char* problem = module == nullptr ? error.message
+                                                : ParseShaderReflection(module->reflection, module->reflection_size,
+                                                                        &opaque_[i].reflection);
+        if (problem != nullptr)
+        {
+            RenderLog(LogVerbosity::Error, "ShadowPass: shadow.vert: %s", problem);
+            return;
+        }
         rhi::ShaderDesc desc;
         desc.stage = rhi::ShaderStage::Vertex;
-        desc.SetCode(rhi::SpirvBlob(shaders::kShadowVertSpv, shaders::kShadowVertSpvWordCount));
+        desc.SetCode(module->Blob(format));
         desc.debug_name = "shadow.vert";
-        vertex_ = device_->CreateShader(desc);
+        opaque_[i].vertex = device_->CreateShader(desc);
     }
 }
 
@@ -97,17 +113,21 @@ void ShadowPass::Release()
         return;
     }
     DestroyPipelines();
-    if (vertex_.IsValid())
+    for (VertexModule& module : opaque_)
     {
-        device_->DestroyShader(vertex_);
+        if (module.vertex.IsValid())
+        {
+            device_->DestroyShader(module.vertex);
+        }
+        module.vertex = {};
     }
     if (clear_vertex_.IsValid())
     {
         device_->DestroyShader(clear_vertex_);
     }
-    vertex_ = {};
     clear_vertex_ = {};
     object_group_ = {};
+    joint_group_ = {};
     device_ = nullptr;
 }
 
@@ -141,23 +161,74 @@ rhi::PipelineHandle ShadowPass::MakeClearPipeline() const
     return device_->CreateGraphicsPipeline(pd);
 }
 
-rhi::PipelineHandle ShadowPass::MakePipeline(const PipelineKey& key) const
+bool ShadowPass::PipelineKey::operator==(const PipelineKey& other) const
 {
-    rhi::VertexBindingDesc bindings[2];
+    if (vertex != other.vertex || fragment != other.fragment || stride != other.stride ||
+        skin_stride != other.skin_stride || attribute_count != other.attribute_count || topology != other.topology ||
+        cull != other.cull || restart != other.restart || clamp != other.clamp)
+    {
+        return false;
+    }
+    for (u32 i = 0; i < attribute_count; ++i)
+    {
+        const rhi::VertexAttributeDesc& a = attributes[i];
+        const rhi::VertexAttributeDesc& b = other.attributes[i];
+        if (a.location != b.location || a.binding != b.binding || a.format != b.format || a.offset != b.offset)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool ShadowPass::TakeInputs(const ShaderReflection& reads, const VertexLayoutData& layout, PipelineKey* key)
+{
+    for (u32 i = 0; i < reads.vertex_input_count; ++i)
+    {
+        const ReflectedVertexInput& input = reads.vertex_inputs[i];
+        bool found = false;
+        for (u32 a = 0; a < layout.attribute_count && !found; ++a)
+        {
+            const rhi::VertexAttributeDesc& have = layout.attributes[a];
+            if (have.location == input.location && rhi::VertexFormatFeedsInput(have.format, input.format) &&
+                key->attribute_count < rhi::kMaxVertexAttributes)
+            {
+                key->attributes[key->attribute_count++] = have;
+                found = true;
+            }
+        }
+        if (!found)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+rhi::PipelineHandle ShadowPass::MakePipeline(const PipelineKey& key, MaterialId material) const
+{
+    rhi::VertexBindingDesc bindings[3];
     bindings[0].stride = key.stride;
     u32 binding_count = 1;
-    rhi::VertexAttributeDesc attributes[2];
-    attributes[0].location = kPositionLocation;
-    attributes[0].format = key.position_format;
-    attributes[0].offset = key.position_offset;
-    u32 attribute_count = 1;
-    if (!MaterialSystem::AddObjectIndexAttribute(*device_, bindings, &binding_count, 2, attributes, &attribute_count, 2,
-                                                 MaterialSystem::ObjectIndexSlotFor(false)))
+    if (key.skin_stride != 0)
+    {
+        bindings[binding_count++].stride = key.skin_stride;
+    }
+    rhi::VertexAttributeDesc attributes[rhi::kMaxVertexAttributes];
+    u32 attribute_count = key.attribute_count;
+    for (u32 i = 0; i < attribute_count; ++i)
+    {
+        attributes[i] = key.attributes[i];
+    }
+    if (!MaterialSystem::AddObjectIndexAttribute(*device_, bindings, &binding_count, 3, attributes, &attribute_count,
+                                                 rhi::kMaxVertexAttributes,
+                                                 MaterialSystem::ObjectIndexSlotFor(key.skin_stride != 0)))
     {
         return {};
     }
     rhi::GraphicsPipelineDesc pd;
-    pd.vertex_shader = vertex_;
+    pd.vertex_shader = key.vertex;
+    pd.fragment_shader = key.fragment;
     pd.vertex_bindings = rhi::Span<rhi::VertexBindingDesc>(bindings, binding_count);
     pd.vertex_attributes = rhi::Span<rhi::VertexAttributeDesc>(attributes, attribute_count);
     pd.topology = key.topology;
@@ -172,13 +243,21 @@ rhi::PipelineHandle ShadowPass::MakePipeline(const PipelineKey& key) const
     pd.depth_clamp = key.clamp;
     pd.bind_group_layouts[kShadowObjectSet] = materials_->ObjectLayout();
     pd.bind_group_layout_count = 1;
+    if (key.fragment.IsValid())
+    {
+        pd.bind_group_layouts[pd.bind_group_layout_count++] = materials_->MaterialLayout(material);
+    }
+    if (key.skin_stride != 0)
+    {
+        pd.bind_group_layouts[pd.bind_group_layout_count++] = materials_->JointLayout();
+    }
     pd.push_constant_bytes = sizeof(Mat4);
     pd.push_constant_stages = rhi::ShaderStage::Vertex;
     pd.debug_name = "shadow";
     return device_->CreateGraphicsPipeline(pd);
 }
 
-u32 ShadowPass::PipelineFor(const PipelineKey& key)
+u32 ShadowPass::PipelineFor(const PipelineKey& key, MaterialId material)
 {
     for (usize i = 0; i < pipelines_.Size(); ++i)
     {
@@ -189,7 +268,7 @@ u32 ShadowPass::PipelineFor(const PipelineKey& key)
     }
     PipelineEntry entry;
     entry.key = key;
-    entry.pipeline = MakePipeline(key);
+    entry.pipeline = MakePipeline(key, material);
     if (!entry.pipeline.IsValid())
     {
         RenderLog(LogVerbosity::Error, "ShadowPass: the device made no pipeline for a mesh; it casts no shadow");
@@ -199,7 +278,8 @@ u32 ShadowPass::PipelineFor(const PipelineKey& key)
 }
 
 void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, const RenderScene& scene,
-                            const ShadowCasters& casters, Span<const ShadowView> views, Span<const ShadowTile> tiles)
+                            const ShadowCasters& casters, const GBufferPass* gbuffer, Span<const ShadowView> views,
+                            Span<const ShadowTile> tiles)
 {
     ENGINE_ASSERT(graph != nullptr && Valid(), "ShadowPass::AddToGraph: graph is null or the pass is not valid");
     ENGINE_ASSERT(rhi::FormatInfo(target.format).is_depth, "ShadowPass::AddToGraph: the format is not a depth format");
@@ -225,7 +305,9 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
     depth_ = target.depth;
     keep_contents_ = target.keep_contents;
     scene_ = &scene;
+    gbuffer_ = gbuffer;
     object_group_ = materials_->ObjectBindGroup(frame_->ObjectRegion());
+    joint_group_ = {};
 
     const bool can_clamp = device_->Caps().depth_clamp;
     const Span<const ShadowCaster> all = casters.Casters();
@@ -246,44 +328,49 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
         {
             const ShadowCaster& caster = all[index];
             const RenderObject& object = scene.ObjectAt(caster.slot);
-            if (object.mesh->Skinned() || caster.morph_job != kNoMorphJob)
+            const bool skinned = object.mesh->Skinned();
+            const bool morphed = caster.morph_job != kNoMorphJob;
+            ENGINE_ASSERT(!morphed || (gbuffer != nullptr && gbuffer->MorphedVertices().IsValid()),
+                          "ShadowPass::AddToGraph: a caster morphs and the G-buffer pass is not in the graph");
+            if (skinned && !joint_group_.IsValid())
             {
-                ++stats_.deformed;
-                continue;
+                joint_group_ = materials_->JointBindGroup(frame_->JointRegion());
             }
-            if (!object_group_.IsValid())  // logged; the tiles are still cleared
+            const ShadowShaders holes = materials_->ShadowShadersOf(caster.material);
+            const VertexModule& opaque = opaque_[skinned ? 1 : 0];
+            Draw draw;
+            if (holes.CutOut())
             {
-                ++stats_.refused;
-                continue;
+                draw.material = materials_->MaterialBindGroup(caster.material);
             }
             const VertexLayoutData& layout = object.mesh->Layout();
             PipelineKey key;
+            key.vertex = holes.CutOut() ? holes.vertex : opaque.vertex;
+            key.fragment = holes.fragment;
             key.stride = layout.stride;
+            key.skin_stride = layout.skin_stride;
             key.topology = object.mesh->Topology();
             key.restart = object.mesh->HasPrimitiveRestart();
             key.cull = materials_->CullModeOf(caster.material);
             key.clamp = view.open_near && can_clamp;
-            bool has_position = false;
-            for (u32 a = 0; a < layout.attribute_count && !has_position; ++a)
-            {
-                if (layout.attributes[a].location == kPositionLocation && layout.attributes[a].binding == 0)
-                {
-                    key.position_offset = layout.attributes[a].offset;
-                    key.position_format = layout.attributes[a].format;
-                    has_position = rhi::VertexFormatFeedsInput(key.position_format, rhi::VertexFormat::Float3);
-                }
-            }
-            const u32 pipeline = has_position ? PipelineFor(key) : 0;
-            if (!has_position || !pipelines_[pipeline].pipeline.IsValid())
+            // Without a bind group (logged) nothing is drawn, but the tiles are still cleared.
+            const bool drawable = object_group_.IsValid() && (!skinned || joint_group_.IsValid()) &&
+                                  (!holes.CutOut() || draw.material.IsValid()) &&
+                                  TakeInputs(holes.CutOut() ? *holes.reflection : opaque.reflection, layout, &key);
+            const u32 pipeline = drawable ? PipelineFor(key, caster.material) : 0;
+            if (!drawable || !pipelines_[pipeline].pipeline.IsValid())
             {
                 ++stats_.refused;
                 continue;
             }
-            Draw draw;
-            draw.key = (static_cast<u64>(pipeline) << 32) | object.mesh->SortId();
+            draw.key = MakeDrawSortKey(pipeline, holes.CutOut() ? caster.material.index : 0, object.mesh->SortId());
             draw.slot = caster.slot;
             draw.record = caster.record;
             draw.pipeline = pipeline;
+            draw.morph_job = caster.morph_job;
+            stats_.skinned += skinned ? 1u : 0u;
+            stats_.morphed += morphed ? 1u : 0u;
+            stats_.cut_out += holes.CutOut() ? 1u : 0u;
             draws_.Push(draw);
         }
         out.count = static_cast<u32>(draws_.Size()) - out.first;
@@ -302,6 +389,10 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
     else
     {
         pass.Write(target.depth, GraphUsage::DepthAttachment);
+    }
+    if (stats_.morphed != 0)
+    {
+        pass.Read(gbuffer->MorphedVertices(), GraphUsage::VertexBuffer);
     }
 }
 
@@ -332,7 +423,12 @@ void ShadowPass::Record(const PassExecuteContext& context, void* user)
         }
     }
     const rhi::BufferHandle index_stream = self->materials_->ObjectIndexStream();
+    const rhi::BufferHandle morphed = self->stats_.morphed != 0
+                                          ? context.graph->ResolvedBuffer(self->gbuffer_->MorphedVertices())
+                                          : rhi::BufferHandle{};
     u32 bound = 0xffffffffu;
+    u32 index_slot = 0;  // where the object index stream is bound (0: nowhere)
+    rhi::BindGroupHandle material;
     for (const TileDraws& tile : self->tiles_)
     {
         if (tile.count == 0)
@@ -343,26 +439,48 @@ void ShadowPass::Record(const PassExecuteContext& context, void* user)
         for (u32 i = tile.first; i < tile.first + tile.count; ++i)
         {
             const Draw& draw = self->draws_[i];
-            if (draw.pipeline != bound)
+            const PipelineKey& key = self->pipelines_[draw.pipeline].key;
+            const bool changed = draw.pipeline != bound;
+            if (changed)
             {
                 list->SetPipeline(self->pipelines_[draw.pipeline].pipeline);
-                if (bound == 0xffffffffu)  // every caster pipeline has the same layout and streams
+                if (bound == 0xffffffffu)  // the objects are at set 0 of every pipeline
                 {
                     list->SetBindGroup(kShadowObjectSet, self->object_group_);
-                    if (index_stream.IsValid())
-                    {
-                        list->SetVertexBuffer(MaterialSystem::ObjectIndexSlotFor(false), index_stream, 0);
-                    }
                 }
+                if (key.skin_stride != 0)
+                {
+                    list->SetBindGroup(key.fragment.IsValid() ? kShadowMaterialSet + 1 : kShadowMaterialSet,
+                                       self->joint_group_);
+                }
+                material = {};
                 bound = draw.pipeline;
+            }
+            if (changed || i == tile.first)
+            {
                 list->SetPushConstants(0, &tile.view_projection, sizeof(Mat4));  // they go with the bound pipeline
             }
-            else if (i == tile.first)
+            if (draw.material.IsValid() && draw.material != material)
             {
-                list->SetPushConstants(0, &tile.view_projection, sizeof(Mat4));
+                list->SetBindGroup(kShadowMaterialSet, draw.material);
+                material = draw.material;
+            }
+            const u32 slot = MaterialSystem::ObjectIndexSlotFor(key.skin_stride != 0);
+            if (index_stream.IsValid() && index_slot != slot)
+            {
+                list->SetVertexBuffer(slot, index_stream, 0);
+                index_slot = slot;
             }
             const RenderObject& object = self->scene_->ObjectAt(draw.slot);
-            object.mesh->Draw(list, 1, draw.record, object.first_index, object.index_count);
+            if (draw.morph_job != kNoMorphJob)
+            {
+                object.mesh->DrawWithVertices(list, morphed, self->gbuffer_->MorphedOffset(draw.morph_job), 1,
+                                              draw.record, object.first_index, object.index_count);
+            }
+            else
+            {
+                object.mesh->Draw(list, 1, draw.record, object.first_index, object.index_count);
+            }
         }
     }
     list->EndRendering();

@@ -582,7 +582,7 @@ GraphResource SceneFrame::AddSunMap(const FrameContext& context, const ShadowPre
     target.depth_bias = preset.depth_bias;
     target.depth_bias_slope = preset.depth_bias_slope;
     target.name = "sun_shadows";
-    sun_pass_->AddToGraph(context.graph, target, *context.scene, *shadow_casters_,
+    sun_pass_->AddToGraph(context.graph, target, *context.scene, *shadow_casters_, gbuffer_.Get(),
                           Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()),
                           Span<const ShadowTile>(sun_tiles_.Data(), sun_tiles_.Size()));
     shadow_stats_.sun = sun_pass_->Stats();

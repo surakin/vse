@@ -15,6 +15,8 @@
 #include "gbuffer.vert.perm.inc"
 #include "gbuffer_motion.frag.perm.inc"
 #include "gbuffer_motion.vert.perm.inc"
+#include "shadow.frag.perm.inc"
+#include "shadow.vert.perm.inc"
 #include "gbuffer_debug.frag.dxil.inc"
 #include "morph.comp.refl.inc"  // the push block's size and offsets, checked below
 #include "log/assert.h"
@@ -319,6 +321,23 @@ GBufferTemplates CreateGBufferTemplates(MaterialSystem* materials)
                 {
                     d.motion_vertex = *moving;
                     d.motion_fragment_permutations = &shaders::kGbufferMotionFragPermutations;
+                }
+            }
+            // The shadow of a material with holes: the same mesh with its uv and its colors' alpha.
+            const char* shadow_names[3] = {"ALPHA_TEST"};
+            for (u32 i = 0; i < name_count; ++i)
+            {
+                shadow_names[1 + i] = names[i];
+            }
+            PermutationKey shadow_key;
+            if (!instanced &&
+                MakePermutationKey(shaders::kShadowVertPermutations, shadow_names, 1 + name_count, &shadow_key, &error))
+            {
+                if (const PermutationModule* casting = FindPermutation(shaders::kShadowVertPermutations, shadow_key,
+                                                                       &error))
+                {
+                    d.shadow_vertex = *casting;
+                    d.shadow_fragment_permutations = &shaders::kShadowFragPermutations;
                 }
             }
             d.state.cull = rhi::CullMode::Back;
@@ -686,6 +705,12 @@ u32 GBufferPass::MorphJobFor(const RenderObject& object)
         stats_.morph_targets_dropped += chosen_count;  // the budget is full: the base shape
     }
     return kNoMorphJob;
+}
+
+u64 GBufferPass::MorphedOffset(u32 job) const
+{
+    ENGINE_ASSERT(job < morph_jobs_.Size(), "GBufferPass::MorphedOffset: the job is not one of this frame's");
+    return morph_jobs_[job].out_offset;
 }
 
 u32 GBufferPass::RequestMorph(const RenderObject& object)

@@ -366,11 +366,11 @@ TEST_CASE("A shadow's edge stays where it is while the camera and the origin mov
             const Vector<u8> first = s.Draw();
             const auto sees_box = [&](i32 x, i32 y)
             {
-                const Vec3 floor((static_cast<f32>(x) + 0.5f - 0.5f * static_cast<f32>(kSize)) * pixel + 1.2f, 0.0f,
-                                 (static_cast<f32>(y) + 0.5f - 0.5f * static_cast<f32>(kSize)) * pixel + 0.9f);
+                const Vec3 spot((static_cast<f32>(x) + 0.5f - 0.5f * static_cast<f32>(kSize)) * pixel + 1.2f, 0.0f,
+                                (static_cast<f32>(y) + 0.5f - 0.5f * static_cast<f32>(kSize)) * pixel + 0.9f);
                 Vec3 face;
                 return [=](const Vec3& eye) mutable
-                { return HitBox(eye, (floor - eye).Normalized(), 0.05f, &face) >= 0.0f; };
+                { return HitBox(eye, (spot - eye).Normalized(), 0.05f, &face) >= 0.0f; };
             };
             u32 edge = 0;
             for (const u8 level : first)

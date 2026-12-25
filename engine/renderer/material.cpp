@@ -232,6 +232,8 @@ struct MaterialSystem::Variant
     u32 key_bits = 0;
     rhi::ShaderHandle fragment;
     rhi::ShaderHandle motion_fragment;  // made at the first pipeline with motion
+    rhi::ShaderHandle shadow_fragment;  // invalid: it casts as an opaque one, once `shadow_known`
+    bool shadow_known = false;
     rhi::BindGroupLayoutHandle layout;
     bool has_block = false;
     u32 block_binding = 0;
@@ -260,6 +262,8 @@ struct MaterialSystem::TemplateSlot
     ShaderReflection vertex_reflection;
     rhi::ShaderHandle vertex;
     rhi::ShaderHandle motion_vertex;
+    rhi::ShaderHandle shadow_vertex;
+    ShaderReflection shadow_reflection;  // of shadow_vertex
     u32 variant_count = 0;
     Variant variants[kMaxPermutationKeys];
     u32 material_count = 0;
@@ -663,6 +667,12 @@ void MaterialSystem::Release()
                 device_->DestroyShader(t.variants[v].motion_fragment);
             }
             t.variants[v].motion_fragment = {};
+            if (t.variants[v].shadow_fragment.IsValid())
+            {
+                device_->DestroyShader(t.variants[v].shadow_fragment);
+            }
+            t.variants[v].shadow_fragment = {};
+            t.variants[v].shadow_known = false;
             if (t.variants[v].layout.IsValid())
             {
                 device_->DestroyBindGroupLayout(t.variants[v].layout);
@@ -680,6 +690,11 @@ void MaterialSystem::Release()
             device_->DestroyShader(t.motion_vertex);
         }
         t.motion_vertex = {};
+        if (t.shadow_vertex.IsValid())
+        {
+            device_->DestroyShader(t.shadow_vertex);
+        }
+        t.shadow_vertex = {};
     }
     for (u32 i = 0; i < frame_group_count_; ++i)
     {
@@ -967,6 +982,12 @@ void MaterialSystem::DestroyTemplate(TemplateId id)
             device_->DestroyShader(t.variants[v].motion_fragment);
         }
         t.variants[v].motion_fragment = {};
+        if (t.variants[v].shadow_fragment.IsValid())
+        {
+            device_->DestroyShader(t.variants[v].shadow_fragment);
+        }
+        t.variants[v].shadow_fragment = {};
+        t.variants[v].shadow_known = false;
         if (t.variants[v].layout.IsValid())
         {
             device_->DestroyBindGroupLayout(t.variants[v].layout);
@@ -982,6 +1003,11 @@ void MaterialSystem::DestroyTemplate(TemplateId id)
         device_->DestroyShader(t.motion_vertex);
     }
     t.motion_vertex = {};
+    if (t.shadow_vertex.IsValid())
+    {
+        device_->DestroyShader(t.shadow_vertex);
+    }
+    t.shadow_vertex = {};
     t.variant_count = 0;
     t.alive = false;
     ++t.generation;
@@ -1909,6 +1935,80 @@ bool MaterialSystem::EnsureMotionShaders(TemplateSlot& t, Variant& v)
         return false;
     }
     return true;
+}
+
+void MaterialSystem::MakeShadowShaders(TemplateSlot& t, Variant& v)
+{
+    v.shadow_known = true;
+    if (t.desc.shadow_fragment_permutations == nullptr || !t.desc.shadow_vertex.HasCode())
+    {
+        return;
+    }
+    const ShaderPermutations& table = *t.desc.shadow_fragment_permutations;
+    PermutationKey key;
+    const u32 options = t.desc.fragment_permutations != nullptr ? t.desc.fragment_permutations->option_count : 0;
+    for (u32 i = 0; i < options; ++i)
+    {
+        for (u32 k = 0; k < table.option_count && PermutationKey{v.key_bits}.Has(i); ++k)
+        {
+            if (CStrCompare(t.desc.fragment_permutations->options[i], table.options[k]) == 0)
+            {
+                key = key.With(k);
+            }
+        }
+    }
+    ReflectionError error;
+    const PermutationModule* fragment = FindPermutation(table, key, &error);
+    if (fragment == nullptr)
+    {
+        RenderLog(LogVerbosity::Error, "MaterialSystem: template '%s' casts opaque shadows: %s", t.name, error.message);
+        return;
+    }
+    if (fragment == &table.modules[0])
+    {
+        return;  // no holes
+    }
+    const rhi::ShaderFormat format = device_->Caps().shader_format;
+    rhi::ShaderDesc sd;
+    sd.debug_name = t.name;
+    if (!t.shadow_vertex.IsValid() && !t.desc.shadow_vertex.Blob(format).Empty() &&
+        ParseShaderReflection(t.desc.shadow_vertex.reflection, t.desc.shadow_vertex.reflection_size,
+                              &t.shadow_reflection) == nullptr)
+    {
+        sd.stage = rhi::ShaderStage::Vertex;
+        sd.SetCode(t.desc.shadow_vertex.Blob(format));
+        t.shadow_vertex = device_->CreateShader(sd);
+    }
+    if (t.shadow_vertex.IsValid() && !fragment->Blob(format).Empty())
+    {
+        sd.stage = rhi::ShaderStage::Fragment;
+        sd.SetCode(fragment->Blob(format));
+        v.shadow_fragment = device_->CreateShader(sd);
+    }
+    if (!v.shadow_fragment.IsValid())
+    {
+        RenderLog(LogVerbosity::Error,
+                  "MaterialSystem: template '%s' casts opaque shadows: its shadow modules could not be made", t.name);
+    }
+}
+
+ShadowShaders MaterialSystem::ShadowShadersOf(MaterialId id)
+{
+    const MaterialSlot& m = Get(id);
+    TemplateSlot& t = templates_[m.template_index];
+    Variant& v = t.variants[m.variant_index];
+    if (!v.shadow_known)
+    {
+        MakeShadowShaders(t, v);
+    }
+    ShadowShaders out;
+    if (v.shadow_fragment.IsValid())
+    {
+        out.vertex = t.shadow_vertex;
+        out.fragment = v.shadow_fragment;
+        out.reflection = &t.shadow_reflection;
+    }
+    return out;
 }
 
 rhi::PipelineHandle MaterialSystem::MakePipeline(TemplateSlot& t, Variant& v, const PipelineTarget& target,

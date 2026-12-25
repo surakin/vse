@@ -156,6 +156,29 @@ struct MaterialTemplateDesc
     /// surfaces not to have moved.
     PermutationModule motion_vertex;
     const ShaderPermutations* motion_fragment_permutations = nullptr;  ///< See `motion_vertex`.
+    /// The vertex and fragment modules that draw the shadow of a material with holes, or none. They have the bind
+    /// groups and the push constant of `shaders/shadow.vert.slang` and `shadow.frag.slang` with `ALPHA_TEST`: the
+    /// objects at set 0, the material's own bind group at set 1, the joint palette at set 2, and the view's matrix.
+    /// A material's options are matched by name, and those this table does not have are left out; a material that is
+    /// left with none of them has no holes. Without holes, and in a template without these modules, a material casts
+    /// the shadow of an opaque one.
+    PermutationModule shadow_vertex;
+    const ShaderPermutations* shadow_fragment_permutations = nullptr;  ///< See `shadow_vertex`.
+};
+
+/// The shader modules a material with holes casts its shadow with ([[renderer::MaterialSystem::ShadowShadersOf]]).
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: the shaders and the reflection belong to the material system.
+struct ShadowShaders
+{
+    rhi::ShaderHandle vertex;                      ///< The vertex module; invalid for an opaque caster.
+    rhi::ShaderHandle fragment;                    ///< The fragment module, which discards the holes.
+    const ShaderReflection* reflection = nullptr;  ///< The vertex module's, for its inputs.
+
+    /// Returns whether the material has holes: with these modules, not as an opaque caster.
+    /// - Fails: never.
+    bool CutOut() const { return vertex.IsValid() && fragment.IsValid(); }
 };
 
 /// What a pipeline renders into; part of the pipeline cache key.
@@ -493,6 +516,16 @@ public:
     /// - Param id: a live material.
     /// - Aborts: `id` is invalid or stale.
     rhi::CullMode CullModeOf(MaterialId id) const;
+    /// Returns the modules a material's shadow is drawn with, made when first asked for
+    /// ([[renderer::MaterialTemplateDesc::shadow_vertex]]).
+    ///
+    /// - Param id: a live material.
+    /// - Returns: the modules; none for a material that casts as an opaque one.
+    /// - Fails: a module that was not built or that the device refuses is logged once, and the material casts as an
+    ///   opaque one.
+    /// - Aborts: `id` is invalid or stale.
+    /// - Ownership: valid until the template is destroyed or the device is released.
+    ShadowShaders ShadowShadersOf(MaterialId id);
 
     /// Sets a scalar float member of the parameter block.
     ///
@@ -636,6 +669,9 @@ public:
     /// Returns the layout of the object storage group (set 2).
     /// - Fails: never.
     rhi::BindGroupLayoutHandle ObjectLayout() const;
+    /// Returns the layout of the joint palette's bind group ([[renderer::MaterialSystem::JointBindGroup]]).
+    /// - Fails: never.
+    rhi::BindGroupLayoutHandle JointLayout() const { return joint_layout_; }
 
     /// Returns the object index stream: a vertex buffer holding the indices `0 .. kObjectIndexStreamEntries - 1` as
     /// `u32`, which a pass binds at [[renderer::MaterialSystem::ObjectIndexSlotFor]] once before drawing objects, on a
@@ -775,6 +811,7 @@ private:
     bool CreateParams(MaterialSlot& m);
     bool RebuildPipeline(PipelineEntry& entry);
     bool EnsureMotionShaders(TemplateSlot& t, Variant& v);
+    void MakeShadowShaders(TemplateSlot& t, Variant& v);
     rhi::PipelineHandle MakePipeline(TemplateSlot& t, Variant& v, const PipelineTarget& target,
                                      const VertexLayoutData& vertex_layout, rhi::PrimitiveTopology topology,
                                      bool primitive_restart);

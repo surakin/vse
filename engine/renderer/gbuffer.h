@@ -524,6 +524,17 @@ public:
     /// - Aborts: called after `AddToGraph`, or the object has no mesh.
     /// - Ownership: the object's mesh and weights are borrowed until the pass has been recorded.
     u32 RequestMorph(const RenderObject& object);
+    /// Returns the buffer the frame's morph pass writes: every job's vertices, in the layout of the job's mesh. A pass
+    /// added after this one reads it as `GraphUsage::VertexBuffer`.
+    ///
+    /// - Returns: the buffer; no resource before `AddToGraph`, or when nothing morphs this frame.
+    /// - Fails: never.
+    GraphResource MorphedVertices() const { return morph_buffer_; }
+    /// Returns where a job's vertices start in `MorphedVertices()`, in bytes.
+    ///
+    /// - Param job: a job of this frame, as `DrawnAt` or `RequestMorph` gave it.
+    /// - Aborts: `job` is not one of this frame's.
+    u64 MorphedOffset(u32 job) const;
 
 private:
     struct SortEntry;  // one visible object on its way into the draw list; defined in gbuffer.cpp

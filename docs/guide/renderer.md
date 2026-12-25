@@ -708,16 +708,20 @@ after `ShadowCasters::Gather`; a [[renderer::ShadowTile]] names a view and the t
 
 - **The texture** is the caller's, in the format `ShadowMapFormat(device)` gives: `D16_UNorm` where the device can draw and sample it, else `D32_Float`. With `ShadowTarget::keep_contents` only the tiles named are cleared and drawn, and every other texel stays as it was;
   the RHI clears whole textures only, so a tile is cleared by a triangle at depth 1. Without it the whole texture is cleared first, which is cheaper when every tile is drawn.
-- **Pipelines** depend on what the depth of a mesh depends on: where the position is in its vertices, the topology, the material's cull mode (`MaterialSystem::CullModeOf`) and whether the view needs depth clamp. They are made when first needed, and again when the
-  target's format or bias changes. In a tile the draws are ordered by pipeline, then mesh.
-- **What is drawn.** Rigid meshes: with or without vertex colours, lists and strips, whole or one index range. Skinned and morphed casters are left out and counted in `ShadowPassStats::deformed`; an alpha-tested material casts as an opaque one.
+- **Pipelines** depend on what the depth of a mesh depends on: where what the vertex shader reads is in its vertices (the position; the joints of a skinned mesh; the uv and the colour's alpha for holes), the topology, the material's cull mode (`MaterialSystem::CullModeOf`) and whether the view needs depth clamp. They are made when first needed, and again when the
+  target's format or bias changes. In a tile the draws are ordered by pipeline, then the material of a caster with holes, then mesh.
+- **What is drawn.** Every object the G-buffer pass draws from the scene's own meshes, in the shape it is drawn with: lists and strips, whole or one index range, skinned with the frame's joint palettes, and morphed, from the vertices
+  the G-buffer pass's morph pass wrote (give `AddToGraph` the pass that `Gather` was given). A two-sided material casts from both sides, a one-sided one only from its front, and a blended one not at all.
+- **Holes.** An alpha-tested material casts the shadow of what is left of it: the texture's, the base colour's and the vertex colours' alpha against `alpha_cutoff`, with the material's `albedo_uv`. The shaders are the template's
+  (`MaterialTemplateDesc::shadow_vertex` and `shadow_fragment_permutations`); the G-buffer templates have them. **A template of your own without them casts as if its holes were filled**; give it the modules of `shadow.vert`
+  (`ALPHA_TEST`) and `shadow.frag` if its material block starts as the G-buffer's does, or modules of its own with the same bind groups. `ShadowPassStats` counts the draws that were `skinned`, `morphed` and `cut_out`.
 - **One texture an object.** A pass object holds one frame's draws for one texture; two shadow textures need two objects, each with its own `ShadowTarget::name`, the name the GPU timings show (`shadows` by default).
 - The pass is `Valid()` only where the shadow shaders are minted (`HasShadowShaders`, Vulkan).
 
 ### The sun's shadows
 
 With the setting `shadows` on, [[renderer::SceneFrame]] draws the shadows of one directional light: the first in the scene that has `Light::casts_shadows` and gives light. Any other lights everything; `SceneFrame::Shadows()` counts them in
-`suns_without_map`, and a warning is logged once. Rigid meshes cast; skinned and morphed ones, terrain and instanced sets do not, and spot and point lights cast none.
+`suns_without_map`, and a warning is logged once. Meshes cast in the shape they are drawn with, skinned, morphed or with holes; terrain and instanced sets do not cast, and spot and point lights have no shadows.
 
 - **The map** is a transient texture of the frame, so every view, with its own camera, has its own. It holds a tile for each cascade (`SunTile`, `SunMapExtent`): 2 of 1024 x 1024 texels at `low` (4 MB in 16-bit depth), 3 or 4 of 2048 x 2048 at `medium` and `high` (32 MB).
 - **What the shader reads.** `LightData` names a light's first shadow view and how many it has; `ShadowViewData` (`MakeShadowViewData`, `FrameResources::WriteShadowViews`) is one view: the matrix from the scene to the texture, the part of the tile a comparison may touch,
