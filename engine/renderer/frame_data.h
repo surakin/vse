@@ -77,6 +77,8 @@ struct GpuInstance
     u32 pad;          ///< Zero.
 };
 static_assert(sizeof(GpuInstance) == 64, "GpuInstance is 16 words");
+/// The `WriteCaster` result for an object buffer that did not have the room.
+inline constexpr u32 kNoRecord = 0xffffffffu;
 /// The `WriteInstances` result for a buffer that did not have the room.
 inline constexpr u32 kNoInstances = 0xffffffffu;
 /// The default room of a frame's instance buffer, in instances (16 MiB a frame).
@@ -169,11 +171,15 @@ public:
     /// - Param max_lights: the most lights one frame writes, from 1 to [[renderer::kMaxLights]].
     /// - Param max_joint_matrices: the joint palette's room per frame, in 48-byte matrices, from 1 to
     ///   [[renderer::kMaxJointMatrices]] (the setting `renderer.joint_palette_bytes` divided by 48).
+    /// - Param max_instances: the room for instances per frame, at least 1.
+    /// - Param max_casters: the room per frame for objects that only cast a shadow, beside `max_objects`; 0 without
+    ///   shadows.
+    /// - Param max_caster_joints: the room for their joint matrices, beside `max_joint_matrices`.
     /// - Ownership: check [[renderer::FrameResources::Valid]].
     /// - Aborts: `device` is null, `max_objects` is 0, `max_lights` is 0 or above [[renderer::kMaxLights]], or
-    ///   `max_joint_matrices` is 0 or above [[renderer::kMaxJointMatrices]].
+    ///   `max_joint_matrices` is 0, or with `max_caster_joints` above [[renderer::kMaxJointMatrices]].
     FrameResources(rhi::Device* device, u32 max_objects, u32 max_lights = 64, u32 max_joint_matrices = 1024,
-                   u32 max_instances = kDefaultFrameInstances);
+                   u32 max_instances = kDefaultFrameInstances, u32 max_casters = 0, u32 max_caster_joints = 0);
     /// Unmaps and destroys the buffers.
     ~FrameResources() override;
     FrameResources(const FrameResources&) = delete;
@@ -262,6 +268,36 @@ public:
     /// - Thread-safety: thread-compatible; call from the thread that prepares the frame.
     u32 WriteJoints(const f32* matrices, u32 count);
 
+    /// Appends the record of an object that casts a shadow and has no record from `WriteObjects`. These records have
+    /// room of their own, so they never take a drawn object's.
+    ///
+    /// - Param object: the object.
+    /// - Param joint_offset: where its palette starts ([[renderer::FrameResources::WriteCasterJoints]]), or
+    ///   [[renderer::kNoJoints]] for a rigid one.
+    /// - Returns: the record, an index into the object buffer as a draw's instance index is, or
+    ///   [[renderer::kNoRecord]] when `MaxCasters()` are written (nothing is written then).
+    /// - Aborts: `BeginFrame` was not called.
+    u32 WriteCaster(const RenderObject& object, u32 joint_offset = kNoJoints);
+    /// Appends the joint matrices of an object that only casts a shadow, in the room set aside for them.
+    ///
+    /// - Param matrices: as for [[renderer::FrameResources::WriteJoints]].
+    /// - Param count: from 1 to the remaining room.
+    /// - Returns: the index of the first matrix in the palette, or [[renderer::kNoJoints]] without the room.
+    /// - Aborts: `BeginFrame` was not called, or `matrices` is null.
+    u32 WriteCasterJoints(const f32* matrices, u32 count);
+    /// Returns the record the first `WriteCaster` of a frame gets.
+    /// - Fails: never.
+    u32 FirstCasterRecord() const { return 2 * max_objects_ + 1 + kMaxMovingSets; }
+    /// Returns the room for casters.
+    /// - Fails: never.
+    u32 MaxCasters() const { return max_casters_; }
+    /// Returns the casters written so far this frame.
+    /// - Fails: never.
+    u32 CastersWritten() const { return casters_written_; }
+    /// Returns the casters' joint matrices written so far this frame.
+    /// - Fails: never.
+    u32 CasterJointsWritten() const { return caster_joints_written_; }
+
     /// Appends instances to this frame's instance buffer.
     ///
     /// - Param instances: `count` instances, copied.
@@ -280,7 +316,7 @@ public:
     /// - Fails: never.
     u32 InstancesWritten() const { return instances_written_; }
 
-    /// Returns the region of the joint palette buffer for this frame: `MaxJointMatrices()` matrices.
+    /// Returns the region of the joint palette buffer for this frame: `MaxJointMatrices()` matrices, then the casters'.
     BufferRegion JointRegion() const;
     /// Returns the palette's room in matrices.
     /// - Fails: never.
@@ -323,7 +359,8 @@ public:
     /// Returns the region of the frame uniform for this frame (a uniform binding).
     /// - Aborts: `BeginFrame` was not called.
     BufferRegion FrameRegion() const;
-    /// Returns the region of the object storage buffer for this frame (a storage binding): all `max_objects` entries.
+    /// Returns the region of the object storage buffer for this frame (a storage binding): every record, the
+    /// casters' included.
     /// - Aborts: `BeginFrame` was not called.
     BufferRegion ObjectRegion() const;
     /// Returns the region of the light storage buffer for this frame: all `max_lights` entries.
@@ -358,8 +395,9 @@ private:
     byte* object_mapped_ = nullptr;
     u64 frame_stride_ = 0;   // bytes between the frame regions: sizeof(FrameData) rounded to the offset alignment
     u64 object_stride_ = 0;  // bytes between the object regions
-    // A region holds this frame's objects, their previous transforms, an identity and the moving sets.
-    u64 ObjectRecords() const { return 2 * static_cast<u64>(max_objects_) + 1 + kMaxMovingSets; }
+    // A region holds this frame's objects, their previous transforms, an identity, the moving sets and the casters
+    // that are not drawn.
+    u64 ObjectRecords() const { return 2 * static_cast<u64>(max_objects_) + 1 + kMaxMovingSets + max_casters_; }
     void WriteRecord(u32 at, const Mat4& world, u32 joint_offset = 0);
     bool motion_written_ = false;
     u32 max_objects_ = 0;
@@ -368,6 +406,10 @@ private:
     u64 joint_stride_ = 0;
     u32 max_joints_ = 0;
     u32 joints_written_ = 0;
+    u32 max_casters_ = 0;
+    u32 casters_written_ = 0;
+    u32 max_caster_joints_ = 0;  // after the max_joints_ matrices of the drawn objects
+    u32 caster_joints_written_ = 0;
     rhi::BufferHandle instance_buffer_;
     byte* instance_mapped_ = nullptr;
     u64 instance_stride_ = 0;

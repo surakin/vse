@@ -44,22 +44,6 @@ f32 SignNotZero(f32 v)
     return v >= 0.0f ? 1.0f : -1.0f;
 }
 
-// The location of the per-vertex color attribute in ColorVertexLayout.
-constexpr u32 kColorLocation = 4;
-
-bool HasColor(const VertexLayoutData& layout)
-{
-    for (u32 i = 0; i < layout.attribute_count; ++i)
-    {
-        if (layout.attributes[i].location == kColorLocation &&
-            layout.attributes[i].format == rhi::VertexFormat::UNorm8x4)
-        {
-            return true;
-        }
-    }
-    return false;
-}
-
 static_assert(kObjectIndexStreamEntries >= kDefaultFrameInstances,
               "the object index stream covers a default frame's instances");
 
@@ -609,6 +593,114 @@ u32 GBufferPass::SetMotionRecord(u32 slot, const RenderScene& scene, const Insta
     return frame_->WriteSetMotion(moving_sets_++, previous * back);
 }
 
+// The morph pass writes a morphed object's vertices (glTF coverage Day 7); the slots of one entity name the same mesh
+// and weights and share one job.
+u32 GBufferPass::MorphJobFor(const RenderObject& object)
+{
+    const GpuMesh* mesh = object.mesh;
+    if (mesh->MorphTargetCount() == 0 || object.morph_weights == nullptr || object.morph_weight_count == 0 ||
+        !mesh->MorphBuffer().IsValid() || !materials_->MorphPipeline().IsValid())
+    {
+        return kNoMorphJob;
+    }
+    for (usize j = 0; j < morph_jobs_.Size(); ++j)
+    {
+        if (morph_jobs_[j].mesh == mesh && morph_jobs_[j].weights == object.morph_weights)
+        {
+            return static_cast<u32>(j);
+        }
+    }
+    // The largest |weight| first (ties by target), zero weights skipped, at most kMaxActiveMorphTargets.
+    const u32 count = object.morph_weight_count < mesh->MorphTargetCount() ? object.morph_weight_count
+                                                                           : mesh->MorphTargetCount();
+    // The push block as the CPU fills it: eight header words, then three words per active target, in
+    // exactly the block shaders/morph.comp declares and the pipeline binds (160 bytes against 128 until
+    // glTF coverage Day 14).
+    static_assert(sizeof(MorphJob::push) == shaders::kMorphCompPushSize, "the morph push block's size");
+    static_assert(MaterialSystem::kMorphPushBytes == shaders::kMorphCompPushSize, "the morph push range");
+    static_assert(shaders::kMorphCompPushTargetsOffset == 8 * 4, "the morph push block's header words");
+    static_assert(8 + 3 * kMaxActiveMorphTargets <= shaders::kMorphCompPushSize / 4, "the targets fit");
+    Array<u32, kMaxActiveMorphTargets> chosen = {};
+    u32 chosen_count = 0;
+    u32 nonzero = 0;
+    for (u32 t = 0; t < count; ++t)
+    {
+        const f32 w = object.morph_weights[t];
+        if (!(w != 0.0f) || !IsFinite(w))
+        {
+            continue;
+        }
+        ++nonzero;
+        u32 at = chosen_count;
+        while (at > 0 && Abs(object.morph_weights[chosen[at - 1]]) < Abs(w))
+        {
+            --at;
+        }
+        if (at >= kMaxActiveMorphTargets)
+        {
+            continue;
+        }
+        const u32 last = chosen_count < kMaxActiveMorphTargets ? chosen_count : kMaxActiveMorphTargets - 1;
+        for (u32 k = last; k > at; --k)
+        {
+            chosen[k] = chosen[k - 1];
+        }
+        chosen[at] = t;
+        chosen_count = chosen_count < kMaxActiveMorphTargets ? chosen_count + 1 : chosen_count;
+    }
+    stats_.morph_targets_dropped += nonzero - chosen_count;
+    const u32 stride_words = mesh->Layout().stride / 4;
+    const u64 bytes = static_cast<u64>(mesh->VertexCount()) * mesh->Layout().stride;
+    if (chosen_count != 0 && morph_bytes_ + bytes <= kMaxMorphBytes)
+    {
+        MorphJob job;
+        job.mesh = mesh;
+        job.weights = object.morph_weights;
+        job.out_offset = morph_bytes_;
+        job.push[0] = mesh->VertexCount();
+        job.push[1] = stride_words;
+        job.push[2] = AttributeWord(mesh->Layout(), 0);
+        job.push[3] = AttributeWord(mesh->Layout(), 1);
+        job.push[4] = AttributeWord(mesh->Layout(), 2);
+        job.push[5] = mesh->VertexCount() * stride_words;
+        job.push[6] = static_cast<u32>(morph_bytes_ / 4);
+        job.push[7] = chosen_count;
+        for (u32 k = 0; k < chosen_count; ++k)
+        {
+            const MeshMorphRange range = mesh->MorphTarget(chosen[k]);
+            const f32 w = object.morph_weights[chosen[k]];
+            u32 bits = 0;
+            MemCopy(&bits, &w, 4);
+            // Three words per target (shaders/morph.comp): eight fill the 32 words, 128 bytes, exactly.
+            job.push[8 + k * 3] = range.first_delta;
+            job.push[8 + k * 3 + 1] = range.delta_count;
+            job.push[8 + k * 3 + 2] = bits;
+        }
+        morph_bytes_ += bytes;
+        morph_jobs_.Push(job);
+        ++stats_.morphed_objects;
+        return static_cast<u32>(morph_jobs_.Size() - 1);
+    }
+    else if (chosen_count != 0)
+    {
+        stats_.morph_targets_dropped += chosen_count;  // the budget is full: the base shape
+    }
+    return kNoMorphJob;
+}
+
+u32 GBufferPass::RequestMorph(const RenderObject& object)
+{
+    ENGINE_ASSERT(!added_, "GBufferPass::RequestMorph: called after AddToGraph");
+    ENGINE_ASSERT(object.mesh != nullptr, "GBufferPass::RequestMorph: the object has no mesh");
+    return MorphJobFor(object);
+}
+
+GBufferDrawn GBufferPass::DrawnAt(u32 record) const
+{
+    ENGINE_ASSERT(record < stats_.drawn_objects, "GBufferPass::DrawnAt: the record is out of range");
+    return GBufferDrawn{slots_[record], joint_offsets_[record], sort_scratch_[order_[record].entry].morph_job};
+}
+
 bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
 {
     stats_ = GBufferStats{};
@@ -792,99 +884,7 @@ bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
                 continue;
             }
         }
-        // Morph targets (glTF coverage Day 7): the morph pass writes this object's vertices; the slots of one entity
-        // name the same mesh and weights and share one job.
-        u32 morph_job = kNoMorphJob;
-        if (mesh->MorphTargetCount() != 0 && object.morph_weights != nullptr && object.morph_weight_count != 0 &&
-            mesh->MorphBuffer().IsValid() && materials_->MorphPipeline().IsValid())
-        {
-            for (usize j = 0; j < morph_jobs_.Size(); ++j)
-            {
-                if (morph_jobs_[j].mesh == mesh && morph_jobs_[j].weights == object.morph_weights)
-                {
-                    morph_job = static_cast<u32>(j);
-                    break;
-                }
-            }
-            if (morph_job == kNoMorphJob)
-            {
-                // The largest |weight| first (ties by target), zero weights skipped, at most kMaxActiveMorphTargets.
-                const u32 count = object.morph_weight_count < mesh->MorphTargetCount() ? object.morph_weight_count
-                                                                                       : mesh->MorphTargetCount();
-                // The push block as the CPU fills it: eight header words, then three words per active target, in
-                // exactly the block shaders/morph.comp declares and the pipeline binds (160 bytes against 128 until
-                // glTF coverage Day 14).
-                static_assert(sizeof(MorphJob::push) == shaders::kMorphCompPushSize, "the morph push block's size");
-                static_assert(MaterialSystem::kMorphPushBytes == shaders::kMorphCompPushSize, "the morph push range");
-                static_assert(shaders::kMorphCompPushTargetsOffset == 8 * 4, "the morph push block's header words");
-                static_assert(8 + 3 * kMaxActiveMorphTargets <= shaders::kMorphCompPushSize / 4, "the targets fit");
-                Array<u32, kMaxActiveMorphTargets> chosen = {};
-                u32 chosen_count = 0;
-                u32 nonzero = 0;
-                for (u32 t = 0; t < count; ++t)
-                {
-                    const f32 w = object.morph_weights[t];
-                    if (!(w != 0.0f) || !IsFinite(w))
-                    {
-                        continue;
-                    }
-                    ++nonzero;
-                    u32 at = chosen_count;
-                    while (at > 0 && Abs(object.morph_weights[chosen[at - 1]]) < Abs(w))
-                    {
-                        --at;
-                    }
-                    if (at >= kMaxActiveMorphTargets)
-                    {
-                        continue;
-                    }
-                    const u32 last = chosen_count < kMaxActiveMorphTargets ? chosen_count : kMaxActiveMorphTargets - 1;
-                    for (u32 k = last; k > at; --k)
-                    {
-                        chosen[k] = chosen[k - 1];
-                    }
-                    chosen[at] = t;
-                    chosen_count = chosen_count < kMaxActiveMorphTargets ? chosen_count + 1 : chosen_count;
-                }
-                stats_.morph_targets_dropped += nonzero - chosen_count;
-                const u32 stride_words = mesh->Layout().stride / 4;
-                const u64 bytes = static_cast<u64>(mesh->VertexCount()) * mesh->Layout().stride;
-                if (chosen_count != 0 && morph_bytes_ + bytes <= kMaxMorphBytes)
-                {
-                    MorphJob job;
-                    job.mesh = mesh;
-                    job.weights = object.morph_weights;
-                    job.out_offset = morph_bytes_;
-                    job.push[0] = mesh->VertexCount();
-                    job.push[1] = stride_words;
-                    job.push[2] = AttributeWord(mesh->Layout(), 0);
-                    job.push[3] = AttributeWord(mesh->Layout(), 1);
-                    job.push[4] = AttributeWord(mesh->Layout(), 2);
-                    job.push[5] = mesh->VertexCount() * stride_words;
-                    job.push[6] = static_cast<u32>(morph_bytes_ / 4);
-                    job.push[7] = chosen_count;
-                    for (u32 k = 0; k < chosen_count; ++k)
-                    {
-                        const MeshMorphRange range = mesh->MorphTarget(chosen[k]);
-                        const f32 w = object.morph_weights[chosen[k]];
-                        u32 bits = 0;
-                        MemCopy(&bits, &w, 4);
-                        // Three words per target (shaders/morph.comp): eight fill the 32 words, 128 bytes, exactly.
-                        job.push[8 + k * 3] = range.first_delta;
-                        job.push[8 + k * 3 + 1] = range.delta_count;
-                        job.push[8 + k * 3 + 2] = bits;
-                    }
-                    morph_bytes_ += bytes;
-                    morph_job = static_cast<u32>(morph_jobs_.Size());
-                    morph_jobs_.Push(job);
-                    ++stats_.morphed_objects;
-                }
-                else if (chosen_count != 0)
-                {
-                    stats_.morph_targets_dropped += chosen_count;  // the budget is full: the base shape
-                }
-            }
-        }
+        const u32 morph_job = MorphJobFor(object);
         SortEntry& e = entries[entry_count++];
         e.joint_offset = joint_offset;
         e.morph_job = morph_job;

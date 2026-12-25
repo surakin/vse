@@ -29,6 +29,19 @@ VertexLayoutData StandardVertexLayout()
     return layout;
 }
 
+bool HasColor(const VertexLayoutData& layout)
+{
+    for (u32 i = 0; i < layout.attribute_count; ++i)
+    {
+        if (layout.attributes[i].location == kColorLocation &&
+            layout.attributes[i].format == rhi::VertexFormat::UNorm8x4)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 VertexLayoutData SkinnedVertexLayout(const VertexLayoutData& base)
 {
     ENGINE_ASSERT(base.skin_stride == 0 && base.attribute_count + 2 <= rhi::kMaxVertexAttributes,

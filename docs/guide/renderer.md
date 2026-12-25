@@ -688,6 +688,19 @@ must be an `*_SRGB` format, which is what the swapchain format is chosen to be, 
 - **A point light: `PointShadowView`.** Six pictures of 90 degrees plus the filter's border (`ShadowBorder`), along +X, -X, +Y, -Y, +Z and -Z. `ShadowFaceOf(direction)` says which one a lit point is in.
 - Nothing nearer to a spot or point light than 5 cm (a hundredth of a light's radius below 5 m, a ten-thousandth of one above 500 m) casts.
 
+### Shadow casters
+
+[[renderer::ShadowCasters]] (`engine/renderer/shadow_casters.h`) finds the objects each shadow view sees and gives every one the data its draw needs, also the objects behind the camera. No pass draws them yet. Call `Gather(scene, views, gbuffer)` once a frame, after
+`GBufferPass::Prepare` and before `FrameResources::Flush` and `GBufferPass::AddToGraph`.
+
+- **One record an object**, however many views see it: `Casters()` lists each once, in slot order, and `InView(i)` lists view `i`'s as indices into it. An object the G-buffer draws keeps its record, its palette and its morph job (`GBufferPass::DrawnAt`). The others get
+  a record (`FrameResources::WriteCaster`), a palette (`WriteCasterJoints`) and a morph job (`GBufferPass::RequestMorph`).
+- **Room of their own.** The last two arguments of the `FrameResources` constructor are the casters' records and joint matrices, both 0 by default. A shadow never takes a drawn object's place: without the room the casters in the highest slots are left out, counted in
+  [[renderer::ShadowCasterStats]] and logged when it starts. On Direct3D 12 a record past the object index stream (`kObjectIndexStreamEntries`) is left out too. The frame's morph budget is shared, and the drawn objects come first.
+- **What casts.** Not an object with `ObjectFlags::kHidden` or `kNoShadow`; one with `kShadowOnly` does. A blended material (`MaterialSystem::IsBlended`) casts nothing, and neither does what the G-buffer pass would refuse to draw. `RenderScene::Cull` takes the flags to
+  leave out as its last argument.
+- **Cost** (`renderer_bench --section shadows --rhi null`, Release, AMD Ryzen 9 7950X3D, one thread): the sun's 4 views over 1,000 and 10,000 objects take 0.09 and 1.4 ms, nearly every object being a caster; the 90 views of 15 point lights take 0.31 and 0.66 ms.
+
 ### The sky
 
 [[renderer::SkySettings]] says what shows where no surface was drawn: `SkyMode::Color` (the default; the flat colour the

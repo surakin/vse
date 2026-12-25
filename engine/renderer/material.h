@@ -483,6 +483,11 @@ public:
     /// - Param id: a live material.
     /// - Aborts: `id` is invalid or stale.
     bool IsInstanced(MaterialId id) const;
+    /// Returns whether the material's template blends with what is behind it.
+    ///
+    /// - Param id: a live material.
+    /// - Aborts: `id` is invalid or stale.
+    bool IsBlended(MaterialId id) const;
 
     /// Sets a scalar float member of the parameter block.
     ///

@@ -1,7 +1,8 @@
 // renderer_bench: records the Phase 5 performance baseline. Prints one line per measurement; nothing here is asserted
 // in CI. See docs/guide/renderer.md ("Performance notes") for what the numbers mean.
 //
-//   renderer_bench [--section graph|frame|gpu|lights|pool|text|ui|antialiasing|all] [--rhi null|vulkan|dx12|metal|auto]
+//   renderer_bench [--section graph|frame|gpu|lights|pool|shadows|text|ui|antialiasing|all] [--rhi
+//   null|vulkan|dx12|metal|auto]
 //   [--frames N]
 //   [--threads N]
 //             [--objects 1000|10000|50000] [--single]
@@ -29,6 +30,8 @@
 #include "os/os.h"
 #include "renderer/antialiasing.h"
 #include "renderer/render_graph.h"
+#include "renderer/shadow_casters.h"
+#include "renderer/shadow_views.h"
 #include "renderer/text_renderer.h"
 #include "rhi/backends/backends.h"
 #include "rhi/backend_registry.h"
@@ -752,6 +755,107 @@ bool ParseCount(const char* text, u32* out, u32 max)
     return true;
 }
 
+// ---- shadows: gathering the casters of a frame ----
+
+// The CPU time of ShadowCasters::Gather after the G-buffer's Prepare, over the demo scene.
+void BenchShadowsAt(rhi::Device* device, u32 objects, u32 frames)
+{
+    renderer_demo::DemoFrame owner;  // for its materials and templates; it draws nothing here
+    renderer_demo::DemoScene scene;
+    renderer_demo::FrameSetup fs;
+    fs.device = device;
+    fs.max_objects = objects + 16;
+    renderer_demo::SceneOptions so;
+    so.objects = objects;
+    so.lights = 0;
+    so.asset_dir = vse::build_paths::RENDERER_DEMO_ASSET_DIR;
+    if (!owner.Create(fs) || !scene.Create(device, owner.Materials(), owner.Templates(), so))
+    {
+        out::Print("could not create the scene for %u objects\n", objects);
+        return;
+    }
+    {
+        Camera camera = scene.OverviewCamera(static_cast<f32>(kWidth) / static_cast<f32>(kHeight));
+        FitCameraDepthRange(scene.Scene(), &camera, 0.1f);
+        FrameResources frame(device, objects + 16, 8, 1024, kDefaultFrameInstances, objects + 16);
+        GBufferPass gbuffer(device, owner.Materials(), &frame);
+        ShadowCasters casters(owner.Materials(), &frame);
+
+        Array<ShadowView, 90> views;
+        u32 counts[2] = {0, 15 * kPointShadowFaces};
+        Array<ShadowCascade, kMaxShadowCascades> cascades;
+        counts[0] = SunCascades(camera, Vec3(0.4f, 1.0f, 0.3f), scene.Scene().RenderOrigin(),
+                                ShadowPresetOf(ShadowQuality::High), 200.0f, nullptr, &cascades);
+        u64 number = 0;
+        for (const u32 count : counts)
+        {
+            for (u32 i = 0; i < count; ++i)
+            {
+                if (count == counts[0])
+                {
+                    views[i] = cascades[i].view;
+                    continue;
+                }
+                const u32 l = i / kPointShadowFaces;
+                Light light;
+                light.type = LightType::Point;
+                light.position = Vec3(static_cast<f32>(l % 5) * 8.0f - 16.0f, 3.0f,
+                                      static_cast<f32>(l / 5) * 8.0f - 8.0f);
+                light.radius = 12.0f;
+                views[i] = PointShadowView(light, i % kPointShadowFaces, 512, 2);
+            }
+            Samples gather;
+            for (u32 i = 0; i < frames + 5; ++i)
+            {
+                device->BeginFrame();
+                owner.Materials()->BeginFrame(number);
+                owner.Materials()->FlushMaterials();
+                frame.BeginFrame(number++);
+                gbuffer.Prepare(scene.Scene(), Frustum::FromViewProjection(camera.ViewProjection()));
+                const double t0 = Now();
+                casters.Gather(scene.Scene(), Span<const ShadowView>(views.Data(), count), &gbuffer);
+                const double t1 = Now();
+                frame.Flush();
+                device->EndFrame();
+                if (i >= 5)
+                {
+                    gather.Add(t1 - t0);
+                }
+            }
+            const ShadowCasterStats& s = casters.Stats();
+            out::Print("shadows objects %6u  views %3u  median %8.1f us  min %8.1f us  casters %u  in all views %u  "
+                       "not drawn %u  left out %u\n",
+                       objects, count, gather.Median() * 1e6, gather.Min() * 1e6, s.casters, s.view_casters, s.written,
+                       s.refused + s.blended + s.records_dropped + s.joints_dropped);
+        }
+        device->WaitIdle();
+    }
+    scene.Destroy();
+    owner.Destroy();
+}
+
+void BenchShadows(const Options& o)
+{
+    out::Print("# shadows: CPU time of gathering the casters of the sun's views and of 15 point lights'\n");
+    const u32 counts[] = {1000, 10000};
+    for (u32 objects : counts)
+    {
+        if (o.objects != 0 && o.objects != objects)
+        {
+            continue;
+        }
+        rhi::NullDevicePtr null_holder;
+        rhi::DevicePtr gpu = MakeDevice(o, &null_holder);
+        rhi::Device* device = o.null_device ? static_cast<rhi::Device*>(null_holder.Get()) : gpu.Get();
+        if (device == nullptr)
+        {
+            out::Print("no device\n");
+            return;
+        }
+        BenchShadowsAt(device, objects, o.frames);
+    }
+}
+
 bool Section(const Options& o, const char* name)
 {
     return CStrCompare(o.section, "all") == 0 || CStrCompare(o.section, name) == 0;
@@ -916,7 +1020,7 @@ void BenchAntiAliasing(const Options& o)
 int Usage(const char* program)
 {
     out::PrintError(
-        "usage: %s [--section graph|frame|gpu|lights|pool|text|ui|antialiasing|all] [--rhi null|vulkan|dx12|metal|auto] [--frames 1-500] [--threads 0-64] [--objects 1000|10000|50000] [--single]\n",
+        "usage: %s [--section graph|frame|gpu|lights|pool|shadows|text|ui|antialiasing|all] [--rhi null|vulkan|dx12|metal|auto] [--frames 1-500] [--threads 0-64] [--objects 1000|10000|50000] [--single]\n",
         program);
     return 2;
 }
@@ -947,7 +1051,8 @@ int main(int argc, char** argv)
     {
         o.section = value.Data();
         if (!Section(o, "graph") && !Section(o, "frame") && !Section(o, "lights") && !Section(o, "pool") &&
-            !Section(o, "gpu") && !Section(o, "text") && !Section(o, "ui") && !Section(o, "antialiasing"))
+            !Section(o, "gpu") && !Section(o, "shadows") && !Section(o, "text") && !Section(o, "ui") &&
+            !Section(o, "antialiasing"))
         {
             return Usage(program);
         }
@@ -980,7 +1085,7 @@ int main(int argc, char** argv)
         return Usage(program);
     }
     if (!o.null_device && (Section(o, "frame") || Section(o, "lights") || Section(o, "pool") || Section(o, "gpu") ||
-                           Section(o, "antialiasing")))
+                           Section(o, "shadows") || Section(o, "antialiasing")))
     {
         char why[256] = {};
         const rhi::BackendDescriptor* backend = rhi::ResolveBackend(o.backend, why, sizeof(why));
@@ -1010,6 +1115,10 @@ int main(int argc, char** argv)
     if (Section(o, "pool"))
     {
         BenchPool(o);
+    }
+    if (Section(o, "shadows"))
+    {
+        BenchShadows(o);
     }
     if (Section(o, "text"))
     {

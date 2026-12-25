@@ -78,6 +78,13 @@ VertexLayoutData ColorVertexLayout();
 /// - Thread-safety: thread-safe. A pure function of its argument.
 VertexLayoutData SkinnedVertexLayout(const VertexLayoutData& base);
 
+/// The shader input location of the per-vertex color ([[renderer::ColorVertexLayout]]).
+inline constexpr u32 kColorLocation = 4;
+/// Returns whether a layout has per-vertex colors: a material must read them, and only then.
+///
+/// - Param layout: the layout.
+/// - Fails: never.
+bool HasColor(const VertexLayoutData& layout);
 /// The shader input location of the skin joint indices (vertex binding 1).
 inline constexpr u32 kSkinJointsLocation = 5;
 /// The shader input location of the skin weights (vertex binding 1).

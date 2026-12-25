@@ -1353,6 +1353,11 @@ bool MaterialSystem::IsInstanced(MaterialId id) const
     return templates_[Get(id).template_index].desc.instanced;
 }
 
+bool MaterialSystem::IsBlended(MaterialId id) const
+{
+    return templates_[Get(id).template_index].desc.state.alpha_blend;
+}
+
 MaterialId MaterialSystem::CreateMaterial(TemplateId tmpl, PermutationKey key, const char* name)
 {
     ENGINE_ASSERT(tmpl.IsValid() && tmpl.index < desc_.max_templates && templates_[tmpl.index].alive &&

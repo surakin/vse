@@ -549,15 +549,17 @@ public:
     /// - Aborts: `slot` is out of range or dead.
     const InstancedObject& InstancedAt(u32 slot) const;
 
-    /// Finds the objects that may be visible: live, not hidden, and not culled by the frustum.
+    /// Finds the objects that may be in a view: live, without a flag of `skip`, and not culled by the frustum.
     ///
     /// - Param frustum: the view volume, in world space.
     /// - Param out_slots: receives the slot numbers in increasing order.
     /// - Param capacity: size of `out_slots`; at least [[renderer::RenderScene::SlotCount]].
+    /// - Param skip: `ObjectFlags` bits that leave an object out. The default is what is not drawn; a shadow view
+    /// leaves out `kHidden | kNoShadow` instead.
     /// - Returns: the number of slots written.
     /// - Aborts: `out_slots` is null or `capacity` is below the slot count.
     /// - Ownership: `out_slots` is borrowed for the call.
-    u32 Cull(const Frustum& frustum, u32* out_slots, u32 capacity) const;
+    u32 Cull(const Frustum& frustum, u32* out_slots, u32 capacity, u32 skip = ObjectFlags::kNotDrawn) const;
 
     /// How [[renderer::RenderScene::Cull]] finds the visible objects.
     enum class CullMode : u8
@@ -614,8 +616,8 @@ private:
     void UnindexObject(u32 slot);
     // Puts the object's world bounds (its `local` bounds under its transform) in the object and the cull index.
     void MoveBounds(u32 slot);
-    u32 CullFlat(const Frustum& frustum, u32* out_slots) const;
-    u32 CullBvh(const Frustum& frustum, u32* out_slots) const;
+    u32 CullFlat(const Frustum& frustum, u32* out_slots, u32 skip) const;
+    u32 CullBvh(const Frustum& frustum, u32* out_slots, u32 skip) const;
 
     Vec3d render_origin_ = Vec3d(0, 0, 0);
     Vector<ObjectSlot> objects_;

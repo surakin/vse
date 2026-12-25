@@ -38,6 +38,19 @@ u64 SliceAlignment(u64 binding_alignment, u64 element)
     return a / Gcd(a, element) * element;
 }
 
+ObjectData MakeObjectData(const RenderObject& object, u32 joint_offset)
+{
+    ObjectData data;
+    data.world = object.transform;
+    data.normal = NormalMatrix(object.transform);
+    if (joint_offset != kNoJoints)
+    {
+        // The palette offset rides in the normal matrix's unused translation column (exact below 2^24).
+        data.normal.col[3].x = static_cast<f32>(joint_offset);
+    }
+    return data;
+}
+
 }  // namespace
 
 FrameData MakeFrameData(const Camera& camera, u32 width, u32 height, f32 time_seconds, f32 delta_seconds,
@@ -59,12 +72,13 @@ FrameData MakeFrameData(const Camera& camera, u32 width, u32 height, f32 time_se
 }
 
 FrameResources::FrameResources(rhi::Device* device, u32 max_objects, u32 max_lights, u32 max_joint_matrices,
-                               u32 max_instances)
+                               u32 max_instances, u32 max_casters, u32 max_caster_joints)
     : device_(device), max_lights_(max_lights), max_objects_(max_objects), max_joints_(max_joint_matrices),
-      max_instances_(max_instances)
+      max_casters_(max_casters), max_caster_joints_(max_caster_joints), max_instances_(max_instances)
 {
     ENGINE_ASSERT(device != nullptr && max_objects > 0 && max_lights > 0 && max_lights <= kMaxLights &&
-                      max_joint_matrices > 0 && max_joint_matrices <= kMaxJointMatrices && max_instances > 0,
+                      max_joint_matrices > 0 && max_joint_matrices <= kMaxJointMatrices &&
+                      max_caster_joints <= kMaxJointMatrices - max_joint_matrices && max_instances > 0,
                   "FrameResources: need a device, at least one object, one to kMaxLights lights and a joint palette");
     Build();
 }
@@ -80,7 +94,7 @@ void FrameResources::Build()
     light_stride_ = AlignUp(static_cast<u64>(max_lights) * sizeof(LightData),
                             SliceAlignment(caps.min_storage_buffer_offset_alignment, sizeof(LightData)));
 
-    joint_stride_ = AlignUp(static_cast<u64>(max_joints_) * kJointMatrixBytes,
+    joint_stride_ = AlignUp((static_cast<u64>(max_joints_) + max_caster_joints_) * kJointMatrixBytes,
                             SliceAlignment(caps.min_storage_buffer_offset_alignment, kJointMatrixBytes));
 
     instance_stride_ = AlignUp(static_cast<u64>(max_instances_) * sizeof(GpuInstance),
@@ -235,6 +249,8 @@ void FrameResources::Release()
     light_buffer_ = {};
     begun_ = false;
     joints_written_ = 0;
+    casters_written_ = 0;
+    caster_joints_written_ = 0;
     instances_written_ = 0;
     objects_written_ = 0;
     lights_written_ = 0;
@@ -255,6 +271,8 @@ void FrameResources::BeginFrame(u64 frame_index)
     objects_written_ = 0;
     lights_written_ = 0;
     joints_written_ = 0;
+    casters_written_ = 0;
+    caster_joints_written_ = 0;
     instances_written_ = 0;
     motion_written_ = false;
 }
@@ -275,15 +293,8 @@ u32 FrameResources::WriteObjects(const RenderScene& scene, const u32* slots, u32
     byte* base = object_mapped_ + object_stride_ * slot_;
     for (u32 i = 0; i < count; ++i)
     {
-        const RenderObject& object = scene.ObjectAt(slots[i]);
-        ObjectData data;
-        data.world = object.transform;
-        data.normal = NormalMatrix(object.transform);
-        if (joint_offsets != nullptr && joint_offsets[i] != kNoJoints)
-        {
-            // The palette offset rides in the normal matrix's unused translation column (exact below 2^24).
-            data.normal.col[3].x = static_cast<f32>(joint_offsets[i]);
-        }
+        const ObjectData data = MakeObjectData(scene.ObjectAt(slots[i]),
+                                               joint_offsets != nullptr ? joint_offsets[i] : kNoJoints);
         MemCopy(base + static_cast<usize>(i) * sizeof(ObjectData), &data, sizeof(ObjectData));
     }
     objects_written_ = count;
@@ -337,6 +348,35 @@ u32 FrameResources::WriteJoints(const f32* matrices, u32 count)
     MemCopy(joint_mapped_ + joint_stride_ * slot_ + static_cast<usize>(offset) * kJointMatrixBytes, matrices,
             static_cast<usize>(count) * kJointMatrixBytes);
     joints_written_ += count;
+    return offset;
+}
+
+u32 FrameResources::WriteCaster(const RenderObject& object, u32 joint_offset)
+{
+    ENGINE_ASSERT(begun_, "FrameResources::WriteCaster: BeginFrame was not called");
+    if (casters_written_ == max_casters_)
+    {
+        return kNoRecord;
+    }
+    const u32 record = FirstCasterRecord() + casters_written_++;
+    const ObjectData data = MakeObjectData(object, joint_offset);
+    MemCopy(object_mapped_ + object_stride_ * slot_ + static_cast<usize>(record) * sizeof(ObjectData), &data,
+            sizeof(ObjectData));
+    return record;
+}
+
+u32 FrameResources::WriteCasterJoints(const f32* matrices, u32 count)
+{
+    ENGINE_ASSERT(begun_ && matrices != nullptr,
+                  "FrameResources::WriteCasterJoints: BeginFrame was not called or null");
+    if (count == 0 || count > max_caster_joints_ - caster_joints_written_)
+    {
+        return kNoJoints;
+    }
+    const u32 offset = max_joints_ + caster_joints_written_;
+    MemCopy(joint_mapped_ + joint_stride_ * slot_ + static_cast<usize>(offset) * kJointMatrixBytes, matrices,
+            static_cast<usize>(count) * kJointMatrixBytes);
+    caster_joints_written_ += count;
     return offset;
 }
 
@@ -493,6 +533,18 @@ void FrameResources::Flush()
         device_->FlushMappedBuffer(joint_buffer_, joint_stride_ * slot_,
                                    static_cast<u64>(joints_written_) * kJointMatrixBytes);
     }
+    if (caster_joints_written_ > 0)
+    {
+        device_->FlushMappedBuffer(joint_buffer_,
+                                   joint_stride_ * slot_ + static_cast<u64>(max_joints_) * kJointMatrixBytes,
+                                   static_cast<u64>(caster_joints_written_) * kJointMatrixBytes);
+    }
+    if (casters_written_ > 0 && !motion_written_)  // with motion the whole region is flushed below
+    {
+        device_->FlushMappedBuffer(object_buffer_,
+                                   object_stride_ * slot_ + static_cast<u64>(FirstCasterRecord()) * sizeof(ObjectData),
+                                   static_cast<u64>(casters_written_) * sizeof(ObjectData));
+    }
     if (instances_written_ > 0)
     {
         device_->FlushMappedBuffer(instance_buffer_, instance_stride_ * slot_,
@@ -524,7 +576,8 @@ BufferRegion FrameResources::ObjectRegion() const
 BufferRegion FrameResources::JointRegion() const
 {
     ENGINE_ASSERT(begun_, "FrameResources::JointRegion: BeginFrame was not called");
-    return BufferRegion{joint_buffer_, joint_stride_ * slot_, static_cast<u64>(max_joints_) * kJointMatrixBytes};
+    return BufferRegion{joint_buffer_, joint_stride_ * slot_,
+                        (static_cast<u64>(max_joints_) + max_caster_joints_) * kJointMatrixBytes};
 }
 
 BufferRegion FrameResources::LightRegion() const

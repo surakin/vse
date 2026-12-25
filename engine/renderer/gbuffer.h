@@ -329,7 +329,7 @@ struct GBufferStats
     /// Skinned objects not drawn because the frame's joint palette had no room for their matrices (the budget is
     /// `renderer.joint_palette_bytes`); each is skipped whole, never drawn with a stale or partial pose.
     u32 skinned_dropped = 0;
-    /// Objects drawn with their morph targets applied this frame.
+    /// Objects whose morph targets were applied this frame, those of `RequestMorph` included.
     ///
     /// One per mesh and weights, so an entity whose mesh has several material slots counts once.
     u32 morphed_objects = 0;
@@ -360,6 +360,19 @@ struct GBufferStats
     u32 instance_chunks_accepted = 0;
     /// Instances tested one by one.
     u32 instances_tested = 0;
+};
+
+/// No morph job: the object is drawn from its mesh's own vertices.
+inline constexpr u32 kNoMorphJob = 0xFFFFFFFFu;
+
+/// One object a prepared G-buffer pass draws. Its record is its index in the object buffer.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct GBufferDrawn
+{
+    u32 slot = 0;                  ///< The object's slot in the scene.
+    u32 joint_offset = kNoJoints;  ///< Where its palette starts, or [[renderer::kNoJoints]].
+    u32 morph_job = kNoMorphJob;   ///< Its morph job, or [[renderer::kNoMorphJob]].
 };
 
 /// What one view drew in its last frame, for the next one's motion vectors. Give each view its own.
@@ -494,6 +507,22 @@ public:
     /// - Fails: never.
     GBufferStats Stats() const { return stats_; }
 
+    /// Returns one of the objects the last `Prepare` wrote a record for.
+    ///
+    /// - Param record: the record, below `Stats().drawn_objects`.
+    /// - Returns: the object.
+    /// - Aborts: `record` is out of range.
+    GBufferDrawn DrawnAt(u32 record) const;
+    /// Asks for the morphed vertices of an object that this pass does not draw, a shadow's caster out of view: they are
+    /// written with those of the drawn objects, which come first when the frame's morph budget is short. An object with
+    /// the mesh and the weights of an earlier one shares its job.
+    ///
+    /// - Param object: the object; its mesh must be valid.
+    /// - Returns: the job, or [[renderer::kNoMorphJob]] when nothing morphs or the budget is full.
+    /// - Aborts: called after `AddToGraph`, or the object has no mesh.
+    /// - Ownership: the object's mesh and weights are borrowed until the pass has been recorded.
+    u32 RequestMorph(const RenderObject& object);
+
 private:
     struct SortEntry;  // one visible object on its way into the draw list; defined in gbuffer.cpp
     Mat4 Previous(Vector<MotionHistory::Drawn>* history, u32 slot, u64 key, const Mat4& world);
@@ -522,7 +551,7 @@ private:
         u64 out_offset = 0;
         Array<u32, 32> push = {};
     };
-    static constexpr u32 kNoMorphJob = 0xFFFFFFFFu;
+    u32 MorphJobFor(const RenderObject& object);
     static void Record(const PassExecuteContext& context, void* user);
     void PrepareInstanced(const RenderScene& scene, const Frustum& frustum, const PipelineTarget& target);
     void PrepareTree(u32 slot, const InstancedObject& obj, const Frustum& frustum, const PipelineTarget& target,

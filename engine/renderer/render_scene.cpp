@@ -378,18 +378,18 @@ const Light& RenderScene::LightAt(u32 slot) const
     return lights_[slot].light;
 }
 
-u32 RenderScene::Cull(const Frustum& frustum, u32* out_slots, u32 capacity) const
+u32 RenderScene::Cull(const Frustum& frustum, u32* out_slots, u32 capacity, u32 skip) const
 {
     ENGINE_ASSERT(out_slots != nullptr && capacity >= slots_used_,
                   "Cull: the output array is null or smaller than the slot count");
     if (cull_mode_ == CullMode::Bvh && cull_index_ != nullptr)
     {
-        return CullBvh(frustum, out_slots);
+        return CullBvh(frustum, out_slots, skip);
     }
-    return CullFlat(frustum, out_slots);
+    return CullFlat(frustum, out_slots, skip);
 }
 
-u32 RenderScene::CullBvh(const Frustum& frustum, u32* out_slots) const
+u32 RenderScene::CullBvh(const Frustum& frustum, u32* out_slots, u32 skip) const
 {
     u32 count = 0;
     const spatial::QueryStats stats = spatial::Overlap(cull_index_->set, Frustumd(frustum), spatial::QueryFilter(),
@@ -397,7 +397,7 @@ u32 RenderScene::CullBvh(const Frustum& frustum, u32* out_slots) const
                                                        {
                                                            const u32 slot = static_cast<u32>(item.key);
                                                            const ObjectSlot& s = objects_[slot];
-                                                           if ((s.object.flags & ObjectFlags::kNotDrawn) == 0 &&
+                                                           if ((s.object.flags & skip) == 0 &&
                                                                frustum.Visible(s.object.bounds))
                                                            {
                                                                out_slots[count++] = slot;
@@ -406,15 +406,15 @@ u32 RenderScene::CullBvh(const Frustum& frustum, u32* out_slots) const
                                                        });
     if (stats.refused_input)
     {  // a frustum the tree refuses (a plane that is not finite): the flat scan decides, so both modes agree
-        return CullFlat(frustum, out_slots);
+        return CullFlat(frustum, out_slots, skip);
     }
     if (unindexed_ != 0)
     {  // objects with a box the hierarchy cannot hold are tested one by one, as the flat scan does
         for (u32 slot = 0; slot < slots_used_; ++slot)
         {
             const ObjectSlot& s = objects_[slot];
-            if (s.alive && cull_index_->handle[slot] == spatial::kInvalidSetHandle &&
-                (s.object.flags & ObjectFlags::kNotDrawn) == 0 && frustum.Visible(s.object.bounds))
+            if (s.alive && cull_index_->handle[slot] == spatial::kInvalidSetHandle && (s.object.flags & skip) == 0 &&
+                frustum.Visible(s.object.bounds))
             {
                 out_slots[count++] = slot;
             }
@@ -425,13 +425,13 @@ u32 RenderScene::CullBvh(const Frustum& frustum, u32* out_slots) const
     return count;
 }
 
-u32 RenderScene::CullFlat(const Frustum& frustum, u32* out_slots) const
+u32 RenderScene::CullFlat(const Frustum& frustum, u32* out_slots, u32 skip) const
 {
     u32 count = 0;
     for (u32 slot = 0; slot < slots_used_; ++slot)
     {
         const ObjectSlot& s = objects_[slot];
-        if (!s.alive || (s.object.flags & ObjectFlags::kNotDrawn) != 0)
+        if (!s.alive || (s.object.flags & skip) != 0)
         {
             continue;
         }
