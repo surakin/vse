@@ -577,6 +577,8 @@ tests/renderer/shadow_views_test.cpp            35
 tests/renderer/shadow_casters_test.cpp          35
 tests/renderer/shadow_pass_test.cpp             35
 tests/rhi/shadow_pass_gpu_test.cpp              35
+tests/renderer/scene_shadow_test.cpp            35
+tests/rhi/sun_shadow_gpu_test.cpp               35
 test:game_screenshot                              34   # Phase 34 Day 632: the game drawn offscreen
 test:game_title_screenshot                        34   # Phase 34 Day 639: the title menu over the level, offscreen
 test:game_first_person_screenshot                 34   # Phase 34 Day 633: the game from the player's eyes, offscreen

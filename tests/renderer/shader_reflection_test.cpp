@@ -228,13 +228,18 @@ TEST_CASE("A structured buffer's reflected stride is the C++ element's size, and
                 CHECK(b.stride == sizeof(LightData));
                 ++found;
             }
+            else if (CStrCompare(b.name, "shadow_views") == 0)
+            {
+                CHECK(b.stride == sizeof(ShadowViewData));
+                ++found;
+            }
             else
             {
                 CHECK(b.stride == 0);
             }
         }
     }
-    CHECK(found == 2);
+    CHECK(found == 3);
     for (const Blob& blob : kAllBlobs)
     {
         const ShaderReflection r = Load(blob);

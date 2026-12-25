@@ -14,7 +14,7 @@
 //
 // Interface
 //   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 448 bytes)
-//   set 1, binding 4: storage buffer of LightData (48 bytes each); the other set 1 bindings belong to the fragment shader
+//   set 1, binding 4: storage buffer of LightData (64 bytes each); the other set 1 bindings belong to the fragment shader
 //   vertex output location 0: flat uint light index
 
 #include "target_common.slang"
@@ -33,6 +33,7 @@ struct LightData {
     float4 direction;
     float4 color;
     float4 position_radius;
+    uint4 shadow;  // x: the light's first shadow view, y: how many it has (0: no shadow)
 };
 
 #define LIGHT_VOLUME_SEGMENTS 16

@@ -7,6 +7,9 @@
 #include "containers/hash_map.h"
 #include "containers/unique_ptr.h"
 #include "renderer/antialiasing.h"
+#include "renderer/shadow_casters.h"
+#include "renderer/shadow_pass.h"
+#include "renderer/shadow_views.h"
 #include "renderer/shadows.h"
 #include "renderer/scale_pass.h"
 #include "renderer/motion_background_pass.h"
@@ -167,6 +170,24 @@ template <> struct Hash<renderer::detail::LabelKeyView>
 
 namespace vse::renderer
 {
+
+/// The shadows of a [[renderer::SceneFrame]]'s last frame.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct SceneShadowStats
+{
+    /// The sun's cascades drawn; 0 without shadows.
+    u32 sun_cascades = 0;
+    /// Directional lights that cast shadows but have no map, because an earlier one in the scene has it: they light
+    /// everything.
+    u32 suns_without_map = 0;
+    /// Objects out of the picture whose data there is room for; 0 while shadows are off.
+    u32 caster_room = 0;
+    /// The objects that cast.
+    ShadowCasterStats casters;
+    /// What was drawn into the sun's map.
+    ShadowPassStats sun;
+};
 
 /// The frame of a lit scene: owns the material system, the per-frame buffers and the passes, and renders
 /// [[renderer::RenderScene]]s with them.
@@ -354,6 +375,10 @@ public:
     const GBufferStats& GBufferStatistics() const { return gbuffer_stats_; }
     /// The lights of the last frame.
     const LightSummary& Lights() const { return light_summary_; }
+    /// The shadows of the last frame.
+    ///
+    /// - Fails: never.
+    const SceneShadowStats& Shadows() const { return shadow_stats_; }
     /// The point-light draws the last frame recorded.
     u32 PointDraws() const { return lighting_ ? lighting_->PointDrawsRecorded() : 0; }
     /// Rejected objects of the last frame (see GBufferPass::Prepare).
@@ -388,6 +413,19 @@ private:
     ShadowQuality reported_shadows_ = ShadowQuality::Off;     // likewise for shadows
     bool reported_scale_ = false;                             // that the render scale is ignored was logged
     UniquePtr<SkyPass> sky_;
+    // Resolves the shadow settings and gives the frame's buffers the room they need; false: no shadows this frame.
+    bool ResolveFrameShadows(const FrameContext& context, ShadowPreset* preset);
+    // The sun's cascades, their casters and what the lighting shader reads of them. After the G-buffer's Prepare.
+    void PrepareSunShadow(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, f32 distance);
+    UniquePtr<ShadowCasters> shadow_casters_;
+    UniquePtr<ShadowPass> sun_pass_;
+    Vector<ShadowView> shadow_views_;  // the frame's views, in the order the shaders index them
+    Vector<ShadowTile> sun_tiles_;
+    Vector<LightShadow> light_shadows_;
+    SceneShadowStats shadow_stats_;
+    bool
+        shadow_room_failed_ = false;  // the buffers could not grow: not tried again until the setting or device changes
+    bool reported_suns_ = false;      // that a sun has no map was logged; again after a frame without
     UniquePtr<TerrainPass> terrain_;
     TerrainSelectSettings terrain_select_;
     bool terrain_select_set_ = false;  // SetTerrainSelect was called: the render settings no longer decide

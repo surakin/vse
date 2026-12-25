@@ -360,11 +360,7 @@ void RegisterBuiltinSettings(SettingsRegistry* registry)
     }
     add(MakeBool("gpu_timings", CostClass::Dynamic, false), settings::kGpuTimings);
     add(MakeEnum("antialiasing", CostClass::PipelineRebuild, kAntiAliasingNames, 2), settings::kAntiAliasing);
-    {
-        SettingDesc d = MakeEnum("shadows", CostClass::PipelineRebuild, kShadowNames, 0);
-        d.mechanism_only = true;
-        add(d, settings::kShadows);
-    }
+    add(MakeEnum("shadows", CostClass::PipelineRebuild, kShadowNames, 0), settings::kShadows);
     {
         SettingDesc d;
         d.name = "shadow_distance";
@@ -373,7 +369,6 @@ void RegisterBuiltinSettings(SettingsRegistry* registry)
         d.default_float = 80.0f;
         d.min_float = 10.0f;
         d.max_float = 1000.0f;
-        d.mechanism_only = true;
         add(d, settings::kShadowDistance);
     }
 }

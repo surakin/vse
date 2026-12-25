@@ -55,10 +55,10 @@ void Fill(RenderScene* scene, const ShadowRig& rig, const Meshes& m, Vector<Shap
     range.first_index = 12;
     range.index_count = 12;
     scene->AddObject(range);
-    shapes->Push(Shape{&m.cube, box});
-    shapes->Push(Shape{&m.tinted, tint});
-    shapes->Push(Shape{&m.floor, ground});
-    shapes->Push(Shape{&m.cube, part, 12, 12});
+    shapes->Push(Shape(m.cube, box));
+    shapes->Push(Shape(m.tinted, tint));
+    shapes->Push(Shape(m.floor, ground));
+    shapes->Push(Shape(m.cube, part, 12, 12));
 }
 
 void CheckTile(const Vector<f32>& map, const Vector<Shape>& shapes, const ShadowView& view,
@@ -224,7 +224,7 @@ TEST_CASE("Drawing a shadow tile again clears it and leaves the rest of the text
         const Mat4 at = ModelMatrix(Vec3(0, 0, 0), 2.0f, 0.3f);
         one.AddObject(Object(meshes.gpu_cube, rig.plain, at));
         Vector<Shape> box;
-        box.Push(Shape{&meshes.cube, at});
+        box.Push(Shape(meshes.cube, at));
         const ShadowTile left[] = {{0, kLeft}};
         rig.Draw(one, Of(views), Of(left), true);
         const Vector<f32> after = rig.Read();
@@ -320,7 +320,7 @@ TEST_CASE("The sun's tile keeps casters above it, culls back faces and moves by 
         RenderScene one(RenderSceneDesc{});
         one.AddObject(Object(meshes.gpu_cube, rig.plain, at));
         Vector<Shape> box;
-        box.Push(Shape{&meshes.cube, at});
+        box.Push(Shape(meshes.cube, at));
         rig.Draw(one, Of(pair), Of(both), false);
         const Vector<f32> map = rig.Read();
         CheckTile(map, box, pair[0], kLeft);
@@ -343,9 +343,9 @@ TEST_CASE("The sun's tile keeps casters above it, culls back faces and moves by 
         two.AddObject(Object(meshes.gpu_tinted, rig.colored, west));
         two.AddObject(Object(meshes.gpu_cube, rig.plain, east));
         Vector<Shape> in_west;
-        in_west.Push(Shape{&meshes.tinted, west});
+        in_west.Push(Shape(meshes.tinted, west));
         Vector<Shape> in_east;
-        in_east.Push(Shape{&meshes.cube, east});
+        in_east.Push(Shape(meshes.cube, east));
         rig.Draw(two, Of(apart), Of(both), false);
         CHECK(rig.pass->Stats().draws == 2);
         const Vector<f32> split = rig.Read();

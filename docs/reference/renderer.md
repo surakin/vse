@@ -1395,7 +1395,7 @@ Byte size of the region.
 struct LightData { ... }
 ```
 
-One light as the lighting shaders read it (std430, 48 bytes).
+One light as the lighting shaders read it (std430, 64 bytes).
 
 | Field | Value |
 |---|---|
@@ -1433,6 +1433,160 @@ Vec4 position_radius;
 
 xyz: a point light's position; w: its radius. Unused (zero) for a directional light.
 
+### `shadow_first` {#renderer-lightdata-shadow-first}
+
+`variable renderer::LightData::shadow_first` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+u32 shadow_first;
+```
+
+The light's first entry among the shadow views.
+
+### `shadow_count` {#renderer-lightdata-shadow-count}
+
+`variable renderer::LightData::shadow_count` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+u32 shadow_count;
+```
+
+How many shadow views it has; 0 for a light without shadows.
+
+### `pad` {#renderer-lightdata-pad}
+
+`variable renderer::LightData::pad` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+u32 pad[2];
+```
+
+Zero.
+
+## `LightDataStride(rhi::ShaderFormat)` {#renderer-lightdatastride-rhi-shaderformat}
+
+`function renderer::LightDataStride` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+constexpr u32 LightDataStride(rhi::ShaderFormat format);
+```
+
+Returns the bytes of a [`renderer::LightData`](#renderer-lightdata) that a device's lighting shaders read: 64 where they are minted with shadows ([`renderer::HasShadowShaders`](#renderer-hasshadowshaders-rhi-shaderformat)), else the 48 before the shadow views.
+
+| Field | Value |
+|---|---|
+| Parameter `format` | the device's shader format. |
+| Returns | the stride of the light buffer. |
+| Fails | never. |
+
+## `ShadowViewData` {#renderer-shadowviewdata}
+
+`struct renderer::ShadowViewData` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+struct ShadowViewData { ... }
+```
+
+One shadow view as the lighting shaders read it (std430, 112 bytes); see [`renderer::MakeShadowViewData`](#renderer-makeshadowviewdata-const-shadowview-amp-const-rhi-scissorrect-amp-u32-u32-const-shadowpreset-amp).
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `to_map` {#renderer-shadowviewdata-to-map}
+
+`variable renderer::ShadowViewData::to_map` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+Mat4 to_map;
+```
+
+Scene space to the depth texture: xy are texture coordinates in the whole texture and z the depth, times w.
+
+### `bounds` {#renderer-shadowviewdata-bounds}
+
+`variable renderer::ShadowViewData::bounds` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+Vec4 bounds;
+```
+
+Where in the texture a comparison may be centered: the smallest xy, then the largest.
+
+### `range` {#renderer-shadowviewdata-range}
+
+`variable renderer::ShadowViewData::range` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+Vec4 range;
+```
+
+x: the distance along the camera's axis where the mix with the next view begins; y: where this view ends; z: how far a lit point is moved along its normal, in metres. x and y are a sun cascade's.
+
+### `texel` {#renderer-shadowviewdata-texel}
+
+`variable renderer::ShadowViewData::texel` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+Vec4 texel;
+```
+
+x, y: the side of a texel in texture coordinates; z: comparisons along each side of the filter.
+
+## `kMaxShadowViews` {#renderer-kmaxshadowviews}
+
+`variable renderer::kMaxShadowViews` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+inline constexpr u32 kMaxShadowViews;
+```
+
+The most shadow views one frame writes.
+
+## `LightShadow` {#renderer-lightshadow}
+
+`struct renderer::LightShadow` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+struct LightShadow { ... }
+```
+
+Names the shadow views of one light for [`renderer::FrameResources::WriteLights`](#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt).
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `slot` {#renderer-lightshadow-slot}
+
+`variable renderer::LightShadow::slot` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+u32 slot;
+```
+
+The light's slot in the scene.
+
+### `first_view` {#renderer-lightshadow-first-view}
+
+`variable renderer::LightShadow::first_view` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+u32 first_view;
+```
+
+Its first view among those of [`renderer::FrameResources::WriteShadowViews`](#renderer-frameresources-writeshadowviews-span-lt-const-shadowviewdata-gt).
+
+### `view_count` {#renderer-lightshadow-view-count}
+
+`variable renderer::LightShadow::view_count` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+u32 view_count;
+```
+
+Its views.
+
 ## `LightSummary` {#renderer-lightsummary}
 
 `struct renderer::LightSummary` — defined in `engine/renderer/frame_data.h`
@@ -1441,7 +1595,7 @@ xyz: a point light's position; w: its radius. Unused (zero) for a directional li
 struct LightSummary { ... }
 ```
 
-What [`renderer::FrameResources::WriteLights`](#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp) found in the scene.
+What [`renderer::FrameResources::WriteLights`](#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt) found in the scene.
 
 | Field | Value |
 |---|---|
@@ -1669,6 +1823,24 @@ Returns whether both buffers were created and mapped.
 | Field | Value |
 |---|---|
 | Fails | never; false means creation failed (logged) and every write will fail. |
+
+### `SetCasterRoom(u32,u32)` {#renderer-frameresources-setcasterroom-u32-u32}
+
+`method renderer::FrameResources::SetCasterRoom` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+bool SetCasterRoom(u32 max_casters, u32 max_caster_joints);
+```
+
+Gives the objects that only cast a shadow another amount of room, by making the buffers again. Call it between `Device::BeginFrame` and `BeginFrame`, or outside a frame.
+
+| Field | Value |
+|---|---|
+| Parameter `max_casters` | as for the constructor. |
+| Parameter `max_caster_joints` | as for the constructor. |
+| Returns | true with the new room; the same room as before changes nothing, unless the buffers are missing. |
+| Fails | returns false, logging the reason, if the buffers cannot be made; the room is then what it was, and `Valid` says whether the old buffers could be made again. If not, another call tries again. |
+| Aborts | `max_caster_joints` is more than [`renderer::kMaxJointMatrices`](#renderer-kmaxjointmatrices) leaves. |
 
 ### `BeginFrame(u64)` {#renderer-frameresources-beginframe-u64}
 
@@ -1970,12 +2142,12 @@ Returns the matrices written so far this frame.
 |---|---|
 | Fails | never. |
 
-### `WriteLights(const RenderScene&,const FrameData&)` {#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp}
+### `WriteLights(const RenderScene&,const FrameData&,Span<const LightShadow>)` {#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt}
 
 `method renderer::FrameResources::WriteLights` — defined in `engine/renderer/frame_data.h`
 
 ```cpp
-LightSummary WriteLights(const RenderScene& scene, const FrameData& view);
+LightSummary WriteLights(const RenderScene& scene, const FrameData& view, Span<const LightShadow> shadows = {});
 ```
 
 Writes the scene's lights into this frame's region: directional lights first, then the visible point lights, and sums the ambient lights.
@@ -1986,8 +2158,40 @@ Directional light directions are normalized (a zero direction lights nothing). A
 |---|---|
 | Parameter `scene` | the scene. |
 | Parameter `view` | the frame block of the view being lit; its `view_projection` and `camera_position` are used. |
+| Parameter `shadows` | the shadow views of the lights that have some, each light once; the others cast none. |
 | Returns | the ambient sum, the counts written and the counts left out. |
 | Aborts | [`renderer::FrameResources::BeginFrame`](#renderer-frameresources-beginframe-u64) was not called. |
+| Ownership | `shadows` is borrowed for the call. |
+
+### `WriteShadowViews(Span<const ShadowViewData>)` {#renderer-frameresources-writeshadowviews-span-lt-const-shadowviewdata-gt}
+
+`method renderer::FrameResources::WriteShadowViews` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+void WriteShadowViews(Span<const ShadowViewData> views);
+```
+
+Writes the frame's shadow views, replacing those written before.
+
+| Field | Value |
+|---|---|
+| Parameter `views` | at most [`renderer::kMaxShadowViews`](#renderer-kmaxshadowviews). |
+| Aborts | `BeginFrame` was not called, or there are too many. |
+| Ownership | `views` is borrowed for the call. |
+
+### `ShadowViewRegion()` {#renderer-frameresources-shadowviewregion-const}
+
+`method renderer::FrameResources::ShadowViewRegion` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+BufferRegion ShadowViewRegion() const;
+```
+
+Returns the region of the shadow view buffer for this frame: all [`renderer::kMaxShadowViews`](#renderer-kmaxshadowviews) entries.
+
+| Field | Value |
+|---|---|
+| Aborts | `BeginFrame` was not called. |
 
 ### `WrittenLights()` {#renderer-frameresources-writtenlights-const}
 
@@ -7035,6 +7239,92 @@ With `t = saturate((cos_angle - cos(outer)) / (cos(inner) - cos(outer)))`, it is
 | Returns | the factor, 0 to 1. |
 | Fails | never. |
 
+## `ShadowTexels` {#renderer-shadowtexels}
+
+`struct renderer::ShadowTexels` — defined in `engine/renderer/lighting.h`
+
+```cpp
+struct ShadowTexels { ... }
+```
+
+A depth texture's texels in memory, for [`renderer::ShadowCompare`](#renderer-shadowcompare-const-shadowtexels-amp-const-shadowviewdata-amp-const-vec3-amp-const-vec3-amp).
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | borrows the depths. |
+
+### `depths` {#renderer-shadowtexels-depths}
+
+`variable renderer::ShadowTexels::depths` — defined in `engine/renderer/lighting.h`
+
+```cpp
+Span<const f32> depths;
+```
+
+Row by row from the top, 0 to 1.
+
+### `width` {#renderer-shadowtexels-width}
+
+`variable renderer::ShadowTexels::width` — defined in `engine/renderer/lighting.h`
+
+```cpp
+u32 width;
+```
+
+Texels in a row.
+
+### `height` {#renderer-shadowtexels-height}
+
+`variable renderer::ShadowTexels::height` — defined in `engine/renderer/lighting.h`
+
+```cpp
+u32 height;
+```
+
+Rows.
+
+## `ShadowCompare(const ShadowTexels&,const ShadowViewData&,const Vec3&,const Vec3&)` {#renderer-shadowcompare-const-shadowtexels-amp-const-shadowviewdata-amp-const-vec3-amp-const-vec3-amp}
+
+`function renderer::ShadowCompare` — defined in `engine/renderer/lighting.h`
+
+```cpp
+f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec3& world, const Vec3& normal);
+```
+
+Returns how much of a light reaches a point through one shadow view. The CPU twin of `ShadowCompare` in `shadow_common.slang`.
+
+| Field | Value |
+|---|---|
+| Parameter `map` | the depth texture. |
+| Parameter `view` | the view. |
+| Parameter `world` | the lit point, in scene space. |
+| Parameter `normal` | its unit normal. |
+| Returns | 0 (in shadow) to 1 (lit). |
+| Aborts | `map` has fewer depths than its size says, or none. |
+| Ownership | borrows the depths for the call. |
+
+## `SunShadow(const ShadowTexels&,Span<const ShadowViewData>,f32,const Vec3&,const Vec3&)` {#renderer-sunshadow-const-shadowtexels-amp-span-lt-const-shadowviewdata-gt-f32-const-vec3-amp-const-vec3-amp}
+
+`function renderer::SunShadow` — defined in `engine/renderer/lighting.h`
+
+```cpp
+f32 SunShadow(const ShadowTexels& map, Span<const ShadowViewData> cascades, f32 along, const Vec3& world, const Vec3& normal);
+```
+
+Returns how much of the sun reaches a point: the first cascade that reaches it, mixed with the next one near its end, or with no shadow for the last. The CPU twin of `SunShadow` in `shadow_common.slang`.
+
+| Field | Value |
+|---|---|
+| Parameter `map` | the sun's map. |
+| Parameter `cascades` | the cascades, nearest first. |
+| Parameter `along` | the point's distance along the camera's axis. |
+| Parameter `world` | the lit point, in scene space. |
+| Parameter `normal` | its unit normal. |
+| Returns | 0 (in shadow) to 1 (lit); 1 beyond the last cascade. |
+| Aborts | as for [`renderer::ShadowCompare`](#renderer-shadowcompare-const-shadowtexels-amp-const-shadowviewdata-amp-const-vec3-amp-const-vec3-amp). |
+| Ownership | borrows the depths and the cascades for the call. |
+
 ## `kLightVolumeSegments` {#renderer-klightvolumesegments}
 
 `variable renderer::kLightVolumeSegments` — defined in `engine/renderer/lighting.h`
@@ -7269,12 +7559,12 @@ Returns whether the pipeline and shaders were created.
 |---|---|
 | Fails | never. |
 
-### `Prepare(const RenderScene&,const FrameData&)` {#renderer-lightingpass-prepare-const-renderscene-amp-const-framedata-amp}
+### `Prepare(const RenderScene&,const FrameData&,Span<const LightShadow>)` {#renderer-lightingpass-prepare-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt}
 
 `method renderer::LightingPass::Prepare` — defined in `engine/renderer/lighting.h`
 
 ```cpp
-LightSummary Prepare(const RenderScene& scene, const FrameData& view);
+LightSummary Prepare(const RenderScene& scene, const FrameData& view, Span<const LightShadow> shadows = {});
 ```
 
 Writes the scene's lights for this frame and plans the light volume draws. Call after `FrameResources::BeginFrame`, before `Flush`.
@@ -7285,9 +7575,10 @@ Point lights outside the frustum, or whose screen rectangle is empty, get no dra
 |---|---|
 | Parameter `scene` | the scene. |
 | Parameter `view` | the frame block of the view being lit (the one given to `FrameResources::WriteFrameData`); its viewport size is the target size and must match the size given to `AddToGraph`. |
-| Returns | what was written (ambient sum and counts); see [`renderer::FrameResources::WriteLights`](#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp) for lights that did not fit. |
+| Parameter `shadows` | the shadow views of the lights that have some, already written with `FrameResources::WriteShadowViews`; the map they are in goes to `AddToGraph`. |
+| Returns | what was written (ambient sum and counts); see [`renderer::FrameResources::WriteLights`](#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt) for lights that did not fit. |
 | Aborts | `view`'s viewport size is below 1 pixel. |
-| Ownership | `scene` and `view` are borrowed for the call. |
+| Ownership | the arguments are borrowed for the call. |
 
 ### `SetBackground(const Vec3&)` {#renderer-lightingpass-setbackground-const-vec3-amp}
 
@@ -7380,12 +7671,12 @@ Returns the number of light volume draws the last executed graph recorded (0 bef
 |---|---|
 | Fails | never. |
 
-### `AddToGraph(RenderGraph*,const GBufferTargets&,u32,u32)` {#renderer-lightingpass-addtograph-rendergraph-star-const-gbuffertargets-amp-u32-u32}
+### `AddToGraph(RenderGraph*,const GBufferTargets&,u32,u32,GraphResource)` {#renderer-lightingpass-addtograph-rendergraph-star-const-gbuffertargets-amp-u32-u32-graphresource}
 
 `method renderer::LightingPass::AddToGraph` — defined in `engine/renderer/lighting.h`
 
 ```cpp
-GraphResource AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height);
+GraphResource AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height, GraphResource sun_map = {});
 ```
 
 Declares the accumulation target and the lighting pass.
@@ -7396,6 +7687,7 @@ Declares the accumulation target and the lighting pass.
 | Parameter `targets` | the G-buffer targets; read as `Sampled`. |
 | Parameter `width` | the target width in pixels (the G-buffer's). |
 | Parameter `height` | the target height in pixels. |
+| Parameter `sun_map` | the depth texture with the sun's cascades, or invalid when no light has shadow views. It is ignored on a device without [`renderer::HasShadowShaders`](#renderer-hasshadowshaders-rhi-shaderformat). |
 | Returns | the `RGBA16_Float` accumulation resource, written as a color attachment. |
 | Aborts | called twice since the last `Prepare`, `graph` is null, or the size differs from the viewport given to `Prepare`. |
 | Ownership | `graph` is borrowed; the pass keeps a pointer to this object until the graph is executed. |
@@ -14815,7 +15107,7 @@ The anti-aliasing method ([`renderer::AntiAliasing`](#renderer-antialiasing), in
 inline constexpr SettingId kShadows;
 ```
 
-How good shadows are ([`renderer::ShadowQuality`](#renderer-shadowquality), in its order); default off. `PipelineRebuild`; mechanism only until the lighting reads it.
+How good shadows are ([`renderer::ShadowQuality`](#renderer-shadowquality), in its order); default off. `PipelineRebuild`.
 
 ## `kShadowDistance` {#renderer-settings-kshadowdistance}
 
@@ -14825,7 +15117,7 @@ How good shadows are ([`renderer::ShadowQuality`](#renderer-shadowquality), in i
 inline constexpr SettingId kShadowDistance;
 ```
 
-How far from the camera the sun's shadows reach, in metres (10 to 1000, default 80). `Dynamic`; mechanism only until the lighting reads it.
+How far from the camera the sun's shadows reach, in metres (10 to 1000, default 80). `Dynamic`.
 
 ## `RegisterBuiltinSettings(SettingsRegistry*)` {#renderer-registerbuiltinsettings-settingsregistry-star}
 
@@ -17241,6 +17533,70 @@ usize operator()(const renderer::detail::LabelKeyView& k) const;
 
 Returns the hash of the pixel size and the text.
 
+## `SceneShadowStats` {#renderer-sceneshadowstats}
+
+`struct renderer::SceneShadowStats` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+struct SceneShadowStats { ... }
+```
+
+The shadows of a [`renderer::SceneFrame`](#renderer-sceneframe)'s last frame.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+
+### `sun_cascades` {#renderer-sceneshadowstats-sun-cascades}
+
+`variable renderer::SceneShadowStats::sun_cascades` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+u32 sun_cascades;
+```
+
+The sun's cascades drawn; 0 without shadows.
+
+### `suns_without_map` {#renderer-sceneshadowstats-suns-without-map}
+
+`variable renderer::SceneShadowStats::suns_without_map` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+u32 suns_without_map;
+```
+
+Directional lights that cast shadows but have no map, because an earlier one in the scene has it: they light everything.
+
+### `caster_room` {#renderer-sceneshadowstats-caster-room}
+
+`variable renderer::SceneShadowStats::caster_room` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+u32 caster_room;
+```
+
+Objects out of the picture whose data there is room for; 0 while shadows are off.
+
+### `casters` {#renderer-sceneshadowstats-casters}
+
+`variable renderer::SceneShadowStats::casters` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+ShadowCasterStats casters;
+```
+
+The objects that cast.
+
+### `sun` {#renderer-sceneshadowstats-sun}
+
+`variable renderer::SceneShadowStats::sun` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+ShadowPassStats sun;
+```
+
+What was drawn into the sun's map.
+
 ## `SceneFrame` {#renderer-sceneframe}
 
 `class renderer::SceneFrame` — defined in `engine/renderer/scene_frame.h`
@@ -17773,6 +18129,20 @@ const LightSummary& Lights() const;
 ```
 
 The lights of the last frame.
+
+### `Shadows()` {#renderer-sceneframe-shadows-const}
+
+`method renderer::SceneFrame::Shadows` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+const SceneShadowStats& Shadows() const;
+```
+
+The shadows of the last frame.
+
+| Field | Value |
+|---|---|
+| Fails | never. |
 
 ### `PointDraws()` {#renderer-sceneframe-pointdraws-const}
 
@@ -20160,6 +20530,43 @@ Returns one of a point light's six pictures, 90 degrees wide plus the border. Th
 | Returns | the view. |
 | Aborts | `face` is out of range, the radius is not above 0, or the tile has no room inside its border. |
 
+## `MakeShadowViewData(const ShadowView&,const rhi::ScissorRect&,u32,u32,const ShadowPreset&)` {#renderer-makeshadowviewdata-const-shadowview-amp-const-rhi-scissorrect-amp-u32-u32-const-shadowpreset-amp}
+
+`function renderer::MakeShadowViewData` — defined in `engine/renderer/shadow_views.h`
+
+```cpp
+ShadowViewData MakeShadowViewData(const ShadowView& view, const rhi::ScissorRect& tile, u32 map_width, u32 map_height, const ShadowPreset& preset);
+```
+
+Returns what the lighting shaders need to look a point up in a view's tile.
+
+| Field | Value |
+|---|---|
+| Parameter `view` | the view. |
+| Parameter `tile` | the texels of the depth texture it is drawn into. |
+| Parameter `map_width` | the texture's width in texels. |
+| Parameter `map_height` | its height. |
+| Parameter `preset` | the filter and the normal offset. |
+| Returns | the record; its `range.x` and `range.y` are 0, for the caller of a sun cascade to fill in. |
+| Aborts | the texture has no size or the tile is empty. |
+
+## `SunTile(const ShadowPreset&,u32)` {#renderer-suntile-const-shadowpreset-amp-u32}
+
+`function renderer::SunTile` — defined in `engine/renderer/shadow_views.h`
+
+```cpp
+rhi::ScissorRect SunTile(const ShadowPreset& preset, u32 cascade);
+```
+
+Returns the texels of the sun's map that a cascade is drawn into ([`renderer::SunMapExtent`](#renderer-sunmapextent-const-shadowpreset-amp-u32-star-u32-star)): left to right, then the second row.
+
+| Field | Value |
+|---|---|
+| Parameter `preset` | the preset. |
+| Parameter `cascade` | the cascade, nearest first. |
+| Returns | the tile. |
+| Fails | never. |
+
 ## `ShadowFaceOf(const Vec3&)` {#renderer-shadowfaceof-const-vec3-amp}
 
 `function renderer::ShadowFaceOf` — defined in `engine/renderer/shadow_views.h`
@@ -21001,7 +21408,7 @@ Declares the sky pass: a pass that reads depth and adds to the accumulation targ
 |---|---|
 | Parameter `graph` | the frame's graph. |
 | Parameter `targets` | the G-buffer targets (the depth is read). |
-| Parameter `accum` | the light accumulation target [`renderer::LightingPass::AddToGraph`](#renderer-lightingpass-addtograph-rendergraph-star-const-gbuffertargets-amp-u32-u32) returned. |
+| Parameter `accum` | the light accumulation target [`renderer::LightingPass::AddToGraph`](#renderer-lightingpass-addtograph-rendergraph-star-const-gbuffertargets-amp-u32-u32-graphresource) returned. |
 | Returns | true if a pass was added. |
 | Aborts | `graph` is null. |
 | Ownership | the pass keeps a pointer to this object until the graph is executed. |

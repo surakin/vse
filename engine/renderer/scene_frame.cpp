@@ -1,5 +1,6 @@
 #include "renderer/scene_frame.h"
 
+#include "algorithm.h"
 #include "containers/hash.h"
 
 #include "lang/scalar.h"
@@ -53,6 +54,11 @@ void SceneFrame::Destroy()
     debug_view_.Reset();
     sky_.Reset();
     terrain_.Reset();
+    sun_pass_.Reset();
+    shadow_casters_.Reset();
+    shadow_stats_ = SceneShadowStats{};
+    shadow_room_failed_ = false;
+    reported_shadows_ = ShadowQuality::Off;
     tonemap_.Reset();
     scale_.Reset();
     smaa_.Reset();
@@ -119,13 +125,15 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
     views_ = MakeUnique<ViewHistories>(setup.device);
     sky_ = MakeUnique<SkyPass>(setup.device, materials_.Get(), frame_.Get());
     terrain_ = MakeUnique<TerrainPass>(setup.device, materials_.Get(), frame_.Get());
+    shadow_casters_ = MakeUnique<ShadowCasters>(materials_.Get(), frame_.Get());
+    sun_pass_ = MakeUnique<ShadowPass>(setup.device, materials_.Get(), frame_.Get());
     debug_view_ = MakeUnique<GBufferDebugView>(setup.device);
     const bool registered = lighting_->RegisterWith(setup.resources) && tonemap_->RegisterWith(setup.resources) &&
                             sky_->RegisterWith(setup.resources) && terrain_->RegisterWith(setup.resources) &&
                             scale_->RegisterWith(setup.resources) && smaa_->RegisterWith(setup.resources) &&
                             motion_background_->RegisterWith(setup.resources) &&
                             temporal_->RegisterWith(setup.resources) && views_->RegisterWith(setup.resources) &&
-                            debug_view_->RegisterWith(setup.resources);
+                            sun_pass_->RegisterWith(setup.resources) && debug_view_->RegisterWith(setup.resources);
     if (!registered || !templates_.plain.IsValid() || !templates_.colored.IsValid() || !lighting_->Valid() ||
         !tonemap_->Valid() || !debug_view_->Valid())
     {
@@ -290,6 +298,7 @@ void SceneFrame::Rebind(rhi::Device* device, rhi::Swapchain* swapchain)
         return;
     }
     device_ = device;
+    shadow_room_failed_ = false;
     CutHistory();
     if (!environment_cube_)
     {
@@ -433,6 +442,123 @@ void SceneFrame::PrepareTerrains(const RenderScene& scene, const Camera& camera,
     }
 }
 
+bool SceneFrame::ResolveFrameShadows(const FrameContext& context, ShadowPreset* preset)
+{
+    const RenderSettings& settings = renderer_->Settings();
+    const ShadowQuality wanted = static_cast<ShadowQuality>(settings.GetEnum(settings::kShadows));
+    const ResolvedShadows shadows = ResolveShadows(wanted, context.device->Caps());
+    if (wanted != reported_shadows_)
+    {
+        reported_shadows_ = wanted;
+        shadow_room_failed_ = false;
+        char name[16] = {};
+        settings.ValueToString(settings::kShadows, name, sizeof(name));
+        if (shadows.quality != wanted)
+        {
+            rhi::RhiLogV(LogVerbosity::Warn, "scene frame: shadows '%s' are not available; drawing without", name);
+        }
+        else if (shadows.reduced)
+        {
+            rhi::RhiLogV(LogVerbosity::Warn,
+                         "scene frame: shadows '%s' use smaller maps here: cascades of %u and an atlas of %u texels",
+                         name, shadows.preset.cascade_size, shadows.preset.atlas_size);
+        }
+    }
+    *preset = shadows.preset;
+    // The debug view shows the G-buffer, which has no shadows.
+    const bool on = shadows.quality != ShadowQuality::Off && gbuffer_layer_ < 0 && sun_pass_->Valid();
+    // Every object may be out of the picture and cast into it, so the casters get as much room as what is drawn.
+    const u32 joints = frame_->MaxJointMatrices();
+    if (!on || shadow_room_failed_)
+    {
+        frame_->SetCasterRoom(0, 0);  // makes missing buffers again too; Build checks that there are some
+        return false;
+    }
+    if (!frame_->SetCasterRoom(frame_->MaxObjects(), Min(joints, kMaxJointMatrices - joints)))
+    {
+        shadow_room_failed_ = true;
+        rhi::RhiLogV(LogVerbosity::Warn, "scene frame: no memory for the shadow casters; drawing without shadows");
+        return false;
+    }
+    return true;
+}
+
+void SceneFrame::PrepareSunShadow(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset,
+                                  f32 distance)
+{
+    u32 sun = 0;
+    bool found = false;
+    for (u32 slot = 0; slot < scene.LightSlotCount(); ++slot)
+    {
+        if (!scene.LightSlotAlive(slot))
+        {
+            continue;
+        }
+        const Light& light = scene.LightAt(slot);
+        if (light.type != LightType::Directional || !light.casts_shadows || !(light.intensity > 0.0f) ||
+            !(light.color.LengthSquared() > 0.0f) || !(light.direction.LengthSquared() > 0.0f))
+        {
+            continue;
+        }
+        if (found)
+        {
+            ++shadow_stats_.suns_without_map;
+            continue;
+        }
+        found = true;
+        sun = slot;
+    }
+    if (shadow_stats_.suns_without_map != 0 && !reported_suns_)
+    {
+        rhi::RhiLogV(LogVerbosity::Warn,
+                     "scene frame: only the first directional light has a shadow map; %u more cast no shadow",
+                     shadow_stats_.suns_without_map);
+    }
+    reported_suns_ = shadow_stats_.suns_without_map != 0;
+    if (!found)
+    {
+        return;
+    }
+    Aabb around = Aabb::Empty();
+    const bool clamp = renderer_->GetDevice()->Caps().depth_clamp;
+    if (!clamp)  // else the map's near side need not reach the casters: they are flattened onto it
+    {
+        for (u32 slot = 0; slot < scene.SlotCount(); ++slot)
+        {
+            if (scene.SlotAlive(slot) &&
+                (scene.ObjectAt(slot).flags & (ObjectFlags::kHidden | ObjectFlags::kNoShadow)) == 0)
+            {
+                around = Union(around, scene.ObjectAt(slot).bounds.box);
+            }
+        }
+    }
+    Array<ShadowCascade, kMaxShadowCascades> cascades;
+    const u32 count = SunCascades(camera, scene.LightAt(sun).direction, scene.RenderOrigin(), preset, distance,
+                                  clamp ? nullptr : &around, &cascades);
+    if (count == 0)
+    {
+        return;
+    }
+    u32 width = 0;
+    u32 height = 0;
+    SunMapExtent(preset, &width, &height);
+    Array<ShadowViewData, kMaxShadowCascades> data;
+    for (u32 i = 0; i < count; ++i)
+    {
+        const ShadowTile tile{i, SunTile(preset, i)};
+        shadow_views_.Push(cascades[i].view);
+        sun_tiles_.Push(tile);
+        data[i] = MakeShadowViewData(cascades[i].view, tile.rect, width, height, preset);
+        data[i].range.x = cascades[i].blend_distance;
+        data[i].range.y = cascades[i].far_distance;
+    }
+    shadow_casters_->Gather(scene, Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()), gbuffer_.Get());
+    frame_->WriteShadowViews(Span<const ShadowViewData>(data.Data(), count));
+    light_shadows_.Push(LightShadow{sun, 0, count});
+    shadow_stats_.sun_cascades = count;
+    shadow_stats_.casters = shadow_casters_->Stats();
+}
+
 void SceneFrame::ClearReactive(const PassExecuteContext& context, void* user)
 {
     const SceneFrame* self = static_cast<const SceneFrame*>(user);
@@ -453,6 +579,17 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     }
     self->materials_->BeginFrame(context.frame_index);
     self->materials_->FlushMaterials();
+    self->shadow_stats_ = SceneShadowStats{};
+    self->shadow_views_.Clear();
+    self->sun_tiles_.Clear();
+    self->light_shadows_.Clear();
+    ShadowPreset shadow_preset;
+    const bool shadows = self->ResolveFrameShadows(context, &shadow_preset);
+    if (!self->frame_->Valid())
+    {
+        return false;  // logged: the buffers could not be made again
+    }
+    self->shadow_stats_.caster_room = self->frame_->MaxCasters();
     self->frame_->BeginFrame(context.frame_index);
     // The scene goes to the compose hook's target (a viewport's texture) when there is one, else to the frame's target.
     GraphResource scene_target = context.target;
@@ -481,24 +618,6 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
             drawn.ValueToString(settings::kAntiAliasing, instead, sizeof(instead));
             rhi::RhiLogV(LogVerbosity::Warn, "scene frame: anti-aliasing '%s' is not available; drawing with '%s'",
                          name, instead);
-        }
-    }
-    const ShadowQuality wanted_shadows = static_cast<ShadowQuality>(wanted.GetEnum(settings::kShadows));
-    if (wanted_shadows != self->reported_shadows_)
-    {
-        self->reported_shadows_ = wanted_shadows;
-        const ResolvedShadows shadows = ResolveShadows(wanted_shadows, context.device->Caps());
-        char name[16] = {};
-        wanted.ValueToString(settings::kShadows, name, sizeof(name));
-        if (shadows.quality != wanted_shadows)
-        {
-            rhi::RhiLogV(LogVerbosity::Warn, "scene frame: shadows '%s' are not available; drawing without", name);
-        }
-        else if (shadows.reduced)
-        {
-            rhi::RhiLogV(LogVerbosity::Warn,
-                         "scene frame: shadows '%s' use smaller maps here: cascades of %u and an atlas of %u texels",
-                         name, shadows.preset.cascade_size, shadows.preset.atlas_size);
         }
     }
     // The scene is drawn at the render scale and, if that is another size, filtered to the output after tone mapping.
@@ -603,7 +722,13 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     }
     self->gbuffer_stats_ = self->gbuffer_->Stats();
     self->PrepareTerrains(*context.scene, *context.camera, context.frame_index);
-    self->light_summary_ = self->lighting_->Prepare(*context.scene, data);
+    if (shadows)
+    {
+        self->PrepareSunShadow(*context.scene, *context.camera, shadow_preset,
+                               wanted.GetFloat(settings::kShadowDistance));
+    }
+    self->light_summary_ = self->lighting_->Prepare(
+        *context.scene, data, Span<const LightShadow>(self->light_shadows_.Data(), self->light_shadows_.Size()));
     self->sky_->Prepare(self->sky_settings_);
     self->frame_->Flush();
 
@@ -652,7 +777,30 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     }
     else
     {
-        const GraphResource accum = self->lighting_->AddToGraph(context.graph, targets, scene_width, scene_height);
+        GraphResource sun_map;
+        if (!self->sun_tiles_.Empty())
+        {
+            ShadowTarget target;
+            target.format = ShadowMapFormat(*context.device);
+            SunMapExtent(shadow_preset, &target.width, &target.height);
+            rhi::TextureDesc map;
+            map.width = target.width;
+            map.height = target.height;
+            map.format = target.format;
+            map.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled;
+            map.debug_name = "sun_shadow_map";
+            sun_map = context.graph->CreateTexture("sun_shadow_map", map);
+            target.depth = sun_map;
+            target.depth_bias = shadow_preset.depth_bias;
+            target.depth_bias_slope = shadow_preset.depth_bias_slope;
+            target.name = "sun_shadows";
+            self->sun_pass_->AddToGraph(context.graph, target, *context.scene, *self->shadow_casters_,
+                                        Span<const ShadowView>(self->shadow_views_.Data(), self->shadow_views_.Size()),
+                                        Span<const ShadowTile>(self->sun_tiles_.Data(), self->sun_tiles_.Size()));
+            self->shadow_stats_.sun = self->sun_pass_->Stats();
+        }
+        const GraphResource accum = self->lighting_->AddToGraph(context.graph, targets, scene_width, scene_height,
+                                                                sun_map);
         self->sky_->AddToGraph(context.graph, targets, accum);
         if (self->compose_.after_lighting != nullptr)
         {

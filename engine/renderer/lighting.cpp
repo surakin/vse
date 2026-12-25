@@ -12,6 +12,7 @@
 #include "point_light.vert.dxil.inc"
 #include "log/assert.h"
 #include "renderer/renderer_log.h"
+#include "renderer/shadow_pass.h"
 #include "tonemap.frag.dxil.inc"
 #include "sync/atomic.h"
 
@@ -131,6 +132,50 @@ f32 PointLightAttenuation(f32 distance, f32 radius)
     return window * window / (distance * distance + 1.0f);
 }
 
+f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec3& world, const Vec3& normal)
+{
+    ENGINE_ASSERT(map.width > 0 && map.height > 0 && map.depths.Size() >= static_cast<usize>(map.width) * map.height,
+                  "ShadowCompare: the map has no texels or fewer than its size says");
+    const Vec4 m = view.to_map * Vec4(world + normal * view.range.z, 1.0f);
+    const f32 x = FMin(FMax(m.x / m.w, view.bounds.x), view.bounds.z) * static_cast<f32>(map.width) - 0.5f;
+    const f32 y = FMin(FMax(m.y / m.w, view.bounds.y), view.bounds.w) * static_cast<f32>(map.height) - 0.5f;
+    const f32 depth = Saturate(m.z / m.w);
+    const auto lit = [&map, depth](f32 column, f32 row)
+    {
+        const u32 c = static_cast<u32>(FMin(FMax(column, 0.0f), static_cast<f32>(map.width - 1)));
+        const u32 r = static_cast<u32>(FMin(FMax(row, 0.0f), static_cast<f32>(map.height - 1)));
+        return depth <= map.depths[static_cast<usize>(r) * map.width + c] ? 1.0f : 0.0f;
+    };
+    const f32 left = Floor(x);
+    const f32 top = Floor(y);
+    const f32 across = x - left;
+    const f32 down = y - top;
+    const f32 upper = lit(left, top) * (1.0f - across) + lit(left + 1.0f, top) * across;
+    const f32 lower = lit(left, top + 1.0f) * (1.0f - across) + lit(left + 1.0f, top + 1.0f) * across;
+    return upper * (1.0f - down) + lower * down;
+}
+
+f32 SunShadow(const ShadowTexels& map, Span<const ShadowViewData> cascades, f32 along, const Vec3& world,
+              const Vec3& normal)
+{
+    for (usize i = 0; i < cascades.Size(); ++i)
+    {
+        const Vec4& range = cascades[i].range;
+        if (along >= range.y)
+        {
+            continue;
+        }
+        const f32 lit = ShadowCompare(map, cascades[i], world, normal);
+        if (along <= range.x)
+        {
+            return lit;
+        }
+        const f32 next = i + 1 < cascades.Size() ? ShadowCompare(map, cascades[i + 1], world, normal) : 1.0f;
+        return lit + (next - lit) * (along - range.x) / (range.y - range.x);
+    }
+    return 1.0f;
+}
+
 f32 LightVolumeScale()
 {
     return 1.0f / (Cos(kPi / static_cast<f32>(kLightVolumeSegments)) * Cos(kPi / static_cast<f32>(kLightVolumeRings)));
@@ -213,6 +258,7 @@ void LightingPass::Build()
     volume_vertex_ = rhi::CreateShaderFromSet(*device, shaders::kPointLightVertShader, rhi::ShaderStage::Vertex);
     volume_fragment_ = rhi::CreateShaderFromSet(*device, shaders::kPointLightFragShader, rhi::ShaderStage::Fragment);
     env_bindings_ = device->Caps().cube_textures;
+    shadow_bindings_ = HasShadowShaders(device->Caps().shader_format);
     layout_ = CreateLayout(false);
     if (env_bindings_)
     {
@@ -241,6 +287,39 @@ void LightingPass::Build()
         if (!dummy_cube_.IsValid() || !env_sampler_.IsValid())
         {
             RenderLog(LogVerbosity::Error, "LightingPass: creating the environment cube or sampler failed");
+            return;
+        }
+    }
+    if (shadow_bindings_)
+    {
+        rhi::TextureDesc md;
+        md.format = ShadowMapFormat(*device);
+        md.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | rhi::TextureUsage::CopyDst;
+        md.width = 1;
+        md.height = 1;
+        md.debug_name = "lighting dummy shadow map";
+        const u16 far16 = 0xffff;
+        const f32 far32 = 1.0f;
+        const void* far = md.format == rhi::Format::D16_UNorm ? static_cast<const void*>(&far16) : &far32;
+        if (md.format != rhi::Format::Undefined)
+        {
+            dummy_map_ = device->CreateTexture(md);
+        }
+        if (dummy_map_.IsValid() && !device->UploadTexture(dummy_map_, 0, 0, far, 0).ok)
+        {
+            device->DestroyTexture(dummy_map_);
+            dummy_map_ = {};
+        }
+        rhi::SamplerDesc sd;
+        sd.mip_filter = rhi::FilterMode::Nearest;
+        sd.address_u = sd.address_v = sd.address_w = rhi::AddressMode::ClampToEdge;
+        sd.compare_enable = true;
+        sd.compare_op = rhi::CompareOp::LessEqual;
+        sd.debug_name = "shadow comparison";
+        shadow_sampler_ = device->CreateSampler(sd);
+        if (!dummy_map_.IsValid() || !shadow_sampler_.IsValid())
+        {
+            RenderLog(LogVerbosity::Error, "LightingPass: creating the shadow sampler or its stand-in map failed");
             return;
         }
     }
@@ -364,14 +443,14 @@ void LightingPass::ReleaseMulti()
 
 rhi::BindGroupLayoutHandle LightingPass::CreateLayout(bool multisampled)
 {
-    rhi::BindingDesc bindings[8];
+    rhi::BindingDesc bindings[11];
     for (u32 i = 0; i < 4; ++i)
     {
         bindings[i] = {i, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
     }
     // StructuredBuffer<LightData> lights; the light volume's vertex shader reads it too.
     bindings[4] = {4, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::AllGraphics, 1,
-                   static_cast<u32>(sizeof(LightData))};
+                   LightDataStride(device_->Caps().shader_format)};
     // The G-buffer's emissive target (glTF coverage Day 2): the fullscreen pass adds it; the light volumes do not read
     // it.
     bindings[5] = {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
@@ -379,12 +458,20 @@ rhi::BindGroupLayoutHandle LightingPass::CreateLayout(bool multisampled)
     // textures; a device without them keeps the six bindings of the flat-sky shader.
     bindings[6] = {6, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
     bindings[7] = {7, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1};
+    u32 count = env_bindings_ ? 8 : 6;
+    if (shadow_bindings_)
+    {
+        bindings[count++] = {8, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Fragment, 1,
+                             static_cast<u32>(sizeof(ShadowViewData))};
+        bindings[count++] = {9, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
+        bindings[count++] = {10, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1};
+    }
     for (u32 i : {0u, 1u, 2u, 3u, 5u})  // the G-buffer's textures
     {
         bindings[i].multisampled = multisampled;
     }
     rhi::BindGroupLayoutDesc ld;
-    ld.entries = rhi::Span<rhi::BindingDesc>(bindings, env_bindings_ ? 8 : 6);
+    ld.entries = rhi::Span<rhi::BindingDesc>(bindings, count);
     return device_->CreateBindGroupLayout(ld);
 }
 
@@ -425,6 +512,14 @@ void LightingPass::Release()
     {
         device_->DestroyTexture(dummy_cube_);
     }
+    if (shadow_sampler_.IsValid())
+    {
+        device_->DestroySampler(shadow_sampler_);
+    }
+    if (dummy_map_.IsValid())
+    {
+        device_->DestroyTexture(dummy_map_);
+    }
     if (layout_.IsValid())
     {
         device_->DestroyBindGroupLayout(layout_);
@@ -437,6 +532,8 @@ void LightingPass::Release()
     {
         device_->DestroyShader(vertex_);
     }
+    shadow_sampler_ = {};
+    dummy_map_ = {};
     env_sampler_ = {};
     dummy_cube_ = {};
     volume_pipeline_ = {};
@@ -471,10 +568,10 @@ void LightingPass::SetEnvironmentCube(const GpuTexturePtr& cube, f32 ambient_int
     env_rotation_ = rotation;
 }
 
-LightSummary LightingPass::Prepare(const RenderScene& scene, const FrameData& view)
+LightSummary LightingPass::Prepare(const RenderScene& scene, const FrameData& view, Span<const LightShadow> shadows)
 {
     added_ = false;
-    const LightSummary summary = frame_->WriteLights(scene, view);
+    const LightSummary summary = frame_->WriteLights(scene, view, shadows);
     push_.ambient = Vec4(summary.ambient, sky_reflection_);
     push_.sky[0] = reflected_sky_.x;
     push_.sky[1] = reflected_sky_.y;
@@ -525,12 +622,14 @@ LightSummary LightingPass::Prepare(const RenderScene& scene, const FrameData& vi
         }
     }
     lights_ = frame_->LightRegion();
+    shadow_views_ = frame_->ShadowViewRegion();
     frame_group_ = materials_->FrameBindGroup(frame_->FrameRegion());
     object_index_stream_ = materials_->ObjectIndexStream();
     return summary;
 }
 
-GraphResource LightingPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height)
+GraphResource LightingPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height,
+                                       GraphResource sun_map)
 {
     ENGINE_ASSERT(graph != nullptr && width > 0 && height > 0,
                   "LightingPass::AddToGraph: graph is null or the size is zero");
@@ -559,8 +658,13 @@ GraphResource LightingPass::AddToGraph(RenderGraph* graph, const GBufferTargets&
     targets_ = targets;
     width_ = width;
     height_ = height;
-    graph->AddPass("lighting", &LightingPass::Record, this)
-        .Read(targets.albedo, GraphUsage::Sampled)
+    sun_map_ = shadow_bindings_ ? sun_map : GraphResource{};
+    PassBuilder pass = graph->AddPass("lighting", &LightingPass::Record, this);
+    if (sun_map_.IsValid())
+    {
+        pass.Read(sun_map_, GraphUsage::Sampled);
+    }
+    pass.Read(targets.albedo, GraphUsage::Sampled)
         .Read(targets.normal, GraphUsage::Sampled)
         .Read(targets.material, GraphUsage::Sampled)
         .Read(targets.depth, GraphUsage::Sampled)
@@ -579,7 +683,8 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
     const rhi::PipelineHandle volume_pipeline = multisampled ? self->multi_.volume_pipeline : self->volume_pipeline_;
     if (pipeline.IsValid() && self->frame_group_.IsValid())
     {
-        rhi::BindGroupEntry e[8];
+        rhi::BindGroupEntry e[11];
+        u32 count = self->env_bindings_ ? 8 : 6;
         e[0].binding = 0;
         e[0].texture = context.graph->ResolvedTexture(self->targets_.albedo);
         e[1].binding = 1;
@@ -602,9 +707,21 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
             e[7].binding = 7;
             e[7].sampler = self->env_sampler_;
         }
+        if (self->shadow_bindings_)
+        {
+            e[count].binding = 8;
+            e[count].buffer = self->shadow_views_.buffer;
+            e[count].offset = self->shadow_views_.offset;
+            e[count++].size = self->shadow_views_.size;
+            e[count].binding = 9;
+            e[count++].texture = self->sun_map_.IsValid() ? context.graph->ResolvedTexture(self->sun_map_)
+                                                          : self->dummy_map_;
+            e[count].binding = 10;
+            e[count++].sampler = self->shadow_sampler_;
+        }
         rhi::BindGroupDesc gd;
         gd.layout = multisampled ? self->multi_.layout : self->layout_;
-        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, self->env_bindings_ ? 8 : 6);
+        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, count);
         gd.transient = true;
         textures = self->device_->CreateBindGroup(gd);
     }

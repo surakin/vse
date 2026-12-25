@@ -8,6 +8,9 @@
 #include "renderer/frame_data.h"
 #include "renderer/lighting.h"
 #include "renderer/render_scene.h"
+#include "renderer/shadow_views.h"
+#include "cstr/mem_ops.h"
+#include "lang/initializer_list.h"
 #include "rhi/null/null_device.h"
 
 using namespace vse;
@@ -231,6 +234,166 @@ TEST_CASE("The light buffer holds directional lights first and sums the ambient 
         device->EndFrame();
     }
     device.Reset();
+}
+
+TEST_CASE("The light buffer names a light's shadow views, and leaves them out where the shaders have none",
+          "[renderer][lighting][shadows]")
+{
+    for (const rhi::ShaderFormat format : {rhi::ShaderFormat::Spirv, rhi::ShaderFormat::Dxil})
+    {
+        rhi::NullDeviceOptions options;
+        options.caps.shader_format = format;
+        rhi::NullDevicePtr device = rhi::CreateNullDevice(options);
+        const usize stride = format == rhi::ShaderFormat::Spirv ? 64 : 48;
+        CHECK(LightDataStride(format) == stride);
+        {
+            FrameResources frame(device.Get(), 4, 3);
+            RenderScene scene(RenderSceneDesc{});
+            Light sun;
+            sun.direction = Vec3(1, 0, 0);
+            scene.AddLight(sun);
+            sun.direction = Vec3(0, 1, 0);
+            const LightId with = scene.AddLight(sun);
+            const LightId point = scene.AddLight(PointAt(Vec3(1, 2, -8), 5.0f));
+            const LightShadow shadows[] = {LightShadow{point.index, 7, 6}, LightShadow{with.index, 2, 4}};
+            device->BeginFrame();
+            frame.BeginFrame(0);
+            frame.WriteLights(scene, OriginView(), Span<const LightShadow>(shadows, 2));
+            const BufferRegion region = frame.LightRegion();
+            REQUIRE(region.size == 3 * stride);
+            byte bytes[3 * 64] = {};
+            REQUIRE(device->PeekBuffer(region.buffer, region.offset, bytes, 3 * stride));
+            const f32 want_x[3] = {1.0f, 0.0f, 1.0f};  // the suns' directions, then the point light's place
+            const u32 want_views[3][2] = {{0, 0}, {2, 4}, {7, 6}};
+            for (usize i = 0; i < 3; ++i)
+            {
+                f32 x = -1.0f;
+                MemCopy(&x, bytes + i * stride + (i == 2 ? 32 : 0), 4);
+                CHECK(x == want_x[i]);
+                if (stride == 64)
+                {
+                    u32 views[4];
+                    MemCopy(views, bytes + i * stride + 48, 16);
+                    CHECK(views[0] == want_views[i][0]);
+                    CHECK(views[1] == want_views[i][1]);
+                    CHECK(views[2] == 0);
+                    CHECK(views[3] == 0);
+                }
+            }
+            frame.Flush();
+            device->EndFrame();
+        }
+        CHECK(device->ErrorCount() == 0);
+    }
+}
+
+TEST_CASE("The room for shadow casters changes between frames, and a failure keeps the old one",
+          "[renderer][lighting][shadows]")
+{
+    rhi::NullDevicePtr device = rhi::CreateNullDevice();
+    {
+        FrameResources frame(device.Get(), 4, 3, 8);
+        const usize buffers = device->Resources().buffers;
+        for (u32 i = 0; i < 3; ++i)
+        {
+            device->BeginFrame();
+            REQUIRE(frame.SetCasterRoom(i * 5, i * 3));
+            frame.BeginFrame(i);
+            CHECK(frame.MaxCasters() == i * 5);
+            CHECK(frame.ObjectRegion().size == (frame.FirstCasterRecord() + i * 5) * sizeof(ObjectData));
+            CHECK(frame.JointRegion().size == (8 + i * 3) * kJointMatrixBytes);
+            frame.Flush();
+            device->EndFrame();
+        }
+        CHECK(device->Resources().buffers == buffers);
+        // More than the device makes a buffer of.
+        CHECK(device->ErrorCount() == 0);
+        CHECK_FALSE(frame.SetCasterRoom(11, 6'000'000));
+        device->ResetErrors();
+        CHECK(frame.Valid());
+        CHECK(frame.MaxCasters() == 10);
+        CHECK(device->Resources().buffers == buffers);
+    }
+    CHECK(device->ErrorCount() == 0);
+}
+
+TEST_CASE("Frame buffers lost to a full memory come back when there is room again", "[renderer][lighting][shadows]")
+{
+    Atomic<u64> limit{256ull << 20};
+    rhi::NullDeviceOptions options;
+    options.buffer_limit = &limit;
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(options);
+    FrameResources frame(device.Get(), 4, 3, 8);
+    const usize buffers = device->Resources().buffers;
+    limit.Store(1);
+    CHECK_FALSE(frame.SetCasterRoom(5, 3));
+    CHECK_FALSE(frame.Valid());
+    CHECK(device->Resources().buffers == 0);
+    CHECK_FALSE(frame.SetCasterRoom(0, 0));  // still full
+    limit.Store(256ull << 20);
+    CHECK(frame.SetCasterRoom(0, 0));
+    CHECK(frame.Valid());
+    CHECK(device->Resources().buffers == buffers);
+}
+
+TEST_CASE("A point is compared with the four texels around it, inside its tile", "[renderer][lighting][shadows]")
+{
+    // Two tiles of 2 x 2 texels side by side; the right one is all near.
+    const f32 depths[] = {0.8f, 0.2f, 0.0f, 0.0f,  //
+                          0.8f, 0.8f, 0.0f, 0.0f};
+    const ShadowTexels map{Span<const f32>(depths, 8), 4, 2};
+    ShadowView view;
+    view.view_projection = Mat4::Identity();
+    view.texel_size = 0.25f;
+    ShadowPreset preset;
+    preset.normal_offset = 2.0f;
+    const ShadowViewData data = MakeShadowViewData(view, rhi::ScissorRect{0, 0, 2, 2}, 4, 2, preset);
+    CHECK(data.range.z == 0.5f);
+    const Vec3 none(0, 0, 0);
+    // The texel centers are at -0.5 and 0.5.
+    CHECK(ShadowCompare(map, data, Vec3(-0.5f, -0.5f, 0.5f), none) == 1.0f);
+    CHECK(ShadowCompare(map, data, Vec3(0.5f, -0.5f, 0.5f), none) == 0.0f);
+    CHECK(ShadowCompare(map, data, Vec3(0.5f, 0.5f, 0.5f), none) == 1.0f);
+    CHECK(Near(ShadowCompare(map, data, Vec3(0.0f, -0.5f, 0.5f), none), 0.5f));
+    CHECK(Near(ShadowCompare(map, data, Vec3(0.0f, 0.0f, 0.5f), none), 0.75f));
+    CHECK(Near(ShadowCompare(map, data, Vec3(0.25f, -0.25f, 0.5f), none), 1.0f - 0.75f * 0.75f));
+    // Past the tile's edge its last texels count, not the neighbour's.
+    CHECK(ShadowCompare(map, data, Vec3(0.99f, 0.5f, 0.5f), none) == 1.0f);
+    CHECK(ShadowCompare(map, data, Vec3(3.0f, 0.5f, 0.5f), none) == 1.0f);
+    // Past the map's far side: in shadow where something was drawn, lit where the texels are still clear.
+    CHECK(ShadowCompare(map, data, Vec3(-0.5f, -0.5f, 1.5f), none) == 0.0f);
+    const f32 clear[] = {1.0f};
+    CHECK(ShadowCompare(ShadowTexels{Span<const f32>(clear, 1), 1, 1}, data, Vec3(0, 0, 1.5f), none) == 1.0f);
+    // The normal moves the point: from the near texel to the far one.
+    CHECK(ShadowCompare(map, data, Vec3(0.5f, -0.5f, 0.5f), Vec3(-1, 0, 0)) == 0.5f);
+}
+
+TEST_CASE("The sun's cascades take over from each other and fade out at the end", "[renderer][lighting][shadows]")
+{
+    // One texel each: the first cascade is dark, the second lit, the third dark.
+    const f32 depths[] = {0.0f, 1.0f, 0.0f};
+    const ShadowTexels map{Span<const f32>(depths, 3), 3, 1};
+    ShadowView view;
+    view.view_projection = Mat4::Identity();
+    ShadowViewData cascades[3];
+    for (u32 i = 0; i < 3; ++i)
+    {
+        cascades[i] = MakeShadowViewData(view, rhi::ScissorRect{static_cast<i32>(i), 0, 1, 1}, 3, 1, ShadowPreset{});
+        cascades[i].range.x = 10.0f * static_cast<f32>(i) + 8.0f;
+        cascades[i].range.y = 10.0f * static_cast<f32>(i) + 10.0f;
+    }
+    const auto at = [&](f32 along)
+    { return SunShadow(map, Span<const ShadowViewData>(cascades, 3), along, Vec3(0, 0, 0.5f), Vec3(0, 1, 0)); };
+    CHECK(at(0.0f) == 0.0f);
+    CHECK(at(8.0f) == 0.0f);
+    CHECK(Near(at(9.0f), 0.5f));
+    CHECK(Near(at(9.99f), 0.995f, 1e-3f));
+    CHECK(at(10.0f) == 1.0f);
+    CHECK(Near(at(19.5f), 0.25f));
+    CHECK(at(20.0f) == 0.0f);
+    CHECK(Near(at(29.0f), 0.5f));
+    CHECK(at(30.0f) == 1.0f);
+    CHECK(at(1000.0f) == 1.0f);
 }
 
 TEST_CASE("The lighting and tonemap passes build their pipelines on the null device", "[renderer][lighting]")

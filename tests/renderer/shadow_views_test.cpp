@@ -570,3 +570,27 @@ TEST_CASE("A shadow distance next to the camera's near plane is safe", "[rendere
         }
     }
 }
+
+TEST_CASE("The sun's tiles fill its map side by side", "[renderer][shadows]")
+{
+    for (const ShadowQuality quality : {ShadowQuality::Low, ShadowQuality::Medium, ShadowQuality::High})
+    {
+        const ShadowPreset preset = ShadowPresetOf(quality);
+        u32 width = 0;
+        u32 height = 0;
+        SunMapExtent(preset, &width, &height);
+        for (u32 i = 0; i < preset.cascade_count; ++i)
+        {
+            const rhi::ScissorRect a = SunTile(preset, i);
+            CHECK(a.width == preset.cascade_size);
+            CHECK(a.height == preset.cascade_size);
+            CHECK(static_cast<u32>(a.x) + a.width <= width);
+            CHECK(static_cast<u32>(a.y) + a.height <= height);
+            for (u32 k = 0; k < i; ++k)
+            {
+                const rhi::ScissorRect b = SunTile(preset, k);
+                CHECK((a.x != b.x || a.y != b.y));  // same size, on one grid: apart unless the same
+            }
+        }
+    }
+}

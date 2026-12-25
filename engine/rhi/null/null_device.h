@@ -49,6 +49,9 @@ struct NullDeviceOptions
     u32 simulated_latency_frames = 0;
     /// Largest buffer the device will allocate, in bytes; larger requests fail like an out-of-memory condition.
     u64 max_buffer_bytes = 256ull << 20;
+    /// Read by every `CreateBuffer` in place of `max_buffer_bytes`, so that a test can run out of memory and get it
+    /// back; null to use the fixed limit. Borrowed for the device's life.
+    const Atomic<u64>* buffer_limit = nullptr;
     /// Reports the device lost at the start of this frame (1 is the first `BeginFrame`), as [[rhi::FaultInjection]]
     /// does for the Vulkan backend; 0 never does.
     u32 lose_device_at_frame = 0;

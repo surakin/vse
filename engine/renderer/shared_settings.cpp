@@ -126,7 +126,7 @@ void RegisterOne(sset::Registry* registry, u32 i)
         {"gbuffer_debug_layer", "show a G-buffer layer instead of the lit picture", nullptr, nullptr},
         {"render_scale", "the internal resolution as a fraction of the window", nullptr, nullptr},
         {"antialiasing", "anti-aliasing: off, smaa, taa, msaa2x, msaa4x or msaa8x", nullptr, nullptr},
-        {"shadows", "shadows: off, low, medium or high (nothing draws them yet)", nullptr, nullptr},
+        {"shadows", "shadows: off, low, medium or high", nullptr, nullptr},
         {"shadow_distance", "how far from the camera the sun's shadows reach, in metres (10 to 1000)", nullptr,
          nullptr},
         {"gpu_timings", "measure the GPU time of each pass", nullptr, nullptr},

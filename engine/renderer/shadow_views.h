@@ -11,6 +11,7 @@
 #include "math/matrix.h"
 #include "math/vector.h"
 #include "renderer/camera.h"
+#include "renderer/frame_data.h"
 #include "renderer/render_scene.h"
 #include "renderer/shadows.h"
 #include "types.h"
@@ -169,6 +170,27 @@ ShadowView SpotShadowView(const Light& light, u32 tile_size, u32 border);
 /// - Returns: the view.
 /// - Aborts: `face` is out of range, the radius is not above 0, or the tile has no room inside its border.
 ShadowView PointShadowView(const Light& light, u32 face, u32 tile_size, u32 border);
+
+/// Returns what the lighting shaders need to look a point up in a view's tile.
+///
+/// - Param view: the view.
+/// - Param tile: the texels of the depth texture it is drawn into.
+/// - Param map_width: the texture's width in texels.
+/// - Param map_height: its height.
+/// - Param preset: the filter and the normal offset.
+/// - Returns: the record; its `range.x` and `range.y` are 0, for the caller of a sun cascade to fill in.
+/// - Aborts: the texture has no size or the tile is empty.
+ShadowViewData MakeShadowViewData(const ShadowView& view, const rhi::ScissorRect& tile, u32 map_width, u32 map_height,
+                                  const ShadowPreset& preset);
+
+/// Returns the texels of the sun's map that a cascade is drawn into ([[renderer::SunMapExtent]]): left to right, then
+/// the second row.
+///
+/// - Param preset: the preset.
+/// - Param cascade: the cascade, nearest first.
+/// - Returns: the tile.
+/// - Fails: never.
+rhi::ScissorRect SunTile(const ShadowPreset& preset, u32 cascade);
 
 /// Returns the face of a point light that a direction falls into: that of its largest component, X before Y before Z
 /// when two are equal. The shaders decide the same way.

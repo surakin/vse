@@ -39,7 +39,7 @@ renderer.present_mode                fifo           default fifo         from de
 renderer.render_scale                1.0            default 1.0          from defaults                           the internal resolution as a fraction of the window
 renderer.shader_quality              high           default high         from defaults                           shader quality: low, medium or high
 renderer.shadow_distance             80.0           default 80.0         from defaults                           how far from the camera the sun's shadows reach, in metres (10 to 1000)
-renderer.shadows                     off            default off          from defaults                           shadows: off, low, medium or high (nothing draws them yet)
+renderer.shadows                     off            default off          from defaults                           shadows: off, low, medium or high
 renderer.swapchain_format            auto           default auto         from defaults                           the swapchain format: auto, srgb8, rgba16f or rgb10a2
 renderer.sync_validation             false          default false        from defaults                           also run synchronization validation
 renderer.terrain_first_range         128.0          default 128.0        from defaults                           

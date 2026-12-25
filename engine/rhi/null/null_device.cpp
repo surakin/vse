@@ -1522,7 +1522,8 @@ BufferHandle NullDevice::CreateBuffer(const BufferDesc& desc)
         s.Error("CreateBuffer: %s", why);
         return BufferHandle{};
     }
-    if (desc.size > s.options.max_buffer_bytes)
+    const u64 limit = s.options.buffer_limit != nullptr ? s.options.buffer_limit->Load() : s.options.max_buffer_bytes;
+    if (desc.size > limit)
     {
         s.Error("CreateBuffer: %llu bytes exceeds the null device's buffer limit",
                 static_cast<unsigned long long>(desc.size));

@@ -9,6 +9,7 @@
 //   N     = OctDecode(normal.rg); albedo.rgb, occlusion = albedo.a; roughness, metallic = material.rg; flags = material.a * 255 (bit 0: unlit)
 //   V     = normalize(camera_position - world)
 //   color = ShadeAmbient(ambient) + sum over directional lights of ShadeLight(L = light.direction, radiance = light.color)
+//             * SunShadow for a light that has shadow views
 //           + ShadeSkyReflection(sky colour, intensity)        (the constant environment reflection, 0 by default)
 //           + emissive.rgb                                     (the G-buffer's emissive target, added here once)
 // The lighting model is in lighting_common.slang.
@@ -17,7 +18,8 @@
 //   fragment input location 0: float2 uv (unused; the pixel comes from SV_Position)
 //   set 0, binding 0: uniform buffer FrameData (renderer::FrameData, 448 bytes)
 //   set 1, binding 0: albedo; 1: normal; 2: material; 3: depth (sampled textures, read with Load); 4: storage buffer of
-//       LightData (48 bytes each, directional lights first); 5: emissive (sampled texture, read with Load)
+//       LightData (64 bytes each, directional lights first); 5: emissive (sampled texture, read with Load)
+//   set 1, bindings 8 to 10: the shadow views, the sun's map and its sampler (shadow_common.slang)
 //   set 1, binding 6: the environment cube (sampled texture, 1 x 1 black when none is set); 7: its sampler
 //   push constants (64 bytes): float4 ambient (rgb; a = sky reflection intensity); uint directional_count; float sky_r, sky_g, sky_b;
 //       float4 env (enabled, ambient intensity, highest mip, ambient mip); float4 env_rot (cos, sin, 0, 0)
@@ -25,6 +27,7 @@
 #include "target_common.slang"  // ENGINE_REGISTER
 #include "gbuffer_common.slang"
 #include "lighting_common.slang"
+#include "shadow_common.slang"
 
 struct FrameData {
     float4x4 view;
@@ -40,6 +43,7 @@ struct LightData {
     float4 direction;
     float4 color;
     float4 position_radius;
+    uint4 shadow;  // x: the light's first shadow view, y: how many it has (0: no shadow)
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData> frame ENGINE_REGISTER(b0, space0);
@@ -118,7 +122,13 @@ FragmentOutput main(FragmentInput input) {
     float3 V = normalize(frame.camera_position.xyz - world);
     float3 color = ShadeAmbient(s, push.ambient.rgb);
     for (uint i = 0u; i < push.directional_count; ++i) {
-        color += ShadeLight(s, V, lights[i].direction.xyz, lights[i].color.rgb);
+        LightData light = lights[i];
+        float lit = 1.0;
+        if (light.shadow.y != 0u && dot(s.normal, light.direction.xyz) > 0.0) {
+            float along = -mul(frame.view, float4(world, 1.0)).z;
+            lit = SunShadow(light.shadow.x, light.shadow.y, along, world, s.normal);
+        }
+        color += ShadeLight(s, V, light.direction.xyz, light.color.rgb) * lit;
     }
     if (push.env.x > 0.5) {
         // The sky is the environment cube: the reflection reads the mip the roughness picks, the ambient a blurry one at

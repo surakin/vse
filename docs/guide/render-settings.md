@@ -48,7 +48,7 @@ The names refer to renderer objects explained in [The RHI](rhi.md) and [Renderer
 | `PipelineRebuild` | recreate pipelines, material bind groups and passes; the device stays | `shader_quality`, `antialiasing`, `shadows` |
 | `DeviceReset` | destroy and create the device; every device-dependent object is rebuilt | `adapter`, `validation`, `sync_validation`, `frames_in_flight`, `joint_palette_bytes` |
 
-`shader_quality`, `shadows` and `shadow_distance` are marked `mechanism_only`: they can be set, stored and compared, and no picture changes with them yet.
+`shader_quality` is marked `mechanism_only`: it can be set, stored and compared, and no picture changes with it yet.
 
 `shadows` takes `off` (the default), `low`, `medium` and `high`; `shadow_distance` (metres, 10 to 1000, default 80) is how far from the camera the sun's shadows reach. `ShadowPresetOf` (`engine/renderer/shadows.h`) holds each quality's sizes: the sun's cascades, the texture the other lights share, the largest tile of one light, the filter and the bias. `ResolveShadows(requested, caps)` says what a device runs: `off` where the shadow shaders are not minted (Direct3D 12 and Metal), and maps halved until they fit where the device's largest texture is too small. The scene frame logs either once, when the setting changes. A light opts out with `Light::casts_shadows`, an object with `ObjectFlags::kNoShadow`; `ObjectFlags::kShadowOnly` keeps an object out of the picture and leaves it its shadow.
 

@@ -91,8 +91,11 @@ void FrameResources::Build()
     frame_stride_ = AlignUp(sizeof(FrameData), caps.min_uniform_buffer_offset_alignment);
     object_stride_ = AlignUp(ObjectRecords() * sizeof(ObjectData),
                              SliceAlignment(caps.min_storage_buffer_offset_alignment, sizeof(ObjectData)));
-    light_stride_ = AlignUp(static_cast<u64>(max_lights) * sizeof(LightData),
-                            SliceAlignment(caps.min_storage_buffer_offset_alignment, sizeof(LightData)));
+    light_element_ = LightDataStride(caps.shader_format);
+    light_stride_ = AlignUp(static_cast<u64>(max_lights) * light_element_,
+                            SliceAlignment(caps.min_storage_buffer_offset_alignment, light_element_));
+    shadow_stride_ = AlignUp(static_cast<u64>(kMaxShadowViews) * sizeof(ShadowViewData),
+                             SliceAlignment(caps.min_storage_buffer_offset_alignment, sizeof(ShadowViewData)));
 
     joint_stride_ = AlignUp((static_cast<u64>(max_joints_) + max_caster_joints_) * kJointMatrixBytes,
                             SliceAlignment(caps.min_storage_buffer_offset_alignment, kJointMatrixBytes));
@@ -119,69 +122,25 @@ void FrameResources::Build()
     bd.size = instance_stride_ * kSlots;
     bd.debug_name = "instance records";
     instance_buffer_ = device->CreateBuffer(bd);
+    bd.size = shadow_stride_ * kSlots;
+    bd.debug_name = "shadow views";
+    shadow_buffer_ = device->CreateBuffer(bd);
 
     if (frame_buffer_.IsValid() && object_buffer_.IsValid() && light_buffer_.IsValid() && joint_buffer_.IsValid() &&
-        instance_buffer_.IsValid() && staged_.TryResize(max_lights) && point_scratch_.TryReserve(max_lights))
+        instance_buffer_.IsValid() && shadow_buffer_.IsValid() && staged_.TryResize(max_lights) &&
+        point_scratch_.TryReserve(max_lights))
     {
         frame_mapped_ = static_cast<byte*>(device->MapBuffer(frame_buffer_));
         object_mapped_ = static_cast<byte*>(device->MapBuffer(object_buffer_));
         light_mapped_ = static_cast<byte*>(device->MapBuffer(light_buffer_));
         joint_mapped_ = static_cast<byte*>(device->MapBuffer(joint_buffer_));
         instance_mapped_ = static_cast<byte*>(device->MapBuffer(instance_buffer_));
+        shadow_mapped_ = static_cast<byte*>(device->MapBuffer(shadow_buffer_));
     }
     if (!Valid())
     {
         RenderLog(LogVerbosity::Error, "FrameResources: creating or mapping the per-frame buffers failed");
-        if (frame_mapped_ != nullptr)
-        {
-            device->UnmapBuffer(frame_buffer_);
-        }
-        if (object_mapped_ != nullptr)
-        {
-            device->UnmapBuffer(object_buffer_);
-        }
-        if (light_mapped_ != nullptr)
-        {
-            device->UnmapBuffer(light_buffer_);
-        }
-        if (joint_mapped_ != nullptr)
-        {
-            device->UnmapBuffer(joint_buffer_);
-        }
-        if (instance_mapped_ != nullptr)
-        {
-            device->UnmapBuffer(instance_buffer_);
-        }
-        if (instance_buffer_.IsValid())
-        {
-            device->DestroyBuffer(instance_buffer_);
-        }
-        instance_buffer_ = {};
-        instance_mapped_ = nullptr;
-        frame_mapped_ = nullptr;
-        object_mapped_ = nullptr;
-        light_mapped_ = nullptr;
-        joint_mapped_ = nullptr;
-        if (joint_buffer_.IsValid())
-        {
-            device->DestroyBuffer(joint_buffer_);
-        }
-        joint_buffer_ = {};
-        if (frame_buffer_.IsValid())
-        {
-            device->DestroyBuffer(frame_buffer_);
-        }
-        if (object_buffer_.IsValid())
-        {
-            device->DestroyBuffer(object_buffer_);
-        }
-        if (light_buffer_.IsValid())
-        {
-            device->DestroyBuffer(light_buffer_);
-        }
-        frame_buffer_ = {};
-        object_buffer_ = {};
-        light_buffer_ = {};
+        Release();
     }
 }
 
@@ -225,6 +184,14 @@ void FrameResources::Release()
     {
         device_->DestroyBuffer(instance_buffer_);
     }
+    if (shadow_mapped_ != nullptr)
+    {
+        device_->UnmapBuffer(shadow_buffer_);
+    }
+    if (shadow_buffer_.IsValid())
+    {
+        device_->DestroyBuffer(shadow_buffer_);
+    }
     if (frame_buffer_.IsValid())
     {
         device_->DestroyBuffer(frame_buffer_);
@@ -244,6 +211,8 @@ void FrameResources::Release()
     joint_buffer_ = {};
     instance_mapped_ = nullptr;
     instance_buffer_ = {};
+    shadow_mapped_ = nullptr;
+    shadow_buffer_ = {};
     frame_buffer_ = {};
     object_buffer_ = {};
     light_buffer_ = {};
@@ -254,6 +223,7 @@ void FrameResources::Release()
     instances_written_ = 0;
     objects_written_ = 0;
     lights_written_ = 0;
+    shadow_views_written_ = 0;
 }
 
 bool FrameResources::Recreate(rhi::Device* device)
@@ -261,6 +231,34 @@ bool FrameResources::Recreate(rhi::Device* device)
     device_ = device;
     Build();
     return Valid();
+}
+
+bool FrameResources::SetCasterRoom(u32 max_casters, u32 max_caster_joints)
+{
+    ENGINE_ASSERT(max_caster_joints <= kMaxJointMatrices - max_joints_,
+                  "FrameResources::SetCasterRoom: more joint matrices than an offset can name");
+    const bool same = max_casters == max_casters_ && max_caster_joints == max_caster_joints_;
+    if (same && Valid())
+    {
+        return true;
+    }
+    const u32 old_casters = max_casters_;
+    const u32 old_joints = max_caster_joints_;
+    Release();
+    max_casters_ = max_casters;
+    max_caster_joints_ = max_caster_joints;
+    Build();
+    if (Valid())
+    {
+        return true;
+    }
+    if (!same)
+    {
+        max_casters_ = old_casters;
+        max_caster_joints_ = old_joints;
+        Build();
+    }
+    return false;
 }
 
 void FrameResources::BeginFrame(u64 frame_index)
@@ -274,6 +272,7 @@ void FrameResources::BeginFrame(u64 frame_index)
     casters_written_ = 0;
     caster_joints_written_ = 0;
     instances_written_ = 0;
+    shadow_views_written_ = 0;
     motion_written_ = false;
 }
 
@@ -401,9 +400,21 @@ BufferRegion FrameResources::InstanceRegion() const
                         static_cast<u64>(max_instances_) * sizeof(GpuInstance)};
 }
 
-LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameData& view)
+LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameData& view,
+                                         Span<const LightShadow> shadows)
 {
     ENGINE_ASSERT(begun_, "FrameResources::WriteLights: BeginFrame was not called");
+    const auto give_shadow = [&shadows](LightData* light, u32 slot)
+    {
+        for (const LightShadow& shadow : shadows)
+        {
+            if (shadow.slot == slot)
+            {
+                light->shadow_first = shadow.first_view;
+                light->shadow_count = shadow.view_count;
+            }
+        }
+    };
     LightSummary summary;
     LightData* out = staged_.Data();
     u32 n = 0;
@@ -437,6 +448,7 @@ LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameDa
         d.direction = Vec4(dir, 0.0f);
         d.color = Vec4(light.color * light.intensity, 0.0f);
         d.position_radius = Vec4(0, 0, 0, 0);
+        give_shadow(&d, slot);
         out[n++] = d;
         ++summary.directional_count;
     }
@@ -503,6 +515,7 @@ LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameDa
             d.direction = Vec4(dir * scale, 1.0f);
             d.color.w = -cos_outer * scale;
         }
+        give_shadow(&d, point_scratch_[i].slot);
         out[n++] = d;
         ++summary.point_count;
     }
@@ -514,9 +527,31 @@ LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameDa
             "FrameResources: %u lights do not fit in the %u the light buffer holds and were left out (logged once)",
             summary.dropped, max_lights_);
     }
-    MemCopy(light_mapped_ + light_stride_ * slot_, out, static_cast<usize>(n) * sizeof(LightData));
+    byte* mapped = light_mapped_ + light_stride_ * slot_;
+    for (u32 i = 0; i < n; ++i)  // the shader's stride may be shorter than the struct
+    {
+        MemCopy(mapped + static_cast<usize>(i) * light_element_, &out[i], light_element_);
+    }
     lights_written_ = n;
     return summary;
+}
+
+void FrameResources::WriteShadowViews(Span<const ShadowViewData> views)
+{
+    ENGINE_ASSERT(begun_ && views.Size() <= kMaxShadowViews,
+                  "FrameResources::WriteShadowViews: BeginFrame was not called or there are too many views");
+    shadow_views_written_ = static_cast<u32>(views.Size());
+    if (!views.Empty())
+    {
+        MemCopy(shadow_mapped_ + shadow_stride_ * slot_, views.Data(), views.Size() * sizeof(ShadowViewData));
+    }
+}
+
+BufferRegion FrameResources::ShadowViewRegion() const
+{
+    ENGINE_ASSERT(begun_, "FrameResources::ShadowViewRegion: BeginFrame was not called");
+    return BufferRegion{shadow_buffer_, shadow_stride_ * slot_,
+                        static_cast<u64>(kMaxShadowViews) * sizeof(ShadowViewData)};
 }
 
 void FrameResources::Flush()
@@ -526,7 +561,12 @@ void FrameResources::Flush()
     if (lights_written_ > 0)
     {
         device_->FlushMappedBuffer(light_buffer_, light_stride_ * slot_,
-                                   static_cast<u64>(lights_written_) * sizeof(LightData));
+                                   static_cast<u64>(lights_written_) * light_element_);
+    }
+    if (shadow_views_written_ > 0)
+    {
+        device_->FlushMappedBuffer(shadow_buffer_, shadow_stride_ * slot_,
+                                   static_cast<u64>(shadow_views_written_) * sizeof(ShadowViewData));
     }
     if (joints_written_ > 0)
     {
@@ -583,7 +623,7 @@ BufferRegion FrameResources::JointRegion() const
 BufferRegion FrameResources::LightRegion() const
 {
     ENGINE_ASSERT(begun_, "FrameResources::LightRegion: BeginFrame was not called");
-    return BufferRegion{light_buffer_, light_stride_ * slot_, static_cast<u64>(max_lights_) * sizeof(LightData)};
+    return BufferRegion{light_buffer_, light_stride_ * slot_, static_cast<u64>(max_lights_) * light_element_};
 }
 
 }  // namespace vse::renderer

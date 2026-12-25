@@ -220,11 +220,9 @@ inline constexpr SettingId kTerrainMaxDistance{18};
 inline constexpr SettingId kGpuTimings{19};
 /// The anti-aliasing method ([[renderer::AntiAliasing]], in its order); default taa. `PipelineRebuild`.
 inline constexpr SettingId kAntiAliasing{20};
-/// How good shadows are ([[renderer::ShadowQuality]], in its order); default off. `PipelineRebuild`; mechanism only
-/// until the lighting reads it.
+/// How good shadows are ([[renderer::ShadowQuality]], in its order); default off. `PipelineRebuild`.
 inline constexpr SettingId kShadows{21};
-/// How far from the camera the sun's shadows reach, in metres (10 to 1000, default 80). `Dynamic`; mechanism only
-/// until the lighting reads it.
+/// How far from the camera the sun's shadows reach, in metres (10 to 1000, default 80). `Dynamic`.
 inline constexpr SettingId kShadowDistance{22};
 }  // namespace settings
 

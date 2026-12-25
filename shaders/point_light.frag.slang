@@ -32,6 +32,7 @@ struct LightData {
     float4 direction;
     float4 color;
     float4 position_radius;
+    uint4 shadow;  // x: the light's first shadow view, y: how many it has (0: no shadow)
 };
 
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData> frame ENGINE_REGISTER(b0, space0);

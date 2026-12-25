@@ -232,6 +232,34 @@ ShadowView PointShadowView(const Light& light, u32 face, u32 tile_size, u32 bord
     return PerspectiveView(light.position, b, BorderScale(tile_size, border), light.radius, tile_size);
 }
 
+ShadowViewData MakeShadowViewData(const ShadowView& view, const rhi::ScissorRect& tile, u32 map_width, u32 map_height,
+                                  const ShadowPreset& preset)
+{
+    ENGINE_ASSERT(map_width > 0 && map_height > 0 && tile.width > 0 && tile.height > 0,
+                  "shadow view data: the texture or the tile is empty");
+    const f32 texel_x = 1.0f / static_cast<f32>(map_width);
+    const f32 texel_y = 1.0f / static_cast<f32>(map_height);
+    const f32 x = static_cast<f32>(tile.x) * texel_x;
+    const f32 y = static_cast<f32>(tile.y) * texel_y;
+    const f32 width = static_cast<f32>(tile.width) * texel_x;
+    const f32 height = static_cast<f32>(tile.height) * texel_y;
+    ShadowViewData out;
+    // Clip space's -1 to 1 onto the tile.
+    out.to_map = Mat4::FromColumns(Vec4(0.5f * width, 0, 0, 0), Vec4(0, 0.5f * height, 0, 0), Vec4(0, 0, 1, 0),
+                                   Vec4(x + 0.5f * width, y + 0.5f * height, 0, 1)) *
+                 view.view_projection;
+    out.bounds = Vec4(x + 0.5f * texel_x, y + 0.5f * texel_y, x + width - 0.5f * texel_x, y + height - 0.5f * texel_y);
+    out.range = Vec4(0, 0, view.texel_size * preset.normal_offset, 0);
+    out.texel = Vec4(texel_x, texel_y, static_cast<f32>(preset.filter_width), 0);
+    return out;
+}
+
+rhi::ScissorRect SunTile(const ShadowPreset& preset, u32 cascade)
+{
+    const u32 size = preset.cascade_size;
+    return rhi::ScissorRect{static_cast<i32>(cascade % 2 * size), static_cast<i32>(cascade / 2 * size), size, size};
+}
+
 u32 ShadowFaceOf(const Vec3& direction)
 {
     const f32 x = Abs(direction.x);

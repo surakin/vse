@@ -6803,6 +6803,16 @@ u64 max_buffer_bytes;
 
 Largest buffer the device will allocate, in bytes; larger requests fail like an out-of-memory condition.
 
+### `buffer_limit` {#rhi-nulldeviceoptions-buffer-limit}
+
+`variable rhi::NullDeviceOptions::buffer_limit` — defined in `engine/rhi/null/null_device.h`
+
+```cpp
+const Atomic<u64>* buffer_limit;
+```
+
+Read by every `CreateBuffer` in place of `max_buffer_bytes`, so that a test can run out of memory and get it back; null to use the fixed limit. Borrowed for the device's life.
+
 ### `lose_device_at_frame` {#rhi-nulldeviceoptions-lose-device-at-frame}
 
 `variable rhi::NullDeviceOptions::lose_device_at_frame` — defined in `engine/rhi/null/null_device.h`

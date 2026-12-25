@@ -10,6 +10,7 @@
 #include "containers/span.h"
 #include "gbuffer_rig.h"
 #include "renderer/lighting.h"
+#include "renderer/shadow_pass.h"
 #include "os/console.h"
 #include "os/os.h"
 
@@ -48,9 +49,18 @@ void CopyAccumPass(const PassExecuteContext& ctx, void* user)
                                   rhi::BufferTextureCopy{});
 }
 
+// A sun's map made by the test, and what the shader needs to look it up.
+struct SunInput
+{
+    rhi::TextureHandle map;
+    vse::Span<const ShadowViewData> views;
+    vse::Span<const LightShadow> lights;
+};
+
 // Renders the scene through the G-buffer, lighting and tonemap passes. `debug_layer` >= 0 also shows that G-buffer
 // layer.
-LitFrame RenderLit(Rig& rig, const RenderScene& scene, const Camera& camera, f32 exposure, int debug_layer = -1)
+LitFrame RenderLit(Rig& rig, const RenderScene& scene, const Camera& camera, f32 exposure, int debug_layer = -1,
+                   const SunInput* sun = nullptr)
 {
     LitFrame out;
     GBufferPass gbuffer(rig.device, rig.sys, rig.frame);
@@ -68,7 +78,11 @@ LitFrame RenderLit(Rig& rig, const RenderScene& scene, const Camera& camera, f32
     rig.frame->WriteFrameData(frame_data);
     out.ok = gbuffer.Prepare(scene, Frustum::FromViewProjection(camera.ViewProjection()));
     out.error = engine_test::MakeText(StringView(gbuffer.LastError()));
-    out.summary = lighting.Prepare(scene, frame_data);
+    if (sun != nullptr)
+    {
+        rig.frame->WriteShadowViews(sun->views);
+    }
+    out.summary = lighting.Prepare(scene, frame_data, sun != nullptr ? sun->lights : vse::Span<const LightShadow>{});
     rig.frame->Flush();
 
     rhi::BufferDesc bd;
@@ -93,7 +107,13 @@ LitFrame RenderLit(Rig& rig, const RenderScene& scene, const Camera& camera, f32
         RenderGraph graph(&arena, RenderGraphDesc{});
         rig.pool->BeginFrame(f);
         const GBufferTargets targets = gbuffer.AddToGraph(&graph, kW, kH);
-        const GraphResource accum = lighting.AddToGraph(&graph, targets, kW, kH);
+        GraphResource sun_map;
+        if (sun != nullptr)
+        {
+            sun_map = graph.ImportTexture("sun map", sun->map, rhi::ResourceState::ShaderRead,
+                                          rhi::ResourceState::ShaderRead, true);
+        }
+        const GraphResource accum = lighting.AddToGraph(&graph, targets, kW, kH, sun_map);
         const GraphResource display_res = graph.ImportTexture("display", display, rhi::ResourceState::Undefined,
                                                               rhi::ResourceState::CopySrc, false);
         tonemap.AddToGraph(&graph, accum, display_res, rhi::Format::RGBA8_SRGB, exposure);
@@ -923,5 +943,154 @@ TEST_CASE("Point light scale: 1, 100 and 1000 lights at 1080p (measured, not ass
         }
         device->WaitIdle();
         device.Reset();
+    }
+}
+
+TEST_CASE("The sun's cascades are looked up and mixed as the CPU twin says", "[rhi][gpu][lighting][shadows]")
+{
+    FOR_EACH_GPU_BACKEND(backend)
+    {
+        gpu_test::BackendValidation validation(backend);
+        rhi::DevicePtr device = MakeDevice(backend);
+        if (!HasShadowShaders(device->Caps().shader_format))
+        {
+            continue;
+        }
+        {
+            Rig rig;
+            REQUIRE(rig.Create(device.Get()));
+            MeshData d;
+            REQUIRE(MakePlaneMesh(16.0f, 16.0f, 1, 1, &d) == nullptr);
+            GpuMesh plane;
+            REQUIRE(plane.Create(device.Get(), d, "plane"));
+            rig.Prepare(&plane);
+            const MaterialId m = CreateGBufferMaterial(rig.sys, rig.templates, GBufferOptions{}, "m");
+            rig.sys->SetVec4(m, "base_color", Vec4(0.6f, 0.5f, 0.4f, 1.0f));
+            rig.sys->SetFloat(m, "roughness", 0.8f);
+            rig.sys->SetFloat(m, "metallic", 0.0f);
+            RenderScene scene(RenderSceneDesc{});
+            RenderObjectDesc od;
+            od.mesh = &plane;
+            od.material = m.index;
+            scene.AddObject(od);
+            // The second light has the shadow, so its place in the buffer is not that of its views.
+            Light fill;
+            fill.direction = Vec3(0, 1, 0);
+            fill.intensity = 0.25f;
+            scene.AddLight(fill);
+            Light sun;
+            sun.direction = Vec3(0.3f, 0.8f, 0.5f).Normalized();
+            sun.intensity = 2.0f;
+            const LightId id = scene.AddLight(sun);
+
+            // A map of 32 x 16 texels, a tile for each cascade: near and far depths in no order.
+            constexpr u32 kTile = 16;
+            const rhi::Format format = ShadowMapFormat(*device);
+            Vector<f32> depths;
+            Vector<u16> narrow;
+            u32 state = 12345;
+            for (u32 i = 0; i < 2 * kTile * kTile; ++i)
+            {
+                state = state * 1664525u + 1013904223u;
+                const f32 depth = (state >> 16 & 1u) != 0 ? 0.9f : 0.1f;
+                depths.Push(depth);
+                narrow.Push(static_cast<u16>(depth * 65535.0f));
+            }
+            rhi::TextureDesc td;
+            td.width = 2 * kTile;
+            td.height = kTile;
+            td.format = format;
+            td.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | rhi::TextureUsage::CopyDst;
+            const rhi::TextureHandle map = device->CreateTexture(td);
+            REQUIRE(map.IsValid());
+            const void* texels = format == rhi::Format::D16_UNorm ? static_cast<const void*>(narrow.Data())
+                                                                  : static_cast<const void*>(depths.Data());
+            REQUIRE(device->UploadTexture(map, 0, 0, texels, 0).ok);
+
+            Camera cam = MakeLookAtCamera(Vec3(0, 5, 6), Vec3(0, 0, 0), Vec3(0, 1, 0));
+            cam.aspect = 1.0f;
+            cam.near_plane = 1.0f;
+            cam.far_plane = 30.0f;
+            // Seen from above; the views before these two belong to nobody.
+            Array<ShadowViewData, 5> views;
+            for (u32 i = 0; i < 2; ++i)
+            {
+                ShadowView view;
+                const f32 half = i == 0 ? 3.5f : 6.0f;
+                view.view_projection = Mat4::FromColumns(Vec4(1.0f / half, 0, 0, 0), Vec4(0, 0, 0, 0),
+                                                         Vec4(0, 1.0f / half, 0, 0), Vec4(0, 0, 0.5f, 1));
+                view.texel_size = 2.0f * half / static_cast<f32>(kTile);
+                ShadowPreset preset;
+                preset.normal_offset = 0.5f;
+                views[3 + i] = MakeShadowViewData(view, rhi::ScissorRect{static_cast<i32>(i * kTile), 0, kTile, kTile},
+                                                  2 * kTile, kTile, preset);
+                views[3 + i].range.x = i == 0 ? 6.5f : 8.5f;
+                views[3 + i].range.y = i == 0 ? 7.8f : 10.0f;
+            }
+            const LightShadow shadow{id.index, 3, 2};
+            SunInput input;
+            input.map = map;
+            input.views = vse::Span<const ShadowViewData>(views.Data(), views.Size());
+            input.lights = vse::Span<const LightShadow>(&shadow, 1);
+            const LitFrame lit = RenderLit(rig, scene, cam, 1.0f, -1, &input);
+            REQUIRE(lit.ok);
+
+            const ShadowTexels cpu{vse::Span<const f32>(depths.Data(), depths.Size()), 2 * kTile, kTile};
+            SurfacePoint surface;
+            surface.albedo = Vec3(0.6f, 0.5f, 0.4f);
+            surface.roughness = 0.8f;
+            surface.normal = Vec3(0, 1, 0);
+            const FrameData fd = MakeFrameData(cam, kW, kH, 0, 0, 0);
+            u32 compared = 0;
+            u32 dark = 0;
+            u32 between = 0;
+            u32 mixed = 0;
+            u32 beyond = 0;
+            u32 wrong = 0;
+            f32 worst = 0.0f;
+            for (u32 y = 0; y < kH; ++y)
+            {
+                for (u32 x = 0; x < kW; ++x)
+                {
+                    const f32 nx = (static_cast<f32>(x) + 0.5f) / static_cast<f32>(kW) * 2.0f - 1.0f;
+                    const f32 ny = (static_cast<f32>(y) + 0.5f) / static_cast<f32>(kH) * 2.0f - 1.0f;
+                    const Vec4 far = fd.inverse_view_projection * Vec4(nx, ny, 1.0f, 1.0f);
+                    const Vec3 ray = Vec3(far.x / far.w, far.y / far.w, far.z / far.w) - cam.position;
+                    if (ray.y > -1e-3f)
+                    {
+                        continue;
+                    }
+                    const Vec3 world = cam.position + ray * (-cam.position.y / ray.y);
+                    if (Abs(world.x) > 7.9f || Abs(world.z) > 7.9f)
+                    {
+                        continue;
+                    }
+                    const f32 along = (world - cam.position).Dot(cam.Forward());
+                    const f32 share = SunShadow(cpu, vse::Span<const ShadowViewData>(&views[3], 2), along, world,
+                                                surface.normal);
+                    const Vec3 eye = (cam.position - world).Normalized();
+                    const f32 want = ShadeLight(surface, eye, sun.direction, sun.color * sun.intensity).x * share +
+                                     ShadeLight(surface, eye, fill.direction, fill.color * fill.intensity).x;
+                    const f32 error = Abs(lit.Accum(x, y, 0) - want);
+                    ++compared;
+                    dark += share == 0.0f ? 1u : 0u;
+                    between += share > 0.05f && share < 0.95f ? 1u : 0u;
+                    mixed += along > 6.5f && along < 7.8f ? 1u : 0u;
+                    beyond += along > 10.0f ? 1u : 0u;
+                    wrong += error > 0.02f ? 1u : 0u;  // the filter's weights have 8 bits on some GPUs
+                    worst = Max(worst, error);
+                }
+            }
+            INFO("compared " << compared << " dark " << dark << " between " << between << " mixed " << mixed
+                             << " beyond " << beyond << " wrong " << wrong << " worst " << worst);
+            CHECK(wrong == 0);
+            CHECK(compared > 2000);
+            CHECK(dark > 100);
+            CHECK(between > 300);
+            CHECK(mixed > 300);
+            CHECK(beyond > 100);
+            device->DestroyTexture(map);
+        }
+        device->WaitIdle();
     }
 }

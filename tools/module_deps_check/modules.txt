@@ -189,6 +189,10 @@ module engine/renderer/gbuffer.h renderer_passes 12
 module engine/renderer/gbuffer.cpp renderer_passes 12
 module engine/renderer/lighting.h renderer_passes 12
 module engine/renderer/lighting.cpp renderer_passes 12
+module engine/renderer/shadow_casters.h renderer_passes 12
+module engine/renderer/shadow_casters.cpp renderer_passes 12
+module engine/renderer/shadow_pass.h renderer_passes 12
+module engine/renderer/shadow_pass.cpp renderer_passes 12
 module engine/renderer/motion_background_pass.h renderer_passes 12
 module engine/renderer/motion_background_pass.cpp renderer_passes 12
 module engine/renderer/temporal_pass.h renderer_passes 12

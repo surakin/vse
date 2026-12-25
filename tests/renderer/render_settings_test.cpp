@@ -75,6 +75,9 @@ TEST_CASE("built-in settings have the ids, classes and defaults of the plan", "[
     CHECK_FALSE(s.GetBool(settings::kFullscreen));
     CHECK_FALSE(r.Find(settings::kRenderScale)->mechanism_only);
     CHECK_FALSE(r.Find(settings::kBackend)->mechanism_only);
+    CHECK_FALSE(r.Find(settings::kShadows)->mechanism_only);
+    CHECK_FALSE(r.Find(settings::kShadowDistance)->mechanism_only);
+    CHECK(r.Find(settings::kShaderQuality)->mechanism_only);
     CHECK(s.GetInt(settings::kJointPaletteBytes) == 16 * 1024 * 1024);
     CHECK(r.Find(settings::kJointPaletteBytes)->restart_required);
     CHECK(CStrCompare(CostClassName(CostClass::PipelineRebuild), "pipeline-rebuild") == 0);

@@ -24,6 +24,7 @@
 //! them with the GPU output.
 #include "sync/atomic.h"
 
+#include "containers/span.h"
 #include "containers/vector.h"
 #include "math/matrix.h"
 #include "math/vector.h"
@@ -142,6 +143,43 @@ f32 PointLightAttenuation(f32 distance, f32 radius);
 /// - Fails: never.
 f32 SpotLightFactor(f32 cos_angle, f32 inner_cone, f32 outer_cone);
 
+/// A depth texture's texels in memory, for [[renderer::ShadowCompare]].
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: borrows the depths.
+struct ShadowTexels
+{
+    Span<const f32> depths;  ///< Row by row from the top, 0 to 1.
+    u32 width = 0;           ///< Texels in a row.
+    u32 height = 0;          ///< Rows.
+};
+
+/// Returns how much of a light reaches a point through one shadow view. The CPU twin of `ShadowCompare` in
+/// `shadow_common.slang`.
+///
+/// - Param map: the depth texture.
+/// - Param view: the view.
+/// - Param world: the lit point, in scene space.
+/// - Param normal: its unit normal.
+/// - Returns: 0 (in shadow) to 1 (lit).
+/// - Aborts: `map` has fewer depths than its size says, or none.
+/// - Ownership: borrows the depths for the call.
+f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec3& world, const Vec3& normal);
+
+/// Returns how much of the sun reaches a point: the first cascade that reaches it, mixed with the next one near its
+/// end, or with no shadow for the last. The CPU twin of `SunShadow` in `shadow_common.slang`.
+///
+/// - Param map: the sun's map.
+/// - Param cascades: the cascades, nearest first.
+/// - Param along: the point's distance along the camera's axis.
+/// - Param world: the lit point, in scene space.
+/// - Param normal: its unit normal.
+/// - Returns: 0 (in shadow) to 1 (lit); 1 beyond the last cascade.
+/// - Aborts: as for [[renderer::ShadowCompare]].
+/// - Ownership: borrows the depths and the cascades for the call.
+f32 SunShadow(const ShadowTexels& map, Span<const ShadowViewData> cascades, f32 along, const Vec3& world,
+              const Vec3& normal);
+
 /// Slices of the light volume sphere around the Y axis.
 inline constexpr u32 kLightVolumeSegments = 16;
 /// Bands of the light volume sphere from pole to pole.
@@ -239,12 +277,14 @@ public:
     /// - Param view: the frame block of the view being lit (the one given to `FrameResources::WriteFrameData`); its
     /// viewport
     ///   size is the target size and must match the size given to `AddToGraph`.
+    /// - Param shadows: the shadow views of the lights that have some, already written with
+    ///   `FrameResources::WriteShadowViews`; the map they are in goes to `AddToGraph`.
     /// - Returns: what was written (ambient sum and counts); see [[renderer::FrameResources::WriteLights]] for lights
     /// that
     ///   did not fit.
     /// - Aborts: `view`'s viewport size is below 1 pixel.
-    /// - Ownership: `scene` and `view` are borrowed for the call.
-    LightSummary Prepare(const RenderScene& scene, const FrameData& view);
+    /// - Ownership: the arguments are borrowed for the call.
+    LightSummary Prepare(const RenderScene& scene, const FrameData& view, Span<const LightShadow> shadows = {});
 
     /// Sets the linear colour the accumulation target is cleared to: what shows where no surface was drawn (the sky),
     /// before the tone map. Takes effect from the next executed graph.
@@ -299,11 +339,14 @@ public:
     /// - Param targets: the G-buffer targets; read as `Sampled`.
     /// - Param width: the target width in pixels (the G-buffer's).
     /// - Param height: the target height in pixels.
+    /// - Param sun_map: the depth texture with the sun's cascades, or invalid when no light has shadow views. It is
+    ///   ignored on a device without [[renderer::HasShadowShaders]].
     /// - Returns: the `RGBA16_Float` accumulation resource, written as a color attachment.
     /// - Aborts: called twice since the last `Prepare`, `graph` is null, or the size differs from the viewport given to
     /// `Prepare`.
     /// - Ownership: `graph` is borrowed; the pass keeps a pointer to this object until the graph is executed.
-    GraphResource AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height);
+    GraphResource AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height,
+                             GraphResource sun_map = {});
 
 private:
     struct Push
@@ -361,6 +404,11 @@ private:
     f32 env_rotation_ = 0.0f;
     rhi::TextureHandle dummy_cube_;  // 1 x 1 black, bound when no environment cube is set
     rhi::SamplerHandle env_sampler_;
+    rhi::TextureHandle dummy_map_;  // 1 x 1 at depth 1, bound without shadows
+    rhi::SamplerHandle shadow_sampler_;
+    bool shadow_bindings_ = false;  // the layout has the shadow bindings (the device's shaders are minted with them)
+    BufferRegion shadow_views_;
+    GraphResource sun_map_;
     bool env_bindings_ = false;  // the layout has the cube and sampler bindings (the device has cube textures)
     f32 sky_reflection_ = 0.0f;
     Atomic<u32> point_draws_recorded_{0};

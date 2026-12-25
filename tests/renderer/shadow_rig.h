@@ -198,15 +198,6 @@ struct ShadowRig
     }
 };
 
-// What the reference draws: a triangle-list mesh, where it stands, and the part of it that is drawn.
-struct Shape
-{
-    const MeshData* mesh = nullptr;
-    Mat4 transform = Mat4::Identity();
-    u32 first_index = 0;
-    u32 index_count = 0;  // 0: all
-};
-
 inline Vec3 PositionOf(const MeshData& mesh, u32 index)
 {
     const byte* indices = static_cast<const byte*>(mesh.Indices());
@@ -226,6 +217,24 @@ inline Vec3 PositionOf(const MeshData& mesh, u32 index)
     return Vec3(p[0], p[1], p[2]);
 }
 
+// What the reference draws: the triangles of a triangle-list mesh, or of a part of it, where they stand.
+struct Shape
+{
+    Vector<Vec3> corners;  // three a triangle
+
+    explicit Shape(const MeshData& mesh, const Mat4& transform = Mat4::Identity(), u32 first_index = 0,
+                   u32 index_count = 0)  // 0: all
+    {
+        const u32 count = index_count != 0 ? index_count : mesh.IndexCount();
+        for (u32 i = first_index; i < first_index + count; ++i)
+        {
+            const Vec3 p = PositionOf(mesh, i);
+            const Vec4 at = transform * Vec4(p.x, p.y, p.z, 1.0f);
+            corners.Push(Vec3(at.x, at.y, at.z));
+        }
+    }
+};
+
 // The nearest depth of the shapes at a point of a tile, in texels from its corner; 1 where there is none. Both sides of
 // a triangle count. `slope` receives how much the depth changes over one texel there.
 inline f32 DepthAt(vse::Span<const Shape> shapes, const ShadowView& view, const rhi::ScissorRect& tile, f32 x, f32 y,
@@ -235,15 +244,13 @@ inline f32 DepthAt(vse::Span<const Shape> shapes, const ShadowView& view, const 
     *slope = 0.0f;
     for (const Shape& shape : shapes)
     {
-        const Mat4 to_clip = view.view_projection * shape.transform;
-        const u32 count = shape.index_count != 0 ? shape.index_count : shape.mesh->IndexCount();
-        for (u32 i = shape.first_index; i < shape.first_index + count; i += 3)
+        for (usize i = 0; i < shape.corners.Size(); i += 3)
         {
             f32 px[3], py[3], pz[3];
             for (u32 k = 0; k < 3; ++k)
             {
-                const Vec3 p = PositionOf(*shape.mesh, i + k);
-                const Vec4 c = to_clip * Vec4(p.x, p.y, p.z, 1.0f);
+                const Vec3 p = shape.corners[i + k];
+                const Vec4 c = view.view_projection * Vec4(p.x, p.y, p.z, 1.0f);
                 px[k] = (c.x / c.w * 0.5f + 0.5f) * static_cast<f32>(tile.width);
                 py[k] = (c.y / c.w * 0.5f + 0.5f) * static_cast<f32>(tile.height);
                 pz[k] = c.z / c.w;

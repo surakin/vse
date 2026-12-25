@@ -3,10 +3,12 @@
 //! The data every frame feeds to the shaders: one `FrameData` uniform and one storage buffer of per-object data, both
 //! rewritten each frame. A draw picks its object by instance index, so no bind group is created per draw.
 
+#include "containers/span.h"
 #include "containers/vector.h"
 #include "renderer/device_resources.h"
 #include "renderer/camera.h"
 #include "renderer/render_scene.h"
+#include "renderer/shadows.h"
 #include "rhi/rhi.h"
 #include "types.h"
 
@@ -111,7 +113,7 @@ struct BufferRegion
     u64 size = 0;
 };
 
-/// One light as the lighting shaders read it (std430, 48 bytes).
+/// One light as the lighting shaders read it (std430, 64 bytes).
 ///
 /// - Thread-safety: thread-compatible plain data.
 struct LightData
@@ -126,8 +128,55 @@ struct LightData
     Vec4 color;
     /// xyz: a point light's position; w: its radius. Unused (zero) for a directional light.
     Vec4 position_radius;
+    /// The light's first entry among the shadow views.
+    u32 shadow_first = 0;
+    /// How many shadow views it has; 0 for a light without shadows.
+    u32 shadow_count = 0;
+    /// Zero.
+    u32 pad[2] = {0, 0};
 };
-static_assert(sizeof(LightData) == 48, "LightData is 3 vec4");
+static_assert(sizeof(LightData) == 64, "LightData is 4 vec4");
+
+/// Returns the bytes of a [[renderer::LightData]] that a device's lighting shaders read: 64 where they are minted with
+/// shadows ([[renderer::HasShadowShaders]]), else the 48 before the shadow views.
+///
+/// - Param format: the device's shader format.
+/// - Returns: the stride of the light buffer.
+/// - Fails: never.
+constexpr u32 LightDataStride(rhi::ShaderFormat format)
+{
+    return HasShadowShaders(format) ? 64 : 48;
+}
+
+/// One shadow view as the lighting shaders read it (std430, 112 bytes); see [[renderer::MakeShadowViewData]].
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ShadowViewData
+{
+    /// Scene space to the depth texture: xy are texture coordinates in the whole texture and z the depth, times w.
+    Mat4 to_map;
+    /// Where in the texture a comparison may be centered: the smallest xy, then the largest.
+    Vec4 bounds;
+    /// x: the distance along the camera's axis where the mix with the next view begins; y: where this view ends;
+    /// z: how far a lit point is moved along its normal, in metres. x and y are a sun cascade's.
+    Vec4 range;
+    /// x, y: the side of a texel in texture coordinates; z: comparisons along each side of the filter.
+    Vec4 texel;
+};
+static_assert(sizeof(ShadowViewData) == 112, "ShadowViewData is a mat4 and 3 vec4");
+
+/// The most shadow views one frame writes.
+inline constexpr u32 kMaxShadowViews = 256;
+
+/// Names the shadow views of one light for [[renderer::FrameResources::WriteLights]].
+///
+/// - Thread-safety: thread-compatible plain data.
+struct LightShadow
+{
+    u32 slot = 0;        ///< The light's slot in the scene.
+    u32 first_view = 0;  ///< Its first view among those of [[renderer::FrameResources::WriteShadowViews]].
+    u32 view_count = 0;  ///< Its views.
+};
 
 /// What [[renderer::FrameResources::WriteLights]] found in the scene.
 ///
@@ -212,8 +261,19 @@ public:
     bool Valid() const
     {
         return frame_mapped_ != nullptr && object_mapped_ != nullptr && light_mapped_ != nullptr &&
-               joint_mapped_ != nullptr && instance_mapped_ != nullptr;
+               joint_mapped_ != nullptr && instance_mapped_ != nullptr && shadow_mapped_ != nullptr;
     }
+
+    /// Gives the objects that only cast a shadow another amount of room, by making the buffers again. Call it between
+    /// `Device::BeginFrame` and `BeginFrame`, or outside a frame.
+    ///
+    /// - Param max_casters: as for the constructor.
+    /// - Param max_caster_joints: as for the constructor.
+    /// - Returns: true with the new room; the same room as before changes nothing, unless the buffers are missing.
+    /// - Fails: returns false, logging the reason, if the buffers cannot be made; the room is then what it was, and
+    ///   `Valid` says whether the old buffers could be made again. If not, another call tries again.
+    /// - Aborts: `max_caster_joints` is more than [[renderer::kMaxJointMatrices]] leaves.
+    bool SetCasterRoom(u32 max_casters, u32 max_caster_joints);
 
     /// Selects the region for this frame: `frame_index % kSlots`.
     ///
@@ -338,9 +398,21 @@ public:
     ///
     /// - Param scene: the scene.
     /// - Param view: the frame block of the view being lit; its `view_projection` and `camera_position` are used.
+    /// - Param shadows: the shadow views of the lights that have some, each light once; the others cast none.
     /// - Returns: the ambient sum, the counts written and the counts left out.
     /// - Aborts: [[renderer::FrameResources::BeginFrame]] was not called.
-    LightSummary WriteLights(const RenderScene& scene, const FrameData& view);
+    /// - Ownership: `shadows` is borrowed for the call.
+    LightSummary WriteLights(const RenderScene& scene, const FrameData& view, Span<const LightShadow> shadows = {});
+
+    /// Writes the frame's shadow views, replacing those written before.
+    ///
+    /// - Param views: at most [[renderer::kMaxShadowViews]].
+    /// - Aborts: `BeginFrame` was not called, or there are too many.
+    /// - Ownership: `views` is borrowed for the call.
+    void WriteShadowViews(Span<const ShadowViewData> views);
+    /// Returns the region of the shadow view buffer for this frame: all [[renderer::kMaxShadowViews]] entries.
+    /// - Aborts: `BeginFrame` was not called.
+    BufferRegion ShadowViewRegion() const;
 
     /// Returns the lights written by the last `WriteLights`, in buffer order.
     ///
@@ -380,6 +452,11 @@ private:
     rhi::BufferHandle object_buffer_;
     rhi::BufferHandle light_buffer_;
     byte* light_mapped_ = nullptr;
+    u32 light_element_ = 0;  // LightDataStride of the device
+    rhi::BufferHandle shadow_buffer_;
+    byte* shadow_mapped_ = nullptr;
+    u64 shadow_stride_ = 0;
+    u32 shadow_views_written_ = 0;
     struct PointEntry
     {
         f32 distance_squared;
