@@ -340,6 +340,11 @@ protected:
     ///
     /// - Fails: never.
     u64 Frames() const { return frames_wanted_; }
+    /// Whether the `OnRender` running is one the system's own loop asked for (a window being resized or moved), not a
+    /// frame of the program's loop: a program that counts its frames leaves it out.
+    ///
+    /// - Fails: never.
+    bool RedrawingInModalLoop() const { return redrawing_; }
     /// Titles the window with more than the program's name, such as the file shown; call from `OnCommandLine`.
     ///
     /// - Param title: copied.
@@ -399,7 +404,8 @@ private:
     String<HeapAllocator> title_{HeapAllocator::Default()};  // empty: the program's name
     f64 frame_seconds_ = 0.0;
     f32 alpha_ = 1.0f;
-    u64 frames_wanted_ = 0;  // 0: until something quits
+    u64 frames_wanted_ = 0;   // 0: until something quits
+    bool redrawing_ = false;  // inside Redraw
     i32 failure_ = 0;
     bool headless_ = false;
     bool counts_ticks_ = false;  // headless and counted: `--frames` counts the ticks of a clock of its own

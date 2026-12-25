@@ -290,7 +290,9 @@ void Application::Redraw()
 {
     if (!Quitting())
     {
+        redrawing_ = true;
         OnRender(alpha_);
+        redrawing_ = false;
     }
 }
 

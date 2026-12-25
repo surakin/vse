@@ -419,10 +419,12 @@ protected:
         const renderer::Camera camera = view_.Camera(world_->PlayerPosition(alpha), Gpu().AspectRatio());
         const u64 before = os::MonotonicTimeNanos();
         world_->Sync(alpha, view_.FirstPerson() ? &camera : nullptr);
-        ++frames_;
+        // A redraw from the system's loop (a window being resized) is no frame of the run.
+        const bool counted = !RedrawingInModalLoop();
+        frames_ += counted ? 1 : 0;
         // By frames, which a run is counted in: ticks follow the clock, and a fast display draws more frames a tick.
         const i64 disrupt = Setting("game.disrupt_every").AsInt();
-        if (disrupt > 0 && frames_ % static_cast<u64>(disrupt) == 0)
+        if (counted && disrupt > 0 && frames_ % static_cast<u64>(disrupt) == 0)
         {
             Disrupt();
         }
