@@ -44,6 +44,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Cube map.** A texture of six square faces seen from the middle of a box, looked up by a direction; the sky and its reflections use one. See [Renderer](renderer.md), "The sky".
 
+**Cue.** In the game, something that happened in a tick and is only heard and seen: it changes nothing in the world. See [The game](game.md).
+
 **Day, phase.** The unit of the plan. A *phase* is a body of work with a goal (physics, audio, ...); a *day* is one file of specific tasks inside it. Phases are whole numbers. See `PLAN.md`.
 
 **Determinism.** Producing the same result from the same input. The physics and audio modules state exactly what is repeatable (bit for bit, or within a tolerance) and check it with a *state hash* or *block hash*. See [Physics](physics.md) and [Audio](audio.md).
@@ -78,6 +80,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 
 **Host.** A program that loads the engine as a library and uses it through the C API. See [Engine as a library](engine-library.md).
 
+**Input action.** A named thing the player does, bound to keys and buttons by a setting. See [Application](application.md).
+
 **Instance run.** A stretch of consecutive visible instances (or nodes of one mesh, slot and level) that a cull returns, drawn as one instanced draw. See [Instancing](instancing.md).
 
 **Job.** A piece of work run by the job scheduler; jobs are C++20 coroutines, not threads. See [Jobs](jobs.md).
@@ -95,6 +99,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 **Module.** One directory under `engine/` with its own target and namespace. See `ARCHITECTURE.md`.
 
 **Motion vector.** For each pixel, how far the surface it shows has moved on screen since the last frame; the temporal filter uses it to find that surface in the history. See [The Renderer](renderer.md), "Anti-aliasing".
+
+**Mouse look.** The pointer hidden and held while its motion turns the view. See [Application](application.md).
 
 **Multisampling (MSAA).** Drawing the geometry with several samples a pixel and averaging them, which smooths geometry edges. See [Anti-aliasing](antialiasing.md).
 
@@ -115,6 +121,8 @@ Status: written. Terms are in alphabetical order; each points to the page that e
 **Polygon (navigation).** One convex piece of a *navigation mesh*, with few corners (six at most by default). A path is a chain of them, and a `PolyRef` names one. See [Navigation](navigation.md).
 
 **Portal.** The shared edge by which a path passes from one *polygon* to the next (across a tile border too). The *funnel* works over portals. See [Navigation](navigation.md).
+
+**Prefab.** A group of entities minted once and spawned into a level as often as wanted. See [The game](game.md).
 
 **Render graph.** The list of passes of one frame, each declaring the images it reads and writes; the renderer orders them and drops the unused. See [Renderer](renderer.md).
 

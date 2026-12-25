@@ -134,6 +134,14 @@ bool ReadKeptJoints(ByteSpan data, Vector<Kept>* out)
         {
             return false;
         }
+        // One joint an entity and one entity a joint: a second would be a joint nothing can remove.
+        for (const Kept& other : *out)
+        {
+            if (other.entity == k.entity || other.link.id == k.link.id)
+            {
+                return false;
+            }
+        }
         out->Push(k);
     }
     return r.Ok() && r.Remaining() == 0;

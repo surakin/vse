@@ -705,7 +705,9 @@ Status SqliteDatabase::Open(const OpenOptions& options, UniquePtr<Connection>* o
         const bool asked_wal = options.journal_mode == JournalMode::WriteAhead;
         if (options.mode != OpenMode::ReadOnly && options.journal_mode != JournalMode::Default && wal != asked_wal)
         {
-            return Failure(ErrorCode::Busy, "the journal mode could not be changed while the database is in use");
+            return Failure(
+                ErrorCode::Busy,
+                "the journal mode could not be changed: the database is in use, or its file system cannot hold that journal");
         }
     }
     if (!memory && options.integrity_check != IntegrityCheck::Off)

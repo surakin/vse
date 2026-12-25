@@ -55,3 +55,4 @@ the pages in the order below; each builds on the ones before it. The generated [
 30. [particles](particles.md): effects as data: emitters, the CPU and GPU simulators, drawing, sub-emitters, collision, the demo and the costs.
 31. [main-loop](main-loop.md): the fixed clock and the order of a frame.
 32. [application](application.md): the base class of a program.
+33. [game](game.md): the engine's own game: how it is put together and where it meets each system.

@@ -1541,6 +1541,49 @@ Status SqlStore::Get(EntityKey key, EntityRecord* out) const
 {
     LockGuard<Mutex> guard(lock_);
     ENGINE_TRY(Guard());
+    return GetLocked(key, out);
+}
+
+Status SqlStore::GetMany(Span<const EntityKey> keys, RecordVisitor& visitor, usize* missing) const
+{
+    *missing = 0;
+    LockGuard<Mutex> guard(lock_);
+    ENGINE_TRY(Guard());
+    // One read transaction: another process's commit falls before all of the reads or after them.
+    const bool own = !connection_->InTransaction();
+    if (own)
+    {
+        SQL_TRY(connection_->Begin(database::TransactionKind::Deferred));
+    }
+    Status result = Status::Success();
+    for (usize i = 0; i < keys.Size(); ++i)
+    {
+        EntityRecord record;
+        const Status got = GetLocked(keys[i], &record);
+        if (got.Is(ErrorCode::NotFound))
+        {
+            ++*missing;
+            continue;
+        }
+        if (got.Failed())
+        {
+            result = got;
+            break;
+        }
+        if (!visitor.Visit(record))
+        {
+            break;
+        }
+    }
+    if (own)
+    {
+        static_cast<void>(connection_->Rollback());  // nothing was written
+    }
+    return result;
+}
+
+Status SqlStore::GetLocked(EntityKey key, EntityRecord* out) const
+{
     Statement& st = *statements_->get;
     const KeyBytes bytes(key);
     SQL_TRY(st.Bind(1, bytes.View()));

@@ -142,6 +142,35 @@ public:
     /// - Ownership: `out` owns the copy.
     /// - Fails: `NotFound`; `Corrupt` (the stored bytes do not match their hash); `Io`.
     virtual Status Get(EntityKey key, EntityRecord* out) const = 0;
+    /// Calls `visitor` for the record of each key of `keys` that has one, in that order, until it returns false. A
+    /// backend that other processes can write reads them all from one state of the data, so that a save committed
+    /// meanwhile is seen whole or not at all.
+    ///
+    /// - Param keys: the keys to read.
+    /// - Param visitor: receives the records; must not call the store.
+    /// - Param missing: receives the number of keys with no record, of those reached.
+    /// - Ownership: all borrowed for the call.
+    /// - Fails: `Corrupt` (the read stops there); `Busy`; `Io`.
+    virtual Status GetMany(Span<const EntityKey> keys, RecordVisitor& visitor, usize* missing) const
+    {
+        *missing = 0;
+        for (usize i = 0; i < keys.Size(); ++i)
+        {
+            EntityRecord record;
+            const Status got = Get(keys[i], &record);
+            if (got.Is(ErrorCode::NotFound))
+            {
+                ++*missing;
+                continue;
+            }
+            ENGINE_TRY(got);
+            if (!visitor.Visit(record))
+            {
+                break;
+            }
+        }
+        return Status::Success();
+    }
     /// Removes the record with `key`.
     ///
     /// - Fails: `NotFound`; `Busy` (a batch belongs to another thread); `Io`.

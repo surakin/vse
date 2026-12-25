@@ -4,7 +4,9 @@
 
 #include "lang/scalar.h"
 #include "os/os.h"
+#include "ecs/world.h"
 #include "physics/input_log.h"
+#include "physics/joint_sync.h"
 #include "physics/snapshot.h"
 #include "storage/memory_store.h"
 #include "test_hulls.h"
@@ -692,4 +694,33 @@ TEST_CASE("Snapshot: touching pairs out of order are refused", "[physics][snapsh
     }
     PhysicsWorld swapped;
     CHECK(swapped.Restore(View(bytes)) == SnapshotStatus::Corrupt);
+}
+
+TEST_CASE("Snapshot: a joint snapshot that names an entity twice is refused", "[physics][snapshot]")
+{
+    bytes::ByteWriter bytes;
+    ecs::World ecs;
+    PhysicsWorld world;
+    const BodyId a = SnBody(world, BodyType::Dynamic, Vec3(0, 0, 0), Shape::MakeSphere(0.5f));
+    const BodyId b = SnBody(world, BodyType::Dynamic, Vec3(2, 0, 0), Shape::MakeSphere(0.5f));
+    JointLink link;
+    link.id = world.CreateJoint(world.MakeBallJoint(a, b, Vec3(1, 0, 0)));
+    REQUIRE(link.id.IsValid());
+    const ecs::Entity entity = ecs.Create();
+    link.made_from.entity_a = entity;
+    link.made_from.entity_b = ecs.Create();
+    ecs.Add(entity, link);
+    SnapshotJoints(ecs, &bytes);
+    REQUIRE(ValidJointSnapshot(bytes.Bytes()));
+    // The same entry twice.
+    Vector<byte> twice;
+    twice.Push(byte{2});
+    for (u32 pass = 0; pass < 2; ++pass)
+    {
+        for (usize i = 1; i < bytes.Size(); ++i)
+        {
+            twice.Push(bytes.Bytes()[i]);
+        }
+    }
+    CHECK_FALSE(ValidJointSnapshot(ByteSpan(twice.Data(), twice.Size())));
 }

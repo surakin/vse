@@ -452,3 +452,48 @@ TEST_CASE("SqlStore: a commit refused as Busy leaves no transaction behind", "[s
 }
 
 }  // namespace vse::storage
+
+namespace vse::storage
+{
+
+TEST_CASE("SqlStore: records read by keys come from one state, whatever another connection commits meanwhile",
+          "[storage][sql]")
+{
+    FileStore reader;
+    reader.Open();
+    REQUIRE(reader.Store().Put(conformance::Rec(1, 1)).Ok());
+    REQUIRE(reader.Store().Put(conformance::Rec(2, 1)).Ok());
+    database::SqliteDatabase db;
+    database::OpenOptions options;
+    const io::Path path = reader.FilePath();
+    options.location = path.View();
+    options.busy_timeout_ms = 1;
+    UniquePtr<database::Connection> connection;
+    REQUIRE(db.Open(options, &connection).Ok());
+    UniquePtr<SqlStore> writer;
+    REQUIRE(SqlStore::Open(*connection, &writer).Ok());
+
+    struct Between : RecordVisitor
+    {
+        SqlStore* writer = nullptr;
+        Vector<decltype(EntityRecord::hash)> seen;
+        bool Visit(const EntityRecord& record) override
+        {
+            if (seen.Empty())
+            {
+                // Between the two reads; a journal that shuts writers out for them answers Busy.
+                static_cast<void>(writer->Put(conformance::Rec(2, 2)));
+            }
+            seen.Push(record.hash);
+            return true;
+        }
+    } between;
+    between.writer = writer.Get();
+    const EntityKey keys[] = {conformance::Rec(1, 1).key, conformance::Rec(2, 1).key};
+    usize missing = 0;
+    REQUIRE(reader.Store().GetMany(Span<const EntityKey>(keys, 2), between, &missing).Ok());
+    REQUIRE(between.seen.Size() == 2);
+    CHECK(between.seen[1] == conformance::Rec(2, 1).hash);
+}
+
+}  // namespace vse::storage

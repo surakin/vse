@@ -381,6 +381,22 @@ String<HeapAllocator> Edited(StringView text, StringView from, StringView to)
     return out;
 }
 
+TEST_CASE("Game: a script changed before the level starts is the one that runs", "[game][enemy]")
+{
+    ScriptFolder scripts;
+    scripts.WriteAll();
+    scripts.Write("enemy.lua", Edited(scripts.enemy.View(), "  if distance > type.sight then return nil end",
+                                      "  if true then return nil end")
+                                   .View());
+    Watch game;
+    REQUIRE(game.Load());
+    REQUIRE(game.world.WatchScripts(scripts.dir.Path().View()));
+    game.world.PlacePlayer(Vec3(-6.0f, 0.0f, 6.0f));
+    game.Run(game::PlayerControls(), 30);
+    CHECK_FALSE(game.world.EnemyAware(game.Near(-6.0f, 0.0f)));
+    CHECK(game.NoScriptFailed());
+}
+
 TEST_CASE("Game: a changed script is taken up by the running game", "[game][enemy]")
 {
     ScriptFolder scripts;

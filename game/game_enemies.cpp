@@ -356,10 +356,11 @@ bool GameWorld::WatchScripts(StringView directory)
             watched_.Clear();
             return false;
         }
-        watched.seen = watched.applied = TextMark(text);
+        watched.seen = watched.applied = 0;  // the world runs the pak's text: what is in the folder is still to apply
         watched_.Push(Move(watched));
     }
     reloader_ = MakeUnique<script::ScriptReloader>(&runtime_->Scripts(), script_backend_.Get(), true);
+    PollScripts();  // the folder's texts from the start, a new level's too
     return true;
 }
 

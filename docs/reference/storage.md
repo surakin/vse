@@ -3031,6 +3031,21 @@ Copies the record with `key` into `out`.
 
 _Inherited from [`storage::Store::Get(EntityKey,EntityRecord*) const`](#storage-store-get-entitykey-entityrecord-star-const)._
 
+### `GetMany(Span<const EntityKey>,RecordVisitor&,usize*)` {#storage-sqlstore-getmany-span-lt-const-entitykey-gt-recordvisitor-amp-usize-star-const}
+
+`method storage::SqlStore::GetMany` — defined in `engine/storage/sql_store.h`
+
+```cpp
+Status GetMany(Span<const EntityKey> keys, RecordVisitor& visitor, usize* missing) const override;
+```
+
+[`storage::Store::GetMany`](#storage-store-getmany-span-lt-const-entitykey-gt-recordvisitor-amp-usize-star-const) in one read transaction.
+
+| Field | Value |
+|---|---|
+| Fails | those of [`storage::Store::GetMany`](#storage-store-getmany-span-lt-const-entitykey-gt-recordvisitor-amp-usize-star-const). |
+| Ownership | all borrowed for the call. |
+
 ### `Remove(EntityKey)` {#storage-sqlstore-remove-entitykey}
 
 `method storage::SqlStore::Remove` — defined in `engine/storage/sql_store.h`
@@ -4321,6 +4336,24 @@ Copies the record with `key` into `out`.
 | Parameter `out` | receives the record on success; unchanged on failure. |
 | Fails | `NotFound`; `Corrupt` (the stored bytes do not match their hash); `Io`. |
 | Ownership | `out` owns the copy. |
+
+### `GetMany(Span<const EntityKey>,RecordVisitor&,usize*)` {#storage-store-getmany-span-lt-const-entitykey-gt-recordvisitor-amp-usize-star-const}
+
+`method storage::Store::GetMany` — defined in `engine/storage/store.h`
+
+```cpp
+virtual Status GetMany(Span<const EntityKey> keys, RecordVisitor& visitor, usize* missing) const;
+```
+
+Calls `visitor` for the record of each key of `keys` that has one, in that order, until it returns false. A backend that other processes can write reads them all from one state of the data, so that a save committed meanwhile is seen whole or not at all.
+
+| Field | Value |
+|---|---|
+| Parameter `keys` | the keys to read. |
+| Parameter `visitor` | receives the records; must not call the store. |
+| Parameter `missing` | receives the number of keys with no record, of those reached. |
+| Fails | `Corrupt` (the read stops there); `Busy`; `Io`. |
+| Ownership | all borrowed for the call. |
 
 ### `Remove(EntityKey)` {#storage-store-remove-entitykey}
 

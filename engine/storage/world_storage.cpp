@@ -1235,27 +1235,18 @@ Status WorldStorage::Load(ecs::World& world, KeyIndex& index, const LoadOptions&
         }
         if (options.selection.kind == Selection::Kind::Keys)
         {
-            EntityKey previous;
+            Vector<EntityKey> unique;
             for (usize i = 0; i < wanted.Size(); ++i)
             {
-                if (i != 0 && wanted[i] == previous)
+                if (i == 0 || !(wanted[i] == wanted[i - 1]))
                 {
-                    continue;
-                }
-                previous = wanted[i];
-                EntityRecord record;
-                const Status g = store_->Get(wanted[i], &record);
-                if (g.Is(ErrorCode::NotFound))
-                {
-                    ++r.missing_keys;
-                    continue;
-                }
-                ENGINE_TRY(g);
-                if (!visitor.Visit(record))
-                {
-                    return visitor.status;
+                    unique.Push(wanted[i]);
                 }
             }
+            usize missing = 0;
+            ENGINE_TRY(store_->GetMany(Span<const EntityKey>(unique.Data(), unique.Size()), visitor, &missing));
+            r.missing_keys += missing;
+            ENGINE_TRY(visitor.status);
             return Status::Success();
         }
         ENGINE_TRY(store_->Scan(KeyRange(), visitor));

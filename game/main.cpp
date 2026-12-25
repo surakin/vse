@@ -305,6 +305,7 @@ protected:
                 Quit(1);
                 return;
             }
+            Reaim();
             Gpu().Scene()->CutHistory();  // nothing of the old level is blended into the new one
             break;
         case game::UiCommand::Save: SaveGame(); break;
@@ -327,7 +328,7 @@ protected:
         {
             SwitchView();
         }
-        else if (screens_->Current() != game::Screen::Settings && Actions().Pressed(fullscreen_, input))
+        else if (playing && Actions().Pressed(fullscreen_, input))
         {
             ToggleFullscreen();
             screens_->Save();  // kept, as a choice made on the settings screen is
@@ -336,8 +337,7 @@ protected:
         {
             SaveGame();
         }
-        else if (screens_->Current() != game::Screen::Settings && screens_->Current() != game::Screen::Title &&
-                 Actions().Pressed(load_, input) && !LoadGame())
+        else if (playing && Actions().Pressed(load_, input) && !LoadGame())
         {
             Quit(1);
             return;
@@ -635,9 +635,7 @@ private:
             return false;
         }
         // The eyes look where the loaded player does.
-        const bool first_person = view_.FirstPerson();
-        view_.SetFirstPerson(!first_person, world_->PlayerYaw());
-        view_.SetFirstPerson(first_person, world_->PlayerYaw());
+        Reaim();
         Gpu().Scene()->CutHistory();
         screens_->Show(game::Screen::Playing);
         Notice("Game loaded");
@@ -654,6 +652,14 @@ private:
             world.Reset();
         }
         return world;
+    }
+
+    // The view looks the way the player of a new or loaded level faces.
+    void Reaim()
+    {
+        const bool first_person = view_.FirstPerson();
+        view_.SetFirstPerson(!first_person, world_->PlayerYaw());
+        view_.SetFirstPerson(first_person, world_->PlayerYaw());
     }
 
     // A fresh world and what shows it: at the start, and again after a level is won or lost.

@@ -108,6 +108,32 @@ The game's level (`game/assets/levels/station.level.src`, about 270 entities) wa
 - **Named points and routes** placed in the view, and a check that each is reachable.
 - **Light preview**: intensities were guessed and judged from screenshots.
 
+### What the rest of the game showed (Phase 34, Days 626-641)
+
+**Project template.** The game's shape is what New project should write (`docs/guide/game.md`):
+
+- A world class that takes one structure of controls a tick and knows no window, and a program around it. It is what let the game be tested without a window.
+- A build step that mints every asset into one pak. The game lists each file twice (`inputs` and `arguments` of `game/build.conf`); a project file that names folders replaces both lists.
+- The paths a program needs (pak, fonts, save file) and the "folder beside the program is a package" rule of `game/data_files.cpp` are written by hand; New project and a packaging entry need them from the engine.
+- The settings every game declares (view, volumes, mouse, keys) and the title, pause, settings and end screens (`game/game_ui.cpp`): candidates for engine pieces.
+
+**Asset manager.**
+
+- Prefabs need an engine spawn that gives each instance keys of its own; the game re-keys instances itself.
+- `asset_mint pack-files` stores a kit's shared texture once per model.
+- A model's node animations without a skin are dropped on import.
+- A preview needs more than one skin's clip on a character, and particle effects, played live.
+- A licence belongs to each asset's folder and travels with the package; one bundled font's metadata disagrees with its pack's licence file.
+
+**UI.** Found by using it in a real program; each fix has a test:
+
+- A program needed `app::UiLayer`, which did not exist: the interface and the program both took the same press or key until the layer's rules settled it.
+- A settings row with a long name ran under its control, and a narrow screen squeezed a spin box below its value. The editor's panels are resizable, so every composite widget needs a test at a small width.
+- `SettingsView` shows keys and names but no grouping or search; with a game's input actions it is a long list.
+- A button's handler is a function and a `void*`; the editor will connect many, so a member-function form of `Signal::Connect` is worth adding.
+
+**Also seen.** An emitter's directions do not turn with its entity, so an effect cannot be aimed in a viewport. Navigation has no snapshot. Whether a game run inside the editor can stop cleanly is not helped by either.
+
 ## Later deliverables (to be expanded into day-by-day tasks when started)
 
 - Editor-specific widgets on top of **Phase 15's UI system** (which owns

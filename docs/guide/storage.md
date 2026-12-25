@@ -230,7 +230,7 @@ saved 3, loaded 3, keys 3
 is the record's key. Nothing else: a resource, a spatial proxy and the hierarchy depth are rebuilt, so **run the transform and spatial systems once after a load**.
 
 **Selections.** `Selection::All()` saves every keyed entity and a `Full` save also removes the records of entities that are gone. `Selection::Keys` (a key set) and
-`Selection::Filter` (required ECS components plus an optional callback) save only those and remove nothing. A load takes `All` or `Keys`.
+`Selection::Filter` (required ECS components plus an optional callback) save only those and remove nothing. A load takes `All` or `Keys`. A load by keys reads its records with `Store::GetMany`, which the SQL store runs in one read transaction: a save another process commits meanwhile is seen whole or not at all.
 
 **A load is all or nothing for the world.** Pass one decodes and checks every record (version and upgrades, unknown components by policy, limits, parent targets,
 the manifest and format version in the store); the world is not touched. Pass two creates the entities in key order, grouped by archetype, and sets the parents.

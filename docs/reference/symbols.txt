@@ -12217,18 +12217,19 @@ storage::SqlStore::Name() const	function	storage	storage-sqlstore-name-const	sto
 storage::SqlStore::Put(const EntityRecord&)	function	storage	storage-sqlstore-put-const-entityrecord-amp	storage.md	engine/storage/sql_store.h:139
 storage::SqlStore::PutMany(Span<const EntityRecord>)	function	storage	storage-sqlstore-putmany-span-lt-const-entityrecord-gt	storage.md	engine/storage/sql_store.h:141
 storage::SqlStore::Get(EntityKey,EntityRecord*) const	function	storage	storage-sqlstore-get-entitykey-entityrecord-star-const	storage.md	engine/storage/sql_store.h:142
-storage::SqlStore::Remove(EntityKey)	function	storage	storage-sqlstore-remove-entitykey	storage.md	engine/storage/sql_store.h:143
-storage::SqlStore::Scan(const KeyRange&,RecordVisitor&) const	function	storage	storage-sqlstore-scan-const-keyrange-amp-recordvisitor-amp-const	storage.md	engine/storage/sql_store.h:144
-storage::SqlStore::Count(usize*) const	function	storage	storage-sqlstore-count-usize-star-const	storage.md	engine/storage/sql_store.h:145
-storage::SqlStore::Begin()	function	storage	storage-sqlstore-begin	storage.md	engine/storage/sql_store.h:146
-storage::SqlStore::Commit()	function	storage	storage-sqlstore-commit	storage.md	engine/storage/sql_store.h:147
-storage::SqlStore::Rollback()	function	storage	storage-sqlstore-rollback	storage.md	engine/storage/sql_store.h:148
-storage::SqlStore::GetMetadata(StringView,String<HeapAllocator>*) const	function	storage	storage-sqlstore-getmetadata-stringview-string-lt-heapallocator-gt-star-const	storage.md	engine/storage/sql_store.h:149
-storage::SqlStore::SetMetadata(StringView,StringView)	function	storage	storage-sqlstore-setmetadata-stringview-stringview	storage.md	engine/storage/sql_store.h:150
-storage::SqlStore::FindKeys(StringView,StringView,CompareOp,const database::ValueView&,Vector<EntityKey>*) const	function	storage	storage-sqlstore-findkeys-stringview-stringview-compareop-const-database-valueview-amp-vector-lt-entitykey-gt-star-const	storage.md	engine/storage/sql_store.h:163
-storage::SqlStore::CountWhere(StringView,StringView,CompareOp,const database::ValueView&,usize*) const	function	storage	storage-sqlstore-countwhere-stringview-stringview-compareop-const-database-valueview-amp-usize-star-const	storage.md	engine/storage/sql_store.h:170
-storage::SqlStore::VerifyColumns(usize*) const	function	storage	storage-sqlstore-verifycolumns-usize-star-const	storage.md	engine/storage/sql_store.h:178
-storage::SqlStore::FailAfter(u32)	function	storage	storage-sqlstore-failafter-u32	storage.md	engine/storage/sql_store.h:185
+storage::SqlStore::GetMany(Span<const EntityKey>,RecordVisitor&,usize*) const	function	storage	storage-sqlstore-getmany-span-lt-const-entitykey-gt-recordvisitor-amp-usize-star-const	storage.md	engine/storage/sql_store.h:146
+storage::SqlStore::Remove(EntityKey)	function	storage	storage-sqlstore-remove-entitykey	storage.md	engine/storage/sql_store.h:147
+storage::SqlStore::Scan(const KeyRange&,RecordVisitor&) const	function	storage	storage-sqlstore-scan-const-keyrange-amp-recordvisitor-amp-const	storage.md	engine/storage/sql_store.h:148
+storage::SqlStore::Count(usize*) const	function	storage	storage-sqlstore-count-usize-star-const	storage.md	engine/storage/sql_store.h:149
+storage::SqlStore::Begin()	function	storage	storage-sqlstore-begin	storage.md	engine/storage/sql_store.h:150
+storage::SqlStore::Commit()	function	storage	storage-sqlstore-commit	storage.md	engine/storage/sql_store.h:151
+storage::SqlStore::Rollback()	function	storage	storage-sqlstore-rollback	storage.md	engine/storage/sql_store.h:152
+storage::SqlStore::GetMetadata(StringView,String<HeapAllocator>*) const	function	storage	storage-sqlstore-getmetadata-stringview-string-lt-heapallocator-gt-star-const	storage.md	engine/storage/sql_store.h:153
+storage::SqlStore::SetMetadata(StringView,StringView)	function	storage	storage-sqlstore-setmetadata-stringview-stringview	storage.md	engine/storage/sql_store.h:154
+storage::SqlStore::FindKeys(StringView,StringView,CompareOp,const database::ValueView&,Vector<EntityKey>*) const	function	storage	storage-sqlstore-findkeys-stringview-stringview-compareop-const-database-valueview-amp-vector-lt-entitykey-gt-star-const	storage.md	engine/storage/sql_store.h:167
+storage::SqlStore::CountWhere(StringView,StringView,CompareOp,const database::ValueView&,usize*) const	function	storage	storage-sqlstore-countwhere-stringview-stringview-compareop-const-database-valueview-amp-usize-star-const	storage.md	engine/storage/sql_store.h:174
+storage::SqlStore::VerifyColumns(usize*) const	function	storage	storage-sqlstore-verifycolumns-usize-star-const	storage.md	engine/storage/sql_store.h:182
+storage::SqlStore::FailAfter(u32)	function	storage	storage-sqlstore-failafter-u32	storage.md	engine/storage/sql_store.h:189
 storage::ErrorCode	enum	storage	storage-errorcode	storage.md	engine/storage/status.h:13
 storage::ErrorCode::Ok	enumerator	storage	storage-errorcode-ok	storage.md	engine/storage/status.h:15
 storage::ErrorCode::NotFound	enumerator	storage	storage-errorcode-notfound	storage.md	engine/storage/status.h:16
@@ -12346,15 +12347,16 @@ storage::Store::Name() const	function	storage	storage-store-name-const	storage.m
 storage::Store::Put(const EntityRecord&)	function	storage	storage-store-put-const-entityrecord-amp	storage.md	engine/storage/store.h:123
 storage::Store::PutMany(Span<const EntityRecord>)	function	storage	storage-store-putmany-span-lt-const-entityrecord-gt	storage.md	engine/storage/store.h:131
 storage::Store::Get(EntityKey,EntityRecord*) const	function	storage	storage-store-get-entitykey-entityrecord-star-const	storage.md	engine/storage/store.h:144
-storage::Store::Remove(EntityKey)	function	storage	storage-store-remove-entitykey	storage.md	engine/storage/store.h:148
-storage::Store::Scan(const KeyRange&,RecordVisitor&) const	function	storage	storage-store-scan-const-keyrange-amp-recordvisitor-amp-const	storage.md	engine/storage/store.h:155
-storage::Store::Count(usize*) const	function	storage	storage-store-count-usize-star-const	storage.md	engine/storage/store.h:161
-storage::Store::Begin()	function	storage	storage-store-begin	storage.md	engine/storage/store.h:165
-storage::Store::Commit()	function	storage	storage-store-commit	storage.md	engine/storage/store.h:168
-storage::Store::Rollback()	function	storage	storage-store-rollback	storage.md	engine/storage/store.h:171
-storage::Store::GetMetadata(StringView,String<HeapAllocator>*) const	function	storage	storage-store-getmetadata-stringview-string-lt-heapallocator-gt-star-const	storage.md	engine/storage/store.h:180
-storage::Store::SetMetadata(StringView,StringView)	function	storage	storage-store-setmetadata-stringview-stringview	storage.md	engine/storage/store.h:187
-storage::ListKeys(const Store&,const KeyRange&,usize,Vector<EntityKey>*)	function	storage	storage-listkeys-const-store-amp-const-keyrange-amp-usize-vector-lt-entitykey-gt-star	storage.md	engine/storage/store.h:198
+storage::Store::GetMany(Span<const EntityKey>,RecordVisitor&,usize*) const	function	storage	storage-store-getmany-span-lt-const-entitykey-gt-recordvisitor-amp-usize-star-const	storage.md	engine/storage/store.h:154
+storage::Store::Remove(EntityKey)	function	storage	storage-store-remove-entitykey	storage.md	engine/storage/store.h:177
+storage::Store::Scan(const KeyRange&,RecordVisitor&) const	function	storage	storage-store-scan-const-keyrange-amp-recordvisitor-amp-const	storage.md	engine/storage/store.h:184
+storage::Store::Count(usize*) const	function	storage	storage-store-count-usize-star-const	storage.md	engine/storage/store.h:190
+storage::Store::Begin()	function	storage	storage-store-begin	storage.md	engine/storage/store.h:194
+storage::Store::Commit()	function	storage	storage-store-commit	storage.md	engine/storage/store.h:197
+storage::Store::Rollback()	function	storage	storage-store-rollback	storage.md	engine/storage/store.h:200
+storage::Store::GetMetadata(StringView,String<HeapAllocator>*) const	function	storage	storage-store-getmetadata-stringview-string-lt-heapallocator-gt-star-const	storage.md	engine/storage/store.h:209
+storage::Store::SetMetadata(StringView,StringView)	function	storage	storage-store-setmetadata-stringview-stringview	storage.md	engine/storage/store.h:216
+storage::ListKeys(const Store&,const KeyRange&,usize,Vector<EntityKey>*)	function	storage	storage-listkeys-const-store-amp-const-keyrange-amp-usize-vector-lt-entitykey-gt-star	storage.md	engine/storage/store.h:227
 storage::WorldStorage	class	storage	storage-worldstorage	storage.md	engine/storage/world_storage.h:37
 storage::WorldStorage::WorldStorage(const ComponentRegistry&,Store&)	function	storage	storage-worldstorage-worldstorage-const-componentregistry-amp-store-amp	storage.md	engine/storage/world_storage.h:45
 storage::WorldStorage::SetLimits(const CodecLimits&)	function	storage	storage-worldstorage-setlimits-const-codeclimits-amp	storage.md	engine/storage/world_storage.h:52

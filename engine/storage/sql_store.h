@@ -140,6 +140,10 @@ public:
     /// Writes the records with multi-row statements (sixteen rows at a time), then their column rows.
     Status PutMany(Span<const EntityRecord> records) override;
     Status Get(EntityKey key, EntityRecord* out) const override;
+    /// [[storage::Store::GetMany]] in one read transaction.
+    /// - Ownership: all borrowed for the call.
+    /// - Fails: those of [[storage::Store::GetMany]].
+    Status GetMany(Span<const EntityKey> keys, RecordVisitor& visitor, usize* missing) const override;
     Status Remove(EntityKey key) override;
     Status Scan(const KeyRange& range, RecordVisitor& visitor) const override;
     Status Count(usize* out) const override;
@@ -198,6 +202,7 @@ private:
     Status PutLocked(const EntityRecord& record);
     Status PutManyLocked(Span<const EntityRecord> records);
     Status RemoveLocked(EntityKey key);
+    Status GetLocked(EntityKey key, EntityRecord* out) const;
     bool ShouldFail();
 
     database::Connection* connection_;

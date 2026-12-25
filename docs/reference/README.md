@@ -46,7 +46,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [glTF importer](asset_import.md) | 19 | 321 |
 | [Animation runtime](animation.md) | 4 | 105 |
 | [Database](database.md) | 9 | 161 |
-| [Storage](storage.md) | 18 | 431 |
+| [Storage](storage.md) | 18 | 433 |
 | [Scene bridge](scene.md) | 6 | 122 |
 | [The UI Toolkit](ui.md) | 46 | 1425 |
 | [The UI Window Adapter](ui_window.md) | 2 | 27 |

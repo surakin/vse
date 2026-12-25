@@ -419,6 +419,9 @@ bool CharacterSet::Restore(ByteSpan data)
         entry.height = k.height;
         entry.events = CharacterEvents();
     }
+    // The restored world hands its body ids out again: none of them is a character that was removed any more.
+    gone_.Clear();
+    next_gone_ = 0;
     // A character made since the snapshot: its body is not in the restored world, and the id it holds may be handed to
     // the next body made, so it is forgotten and `Recreate` gives it a new one.
     for (usize i = 0; i < entries_.Size(); ++i)
