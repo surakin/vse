@@ -95,7 +95,7 @@ Each ends with the user trying it, and later days are adjusted to what that show
 
 ## Risks
 
-1. **The shared C++ engine.** Windows limits a DLL to 65,535 exports, and engine state must exist once. A spike before the day files are written exports the engine on Linux and Windows and reloads a small library against it. If it fails, this design comes back to the user.
+1. **The shared C++ engine.** Windows limits a DLL to 65,535 exports, and engine state must exist once. A spike before the day files are written exports the engine on Linux and Windows and reloads a small library against it. If it fails, this design comes back to the user. **Linux done** (`2026-12-25-editor-spike.md`): it works; the ECS component table must learn to replace a component by name, and GCC needs `-fno-gnu-unique`. Windows is open.
 2. **Unloading.** Anything game code leaves behind is a crash later; the registry and the check carry that.
 3. **The UI module** has had one real user (the game); time is set aside in each checkpoint to fix it.
 4. **Size.** This is the largest phase so far.
