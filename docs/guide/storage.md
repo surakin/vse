@@ -234,7 +234,7 @@ is the record's key. Nothing else: a resource, a spatial proxy and the hierarchy
 
 **A load is all or nothing for the world.** Pass one decodes and checks every record (version and upgrades, unknown components by policy, limits, parent targets,
 the manifest and format version in the store); the world is not touched. Pass two creates the entities in key order, grouped by archetype, and sets the parents.
-`Create` refuses a key that is in the world (`Exists`), `Replace` destroys the world's keyed entities first, `Merge` replaces the stored components of an entity
+`Create` refuses a key that is in the world (`Exists`), `Replace` creates the stored entities and then destroys the keyed ones the world had (a failed load changes nothing), `Merge` replaces the stored components of an entity
 that has the key and keeps its entity id. Cancellation is checked in pass one only: once the world is being changed the load finishes.
 
 **References.** A parent whose entity is not in the load or the world is `MissingReference` under `MissingPolicy::Fail` and a root plus a count in `Report::nulled`

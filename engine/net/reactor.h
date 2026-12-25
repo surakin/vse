@@ -211,6 +211,8 @@ private:
     using Ready = Vector<CoroutineHandle<>>;
 
     bool Begin(Wait* wait);
+    bool BeginLocked(Wait* wait, Ready* others);
+    void CompleteUnsuspended(Wait* wait, Status result, Ready* others);
     void CancelWaitsOf(CancelToken* token);
     void FireSignal(Signal* signal);
     void ForgetLocked(i64 handle, Ready* ready);

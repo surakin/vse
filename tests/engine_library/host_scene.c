@@ -153,6 +153,11 @@ static engine_status FrameAndRead(engine_handle engine, engine_handle surface, e
 
 static const unsigned char* Pixel(const engine_pixels* pixels, unsigned x, unsigned y)
 {
+    static const unsigned char none[4] = {0, 0, 0, 0};
+    if (pixels->data.data == NULL)
+    {
+        return none; /* the frame failed, and was reported: fail the checks that follow instead of crashing */
+    }
     return (const unsigned char*)pixels->data.data + (size_t)y * pixels->stride + (size_t)x * 4;
 }
 

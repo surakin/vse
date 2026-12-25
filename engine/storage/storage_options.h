@@ -105,8 +105,9 @@ struct SaveOptions
 enum class LoadMode : u8
 {
     Create,   ///< The world must hold no keyed entity; the stored ones are created.
-    Replace,  ///< Every keyed entity of the world is destroyed first (after the stored state has been checked), then
-              ///< the stored ones are created.
+    Replace,  ///< The stored entities are created and then every keyed entity the world had is destroyed, so a load
+              ///< that fails leaves the world as it was (both sets exist for a moment). The order queries visit the
+              ///< loaded entities in is unspecified.
     Merge     ///< A stored entity whose key is in the world replaces that entity's stored components (the entity id
               ///< stays); the others are created.
 };

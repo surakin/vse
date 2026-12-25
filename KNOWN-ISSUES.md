@@ -17,7 +17,7 @@ Both other machines built the whole tree on 2026-12-22 and 2026-12-23 (Phase 33 
 
 Seen failing once or intermittently, passing on rerun. Cause not investigated unless the entry says otherwise.
 
-- **Window tests under a private weston with Xwayland (2026-12-25, Linux, phases 1-34 `--affected`):** 8 tests that open windows failed in the parallel run (six `X11...`, frame-loop or scene tests, `engine_c_scene`, `engine_tutorial_loading`) and passed when run again by themselves (9 of 9 with `-R` naming them).
+- **Window tests under a private weston with Xwayland (2026-12-25, Linux, phases 1-34 `--affected`):** 8 tests that open windows failed in the parallel run (six `X11...`, frame-loop or scene tests, `engine_c_scene`, `engine_tutorial_loading`) and passed when run again by themselves (9 of 9 with `-R` naming them). Later the same day 6 failed and passed rerun alone; `engine_c_scene` failed there with `FrameAndRead` returning status 12.
 - Phase 23/24, flaky (2026-12-23, Linux): `engine_c_scene` (`FrameAndRead` returned 12 after an injected device loss) and `engine_c_acceptance_scene_asan` failed once in a full plain run and passed when rerun.
 
 - **Phase 34 Day 627 (2026-12-22):** `Spike 1: a renderer on a window's device and swapchain draws an ECS world and reads it back` also failed in a plain full run on Linux (59 of 60 frames presented) and passed alone. `app::UiLayer` in a real window has not been tried by hand, and not on Windows or macOS.
@@ -961,7 +961,7 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
 
 - Phase 19 Day 259 (2026-11-11, Linux machine): Limits filed: `MemoryStore` copies the whole committed set at `Begin` (correct and simple, not fast); `Store::Put` has no record-size limit in `MemoryStore` (the SQL store applies `max_record_bytes`).
 
-- Phase 19 Day 260 (2026-11-11, Linux machine): limits filed. (a) The spatial test after a load compares item counts and `WorldBounds` after running the sync system, not a brute-force rebuild of the sets. (b) A failure of the apply pass that is not bad data (the world out of memory, a component limit) destroys the entities that load created but cannot restore what `Replace` destroyed or what `Merge` changed. (c) `Selection::Filter` is a save-only selection.
+- Phase 19 Day 260 (2026-11-11, Linux machine): limits filed. (a) The spatial test after a load compares item counts and `WorldBounds` after running the sync system, not a brute-force rebuild of the sets. (b) A failure of the apply pass that is not bad data (the world out of memory, a component limit) destroys the entities that load created but cannot restore what `Merge` changed (`Replace` destroys the old entities only after a successful apply). (c) `Selection::Filter` is a save-only selection.
 
 - Phase 19 Day 261 (2026-11-11, Linux machine): limits filed. (b) A session follows the whole world (`AllKeyed` only). (c) An idle incremental save at 100,000 entities took 18 ms, mostly fixed per-save work; not investigated (pass condition is Day 265).
 
@@ -1003,8 +1003,6 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
 - Phase 20 Day 281 (2026-11-12), limitations filed: the soak test is 10,000 simulated TCP connections for a few seconds, not 10 simulated minutes of lossy UDP traffic, and checks leaks with asan rather than a memory number; `tools/net_probe resolve` takes literal addresses only (host names need the reactor); `demos/net_demo` has no storage `AsyncLoad` over TCP (no network `Store` exists); the mixed-connections TSan test planned on Day 277 is not written; the replication interest-callback slot is not built.
 
 - **TCP partly received frames have no deadline and no per-address cap (found by a security review, 2026-12-24).** A peer that keeps sending a byte now and then holds its frame's bytes until the budget over all connections sheds it (the largest connection of the address holding the most). The transports are for trusted networks.
-
-- Phase 20 Day 281 (end-of-phase review, declined or deferred, 2026-11-12): (h) A wait that ends inside `Reactor::Begin` and whose re-arm of the other direction then fails drops that other waiter's continuation (needs an injected `epoll_ctl` failure to reproduce).
 
 - **Phase 22 Day 314 (2026-11-13, Linux): the writer's out-of-memory reply is untested.** `BlobWriter::AddSection` and `Finish` return `TooLarge` when the allocator fails, but a test cannot run in the sanitizer flavors (their allocators abort on a huge request, found when the first version of the test failed under asan and tsan).
 

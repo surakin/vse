@@ -4792,7 +4792,8 @@ engine_status PhysicsRestoreFn(engine_handle world, const void* data, size_t siz
             physics::WriteBackTransforms(object.world, physics, physics.Alpha());
             if (!pose_bytes.Empty())
             {
-                physics::RestoreKinematicTransforms(object.world, pose_bytes);  // checked above: it cannot refuse
+                physics::RestoreKinematicTransforms(object.world, physics,
+                                                    pose_bytes);  // checked above: it cannot refuse
             }
             if (!joint_bytes.Empty())
             {

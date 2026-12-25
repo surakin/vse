@@ -269,7 +269,26 @@ void Reactor::HeapRemove(Wait* wait)
 
 bool Reactor::Begin(Wait* wait)
 {
-    LockGuard<Mutex> guard(lock_);
+    // Waits that ended because this one did (the re-arm of the other direction failed): resumed outside the lock.
+    Ready others;
+    bool suspend;
+    {
+        LockGuard<Mutex> guard(lock_);
+        suspend = BeginLocked(wait, &others);
+    }
+    Release(&others);
+    return suspend;
+}
+
+// Ends a wait whose coroutine is not suspended yet: it goes on by itself, so only the others are to be resumed.
+void Reactor::CompleteUnsuspended(Wait* wait, Status result, Ready* others)
+{
+    CompleteLocked(wait, result, others);
+    others->Pop();  // this wait's own coroutine, pushed last
+}
+
+bool Reactor::BeginLocked(Wait* wait, Ready* others)
+{
     wait->reactor = this;
     if (stopping_ || !running_.Load(MemoryOrder::Acquire))
     {
@@ -339,8 +358,7 @@ bool Reactor::Begin(Wait* wait)
         wait->signal->reactor_.Store(this, MemoryOrder::SeqCst);
         if (wait->signal->IsFired())
         {
-            Ready discarded;
-            CompleteLocked(wait, Status::Success(), &discarded);
+            CompleteUnsuspended(wait, Status::Success(), others);
             return false;
         }
     }
@@ -352,8 +370,7 @@ bool Reactor::Begin(Wait* wait)
         LinkToken(wait);
         if (wait->token->IsCancelled())
         {
-            Ready discarded;  // the coroutine is not suspended yet: it goes on at once with Cancelled
-            CompleteLocked(wait, Status::Of(ErrorCode::Cancelled), &discarded);
+            CompleteUnsuspended(wait, Status::Of(ErrorCode::Cancelled), others);
             return false;
         }
     }

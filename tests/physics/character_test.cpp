@@ -9,6 +9,7 @@
 #include "ecs/transform.h"
 #include "physics/character.h"
 #include "physics/character_set.h"
+#include "physics/system.h"
 
 using namespace vse;
 using namespace vse::physics;
@@ -482,4 +483,66 @@ TEST_CASE("CharacterController: a rewound state does not continue the move of th
     w.controller.RestoreState(w.controller.BodyHandle(), state);
     w.Run(Vec3(2, 0, 0), 1);
     CHECK(w.Position().x == first.x);
+}
+
+TEST_CASE("Kinematic pose snapshot: hostile bytes are refused", "[character]")
+{
+    const auto bytes_of = [](u64 entity, f64 x, u32 entries)
+    {
+        bytes::ByteWriter w;
+        w.WriteVarint(entries);
+        for (u32 i = 0; i < entries; ++i)
+        {
+            w.WriteU64(entity);
+            w.WriteU32(0);
+            w.WriteU32(1);
+            w.WriteF64(x);
+            w.WriteF64(0.0);
+            w.WriteF64(0.0);
+            for (u32 q = 0; q < 4; ++q)
+            {
+                w.WriteF32(q == 3 ? 1.0f : 0.0f);
+            }
+        }
+        return w;
+    };
+    ecs::World ecs;
+    const u64 key = ecs.Create().ToU64();
+    CHECK(ValidKinematicSnapshot(bytes_of(key, 1.0, 1).Bytes()));
+    CHECK_FALSE(ValidKinematicSnapshot(bytes_of(key, 1.0e13, 1).Bytes()));
+    CHECK_FALSE(ValidKinematicSnapshot(bytes_of(key, Limits<f64>::QuietNaN(), 1).Bytes()));
+    CHECK_FALSE(ValidKinematicSnapshot(bytes_of(key, 1.0, 2).Bytes()));  // the same entity twice
+}
+
+TEST_CASE("Kinematic pose snapshot: a kept body moves only its own entity", "[character]")
+{
+    ecs::World ecs;
+    PhysicsWorld physics;
+    const ecs::Entity owner = ecs.Create();
+    const ecs::Entity other = ecs.Create();
+    ecs.Add(owner, ecs::LocalTransform());
+    ecs.Add(other, ecs::LocalTransform());
+    BodyDesc desc;
+    desc.settings.type = BodyType::Kinematic;
+    desc.entity = owner;
+    const BodyId id = physics.CreateBody(desc);
+
+    for (const ecs::Entity named : {other, owner})
+    {
+        bytes::ByteWriter w;
+        w.WriteVarint(1);
+        w.WriteU64(named.ToU64());
+        w.WriteU32(id.index);
+        w.WriteU32(id.generation);
+        w.WriteF64(5.0);
+        w.WriteF64(0.0);
+        w.WriteF64(0.0);
+        for (u32 q = 0; q < 4; ++q)
+        {
+            w.WriteF32(q == 3 ? 1.0f : 0.0f);
+        }
+        REQUIRE(RestoreKinematicTransforms(ecs, physics, w.Bytes()));
+    }
+    CHECK(ecs.Get<ecs::LocalTransform>(other)->position.x == 0.0);
+    CHECK(ecs.Get<ecs::LocalTransform>(owner)->position.x == 5.0);
 }

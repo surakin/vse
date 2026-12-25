@@ -1282,17 +1282,12 @@ Status WorldStorage::Load(ecs::World& world, KeyIndex& index, const LoadOptions&
     }
 
     // Pass two: apply. Everything was checked, so what can still fail is the world running out of memory or a limit;
-    // the entities made so far are destroyed.
+    // the entities made so far are destroyed. What `Replace` replaces is collected now and destroyed only after that.
+    Vector<ecs::Entity> old;
     if (options.mode == LoadMode::Replace)
     {
-        Vector<ecs::Entity> old;
         world.Query<ecs::Read<EntityKeyComponent>>().ForEach([&](ecs::Entity e, const EntityKeyComponent&)
                                                              { old.Push(e); });
-        for (usize i = 0; i < old.Size(); ++i)
-        {
-            static_cast<void>(world.Destroy(old[i]));  // alive: just collected
-        }
-        r.removed = old.Size();
     }
     const Status applied = walk(true);
     if (applied.Failed())
@@ -1304,6 +1299,11 @@ Status WorldStorage::Load(ecs::World& world, KeyIndex& index, const LoadOptions&
         }
         return applied;
     }
+    for (usize i = 0; i < old.Size(); ++i)
+    {
+        static_cast<void>(world.Destroy(old[i]));  // alive: the apply pass destroys nothing
+    }
+    r.removed = old.Size();
     ENGINE_TRY(index.Sync(world));
     ParentReport parents;
     ENGINE_TRY(ApplyParents(world, index, options.missing, &parents));

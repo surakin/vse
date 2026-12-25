@@ -48,11 +48,13 @@ bool ValidKinematicSnapshot(ByteSpan data);
 /// [[DriveKinematicBodies]] moves each body where it was going at the time of the snapshot.
 ///
 /// - Param ecs: the ECS world.
+/// - Param physics: the restored physics world; only an entity whose kept body is in it, kinematic and its own, is
+/// written.
 /// - Param data: the bytes of [[SnapshotKinematicTransforms]].
 /// - Returns: false (and nothing changes) when `ValidKinematicSnapshot` refuses them.
 /// - Aborts: called while the ECS world is being iterated.
 /// - Fails: an entity that is gone or has no `LocalTransform` is skipped.
-bool RestoreKinematicTransforms(ecs::World& ecs, ByteSpan data);
+bool RestoreKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, ByteSpan data);
 
 /// Sets the velocity of every kinematic body that has an entity so the next step carries it to the entity's
 /// `LocalTransform`.

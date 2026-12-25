@@ -2,6 +2,7 @@
 
 #include "algorithm.h"
 #include "containers/vector.h"
+#include "physics/check.h"
 #include "physics/snapshot_io.h"
 
 #include "ecs/query.h"
@@ -77,20 +78,35 @@ u32 WriteChunk(const PhysicsWorld& physics, f32 alpha, ecs::ChunkView& view)
 struct KeptPose
 {
     ecs::Entity entity;
+    BodyId body;
     Vec3d position;
     Quaternion rotation;
 };
 
+// What a kept pose may hold: the snapshot's bytes are the caller's, and are not trusted.
+bool PoseInRange(const Vec3d& position, const Quaternion& rotation)
+{
+    return InsideWorld(position) && SnapshotFinite(rotation);
+}
+
 bool ReadKeptPoses(ByteSpan data, Vector<KeptPose>* out)
 {
     SnapshotIn r(data);
-    const usize count = r.Count(r.Remaining() / 48);  // an entry is 48 bytes
+    const usize count = r.Count(r.Remaining() / 56);  // an entry is 56 bytes
     for (usize i = 0; i < count && r.Ok(); ++i)
     {
         KeptPose k;
         k.entity = ecs::Entity::FromU64(r.U64());
+        k.body.index = r.U32();
+        k.body.generation = r.U32();
         k.position = r.V3d();
         k.rotation = r.Q();
+        // Written in increasing order, so each entity once.
+        if (!k.entity.IsValid() || !PoseInRange(k.position, k.rotation) ||
+            (!out->Empty() && k.entity.ToU64() <= (*out)[out->Size() - 1].entity.ToU64()))
+        {
+            return false;
+        }
         out->Push(k);
     }
     return r.Ok() && r.Remaining() == 0;
@@ -113,9 +129,11 @@ void SnapshotKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, b
         [&](ecs::Entity entity, const BodyLink& link, const ecs::LocalTransform& transform)
         {
             const Body* body = physics.Find(link.id);
-            if (body != nullptr && body->settings.type == BodyType::Kinematic)
+            // A transform the reader would refuse is left out, so the snapshot can still be restored.
+            if (body != nullptr && body->settings.type == BodyType::Kinematic &&
+                PoseInRange(transform.position, transform.rotation))
             {
-                kept.Push(KeptPose{entity, transform.position, transform.rotation});
+                kept.Push(KeptPose{entity, link.id, transform.position, transform.rotation});
             }
         });
     Sort(Span<KeptPose>(kept.Data(), kept.Size()),
@@ -125,6 +143,7 @@ void SnapshotKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, b
     for (usize i = 0; i < kept.Size(); ++i)
     {
         w.U64(kept[i].entity.ToU64());
+        w.Id(kept[i].body.index, kept[i].body.generation);
         w.V3d(kept[i].position);
         w.Q(kept[i].rotation);
     }
@@ -136,7 +155,7 @@ bool ValidKinematicSnapshot(ByteSpan data)
     return ReadKeptPoses(data, &kept);
 }
 
-bool RestoreKinematicTransforms(ecs::World& ecs, ByteSpan data)
+bool RestoreKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, ByteSpan data)
 {
     Vector<KeptPose> kept;
     if (!ReadKeptPoses(data, &kept))
@@ -145,7 +164,10 @@ bool RestoreKinematicTransforms(ecs::World& ecs, ByteSpan data)
     }
     for (usize i = 0; i < kept.Size(); ++i)
     {
-        if (!ecs.Exists(kept[i].entity))
+        const Body* body = physics.Find(kept[i].body);
+        // The body must be that entity's: else one kinematic id would let edited bytes move any entity.
+        if (body == nullptr || body->settings.type != BodyType::Kinematic || body->entity != kept[i].entity ||
+            !ecs.Exists(kept[i].entity))
         {
             continue;
         }

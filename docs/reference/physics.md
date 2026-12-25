@@ -7781,15 +7781,15 @@ Whether `data` is a whole, well-formed [`SnapshotKinematicTransforms`](#physics-
 | Field | Value |
 |---|---|
 | Parameter `data` | the bytes. |
-| Returns | whether [`RestoreKinematicTransforms`](#physics-restorekinematictransforms-ecs-world-amp-bytespan) would accept them. |
+| Returns | whether [`RestoreKinematicTransforms`](#physics-restorekinematictransforms-ecs-world-amp-const-physicsworld-amp-bytespan) would accept them. |
 | Fails | returns false, as described. |
 
-## `RestoreKinematicTransforms(ecs::World&,ByteSpan)` {#physics-restorekinematictransforms-ecs-world-amp-bytespan}
+## `RestoreKinematicTransforms(ecs::World&,const PhysicsWorld&,ByteSpan)` {#physics-restorekinematictransforms-ecs-world-amp-const-physicsworld-amp-bytespan}
 
 `function physics::RestoreKinematicTransforms` — defined in `engine/physics/system.h`
 
 ```cpp
-bool RestoreKinematicTransforms(ecs::World& ecs, ByteSpan data);
+bool RestoreKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, ByteSpan data);
 ```
 
 Puts those entities back (position and rotation; the scale is left alone), after a snapshot restore, so that [`DriveKinematicBodies`](#physics-drivekinematicbodies-ecs-world-amp-physicsworld-amp-f32) moves each body where it was going at the time of the snapshot.
@@ -7797,6 +7797,7 @@ Puts those entities back (position and rotation; the scale is left alone), after
 | Field | Value |
 |---|---|
 | Parameter `ecs` | the ECS world. |
+| Parameter `physics` | the restored physics world; only an entity whose kept body is in it, kinematic and its own, is written. |
 | Parameter `data` | the bytes of [`SnapshotKinematicTransforms`](#physics-snapshotkinematictransforms-ecs-world-amp-const-physicsworld-amp-bytes-bytewriter-star). |
 | Returns | false (and nothing changes) when `ValidKinematicSnapshot` refuses them. |
 | Fails | an entity that is gone or has no `LocalTransform` is skipped. |
