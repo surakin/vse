@@ -67,7 +67,7 @@ double Now()
 
 struct Samples
 {
-    double v[512];
+    double v[512] = {};  // Min of no sample reads the first
     u32 n = 0;
     void Add(double x)
     {

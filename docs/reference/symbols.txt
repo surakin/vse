@@ -166,18 +166,18 @@ CStrFindLastChar(char*,int) noexcept	function	foundation/cstr	cstrfindlastchar-c
 CStrFindAny(const char*,const char*) noexcept	function	foundation/cstr	cstrfindany-const-char-star-const-char-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:85
 CStrCopy(char*,const char*) noexcept	function	foundation/cstr	cstrcopy-char-star-const-char-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:94
 CStrCopyN(char*,const char*,usize) noexcept	function	foundation/cstr	cstrcopyn-char-star-const-char-star-usize-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:103
-CStrAppend(char*,const char*) noexcept	function	foundation/cstr	cstrappend-char-star-const-char-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:111
-CStrCopyTo(char*,usize,const char*) noexcept	function	foundation/cstr	cstrcopyto-char-star-usize-const-char-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:121
-WStrLength(const wchar_t*) noexcept	function	foundation/cstr	wstrlength-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:137
-WStrCompare(const wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrcompare-const-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:142
-WStrCompareN(const wchar_t*,const wchar_t*,usize) noexcept	function	foundation/cstr	wstrcomparen-const-wchar-t-star-const-wchar-t-star-usize-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:147
-WStrFind(const wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrfind-const-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:152
-WStrFind(wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrfind-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:157
-WStrFindLastChar(const wchar_t*,wchar_t) noexcept	function	foundation/cstr	wstrfindlastchar-const-wchar-t-star-wchar-t-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:162
-WStrFindLastChar(wchar_t*,wchar_t) noexcept	function	foundation/cstr	wstrfindlastchar-wchar-t-star-wchar-t-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:167
-WStrAppend(wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrappend-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:172
-WMemCopy(wchar_t*,const wchar_t*,usize) noexcept	function	foundation/cstr	wmemcopy-wchar-t-star-const-wchar-t-star-usize-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:177
-WMemMove(wchar_t*,const wchar_t*,usize) noexcept	function	foundation/cstr	wmemmove-wchar-t-star-const-wchar-t-star-usize-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:182
+CStrAppend(char*,const char*) noexcept	function	foundation/cstr	cstrappend-char-star-const-char-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:119
+CStrCopyTo(char*,usize,const char*) noexcept	function	foundation/cstr	cstrcopyto-char-star-usize-const-char-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:129
+WStrLength(const wchar_t*) noexcept	function	foundation/cstr	wstrlength-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:145
+WStrCompare(const wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrcompare-const-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:150
+WStrCompareN(const wchar_t*,const wchar_t*,usize) noexcept	function	foundation/cstr	wstrcomparen-const-wchar-t-star-const-wchar-t-star-usize-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:155
+WStrFind(const wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrfind-const-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:160
+WStrFind(wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrfind-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:165
+WStrFindLastChar(const wchar_t*,wchar_t) noexcept	function	foundation/cstr	wstrfindlastchar-const-wchar-t-star-wchar-t-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:170
+WStrFindLastChar(wchar_t*,wchar_t) noexcept	function	foundation/cstr	wstrfindlastchar-wchar-t-star-wchar-t-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:175
+WStrAppend(wchar_t*,const wchar_t*) noexcept	function	foundation/cstr	wstrappend-wchar-t-star-const-wchar-t-star-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:180
+WMemCopy(wchar_t*,const wchar_t*,usize) noexcept	function	foundation/cstr	wmemcopy-wchar-t-star-const-wchar-t-star-usize-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:185
+WMemMove(wchar_t*,const wchar_t*,usize) noexcept	function	foundation/cstr	wmemmove-wchar-t-star-const-wchar-t-star-usize-noexcept	foundation-cstr.md	engine/foundation/cstr/cstr.h:190
 FormatTo(char*,usize,const char*,...)	function	foundation/cstr	formatto-char-star-usize-const-char-star	foundation-cstr.md	engine/foundation/cstr/format.h:22
 VFormatTo(char*,usize,const char*,VarArgs)	function	foundation/cstr	vformatto-char-star-usize-const-char-star-varargs	foundation-cstr.md	engine/foundation/cstr/format.h:27
 WFormatTo(wchar_t*,usize,const wchar_t*,Args...)	function	foundation/cstr	wformatto-wchar-t-star-usize-const-wchar-t-star-args	foundation-cstr.md	engine/foundation/cstr/format.h:45

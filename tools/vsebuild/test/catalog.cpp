@@ -997,7 +997,9 @@ bool BuildCatalog(const CatalogRequest& request, Catalog* out, Text* error)
                         if (tag == d.View())
                         {
                             AddLabel(&item.labels, "display");
-                            item.lock = MakeText("display");
+                            // Appended, not assigned: GCC at -O1 reports an assigned literal as out of bounds.
+                            item.lock.Clear();
+                            item.lock.Append("display");
                         }
                     }
                 }

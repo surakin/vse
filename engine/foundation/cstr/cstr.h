@@ -102,7 +102,15 @@ inline char* CStrCopy(char* destination, const char* source) noexcept
 /// - Thread-safety: thread-compatible.
 inline char* CStrCopyN(char* destination, const char* source, usize count) noexcept
 {
-    return std::strncpy(destination, source, count);
+    // Spelled out, not `strncpy`: an optimizing GCC reports every deliberate cut as a truncation.
+    usize length = 0;
+    while (length < count && source[length] != '\0')
+    {
+        ++length;
+    }
+    std::memcpy(destination, source, length);
+    std::memset(destination + length, 0, count - length);
+    return destination;
 }
 
 /// Appends `source` to the terminated string `destination` (`strcat`); the buffer must be big enough.

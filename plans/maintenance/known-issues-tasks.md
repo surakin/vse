@@ -57,8 +57,8 @@ to start), F needs a decision from the user, G to J need the user or other hardw
 - [ ] A47 A device resize changes every effect's frame count and re-inserts the bus effects (P26 D427)
 - [ ] A48 Surfaces: a re-read font set, a failed rebuild reports it, a one-shot clip does not loop in a cross-fade, skeleton replacement (P24 closing)
 - [ ] A49 Phase 23 review leftovers: import ticket kept on a failed add, NULL callbacks on rebind, host log callback re-entry, `exit()` with a live engine, handle wrap, string length above `INT_MAX` (P23 D357)
-- [ ] A50 GCC Release build stops on GCC-only warnings (P26, maintenance)
-- [ ] A51 Bootstrap with GCC fails three `tests/vsebuild` tests (P29)
+- [ ] A50 GCC Release build stops on GCC-only warnings (two fixed 2026-12-25; the rest are reports from inlined `Vector` code) (P26, maintenance)
+- [x] A51 (done 2026-12-25) Bootstrap with GCC fails three `tests/vsebuild` tests (P29)
 - [ ] A52 `vsebuild`: kill running commands on a second Ctrl-C; a no-change build under 1 s on the Mac (P29 D513, D536)
 
 ## B. Missing tests

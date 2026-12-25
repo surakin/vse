@@ -137,9 +137,14 @@ while read -r f; do
   [ -n "$f" ] || continue
   echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp (with $platform_file) misses $f (the tool needs it)"; status=1
 done < <(comm -23 <(printf '%s\n' "$needed") <(printf '%s\n' "$listed"))
+# The list is what any compiler needs, and GCC needs less than Clang (it leaves tty_log_device.cpp unreferenced), so
+# only Clang can say that a name is one too many.
+extra=1
+"$cxx" --version 2>/dev/null | grep -qi clang && extra=0
 while read -r f; do
   [ -n "$f" ] || continue
-  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp (with $platform_file) names $f, which the tool does not need"; status=1
+  echo "bootstrap_sources: tools/vsebuild/bootstrap.cpp (with $platform_file) names $f, which the tool does not need"
+  [ $extra -eq 0 ] && status=1
 done < <(comm -13 <(printf '%s\n' "$needed") <(printf '%s\n' "$listed"))
 while read -r f; do
   [ -n "$f" ] || continue
