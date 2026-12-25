@@ -7,7 +7,7 @@ Find what is wrong by playing.
 
 ## Tasks
 
-- [ ] The user plays it; their findings become tasks, fixed or recorded.
+- [x] The user plays it; their findings become tasks, fixed or recorded.
   - [x] Settings screen: a long setting name runs under its control (`renderer.fullscreen`).
   - [x] Settings screen: the crowd spin box is too narrow to show its value.
   - [x] View from above: the player's weapon is not visible.
@@ -62,7 +62,7 @@ The budget breaks, in the worst tick, at about 900 enemies on this machine and a
 
 `game_disrupt` (validation on): twice each fullscreen and back (the window goes from 1280x720 to 1920x1080 and back, so the swapchain is resized), two forced device resets and two losses of focus, while firing and switching views. Run on a private headless Weston compositor, the desktop session being locked. Two gaps found and closed: there was no way to go fullscreen in the game (now F11 and the settings screen), and it played on when its window lost the focus (now it pauses).
 
-**Still open:** the first task, the user's own play.
+The user played it on 2026-12-25 (findings below) and accepted the day: "it's good enough".
 
 ## Post-implementation code review
 
