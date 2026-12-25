@@ -131,6 +131,20 @@ TEST_CASE("The settings screen makes a row per setting, skips hidden ones and co
     CHECK_FALSE(static_cast<TextField*>(v.ControlOf(rig.app.name))->Password());
 }
 
+TEST_CASE("The advanced rows shown from code leave the box in step with them", "[ui][settings]")
+{
+    SvRig rig;
+    REQUIRE(rig.h.Valid());
+    SettingsView& v = *rig.view;
+    v.SetAdvancedShown(true);
+    rig.h.Advance(0);
+    CHECK_FALSE(v.RowOf(rig.app.advanced)->Collapsed());
+    CHECK(v.AdvancedBox()->GetCheckState() == CheckState::Checked);
+    const Rect box = v.AdvancedBox()->Bounds();
+    rig.h.Click(box.x + box.w / 2, box.y + box.h / 2);  // the first click hides them again
+    CHECK(v.RowOf(rig.app.advanced)->Collapsed());
+}
+
 TEST_CASE("A check box change reaches the settings through Apply once", "[ui][settings]")
 {
     SvRig rig;

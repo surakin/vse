@@ -119,7 +119,7 @@ private:
     struct Place
     {
         ui::Point scroll{0.0f, 0.0f};
-        bool advanced[4] = {};
+        Array<bool, kSettingsPrefixes.Size()> advanced{};
         Vector<usize> focus;  // child indices, the last first
     };
     Place KeptPlace() const;

@@ -501,6 +501,29 @@ static void TestCharacter(engine_handle engine)
             }
         }
         CHECK(named);
+        /* the character goes while inside: the exit still names it */
+        CHECK_STATUS(g_api->component_remove(world, hero, ENGINE_COMPONENT_CHARACTER), ENGINE_OK);
+        named = 0;
+        for (frame = 0; frame < 4; ++frame)
+        {
+            Frames(engine, 1, 1.0 / 60.0);
+            for (k = 0; k < 16; ++k)
+            {
+                memset(&ev[k], 0, sizeof(ev[k]));
+                ev[k].struct_size = sizeof(engine_physics_event);
+            }
+            CHECK_STATUS(g_api->physics_events(world, ev, 16, &total), ENGINE_OK);
+            for (k = 0; k < total && k < 16; ++k)
+            {
+                if (ev[k].kind == ENGINE_PHYSICS_TRIGGER_EXIT && ev[k].entity_a == sensor)
+                {
+                    named = ev[k].entity_b == hero;
+                }
+            }
+        }
+        CHECK(named);
+        CHECK_STATUS(g_api->component_set(world, hero, ENGINE_COMPONENT_CHARACTER, &c), ENGINE_OK);
+        Frames(engine, 2, 1.0 / 60.0);
         CHECK_STATUS(g_api->entity_destroy(world, sensor), ENGINE_OK);
     }
     /* a ray and an overlap name the character's entity, not 0, for its capsule */

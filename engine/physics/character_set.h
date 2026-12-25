@@ -108,6 +108,8 @@ public:
 
     /// The entity whose character owns a body: the physics events name a character's body with no entity (the body is
     /// not the entity's `RigidBody`, and `SyncBodies` would destroy a body that named an entity without one).
+    /// The bodies of characters removed lately are remembered (the last 256), so that the events that end with a
+    /// removal still name the entity; a body id is never reused, so an old one names nothing else.
     ///
     /// - Param body: the body.
     /// - Returns: the entity, or an invalid one when the body is no character's.
@@ -212,9 +214,18 @@ private:
     Entry* FindEntry(ecs::Entity entity);
     const Entry* FindEntry(ecs::Entity entity) const;
     static void PreStep(void* user, PhysicsWorld* world, f32 dt);
+    void Forget(Entry& entry);  // destroys its body and remembers whose it was
 
     PhysicsWorld* world_;
     Vector<Entry> entries_;
+    struct Gone
+    {
+        BodyId body;
+        ecs::Entity entity;
+    };
+    static constexpr usize kRemembered = 256;
+    Vector<Gone> gone_;  // a ring: `next_gone_` is the oldest once it is full
+    usize next_gone_ = 0;
 };
 
 }  // namespace vse::physics

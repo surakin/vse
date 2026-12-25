@@ -343,7 +343,7 @@ void SettingsView::SetAdvancedShown(bool shown)
     {
         return;
     }
-    advanced_box_->SetChecked(shown);
+    advanced_box_->SetCheckState(shown ? CheckState::Checked : CheckState::Unchecked);
     ShowAdvanced(shown);
 }
 

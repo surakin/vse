@@ -1016,7 +1016,7 @@ The wish of an entity's character: the velocity it was asked to walk at.
 ecs::Entity EntityOfBody(BodyId body) const;
 ```
 
-The entity whose character owns a body: the physics events name a character's body with no entity (the body is not the entity's `RigidBody`, and `SyncBodies` would destroy a body that named an entity without one).
+The entity whose character owns a body: the physics events name a character's body with no entity (the body is not the entity's `RigidBody`, and `SyncBodies` would destroy a body that named an entity without one). The bodies of characters removed lately are remembered (the last 256), so that the events that end with a removal still name the entity; a body id is never reused, so an old one names nothing else.
 
 | Field | Value |
 |---|---|

@@ -155,9 +155,24 @@ bool CharacterSet::Remove(ecs::Entity entity)
     {
         return false;
     }
-    entry->controller.Destroy(world_);
+    Forget(*entry);
     entries_.Remove(static_cast<usize>(entry - entries_.Data()));
     return true;
+}
+
+void CharacterSet::Forget(Entry& entry)
+{
+    const Gone gone{entry.controller.BodyHandle(), entry.entity};
+    if (gone_.Size() < kRemembered)
+    {
+        gone_.Push(gone);
+    }
+    else
+    {
+        gone_[next_gone_] = gone;
+        next_gone_ = (next_gone_ + 1) % kRemembered;
+    }
+    entry.controller.Destroy(world_);
 }
 
 u32 CharacterSet::Prune(const ecs::World& ecs)
@@ -167,7 +182,7 @@ u32 CharacterSet::Prune(const ecs::World& ecs)
     {
         if (!ecs.Exists(entries_[i - 1].entity))
         {
-            entries_[i - 1].controller.Destroy(world_);
+            Forget(entries_[i - 1]);
             entries_.Remove(i - 1);
             ++removed;
         }
@@ -217,6 +232,13 @@ ecs::Entity CharacterSet::EntityOfBody(BodyId body) const
         if (entries_[i].controller.BodyHandle() == body)
         {
             return entries_[i].entity;
+        }
+    }
+    for (const Gone& gone : gone_)
+    {
+        if (gone.body == body)
+        {
+            return gone.entity;
         }
     }
     return ecs::Entity();
