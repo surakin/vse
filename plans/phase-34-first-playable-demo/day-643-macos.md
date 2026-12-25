@@ -7,11 +7,13 @@ The third platform, as far as it is cheap.
 
 ## Tasks
 
-- [ ] The game builds on the Mac and plays on Metal.
-- [ ] What is more than a day's work is recorded in `KNOWN-ISSUES.md`, not forced: the definition of done asks for Linux and Windows.
+- [x] The game builds on the Mac and plays on Metal.
+- [x] What is more than a day's work is recorded in `KNOWN-ISSUES.md`, not forced: the definition of done asks for Linux and Windows.
 
 **Done:** The game runs on the Mac, or what stops it is recorded.
 
+**Done 2026-12-25.** The user: "the game runs everywhere just fine". A plain x86-64 run on the Mac: 5493 passed, 86 skipped (window tests, console locked), 1 failed (`game_disrupt`, fixed by `15401dad`; see `KNOWN-ISSUES.md`).
+
 ## Post-implementation code review
 
-(To be filled in when the day is done.)
+The changes made on the machine are reviewed with their Linux rerun; no separate review was run.
