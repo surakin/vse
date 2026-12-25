@@ -7797,7 +7797,7 @@ Puts those entities back (position and rotation; the scale is left alone), after
 | Field | Value |
 |---|---|
 | Parameter `ecs` | the ECS world. |
-| Parameter `physics` | the restored physics world; only an entity whose kept body is in it, kinematic and its own, is written. |
+| Parameter `physics` | the restored physics world; only an entity whose `BodyLink` names the kept body, kinematic in that world, is written. |
 | Parameter `data` | the bytes of [`SnapshotKinematicTransforms`](#physics-snapshotkinematictransforms-ecs-world-amp-const-physicsworld-amp-bytes-bytewriter-star). |
 | Returns | false (and nothing changes) when `ValidKinematicSnapshot` refuses them. |
 | Fails | an entity that is gone or has no `LocalTransform` is skipped. |

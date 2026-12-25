@@ -48,8 +48,8 @@ bool ValidKinematicSnapshot(ByteSpan data);
 /// [[DriveKinematicBodies]] moves each body where it was going at the time of the snapshot.
 ///
 /// - Param ecs: the ECS world.
-/// - Param physics: the restored physics world; only an entity whose kept body is in it, kinematic and its own, is
-/// written.
+/// - Param physics: the restored physics world; only an entity whose `BodyLink` names the kept body, kinematic in that
+/// world, is written.
 /// - Param data: the bytes of [[SnapshotKinematicTransforms]].
 /// - Returns: false (and nothing changes) when `ValidKinematicSnapshot` refuses them.
 /// - Aborts: called while the ECS world is being iterated.

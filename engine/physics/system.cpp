@@ -165,9 +165,11 @@ bool RestoreKinematicTransforms(ecs::World& ecs, const PhysicsWorld& physics, By
     for (usize i = 0; i < kept.Size(); ++i)
     {
         const Body* body = physics.Find(kept[i].body);
-        // The body must be that entity's: else one kinematic id would let edited bytes move any entity.
-        if (body == nullptr || body->settings.type != BodyType::Kinematic || body->entity != kept[i].entity ||
-            !ecs.Exists(kept[i].entity))
+        // Whose body it is comes from the ECS link, which the bytes cannot change (the restored body's own entity
+        // is read from the caller's bytes too): else edited bytes could move any entity.
+        const BodyLink* link = ecs.Exists(kept[i].entity) ? ecs.Peek<BodyLink>(kept[i].entity) : nullptr;
+        if (body == nullptr || body->settings.type != BodyType::Kinematic || link == nullptr ||
+            !(link->id == kept[i].body))
         {
             continue;
         }

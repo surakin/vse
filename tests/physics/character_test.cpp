@@ -524,8 +524,10 @@ TEST_CASE("Kinematic pose snapshot: a kept body moves only its own entity", "[ch
     ecs.Add(other, ecs::LocalTransform());
     BodyDesc desc;
     desc.settings.type = BodyType::Kinematic;
-    desc.entity = owner;
+    // What a physics snapshot edited by the caller would restore: the body says it is `other`'s.
+    desc.entity = other;
     const BodyId id = physics.CreateBody(desc);
+    ecs.Add(owner, BodyLink{id});
 
     for (const ecs::Entity named : {other, owner})
     {
