@@ -572,6 +572,7 @@ tests/rhi/taa_gpu_test.cpp                      33
 
 # --- Phase 35: shadows ---
 tests/rhi/depth_state_test.cpp                  35
+tests/renderer/shadows_test.cpp                 35
 test:game_screenshot                              34   # Phase 34 Day 632: the game drawn offscreen
 test:game_title_screenshot                        34   # Phase 34 Day 639: the title menu over the level, offscreen
 test:game_first_person_screenshot                 34   # Phase 34 Day 633: the game from the player's eyes, offscreen

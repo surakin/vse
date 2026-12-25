@@ -7,6 +7,7 @@
 #include "containers/hash_map.h"
 #include "containers/unique_ptr.h"
 #include "renderer/antialiasing.h"
+#include "renderer/shadows.h"
 #include "renderer/scale_pass.h"
 #include "renderer/motion_background_pass.h"
 #include "renderer/smaa_pass.h"
@@ -384,6 +385,7 @@ private:
     bool reported_smaa_ = false;
     bool reported_taa_ = false;
     AntiAliasing reported_antialiasing_ = AntiAliasing::Off;  // the last request the fallback was logged for
+    ShadowQuality reported_shadows_ = ShadowQuality::Off;     // likewise for shadows
     bool reported_scale_ = false;                             // that the render scale is ignored was logged
     UniquePtr<SkyPass> sky_;
     UniquePtr<TerrainPass> terrain_;

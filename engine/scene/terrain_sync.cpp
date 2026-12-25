@@ -5,6 +5,7 @@
 #include "lang/scalar.h"
 #include "log/assert.h"
 #include "scene/render_sync.h"
+#include "scene/tag_flags.h"
 
 namespace vse::scene
 {
@@ -166,7 +167,7 @@ private:
                     return;
                 }
                 renderer::TerrainObject want;
-                if (!Make(terrain, w, origin_, hidden, &want))
+                if (!Make(terrain, w, origin_, TagFlags(context, entity, hidden), &want))
                 {
                     Drop(*scene, handle.id, report);
                     context.Commands().Remove<TerrainHandle>(entity);
@@ -185,7 +186,7 @@ private:
             [&](Entity entity, const Terrain& terrain, const ecs::WorldTransform& w)
             {
                 renderer::TerrainObject object;
-                if (!Make(terrain, w, origin_, hidden, &object))
+                if (!Make(terrain, w, origin_, TagFlags(context, entity, hidden), &object))
                 {
                     ++report.invalid;
                     return;
@@ -209,7 +210,7 @@ private:
             });
     }
 
-    static bool Make(const Terrain& terrain, const ecs::WorldTransform& w, const Vec3d& origin, bool hidden,
+    static bool Make(const Terrain& terrain, const ecs::WorldTransform& w, const Vec3d& origin, u32 tags,
                      renderer::TerrainObject* out)
     {
         if (!terrain.source || !terrain.source->Valid() || !renderer::TerrainWorldValid(w.matrix))
@@ -219,7 +220,7 @@ private:
         out->source = terrain.source;
         out->material = terrain.material;
         out->world = RelativeMatrix(w, origin);
-        out->flags = hidden ? renderer::ObjectFlags::kHidden : 0u;
+        out->flags = tags;
         return true;
     }
 
@@ -248,7 +249,7 @@ ecs::SystemDesc MakeTerrainSyncSystem(const char* name)
 {
     ecs::SystemDesc desc(name, ecs::detail::SystemFn(TerrainSync()));
     return Move(desc)
-        .Reads<Terrain, Hidden, ecs::WorldTransform>()
+        .Reads<Terrain, Hidden, NoShadow, ShadowOnly, ecs::WorldTransform>()
         .Writes<TerrainHandle>()
         .WritesResource<SceneLink>()
         .WritesResource<SceneSyncReport>();

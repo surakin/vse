@@ -234,7 +234,7 @@ and only then records a command. The host gives scripts a `ComponentCatalog` (`P
   (`PartitionOf(id, partitions)`, with `PartitionContext::partitions`), the common case: a partition touches only its own entities and the cost shrinks with the partition count. `query.all` returns every match and is the
   expensive call: it walks the whole world. A call returns at most 60,000 entities (a script value holds 65,536 values); more is an error, and `query.page(names, after, limit)` walks any world in pages (`after` is the last
   entity of the previous page, or nil). `query.each` over all partitions covers `query.all`, each entity once. A callback form (`query.each(names, fn)`) waits for the callbacks.
-- **Render components:** `light_source`, `camera` and `hidden` are registered by `scene::RegisterSceneComponents` (`engine/scene/scene_components.h`) and work through the same calls. `MeshRenderer` holds a shared GPU mesh,
+- **Render components:** `light_source`, `camera`, `hidden`, `no_shadow` and `shadow_only` are registered by `scene::RegisterSceneComponents` (`engine/scene/scene_components.h`) and work through the same calls. `MeshRenderer` holds a shared GPU mesh,
   which has no stored form; a script names a mesh by its asset id with the resource bindings.
 - **Cost** (Linux x86-64, plain build, 100,001 entities with one tag): `query.each` of one of 16 partitions (6,250 entities) about 6.5 ms, `query.page` of 60,000 about 54 ms, a `query.all` that overflows (100,001 matches,
   refused) about 14 ms. Each call walks the archetypes and sorts the ids; a world with fewer archetypes and an `each` per partition is the fast path.

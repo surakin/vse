@@ -136,7 +136,7 @@ TEST_CASE(
     Rig rig;
     const rs::SettingsRegistry& builtin = rs::SettingsRegistry::Builtin();
     REQUIRE(rig.registry.Count() == builtin.Count());
-    CHECK(rig.registry.Count() == 20);
+    CHECK(rig.registry.Count() == 22);
     CHECK(rig.registry.SchemaVersion("renderer") == rs::kRendererSchemaVersion);
     for (u32 i = 1; i <= builtin.Count(); ++i)
     {

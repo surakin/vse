@@ -190,6 +190,17 @@ public:
         Check(reads_->Has(id) || writes_->Has(id), "SystemContext::Peek of a component the system did not declare");
         return static_cast<const World*>(world_)->Peek<T>(entity);
     }
+    /// Returns whether one entity has the component or tag `T` (a tag has no value for `Peek` to give).
+    ///
+    /// - Param entity: any entity.
+    /// - Returns: true when it is alive and has `T`.
+    /// - Fails: `T` declared neither read nor written counts a violation; returns the answer all the same.
+    template <class T> bool Has(Entity entity)
+    {
+        const ComponentId id = ComponentOf<T>();
+        Check(reads_->Has(id) || writes_->Has(id), "SystemContext::Has of a component the system did not declare");
+        return static_cast<const World*>(world_)->Has<T>(entity);
+    }
     /// How many removals of the tracked component `T` the world's log holds (see [[ecs::World::RemovedCount]]).
     ///
     /// - Fails: `T` declared neither read nor written counts a violation.

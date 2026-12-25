@@ -3005,6 +3005,23 @@ One entity's component for reading (see [`ecs::World::Peek`](#ecs-world-peek-ent
 | Fails | `T` declared neither read nor written counts a violation; returns null as described. |
 | Ownership | views the entity's row; valid until the next structural call. |
 
+### `Has(Entity)` {#ecs-systemcontext-has-entity}
+
+`method ecs::SystemContext::Has` — defined in `engine/ecs/schedule.h`
+
+```cpp
+template <class T>
+bool Has(Entity entity);
+```
+
+Returns whether one entity has the component or tag `T` (a tag has no value for `Peek` to give).
+
+| Field | Value |
+|---|---|
+| Parameter `entity` | any entity. |
+| Returns | true when it is alive and has `T`. |
+| Fails | `T` declared neither read nor written counts a violation; returns the answer all the same. |
+
 ### `RemovedCount()` {#ecs-systemcontext-removedcount}
 
 `method ecs::SystemContext::RemovedCount` — defined in `engine/ecs/schedule.h`

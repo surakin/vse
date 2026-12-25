@@ -6,6 +6,7 @@
 #include "lang/scalar.h"
 #include "log/assert.h"
 #include "scene/render_sync.h"
+#include "scene/tag_flags.h"
 
 namespace vse::scene
 {
@@ -134,7 +135,7 @@ private:
                     return;
                 }
                 renderer::InstancedObject want;
-                if (!Make(mesh, w, origin_, hidden, &want))
+                if (!Make(mesh, w, origin_, TagFlags(context, entity, hidden), &want))
                 {
                     Drop(*scene, handle.id, report);
                     context.Commands().Remove<HierarchyHandle>(entity);
@@ -153,7 +154,7 @@ private:
             {
                 Refresh(mesh, report);
                 renderer::InstancedObject object;
-                if (!Make(mesh, w, origin_, hidden, &object))
+                if (!Make(mesh, w, origin_, TagFlags(context, entity, hidden), &object))
                 {
                     ++report.invalid;
                     return;
@@ -197,7 +198,7 @@ private:
                a.rotation.z == b.rotation.z && a.rotation.w == b.rotation.w && a.scale == b.scale;
     }
 
-    static bool Make(const InstanceHierarchy& h, const ecs::WorldTransform& w, const Vec3d& origin, bool hidden,
+    static bool Make(const InstanceHierarchy& h, const ecs::WorldTransform& w, const Vec3d& origin, u32 tags,
                      renderer::InstancedObject* out)
     {
         if (h.tree.Get() == nullptr || h.tree->NodeCount() == 0 || h.tree->MeshCount() > renderer::kMaxSceneTreeMeshes)
@@ -221,7 +222,7 @@ private:
             out->tree_meshes[i] = h.meshes[i].Get();
             out->tree_materials[i] = h.materials[i];
         }
-        out->flags = h.flags | (hidden ? renderer::ObjectFlags::kHidden : 0u);
+        out->flags = h.flags | tags;
         return true;
     }
 
@@ -264,7 +265,7 @@ ecs::SystemDesc MakeHierarchySyncSystem(const char* name)
 {
     ecs::SystemDesc desc(name, ecs::detail::SystemFn(HierarchySync()));
     return Move(desc)
-        .Reads<InstanceHierarchy, Hidden, ecs::WorldTransform>()
+        .Reads<InstanceHierarchy, Hidden, NoShadow, ShadowOnly, ecs::WorldTransform>()
         .Writes<HierarchyHandle>()
         .WritesResource<SceneLink>()
         .WritesResource<SceneSyncReport>();

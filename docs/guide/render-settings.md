@@ -43,12 +43,14 @@ The names refer to renderer objects explained in [The RHI](rhi.md) and [Renderer
 | Class | Meaning | Built-in examples |
 |---|---|---|
 | `None` | no GPU work | (none yet; a later setting that only a UI reads) |
-| `Dynamic` | the next frame reads a new parameter | `gbuffer_debug_layer`, `gpu_timings`, `render_scale`, `terrain_first_range`, `terrain_morph_fraction`, `terrain_max_distance`, and the sky (`SceneFrame::SetSky`, a value set on the scene frame, not a registry setting) |
+| `Dynamic` | the next frame reads a new parameter | `gbuffer_debug_layer`, `gpu_timings`, `render_scale`, `shadow_distance`, `terrain_first_range`, `terrain_morph_fraction`, `terrain_max_distance`, and the sky (`SceneFrame::SetSky`, a value set on the scene frame, not a registry setting) |
 | `Swapchain` | recreate the swapchain and what depends on its size or format | `present_mode`, `width`, `height`, `fullscreen`, `swapchain_format`, `hdr` |
-| `PipelineRebuild` | recreate pipelines, material bind groups and passes; the device stays | `shader_quality`, `antialiasing` |
+| `PipelineRebuild` | recreate pipelines, material bind groups and passes; the device stays | `shader_quality`, `antialiasing`, `shadows` |
 | `DeviceReset` | destroy and create the device; every device-dependent object is rebuilt | `adapter`, `validation`, `sync_validation`, `frames_in_flight`, `joint_palette_bytes` |
 
-`shader_quality` is marked `mechanism_only`: it exists to exercise the mechanism and nothing reads it yet.
+`shader_quality`, `shadows` and `shadow_distance` are marked `mechanism_only`: they can be set, stored and compared, and no picture changes with them yet.
+
+`shadows` takes `off` (the default), `low`, `medium` and `high`; `shadow_distance` (metres, 10 to 1000, default 80) is how far from the camera the sun's shadows reach. `ShadowPresetOf` (`engine/renderer/shadows.h`) holds each quality's sizes: the sun's cascades, the texture the other lights share, the largest tile of one light, the filter and the bias. `ResolveShadows(requested, caps)` says what a device runs: `off` where the shadow shaders are not minted (Direct3D 12 and Metal), and maps halved until they fit where the device's largest texture is too small. The scene frame logs either once, when the setting changes. A light opts out with `Light::casts_shadows`, an object with `ObjectFlags::kNoShadow`; `ObjectFlags::kShadowOnly` keeps an object out of the picture and leaves it its shadow.
 
 `render_scale` (0.25 to 2) is the size the scene is drawn at as a fraction of the output (each side rounded, at least 1, at most the device's largest texture). At any other size than 1 the tone-mapped picture is filtered to the output in linear light: above 1 with a tent that covers every drawn pixel (supersampling), below 1 bilinearly. Text, labels and the UI are drawn at the output size. `antialiasing` takes `off`, `smaa`, `taa` (the default), `msaa2x`, `msaa4x` and `msaa8x`; a method the device or the build does not run is logged once and draws without (a sample count the device lacks draws with the next lower one, then `smaa`).
 
@@ -180,9 +182,9 @@ adapter =
 
 ## Rendering settings in the shared system
 
-`renderer::RegisterSharedSettings(&registry)` (`engine/renderer/shared_settings.h`) declares the 20 built-in settings in a `settings::Registry` as `renderer.backend`, `renderer.adapter`, `renderer.validation`,
+`renderer::RegisterSharedSettings(&registry)` (`engine/renderer/shared_settings.h`) declares the 22 built-in settings in a `settings::Registry` as `renderer.backend`, `renderer.adapter`, `renderer.validation`,
 `renderer.sync_validation`, `renderer.frames_in_flight`, `renderer.present_mode`, `renderer.width`, `renderer.height`, `renderer.fullscreen`, `renderer.swapchain_format`, `renderer.hdr`, `renderer.shader_quality`,
-`renderer.gbuffer_debug_layer`, `renderer.render_scale`, `renderer.gpu_timings`, `renderer.antialiasing`, `renderer.terrain_first_range`, `renderer.terrain_morph_fraction`, `renderer.terrain_max_distance` and `renderer.joint_palette_bytes` (the room for skinned meshes' joint matrices per frame, 48 bytes a joint, default 16 MiB; read when the program makes its `FrameResources`: `SceneFrame` takes it from `SceneFrameSetup::initial_settings`, or `max_joint_matrices` when set, and has 1024 matrices without either; a change waits for the next start), with the types, defaults, ranges, range policies and capabilities above. A setting's **cost class** is its **apply class**: the number
+`renderer.gbuffer_debug_layer`, `renderer.render_scale`, `renderer.gpu_timings`, `renderer.antialiasing`, `renderer.shadows`, `renderer.shadow_distance`, `renderer.terrain_first_range`, `renderer.terrain_morph_fraction`, `renderer.terrain_max_distance` and `renderer.joint_palette_bytes` (the room for skinned meshes' joint matrices per frame, 48 bytes a joint, default 16 MiB; read when the program makes its `FrameResources`: `SceneFrame` takes it from `SceneFrameSetup::initial_settings`, or `max_joint_matrices` when set, and has 1024 matrices without either; a change waits for the next start), with the types, defaults, ranges, range policies and capabilities above. A setting's **cost class** is its **apply class**: the number
 `CostClass` has (`none` 0, `dynamic` 1, `swapchain` 2, `pipeline-rebuild` 3, `device-reset` 4), which a listener reads from the `ChangeEvent` to do the cheapest sufficient thing. `RenderSettings` stays the renderer's own
 value type; `RenderSettingsFromSnapshot` builds one from a `settings::Settings` snapshot (to start the renderer with the loaded settings) and `RenderSettingsToChanges` goes the other way.
 

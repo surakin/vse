@@ -25,7 +25,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Platform: Windowing and Input](platform-window-input.md) | 24 | 691 |
 | [Foundation: Debugging](foundation-debug.md) | 15 | 211 |
 | [Text](text.md) | 6 | 221 |
-| [ECS](ecs.md) | 12 | 422 |
+| [ECS](ecs.md) | 12 | 423 |
 | [Spatial Partitioning](spatial.md) | 12 | 334 |
 | [Navigation](navigation.md) | 31 | 1002 |
 | [Main Loop](loop.md) | 1 | 41 |
@@ -47,12 +47,12 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Animation runtime](animation.md) | 4 | 105 |
 | [Database](database.md) | 9 | 161 |
 | [Storage](storage.md) | 18 | 433 |
-| [Scene bridge](scene.md) | 6 | 122 |
+| [Scene bridge](scene.md) | 7 | 127 |
 | [The UI Toolkit](ui.md) | 46 | 1425 |
 | [The UI Window Adapter](ui_window.md) | 2 | 27 |
 | [The Job System](jobs.md) | 13 | 206 |
 | [The Render Hardware Interface](rhi.md) | 21 | 877 |
-| [The renderer](renderer.md) | 44 | 1968 |
+| [The renderer](renderer.md) | 45 | 1998 |
 | [The Vulkan backend (loader, function tables, result helpers)](rhi-vulkan.md) | 17 | 466 |
 | [The Direct3D 12 backend (Windows)](rhi-dx12.md) | 12 | 340 |
 | [The Metal backend (macOS)](rhi-metal.md) | 1 | 1 |

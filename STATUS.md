@@ -48,7 +48,9 @@ Maintenance, SQLite files (2026-12-25, the user): database files go through SQLi
 
 **Phase 35, Day 645 (2026-12-25, Linux): the spikes.** 15 lamps, 90 tiles: 0.61 ms of GPU for all of them, 0.74 ms with 102 enemies (target 2 ms). 16-bit depth is good enough; `DepthTexture2D` compiles to a real depth texture for Metal. No code committed.
 
-**Phase 35, Day 646 (2026-12-25, Linux): depth bias and depth clamp in the RHI.** `GraphicsPipelineDesc::depth_bias`, `depth_bias_slope`, `depth_clamp` and `DeviceCaps::depth_clamp`, tested on Vulkan and the null device; the Direct3D 12 and Metal code has not run (Days 664, 665). Affected tests `ran 679 of 5820 tests (phases: 3 4 5 6 35; flavors: plain; ...)`: 3 bookkeeping failures, fixed and rerun. The code review found no important issues. **Next:** Day 647 (the settings and the light's switch).
+**Phase 35, Day 646 (2026-12-25, Linux): depth bias and depth clamp in the RHI.** `GraphicsPipelineDesc::depth_bias`, `depth_bias_slope`, `depth_clamp` and `DeviceCaps::depth_clamp`, tested on Vulkan and the null device; the Direct3D 12 and Metal code has not run (Days 664, 665). Affected tests `ran 679 of 5820 tests (phases: 3 4 5 6 35; flavors: plain; ...)`: 3 bookkeeping failures, fixed and rerun. The code review found no important issues.
+
+**Phase 35, Day 647 (2026-12-25, Linux): the settings and the switches.** `renderer.shadows` (off by default until Day 660), `renderer.shadow_distance`, `casts_shadows` on lights (`light_source` version 3), the object flags and tags `NoShadow` and `ShadowOnly`. No picture changes. Affected tests `ran 1704 of 5829 tests (phases: 3 4 5 6 15 17 18 19 35; flavors: plain; ...)`: 2 documentation-lint failures, fixed and rerun. The code review found no important issues. **Next:** Day 648 (shadow views).
 
 **The editor is a future project (2026-12-25, the user):** it was Phase 35; its design, Linux spike and 57 day files are kept in `plans/future/editor.md`.
 

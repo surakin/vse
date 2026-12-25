@@ -7,6 +7,7 @@
 #include "ecs/query.h"
 #include "ecs/transform.h"
 #include "scene/transform_history.h"
+#include "scene/tag_flags.h"
 #include "lang/scalar.h"
 #include "log/assert.h"
 
@@ -44,7 +45,7 @@ bool SameLight(const renderer::Light& a, const renderer::Light& b)
            a.intensity == b.intensity && a.direction.x == b.direction.x && a.direction.y == b.direction.y &&
            a.direction.z == b.direction.z && a.position.x == b.position.x && a.position.y == b.position.y &&
            a.position.z == b.position.z && a.radius == b.radius && a.inner_cone == b.inner_cone &&
-           a.outer_cone == b.outer_cone;
+           a.outer_cone == b.outer_cone && a.casts_shadows == b.casts_shadows;
 }
 
 bool FiniteVec(const Vec3& v)
@@ -78,6 +79,7 @@ renderer::Light MakeLight(const LightSource& source, const Mat4& world)
     light.radius = source.radius;
     light.inner_cone = source.inner_cone;
     light.outer_cone = source.outer_cone;
+    light.casts_shadows = source.casts_shadows;
     light.position = Vec3(world.col[3].x, world.col[3].y, world.col[3].z);
     const Vec3 x(world.col[0].x, world.col[0].y, world.col[0].z);
     const Vec3 y(world.col[1].x, world.col[1].y, world.col[1].z);
@@ -90,11 +92,6 @@ renderer::Light MakeLight(const LightSource& source, const Mat4& world)
 bool MeshUsable(const MeshRenderer& mr)
 {
     return mr.mesh && mr.mesh->Valid();
-}
-
-u32 FlagsOf(const MeshRenderer& mr, bool hidden)
-{
-    return mr.flags | (hidden ? renderer::ObjectFlags::kHidden : 0u);
 }
 
 // The queries for one value of the Hidden filter (With<Hidden> or Without<Hidden>).
@@ -365,7 +362,7 @@ private:
 
     // Adds the entity's objects into `handle`; its first object is invalid when the mesh is unusable (counted) or the
     // scene is full (counted, and nothing of the entity stays).
-    void AddObjects(renderer::RenderScene& scene, const MeshRenderer& mr, const Mat4& world, bool hidden,
+    void AddObjects(renderer::RenderScene& scene, const MeshRenderer& mr, const Mat4& world, u32 tags,
                     SceneSyncReport& report, RenderHandle* handle)
     {
         handle->object = renderer::ObjectId{};
@@ -389,7 +386,7 @@ private:
             desc.first_index = parts[i].first_index;
             desc.index_count = parts[i].index_count;
             desc.transform = world;
-            desc.flags = FlagsOf(mr, hidden);
+            desc.flags = mr.flags | tags;
             const renderer::ObjectId id = scene.AddObject(desc);
             if (!id.IsValid())
             {
@@ -418,7 +415,7 @@ private:
     // Brings an existing object in line with its component: re-adds it if the mesh or material differ, else updates the
     // flags.
     void Refresh(renderer::RenderScene& scene, ecs::SystemContext& context, Entity entity, RenderHandle& handle,
-                 const MeshRenderer& mr, const Mat4& world, bool hidden, SceneSyncReport& report)
+                 const MeshRenderer& mr, const Mat4& world, u32 tags, SceneSyncReport& report)
     {
         const renderer::RenderObject* object = handle.object.IsValid() ? scene.FindObject(handle.object) : nullptr;
         if (object == nullptr)
@@ -441,7 +438,7 @@ private:
         if (!same)
         {
             DropObjects(scene, handle, report);
-            AddObjects(scene, mr, world, hidden, report, &handle);
+            AddObjects(scene, mr, world, tags, report, &handle);
             ApplySkin(scene, entity, handle, context.Peek<animation::SkeletonInstance>(entity), report);
             ApplyMorph(scene, handle, context.Peek<animation::MorphWeights>(entity), report);
             ++report.readded;
@@ -451,7 +448,7 @@ private:
             }
             return;
         }
-        const u32 flags = FlagsOf(mr, hidden);
+        const u32 flags = mr.flags | tags;
         for (u32 i = 0; i < ObjectCountOf(handle); ++i)
         {
             const renderer::RenderObject* part = scene.FindObject(ObjectAt(handle, i));
@@ -488,18 +485,23 @@ private:
     void SyncMesh(ecs::SystemContext& context, renderer::RenderScene& scene, Queries& q, SceneSyncReport& report)
     {
         constexpr bool hidden = Queries::kHidden;
-        q.edited->ForEach([&](Entity entity, const MeshRenderer& mr, const ecs::WorldTransform& w, RenderHandle& handle)
-                          { Refresh(scene, context, entity, handle, mr, Drawn(entity, w), hidden, report); });
+        q.edited->ForEach(
+            [&](Entity entity, const MeshRenderer& mr, const ecs::WorldTransform& w, RenderHandle& handle)
+            {
+                Refresh(scene, context, entity, handle, mr, Drawn(entity, w), TagFlags(context, entity, hidden),
+                        report);
+            });
         // A tag change moves the entity to another archetype, which the arrival stamp of its handle shows.
         q.moved->ForEach(
-            [&](const MeshRenderer& mr, const RenderHandle& handle)
+            [&](Entity entity, const MeshRenderer& mr, const RenderHandle& handle)
             {
+                const u32 flags = mr.flags | TagFlags(context, entity, hidden);
                 for (u32 i = 0; i < ObjectCountOf(handle); ++i)
                 {
                     const renderer::RenderObject* object = scene.FindObject(ObjectAt(handle, i));
-                    if (object != nullptr && object->flags != FlagsOf(mr, hidden))
+                    if (object != nullptr && object->flags != flags)
                     {
-                        scene.SetFlags(ObjectAt(handle, i), FlagsOf(mr, hidden));
+                        scene.SetFlags(ObjectAt(handle, i), flags);
                         ++report.flags_set;
                     }
                 }
@@ -514,7 +516,7 @@ private:
             [&](Entity entity, const MeshRenderer& mr, const ecs::WorldTransform& w)
             {
                 RenderHandle handle;
-                AddObjects(scene, mr, Drawn(entity, w), hidden, report, &handle);
+                AddObjects(scene, mr, Drawn(entity, w), TagFlags(context, entity, hidden), report, &handle);
                 if (handle.object.IsValid())
                 {
                     ApplySkin(scene, entity, handle, context.Peek<animation::SkeletonInstance>(entity), report);
@@ -779,7 +781,8 @@ ecs::SystemDesc MakeRenderSyncSystem(const char* name)
 {
     ecs::SystemDesc desc(name, ecs::detail::SystemFn(RenderSync()));
     return Move(desc)
-        .Reads<MeshRenderer, LightSource, ecs::WorldTransform, animation::SkeletonInstance, animation::MorphWeights>()
+        .Reads<MeshRenderer, NoShadow, ShadowOnly, LightSource, ecs::WorldTransform, animation::SkeletonInstance,
+               animation::MorphWeights>()
         .Writes<RenderHandle>()
         .WritesResource<SceneLink>()
         .WritesResource<SceneSyncReport>();

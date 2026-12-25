@@ -285,6 +285,32 @@ TEST_CASE("Schedule: touching what the system did not declare is counted", "[ecs
     CHECK(schedule.Stats().access_violations == 2);
 }
 
+TEST_CASE("Schedule: a system asks whether an entity has a tag it declared", "[ecs][schedule]")
+{
+    struct Marked
+    {
+    };
+    World world;
+    const Entity with = world.Create(SPos{0, 0}, Marked{});
+    const Entity without = world.Create(SPos{0, 0});
+    const Entity dead = world.Create(SPos{0, 0}, Marked{});
+    world.Destroy(dead);
+    u32 right = 0;
+    auto ask = [&](SystemContext& c)
+    {
+        right += c.Has<Marked>(with) ? 1 : 0;
+        right += c.Has<Marked>(without) ? 0 : 1;
+        right += c.Has<Marked>(dead) ? 0 : 1;
+    };
+    Schedule schedule;
+    schedule.Add(MakeSystem("declared", ask).Reads<Marked>());
+    schedule.Add(MakeSystem("sloppy", [&](SystemContext& c) { right += c.Has<Marked>(with) ? 1 : 0; }));
+    REQUIRE(schedule.Build().ok);
+    schedule.Run(world, 0.0f);
+    CHECK(right == 4);
+    CHECK(schedule.Stats().access_violations == 1);
+}
+
 TEST_CASE("Schedule: statistics count visited entities and skipped chunks", "[ecs][schedule]")
 {
     World world;

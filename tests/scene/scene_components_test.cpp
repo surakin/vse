@@ -20,6 +20,8 @@ TEST_CASE("Scene components: a light, a camera and a hidden tag are saved and lo
     CHECK(registry.FindByName("light_source") != nullptr);
     CHECK(registry.FindByName("camera") != nullptr);
     CHECK(registry.FindByName("hidden")->IsTag());
+    CHECK(registry.FindByName("no_shadow")->IsTag());
+    CHECK(registry.FindByName("shadow_only")->IsTag());
     CHECK_FALSE(scene::RegisterSceneComponents(&registry).Ok());  // registered already
 
     ecs::World world;
@@ -29,6 +31,7 @@ TEST_CASE("Scene components: a light, a camera and a hidden tag are saved and lo
     light.type = renderer::LightType::Point;
     light.intensity = 3.5f;
     light.radius = 7.0f;
+    light.casts_shadows = false;
     const ecs::Entity e = world.Create(storage::EntityKeyComponent{generator.Next()}, light, scene::Camera(),
                                        scene::Hidden());
     REQUIRE(e.IsValid());
@@ -46,10 +49,50 @@ TEST_CASE("Scene components: a light, a camera and a hidden tag are saved and lo
             CHECK(l.type == renderer::LightType::Point);
             CHECK(l.intensity == 3.5f);
             CHECK(l.radius == 7.0f);
+            CHECK_FALSE(l.casts_shadows);
             CHECK(c.far_plane == 1000.0f);
             ++found;
         });
     CHECK(found == 1);
+}
+
+// Phase 35 Day 647: the switch came with version 3; a light stored before it casts.
+TEST_CASE("Scene components: lights of versions 1 and 2 load with the shadow switch on", "[scene][storage]")
+{
+    storage::ComponentRegistry registry;
+    REQUIRE(scene::RegisterSceneComponents(&registry).Ok());
+    const storage::RegisteredComponent* component = registry.FindByName("light_source");
+    REQUIRE(component != nullptr);
+    CHECK(component->Version() == 3);
+    scene::LightSource written;
+    written.type = renderer::LightType::Spot;
+    written.intensity = 3.5f;
+    written.radius = 7.0f;
+    written.inner_cone = 0.25f;
+    written.outer_cone = 0.5f;
+    written.casts_shadows = false;
+    bytes::ByteWriter out;
+    REQUIRE(component->Encode(&written, out, storage::CodecLimits()).Ok());
+    const ByteSpan record = out.Bytes();
+    // A version adds its fields at the end: an older record is a shorter one.
+    const usize sizes[] = {record.Size() - 9, record.Size() - 1, record.Size()};
+    for (u32 version = 1; version <= 3; ++version)
+    {
+        CAPTURE(version);
+        const ByteSpan old(record.Data(), sizes[version - 1]);
+        scene::LightSource loaded;
+        loaded.casts_shadows = version == 3;  // the load must set it
+        REQUIRE(component->DecodeRecord(version, old, &loaded, storage::CodecLimits()).Ok());
+        CHECK(loaded.type == renderer::LightType::Spot);
+        CHECK(loaded.intensity == 3.5f);
+        CHECK(loaded.radius == 7.0f);
+        CHECK(loaded.inner_cone == (version == 1 ? 0.0f : 0.25f));
+        CHECK(loaded.outer_cone == (version == 1 ? 0.7853981634f : 0.5f));
+        CHECK(loaded.casts_shadows == (version != 3));
+        // A record cut short is refused, not guessed.
+        const ByteSpan cut(record.Data(), sizes[version - 1] - 1);
+        CHECK_FALSE(component->DecodeRecord(version, cut, &loaded, storage::CodecLimits()).Ok());
+    }
 }
 
 // glTF coverage Day 8: morph weights are a stored component (the animation module's, which writes them on Day 9); a

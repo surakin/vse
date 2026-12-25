@@ -397,7 +397,7 @@ u32 RenderScene::CullBvh(const Frustum& frustum, u32* out_slots) const
                                                        {
                                                            const u32 slot = static_cast<u32>(item.key);
                                                            const ObjectSlot& s = objects_[slot];
-                                                           if ((s.object.flags & ObjectFlags::kHidden) == 0 &&
+                                                           if ((s.object.flags & ObjectFlags::kNotDrawn) == 0 &&
                                                                frustum.Visible(s.object.bounds))
                                                            {
                                                                out_slots[count++] = slot;
@@ -414,7 +414,7 @@ u32 RenderScene::CullBvh(const Frustum& frustum, u32* out_slots) const
         {
             const ObjectSlot& s = objects_[slot];
             if (s.alive && cull_index_->handle[slot] == spatial::kInvalidSetHandle &&
-                (s.object.flags & ObjectFlags::kHidden) == 0 && frustum.Visible(s.object.bounds))
+                (s.object.flags & ObjectFlags::kNotDrawn) == 0 && frustum.Visible(s.object.bounds))
             {
                 out_slots[count++] = slot;
             }
@@ -431,7 +431,7 @@ u32 RenderScene::CullFlat(const Frustum& frustum, u32* out_slots) const
     for (u32 slot = 0; slot < slots_used_; ++slot)
     {
         const ObjectSlot& s = objects_[slot];
-        if (!s.alive || (s.object.flags & ObjectFlags::kHidden) != 0)
+        if (!s.alive || (s.object.flags & ObjectFlags::kNotDrawn) != 0)
         {
             continue;
         }

@@ -15,8 +15,10 @@
 
 using namespace vse;
 using scene::Hidden;
+using scene::NoShadow;
 using scene::SceneLink;
 using scene::SceneSyncReport;
+using scene::ShadowOnly;
 using scene::Terrain;
 using scene::TerrainHandle;
 
@@ -154,6 +156,20 @@ TEST_CASE("Terrain sync: remove and re-add, hide, move, and a reloaded source", 
     rig.Frame();
     rig.Frame();
     CHECK((rig.ObjectOf(e)->flags & renderer::ObjectFlags::kHidden) == 0);
+    // The shadow tags do the same with their flags.
+    rig.world.Add<NoShadow>(e, NoShadow{});
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == renderer::ObjectFlags::kNoShadow);
+    rig.world.Remove<NoShadow>(e);
+    rig.world.Add<ShadowOnly>(e, ShadowOnly{});
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == renderer::ObjectFlags::kShadowOnly);
+    rig.world.Remove<ShadowOnly>(e);
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == 0);
     // moved
     rig.world.Get<ecs::LocalTransform>(e)->position = Vec3(5.0f, 0.0f, 6.0f);
     rig.Frame();

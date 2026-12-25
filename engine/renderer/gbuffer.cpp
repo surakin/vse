@@ -1006,14 +1006,14 @@ void GBufferPass::PrepareInstanced(const RenderScene& scene, const Frustum& frus
         const InstancedObject& obj = scene.InstancedAt(slot);
         if (obj.tree.Get() != nullptr)
         {
-            if ((obj.flags & ObjectFlags::kHidden) == 0 && obj.tree->NodeCount() != 0)
+            if ((obj.flags & ObjectFlags::kNotDrawn) == 0 && obj.tree->NodeCount() != 0)
             {
                 set_record_ = SetMotionRecord(slot, scene, obj);
                 PrepareTree(slot, obj, frustum, target, &last_pipeline, &last_group);
             }
             continue;
         }
-        if ((obj.flags & ObjectFlags::kHidden) != 0 || obj.set->Count() == 0)
+        if ((obj.flags & ObjectFlags::kNotDrawn) != 0 || obj.set->Count() == 0)
         {
             continue;
         }

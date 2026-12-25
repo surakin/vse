@@ -16,8 +16,10 @@ using namespace vse;
 using scene::Hidden;
 using scene::HierarchyHandle;
 using scene::InstanceHierarchy;
+using scene::NoShadow;
 using scene::SceneLink;
 using scene::SceneSyncReport;
+using scene::ShadowOnly;
 
 namespace
 {
@@ -140,6 +142,20 @@ TEST_CASE("Hierarchy sync: an entity with a tree is mirrored, moves with the ent
     rig.Frame();
     rig.Frame();
     CHECK((rig.ObjectOf(e)->flags & renderer::ObjectFlags::kHidden) == 0);
+    // The shadow tags do the same with their flags.
+    rig.world.Add<NoShadow>(e, NoShadow{});
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == renderer::ObjectFlags::kNoShadow);
+    rig.world.Remove<NoShadow>(e);
+    rig.world.Add<ShadowOnly>(e, ShadowOnly{});
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == renderer::ObjectFlags::kShadowOnly);
+    rig.world.Remove<ShadowOnly>(e);
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == 0);
     // Destroying the entity removes it from the scene.
     rig.world.Destroy(e);
     rig.Frame();

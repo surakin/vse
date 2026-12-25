@@ -5,6 +5,7 @@
 #include "lang/scalar.h"
 #include "log/assert.h"
 #include "scene/render_sync.h"
+#include "scene/tag_flags.h"
 
 namespace vse::scene
 {
@@ -163,7 +164,7 @@ private:
                     return;
                 }
                 renderer::InstancedObject want;
-                if (!Make(mesh, w, origin_, hidden, &want))
+                if (!Make(mesh, w, origin_, TagFlags(context, entity, hidden), &want))
                 {
                     Drop(*scene, handle.id, report);
                     context.Commands().Remove<InstancedHandle>(entity);
@@ -181,7 +182,7 @@ private:
             [&](Entity entity, const InstancedMesh& mesh, const ecs::WorldTransform& w)
             {
                 renderer::InstancedObject object;
-                if (!Make(mesh, w, origin_, hidden, &object))
+                if (!Make(mesh, w, origin_, TagFlags(context, entity, hidden), &object))
                 {
                     ++report.invalid;
                     return;
@@ -210,7 +211,7 @@ private:
                a.rotation.w == b.rotation.w && a.scale == b.scale;
     }
 
-    static bool Make(const InstancedMesh& mesh, const ecs::WorldTransform& w, const Vec3d& origin, bool hidden,
+    static bool Make(const InstancedMesh& mesh, const ecs::WorldTransform& w, const Vec3d& origin, u32 tags,
                      renderer::InstancedObject* out)
     {
         if (mesh.set.Get() == nullptr || mesh.mesh.Get() == nullptr || !mesh.mesh->Valid() ||
@@ -226,7 +227,7 @@ private:
         out->set = mesh.set;
         out->mesh = mesh.mesh.Get();
         out->material = mesh.material;
-        out->flags = mesh.flags | (hidden ? renderer::ObjectFlags::kHidden : 0u);
+        out->flags = mesh.flags | tags;
         out->max_distance = mesh.max_distance;
         out->min_size_ratio = mesh.min_size_ratio;
         return true;
@@ -271,7 +272,7 @@ ecs::SystemDesc MakeInstancedSyncSystem(const char* name)
 {
     ecs::SystemDesc desc(name, ecs::detail::SystemFn(InstancedSync()));
     return Move(desc)
-        .Reads<InstancedMesh, Hidden, ecs::WorldTransform>()
+        .Reads<InstancedMesh, Hidden, NoShadow, ShadowOnly, ecs::WorldTransform>()
         .Writes<InstancedHandle>()
         .WritesResource<SceneLink>()
         .WritesResource<SceneSyncReport>();

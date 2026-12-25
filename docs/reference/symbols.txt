@@ -4603,68 +4603,69 @@ ecs::SystemContext::WorldId() const	function	ecs	ecs-systemcontext-worldid-const
 ecs::SystemContext::DestroyedCount() const	function	ecs	ecs-systemcontext-destroyedcount-const	ecs.md	engine/ecs/schedule.h:176
 ecs::SystemContext::Tick() const	function	ecs	ecs-systemcontext-tick-const	ecs.md	engine/ecs/schedule.h:179
 ecs::SystemContext::Peek(Entity)	function	ecs	ecs-systemcontext-peek-entity	ecs.md	engine/ecs/schedule.h:187
-ecs::SystemContext::RemovedCount()	function	ecs	ecs-systemcontext-removedcount	ecs.md	engine/ecs/schedule.h:196
-ecs::SystemContext::RemovedAt(usize) const	function	ecs	ecs-systemcontext-removedat-usize-const	ecs.md	engine/ecs/schedule.h:206
-ecs::SystemContext::Poke(Entity)	function	ecs	ecs-systemcontext-poke-entity	ecs.md	engine/ecs/schedule.h:216
-ecs::SystemContext::Stamp(Entity)	function	ecs	ecs-systemcontext-stamp-entity	ecs.md	engine/ecs/schedule.h:224
-ecs::SystemContext::ParallelFor(usize,usize,F&)	function	ecs	ecs-systemcontext-parallelfor-usize-usize-f-amp	ecs.md	engine/ecs/schedule.h:236
-ecs::SystemDesc	class	ecs	ecs-systemdesc	ecs.md	engine/ecs/schedule.h:518
-ecs::SystemDesc::kMaxConstraints	variable	ecs	ecs-systemdesc-kmaxconstraints	ecs.md	engine/ecs/schedule.h:522
-ecs::SystemDesc::SystemDesc()	function	ecs	ecs-systemdesc-systemdesc	ecs.md	engine/ecs/schedule.h:524
-ecs::SystemDesc::SystemDesc(const char*,detail::SystemFn)	function	ecs	ecs-systemdesc-systemdesc-const-char-star-detail-systemfn	ecs.md	engine/ecs/schedule.h:528
-ecs::SystemDesc::SystemDesc(SystemDesc&&)	function	ecs	ecs-systemdesc-systemdesc-systemdesc-amp-amp	ecs.md	engine/ecs/schedule.h:529
-ecs::SystemDesc::operator=(SystemDesc&&)	function	ecs	ecs-systemdesc-operator-eq-systemdesc-amp-amp	ecs.md	engine/ecs/schedule.h:530
-ecs::SystemDesc::DeduceAccess()	function	ecs	ecs-systemdesc-deduceaccess	ecs.md	engine/ecs/schedule.h:534
-ecs::SystemDesc::Reads()	function	ecs	ecs-systemdesc-reads	ecs.md	engine/ecs/schedule.h:537
-ecs::SystemDesc::Writes()	function	ecs	ecs-systemdesc-writes	ecs.md	engine/ecs/schedule.h:544
-ecs::SystemDesc::ReadsAllComponents()	function	ecs	ecs-systemdesc-readsallcomponents	ecs.md	engine/ecs/schedule.h:552
-ecs::SystemDesc::WritesAllComponents()	function	ecs	ecs-systemdesc-writesallcomponents	ecs.md	engine/ecs/schedule.h:561
-ecs::SystemDesc::ReadsResource()	function	ecs	ecs-systemdesc-readsresource	ecs.md	engine/ecs/schedule.h:569
-ecs::SystemDesc::WritesResource()	function	ecs	ecs-systemdesc-writesresource	ecs.md	engine/ecs/schedule.h:576
-ecs::SystemDesc::InStage(StageId)	function	ecs	ecs-systemdesc-instage-stageid	ecs.md	engine/ecs/schedule.h:583
-ecs::SystemDesc::After(const char*)	function	ecs	ecs-systemdesc-after-const-char-star	ecs.md	engine/ecs/schedule.h:590
-ecs::SystemDesc::Before(const char*)	function	ecs	ecs-systemdesc-before-const-char-star	ecs.md	engine/ecs/schedule.h:598
-ecs::SystemDesc::RunIf(bool(*)(SystemContext&))	function	ecs	ecs-systemdesc-runif-bool-star-systemcontext-amp	ecs.md	engine/ecs/schedule.h:606
-ecs::MakeSystem(const char*,Fn)	function	ecs	ecs-makesystem-const-char-star-fn	ecs.md	engine/ecs/schedule.h:633
-ecs::MakeQuerySystem(const char*,Fn)	function	ecs	ecs-makequerysystem-const-char-star-fn	ecs.md	engine/ecs/schedule.h:644
-ecs::SystemStats	struct	ecs	ecs-systemstats	ecs.md	engine/ecs/schedule.h:655
-ecs::SystemStats::name	variable	ecs	ecs-systemstats-name	ecs.md	engine/ecs/schedule.h:658
-ecs::SystemStats::runs	variable	ecs	ecs-systemstats-runs	ecs.md	engine/ecs/schedule.h:660
-ecs::SystemStats::skipped_runs	variable	ecs	ecs-systemstats-skipped-runs	ecs.md	engine/ecs/schedule.h:662
-ecs::SystemStats::last_ns	variable	ecs	ecs-systemstats-last-ns	ecs.md	engine/ecs/schedule.h:664
-ecs::SystemStats::total_ns	variable	ecs	ecs-systemstats-total-ns	ecs.md	engine/ecs/schedule.h:666
-ecs::SystemStats::entities	variable	ecs	ecs-systemstats-entities	ecs.md	engine/ecs/schedule.h:668
-ecs::SystemStats::chunks_visited	variable	ecs	ecs-systemstats-chunks-visited	ecs.md	engine/ecs/schedule.h:670
-ecs::SystemStats::chunks_skipped	variable	ecs	ecs-systemstats-chunks-skipped	ecs.md	engine/ecs/schedule.h:672
-ecs::SystemStats::AverageNanos() const	function	ecs	ecs-systemstats-averagenanos-const	ecs.md	engine/ecs/schedule.h:674
-ecs::BuildReport	struct	ecs	ecs-buildreport	ecs.md	engine/ecs/schedule.h:681
-ecs::BuildReport::ok	variable	ecs	ecs-buildreport-ok	ecs.md	engine/ecs/schedule.h:684
-ecs::BuildReport::message	variable	ecs	ecs-buildreport-message	ecs.md	engine/ecs/schedule.h:687
-ecs::ScheduleStats	struct	ecs	ecs-schedulestats	ecs.md	engine/ecs/schedule.h:694
-ecs::ScheduleStats::frames	variable	ecs	ecs-schedulestats-frames	ecs.md	engine/ecs/schedule.h:697
-ecs::ScheduleStats::access_violations	variable	ecs	ecs-schedulestats-access-violations	ecs.md	engine/ecs/schedule.h:699
-ecs::ScheduleStats::commands_applied	variable	ecs	ecs-schedulestats-commands-applied	ecs.md	engine/ecs/schedule.h:701
-ecs::ScheduleStats::commands_ignored	variable	ecs	ecs-schedulestats-commands-ignored	ecs.md	engine/ecs/schedule.h:703
-ecs::Schedule	class	ecs	ecs-schedule	ecs.md	engine/ecs/schedule.h:717
-ecs::Schedule::Schedule()	function	ecs	ecs-schedule-schedule	ecs.md	engine/ecs/schedule.h:721
-ecs::Schedule::Schedule(const Schedule&)	function	ecs	ecs-schedule-schedule-const-schedule-amp	ecs.md	engine/ecs/schedule.h:722
-ecs::Schedule::operator=(const Schedule&)	function	ecs	ecs-schedule-operator-eq-const-schedule-amp	ecs.md	engine/ecs/schedule.h:723
-ecs::Schedule::AddStage(const char*,StageId)	function	ecs	ecs-schedule-addstage-const-char-star-stageid	ecs.md	engine/ecs/schedule.h:728
-ecs::Schedule::Add(SystemDesc)	function	ecs	ecs-schedule-add-systemdesc	ecs.md	engine/ecs/schedule.h:731
-ecs::Schedule::Build()	function	ecs	ecs-schedule-build	ecs.md	engine/ecs/schedule.h:734
-ecs::Schedule::UseSettings(const settings::Registry&)	function	ecs	ecs-schedule-usesettings-const-settings-registry-amp	ecs.md	engine/ecs/schedule.h:740
-ecs::Schedule::SetScheduler(jobs::Scheduler*)	function	ecs	ecs-schedule-setscheduler-jobs-scheduler-star	ecs.md	engine/ecs/schedule.h:747
-ecs::Schedule::SetStatsEnabled(bool)	function	ecs	ecs-schedule-setstatsenabled-bool	ecs.md	engine/ecs/schedule.h:749
-ecs::Schedule::Run(World&,f32)	function	ecs	ecs-schedule-run-world-amp-f32	ecs.md	engine/ecs/schedule.h:754
-ecs::Schedule::RunSimulation(World&,f32)	function	ecs	ecs-schedule-runsimulation-world-amp-f32	ecs.md	engine/ecs/schedule.h:760
-ecs::Schedule::RunRender(World&,f32)	function	ecs	ecs-schedule-runrender-world-amp-f32	ecs.md	engine/ecs/schedule.h:766
-ecs::Schedule::WaveOf(u32) const	function	ecs	ecs-schedule-waveof-u32-const	ecs.md	engine/ecs/schedule.h:772
-ecs::Schedule::SystemCount() const	function	ecs	ecs-schedule-systemcount-const	ecs.md	engine/ecs/schedule.h:774
-ecs::Schedule::RunOrderName(u32) const	function	ecs	ecs-schedule-runordername-u32-const	ecs.md	engine/ecs/schedule.h:778
-ecs::Schedule::StatsOf(const char*) const	function	ecs	ecs-schedule-statsof-const-char-star-const	ecs.md	engine/ecs/schedule.h:782
-ecs::Schedule::Stats() const	function	ecs	ecs-schedule-stats-const	ecs.md	engine/ecs/schedule.h:784
-ecs::Schedule::ParallelRequested() const	function	ecs	ecs-schedule-parallelrequested-const	ecs.md	engine/ecs/schedule.h:788
-ecs::Schedule::HeapFallbacks()	function	ecs	ecs-schedule-heapfallbacks	ecs.md	engine/ecs/schedule.h:791
+ecs::SystemContext::Has(Entity)	function	ecs	ecs-systemcontext-has-entity	ecs.md	engine/ecs/schedule.h:198
+ecs::SystemContext::RemovedCount()	function	ecs	ecs-systemcontext-removedcount	ecs.md	engine/ecs/schedule.h:207
+ecs::SystemContext::RemovedAt(usize) const	function	ecs	ecs-systemcontext-removedat-usize-const	ecs.md	engine/ecs/schedule.h:217
+ecs::SystemContext::Poke(Entity)	function	ecs	ecs-systemcontext-poke-entity	ecs.md	engine/ecs/schedule.h:227
+ecs::SystemContext::Stamp(Entity)	function	ecs	ecs-systemcontext-stamp-entity	ecs.md	engine/ecs/schedule.h:235
+ecs::SystemContext::ParallelFor(usize,usize,F&)	function	ecs	ecs-systemcontext-parallelfor-usize-usize-f-amp	ecs.md	engine/ecs/schedule.h:247
+ecs::SystemDesc	class	ecs	ecs-systemdesc	ecs.md	engine/ecs/schedule.h:529
+ecs::SystemDesc::kMaxConstraints	variable	ecs	ecs-systemdesc-kmaxconstraints	ecs.md	engine/ecs/schedule.h:533
+ecs::SystemDesc::SystemDesc()	function	ecs	ecs-systemdesc-systemdesc	ecs.md	engine/ecs/schedule.h:535
+ecs::SystemDesc::SystemDesc(const char*,detail::SystemFn)	function	ecs	ecs-systemdesc-systemdesc-const-char-star-detail-systemfn	ecs.md	engine/ecs/schedule.h:539
+ecs::SystemDesc::SystemDesc(SystemDesc&&)	function	ecs	ecs-systemdesc-systemdesc-systemdesc-amp-amp	ecs.md	engine/ecs/schedule.h:540
+ecs::SystemDesc::operator=(SystemDesc&&)	function	ecs	ecs-systemdesc-operator-eq-systemdesc-amp-amp	ecs.md	engine/ecs/schedule.h:541
+ecs::SystemDesc::DeduceAccess()	function	ecs	ecs-systemdesc-deduceaccess	ecs.md	engine/ecs/schedule.h:545
+ecs::SystemDesc::Reads()	function	ecs	ecs-systemdesc-reads	ecs.md	engine/ecs/schedule.h:548
+ecs::SystemDesc::Writes()	function	ecs	ecs-systemdesc-writes	ecs.md	engine/ecs/schedule.h:555
+ecs::SystemDesc::ReadsAllComponents()	function	ecs	ecs-systemdesc-readsallcomponents	ecs.md	engine/ecs/schedule.h:563
+ecs::SystemDesc::WritesAllComponents()	function	ecs	ecs-systemdesc-writesallcomponents	ecs.md	engine/ecs/schedule.h:572
+ecs::SystemDesc::ReadsResource()	function	ecs	ecs-systemdesc-readsresource	ecs.md	engine/ecs/schedule.h:580
+ecs::SystemDesc::WritesResource()	function	ecs	ecs-systemdesc-writesresource	ecs.md	engine/ecs/schedule.h:587
+ecs::SystemDesc::InStage(StageId)	function	ecs	ecs-systemdesc-instage-stageid	ecs.md	engine/ecs/schedule.h:594
+ecs::SystemDesc::After(const char*)	function	ecs	ecs-systemdesc-after-const-char-star	ecs.md	engine/ecs/schedule.h:601
+ecs::SystemDesc::Before(const char*)	function	ecs	ecs-systemdesc-before-const-char-star	ecs.md	engine/ecs/schedule.h:609
+ecs::SystemDesc::RunIf(bool(*)(SystemContext&))	function	ecs	ecs-systemdesc-runif-bool-star-systemcontext-amp	ecs.md	engine/ecs/schedule.h:617
+ecs::MakeSystem(const char*,Fn)	function	ecs	ecs-makesystem-const-char-star-fn	ecs.md	engine/ecs/schedule.h:644
+ecs::MakeQuerySystem(const char*,Fn)	function	ecs	ecs-makequerysystem-const-char-star-fn	ecs.md	engine/ecs/schedule.h:655
+ecs::SystemStats	struct	ecs	ecs-systemstats	ecs.md	engine/ecs/schedule.h:666
+ecs::SystemStats::name	variable	ecs	ecs-systemstats-name	ecs.md	engine/ecs/schedule.h:669
+ecs::SystemStats::runs	variable	ecs	ecs-systemstats-runs	ecs.md	engine/ecs/schedule.h:671
+ecs::SystemStats::skipped_runs	variable	ecs	ecs-systemstats-skipped-runs	ecs.md	engine/ecs/schedule.h:673
+ecs::SystemStats::last_ns	variable	ecs	ecs-systemstats-last-ns	ecs.md	engine/ecs/schedule.h:675
+ecs::SystemStats::total_ns	variable	ecs	ecs-systemstats-total-ns	ecs.md	engine/ecs/schedule.h:677
+ecs::SystemStats::entities	variable	ecs	ecs-systemstats-entities	ecs.md	engine/ecs/schedule.h:679
+ecs::SystemStats::chunks_visited	variable	ecs	ecs-systemstats-chunks-visited	ecs.md	engine/ecs/schedule.h:681
+ecs::SystemStats::chunks_skipped	variable	ecs	ecs-systemstats-chunks-skipped	ecs.md	engine/ecs/schedule.h:683
+ecs::SystemStats::AverageNanos() const	function	ecs	ecs-systemstats-averagenanos-const	ecs.md	engine/ecs/schedule.h:685
+ecs::BuildReport	struct	ecs	ecs-buildreport	ecs.md	engine/ecs/schedule.h:692
+ecs::BuildReport::ok	variable	ecs	ecs-buildreport-ok	ecs.md	engine/ecs/schedule.h:695
+ecs::BuildReport::message	variable	ecs	ecs-buildreport-message	ecs.md	engine/ecs/schedule.h:698
+ecs::ScheduleStats	struct	ecs	ecs-schedulestats	ecs.md	engine/ecs/schedule.h:705
+ecs::ScheduleStats::frames	variable	ecs	ecs-schedulestats-frames	ecs.md	engine/ecs/schedule.h:708
+ecs::ScheduleStats::access_violations	variable	ecs	ecs-schedulestats-access-violations	ecs.md	engine/ecs/schedule.h:710
+ecs::ScheduleStats::commands_applied	variable	ecs	ecs-schedulestats-commands-applied	ecs.md	engine/ecs/schedule.h:712
+ecs::ScheduleStats::commands_ignored	variable	ecs	ecs-schedulestats-commands-ignored	ecs.md	engine/ecs/schedule.h:714
+ecs::Schedule	class	ecs	ecs-schedule	ecs.md	engine/ecs/schedule.h:728
+ecs::Schedule::Schedule()	function	ecs	ecs-schedule-schedule	ecs.md	engine/ecs/schedule.h:732
+ecs::Schedule::Schedule(const Schedule&)	function	ecs	ecs-schedule-schedule-const-schedule-amp	ecs.md	engine/ecs/schedule.h:733
+ecs::Schedule::operator=(const Schedule&)	function	ecs	ecs-schedule-operator-eq-const-schedule-amp	ecs.md	engine/ecs/schedule.h:734
+ecs::Schedule::AddStage(const char*,StageId)	function	ecs	ecs-schedule-addstage-const-char-star-stageid	ecs.md	engine/ecs/schedule.h:739
+ecs::Schedule::Add(SystemDesc)	function	ecs	ecs-schedule-add-systemdesc	ecs.md	engine/ecs/schedule.h:742
+ecs::Schedule::Build()	function	ecs	ecs-schedule-build	ecs.md	engine/ecs/schedule.h:745
+ecs::Schedule::UseSettings(const settings::Registry&)	function	ecs	ecs-schedule-usesettings-const-settings-registry-amp	ecs.md	engine/ecs/schedule.h:751
+ecs::Schedule::SetScheduler(jobs::Scheduler*)	function	ecs	ecs-schedule-setscheduler-jobs-scheduler-star	ecs.md	engine/ecs/schedule.h:758
+ecs::Schedule::SetStatsEnabled(bool)	function	ecs	ecs-schedule-setstatsenabled-bool	ecs.md	engine/ecs/schedule.h:760
+ecs::Schedule::Run(World&,f32)	function	ecs	ecs-schedule-run-world-amp-f32	ecs.md	engine/ecs/schedule.h:765
+ecs::Schedule::RunSimulation(World&,f32)	function	ecs	ecs-schedule-runsimulation-world-amp-f32	ecs.md	engine/ecs/schedule.h:771
+ecs::Schedule::RunRender(World&,f32)	function	ecs	ecs-schedule-runrender-world-amp-f32	ecs.md	engine/ecs/schedule.h:777
+ecs::Schedule::WaveOf(u32) const	function	ecs	ecs-schedule-waveof-u32-const	ecs.md	engine/ecs/schedule.h:783
+ecs::Schedule::SystemCount() const	function	ecs	ecs-schedule-systemcount-const	ecs.md	engine/ecs/schedule.h:785
+ecs::Schedule::RunOrderName(u32) const	function	ecs	ecs-schedule-runordername-u32-const	ecs.md	engine/ecs/schedule.h:789
+ecs::Schedule::StatsOf(const char*) const	function	ecs	ecs-schedule-statsof-const-char-star-const	ecs.md	engine/ecs/schedule.h:793
+ecs::Schedule::Stats() const	function	ecs	ecs-schedule-stats-const	ecs.md	engine/ecs/schedule.h:795
+ecs::Schedule::ParallelRequested() const	function	ecs	ecs-schedule-parallelrequested-const	ecs.md	engine/ecs/schedule.h:799
+ecs::Schedule::HeapFallbacks()	function	ecs	ecs-schedule-heapfallbacks	ecs.md	engine/ecs/schedule.h:802
 ecs::kMaxHierarchyDepth	variable	ecs	ecs-kmaxhierarchydepth	ecs.md	engine/ecs/transform.h:20
 ecs::LocalTransform	struct	ecs	ecs-localtransform	ecs.md	engine/ecs/transform.h:26
 ecs::LocalTransform::position	variable	ecs	ecs-localtransform-position	ecs.md	engine/ecs/transform.h:29
@@ -12375,54 +12376,57 @@ scene::MeshRenderer::flags	variable	scene	scene-meshrenderer-flags	scene.md	engi
 scene::MeshRenderer::slot_materials	variable	scene	scene-meshrenderer-slot-materials	scene.md	engine/scene/components.h:44
 scene::MeshRenderer::slot_count	variable	scene	scene-meshrenderer-slot-count	scene.md	engine/scene/components.h:46
 scene::Hidden	struct	scene	scene-hidden	scene.md	engine/scene/components.h:52
-scene::LightSource	struct	scene	scene-lightsource	scene.md	engine/scene/components.h:60
-scene::LightSource::type	variable	scene	scene-lightsource-type	scene.md	engine/scene/components.h:63
-scene::LightSource::color	variable	scene	scene-lightsource-color	scene.md	engine/scene/components.h:65
-scene::LightSource::intensity	variable	scene	scene-lightsource-intensity	scene.md	engine/scene/components.h:67
-scene::LightSource::radius	variable	scene	scene-lightsource-radius	scene.md	engine/scene/components.h:69
-scene::LightSource::direction	variable	scene	scene-lightsource-direction	scene.md	engine/scene/components.h:72
-scene::LightSource::inner_cone	variable	scene	scene-lightsource-inner-cone	scene.md	engine/scene/components.h:74
-scene::LightSource::outer_cone	variable	scene	scene-lightsource-outer-cone	scene.md	engine/scene/components.h:76
-scene::Camera	struct	scene	scene-camera	scene.md	engine/scene/components.h:82
-scene::Camera::fov_y	variable	scene	scene-camera-fov-y	scene.md	engine/scene/components.h:85
-scene::Camera::aspect	variable	scene	scene-camera-aspect	scene.md	engine/scene/components.h:87
-scene::Camera::near_plane	variable	scene	scene-camera-near-plane	scene.md	engine/scene/components.h:89
-scene::Camera::far_plane	variable	scene	scene-camera-far-plane	scene.md	engine/scene/components.h:91
-scene::RenderHandle	struct	scene	scene-renderhandle	scene.md	engine/scene/components.h:98
-scene::RenderHandle::kTrackRemoval	variable	scene	scene-renderhandle-ktrackremoval	scene.md	engine/scene/components.h:101
-scene::RenderHandle::object	variable	scene	scene-renderhandle-object	scene.md	engine/scene/components.h:103
-scene::RenderHandle::light	variable	scene	scene-renderhandle-light	scene.md	engine/scene/components.h:105
-scene::RenderHandle::more	variable	scene	scene-renderhandle-more	scene.md	engine/scene/components.h:107
-scene::RenderHandle::more_count	variable	scene	scene-renderhandle-more-count	scene.md	engine/scene/components.h:109
-scene::Terrain	struct	scene	scene-terrain	scene.md	engine/scene/components.h:122
-scene::Terrain::source	variable	scene	scene-terrain-source	scene.md	engine/scene/components.h:124
-scene::Terrain::material	variable	scene	scene-terrain-material	scene.md	engine/scene/components.h:125
-scene::TerrainHandle	struct	scene	scene-terrainhandle	scene.md	engine/scene/components.h:132
-scene::TerrainHandle::kTrackRemoval	variable	scene	scene-terrainhandle-ktrackremoval	scene.md	engine/scene/components.h:135
-scene::TerrainHandle::id	variable	scene	scene-terrainhandle-id	scene.md	engine/scene/components.h:137
-scene::InstancedMesh	struct	scene	scene-instancedmesh	scene.md	engine/scene/components.h:152
-scene::InstancedMesh::mesh	variable	scene	scene-instancedmesh-mesh	scene.md	engine/scene/components.h:154
-scene::InstancedMesh::set	variable	scene	scene-instancedmesh-set	scene.md	engine/scene/components.h:155
-scene::InstancedMesh::material	variable	scene	scene-instancedmesh-material	scene.md	engine/scene/components.h:156
-scene::InstancedMesh::flags	variable	scene	scene-instancedmesh-flags	scene.md	engine/scene/components.h:157
-scene::InstancedMesh::max_distance	variable	scene	scene-instancedmesh-max-distance	scene.md	engine/scene/components.h:158
-scene::InstancedMesh::min_size_ratio	variable	scene	scene-instancedmesh-min-size-ratio	scene.md	engine/scene/components.h:159
-scene::InstancedHandle	struct	scene	scene-instancedhandle	scene.md	engine/scene/components.h:166
-scene::InstancedHandle::kTrackRemoval	variable	scene	scene-instancedhandle-ktrackremoval	scene.md	engine/scene/components.h:169
-scene::InstancedHandle::id	variable	scene	scene-instancedhandle-id	scene.md	engine/scene/components.h:171
-scene::InstanceHierarchy	struct	scene	scene-instancehierarchy	scene.md	engine/scene/components.h:186
-scene::InstanceHierarchy::tree	variable	scene	scene-instancehierarchy-tree	scene.md	engine/scene/components.h:188
-scene::InstanceHierarchy::meshes	variable	scene	scene-instancehierarchy-meshes	scene.md	engine/scene/components.h:189
-scene::InstanceHierarchy::materials	variable	scene	scene-instancehierarchy-materials	scene.md	engine/scene/components.h:190
-scene::InstanceHierarchy::flags	variable	scene	scene-instancehierarchy-flags	scene.md	engine/scene/components.h:191
-scene::HierarchyHandle	struct	scene	scene-hierarchyhandle	scene.md	engine/scene/components.h:198
-scene::HierarchyHandle::kTrackRemoval	variable	scene	scene-hierarchyhandle-ktrackremoval	scene.md	engine/scene/components.h:201
-scene::HierarchyHandle::id	variable	scene	scene-hierarchyhandle-id	scene.md	engine/scene/components.h:203
-scene::ActiveCamera	struct	scene	scene-activecamera	scene.md	engine/scene/components.h:209
-scene::ActiveCamera::entity	variable	scene	scene-activecamera-entity	scene.md	engine/scene/components.h:212
-scene::CameraOutput	struct	scene	scene-cameraoutput	scene.md	engine/scene/components.h:218
-scene::CameraOutput::camera	variable	scene	scene-cameraoutput-camera	scene.md	engine/scene/components.h:221
-scene::CameraOutput::valid	variable	scene	scene-cameraoutput-valid	scene.md	engine/scene/components.h:223
+scene::NoShadow	struct	scene	scene-noshadow	scene.md	engine/scene/components.h:59
+scene::ShadowOnly	struct	scene	scene-shadowonly	scene.md	engine/scene/components.h:67
+scene::LightSource	struct	scene	scene-lightsource	scene.md	engine/scene/components.h:75
+scene::LightSource::type	variable	scene	scene-lightsource-type	scene.md	engine/scene/components.h:78
+scene::LightSource::color	variable	scene	scene-lightsource-color	scene.md	engine/scene/components.h:80
+scene::LightSource::intensity	variable	scene	scene-lightsource-intensity	scene.md	engine/scene/components.h:82
+scene::LightSource::radius	variable	scene	scene-lightsource-radius	scene.md	engine/scene/components.h:84
+scene::LightSource::direction	variable	scene	scene-lightsource-direction	scene.md	engine/scene/components.h:87
+scene::LightSource::inner_cone	variable	scene	scene-lightsource-inner-cone	scene.md	engine/scene/components.h:89
+scene::LightSource::outer_cone	variable	scene	scene-lightsource-outer-cone	scene.md	engine/scene/components.h:91
+scene::LightSource::casts_shadows	variable	scene	scene-lightsource-casts-shadows	scene.md	engine/scene/components.h:93
+scene::Camera	struct	scene	scene-camera	scene.md	engine/scene/components.h:99
+scene::Camera::fov_y	variable	scene	scene-camera-fov-y	scene.md	engine/scene/components.h:102
+scene::Camera::aspect	variable	scene	scene-camera-aspect	scene.md	engine/scene/components.h:104
+scene::Camera::near_plane	variable	scene	scene-camera-near-plane	scene.md	engine/scene/components.h:106
+scene::Camera::far_plane	variable	scene	scene-camera-far-plane	scene.md	engine/scene/components.h:108
+scene::RenderHandle	struct	scene	scene-renderhandle	scene.md	engine/scene/components.h:115
+scene::RenderHandle::kTrackRemoval	variable	scene	scene-renderhandle-ktrackremoval	scene.md	engine/scene/components.h:118
+scene::RenderHandle::object	variable	scene	scene-renderhandle-object	scene.md	engine/scene/components.h:120
+scene::RenderHandle::light	variable	scene	scene-renderhandle-light	scene.md	engine/scene/components.h:122
+scene::RenderHandle::more	variable	scene	scene-renderhandle-more	scene.md	engine/scene/components.h:124
+scene::RenderHandle::more_count	variable	scene	scene-renderhandle-more-count	scene.md	engine/scene/components.h:126
+scene::Terrain	struct	scene	scene-terrain	scene.md	engine/scene/components.h:139
+scene::Terrain::source	variable	scene	scene-terrain-source	scene.md	engine/scene/components.h:141
+scene::Terrain::material	variable	scene	scene-terrain-material	scene.md	engine/scene/components.h:142
+scene::TerrainHandle	struct	scene	scene-terrainhandle	scene.md	engine/scene/components.h:149
+scene::TerrainHandle::kTrackRemoval	variable	scene	scene-terrainhandle-ktrackremoval	scene.md	engine/scene/components.h:152
+scene::TerrainHandle::id	variable	scene	scene-terrainhandle-id	scene.md	engine/scene/components.h:154
+scene::InstancedMesh	struct	scene	scene-instancedmesh	scene.md	engine/scene/components.h:169
+scene::InstancedMesh::mesh	variable	scene	scene-instancedmesh-mesh	scene.md	engine/scene/components.h:171
+scene::InstancedMesh::set	variable	scene	scene-instancedmesh-set	scene.md	engine/scene/components.h:172
+scene::InstancedMesh::material	variable	scene	scene-instancedmesh-material	scene.md	engine/scene/components.h:173
+scene::InstancedMesh::flags	variable	scene	scene-instancedmesh-flags	scene.md	engine/scene/components.h:174
+scene::InstancedMesh::max_distance	variable	scene	scene-instancedmesh-max-distance	scene.md	engine/scene/components.h:175
+scene::InstancedMesh::min_size_ratio	variable	scene	scene-instancedmesh-min-size-ratio	scene.md	engine/scene/components.h:176
+scene::InstancedHandle	struct	scene	scene-instancedhandle	scene.md	engine/scene/components.h:183
+scene::InstancedHandle::kTrackRemoval	variable	scene	scene-instancedhandle-ktrackremoval	scene.md	engine/scene/components.h:186
+scene::InstancedHandle::id	variable	scene	scene-instancedhandle-id	scene.md	engine/scene/components.h:188
+scene::InstanceHierarchy	struct	scene	scene-instancehierarchy	scene.md	engine/scene/components.h:203
+scene::InstanceHierarchy::tree	variable	scene	scene-instancehierarchy-tree	scene.md	engine/scene/components.h:205
+scene::InstanceHierarchy::meshes	variable	scene	scene-instancehierarchy-meshes	scene.md	engine/scene/components.h:206
+scene::InstanceHierarchy::materials	variable	scene	scene-instancehierarchy-materials	scene.md	engine/scene/components.h:207
+scene::InstanceHierarchy::flags	variable	scene	scene-instancehierarchy-flags	scene.md	engine/scene/components.h:208
+scene::HierarchyHandle	struct	scene	scene-hierarchyhandle	scene.md	engine/scene/components.h:215
+scene::HierarchyHandle::kTrackRemoval	variable	scene	scene-hierarchyhandle-ktrackremoval	scene.md	engine/scene/components.h:218
+scene::HierarchyHandle::id	variable	scene	scene-hierarchyhandle-id	scene.md	engine/scene/components.h:220
+scene::ActiveCamera	struct	scene	scene-activecamera	scene.md	engine/scene/components.h:226
+scene::ActiveCamera::entity	variable	scene	scene-activecamera-entity	scene.md	engine/scene/components.h:229
+scene::CameraOutput	struct	scene	scene-cameraoutput	scene.md	engine/scene/components.h:235
+scene::CameraOutput::camera	variable	scene	scene-cameraoutput-camera	scene.md	engine/scene/components.h:238
+scene::CameraOutput::valid	variable	scene	scene-cameraoutput-valid	scene.md	engine/scene/components.h:240
 scene::kTreeNodeWind	variable	scene	scene-ktreenodewind	scene.md	engine/scene/instance_wind.h:14
 scene::WindState	struct	scene	scene-windstate	scene.md	engine/scene/instance_wind.h:19
 scene::WindState::time	variable	scene	scene-windstate-time	scene.md	engine/scene/instance_wind.h:21
@@ -12476,11 +12480,13 @@ scene::MakeTerrainSyncSystem(const char*)	function	scene	scene-maketerrainsyncsy
 scene::MakeInstancedSyncSystem(const char*)	function	scene	scene-makeinstancedsyncsystem-const-char-star	scene.md	engine/scene/render_sync.h:177
 scene::MakeHierarchySyncSystem(const char*)	function	scene	scene-makehierarchysyncsystem-const-char-star	scene.md	engine/scene/render_sync.h:193
 scene::DecomposeUniform(const Mat4&,Vec3*,Quaternion*,f32*)	function	scene	scene-decomposeuniform-const-mat4-amp-vec3-star-quaternion-star-f32-star	scene.md	engine/scene/render_sync.h:205
-scene::SceneComponentId	enum	scene	scene-scenecomponentid	scene.md	engine/scene/scene_components.h:14
-scene::kLightSourceId	enumerator	scene	scene-klightsourceid	scene.md	engine/scene/scene_components.h:16
-scene::kCameraId	enumerator	scene	scene-kcameraid	scene.md	engine/scene/scene_components.h:17
-scene::kHiddenId	enumerator	scene	scene-khiddenid	scene.md	engine/scene/scene_components.h:18
-scene::RegisterSceneComponents(storage::ComponentRegistry*)	function	scene	scene-registerscenecomponents-storage-componentregistry-star	scene.md	engine/scene/scene_components.h:26
+scene::SceneComponentId	enum	scene	scene-scenecomponentid	scene.md	engine/scene/scene_components.h:15
+scene::kLightSourceId	enumerator	scene	scene-klightsourceid	scene.md	engine/scene/scene_components.h:17
+scene::kCameraId	enumerator	scene	scene-kcameraid	scene.md	engine/scene/scene_components.h:18
+scene::kHiddenId	enumerator	scene	scene-khiddenid	scene.md	engine/scene/scene_components.h:19
+scene::kNoShadowId	enumerator	scene	scene-knoshadowid	scene.md	engine/scene/scene_components.h:20
+scene::kShadowOnlyId	enumerator	scene	scene-kshadowonlyid	scene.md	engine/scene/scene_components.h:21
+scene::RegisterSceneComponents(storage::ComponentRegistry*)	function	scene	scene-registerscenecomponents-storage-componentregistry-star	scene.md	engine/scene/scene_components.h:29
 scene::TransformHistory	class	scene	scene-transformhistory	scene.md	engine/scene/transform_history.h:31
 scene::TransformHistory::Record(ecs::World&)	function	scene	scene-transformhistory-record-ecs-world-amp	scene.md	engine/scene/transform_history.h:39
 scene::TransformHistory::Snap(ecs::Entity)	function	scene	scene-transformhistory-snap-ecs-entity	scene.md	engine/scene/transform_history.h:46
@@ -16021,136 +16027,140 @@ renderer::LightId::IsValid() const	function	renderer	renderer-lightid-isvalid-co
 renderer::LightId::operator==(const LightId&) const	function	renderer	renderer-lightid-operator-eq-eq-const-lightid-amp-const	renderer.md	engine/renderer/render_scene.h:58
 renderer::LightId::operator!=(const LightId&) const	function	renderer	renderer-lightid-operator-not-eq-const-lightid-amp-const	renderer.md	engine/renderer/render_scene.h:60
 renderer::ObjectFlags::kHidden	variable	renderer	renderer-objectflags-khidden	renderer.md	engine/renderer/render_scene.h:67
-renderer::RenderObjectDesc	struct	renderer	renderer-renderobjectdesc	renderer.md	engine/renderer/render_scene.h:74
-renderer::RenderObjectDesc::mesh	variable	renderer	renderer-renderobjectdesc-mesh	renderer.md	engine/renderer/render_scene.h:77
-renderer::RenderObjectDesc::material	variable	renderer	renderer-renderobjectdesc-material	renderer.md	engine/renderer/render_scene.h:79
-renderer::RenderObjectDesc::transform	variable	renderer	renderer-renderobjectdesc-transform	renderer.md	engine/renderer/render_scene.h:81
-renderer::RenderObjectDesc::flags	variable	renderer	renderer-renderobjectdesc-flags	renderer.md	engine/renderer/render_scene.h:83
-renderer::RenderObjectDesc::joint_matrices	variable	renderer	renderer-renderobjectdesc-joint-matrices	renderer.md	engine/renderer/render_scene.h:88
-renderer::RenderObjectDesc::joint_count	variable	renderer	renderer-renderobjectdesc-joint-count	renderer.md	engine/renderer/render_scene.h:90
-renderer::RenderObjectDesc::morph_weights	variable	renderer	renderer-renderobjectdesc-morph-weights	renderer.md	engine/renderer/render_scene.h:93
-renderer::RenderObjectDesc::morph_weight_count	variable	renderer	renderer-renderobjectdesc-morph-weight-count	renderer.md	engine/renderer/render_scene.h:95
-renderer::RenderObjectDesc::skin_bounds_scale	variable	renderer	renderer-renderobjectdesc-skin-bounds-scale	renderer.md	engine/renderer/render_scene.h:98
-renderer::RenderObjectDesc::first_index	variable	renderer	renderer-renderobjectdesc-first-index	renderer.md	engine/renderer/render_scene.h:100
-renderer::RenderObjectDesc::index_count	variable	renderer	renderer-renderobjectdesc-index-count	renderer.md	engine/renderer/render_scene.h:103
-renderer::RenderObject	struct	renderer	renderer-renderobject	renderer.md	engine/renderer/render_scene.h:110
-renderer::RenderObject::mesh	variable	renderer	renderer-renderobject-mesh	renderer.md	engine/renderer/render_scene.h:113
-renderer::RenderObject::material	variable	renderer	renderer-renderobject-material	renderer.md	engine/renderer/render_scene.h:115
-renderer::RenderObject::transform	variable	renderer	renderer-renderobject-transform	renderer.md	engine/renderer/render_scene.h:117
-renderer::RenderObject::flags	variable	renderer	renderer-renderobject-flags	renderer.md	engine/renderer/render_scene.h:119
-renderer::RenderObject::bounds	variable	renderer	renderer-renderobject-bounds	renderer.md	engine/renderer/render_scene.h:121
-renderer::RenderObject::joint_matrices	variable	renderer	renderer-renderobject-joint-matrices	renderer.md	engine/renderer/render_scene.h:126
-renderer::RenderObject::joint_count	variable	renderer	renderer-renderobject-joint-count	renderer.md	engine/renderer/render_scene.h:128
-renderer::RenderObject::morph_weights	variable	renderer	renderer-renderobject-morph-weights	renderer.md	engine/renderer/render_scene.h:131
-renderer::RenderObject::morph_weight_count	variable	renderer	renderer-renderobject-morph-weight-count	renderer.md	engine/renderer/render_scene.h:133
-renderer::RenderObject::skin_bounds_scale	variable	renderer	renderer-renderobject-skin-bounds-scale	renderer.md	engine/renderer/render_scene.h:136
-renderer::RenderObject::first_index	variable	renderer	renderer-renderobject-first-index	renderer.md	engine/renderer/render_scene.h:138
-renderer::RenderObject::index_count	variable	renderer	renderer-renderobject-index-count	renderer.md	engine/renderer/render_scene.h:140
-renderer::LightType	enum	renderer	renderer-lighttype	renderer.md	engine/renderer/render_scene.h:144
-renderer::LightType::Directional	enumerator	renderer	renderer-lighttype-directional	renderer.md	engine/renderer/render_scene.h:146
-renderer::LightType::Point	enumerator	renderer	renderer-lighttype-point	renderer.md	engine/renderer/render_scene.h:147
-renderer::LightType::Ambient	enumerator	renderer	renderer-lighttype-ambient	renderer.md	engine/renderer/render_scene.h:148
-renderer::LightType::Spot	enumerator	renderer	renderer-lighttype-spot	renderer.md	engine/renderer/render_scene.h:149
-renderer::Light	struct	renderer	renderer-light	renderer.md	engine/renderer/render_scene.h:156
-renderer::Light::type	variable	renderer	renderer-light-type	renderer.md	engine/renderer/render_scene.h:159
-renderer::Light::color	variable	renderer	renderer-light-color	renderer.md	engine/renderer/render_scene.h:161
-renderer::Light::intensity	variable	renderer	renderer-light-intensity	renderer.md	engine/renderer/render_scene.h:163
-renderer::Light::direction	variable	renderer	renderer-light-direction	renderer.md	engine/renderer/render_scene.h:165
-renderer::Light::position	variable	renderer	renderer-light-position	renderer.md	engine/renderer/render_scene.h:167
-renderer::Light::radius	variable	renderer	renderer-light-radius	renderer.md	engine/renderer/render_scene.h:170
-renderer::Light::inner_cone	variable	renderer	renderer-light-inner-cone	renderer.md	engine/renderer/render_scene.h:175
-renderer::Light::outer_cone	variable	renderer	renderer-light-outer-cone	renderer.md	engine/renderer/render_scene.h:177
-renderer::TerrainId	struct	renderer	renderer-terrainid	renderer.md	engine/renderer/render_scene.h:183
-renderer::TerrainId::index	variable	renderer	renderer-terrainid-index	renderer.md	engine/renderer/render_scene.h:186
-renderer::TerrainId::generation	variable	renderer	renderer-terrainid-generation	renderer.md	engine/renderer/render_scene.h:188
-renderer::TerrainId::IsValid() const	function	renderer	renderer-terrainid-isvalid-const	renderer.md	engine/renderer/render_scene.h:192
-renderer::TerrainId::operator==(const TerrainId&) const	function	renderer	renderer-terrainid-operator-eq-eq-const-terrainid-amp-const	renderer.md	engine/renderer/render_scene.h:194
-renderer::TerrainId::operator!=(const TerrainId&) const	function	renderer	renderer-terrainid-operator-not-eq-const-terrainid-amp-const	renderer.md	engine/renderer/render_scene.h:196
-renderer::TerrainObject	struct	renderer	renderer-terrainobject	renderer.md	engine/renderer/render_scene.h:203
-renderer::TerrainObject::source	variable	renderer	renderer-terrainobject-source	renderer.md	engine/renderer/render_scene.h:205
-renderer::TerrainObject::material	variable	renderer	renderer-terrainobject-material	renderer.md	engine/renderer/render_scene.h:206
-renderer::TerrainObject::world	variable	renderer	renderer-terrainobject-world	renderer.md	engine/renderer/render_scene.h:207
-renderer::TerrainObject::flags	variable	renderer	renderer-terrainobject-flags	renderer.md	engine/renderer/render_scene.h:209
-renderer::InstancedId	struct	renderer	renderer-instancedid	renderer.md	engine/renderer/render_scene.h:215
-renderer::InstancedId::index	variable	renderer	renderer-instancedid-index	renderer.md	engine/renderer/render_scene.h:218
-renderer::InstancedId::generation	variable	renderer	renderer-instancedid-generation	renderer.md	engine/renderer/render_scene.h:220
-renderer::InstancedId::IsValid() const	function	renderer	renderer-instancedid-isvalid-const	renderer.md	engine/renderer/render_scene.h:224
-renderer::InstancedId::operator==(const InstancedId&) const	function	renderer	renderer-instancedid-operator-eq-eq-const-instancedid-amp-const	renderer.md	engine/renderer/render_scene.h:226
-renderer::InstancedId::operator!=(const InstancedId&) const	function	renderer	renderer-instancedid-operator-not-eq-const-instancedid-amp-const	renderer.md	engine/renderer/render_scene.h:228
-renderer::kMaxSceneTreeMeshes	variable	renderer	renderer-kmaxscenetreemeshes	renderer.md	engine/renderer/render_scene.h:232
-renderer::InstancedObject	struct	renderer	renderer-instancedobject	renderer.md	engine/renderer/render_scene.h:245
-renderer::InstancedObject::set	variable	renderer	renderer-instancedobject-set	renderer.md	engine/renderer/render_scene.h:247
-renderer::InstancedObject::mesh	variable	renderer	renderer-instancedobject-mesh	renderer.md	engine/renderer/render_scene.h:248
-renderer::InstancedObject::material	variable	renderer	renderer-instancedobject-material	renderer.md	engine/renderer/render_scene.h:249
-renderer::InstancedObject::tree	variable	renderer	renderer-instancedobject-tree	renderer.md	engine/renderer/render_scene.h:252
-renderer::InstancedObject::tree_meshes	variable	renderer	renderer-instancedobject-tree-meshes	renderer.md	engine/renderer/render_scene.h:255
-renderer::InstancedObject::tree_materials	variable	renderer	renderer-instancedobject-tree-materials	renderer.md	engine/renderer/render_scene.h:258
-renderer::InstancedObject::position	variable	renderer	renderer-instancedobject-position	renderer.md	engine/renderer/render_scene.h:259
-renderer::InstancedObject::rotation	variable	renderer	renderer-instancedobject-rotation	renderer.md	engine/renderer/render_scene.h:260
-renderer::InstancedObject::scale	variable	renderer	renderer-instancedobject-scale	renderer.md	engine/renderer/render_scene.h:261
-renderer::InstancedObject::max_distance	variable	renderer	renderer-instancedobject-max-distance	renderer.md	engine/renderer/render_scene.h:262
-renderer::InstancedObject::min_size_ratio	variable	renderer	renderer-instancedobject-min-size-ratio	renderer.md	engine/renderer/render_scene.h:263
-renderer::InstancedObject::flags	variable	renderer	renderer-instancedobject-flags	renderer.md	engine/renderer/render_scene.h:264
-renderer::kMaxLights	variable	renderer	renderer-kmaxlights	renderer.md	engine/renderer/render_scene.h:272
-renderer::RenderSceneDesc	struct	renderer	renderer-renderscenedesc	renderer.md	engine/renderer/render_scene.h:277
-renderer::RenderSceneDesc::max_objects	variable	renderer	renderer-renderscenedesc-max-objects	renderer.md	engine/renderer/render_scene.h:280
-renderer::RenderSceneDesc::max_lights	variable	renderer	renderer-renderscenedesc-max-lights	renderer.md	engine/renderer/render_scene.h:282
-renderer::RenderSceneDesc::max_terrains	variable	renderer	renderer-renderscenedesc-max-terrains	renderer.md	engine/renderer/render_scene.h:284
-renderer::RenderSceneDesc::max_instanced	variable	renderer	renderer-renderscenedesc-max-instanced	renderer.md	engine/renderer/render_scene.h:286
-renderer::RenderScene	class	renderer	renderer-renderscene	renderer.md	engine/renderer/render_scene.h:297
-renderer::RenderScene::RenderScene(const RenderSceneDesc&)	function	renderer	renderer-renderscene-renderscene-const-renderscenedesc-amp	renderer.md	engine/renderer/render_scene.h:304
-renderer::RenderScene::~RenderScene()	function	renderer	renderer-renderscene-tilde-renderscene	renderer.md	engine/renderer/render_scene.h:306
-renderer::RenderScene::RenderScene(const RenderScene&)	function	renderer	renderer-renderscene-renderscene-const-renderscene-amp	renderer.md	engine/renderer/render_scene.h:307
-renderer::RenderScene::operator=(const RenderScene&)	function	renderer	renderer-renderscene-operator-eq-const-renderscene-amp	renderer.md	engine/renderer/render_scene.h:308
-renderer::RenderScene::AddObject(const RenderObjectDesc&)	function	renderer	renderer-renderscene-addobject-const-renderobjectdesc-amp	renderer.md	engine/renderer/render_scene.h:316
-renderer::RenderScene::RemoveObject(ObjectId)	function	renderer	renderer-renderscene-removeobject-objectid	renderer.md	engine/renderer/render_scene.h:322
-renderer::RenderScene::SetTransform(ObjectId,const Mat4&)	function	renderer	renderer-renderscene-settransform-objectid-const-mat4-amp	renderer.md	engine/renderer/render_scene.h:329
-renderer::RenderScene::ResetMotion(ObjectId)	function	renderer	renderer-renderscene-resetmotion-objectid	renderer.md	engine/renderer/render_scene.h:335
-renderer::RenderScene::ObjectMotionKey(u32) const	function	renderer	renderer-renderscene-objectmotionkey-u32-const	renderer.md	engine/renderer/render_scene.h:342
-renderer::RenderScene::InstancedMotionKey(u32) const	function	renderer	renderer-renderscene-instancedmotionkey-u32-const	renderer.md	engine/renderer/render_scene.h:349
-renderer::RenderScene::SetRenderOrigin(const Vec3d&)	function	renderer	renderer-renderscene-setrenderorigin-const-vec3d-amp	renderer.md	engine/renderer/render_scene.h:356
-renderer::RenderScene::RenderOrigin() const	function	renderer	renderer-renderscene-renderorigin-const	renderer.md	engine/renderer/render_scene.h:361
-renderer::RenderScene::SetFlags(ObjectId,u32)	function	renderer	renderer-renderscene-setflags-objectid-u32	renderer.md	engine/renderer/render_scene.h:367
-renderer::RenderScene::SetJointMatrices(ObjectId,const f32*,u32)	function	renderer	renderer-renderscene-setjointmatrices-objectid-const-f32-star-u32	renderer.md	engine/renderer/render_scene.h:377
-renderer::RenderScene::UpdatePoseBounds(ObjectId)	function	renderer	renderer-renderscene-updateposebounds-objectid	renderer.md	engine/renderer/render_scene.h:389
-renderer::RenderScene::SetMorphWeights(ObjectId,const f32*,u32)	function	renderer	renderer-renderscene-setmorphweights-objectid-const-f32-star-u32	renderer.md	engine/renderer/render_scene.h:398
-renderer::RenderScene::FindObject(ObjectId) const	function	renderer	renderer-renderscene-findobject-objectid-const	renderer.md	engine/renderer/render_scene.h:406
-renderer::RenderScene::ObjectCount() const	function	renderer	renderer-renderscene-objectcount-const	renderer.md	engine/renderer/render_scene.h:409
-renderer::RenderScene::ObjectCapacity() const	function	renderer	renderer-renderscene-objectcapacity-const	renderer.md	engine/renderer/render_scene.h:411
-renderer::RenderScene::SlotCount() const	function	renderer	renderer-renderscene-slotcount-const	renderer.md	engine/renderer/render_scene.h:414
-renderer::RenderScene::SlotAlive(u32) const	function	renderer	renderer-renderscene-slotalive-u32-const	renderer.md	engine/renderer/render_scene.h:417
-renderer::RenderScene::ObjectAt(u32) const	function	renderer	renderer-renderscene-objectat-u32-const	renderer.md	engine/renderer/render_scene.h:420
-renderer::RenderScene::AddLight(const Light&)	function	renderer	renderer-renderscene-addlight-const-light-amp	renderer.md	engine/renderer/render_scene.h:429
-renderer::RenderScene::RemoveLight(LightId)	function	renderer	renderer-renderscene-removelight-lightid	renderer.md	engine/renderer/render_scene.h:435
-renderer::RenderScene::SetLight(LightId,const Light&)	function	renderer	renderer-renderscene-setlight-lightid-const-light-amp	renderer.md	engine/renderer/render_scene.h:442
-renderer::RenderScene::FindLight(LightId) const	function	renderer	renderer-renderscene-findlight-lightid-const	renderer.md	engine/renderer/render_scene.h:450
-renderer::RenderScene::LightCount() const	function	renderer	renderer-renderscene-lightcount-const	renderer.md	engine/renderer/render_scene.h:453
-renderer::RenderScene::LightSlotCount() const	function	renderer	renderer-renderscene-lightslotcount-const	renderer.md	engine/renderer/render_scene.h:455
-renderer::RenderScene::LightSlotAlive(u32) const	function	renderer	renderer-renderscene-lightslotalive-u32-const	renderer.md	engine/renderer/render_scene.h:458
-renderer::RenderScene::LightAt(u32) const	function	renderer	renderer-renderscene-lightat-u32-const	renderer.md	engine/renderer/render_scene.h:461
-renderer::RenderScene::AddTerrain(const TerrainObject&)	function	renderer	renderer-renderscene-addterrain-const-terrainobject-amp	renderer.md	engine/renderer/render_scene.h:470
-renderer::RenderScene::RemoveTerrain(TerrainId)	function	renderer	renderer-renderscene-removeterrain-terrainid	renderer.md	engine/renderer/render_scene.h:476
-renderer::RenderScene::SetTerrain(TerrainId,const TerrainObject&)	function	renderer	renderer-renderscene-setterrain-terrainid-const-terrainobject-amp	renderer.md	engine/renderer/render_scene.h:484
-renderer::RenderScene::FindTerrain(TerrainId) const	function	renderer	renderer-renderscene-findterrain-terrainid-const	renderer.md	engine/renderer/render_scene.h:492
-renderer::RenderScene::TerrainCount() const	function	renderer	renderer-renderscene-terraincount-const	renderer.md	engine/renderer/render_scene.h:495
-renderer::RenderScene::TerrainSlotCount() const	function	renderer	renderer-renderscene-terrainslotcount-const	renderer.md	engine/renderer/render_scene.h:497
-renderer::RenderScene::TerrainSlotAlive(u32) const	function	renderer	renderer-renderscene-terrainslotalive-u32-const	renderer.md	engine/renderer/render_scene.h:500
-renderer::RenderScene::TerrainAt(u32) const	function	renderer	renderer-renderscene-terrainat-u32-const	renderer.md	engine/renderer/render_scene.h:503
-renderer::RenderScene::AddInstanced(const InstancedObject&)	function	renderer	renderer-renderscene-addinstanced-const-instancedobject-amp	renderer.md	engine/renderer/render_scene.h:512
-renderer::RenderScene::RemoveInstanced(InstancedId)	function	renderer	renderer-renderscene-removeinstanced-instancedid	renderer.md	engine/renderer/render_scene.h:518
-renderer::RenderScene::SetInstanced(InstancedId,const InstancedObject&)	function	renderer	renderer-renderscene-setinstanced-instancedid-const-instancedobject-amp	renderer.md	engine/renderer/render_scene.h:525
-renderer::RenderScene::FindInstanced(InstancedId) const	function	renderer	renderer-renderscene-findinstanced-instancedid-const	renderer.md	engine/renderer/render_scene.h:531
-renderer::RenderScene::InstancedCount() const	function	renderer	renderer-renderscene-instancedcount-const	renderer.md	engine/renderer/render_scene.h:533
-renderer::RenderScene::InstancedSlotCount() const	function	renderer	renderer-renderscene-instancedslotcount-const	renderer.md	engine/renderer/render_scene.h:535
-renderer::RenderScene::InstancedSlotAlive(u32) const	function	renderer	renderer-renderscene-instancedslotalive-u32-const	renderer.md	engine/renderer/render_scene.h:538
-renderer::RenderScene::InstancedAt(u32) const	function	renderer	renderer-renderscene-instancedat-u32-const	renderer.md	engine/renderer/render_scene.h:541
-renderer::RenderScene::Cull(const Frustum&,u32*,u32) const	function	renderer	renderer-renderscene-cull-const-frustum-amp-u32-star-u32-const	renderer.md	engine/renderer/render_scene.h:551
-renderer::RenderScene::CullMode	enum	renderer	renderer-renderscene-cullmode	renderer.md	engine/renderer/render_scene.h:554
-renderer::RenderScene::CullMode::Bvh	enumerator	renderer	renderer-renderscene-cullmode-bvh	renderer.md	engine/renderer/render_scene.h:556
-renderer::RenderScene::CullMode::Flat	enumerator	renderer	renderer-renderscene-cullmode-flat	renderer.md	engine/renderer/render_scene.h:558
-renderer::RenderScene::SetCullMode(CullMode)	function	renderer	renderer-renderscene-setcullmode-cullmode	renderer.md	engine/renderer/render_scene.h:562
-renderer::RenderScene::GetCullMode() const	function	renderer	renderer-renderscene-getcullmode-const	renderer.md	engine/renderer/render_scene.h:565
-renderer::RenderScene::OptimizeCulling(u32)	function	renderer	renderer-renderscene-optimizeculling-u32	renderer.md	engine/renderer/render_scene.h:569
+renderer::ObjectFlags::kNoShadow	variable	renderer	renderer-objectflags-knoshadow	renderer.md	engine/renderer/render_scene.h:69
+renderer::ObjectFlags::kShadowOnly	variable	renderer	renderer-objectflags-kshadowonly	renderer.md	engine/renderer/render_scene.h:72
+renderer::ObjectFlags::kNotDrawn	variable	renderer	renderer-objectflags-knotdrawn	renderer.md	engine/renderer/render_scene.h:74
+renderer::RenderObjectDesc	struct	renderer	renderer-renderobjectdesc	renderer.md	engine/renderer/render_scene.h:81
+renderer::RenderObjectDesc::mesh	variable	renderer	renderer-renderobjectdesc-mesh	renderer.md	engine/renderer/render_scene.h:84
+renderer::RenderObjectDesc::material	variable	renderer	renderer-renderobjectdesc-material	renderer.md	engine/renderer/render_scene.h:86
+renderer::RenderObjectDesc::transform	variable	renderer	renderer-renderobjectdesc-transform	renderer.md	engine/renderer/render_scene.h:88
+renderer::RenderObjectDesc::flags	variable	renderer	renderer-renderobjectdesc-flags	renderer.md	engine/renderer/render_scene.h:90
+renderer::RenderObjectDesc::joint_matrices	variable	renderer	renderer-renderobjectdesc-joint-matrices	renderer.md	engine/renderer/render_scene.h:95
+renderer::RenderObjectDesc::joint_count	variable	renderer	renderer-renderobjectdesc-joint-count	renderer.md	engine/renderer/render_scene.h:97
+renderer::RenderObjectDesc::morph_weights	variable	renderer	renderer-renderobjectdesc-morph-weights	renderer.md	engine/renderer/render_scene.h:100
+renderer::RenderObjectDesc::morph_weight_count	variable	renderer	renderer-renderobjectdesc-morph-weight-count	renderer.md	engine/renderer/render_scene.h:102
+renderer::RenderObjectDesc::skin_bounds_scale	variable	renderer	renderer-renderobjectdesc-skin-bounds-scale	renderer.md	engine/renderer/render_scene.h:105
+renderer::RenderObjectDesc::first_index	variable	renderer	renderer-renderobjectdesc-first-index	renderer.md	engine/renderer/render_scene.h:107
+renderer::RenderObjectDesc::index_count	variable	renderer	renderer-renderobjectdesc-index-count	renderer.md	engine/renderer/render_scene.h:110
+renderer::RenderObject	struct	renderer	renderer-renderobject	renderer.md	engine/renderer/render_scene.h:117
+renderer::RenderObject::mesh	variable	renderer	renderer-renderobject-mesh	renderer.md	engine/renderer/render_scene.h:120
+renderer::RenderObject::material	variable	renderer	renderer-renderobject-material	renderer.md	engine/renderer/render_scene.h:122
+renderer::RenderObject::transform	variable	renderer	renderer-renderobject-transform	renderer.md	engine/renderer/render_scene.h:124
+renderer::RenderObject::flags	variable	renderer	renderer-renderobject-flags	renderer.md	engine/renderer/render_scene.h:126
+renderer::RenderObject::bounds	variable	renderer	renderer-renderobject-bounds	renderer.md	engine/renderer/render_scene.h:128
+renderer::RenderObject::joint_matrices	variable	renderer	renderer-renderobject-joint-matrices	renderer.md	engine/renderer/render_scene.h:133
+renderer::RenderObject::joint_count	variable	renderer	renderer-renderobject-joint-count	renderer.md	engine/renderer/render_scene.h:135
+renderer::RenderObject::morph_weights	variable	renderer	renderer-renderobject-morph-weights	renderer.md	engine/renderer/render_scene.h:138
+renderer::RenderObject::morph_weight_count	variable	renderer	renderer-renderobject-morph-weight-count	renderer.md	engine/renderer/render_scene.h:140
+renderer::RenderObject::skin_bounds_scale	variable	renderer	renderer-renderobject-skin-bounds-scale	renderer.md	engine/renderer/render_scene.h:143
+renderer::RenderObject::first_index	variable	renderer	renderer-renderobject-first-index	renderer.md	engine/renderer/render_scene.h:145
+renderer::RenderObject::index_count	variable	renderer	renderer-renderobject-index-count	renderer.md	engine/renderer/render_scene.h:147
+renderer::LightType	enum	renderer	renderer-lighttype	renderer.md	engine/renderer/render_scene.h:151
+renderer::LightType::Directional	enumerator	renderer	renderer-lighttype-directional	renderer.md	engine/renderer/render_scene.h:153
+renderer::LightType::Point	enumerator	renderer	renderer-lighttype-point	renderer.md	engine/renderer/render_scene.h:154
+renderer::LightType::Ambient	enumerator	renderer	renderer-lighttype-ambient	renderer.md	engine/renderer/render_scene.h:155
+renderer::LightType::Spot	enumerator	renderer	renderer-lighttype-spot	renderer.md	engine/renderer/render_scene.h:156
+renderer::Light	struct	renderer	renderer-light	renderer.md	engine/renderer/render_scene.h:163
+renderer::Light::type	variable	renderer	renderer-light-type	renderer.md	engine/renderer/render_scene.h:166
+renderer::Light::color	variable	renderer	renderer-light-color	renderer.md	engine/renderer/render_scene.h:168
+renderer::Light::intensity	variable	renderer	renderer-light-intensity	renderer.md	engine/renderer/render_scene.h:170
+renderer::Light::direction	variable	renderer	renderer-light-direction	renderer.md	engine/renderer/render_scene.h:172
+renderer::Light::position	variable	renderer	renderer-light-position	renderer.md	engine/renderer/render_scene.h:174
+renderer::Light::radius	variable	renderer	renderer-light-radius	renderer.md	engine/renderer/render_scene.h:177
+renderer::Light::inner_cone	variable	renderer	renderer-light-inner-cone	renderer.md	engine/renderer/render_scene.h:182
+renderer::Light::outer_cone	variable	renderer	renderer-light-outer-cone	renderer.md	engine/renderer/render_scene.h:184
+renderer::Light::casts_shadows	variable	renderer	renderer-light-casts-shadows	renderer.md	engine/renderer/render_scene.h:186
+renderer::TerrainId	struct	renderer	renderer-terrainid	renderer.md	engine/renderer/render_scene.h:192
+renderer::TerrainId::index	variable	renderer	renderer-terrainid-index	renderer.md	engine/renderer/render_scene.h:195
+renderer::TerrainId::generation	variable	renderer	renderer-terrainid-generation	renderer.md	engine/renderer/render_scene.h:197
+renderer::TerrainId::IsValid() const	function	renderer	renderer-terrainid-isvalid-const	renderer.md	engine/renderer/render_scene.h:201
+renderer::TerrainId::operator==(const TerrainId&) const	function	renderer	renderer-terrainid-operator-eq-eq-const-terrainid-amp-const	renderer.md	engine/renderer/render_scene.h:203
+renderer::TerrainId::operator!=(const TerrainId&) const	function	renderer	renderer-terrainid-operator-not-eq-const-terrainid-amp-const	renderer.md	engine/renderer/render_scene.h:205
+renderer::TerrainObject	struct	renderer	renderer-terrainobject	renderer.md	engine/renderer/render_scene.h:212
+renderer::TerrainObject::source	variable	renderer	renderer-terrainobject-source	renderer.md	engine/renderer/render_scene.h:214
+renderer::TerrainObject::material	variable	renderer	renderer-terrainobject-material	renderer.md	engine/renderer/render_scene.h:215
+renderer::TerrainObject::world	variable	renderer	renderer-terrainobject-world	renderer.md	engine/renderer/render_scene.h:216
+renderer::TerrainObject::flags	variable	renderer	renderer-terrainobject-flags	renderer.md	engine/renderer/render_scene.h:218
+renderer::InstancedId	struct	renderer	renderer-instancedid	renderer.md	engine/renderer/render_scene.h:224
+renderer::InstancedId::index	variable	renderer	renderer-instancedid-index	renderer.md	engine/renderer/render_scene.h:227
+renderer::InstancedId::generation	variable	renderer	renderer-instancedid-generation	renderer.md	engine/renderer/render_scene.h:229
+renderer::InstancedId::IsValid() const	function	renderer	renderer-instancedid-isvalid-const	renderer.md	engine/renderer/render_scene.h:233
+renderer::InstancedId::operator==(const InstancedId&) const	function	renderer	renderer-instancedid-operator-eq-eq-const-instancedid-amp-const	renderer.md	engine/renderer/render_scene.h:235
+renderer::InstancedId::operator!=(const InstancedId&) const	function	renderer	renderer-instancedid-operator-not-eq-const-instancedid-amp-const	renderer.md	engine/renderer/render_scene.h:237
+renderer::kMaxSceneTreeMeshes	variable	renderer	renderer-kmaxscenetreemeshes	renderer.md	engine/renderer/render_scene.h:241
+renderer::InstancedObject	struct	renderer	renderer-instancedobject	renderer.md	engine/renderer/render_scene.h:254
+renderer::InstancedObject::set	variable	renderer	renderer-instancedobject-set	renderer.md	engine/renderer/render_scene.h:256
+renderer::InstancedObject::mesh	variable	renderer	renderer-instancedobject-mesh	renderer.md	engine/renderer/render_scene.h:257
+renderer::InstancedObject::material	variable	renderer	renderer-instancedobject-material	renderer.md	engine/renderer/render_scene.h:258
+renderer::InstancedObject::tree	variable	renderer	renderer-instancedobject-tree	renderer.md	engine/renderer/render_scene.h:261
+renderer::InstancedObject::tree_meshes	variable	renderer	renderer-instancedobject-tree-meshes	renderer.md	engine/renderer/render_scene.h:264
+renderer::InstancedObject::tree_materials	variable	renderer	renderer-instancedobject-tree-materials	renderer.md	engine/renderer/render_scene.h:267
+renderer::InstancedObject::position	variable	renderer	renderer-instancedobject-position	renderer.md	engine/renderer/render_scene.h:268
+renderer::InstancedObject::rotation	variable	renderer	renderer-instancedobject-rotation	renderer.md	engine/renderer/render_scene.h:269
+renderer::InstancedObject::scale	variable	renderer	renderer-instancedobject-scale	renderer.md	engine/renderer/render_scene.h:270
+renderer::InstancedObject::max_distance	variable	renderer	renderer-instancedobject-max-distance	renderer.md	engine/renderer/render_scene.h:271
+renderer::InstancedObject::min_size_ratio	variable	renderer	renderer-instancedobject-min-size-ratio	renderer.md	engine/renderer/render_scene.h:272
+renderer::InstancedObject::flags	variable	renderer	renderer-instancedobject-flags	renderer.md	engine/renderer/render_scene.h:273
+renderer::kMaxLights	variable	renderer	renderer-kmaxlights	renderer.md	engine/renderer/render_scene.h:281
+renderer::RenderSceneDesc	struct	renderer	renderer-renderscenedesc	renderer.md	engine/renderer/render_scene.h:286
+renderer::RenderSceneDesc::max_objects	variable	renderer	renderer-renderscenedesc-max-objects	renderer.md	engine/renderer/render_scene.h:289
+renderer::RenderSceneDesc::max_lights	variable	renderer	renderer-renderscenedesc-max-lights	renderer.md	engine/renderer/render_scene.h:291
+renderer::RenderSceneDesc::max_terrains	variable	renderer	renderer-renderscenedesc-max-terrains	renderer.md	engine/renderer/render_scene.h:293
+renderer::RenderSceneDesc::max_instanced	variable	renderer	renderer-renderscenedesc-max-instanced	renderer.md	engine/renderer/render_scene.h:295
+renderer::RenderScene	class	renderer	renderer-renderscene	renderer.md	engine/renderer/render_scene.h:306
+renderer::RenderScene::RenderScene(const RenderSceneDesc&)	function	renderer	renderer-renderscene-renderscene-const-renderscenedesc-amp	renderer.md	engine/renderer/render_scene.h:313
+renderer::RenderScene::~RenderScene()	function	renderer	renderer-renderscene-tilde-renderscene	renderer.md	engine/renderer/render_scene.h:315
+renderer::RenderScene::RenderScene(const RenderScene&)	function	renderer	renderer-renderscene-renderscene-const-renderscene-amp	renderer.md	engine/renderer/render_scene.h:316
+renderer::RenderScene::operator=(const RenderScene&)	function	renderer	renderer-renderscene-operator-eq-const-renderscene-amp	renderer.md	engine/renderer/render_scene.h:317
+renderer::RenderScene::AddObject(const RenderObjectDesc&)	function	renderer	renderer-renderscene-addobject-const-renderobjectdesc-amp	renderer.md	engine/renderer/render_scene.h:325
+renderer::RenderScene::RemoveObject(ObjectId)	function	renderer	renderer-renderscene-removeobject-objectid	renderer.md	engine/renderer/render_scene.h:331
+renderer::RenderScene::SetTransform(ObjectId,const Mat4&)	function	renderer	renderer-renderscene-settransform-objectid-const-mat4-amp	renderer.md	engine/renderer/render_scene.h:338
+renderer::RenderScene::ResetMotion(ObjectId)	function	renderer	renderer-renderscene-resetmotion-objectid	renderer.md	engine/renderer/render_scene.h:344
+renderer::RenderScene::ObjectMotionKey(u32) const	function	renderer	renderer-renderscene-objectmotionkey-u32-const	renderer.md	engine/renderer/render_scene.h:351
+renderer::RenderScene::InstancedMotionKey(u32) const	function	renderer	renderer-renderscene-instancedmotionkey-u32-const	renderer.md	engine/renderer/render_scene.h:358
+renderer::RenderScene::SetRenderOrigin(const Vec3d&)	function	renderer	renderer-renderscene-setrenderorigin-const-vec3d-amp	renderer.md	engine/renderer/render_scene.h:365
+renderer::RenderScene::RenderOrigin() const	function	renderer	renderer-renderscene-renderorigin-const	renderer.md	engine/renderer/render_scene.h:370
+renderer::RenderScene::SetFlags(ObjectId,u32)	function	renderer	renderer-renderscene-setflags-objectid-u32	renderer.md	engine/renderer/render_scene.h:376
+renderer::RenderScene::SetJointMatrices(ObjectId,const f32*,u32)	function	renderer	renderer-renderscene-setjointmatrices-objectid-const-f32-star-u32	renderer.md	engine/renderer/render_scene.h:386
+renderer::RenderScene::UpdatePoseBounds(ObjectId)	function	renderer	renderer-renderscene-updateposebounds-objectid	renderer.md	engine/renderer/render_scene.h:398
+renderer::RenderScene::SetMorphWeights(ObjectId,const f32*,u32)	function	renderer	renderer-renderscene-setmorphweights-objectid-const-f32-star-u32	renderer.md	engine/renderer/render_scene.h:407
+renderer::RenderScene::FindObject(ObjectId) const	function	renderer	renderer-renderscene-findobject-objectid-const	renderer.md	engine/renderer/render_scene.h:415
+renderer::RenderScene::ObjectCount() const	function	renderer	renderer-renderscene-objectcount-const	renderer.md	engine/renderer/render_scene.h:418
+renderer::RenderScene::ObjectCapacity() const	function	renderer	renderer-renderscene-objectcapacity-const	renderer.md	engine/renderer/render_scene.h:420
+renderer::RenderScene::SlotCount() const	function	renderer	renderer-renderscene-slotcount-const	renderer.md	engine/renderer/render_scene.h:423
+renderer::RenderScene::SlotAlive(u32) const	function	renderer	renderer-renderscene-slotalive-u32-const	renderer.md	engine/renderer/render_scene.h:426
+renderer::RenderScene::ObjectAt(u32) const	function	renderer	renderer-renderscene-objectat-u32-const	renderer.md	engine/renderer/render_scene.h:429
+renderer::RenderScene::AddLight(const Light&)	function	renderer	renderer-renderscene-addlight-const-light-amp	renderer.md	engine/renderer/render_scene.h:438
+renderer::RenderScene::RemoveLight(LightId)	function	renderer	renderer-renderscene-removelight-lightid	renderer.md	engine/renderer/render_scene.h:444
+renderer::RenderScene::SetLight(LightId,const Light&)	function	renderer	renderer-renderscene-setlight-lightid-const-light-amp	renderer.md	engine/renderer/render_scene.h:451
+renderer::RenderScene::FindLight(LightId) const	function	renderer	renderer-renderscene-findlight-lightid-const	renderer.md	engine/renderer/render_scene.h:459
+renderer::RenderScene::LightCount() const	function	renderer	renderer-renderscene-lightcount-const	renderer.md	engine/renderer/render_scene.h:462
+renderer::RenderScene::LightSlotCount() const	function	renderer	renderer-renderscene-lightslotcount-const	renderer.md	engine/renderer/render_scene.h:464
+renderer::RenderScene::LightSlotAlive(u32) const	function	renderer	renderer-renderscene-lightslotalive-u32-const	renderer.md	engine/renderer/render_scene.h:467
+renderer::RenderScene::LightAt(u32) const	function	renderer	renderer-renderscene-lightat-u32-const	renderer.md	engine/renderer/render_scene.h:470
+renderer::RenderScene::AddTerrain(const TerrainObject&)	function	renderer	renderer-renderscene-addterrain-const-terrainobject-amp	renderer.md	engine/renderer/render_scene.h:479
+renderer::RenderScene::RemoveTerrain(TerrainId)	function	renderer	renderer-renderscene-removeterrain-terrainid	renderer.md	engine/renderer/render_scene.h:485
+renderer::RenderScene::SetTerrain(TerrainId,const TerrainObject&)	function	renderer	renderer-renderscene-setterrain-terrainid-const-terrainobject-amp	renderer.md	engine/renderer/render_scene.h:493
+renderer::RenderScene::FindTerrain(TerrainId) const	function	renderer	renderer-renderscene-findterrain-terrainid-const	renderer.md	engine/renderer/render_scene.h:501
+renderer::RenderScene::TerrainCount() const	function	renderer	renderer-renderscene-terraincount-const	renderer.md	engine/renderer/render_scene.h:504
+renderer::RenderScene::TerrainSlotCount() const	function	renderer	renderer-renderscene-terrainslotcount-const	renderer.md	engine/renderer/render_scene.h:506
+renderer::RenderScene::TerrainSlotAlive(u32) const	function	renderer	renderer-renderscene-terrainslotalive-u32-const	renderer.md	engine/renderer/render_scene.h:509
+renderer::RenderScene::TerrainAt(u32) const	function	renderer	renderer-renderscene-terrainat-u32-const	renderer.md	engine/renderer/render_scene.h:512
+renderer::RenderScene::AddInstanced(const InstancedObject&)	function	renderer	renderer-renderscene-addinstanced-const-instancedobject-amp	renderer.md	engine/renderer/render_scene.h:521
+renderer::RenderScene::RemoveInstanced(InstancedId)	function	renderer	renderer-renderscene-removeinstanced-instancedid	renderer.md	engine/renderer/render_scene.h:527
+renderer::RenderScene::SetInstanced(InstancedId,const InstancedObject&)	function	renderer	renderer-renderscene-setinstanced-instancedid-const-instancedobject-amp	renderer.md	engine/renderer/render_scene.h:534
+renderer::RenderScene::FindInstanced(InstancedId) const	function	renderer	renderer-renderscene-findinstanced-instancedid-const	renderer.md	engine/renderer/render_scene.h:540
+renderer::RenderScene::InstancedCount() const	function	renderer	renderer-renderscene-instancedcount-const	renderer.md	engine/renderer/render_scene.h:542
+renderer::RenderScene::InstancedSlotCount() const	function	renderer	renderer-renderscene-instancedslotcount-const	renderer.md	engine/renderer/render_scene.h:544
+renderer::RenderScene::InstancedSlotAlive(u32) const	function	renderer	renderer-renderscene-instancedslotalive-u32-const	renderer.md	engine/renderer/render_scene.h:547
+renderer::RenderScene::InstancedAt(u32) const	function	renderer	renderer-renderscene-instancedat-u32-const	renderer.md	engine/renderer/render_scene.h:550
+renderer::RenderScene::Cull(const Frustum&,u32*,u32) const	function	renderer	renderer-renderscene-cull-const-frustum-amp-u32-star-u32-const	renderer.md	engine/renderer/render_scene.h:560
+renderer::RenderScene::CullMode	enum	renderer	renderer-renderscene-cullmode	renderer.md	engine/renderer/render_scene.h:563
+renderer::RenderScene::CullMode::Bvh	enumerator	renderer	renderer-renderscene-cullmode-bvh	renderer.md	engine/renderer/render_scene.h:565
+renderer::RenderScene::CullMode::Flat	enumerator	renderer	renderer-renderscene-cullmode-flat	renderer.md	engine/renderer/render_scene.h:567
+renderer::RenderScene::SetCullMode(CullMode)	function	renderer	renderer-renderscene-setcullmode-cullmode	renderer.md	engine/renderer/render_scene.h:571
+renderer::RenderScene::GetCullMode() const	function	renderer	renderer-renderscene-getcullmode-const	renderer.md	engine/renderer/render_scene.h:574
+renderer::RenderScene::OptimizeCulling(u32)	function	renderer	renderer-renderscene-optimizeculling-u32	renderer.md	engine/renderer/render_scene.h:578
 renderer::kMaxSettings	variable	renderer	renderer-kmaxsettings	renderer.md	engine/renderer/render_settings.h:19
 renderer::kSettingTextBytes	variable	renderer	renderer-ksettingtextbytes	renderer.md	engine/renderer/render_settings.h:21
 renderer::kMaxCapabilities	variable	renderer	renderer-kmaxcapabilities	renderer.md	engine/renderer/render_settings.h:23
@@ -16220,64 +16230,66 @@ renderer::settings::kTerrainMorphFraction	variable	renderer	renderer-settings-kt
 renderer::settings::kTerrainMaxDistance	variable	renderer	renderer-settings-kterrainmaxdistance	renderer.md	engine/renderer/render_settings.h:218
 renderer::settings::kGpuTimings	variable	renderer	renderer-settings-kgputimings	renderer.md	engine/renderer/render_settings.h:220
 renderer::settings::kAntiAliasing	variable	renderer	renderer-settings-kantialiasing	renderer.md	engine/renderer/render_settings.h:222
-renderer::RegisterBuiltinSettings(SettingsRegistry*)	function	renderer	renderer-registerbuiltinsettings-settingsregistry-star	renderer.md	engine/renderer/render_settings.h:230
-renderer::SetStatus	enum	renderer	renderer-setstatus	renderer.md	engine/renderer/render_settings.h:233
-renderer::SetStatus::Ok	enumerator	renderer	renderer-setstatus-ok	renderer.md	engine/renderer/render_settings.h:235
-renderer::SetStatus::Clamped	enumerator	renderer	renderer-setstatus-clamped	renderer.md	engine/renderer/render_settings.h:236
-renderer::SetStatus::OutOfRange	enumerator	renderer	renderer-setstatus-outofrange	renderer.md	engine/renderer/render_settings.h:237
-renderer::SetStatus::WrongType	enumerator	renderer	renderer-setstatus-wrongtype	renderer.md	engine/renderer/render_settings.h:238
-renderer::SetStatus::UnknownId	enumerator	renderer	renderer-setstatus-unknownid	renderer.md	engine/renderer/render_settings.h:239
-renderer::SetStatus::BadText	enumerator	renderer	renderer-setstatus-badtext	renderer.md	engine/renderer/render_settings.h:240
-renderer::RenderSettings	class	renderer	renderer-rendersettings	renderer.md	engine/renderer/render_settings.h:250
-renderer::RenderSettings::RenderSettings(const SettingsRegistry&)	function	renderer	renderer-rendersettings-rendersettings-const-settingsregistry-amp	renderer.md	engine/renderer/render_settings.h:256
-renderer::RenderSettings::Registry() const	function	renderer	renderer-rendersettings-registry-const	renderer.md	engine/renderer/render_settings.h:260
-renderer::RenderSettings::GetBool(SettingId) const	function	renderer	renderer-rendersettings-getbool-settingid-const	renderer.md	engine/renderer/render_settings.h:266
-renderer::RenderSettings::GetInt(SettingId) const	function	renderer	renderer-rendersettings-getint-settingid-const	renderer.md	engine/renderer/render_settings.h:271
-renderer::RenderSettings::GetEnum(SettingId) const	function	renderer	renderer-rendersettings-getenum-settingid-const	renderer.md	engine/renderer/render_settings.h:276
-renderer::RenderSettings::GetFloat(SettingId) const	function	renderer	renderer-rendersettings-getfloat-settingid-const	renderer.md	engine/renderer/render_settings.h:281
-renderer::RenderSettings::GetText(SettingId) const	function	renderer	renderer-rendersettings-gettext-settingid-const	renderer.md	engine/renderer/render_settings.h:287
-renderer::RenderSettings::SetBool(SettingId,bool)	function	renderer	renderer-rendersettings-setbool-settingid-bool	renderer.md	engine/renderer/render_settings.h:293
-renderer::RenderSettings::SetInt(SettingId,i64)	function	renderer	renderer-rendersettings-setint-settingid-i64	renderer.md	engine/renderer/render_settings.h:298
-renderer::RenderSettings::SetEnum(SettingId,u32)	function	renderer	renderer-rendersettings-setenum-settingid-u32	renderer.md	engine/renderer/render_settings.h:303
-renderer::RenderSettings::SetFloat(SettingId,f32)	function	renderer	renderer-rendersettings-setfloat-settingid-f32	renderer.md	engine/renderer/render_settings.h:308
-renderer::RenderSettings::SetText(SettingId,const char*)	function	renderer	renderer-rendersettings-settext-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:315
-renderer::RenderSettings::SetFromString(SettingId,const char*)	function	renderer	renderer-rendersettings-setfromstring-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:323
-renderer::RenderSettings::ValueToString(SettingId,char*,usize) const	function	renderer	renderer-rendersettings-valuetostring-settingid-char-star-usize-const	renderer.md	engine/renderer/render_settings.h:333
-renderer::RenderSettings::Generation() const	function	renderer	renderer-rendersettings-generation-const	renderer.md	engine/renderer/render_settings.h:337
-renderer::RenderSettings::SetGeneration(u64)	function	renderer	renderer-rendersettings-setgeneration-u64	renderer.md	engine/renderer/render_settings.h:340
-renderer::RenderSettings::operator==(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-eq-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:346
-renderer::RenderSettings::operator!=(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-not-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:349
-renderer::Capabilities	class	renderer	renderer-capabilities	renderer.md	engine/renderer/render_settings.h:373
-renderer::Capabilities::Add(const char*)	function	renderer	renderer-capabilities-add-const-char-star	renderer.md	engine/renderer/render_settings.h:379
-renderer::Capabilities::Has(const char*) const	function	renderer	renderer-capabilities-has-const-char-star-const	renderer.md	engine/renderer/render_settings.h:383
-renderer::Capabilities::SetAdapterCount(u32)	function	renderer	renderer-capabilities-setadaptercount-u32	renderer.md	engine/renderer/render_settings.h:389
-renderer::Capabilities::AdapterCount() const	function	renderer	renderer-capabilities-adaptercount-const	renderer.md	engine/renderer/render_settings.h:391
-renderer::UnsupportedSetting	struct	renderer	renderer-unsupportedsetting	renderer.md	engine/renderer/render_settings.h:402
-renderer::UnsupportedSetting::id	variable	renderer	renderer-unsupportedsetting-id	renderer.md	engine/renderer/render_settings.h:405
-renderer::UnsupportedSetting::capability	variable	renderer	renderer-unsupportedsetting-capability	renderer.md	engine/renderer/render_settings.h:407
-renderer::SettingsChange	struct	renderer	renderer-settingschange	renderer.md	engine/renderer/render_settings.h:413
-renderer::SettingsChange::cost	variable	renderer	renderer-settingschange-cost	renderer.md	engine/renderer/render_settings.h:416
-renderer::SettingsChange::changed_count	variable	renderer	renderer-settingschange-changed-count	renderer.md	engine/renderer/render_settings.h:418
-renderer::SettingsChange::changed	variable	renderer	renderer-settingschange-changed	renderer.md	engine/renderer/render_settings.h:420
-renderer::SettingsChange::unsupported_count	variable	renderer	renderer-settingschange-unsupported-count	renderer.md	engine/renderer/render_settings.h:422
-renderer::SettingsChange::unsupported	variable	renderer	renderer-settingschange-unsupported	renderer.md	engine/renderer/render_settings.h:424
-renderer::SettingsChange::restart_count	variable	renderer	renderer-settingschange-restart-count	renderer.md	engine/renderer/render_settings.h:426
-renderer::SettingsChange::restart	variable	renderer	renderer-settingschange-restart	renderer.md	engine/renderer/render_settings.h:430
-renderer::SettingsChange::Any() const	function	renderer	renderer-settingschange-any-const	renderer.md	engine/renderer/render_settings.h:434
-renderer::DiffSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-diffsettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:446
-renderer::ResolveSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-resolvesettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:456
-renderer::SerializeSettings(const RenderSettings&,char*,usize)	function	renderer	renderer-serializesettings-const-rendersettings-amp-char-star-usize	renderer.md	engine/renderer/render_settings.h:470
-renderer::SettingsProblem	struct	renderer	renderer-settingsproblem	renderer.md	engine/renderer/render_settings.h:475
-renderer::SettingsProblem::line	variable	renderer	renderer-settingsproblem-line	renderer.md	engine/renderer/render_settings.h:478
-renderer::SettingsProblem::message	variable	renderer	renderer-settingsproblem-message	renderer.md	engine/renderer/render_settings.h:480
-renderer::SettingsParseReport	struct	renderer	renderer-settingsparsereport	renderer.md	engine/renderer/render_settings.h:486
-renderer::SettingsParseReport::version	variable	renderer	renderer-settingsparsereport-version	renderer.md	engine/renderer/render_settings.h:489
-renderer::SettingsParseReport::error_count	variable	renderer	renderer-settingsparsereport-error-count	renderer.md	engine/renderer/render_settings.h:491
-renderer::SettingsParseReport::errors	variable	renderer	renderer-settingsparsereport-errors	renderer.md	engine/renderer/render_settings.h:493
-renderer::SettingsParseReport::warning_count	variable	renderer	renderer-settingsparsereport-warning-count	renderer.md	engine/renderer/render_settings.h:495
-renderer::SettingsParseReport::warnings	variable	renderer	renderer-settingsparsereport-warnings	renderer.md	engine/renderer/render_settings.h:497
-renderer::SettingsKeyMigrationFn	alias	renderer	renderer-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:504
-renderer::ParseSettings(const char*,usize,RenderSettings*,SettingsParseReport*,SettingsKeyMigrationFn)	function	renderer	renderer-parsesettings-const-char-star-usize-rendersettings-star-settingsparsereport-star-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:521
+renderer::settings::kShadows	variable	renderer	renderer-settings-kshadows	renderer.md	engine/renderer/render_settings.h:225
+renderer::settings::kShadowDistance	variable	renderer	renderer-settings-kshadowdistance	renderer.md	engine/renderer/render_settings.h:228
+renderer::RegisterBuiltinSettings(SettingsRegistry*)	function	renderer	renderer-registerbuiltinsettings-settingsregistry-star	renderer.md	engine/renderer/render_settings.h:236
+renderer::SetStatus	enum	renderer	renderer-setstatus	renderer.md	engine/renderer/render_settings.h:239
+renderer::SetStatus::Ok	enumerator	renderer	renderer-setstatus-ok	renderer.md	engine/renderer/render_settings.h:241
+renderer::SetStatus::Clamped	enumerator	renderer	renderer-setstatus-clamped	renderer.md	engine/renderer/render_settings.h:242
+renderer::SetStatus::OutOfRange	enumerator	renderer	renderer-setstatus-outofrange	renderer.md	engine/renderer/render_settings.h:243
+renderer::SetStatus::WrongType	enumerator	renderer	renderer-setstatus-wrongtype	renderer.md	engine/renderer/render_settings.h:244
+renderer::SetStatus::UnknownId	enumerator	renderer	renderer-setstatus-unknownid	renderer.md	engine/renderer/render_settings.h:245
+renderer::SetStatus::BadText	enumerator	renderer	renderer-setstatus-badtext	renderer.md	engine/renderer/render_settings.h:246
+renderer::RenderSettings	class	renderer	renderer-rendersettings	renderer.md	engine/renderer/render_settings.h:256
+renderer::RenderSettings::RenderSettings(const SettingsRegistry&)	function	renderer	renderer-rendersettings-rendersettings-const-settingsregistry-amp	renderer.md	engine/renderer/render_settings.h:262
+renderer::RenderSettings::Registry() const	function	renderer	renderer-rendersettings-registry-const	renderer.md	engine/renderer/render_settings.h:266
+renderer::RenderSettings::GetBool(SettingId) const	function	renderer	renderer-rendersettings-getbool-settingid-const	renderer.md	engine/renderer/render_settings.h:272
+renderer::RenderSettings::GetInt(SettingId) const	function	renderer	renderer-rendersettings-getint-settingid-const	renderer.md	engine/renderer/render_settings.h:277
+renderer::RenderSettings::GetEnum(SettingId) const	function	renderer	renderer-rendersettings-getenum-settingid-const	renderer.md	engine/renderer/render_settings.h:282
+renderer::RenderSettings::GetFloat(SettingId) const	function	renderer	renderer-rendersettings-getfloat-settingid-const	renderer.md	engine/renderer/render_settings.h:287
+renderer::RenderSettings::GetText(SettingId) const	function	renderer	renderer-rendersettings-gettext-settingid-const	renderer.md	engine/renderer/render_settings.h:293
+renderer::RenderSettings::SetBool(SettingId,bool)	function	renderer	renderer-rendersettings-setbool-settingid-bool	renderer.md	engine/renderer/render_settings.h:299
+renderer::RenderSettings::SetInt(SettingId,i64)	function	renderer	renderer-rendersettings-setint-settingid-i64	renderer.md	engine/renderer/render_settings.h:304
+renderer::RenderSettings::SetEnum(SettingId,u32)	function	renderer	renderer-rendersettings-setenum-settingid-u32	renderer.md	engine/renderer/render_settings.h:309
+renderer::RenderSettings::SetFloat(SettingId,f32)	function	renderer	renderer-rendersettings-setfloat-settingid-f32	renderer.md	engine/renderer/render_settings.h:314
+renderer::RenderSettings::SetText(SettingId,const char*)	function	renderer	renderer-rendersettings-settext-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:321
+renderer::RenderSettings::SetFromString(SettingId,const char*)	function	renderer	renderer-rendersettings-setfromstring-settingid-const-char-star	renderer.md	engine/renderer/render_settings.h:329
+renderer::RenderSettings::ValueToString(SettingId,char*,usize) const	function	renderer	renderer-rendersettings-valuetostring-settingid-char-star-usize-const	renderer.md	engine/renderer/render_settings.h:339
+renderer::RenderSettings::Generation() const	function	renderer	renderer-rendersettings-generation-const	renderer.md	engine/renderer/render_settings.h:343
+renderer::RenderSettings::SetGeneration(u64)	function	renderer	renderer-rendersettings-setgeneration-u64	renderer.md	engine/renderer/render_settings.h:346
+renderer::RenderSettings::operator==(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-eq-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:352
+renderer::RenderSettings::operator!=(const RenderSettings&) const	function	renderer	renderer-rendersettings-operator-not-eq-const-rendersettings-amp-const	renderer.md	engine/renderer/render_settings.h:355
+renderer::Capabilities	class	renderer	renderer-capabilities	renderer.md	engine/renderer/render_settings.h:379
+renderer::Capabilities::Add(const char*)	function	renderer	renderer-capabilities-add-const-char-star	renderer.md	engine/renderer/render_settings.h:385
+renderer::Capabilities::Has(const char*) const	function	renderer	renderer-capabilities-has-const-char-star-const	renderer.md	engine/renderer/render_settings.h:389
+renderer::Capabilities::SetAdapterCount(u32)	function	renderer	renderer-capabilities-setadaptercount-u32	renderer.md	engine/renderer/render_settings.h:395
+renderer::Capabilities::AdapterCount() const	function	renderer	renderer-capabilities-adaptercount-const	renderer.md	engine/renderer/render_settings.h:397
+renderer::UnsupportedSetting	struct	renderer	renderer-unsupportedsetting	renderer.md	engine/renderer/render_settings.h:408
+renderer::UnsupportedSetting::id	variable	renderer	renderer-unsupportedsetting-id	renderer.md	engine/renderer/render_settings.h:411
+renderer::UnsupportedSetting::capability	variable	renderer	renderer-unsupportedsetting-capability	renderer.md	engine/renderer/render_settings.h:413
+renderer::SettingsChange	struct	renderer	renderer-settingschange	renderer.md	engine/renderer/render_settings.h:419
+renderer::SettingsChange::cost	variable	renderer	renderer-settingschange-cost	renderer.md	engine/renderer/render_settings.h:422
+renderer::SettingsChange::changed_count	variable	renderer	renderer-settingschange-changed-count	renderer.md	engine/renderer/render_settings.h:424
+renderer::SettingsChange::changed	variable	renderer	renderer-settingschange-changed	renderer.md	engine/renderer/render_settings.h:426
+renderer::SettingsChange::unsupported_count	variable	renderer	renderer-settingschange-unsupported-count	renderer.md	engine/renderer/render_settings.h:428
+renderer::SettingsChange::unsupported	variable	renderer	renderer-settingschange-unsupported	renderer.md	engine/renderer/render_settings.h:430
+renderer::SettingsChange::restart_count	variable	renderer	renderer-settingschange-restart-count	renderer.md	engine/renderer/render_settings.h:432
+renderer::SettingsChange::restart	variable	renderer	renderer-settingschange-restart	renderer.md	engine/renderer/render_settings.h:436
+renderer::SettingsChange::Any() const	function	renderer	renderer-settingschange-any-const	renderer.md	engine/renderer/render_settings.h:440
+renderer::DiffSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-diffsettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:452
+renderer::ResolveSettings(const RenderSettings&,const RenderSettings&,const Capabilities&)	function	renderer	renderer-resolvesettings-const-rendersettings-amp-const-rendersettings-amp-const-capabilities-amp	renderer.md	engine/renderer/render_settings.h:462
+renderer::SerializeSettings(const RenderSettings&,char*,usize)	function	renderer	renderer-serializesettings-const-rendersettings-amp-char-star-usize	renderer.md	engine/renderer/render_settings.h:476
+renderer::SettingsProblem	struct	renderer	renderer-settingsproblem	renderer.md	engine/renderer/render_settings.h:481
+renderer::SettingsProblem::line	variable	renderer	renderer-settingsproblem-line	renderer.md	engine/renderer/render_settings.h:484
+renderer::SettingsProblem::message	variable	renderer	renderer-settingsproblem-message	renderer.md	engine/renderer/render_settings.h:486
+renderer::SettingsParseReport	struct	renderer	renderer-settingsparsereport	renderer.md	engine/renderer/render_settings.h:492
+renderer::SettingsParseReport::version	variable	renderer	renderer-settingsparsereport-version	renderer.md	engine/renderer/render_settings.h:495
+renderer::SettingsParseReport::error_count	variable	renderer	renderer-settingsparsereport-error-count	renderer.md	engine/renderer/render_settings.h:497
+renderer::SettingsParseReport::errors	variable	renderer	renderer-settingsparsereport-errors	renderer.md	engine/renderer/render_settings.h:499
+renderer::SettingsParseReport::warning_count	variable	renderer	renderer-settingsparsereport-warning-count	renderer.md	engine/renderer/render_settings.h:501
+renderer::SettingsParseReport::warnings	variable	renderer	renderer-settingsparsereport-warnings	renderer.md	engine/renderer/render_settings.h:503
+renderer::SettingsKeyMigrationFn	alias	renderer	renderer-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:510
+renderer::ParseSettings(const char*,usize,RenderSettings*,SettingsParseReport*,SettingsKeyMigrationFn)	function	renderer	renderer-parsesettings-const-char-star-usize-rendersettings-star-settingsparsereport-star-settingskeymigrationfn	renderer.md	engine/renderer/render_settings.h:527
 renderer::FrameStatus	enum	renderer	renderer-framestatus	renderer.md	engine/renderer/renderer.h:33
 renderer::FrameStatus::Ok	enumerator	renderer	renderer-framestatus-ok	renderer.md	engine/renderer/renderer.h:35
 renderer::FrameStatus::Skipped	enumerator	renderer	renderer-framestatus-skipped	renderer.md	engine/renderer/renderer.h:36
@@ -16396,78 +16408,78 @@ renderer::ScalePass::Live() const	function	renderer	renderer-scalepass-live-cons
 renderer::ScalePass::RecreatableName() const	function	renderer	renderer-scalepass-recreatablename-const	renderer.md	engine/renderer/scale_pass.h:43
 renderer::ScalePass::Valid() const	function	renderer	renderer-scalepass-valid-const	renderer.md	engine/renderer/scale_pass.h:47
 renderer::ScalePass::AddToGraph(RenderGraph*,GraphResource,u32,u32,GraphResource,u32,u32,rhi::Format)	function	renderer	renderer-scalepass-addtograph-rendergraph-star-graphresource-u32-u32-graphresource-u32-u32-rhi-format	renderer.md	engine/renderer/scale_pass.h:61
-renderer::SceneFrameSetup	struct	renderer	renderer-sceneframesetup	renderer.md	engine/renderer/scene_frame.h:42
-renderer::SceneFrameSetup::device	variable	renderer	renderer-sceneframesetup-device	renderer.md	engine/renderer/scene_frame.h:45
-renderer::SceneFrameSetup::swapchain	variable	renderer	renderer-sceneframesetup-swapchain	renderer.md	engine/renderer/scene_frame.h:47
-renderer::SceneFrameSetup::max_objects	variable	renderer	renderer-sceneframesetup-max-objects	renderer.md	engine/renderer/scene_frame.h:49
-renderer::SceneFrameSetup::max_lights	variable	renderer	renderer-sceneframesetup-max-lights	renderer.md	engine/renderer/scene_frame.h:51
-renderer::SceneFrameSetup::max_joint_matrices	variable	renderer	renderer-sceneframesetup-max-joint-matrices	renderer.md	engine/renderer/scene_frame.h:54
-renderer::SceneFrameSetup::gbuffer_layer	variable	renderer	renderer-sceneframesetup-gbuffer-layer	renderer.md	engine/renderer/scene_frame.h:56
-renderer::SceneFrameSetup::exposure	variable	renderer	renderer-sceneframesetup-exposure	renderer.md	engine/renderer/scene_frame.h:58
-renderer::SceneFrameSetup::scheduler	variable	renderer	renderer-sceneframesetup-scheduler	renderer.md	engine/renderer/scene_frame.h:60
-renderer::SceneFrameSetup::resources	variable	renderer	renderer-sceneframesetup-resources	renderer.md	engine/renderer/scene_frame.h:62
-renderer::SceneFrameSetup::prewarm_pipelines	variable	renderer	renderer-sceneframesetup-prewarm-pipelines	renderer.md	engine/renderer/scene_frame.h:64
-renderer::SceneFrameSetup::host	variable	renderer	renderer-sceneframesetup-host	renderer.md	engine/renderer/scene_frame.h:66
-renderer::SceneFrameSetup::create_info	variable	renderer	renderer-sceneframesetup-create-info	renderer.md	engine/renderer/scene_frame.h:68
-renderer::SceneFrameSetup::initial_settings	variable	renderer	renderer-sceneframesetup-initial-settings	renderer.md	engine/renderer/scene_frame.h:70
-renderer::SceneFrameSetup::window	variable	renderer	renderer-sceneframesetup-window	renderer.md	engine/renderer/scene_frame.h:72
-renderer::SceneFrameSetup::recovery	variable	renderer	renderer-sceneframesetup-recovery	renderer.md	engine/renderer/scene_frame.h:74
-renderer::SceneFrameSetup::before_present	variable	renderer	renderer-sceneframesetup-before-present	renderer.md	engine/renderer/scene_frame.h:76
-renderer::SceneFrameSetup::before_present_user	variable	renderer	renderer-sceneframesetup-before-present-user	renderer.md	engine/renderer/scene_frame.h:78
-renderer::SceneFrameSetup::font_path	variable	renderer	renderer-sceneframesetup-font-path	renderer.md	engine/renderer/scene_frame.h:81
-renderer::SceneFrameCompose	struct	renderer	renderer-sceneframecompose	renderer.md	engine/renderer/scene_frame.h:88
-renderer::SceneFrameCompose::scene_target	variable	renderer	renderer-sceneframecompose-scene-target	renderer.md	engine/renderer/scene_frame.h:92
-renderer::SceneFrameCompose::after_lighting	variable	renderer	renderer-sceneframecompose-after-lighting	renderer.md	engine/renderer/scene_frame.h:97
-renderer::SceneFrameCompose::after_scene	variable	renderer	renderer-sceneframecompose-after-scene	renderer.md	engine/renderer/scene_frame.h:100
-renderer::SceneFrameCompose::motion	variable	renderer	renderer-sceneframecompose-motion	renderer.md	engine/renderer/scene_frame.h:102
-renderer::SceneFrameCompose::user	variable	renderer	renderer-sceneframecompose-user	renderer.md	engine/renderer/scene_frame.h:104
-Hash<renderer::detail::LabelKey>	struct	renderer	hash-lt-renderer-detail-labelkey-gt	renderer.md	engine/renderer/scene_frame.h:145
-Hash<renderer::detail::LabelKey>::operator()(const renderer::detail::LabelKey&) const	function	renderer	hash-lt-renderer-detail-labelkey-gt-operator-call-const-renderer-detail-labelkey-amp-const	renderer.md	engine/renderer/scene_frame.h:148
-Hash<renderer::detail::LabelKeyView>	struct	renderer	hash-lt-renderer-detail-labelkeyview-gt	renderer.md	engine/renderer/scene_frame.h:156
-Hash<renderer::detail::LabelKeyView>::operator()(const renderer::detail::LabelKeyView&) const	function	renderer	hash-lt-renderer-detail-labelkeyview-gt-operator-call-const-renderer-detail-labelkeyview-amp-const	renderer.md	engine/renderer/scene_frame.h:159
-renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:176
-renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:180
-renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:182
-renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:183
-renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:184
-renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:190
-renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:194
-renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:196
-renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:202
-renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:207
-renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:209
-renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:212
-renderer::SceneFrame::SetFrameOverlay(void(*)(const FrameContext&,void*),void*)	function	renderer	renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star	renderer.md	engine/renderer/scene_frame.h:220
-renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:226
-renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:237
-renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:249
-renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:260
-renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:265
-renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:271
-renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:277
-renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:281
-renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:284
-renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:287
-renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:290
-renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:292
-renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:299
-renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:303
-renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:307
-renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:310
-renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:312
-renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:319
-renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:323
-renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:327
-renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:334
-renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:338
-renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:342
-renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:347
-renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:349
-renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:351
-renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:353
-renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:355
-renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:357
-renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:361
+renderer::SceneFrameSetup	struct	renderer	renderer-sceneframesetup	renderer.md	engine/renderer/scene_frame.h:43
+renderer::SceneFrameSetup::device	variable	renderer	renderer-sceneframesetup-device	renderer.md	engine/renderer/scene_frame.h:46
+renderer::SceneFrameSetup::swapchain	variable	renderer	renderer-sceneframesetup-swapchain	renderer.md	engine/renderer/scene_frame.h:48
+renderer::SceneFrameSetup::max_objects	variable	renderer	renderer-sceneframesetup-max-objects	renderer.md	engine/renderer/scene_frame.h:50
+renderer::SceneFrameSetup::max_lights	variable	renderer	renderer-sceneframesetup-max-lights	renderer.md	engine/renderer/scene_frame.h:52
+renderer::SceneFrameSetup::max_joint_matrices	variable	renderer	renderer-sceneframesetup-max-joint-matrices	renderer.md	engine/renderer/scene_frame.h:55
+renderer::SceneFrameSetup::gbuffer_layer	variable	renderer	renderer-sceneframesetup-gbuffer-layer	renderer.md	engine/renderer/scene_frame.h:57
+renderer::SceneFrameSetup::exposure	variable	renderer	renderer-sceneframesetup-exposure	renderer.md	engine/renderer/scene_frame.h:59
+renderer::SceneFrameSetup::scheduler	variable	renderer	renderer-sceneframesetup-scheduler	renderer.md	engine/renderer/scene_frame.h:61
+renderer::SceneFrameSetup::resources	variable	renderer	renderer-sceneframesetup-resources	renderer.md	engine/renderer/scene_frame.h:63
+renderer::SceneFrameSetup::prewarm_pipelines	variable	renderer	renderer-sceneframesetup-prewarm-pipelines	renderer.md	engine/renderer/scene_frame.h:65
+renderer::SceneFrameSetup::host	variable	renderer	renderer-sceneframesetup-host	renderer.md	engine/renderer/scene_frame.h:67
+renderer::SceneFrameSetup::create_info	variable	renderer	renderer-sceneframesetup-create-info	renderer.md	engine/renderer/scene_frame.h:69
+renderer::SceneFrameSetup::initial_settings	variable	renderer	renderer-sceneframesetup-initial-settings	renderer.md	engine/renderer/scene_frame.h:71
+renderer::SceneFrameSetup::window	variable	renderer	renderer-sceneframesetup-window	renderer.md	engine/renderer/scene_frame.h:73
+renderer::SceneFrameSetup::recovery	variable	renderer	renderer-sceneframesetup-recovery	renderer.md	engine/renderer/scene_frame.h:75
+renderer::SceneFrameSetup::before_present	variable	renderer	renderer-sceneframesetup-before-present	renderer.md	engine/renderer/scene_frame.h:77
+renderer::SceneFrameSetup::before_present_user	variable	renderer	renderer-sceneframesetup-before-present-user	renderer.md	engine/renderer/scene_frame.h:79
+renderer::SceneFrameSetup::font_path	variable	renderer	renderer-sceneframesetup-font-path	renderer.md	engine/renderer/scene_frame.h:82
+renderer::SceneFrameCompose	struct	renderer	renderer-sceneframecompose	renderer.md	engine/renderer/scene_frame.h:89
+renderer::SceneFrameCompose::scene_target	variable	renderer	renderer-sceneframecompose-scene-target	renderer.md	engine/renderer/scene_frame.h:93
+renderer::SceneFrameCompose::after_lighting	variable	renderer	renderer-sceneframecompose-after-lighting	renderer.md	engine/renderer/scene_frame.h:98
+renderer::SceneFrameCompose::after_scene	variable	renderer	renderer-sceneframecompose-after-scene	renderer.md	engine/renderer/scene_frame.h:101
+renderer::SceneFrameCompose::motion	variable	renderer	renderer-sceneframecompose-motion	renderer.md	engine/renderer/scene_frame.h:103
+renderer::SceneFrameCompose::user	variable	renderer	renderer-sceneframecompose-user	renderer.md	engine/renderer/scene_frame.h:105
+Hash<renderer::detail::LabelKey>	struct	renderer	hash-lt-renderer-detail-labelkey-gt	renderer.md	engine/renderer/scene_frame.h:146
+Hash<renderer::detail::LabelKey>::operator()(const renderer::detail::LabelKey&) const	function	renderer	hash-lt-renderer-detail-labelkey-gt-operator-call-const-renderer-detail-labelkey-amp-const	renderer.md	engine/renderer/scene_frame.h:149
+Hash<renderer::detail::LabelKeyView>	struct	renderer	hash-lt-renderer-detail-labelkeyview-gt	renderer.md	engine/renderer/scene_frame.h:157
+Hash<renderer::detail::LabelKeyView>::operator()(const renderer::detail::LabelKeyView&) const	function	renderer	hash-lt-renderer-detail-labelkeyview-gt-operator-call-const-renderer-detail-labelkeyview-amp-const	renderer.md	engine/renderer/scene_frame.h:160
+renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:177
+renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:181
+renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:183
+renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:184
+renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:185
+renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:191
+renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:195
+renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:197
+renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:203
+renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:208
+renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:210
+renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:213
+renderer::SceneFrame::SetFrameOverlay(void(*)(const FrameContext&,void*),void*)	function	renderer	renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star	renderer.md	engine/renderer/scene_frame.h:221
+renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:227
+renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:238
+renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:250
+renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:261
+renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:266
+renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:272
+renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:278
+renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:282
+renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:285
+renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:288
+renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:291
+renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:293
+renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:300
+renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:304
+renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:308
+renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:311
+renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:313
+renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:320
+renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:324
+renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:328
+renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:335
+renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:339
+renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:343
+renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:348
+renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:350
+renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:352
+renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:354
+renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:356
+renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:358
+renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:362
 renderer::kMaxPermutationOptions	variable	renderer	renderer-kmaxpermutationoptions	renderer.md	engine/renderer/shader_permutation.h:19
 renderer::kMaxPermutationKeys	variable	renderer	renderer-kmaxpermutationkeys	renderer.md	engine/renderer/shader_permutation.h:21
 renderer::PermutationKey	struct	renderer	renderer-permutationkey	renderer.md	engine/renderer/shader_permutation.h:26
@@ -16585,6 +16597,30 @@ renderer::VertexLayoutData::attribute_count	variable	renderer	renderer-vertexlay
 renderer::VertexLayoutData::stride	variable	renderer	renderer-vertexlayoutdata-stride	renderer.md	engine/renderer/shader_reflection.h:306
 renderer::VertexLayoutData::skin_stride	variable	renderer	renderer-vertexlayoutdata-skin-stride	renderer.md	engine/renderer/shader_reflection.h:309
 renderer::BuildVertexLayout(const ShaderReflection&,u32,VertexLayoutData*,ReflectionError*)	function	renderer	renderer-buildvertexlayout-const-shaderreflection-amp-u32-vertexlayoutdata-star-reflectionerror-star	renderer.md	engine/renderer/shader_reflection.h:325
+renderer::ShadowQuality	enum	renderer	renderer-shadowquality	renderer.md	engine/renderer/shadows.h:14
+renderer::ShadowQuality::Off	enumerator	renderer	renderer-shadowquality-off	renderer.md	engine/renderer/shadows.h:16
+renderer::ShadowQuality::Low	enumerator	renderer	renderer-shadowquality-low	renderer.md	engine/renderer/shadows.h:17
+renderer::ShadowQuality::Medium	enumerator	renderer	renderer-shadowquality-medium	renderer.md	engine/renderer/shadows.h:18
+renderer::ShadowQuality::High	enumerator	renderer	renderer-shadowquality-high	renderer.md	engine/renderer/shadows.h:19
+renderer::kMaxShadowCascades	variable	renderer	renderer-kmaxshadowcascades	renderer.md	engine/renderer/shadows.h:23
+renderer::kMinShadowTile	variable	renderer	renderer-kminshadowtile	renderer.md	engine/renderer/shadows.h:25
+renderer::ShadowPreset	struct	renderer	renderer-shadowpreset	renderer.md	engine/renderer/shadows.h:30
+renderer::ShadowPreset::cascade_count	variable	renderer	renderer-shadowpreset-cascade-count	renderer.md	engine/renderer/shadows.h:33
+renderer::ShadowPreset::cascade_size	variable	renderer	renderer-shadowpreset-cascade-size	renderer.md	engine/renderer/shadows.h:35
+renderer::ShadowPreset::atlas_size	variable	renderer	renderer-shadowpreset-atlas-size	renderer.md	engine/renderer/shadows.h:37
+renderer::ShadowPreset::max_tile_size	variable	renderer	renderer-shadowpreset-max-tile-size	renderer.md	engine/renderer/shadows.h:39
+renderer::ShadowPreset::filter_width	variable	renderer	renderer-shadowpreset-filter-width	renderer.md	engine/renderer/shadows.h:41
+renderer::ShadowPreset::normal_offset	variable	renderer	renderer-shadowpreset-normal-offset	renderer.md	engine/renderer/shadows.h:43
+renderer::ShadowPreset::depth_bias	variable	renderer	renderer-shadowpreset-depth-bias	renderer.md	engine/renderer/shadows.h:45
+renderer::ShadowPreset::depth_bias_slope	variable	renderer	renderer-shadowpreset-depth-bias-slope	renderer.md	engine/renderer/shadows.h:47
+renderer::ResolvedShadows	struct	renderer	renderer-resolvedshadows	renderer.md	engine/renderer/shadows.h:53
+renderer::ResolvedShadows::quality	variable	renderer	renderer-resolvedshadows-quality	renderer.md	engine/renderer/shadows.h:56
+renderer::ResolvedShadows::preset	variable	renderer	renderer-resolvedshadows-preset	renderer.md	engine/renderer/shadows.h:58
+renderer::ResolvedShadows::reduced	variable	renderer	renderer-resolvedshadows-reduced	renderer.md	engine/renderer/shadows.h:60
+renderer::ShadowPresetOf(ShadowQuality)	function	renderer	renderer-shadowpresetof-shadowquality	renderer.md	engine/renderer/shadows.h:68
+renderer::SunMapExtent(const ShadowPreset&,u32*,u32*)	function	renderer	renderer-sunmapextent-const-shadowpreset-amp-u32-star-u32-star	renderer.md	engine/renderer/shadows.h:77
+renderer::HasShadowShaders(rhi::ShaderFormat)	function	renderer	renderer-hasshadowshaders-rhi-shaderformat	renderer.md	engine/renderer/shadows.h:84
+renderer::ResolveShadows(ShadowQuality,const rhi::DeviceCaps&)	function	renderer	renderer-resolveshadows-shadowquality-const-rhi-devicecaps-amp	renderer.md	engine/renderer/shadows.h:96
 renderer::kRendererSchemaVersion	variable	renderer	renderer-krendererschemaversion	renderer.md	engine/renderer/shared_settings.h:26
 renderer::RegisterSharedSettings(::vse::settings::Registry*)	function	renderer	renderer-registersharedsettings-vse-settings-registry-star	renderer.md	engine/renderer/shared_settings.h:35
 renderer::RegisterSharedSetting(::vse::settings::Registry*,SettingId)	function	renderer	renderer-registersharedsetting-vse-settings-registry-star-settingid	renderer.md	engine/renderer/shared_settings.h:44

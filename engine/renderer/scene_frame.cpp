@@ -398,7 +398,7 @@ void SceneFrame::PrepareTerrains(const RenderScene& scene, const Camera& camera,
             continue;
         }
         const TerrainObject& object = scene.TerrainAt(slot);
-        if ((object.flags & ObjectFlags::kHidden) != 0)
+        if ((object.flags & ObjectFlags::kNotDrawn) != 0)
         {
             continue;
         }
@@ -481,6 +481,24 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
             drawn.ValueToString(settings::kAntiAliasing, instead, sizeof(instead));
             rhi::RhiLogV(LogVerbosity::Warn, "scene frame: anti-aliasing '%s' is not available; drawing with '%s'",
                          name, instead);
+        }
+    }
+    const ShadowQuality wanted_shadows = static_cast<ShadowQuality>(wanted.GetEnum(settings::kShadows));
+    if (wanted_shadows != self->reported_shadows_)
+    {
+        self->reported_shadows_ = wanted_shadows;
+        const ResolvedShadows shadows = ResolveShadows(wanted_shadows, context.device->Caps());
+        char name[16] = {};
+        wanted.ValueToString(settings::kShadows, name, sizeof(name));
+        if (shadows.quality != wanted_shadows)
+        {
+            rhi::RhiLogV(LogVerbosity::Warn, "scene frame: shadows '%s' are not available; drawing without", name);
+        }
+        else if (shadows.reduced)
+        {
+            rhi::RhiLogV(LogVerbosity::Warn,
+                         "scene frame: shadows '%s' use smaller maps here: cascades of %u and an atlas of %u texels",
+                         name, shadows.preset.cascade_size, shadows.preset.atlas_size);
         }
     }
     // The scene is drawn at the render scale and, if that is another size, filtered to the output after tone mapping.

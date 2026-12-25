@@ -31,7 +31,7 @@ const char* const kLevelNames[] = {"off", "on"};
 TEST_CASE("built-in settings have the ids, classes and defaults of the plan", "[render_settings]")
 {
     const SettingsRegistry& r = SettingsRegistry::Builtin();
-    REQUIRE(r.Count() == 20);
+    REQUIRE(r.Count() == 22);
     struct Row
     {
         SettingId id;
@@ -55,6 +55,8 @@ TEST_CASE("built-in settings have the ids, classes and defaults of the plan", "[
         {settings::kRenderScale, "render_scale", CostClass::Dynamic},
         {settings::kGpuTimings, "gpu_timings", CostClass::Dynamic},
         {settings::kAntiAliasing, "antialiasing", CostClass::PipelineRebuild},
+        {settings::kShadows, "shadows", CostClass::PipelineRebuild},
+        {settings::kShadowDistance, "shadow_distance", CostClass::Dynamic},
         {settings::kJointPaletteBytes, "joint_palette_bytes", CostClass::DeviceReset},
     };
     for (const Row& row : rows)

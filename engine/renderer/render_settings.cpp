@@ -104,6 +104,7 @@ const char* const kFormatNames[] = {"auto", "srgb8", "rgba16f", "rgb10a2"};
 const char* const kHdrNames[] = {"off", "scrgb", "hdr10"};
 const char* const kQualityNames[] = {"low", "medium", "high"};
 const char* const kAntiAliasingNames[] = {"off", "smaa", "taa", "msaa2x", "msaa4x", "msaa8x"};
+const char* const kShadowNames[] = {"off", "low", "medium", "high"};
 const char* const kLayerNames[] = {"none", "albedo", "normal", "material", "depth", "worldpos", "emissive"};
 
 bool AllEnumNamesValid(const SettingDesc& desc)
@@ -359,6 +360,22 @@ void RegisterBuiltinSettings(SettingsRegistry* registry)
     }
     add(MakeBool("gpu_timings", CostClass::Dynamic, false), settings::kGpuTimings);
     add(MakeEnum("antialiasing", CostClass::PipelineRebuild, kAntiAliasingNames, 2), settings::kAntiAliasing);
+    {
+        SettingDesc d = MakeEnum("shadows", CostClass::PipelineRebuild, kShadowNames, 0);
+        d.mechanism_only = true;
+        add(d, settings::kShadows);
+    }
+    {
+        SettingDesc d;
+        d.name = "shadow_distance";
+        d.type = SettingType::Float;
+        d.cost = CostClass::Dynamic;
+        d.default_float = 80.0f;
+        d.min_float = 10.0f;
+        d.max_float = 1000.0f;
+        d.mechanism_only = true;
+        add(d, settings::kShadowDistance);
+    }
 }
 
 RenderSettings::RenderSettings(const SettingsRegistry& registry) : registry_(&registry) {}

@@ -21,9 +21,11 @@ using scene::LightSource;
 using scene::MakeCameraSystem;
 using scene::MakeRenderSyncSystem;
 using scene::MeshRenderer;
+using scene::NoShadow;
 using scene::RenderHandle;
 using scene::SceneLink;
 using scene::SceneSyncReport;
+using scene::ShadowOnly;
 
 namespace
 {
@@ -240,6 +242,61 @@ TEST_CASE("Scene sync: the Hidden tag sets and clears the hidden flag", "[scene]
     rig.world.Remove<Hidden>(born_hidden);
     rig.Frame();
     CHECK((rig.ObjectOf(born_hidden)->flags & renderer::ObjectFlags::kHidden) == 0);
+}
+
+TEST_CASE("Scene sync: the shadow tags set and clear their flags, with Hidden and on their own", "[scene]")
+{
+    using namespace renderer::ObjectFlags;
+    Rig rig;
+    const ecs::Entity e = rig.Spawn(0, 0, 0, rig.cube);
+    const ecs::Entity born = rig.world.Create(At(0, 0, 0), ecs::WorldTransform{}, MeshRenderer{rig.cube, 0, 0},
+                                              ShadowOnly{});
+    rig.Frame();
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == 0);
+    CHECK(rig.ObjectOf(born)->flags == kShadowOnly);
+    rig.world.Add<NoShadow>(e, NoShadow{});
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == kNoShadow);
+    rig.world.Add<Hidden>(e, Hidden{});
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == (kNoShadow | kHidden));
+    rig.world.Remove<NoShadow>(e);
+    rig.world.Add<ShadowOnly>(e, ShadowOnly{});
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == (kShadowOnly | kHidden));
+    rig.world.Remove<Hidden>(e);
+    rig.world.Remove<ShadowOnly>(e);
+    rig.world.Remove<ShadowOnly>(born);
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == 0);
+    CHECK(rig.ObjectOf(born)->flags == 0);
+    // A changed component keeps the tag's flag beside the component's own.
+    rig.world.Add<NoShadow>(e, NoShadow{});
+    rig.world.Get<MeshRenderer>(e)->flags = 1u << 30;
+    rig.Frame();
+    CHECK(rig.ObjectOf(e)->flags == (kNoShadow | 1u << 30));
+    // Destroying tagged entities takes their objects along.
+    rig.world.Destroy(e);
+    rig.world.Destroy(born);
+    rig.Frame();
+    CHECK(rig.render_scene.ObjectCount() == 0);
+}
+
+TEST_CASE("Scene sync: a light's shadow switch reaches the render scene", "[scene]")
+{
+    Rig rig;
+    const ecs::Entity e = rig.world.Create(At(0, 0, 0), ecs::WorldTransform{}, LightSource{});
+    rig.Frame();
+    rig.Frame();
+    const auto casts = [&] { return rig.render_scene.FindLight(rig.world.Get<RenderHandle>(e)->light)->casts_shadows; };
+    CHECK(casts());
+    rig.world.Get<LightSource>(e)->casts_shadows = false;
+    rig.Frame();
+    CHECK_FALSE(casts());
+    rig.world.Get<LightSource>(e)->casts_shadows = true;
+    rig.Frame();
+    CHECK(casts());
 }
 
 TEST_CASE("Scene sync: a full render scene is a counted refusal, retried when there is room", "[scene]")

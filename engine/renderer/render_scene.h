@@ -65,6 +65,13 @@ namespace ObjectFlags
 {
 /// The object is skipped by culling and never drawn.
 inline constexpr u32 kHidden = 1u << 0;
+/// The object is drawn but casts no shadow (a weapon held in front of the camera).
+inline constexpr u32 kNoShadow = 1u << 1;
+/// The object casts a shadow but is not drawn (the player's own body seen from its eyes). With `kNoShadow` it does
+/// neither.
+inline constexpr u32 kShadowOnly = 1u << 2;
+/// The bits that keep an object out of the picture: `kHidden` and `kShadowOnly`.
+inline constexpr u32 kNotDrawn = kHidden | kShadowOnly;
 }  // namespace ObjectFlags
 
 /// What to give [[renderer::RenderScene::AddObject]].
@@ -175,6 +182,8 @@ struct Light
     f32 inner_cone = 0.0f;
     /// For a spot light, the half-angle in radians beyond which it gives nothing; above `inner_cone`, at most pi/2.
     f32 outer_cone = 0.7853981634f;
+    /// Whether the light casts shadows when the `shadows` render setting is on; an ambient light never does.
+    bool casts_shadows = true;
 };
 
 /// A generation-checked reference to a terrain in a [[renderer::RenderScene]]; see [[renderer::ObjectId]].
@@ -206,7 +215,7 @@ struct TerrainObject
     TerrainMaterial material;       ///< The surface.
     Mat4 world = Mat4::Identity();  ///< Terrain space to world space: a translation and a turn about y
                                     ///< ([[renderer::TerrainWorldValid]]).
-    u32 flags = 0;                  ///< `ObjectFlags` bits; `kHidden` skips the terrain.
+    u32 flags = 0;                  ///< `ObjectFlags` bits; `kNotDrawn` skips the terrain.
 };
 
 /// A generation-checked reference to an instanced mesh in a [[renderer::RenderScene]]; see [[renderer::ObjectId]].
@@ -261,7 +270,7 @@ struct InstancedObject
     f32 scale = 1.0f;               ///< The set's uniform scale; above 0.
     f32 max_distance = 0.0f;        ///< Instances farther than this (in scene space) are not drawn; 0 for no limit.
     f32 min_size_ratio = 0.0f;  ///< Instances smaller than this fraction of their distance are not drawn; 0 for none.
-    u32 flags = 0;              ///< `ObjectFlags` bits; `kHidden` skips the set.
+    u32 flags = 0;              ///< `ObjectFlags` bits; `kNotDrawn` skips the set.
 };
 
 /// The most lights a scene or a [[renderer::FrameResources]] can hold: 16384.

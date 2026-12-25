@@ -53,6 +53,21 @@ struct Hidden
 {
 };
 
+/// A tag: the entity's mesh, instances or terrain are drawn but cast no shadow (`ObjectFlags::kNoShadow`).
+///
+/// - Thread-safety: thread-compatible plain data.
+struct NoShadow
+{
+};
+
+/// A tag: the entity's mesh, instances or terrain cast a shadow but are not drawn (`ObjectFlags::kShadowOnly`).
+/// [[scene::Hidden]] wins over it: a hidden entity does neither.
+///
+/// - Thread-safety: thread-compatible plain data.
+struct ShadowOnly
+{
+};
+
 /// A light at the entity's `WorldTransform`: a point light sits at the entity's position, a directional light points
 /// along the entity's rotated `direction`.
 ///
@@ -74,6 +89,8 @@ struct LightSource
     f32 inner_cone = 0.0f;
     /// For a spot light, the outer half-angle in radians, above `inner_cone`, at most pi/2.
     f32 outer_cone = 0.7853981634f;
+    /// Whether the light casts shadows when the `shadows` render setting is on (stored from version 3).
+    bool casts_shadows = true;
 };
 
 /// A perspective camera at the entity's `WorldTransform`: the entity's +X is right, +Y up and -Z the viewing direction.
