@@ -5,8 +5,7 @@
 renderer/ECS and Phase 15's UI system, not a separate GUI toolkit.
 **Goal:** an in-engine editor for building content without hand-writing
 asset files.
-**Definition of done:** a scene view, entity inspector, and asset browser
-exist and can build/modify a level that the runtime can load.
+**Definition of done:** a project outside the engine can be created, built, reloaded and played from the editor; its scripts and asset files edited; its assets managed; its levels and characters built and saved without losing what was written by hand; on Linux and Windows.
 
 ## First version (the user's ideas, 2026-12-22)
 
@@ -164,22 +163,100 @@ Before the day files are written: a spike that exports the engine's C++ interfac
 
 **Media players** (the user, 2026-12-25): an **audio asset player** applet is in this phase. A **video player** is not: the engine has no video, which is a future project (`plans/future/video-playback.md`).
 
-## Later deliverables (to be expanded into day-by-day tasks when started)
+## Days (57, Days 645-701)
 
-- Editor-specific widgets on top of **Phase 15's UI system** (which owns
-  the widget set, layout, input routing and the viewport widget): tree
-  view/outliner, property grid, dockable panels, asset thumbnails.
-  Nothing here reimplements general widgets or text.
-- Scene view built on Phase 15's **viewport widget**, with gizmos
-  (translate/rotate/scale) drawn as viewport overlays.
-- Entity inspector reflecting ECS component data.
-- Asset browser over the Phase 22 asset pipeline's minted output.
-- Save/load round-trip through the Phase 22 level format.
+### Projects
+
+645. [Phase Setup and Modules](phase-35-editor/day-645-setup-and-modules.md)
+646. [Windows: the Export and Reload Spike (the user's PC)](phase-35-editor/day-646-windows-spike.md)
+647. [The Project File](phase-35-editor/day-647-project-file.md)
+648. [Minting from a Project](phase-35-editor/day-648-mint-reads-projects.md)
+649. [Building a Project Outside the Engine](phase-35-editor/day-649-build-outside-the-tree.md)
+650. [New Project](phase-35-editor/day-650-new-project.md)
+
+### Shell
+
+651. [The Editor Window and Menus](phase-35-editor/day-651-editor-window.md)
+652. [Windows Inside the Editor](phase-35-editor/day-652-window-manager.md)
+653. [The Applet Class](phase-35-editor/day-653-applets.md)
+654. [Tree View](phase-35-editor/day-654-tree-view.md)
+655. [File and Folder Picker](phase-35-editor/day-655-file-picker.md)
+656. [New, Open and Close Project](phase-35-editor/day-656-projects-in-the-editor.md)
+657. [Documents, Commands and Undo](phase-35-editor/day-657-documents-and-undo.md)
+658. [Autosave, Recovery and Render Settings](phase-35-editor/day-658-autosave-and-settings.md)
+
+### Game library
+
+659. [Component Types Across Modules](phase-35-editor/day-659-component-identity.md)
+660. [Exports: the Core](phase-35-editor/day-660-export-macro-core.md)
+661. [Exports: the Systems](phase-35-editor/day-661-export-macro-systems.md)
+662. [Exports: Rendering, UI and Application](phase-35-editor/day-662-export-macro-rendering.md)
+663. [The Shared C++ Engine Build](phase-35-editor/day-663-shared-engine-build.md)
+664. [The Project Registry](phase-35-editor/day-664-project-registry.md)
+665. [Unloading Safely](phase-35-editor/day-665-unload-safely.md)
+666. [Building and Loading from the Editor](phase-35-editor/day-666-build-and-load.md)
+667. [Reload Keeps the Data](phase-35-editor/day-667-reload-keeps-the-data.md)
+668. [Project Applets and Inspectors](phase-35-editor/day-668-project-tools.md)
+669. [Windows: the Game Library (the user's PC)](phase-35-editor/day-669-windows-game-library.md)
+670. [macOS: the Game Library (the user's Mac)](phase-35-editor/day-670-macos-game-library.md)
+
+### Start game
+
+671. [One Project, Library and Program](phase-35-editor/day-671-one-project-two-shapes.md)
+672. [Start Game Inside the Editor](phase-35-editor/day-672-run-in-the-editor.md)
+673. [Start Game as a Separate Process](phase-35-editor/day-673-run-as-a-process.md)
+674. [Blackout Station Opens in the Editor](phase-35-editor/day-674-blackout-station-as-a-project.md)
+
+### Text editor
+
+675. [The Text Buffer](phase-35-editor/day-675-text-buffer.md)
+676. [The Multi-line Widget: Drawing](phase-35-editor/day-676-text-view.md)
+677. [The Multi-line Widget: Editing](phase-35-editor/day-677-text-input.md)
+678. [Syntax Highlighting](phase-35-editor/day-678-highlighting.md)
+679. [The Text Editor](phase-35-editor/day-679-text-editor-applet.md)
+
+### Assets
+
+680. [The Asset Catalogue](phase-35-editor/day-680-asset-catalogue.md)
+681. [The Asset Manager: Browse](phase-35-editor/day-681-asset-manager-browse.md)
+682. [Thumbnails](phase-35-editor/day-682-thumbnails.md)
+683. [Organise and Delete](phase-35-editor/day-683-organise.md)
+684. [Import and Mint](phase-35-editor/day-684-import-and-mint.md)
+685. [The Audio Asset Player](phase-35-editor/day-685-audio-player.md)
+
+### Scenes and characters
+
+686. [Editing Sources Without Losing Them](phase-35-editor/day-686-lossless-sources.md)
+687. [A Level on Screen](phase-35-editor/day-687-level-to-world.md)
+688. [The Scene Viewport](phase-35-editor/day-688-viewport.md)
+689. [Gizmos and Snapping](phase-35-editor/day-689-gizmos.md)
+690. [The Outliner](phase-35-editor/day-690-outliner.md)
+691. [The Inspector](phase-35-editor/day-691-inspector.md)
+692. [Prefabs](phase-35-editor/day-692-prefabs.md)
+693. [Colliders, Routes and Navigation](phase-35-editor/day-693-level-tools.md)
+694. [Engine: Attaching to a Joint](phase-35-editor/day-694-joint-attachment.md)
+695. [Engine: Animation Sets and Part Fit](phase-35-editor/day-695-animation-sets.md)
+696. [The Character Editor: Parts](phase-35-editor/day-696-character-editor-parts.md)
+697. [The Character Editor: Behaviour and Animation](phase-35-editor/day-697-character-editor-behaviour.md)
+
+### Closing
+
+698. [Windows: the Editor (the user's PC)](phase-35-editor/day-698-windows-closing.md)
+699. [macOS: the Editor (the user's Mac)](phase-35-editor/day-699-macos-closing.md)
+700. [Documentation and Tutorials](phase-35-editor/day-700-documentation.md)
+701. [Closing Runs and Review](phase-35-editor/day-701-closing-and-review.md)
+
+## Review focus
+
+What a person using the editor is most likely to hit:
+
+1. Losing work: a crash in game code, a reload, an undo, a file changed outside (Days 657, 658, 667).
+2. A source file that comes back with comments or order lost (the scene checkpoint).
+3. A library that will not unload, or leaves something behind (Days 659, 665).
+4. Keys and pointer going to the wrong window or to the running game (Days 652, 672).
+5. A frame that stalls on a build, a mint, a large file or a large folder.
 
 ## Notes / open questions
 
-- Full day-by-day breakdown still to be written; the phase cannot start before every day has its own file.
-- **UI and text (resolved).** Phase 14 owns glyph rasterization/layout and
-  Phase 15 owns the widget toolkit and viewport widget; this phase
-  consumes both. Whether the editor needs any *additional* general
-  widgets beyond Phase 15's set is decided against what Phase 15 delivers.
+- The day files were written on 2026-12-25 from the design; later checkpoints' days are expected to change with what the earlier ones show.
+- The Windows half of the spike is Day 646: the design asked for it before the day files, and it needs the user's PC.
