@@ -37,7 +37,7 @@ struct ShadowPreset
     u32 atlas_size = 0;
     /// The largest side of one spot light's, or one point light face's, tile.
     u32 max_tile_size = 0;
-    /// Comparisons along each side of the filter: 1, 3 or 5.
+    /// The width of the filter in texels: 1 (bilinear), 3 or 5 (tents).
     u32 filter_width = 0;
     /// How far along its normal a lit point is moved before it is compared, in texels of the map.
     f32 normal_offset = 0.0f;

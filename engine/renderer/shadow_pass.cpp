@@ -34,6 +34,18 @@ rhi::Format ShadowMapFormat(const rhi::Device& device)
     return rhi::Format::Undefined;
 }
 
+rhi::SamplerHandle CreateShadowSampler(rhi::Device* device)
+{
+    ENGINE_ASSERT(device != nullptr, "CreateShadowSampler: device is null");
+    rhi::SamplerDesc sd;
+    sd.mip_filter = rhi::FilterMode::Nearest;
+    sd.address_u = sd.address_v = sd.address_w = rhi::AddressMode::ClampToEdge;
+    sd.compare_enable = true;
+    sd.compare_op = rhi::CompareOp::LessEqual;
+    sd.debug_name = "shadow comparison";
+    return device->CreateSampler(sd);
+}
+
 ShadowPass::ShadowPass(rhi::Device* device, MaterialSystem* materials, FrameResources* frame)
     : device_(device), materials_(materials), frame_(frame)
 {

@@ -1011,84 +1011,89 @@ TEST_CASE("The sun's cascades are looked up and mixed as the CPU twin says", "[r
             cam.aspect = 1.0f;
             cam.near_plane = 1.0f;
             cam.far_plane = 30.0f;
-            // Seen from above; the views before these two belong to nobody.
-            Array<ShadowViewData, 5> views;
-            for (u32 i = 0; i < 2; ++i)
+            for (const u32 filter : {1u, 3u, 5u})
             {
-                ShadowView view;
-                const f32 half = i == 0 ? 3.5f : 6.0f;
-                view.view_projection = Mat4::FromColumns(Vec4(1.0f / half, 0, 0, 0), Vec4(0, 0, 0, 0),
-                                                         Vec4(0, 1.0f / half, 0, 0), Vec4(0, 0, 0.5f, 1));
-                view.texel_size = 2.0f * half / static_cast<f32>(kTile);
-                ShadowPreset preset;
-                preset.normal_offset = 0.5f;
-                views[3 + i] = MakeShadowViewData(view, rhi::ScissorRect{static_cast<i32>(i * kTile), 0, kTile, kTile},
-                                                  2 * kTile, kTile, preset);
-                views[3 + i].range.x = i == 0 ? 6.5f : 8.5f;
-                views[3 + i].range.y = i == 0 ? 7.8f : 10.0f;
-            }
-            const LightShadow shadow{id.index, 3, 2};
-            SunInput input;
-            input.map = map;
-            input.views = vse::Span<const ShadowViewData>(views.Data(), views.Size());
-            input.lights = vse::Span<const LightShadow>(&shadow, 1);
-            const LitFrame lit = RenderLit(rig, scene, cam, 1.0f, -1, &input);
-            REQUIRE(lit.ok);
-
-            const ShadowTexels cpu{vse::Span<const f32>(depths.Data(), depths.Size()), 2 * kTile, kTile};
-            SurfacePoint surface;
-            surface.albedo = Vec3(0.6f, 0.5f, 0.4f);
-            surface.roughness = 0.8f;
-            surface.normal = Vec3(0, 1, 0);
-            const FrameData fd = MakeFrameData(cam, kW, kH, 0, 0, 0);
-            u32 compared = 0;
-            u32 dark = 0;
-            u32 between = 0;
-            u32 mixed = 0;
-            u32 beyond = 0;
-            u32 wrong = 0;
-            f32 worst = 0.0f;
-            for (u32 y = 0; y < kH; ++y)
-            {
-                for (u32 x = 0; x < kW; ++x)
+                // Seen from above; the views before these two belong to nobody.
+                Array<ShadowViewData, 5> views;
+                for (u32 i = 0; i < 2; ++i)
                 {
-                    const f32 nx = (static_cast<f32>(x) + 0.5f) / static_cast<f32>(kW) * 2.0f - 1.0f;
-                    const f32 ny = (static_cast<f32>(y) + 0.5f) / static_cast<f32>(kH) * 2.0f - 1.0f;
-                    const Vec4 far = fd.inverse_view_projection * Vec4(nx, ny, 1.0f, 1.0f);
-                    const Vec3 ray = Vec3(far.x / far.w, far.y / far.w, far.z / far.w) - cam.position;
-                    if (ray.y > -1e-3f)
-                    {
-                        continue;
-                    }
-                    const Vec3 world = cam.position + ray * (-cam.position.y / ray.y);
-                    if (Abs(world.x) > 7.9f || Abs(world.z) > 7.9f)
-                    {
-                        continue;
-                    }
-                    const f32 along = (world - cam.position).Dot(cam.Forward());
-                    const f32 share = SunShadow(cpu, vse::Span<const ShadowViewData>(&views[3], 2), along, world,
-                                                surface.normal);
-                    const Vec3 eye = (cam.position - world).Normalized();
-                    const f32 want = ShadeLight(surface, eye, sun.direction, sun.color * sun.intensity).x * share +
-                                     ShadeLight(surface, eye, fill.direction, fill.color * fill.intensity).x;
-                    const f32 error = Abs(lit.Accum(x, y, 0) - want);
-                    ++compared;
-                    dark += share == 0.0f ? 1u : 0u;
-                    between += share > 0.05f && share < 0.95f ? 1u : 0u;
-                    mixed += along > 6.5f && along < 7.8f ? 1u : 0u;
-                    beyond += along > 10.0f ? 1u : 0u;
-                    wrong += error > 0.02f ? 1u : 0u;  // the filter's weights have 8 bits on some GPUs
-                    worst = Max(worst, error);
+                    ShadowView view;
+                    const f32 half = i == 0 ? 3.5f : 6.0f;
+                    view.view_projection = Mat4::FromColumns(Vec4(1.0f / half, 0, 0, 0), Vec4(0, 0, 0, 0),
+                                                             Vec4(0, 1.0f / half, 0, 0), Vec4(0, 0, 0.5f, 1));
+                    view.texel_size = 2.0f * half / static_cast<f32>(kTile);
+                    ShadowPreset preset;
+                    preset.normal_offset = 0.5f;
+                    preset.filter_width = filter;
+                    views[3 + i] = MakeShadowViewData(
+                        view, rhi::ScissorRect{static_cast<i32>(i * kTile), 0, kTile, kTile}, 2 * kTile, kTile, preset);
+                    views[3 + i].range.x = i == 0 ? 6.5f : 8.5f;
+                    views[3 + i].range.y = i == 0 ? 7.8f : 10.0f;
                 }
+                const LightShadow shadow{id.index, 3, 2};
+                SunInput input;
+                input.map = map;
+                input.views = vse::Span<const ShadowViewData>(views.Data(), views.Size());
+                input.lights = vse::Span<const LightShadow>(&shadow, 1);
+                const LitFrame lit = RenderLit(rig, scene, cam, 1.0f, -1, &input);
+                REQUIRE(lit.ok);
+
+                const ShadowTexels cpu{vse::Span<const f32>(depths.Data(), depths.Size()), 2 * kTile, kTile};
+                SurfacePoint surface;
+                surface.albedo = Vec3(0.6f, 0.5f, 0.4f);
+                surface.roughness = 0.8f;
+                surface.normal = Vec3(0, 1, 0);
+                const FrameData fd = MakeFrameData(cam, kW, kH, 0, 0, 0);
+                u32 compared = 0;
+                u32 dark = 0;
+                u32 between = 0;
+                u32 mixed = 0;
+                u32 beyond = 0;
+                u32 wrong = 0;
+                f32 worst = 0.0f;
+                for (u32 y = 0; y < kH; ++y)
+                {
+                    for (u32 x = 0; x < kW; ++x)
+                    {
+                        const f32 nx = (static_cast<f32>(x) + 0.5f) / static_cast<f32>(kW) * 2.0f - 1.0f;
+                        const f32 ny = (static_cast<f32>(y) + 0.5f) / static_cast<f32>(kH) * 2.0f - 1.0f;
+                        const Vec4 far = fd.inverse_view_projection * Vec4(nx, ny, 1.0f, 1.0f);
+                        const Vec3 ray = Vec3(far.x / far.w, far.y / far.w, far.z / far.w) - cam.position;
+                        if (ray.y > -1e-3f)
+                        {
+                            continue;
+                        }
+                        const Vec3 world = cam.position + ray * (-cam.position.y / ray.y);
+                        if (Abs(world.x) > 7.9f || Abs(world.z) > 7.9f)
+                        {
+                            continue;
+                        }
+                        const f32 along = (world - cam.position).Dot(cam.Forward());
+                        const f32 share = SunShadow(cpu, vse::Span<const ShadowViewData>(&views[3], 2), along, world,
+                                                    surface.normal);
+                        const Vec3 eye = (cam.position - world).Normalized();
+                        const f32 want = ShadeLight(surface, eye, sun.direction, sun.color * sun.intensity).x * share +
+                                         ShadeLight(surface, eye, fill.direction, fill.color * fill.intensity).x;
+                        const f32 error = Abs(lit.Accum(x, y, 0) - want);
+                        ++compared;
+                        dark += share == 0.0f ? 1u : 0u;
+                        between += share > 0.05f && share < 0.95f ? 1u : 0u;
+                        mixed += along > 6.5f && along < 7.8f ? 1u : 0u;
+                        beyond += along > 10.0f ? 1u : 0u;
+                        wrong += error > 0.02f ? 1u : 0u;  // the filter's weights have 8 bits on some GPUs
+                        worst = Max(worst, error);
+                    }
+                }
+                INFO("filter " << filter << " compared " << compared << " dark " << dark << " between " << between
+                               << " mixed " << mixed << " beyond " << beyond << " wrong " << wrong << " worst "
+                               << worst);
+                CHECK(wrong == 0);
+                CHECK(compared > 2000);
+                CHECK((filter > 1 || dark > 100));  // the wide ones seldom meet only near texels
+                CHECK(between > 300);
+                CHECK(mixed > 300);
+                CHECK(beyond > 100);
             }
-            INFO("compared " << compared << " dark " << dark << " between " << between << " mixed " << mixed
-                             << " beyond " << beyond << " wrong " << wrong << " worst " << worst);
-            CHECK(wrong == 0);
-            CHECK(compared > 2000);
-            CHECK(dark > 100);
-            CHECK(between > 300);
-            CHECK(mixed > 300);
-            CHECK(beyond > 100);
             device->DestroyTexture(map);
         }
         device->WaitIdle();

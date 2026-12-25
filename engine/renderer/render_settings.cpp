@@ -105,7 +105,7 @@ const char* const kHdrNames[] = {"off", "scrgb", "hdr10"};
 const char* const kQualityNames[] = {"low", "medium", "high"};
 const char* const kAntiAliasingNames[] = {"off", "smaa", "taa", "msaa2x", "msaa4x", "msaa8x"};
 const char* const kShadowNames[] = {"off", "low", "medium", "high"};
-const char* const kLayerNames[] = {"none", "albedo", "normal", "material", "depth", "worldpos", "emissive"};
+const char* const kLayerNames[] = {"none", "albedo", "normal", "material", "depth", "worldpos", "emissive", "shadows"};
 
 bool AllEnumNamesValid(const SettingDesc& desc)
 {

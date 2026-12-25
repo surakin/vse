@@ -160,7 +160,7 @@ struct ShadowViewData
     /// x: the distance along the camera's axis where the mix with the next view begins; y: where this view ends;
     /// z: how far a lit point is moved along its normal, in metres. x and y are a sun cascade's.
     Vec4 range;
-    /// x, y: the side of a texel in texture coordinates; z: comparisons along each side of the filter.
+    /// x, y: the side of a texel in texture coordinates; z: the filter's width in texels: 1, 3 or 5.
     Vec4 texel;
 };
 static_assert(sizeof(ShadowViewData) == 112, "ShadowViewData is a mat4 and 3 vec4");

@@ -1651,6 +1651,8 @@ void GBufferDebugView::AddToGraph(RenderGraph* graph, const GBufferTargets& targ
 {
     ENGINE_ASSERT(graph != nullptr && output_format != rhi::Format::Undefined,
                   "GBufferDebugView::AddToGraph: graph is null or the output format is undefined");
+    ENGINE_ASSERT(layer < GBufferLayer::Shadows,
+                  "GBufferDebugView::AddToGraph: ShadowDebugView draws the Shadows layer");
     targets_ = targets;
     output_ = output;
     output_format_ = output_format;

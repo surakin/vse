@@ -25,6 +25,15 @@ namespace vse::renderer
 /// - Fails: never.
 rhi::Format ShadowMapFormat(const rhi::Device& device);
 
+/// Makes the sampler the shaders compare shadow maps with: less or equal, bilinear, clamped to the edge.
+///
+/// - Param device: the device.
+/// - Returns: the sampler; the caller destroys it.
+/// - Fails: returns an invalid handle, with the device's own message, if the device refuses.
+/// - Aborts: `device` is null.
+/// - Ownership: the device is borrowed for the call.
+rhi::SamplerHandle CreateShadowSampler(rhi::Device* device);
+
 /// One shadow view's place in a depth texture.
 ///
 /// - Thread-safety: thread-compatible plain data.

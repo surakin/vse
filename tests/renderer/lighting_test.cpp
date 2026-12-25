@@ -368,6 +368,56 @@ TEST_CASE("A point is compared with the four texels around it, inside its tile",
     CHECK(ShadowCompare(map, data, Vec3(0.5f, -0.5f, 0.5f), Vec3(-1, 0, 0)) == 0.5f);
 }
 
+TEST_CASE("A wide filter weighs the texels with a tent, inside its tile", "[renderer][lighting][shadows]")
+{
+    // A tile of 8 x 8 texels, all far but one, and a neighbour that is near everywhere.
+    Vector<f32> depths;
+    for (u32 y = 0; y < 8; ++y)
+    {
+        for (u32 x = 0; x < 16; ++x)
+        {
+            depths.Push(x >= 8 || (x == 3 && y == 4) ? 0.1f : 0.9f);
+        }
+    }
+    const ShadowTexels map{Span<const f32>(depths.Data(), depths.Size()), 16, 8};
+    ShadowView view;
+    view.view_projection = Mat4::Identity();
+    ShadowPreset preset;
+    const struct
+    {
+        u32 width;
+        f32 weights[4];  // of the middle texel and of those 1, 2 and 3 away, for a point in its middle
+    } rows[] = {{3, {5.0f / 9.0f, 2.0f / 9.0f, 0.0f, 0.0f}}, {5, {0.36f, 0.24f, 0.08f, 0.0f}}};
+    for (const auto& row : rows)
+    {
+        INFO("width " << row.width);
+        preset.filter_width = row.width;
+        const ShadowViewData data = MakeShadowViewData(view, rhi::ScissorRect{0, 0, 8, 8}, 16, 8, preset);
+        const auto at = [&](f32 x, f32 y) { return ShadowFilter(map, data, Vec2(x / 16.0f, y / 8.0f), 0.5f); };
+        for (u32 dx = 0; dx < 4; ++dx)
+        {
+            for (u32 dy = 0; dy < 4; ++dy)
+            {
+                const f32 dark = row.weights[dx] * row.weights[dy];
+                CHECK(Near(at(3.5f + static_cast<f32>(dx), 4.5f - static_cast<f32>(dy)), 1.0f - dark, 1e-5f));
+                CHECK(Near(at(3.5f - static_cast<f32>(dx), 4.5f + static_cast<f32>(dy)), 1.0f - dark, 1e-5f));
+            }
+        }
+        // The shadow gets lighter evenly on both sides, and never jumps.
+        f32 before = 1.0f;
+        for (f32 x = 0.0f; x < 8.0f; x += 0.01f)
+        {
+            const f32 lit = at(x, 4.5f);
+            CHECK(Near(lit, at(7.0f - x, 4.5f), 1e-4f));
+            CHECK(Near(lit, before, 0.01f));
+            before = lit;
+        }
+        // At the tile's edge and beyond, the last texels count and never the neighbour's near ones.
+        CHECK(Near(at(7.9f, 1.0f), 1.0f, 1e-5f));
+        CHECK(Near(at(500.0f, -500.0f), 1.0f, 1e-5f));
+    }
+}
+
 TEST_CASE("The sun's cascades take over from each other and fade out at the end", "[renderer][lighting][shadows]")
 {
     // One texel each: the first cascade is dark, the second lit, the third dark.

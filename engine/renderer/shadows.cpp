@@ -17,7 +17,7 @@ ShadowPreset ShadowPresetOf(ShadowQuality quality)
         p.atlas_size = 2048;
         p.max_tile_size = 256;
         p.filter_width = 1;
-        p.normal_offset = 1.5f;
+        p.normal_offset = 1.0f;
         break;
     case ShadowQuality::Medium:
         p.cascade_count = 3;
@@ -36,6 +36,11 @@ ShadowPreset ShadowPresetOf(ShadowQuality quality)
         p.normal_offset = 3.0f;
         break;
     }
+    // A plane's own texels stay behind it at every tilt if the offset is at least 0.6, 1.4 and 2.3 texels for the three
+    // filters with this slope bias; the rest is for surfaces whose shading normal leans away from the real one. The
+    // slope bias opens a gap of about a texel at the foot of a thin wall. Where the device has depth clamp, a step of
+    // the 16-bit depth is a 32nd of a texel at most in the sun's views, so it does not matter that some drivers count
+    // the constant bias in double steps.
     p.depth_bias = 1;
     p.depth_bias_slope = 1.0f;
     return p;

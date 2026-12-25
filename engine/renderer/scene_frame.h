@@ -8,6 +8,7 @@
 #include "containers/unique_ptr.h"
 #include "renderer/antialiasing.h"
 #include "renderer/shadow_casters.h"
+#include "renderer/shadow_debug.h"
 #include "renderer/shadow_pass.h"
 #include "renderer/shadow_views.h"
 #include "renderer/shadows.h"
@@ -417,8 +418,12 @@ private:
     bool ResolveFrameShadows(const FrameContext& context, ShadowPreset* preset);
     // The sun's cascades, their casters and what the lighting shader reads of them. After the G-buffer's Prepare.
     void PrepareSunShadow(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, f32 distance);
+    // Declares the pass that draws the sun's map; returns the map, invalid when no light has one.
+    GraphResource AddSunMap(const FrameContext& context, const ShadowPreset& preset);
+    bool ShowsShadows() const { return gbuffer_layer_ == static_cast<int>(GBufferLayer::Shadows); }
     UniquePtr<ShadowCasters> shadow_casters_;
     UniquePtr<ShadowPass> sun_pass_;
+    UniquePtr<ShadowDebugView> shadow_debug_;
     Vector<ShadowView> shadow_views_;  // the frame's views, in the order the shaders index them
     Vector<ShadowTile> sun_tiles_;
     Vector<LightShadow> light_shadows_;

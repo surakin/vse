@@ -154,6 +154,20 @@ struct ShadowTexels
     u32 height = 0;          ///< Rows.
 };
 
+/// Returns how much of a light passes at a place of a shadow map: the weighted share of the texels around it that are
+/// not nearer the light. With `view.texel.z` at 1 the four nearest have bilinear weights; at 3 or 5 a tent of that many
+/// texels weighs them. A texel outside the view's tile counts as the one at the tile's edge. The CPU twin of
+/// `ShadowFilter` in `shadow_common.slang`.
+///
+/// - Param map: the depth texture.
+/// - Param view: the view, for its tile and the filter's width.
+/// - Param uv: the place, in texture coordinates of the whole map.
+/// - Param depth: the depth compared, 0 to 1.
+/// - Returns: 0 (in shadow) to 1 (lit).
+/// - Aborts: `map` has fewer depths than its size says, or none; the filter is wider than 5.
+/// - Ownership: borrows the depths for the call.
+f32 ShadowFilter(const ShadowTexels& map, const ShadowViewData& view, const Vec2& uv, f32 depth);
+
 /// Returns how much of a light reaches a point through one shadow view. The CPU twin of `ShadowCompare` in
 /// `shadow_common.slang`.
 ///
@@ -162,7 +176,7 @@ struct ShadowTexels
 /// - Param world: the lit point, in scene space.
 /// - Param normal: its unit normal.
 /// - Returns: 0 (in shadow) to 1 (lit).
-/// - Aborts: `map` has fewer depths than its size says, or none.
+/// - Aborts: as for [[renderer::ShadowFilter]].
 /// - Ownership: borrows the depths for the call.
 f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec3& world, const Vec3& normal);
 
@@ -175,7 +189,7 @@ f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec
 /// - Param world: the lit point, in scene space.
 /// - Param normal: its unit normal.
 /// - Returns: 0 (in shadow) to 1 (lit); 1 beyond the last cascade.
-/// - Aborts: as for [[renderer::ShadowCompare]].
+/// - Aborts: as for [[renderer::ShadowFilter]].
 /// - Ownership: borrows the depths and the cascades for the call.
 f32 SunShadow(const ShadowTexels& map, Span<const ShadowViewData> cascades, f32 along, const Vec3& world,
               const Vec3& normal);

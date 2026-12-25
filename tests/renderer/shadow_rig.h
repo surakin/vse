@@ -55,6 +55,8 @@ struct ShadowRig
     MaterialId two_sided;
     i32 bias = 0;
     f32 slope = 0.0f;
+    u32 width = kMapW;  // set before Create
+    u32 height = kMapH;
     u64 number = 0;
 
     void Create(rhi::Device* d, rhi::Format map_format, DeviceResources* resources = nullptr)
@@ -105,8 +107,8 @@ struct ShadowRig
     void MakeMap()
     {
         rhi::TextureDesc td;
-        td.width = kMapW;
-        td.height = kMapH;
+        td.width = width;
+        td.height = height;
         td.format = format;
         td.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | rhi::TextureUsage::CopySrc;
         map = device->CreateTexture(td);
@@ -155,8 +157,8 @@ struct ShadowRig
         ShadowTarget target;
         target.depth = graph.ImportTexture("map", map, map_state, rhi::ResourceState::ShaderRead, false);
         target.format = format;
-        target.width = kMapW;
-        target.height = kMapH;
+        target.width = width;
+        target.height = height;
         target.keep_contents = keep;
         target.depth_bias = bias;
         target.depth_bias_slope = slope;
@@ -178,7 +180,7 @@ struct ShadowRig
     Vector<f32> Read()
     {
         device->WaitIdle();
-        const usize texels = static_cast<usize>(kMapW) * kMapH;
+        const usize texels = static_cast<usize>(width) * height;
         Vector<f32> out;
         out.Resize(texels);
         if (format == rhi::Format::D16_UNorm)

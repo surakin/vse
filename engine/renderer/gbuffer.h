@@ -63,6 +63,8 @@ enum class GBufferLayer : u8
     WorldPosition,  ///< The world position rebuilt from depth, shown as `position * 0.05 + 0.5` (background black);
                     ///< needs `SetInverseViewProjection`.
     Emissive,       ///< The emissive target's rgb (radiance above 1 shows as 1).
+    Shadows,        ///< The sun's cascades and shadow map: drawn by [[renderer::ShadowDebugView]], not by
+                    ///< [[renderer::GBufferDebugView]].
 };
 
 /// Checks that the device supports every G-buffer format for the usage the pass needs, and enough simultaneous color
@@ -679,7 +681,8 @@ public:
     /// - Fails: an invalid resource is reported by `RenderGraph::Compile`; a pipeline the device cannot create is
     /// logged and the
     ///   pass then draws nothing.
-    /// - Aborts: `layer` is `WorldPosition` and `SetInverseViewProjection` was not called since the last `AddToGraph`.
+    /// - Aborts: `layer` is `Shadows`, or it is `WorldPosition` and `SetInverseViewProjection` was not called since the
+    ///   last `AddToGraph`.
     /// - Ownership: the pass keeps a pointer to this object until the graph is executed.
     void AddToGraph(RenderGraph* graph, const GBufferTargets& targets, GBufferLayer layer, GraphResource output,
                     rhi::Format output_format, f32 near_plane, f32 far_plane);

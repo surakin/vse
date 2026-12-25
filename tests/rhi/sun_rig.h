@@ -41,12 +41,14 @@ struct SunScene
     Camera camera = MakeLookAtCamera(Vec3(1.0f, 7.0f, 6.0f), Vec3(0.5f, 0.3f, 0.5f), Vec3(0, 1, 0));
     rhi::TextureHandle targets[2];
     ObjectId box;
+    ObjectId ground;
     LightId sun;
     MaterialId material;
 
     // With a host and what made its device, settings changes that rebuild pipelines work.
     bool Create(rhi::Device* d, ShadowQuality quality, AntiAliasing method, rhi::DeviceHost* host = nullptr,
-                const rhi::DeviceCreateInfo* info = nullptr, DeviceResources* registry = nullptr)
+                const rhi::DeviceCreateInfo* info = nullptr, DeviceResources* registry = nullptr,
+                int gbuffer_layer = -1)
     {
         device = d;
         camera.aspect = 1.0f;
@@ -64,6 +66,7 @@ struct SunScene
         }
         setup.max_objects = 16;
         setup.max_lights = 4;
+        setup.gbuffer_layer = gbuffer_layer;
         setup.initial_settings = &settings;
         MeshData cube_data;
         MeshData floor_data;
@@ -90,7 +93,7 @@ struct SunScene
         RenderObjectDesc od;
         od.mesh = &floor;
         od.material = material.index;
-        scene.AddObject(od);
+        ground = scene.AddObject(od);
         od.mesh = &cube;
         od.transform = ModelMatrix(Vec3(0, kBoxHalf, 0), 2.0f * kBoxHalf, kBoxTurn);
         box = scene.AddObject(od);
@@ -126,8 +129,8 @@ struct SunScene
         }
     }
 
-    // Draws one frame into target `view` and returns its red channel.
-    Vector<u8> Draw(u32 view = 0)
+    // Draws one frame into target `view` and returns its red channel, or another one.
+    Vector<u8> Draw(u32 view = 0, u32 channel = 0)
     {
         FrameTarget ft;
         ft.texture = targets[view];
@@ -145,7 +148,7 @@ struct SunScene
         Vector<u8> red;
         for (usize i = 0; i < pixels.Size(); i += 4)
         {
-            red.Push(static_cast<u8>(pixels[i]));
+            red.Push(static_cast<u8>(pixels[i + channel]));
         }
         return red;
     }

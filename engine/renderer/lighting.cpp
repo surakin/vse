@@ -10,6 +10,7 @@
 #include "lighting.frag.dxil.inc"
 #include "point_light.frag.dxil.inc"
 #include "point_light.vert.dxil.inc"
+#include "algorithm.h"
 #include "log/assert.h"
 #include "renderer/renderer_log.h"
 #include "renderer/shadow_pass.h"
@@ -132,27 +133,88 @@ f32 PointLightAttenuation(f32 distance, f32 radius)
     return window * window / (distance * distance + 1.0f);
 }
 
-f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec3& world, const Vec3& normal)
+namespace
+{
+
+// The part of a tent of area 1, from -half to half, that is left of x.
+f32 TentBefore(f32 x, f32 half)
+{
+    const f32 left = FMin(FMax(x + half, 0.0f), half);
+    const f32 right = FMin(FMax(half - x, 0.0f), half);
+    return (left * left + half * half - right * right) / (2.0f * half * half);
+}
+
+// The filter's texels along one axis: the first one and the weight of each.
+struct FilterAxis
+{
+    i32 first = 0;
+    u32 count = 0;
+    f32 weights[6] = {};
+};
+
+// `center`: the middle of the filter, in texels of the map.
+FilterAxis FilterAlong(f32 center, u32 width)
+{
+    FilterAxis out;
+    if (width < 2)
+    {
+        const f32 place = center - 0.5f;
+        out.first = static_cast<i32>(Floor(place));
+        out.count = 2;
+        out.weights[1] = place - Floor(place);
+        out.weights[0] = 1.0f - out.weights[1];
+        return out;
+    }
+    const f32 half = static_cast<f32>(width) * 0.5f;
+    const f32 first = Floor(center - half);
+    out.first = static_cast<i32>(first);
+    out.count = width + 1;
+    for (u32 i = 0; i < out.count; ++i)
+    {
+        const f32 left = first + static_cast<f32>(i) - center;
+        out.weights[i] = TentBefore(left + 1.0f, half) - TentBefore(left, half);
+    }
+    return out;
+}
+
+}  // namespace
+
+f32 ShadowFilter(const ShadowTexels& map, const ShadowViewData& view, const Vec2& uv, f32 depth)
 {
     ENGINE_ASSERT(map.width > 0 && map.height > 0 && map.depths.Size() >= static_cast<usize>(map.width) * map.height,
-                  "ShadowCompare: the map has no texels or fewer than its size says");
-    const Vec4 m = view.to_map * Vec4(world + normal * view.range.z, 1.0f);
-    const f32 x = FMin(FMax(m.x / m.w, view.bounds.x), view.bounds.z) * static_cast<f32>(map.width) - 0.5f;
-    const f32 y = FMin(FMax(m.y / m.w, view.bounds.y), view.bounds.w) * static_cast<f32>(map.height) - 0.5f;
-    const f32 depth = Saturate(m.z / m.w);
-    const auto lit = [&map, depth](f32 column, f32 row)
+                  "ShadowFilter: the map has no texels or fewer than its size says");
+    const u32 width = static_cast<u32>(view.texel.z);
+    ENGINE_ASSERT(width <= 5, "ShadowFilter: the filter is wider than 5 texels");
+    const f32 across = static_cast<f32>(map.width);
+    const f32 down = static_cast<f32>(map.height);
+    // A texel past the tile's edge is the one at the edge, as the shader's clamped comparisons read it.
+    const i32 left = Max(static_cast<i32>(Floor(view.bounds.x * across)), 0);
+    const i32 top = Max(static_cast<i32>(Floor(view.bounds.y * down)), 0);
+    const i32 right = Min(static_cast<i32>(Floor(view.bounds.z * across)), static_cast<i32>(map.width) - 1);
+    const i32 bottom = Min(static_cast<i32>(Floor(view.bounds.w * down)), static_cast<i32>(map.height) - 1);
+    // Far outside the tile every texel is the edge's.
+    const f32 x = FMin(FMax(uv.x * across, static_cast<f32>(left) - 8.0f), static_cast<f32>(right) + 8.0f);
+    const f32 y = FMin(FMax(uv.y * down, static_cast<f32>(top) - 8.0f), static_cast<f32>(bottom) + 8.0f);
+    const FilterAxis columns = FilterAlong(x, width);
+    const FilterAxis rows = FilterAlong(y, width);
+    f32 lit = 0.0f;
+    for (u32 r = 0; r < rows.count; ++r)
     {
-        const u32 c = static_cast<u32>(FMin(FMax(column, 0.0f), static_cast<f32>(map.width - 1)));
-        const u32 r = static_cast<u32>(FMin(FMax(row, 0.0f), static_cast<f32>(map.height - 1)));
-        return depth <= map.depths[static_cast<usize>(r) * map.width + c] ? 1.0f : 0.0f;
-    };
-    const f32 left = Floor(x);
-    const f32 top = Floor(y);
-    const f32 across = x - left;
-    const f32 down = y - top;
-    const f32 upper = lit(left, top) * (1.0f - across) + lit(left + 1.0f, top) * across;
-    const f32 lower = lit(left, top + 1.0f) * (1.0f - across) + lit(left + 1.0f, top + 1.0f) * across;
-    return upper * (1.0f - down) + lower * down;
+        const i32 row = Min(Max(rows.first + static_cast<i32>(r), top), bottom);
+        for (u32 c = 0; c < columns.count; ++c)
+        {
+            const i32 column = Min(Max(columns.first + static_cast<i32>(c), left), right);
+            const f32 stored = map.depths[static_cast<usize>(row) * map.width + static_cast<usize>(column)];
+            lit += depth <= stored ? rows.weights[r] * columns.weights[c] : 0.0f;
+        }
+    }
+    return lit;
+}
+
+f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec3& world, const Vec3& normal)
+{
+    const Vec4 m = view.to_map * Vec4(world + normal * view.range.z, 1.0f);
+    return ShadowFilter(map, view, Vec2(m.x / m.w, m.y / m.w), Saturate(m.z / m.w));
 }
 
 f32 SunShadow(const ShadowTexels& map, Span<const ShadowViewData> cascades, f32 along, const Vec3& world,
@@ -310,13 +372,7 @@ void LightingPass::Build()
             device->DestroyTexture(dummy_map_);
             dummy_map_ = {};
         }
-        rhi::SamplerDesc sd;
-        sd.mip_filter = rhi::FilterMode::Nearest;
-        sd.address_u = sd.address_v = sd.address_w = rhi::AddressMode::ClampToEdge;
-        sd.compare_enable = true;
-        sd.compare_op = rhi::CompareOp::LessEqual;
-        sd.debug_name = "shadow comparison";
-        shadow_sampler_ = device->CreateSampler(sd);
+        shadow_sampler_ = CreateShadowSampler(device);
         if (!dummy_map_.IsValid() || !shadow_sampler_.IsValid())
         {
             RenderLog(LogVerbosity::Error, "LightingPass: creating the shadow sampler or its stand-in map failed");

@@ -54,6 +54,7 @@ void SceneFrame::Destroy()
     debug_view_.Reset();
     sky_.Reset();
     terrain_.Reset();
+    shadow_debug_.Reset();
     sun_pass_.Reset();
     shadow_casters_.Reset();
     shadow_stats_ = SceneShadowStats{};
@@ -128,12 +129,14 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
     shadow_casters_ = MakeUnique<ShadowCasters>(materials_.Get(), frame_.Get());
     sun_pass_ = MakeUnique<ShadowPass>(setup.device, materials_.Get(), frame_.Get());
     debug_view_ = MakeUnique<GBufferDebugView>(setup.device);
+    shadow_debug_ = MakeUnique<ShadowDebugView>(setup.device);
     const bool registered = lighting_->RegisterWith(setup.resources) && tonemap_->RegisterWith(setup.resources) &&
                             sky_->RegisterWith(setup.resources) && terrain_->RegisterWith(setup.resources) &&
                             scale_->RegisterWith(setup.resources) && smaa_->RegisterWith(setup.resources) &&
                             motion_background_->RegisterWith(setup.resources) &&
                             temporal_->RegisterWith(setup.resources) && views_->RegisterWith(setup.resources) &&
-                            sun_pass_->RegisterWith(setup.resources) && debug_view_->RegisterWith(setup.resources);
+                            sun_pass_->RegisterWith(setup.resources) && debug_view_->RegisterWith(setup.resources) &&
+                            shadow_debug_->RegisterWith(setup.resources);
     if (!registered || !templates_.plain.IsValid() || !templates_.colored.IsValid() || !lighting_->Valid() ||
         !tonemap_->Valid() || !debug_view_->Valid())
     {
@@ -465,8 +468,9 @@ bool SceneFrame::ResolveFrameShadows(const FrameContext& context, ShadowPreset* 
         }
     }
     *preset = shadows.preset;
-    // The debug view shows the G-buffer, which has no shadows.
-    const bool on = shadows.quality != ShadowQuality::Off && gbuffer_layer_ < 0 && sun_pass_->Valid();
+    // The other debug layers show the G-buffer, which has no shadows.
+    const bool on = shadows.quality != ShadowQuality::Off && (gbuffer_layer_ < 0 || ShowsShadows()) &&
+                    sun_pass_->Valid();
     // Every object may be out of the picture and cast into it, so the casters get as much room as what is drawn.
     const u32 joints = frame_->MaxJointMatrices();
     if (!on || shadow_room_failed_)
@@ -557,6 +561,32 @@ void SceneFrame::PrepareSunShadow(const RenderScene& scene, const Camera& camera
     light_shadows_.Push(LightShadow{sun, 0, count});
     shadow_stats_.sun_cascades = count;
     shadow_stats_.casters = shadow_casters_->Stats();
+}
+
+GraphResource SceneFrame::AddSunMap(const FrameContext& context, const ShadowPreset& preset)
+{
+    if (sun_tiles_.Empty())
+    {
+        return {};
+    }
+    ShadowTarget target;
+    target.format = ShadowMapFormat(*context.device);
+    SunMapExtent(preset, &target.width, &target.height);
+    rhi::TextureDesc map;
+    map.width = target.width;
+    map.height = target.height;
+    map.format = target.format;
+    map.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled;
+    map.debug_name = "sun_shadow_map";
+    target.depth = context.graph->CreateTexture("sun_shadow_map", map);
+    target.depth_bias = preset.depth_bias;
+    target.depth_bias_slope = preset.depth_bias_slope;
+    target.name = "sun_shadows";
+    sun_pass_->AddToGraph(context.graph, target, *context.scene, *shadow_casters_,
+                          Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()),
+                          Span<const ShadowTile>(sun_tiles_.Data(), sun_tiles_.Size()));
+    shadow_stats_.sun = sun_pass_->Stats();
+    return target.depth;
 }
 
 void SceneFrame::ClearReactive(const PassExecuteContext& context, void* user)
@@ -769,7 +799,20 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         picture_desc.debug_name = "scene_picture";
         picture = context.graph->CreateTexture("scene_picture", picture_desc);
     }
-    if (self->gbuffer_layer_ >= 0)
+    if (self->ShowsShadows())
+    {
+        ShadowDebugInput input;
+        input.sun_map = self->AddSunMap(context, shadow_preset);
+        if (input.sun_map.IsValid())
+        {
+            SunMapExtent(shadow_preset, &input.map_width, &input.map_height);
+            input.views = self->frame_->ShadowViewRegion();
+            input.sun = self->light_shadows_[0];
+            input.to_light = context.scene->LightAt(input.sun.slot).direction.Normalized();
+        }
+        self->shadow_debug_->AddToGraph(context.graph, targets, data, input, picture, scene_format);
+    }
+    else if (self->gbuffer_layer_ >= 0)
     {
         self->debug_view_->SetInverseViewProjection(data.inverse_view_projection);
         self->debug_view_->AddToGraph(context.graph, targets, static_cast<GBufferLayer>(self->gbuffer_layer_), picture,
@@ -777,28 +820,7 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     }
     else
     {
-        GraphResource sun_map;
-        if (!self->sun_tiles_.Empty())
-        {
-            ShadowTarget target;
-            target.format = ShadowMapFormat(*context.device);
-            SunMapExtent(shadow_preset, &target.width, &target.height);
-            rhi::TextureDesc map;
-            map.width = target.width;
-            map.height = target.height;
-            map.format = target.format;
-            map.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled;
-            map.debug_name = "sun_shadow_map";
-            sun_map = context.graph->CreateTexture("sun_shadow_map", map);
-            target.depth = sun_map;
-            target.depth_bias = shadow_preset.depth_bias;
-            target.depth_bias_slope = shadow_preset.depth_bias_slope;
-            target.name = "sun_shadows";
-            self->sun_pass_->AddToGraph(context.graph, target, *context.scene, *self->shadow_casters_,
-                                        Span<const ShadowView>(self->shadow_views_.Data(), self->shadow_views_.Size()),
-                                        Span<const ShadowTile>(self->sun_tiles_.Data(), self->sun_tiles_.Size()));
-            self->shadow_stats_.sun = self->sun_pass_->Stats();
-        }
+        const GraphResource sun_map = self->AddSunMap(context, shadow_preset);
         const GraphResource accum = self->lighting_->AddToGraph(context.graph, targets, scene_width, scene_height,
                                                                 sun_map);
         self->sky_->AddToGraph(context.graph, targets, accum);
