@@ -21,8 +21,9 @@ namespace game
 namespace
 {
 
-constexpr f32 kEnemyTurn = 6.0f;  // radians per second
-constexpr f32 kEnemyEyes = 1.5f;  // over the floor, what a ray leaves from
+constexpr f32 kEnemyGunLength = 0.72f;  // from the hand to the end of the barrel
+constexpr f32 kEnemyTurn = 6.0f;        // radians per second
+constexpr f32 kEnemyEyes = 1.5f;        // over the floor, what a ray leaves from
 
 u64 TextMark(const Vector<u8>& text)
 {
@@ -195,6 +196,11 @@ void GameWorld::FollowEnemies(f32 seconds)
     {
         if (enemy->health == 0)
         {
+            if (enemy->gun.Get() != nullptr)
+            {
+                Show(enemy->gun.Get(), false);
+                HoldOut(*enemy, false);
+            }
             continue;
         }
         const ecs::LocalTransform* body = world_->Peek<ecs::LocalTransform>(enemy->body);
@@ -242,6 +248,12 @@ void GameWorld::FollowEnemies(f32 seconds)
             enemy->attacks = mind->attacks;
         }
         Place(enemy->prop.Get(), at, Quaternion::FromAxisAngle(Vec3(0.0f, 1.0f, 0.0f), enemy->yaw));
+        if (enemy->gun.Get() != nullptr)
+        {
+            Show(enemy->gun.Get(), true);
+            HoldOut(*enemy, true);
+            PlaceGun(enemy->gun.Get(), at, enemy->yaw, 0.0f);
+        }
         if (ActorBody* self = world_->Get<ActorBody>(enemy->body))
         {
             *self = ActorBody{enemy->yaw, enemy->health};
@@ -260,13 +272,15 @@ void GameWorld::Attack(Actor* enemy, const EnemyMind& mind)
         return;
     }
     const Vec3 direction = way * (1.0f / length);
+    // What is seen to shoot is the gun; what hits is still the line from the eyes, which is what was seen along.
+    const Vec3 muzzle = GunPoint(enemy->position, enemy->yaw, kEnemyGunLength);
     Actor* struck = nullptr;
     f32 distance = 0.0f;
     Vec3 normal = Vec3(0.0f, 1.0f, 0.0f);
     switch (type.attack)
     {
     case EnemyAttack::Ray:
-        AddCue(Cue::Kind::EnemyShot, from + direction * 0.6f, direction, false);
+        AddCue(Cue::Kind::EnemyShot, muzzle, direction, false);
         if (Cast(enemy->body, from, direction, type.range * 1.5f, &struck, &distance, &normal))
         {
             if (struck == &player_)
@@ -297,13 +311,15 @@ void GameWorld::Attack(Actor* enemy, const EnemyMind& mind)
             {
                 continue;
             }
-            AddCue(Cue::Kind::EnemyShot, from + direction * 0.6f, direction, false);
+            AddCue(Cue::Kind::EnemyShot, muzzle, direction, false);
             projectile.live = true;
             projectile.from = enemy->body;
             projectile.position = from;
             projectile.velocity = direction * type.shot_speed;
             projectile.reach = type.range * 2.0f;
             projectile.damage = type.damage;
+            projectile.drawn_off = muzzle - from;
+            projectile.flown = 0.0f;
             Show(projectile.prop.Get(), true);
             history_.Snap(projectile.prop->root);
             for (const ecs::Entity part : projectile.prop->parts)

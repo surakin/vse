@@ -1,0 +1,12 @@
+# A weapon as a body holds it, seen from outside (a prefab): thickened to read from above.
+id b1ac0b0000000023
+entity weapon
+  component local_transform
+    scale = 2.4 2.2 1.9
+entity weapon_gun
+  parent weapon
+  component local_transform
+    position = 0 0 0
+  component mesh_reference
+    mesh = /models/blaster-h/meshes/blaster-h
+    material = /models/blaster-h/materials/colormap

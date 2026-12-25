@@ -11703,37 +11703,38 @@ animation::SkeletonInstance::palette	variable	animation	animation-skeletoninstan
 animation::JointRotation	struct	animation	animation-jointrotation	animation.md	engine/animation/components.h:89
 animation::JointRotation::joint	variable	animation	animation-jointrotation-joint	animation.md	engine/animation/components.h:91
 animation::JointRotation::rotation	variable	animation	animation-jointrotation-rotation	animation.md	engine/animation/components.h:92
-animation::JointRotations	struct	animation	animation-jointrotations	animation.md	engine/animation/components.h:104
-animation::JointRotations::list	variable	animation	animation-jointrotations-list	animation.md	engine/animation/components.h:106
-animation::HostRotationCheck	enum	animation	animation-hostrotationcheck	animation.md	engine/animation/components.h:110
-animation::HostRotationCheck::Ok	enumerator	animation	animation-hostrotationcheck-ok	animation.md	engine/animation/components.h:112
-animation::HostRotationCheck::NotFinite	enumerator	animation	animation-hostrotationcheck-notfinite	animation.md	engine/animation/components.h:113
-animation::HostRotationCheck::NotUnit	enumerator	animation	animation-hostrotationcheck-notunit	animation.md	engine/animation/components.h:114
-animation::CheckHostRotation(const Array<f32,4>&,Array<f32,4>*)	function	animation	animation-checkhostrotation-const-array-lt-f32-4-gt-amp-array-lt-f32-4-gt-star	animation.md	engine/animation/components.h:124
-animation::IsIdentityRotation(const Array<f32,4>&)	function	animation	animation-isidentityrotation-const-array-lt-f32-4-gt-amp	animation.md	engine/animation/components.h:129
-animation::SetHostJointRotation(JointRotations*,u32,const Array<f32,4>&)	function	animation	animation-sethostjointrotation-jointrotations-star-u32-const-array-lt-f32-4-gt-amp	animation.md	engine/animation/components.h:136
-animation::RootMotion	struct	animation	animation-rootmotion	animation.md	engine/animation/components.h:142
-animation::RootMotion::delta	variable	animation	animation-rootmotion-delta	animation.md	engine/animation/components.h:144
-animation::AnimationEvent	struct	animation	animation-animationevent	animation.md	engine/animation/components.h:150
-animation::AnimationEvent::entity	variable	animation	animation-animationevent-entity	animation.md	engine/animation/components.h:152
-animation::AnimationEvent::time	variable	animation	animation-animationevent-time	animation.md	engine/animation/components.h:153
-animation::AnimationEvent::name_hash	variable	animation	animation-animationevent-name-hash	animation.md	engine/animation/components.h:154
-animation::AnimationEvent::payload	variable	animation	animation-animationevent-payload	animation.md	engine/animation/components.h:155
-animation::AnimationEvents	struct	animation	animation-animationevents	animation.md	engine/animation/components.h:162
-animation::AnimationEvents::events	variable	animation	animation-animationevents-events	animation.md	engine/animation/components.h:164
-animation::AnimationResolver	class	animation	animation-animationresolver	animation.md	engine/animation/components.h:171
-animation::AnimationResolver::~AnimationResolver()	function	animation	animation-animationresolver-tilde-animationresolver	animation.md	engine/animation/components.h:174
-animation::AnimationResolver::FindSkeleton(asset::ResourceId) const	function	animation	animation-animationresolver-findskeleton-asset-resourceid-const	animation.md	engine/animation/components.h:179
-animation::AnimationResolver::FindClip(asset::ResourceId) const	function	animation	animation-animationresolver-findclip-asset-resourceid-const	animation.md	engine/animation/components.h:184
-animation::AnimationStats	struct	animation	animation-animationstats	animation.md	engine/animation/components.h:190
-animation::AnimationStats::players_updated	variable	animation	animation-animationstats-players-updated	animation.md	engine/animation/components.h:192
-animation::AnimationStats::refused	variable	animation	animation-animationstats-refused	animation.md	engine/animation/components.h:193
-animation::AnimationStats::events	variable	animation	animation-animationstats-events	animation.md	engine/animation/components.h:194
-animation::AnimationStats::events_dropped	variable	animation	animation-animationstats-events-dropped	animation.md	engine/animation/components.h:195
-animation::RegisterAnimationComponents(storage::ComponentRegistry*)	function	animation	animation-registeranimationcomponents-storage-componentregistry-star	animation.md	engine/animation/components.h:202
-animation::AnimationSystem	class	animation	animation-animationsystem	animation.md	engine/animation/components.h:210
-animation::AnimationSystem::AnimationSystem(const AnimationResolver*)	function	animation	animation-animationsystem-animationsystem-const-animationresolver-star	animation.md	engine/animation/components.h:216
-animation::AnimationSystem::Update(ecs::World*,jobs::Scheduler*,f32)	function	animation	animation-animationsystem-update-ecs-world-star-jobs-scheduler-star-f32	animation.md	engine/animation/components.h:226
+animation::JointRotation::replaces	variable	animation	animation-jointrotation-replaces	animation.md	engine/animation/components.h:94
+animation::JointRotations	struct	animation	animation-jointrotations	animation.md	engine/animation/components.h:107
+animation::JointRotations::list	variable	animation	animation-jointrotations-list	animation.md	engine/animation/components.h:109
+animation::HostRotationCheck	enum	animation	animation-hostrotationcheck	animation.md	engine/animation/components.h:113
+animation::HostRotationCheck::Ok	enumerator	animation	animation-hostrotationcheck-ok	animation.md	engine/animation/components.h:115
+animation::HostRotationCheck::NotFinite	enumerator	animation	animation-hostrotationcheck-notfinite	animation.md	engine/animation/components.h:116
+animation::HostRotationCheck::NotUnit	enumerator	animation	animation-hostrotationcheck-notunit	animation.md	engine/animation/components.h:117
+animation::CheckHostRotation(const Array<f32,4>&,Array<f32,4>*)	function	animation	animation-checkhostrotation-const-array-lt-f32-4-gt-amp-array-lt-f32-4-gt-star	animation.md	engine/animation/components.h:127
+animation::IsIdentityRotation(const Array<f32,4>&)	function	animation	animation-isidentityrotation-const-array-lt-f32-4-gt-amp	animation.md	engine/animation/components.h:132
+animation::SetHostJointRotation(JointRotations*,u32,const Array<f32,4>&)	function	animation	animation-sethostjointrotation-jointrotations-star-u32-const-array-lt-f32-4-gt-amp	animation.md	engine/animation/components.h:139
+animation::RootMotion	struct	animation	animation-rootmotion	animation.md	engine/animation/components.h:145
+animation::RootMotion::delta	variable	animation	animation-rootmotion-delta	animation.md	engine/animation/components.h:147
+animation::AnimationEvent	struct	animation	animation-animationevent	animation.md	engine/animation/components.h:153
+animation::AnimationEvent::entity	variable	animation	animation-animationevent-entity	animation.md	engine/animation/components.h:155
+animation::AnimationEvent::time	variable	animation	animation-animationevent-time	animation.md	engine/animation/components.h:156
+animation::AnimationEvent::name_hash	variable	animation	animation-animationevent-name-hash	animation.md	engine/animation/components.h:157
+animation::AnimationEvent::payload	variable	animation	animation-animationevent-payload	animation.md	engine/animation/components.h:158
+animation::AnimationEvents	struct	animation	animation-animationevents	animation.md	engine/animation/components.h:165
+animation::AnimationEvents::events	variable	animation	animation-animationevents-events	animation.md	engine/animation/components.h:167
+animation::AnimationResolver	class	animation	animation-animationresolver	animation.md	engine/animation/components.h:174
+animation::AnimationResolver::~AnimationResolver()	function	animation	animation-animationresolver-tilde-animationresolver	animation.md	engine/animation/components.h:177
+animation::AnimationResolver::FindSkeleton(asset::ResourceId) const	function	animation	animation-animationresolver-findskeleton-asset-resourceid-const	animation.md	engine/animation/components.h:182
+animation::AnimationResolver::FindClip(asset::ResourceId) const	function	animation	animation-animationresolver-findclip-asset-resourceid-const	animation.md	engine/animation/components.h:187
+animation::AnimationStats	struct	animation	animation-animationstats	animation.md	engine/animation/components.h:193
+animation::AnimationStats::players_updated	variable	animation	animation-animationstats-players-updated	animation.md	engine/animation/components.h:195
+animation::AnimationStats::refused	variable	animation	animation-animationstats-refused	animation.md	engine/animation/components.h:196
+animation::AnimationStats::events	variable	animation	animation-animationstats-events	animation.md	engine/animation/components.h:197
+animation::AnimationStats::events_dropped	variable	animation	animation-animationstats-events-dropped	animation.md	engine/animation/components.h:198
+animation::RegisterAnimationComponents(storage::ComponentRegistry*)	function	animation	animation-registeranimationcomponents-storage-componentregistry-star	animation.md	engine/animation/components.h:205
+animation::AnimationSystem	class	animation	animation-animationsystem	animation.md	engine/animation/components.h:213
+animation::AnimationSystem::AnimationSystem(const AnimationResolver*)	function	animation	animation-animationsystem-animationsystem-const-animationresolver-star	animation.md	engine/animation/components.h:219
+animation::AnimationSystem::Update(ecs::World*,jobs::Scheduler*,f32)	function	animation	animation-animationsystem-update-ecs-world-star-jobs-scheduler-star-f32	animation.md	engine/animation/components.h:229
 animation::ManagerResolver	class	animation	animation-managerresolver	animation.md	engine/animation/manager_resolver.h:17
 animation::ManagerResolver::ManagerResolver(const asset::ResourceManager*)	function	animation	animation-managerresolver-managerresolver-const-asset-resourcemanager-star	animation.md	engine/animation/manager_resolver.h:23
 animation::ManagerResolver::FindSkeleton(asset::ResourceId) const	function	animation	animation-managerresolver-findskeleton-asset-resourceid-const	animation.md	engine/animation/manager_resolver.h:29
@@ -12861,34 +12862,35 @@ ui::KeyChord::modifiers	variable	ui	ui-keychord-modifiers	ui.md	engine/ui/popup.
 ui::KeyChord::operator==(const KeyChord&) const	function	ui	ui-keychord-operator-eq-eq-const-keychord-amp-const	ui.md	engine/ui/popup.h:51
 ui::PlacePopup(Size,const Rect&,Placement,const Rect&)	function	ui	ui-placepopup-size-const-rect-amp-placement-const-rect-amp	ui.md	engine/ui/popup.h:67
 ui::ChordText(const KeyChord&)	function	ui	ui-chordtext-const-keychord-amp	ui.md	engine/ui/popup.h:76
-ui::SettingsView	class	ui	ui-settingsview	ui.md	engine/ui/settings_view.h:44
-ui::SettingsView::kDefaultGroup	variable	ui	ui-settingsview-kdefaultgroup	ui.md	engine/ui/settings_view.h:48
-ui::SettingsView::kAdvancedText	variable	ui	ui-settingsview-kadvancedtext	ui.md	engine/ui/settings_view.h:50
-ui::SettingsView::kRestartText	variable	ui	ui-settingsview-krestarttext	ui.md	engine/ui/settings_view.h:52
-ui::SettingsView::kLabelWidth	variable	ui	ui-settingsview-klabelwidth	ui.md	engine/ui/settings_view.h:54
-ui::SettingsView::kGap	variable	ui	ui-settingsview-kgap	ui.md	engine/ui/settings_view.h:56
-ui::SettingsView::kSliderWidth	variable	ui	ui-settingsview-ksliderwidth	ui.md	engine/ui/settings_view.h:58
-ui::SettingsView::kFloatDecimals	variable	ui	ui-settingsview-kfloatdecimals	ui.md	engine/ui/settings_view.h:60
-ui::SettingsView::SettingsView(settings::Settings*,StringView,StringView)	function	ui	ui-settingsview-settingsview-settings-settings-star-stringview-stringview	ui.md	engine/ui/settings_view.h:67
-ui::SettingsView::~SettingsView()	function	ui	ui-settingsview-tilde-settingsview	ui.md	engine/ui/settings_view.h:69
-ui::SettingsView::SettingsView(const SettingsView&)	function	ui	ui-settingsview-settingsview-const-settingsview-amp	ui.md	engine/ui/settings_view.h:70
-ui::SettingsView::operator=(const SettingsView&)	function	ui	ui-settingsview-operator-eq-const-settingsview-amp	ui.md	engine/ui/settings_view.h:71
-ui::SettingsView::SetApply(settings::ApplyFn,void*)	function	ui	ui-settingsview-setapply-settings-applyfn-void-star	ui.md	engine/ui/settings_view.h:77
-ui::SettingsView::Rebuild()	function	ui	ui-settingsview-rebuild	ui.md	engine/ui/settings_view.h:79
-ui::SettingsView::Refresh()	function	ui	ui-settingsview-refresh	ui.md	engine/ui/settings_view.h:81
-ui::SettingsView::Message() const	function	ui	ui-settingsview-message-const	ui.md	engine/ui/settings_view.h:85
-ui::SettingsView::RestartPending() const	function	ui	ui-settingsview-restartpending-const	ui.md	engine/ui/settings_view.h:89
-ui::SettingsView::RowCount() const	function	ui	ui-settingsview-rowcount-const	ui.md	engine/ui/settings_view.h:93
-ui::SettingsView::RowOf(settings::SettingId) const	function	ui	ui-settingsview-rowof-settings-settingid-const	ui.md	engine/ui/settings_view.h:98
-ui::SettingsView::ControlOf(settings::SettingId) const	function	ui	ui-settingsview-controlof-settings-settingid-const	ui.md	engine/ui/settings_view.h:104
-ui::SettingsView::SpinOf(settings::SettingId) const	function	ui	ui-settingsview-spinof-settings-settingid-const	ui.md	engine/ui/settings_view.h:109
-ui::SettingsView::RestartNoteOf(settings::SettingId) const	function	ui	ui-settingsview-restartnoteof-settings-settingid-const	ui.md	engine/ui/settings_view.h:114
-ui::SettingsView::AdvancedBox() const	function	ui	ui-settingsview-advancedbox-const	ui.md	engine/ui/settings_view.h:119
-ui::SettingsView::SetAdvancedShown(bool)	function	ui	ui-settingsview-setadvancedshown-bool	ui.md	engine/ui/settings_view.h:125
-ui::SettingsView::Refreshes() const	function	ui	ui-settingsview-refreshes-const	ui.md	engine/ui/settings_view.h:129
-ui::SettingsView::OnRestartNeeded()	function	ui	ui-settingsview-onrestartneeded	ui.md	engine/ui/settings_view.h:131
-ui::SettingsView::Update(f32)	function	ui	ui-settingsview-update-f32	ui.md	engine/ui/settings_view.h:133
-ui::SettingsView::WantsUpdate() const	function	ui	ui-settingsview-wantsupdate-const	ui.md	engine/ui/settings_view.h:137
+ui::SettingsView	class	ui	ui-settingsview	ui.md	engine/ui/settings_view.h:46
+ui::SettingsView::kDefaultGroup	variable	ui	ui-settingsview-kdefaultgroup	ui.md	engine/ui/settings_view.h:50
+ui::SettingsView::kAdvancedText	variable	ui	ui-settingsview-kadvancedtext	ui.md	engine/ui/settings_view.h:52
+ui::SettingsView::kRestartText	variable	ui	ui-settingsview-krestarttext	ui.md	engine/ui/settings_view.h:54
+ui::SettingsView::kLabelWidth	variable	ui	ui-settingsview-klabelwidth	ui.md	engine/ui/settings_view.h:56
+ui::SettingsView::kGap	variable	ui	ui-settingsview-kgap	ui.md	engine/ui/settings_view.h:58
+ui::SettingsView::kSliderWidth	variable	ui	ui-settingsview-ksliderwidth	ui.md	engine/ui/settings_view.h:60
+ui::SettingsView::kSpinWidth	variable	ui	ui-settingsview-kspinwidth	ui.md	engine/ui/settings_view.h:62
+ui::SettingsView::kFloatDecimals	variable	ui	ui-settingsview-kfloatdecimals	ui.md	engine/ui/settings_view.h:64
+ui::SettingsView::SettingsView(settings::Settings*,StringView,StringView)	function	ui	ui-settingsview-settingsview-settings-settings-star-stringview-stringview	ui.md	engine/ui/settings_view.h:71
+ui::SettingsView::~SettingsView()	function	ui	ui-settingsview-tilde-settingsview	ui.md	engine/ui/settings_view.h:73
+ui::SettingsView::SettingsView(const SettingsView&)	function	ui	ui-settingsview-settingsview-const-settingsview-amp	ui.md	engine/ui/settings_view.h:74
+ui::SettingsView::operator=(const SettingsView&)	function	ui	ui-settingsview-operator-eq-const-settingsview-amp	ui.md	engine/ui/settings_view.h:75
+ui::SettingsView::SetApply(settings::ApplyFn,void*)	function	ui	ui-settingsview-setapply-settings-applyfn-void-star	ui.md	engine/ui/settings_view.h:81
+ui::SettingsView::Rebuild()	function	ui	ui-settingsview-rebuild	ui.md	engine/ui/settings_view.h:83
+ui::SettingsView::Refresh()	function	ui	ui-settingsview-refresh	ui.md	engine/ui/settings_view.h:85
+ui::SettingsView::Message() const	function	ui	ui-settingsview-message-const	ui.md	engine/ui/settings_view.h:89
+ui::SettingsView::RestartPending() const	function	ui	ui-settingsview-restartpending-const	ui.md	engine/ui/settings_view.h:93
+ui::SettingsView::RowCount() const	function	ui	ui-settingsview-rowcount-const	ui.md	engine/ui/settings_view.h:97
+ui::SettingsView::RowOf(settings::SettingId) const	function	ui	ui-settingsview-rowof-settings-settingid-const	ui.md	engine/ui/settings_view.h:102
+ui::SettingsView::ControlOf(settings::SettingId) const	function	ui	ui-settingsview-controlof-settings-settingid-const	ui.md	engine/ui/settings_view.h:108
+ui::SettingsView::SpinOf(settings::SettingId) const	function	ui	ui-settingsview-spinof-settings-settingid-const	ui.md	engine/ui/settings_view.h:113
+ui::SettingsView::RestartNoteOf(settings::SettingId) const	function	ui	ui-settingsview-restartnoteof-settings-settingid-const	ui.md	engine/ui/settings_view.h:118
+ui::SettingsView::AdvancedBox() const	function	ui	ui-settingsview-advancedbox-const	ui.md	engine/ui/settings_view.h:123
+ui::SettingsView::SetAdvancedShown(bool)	function	ui	ui-settingsview-setadvancedshown-bool	ui.md	engine/ui/settings_view.h:129
+ui::SettingsView::Refreshes() const	function	ui	ui-settingsview-refreshes-const	ui.md	engine/ui/settings_view.h:133
+ui::SettingsView::OnRestartNeeded()	function	ui	ui-settingsview-onrestartneeded	ui.md	engine/ui/settings_view.h:135
+ui::SettingsView::Update(f32)	function	ui	ui-settingsview-update-f32	ui.md	engine/ui/settings_view.h:137
+ui::SettingsView::WantsUpdate() const	function	ui	ui-settingsview-wantsupdate-const	ui.md	engine/ui/settings_view.h:141
 ui::FontProvider	class	ui	ui-fontprovider	ui.md	engine/ui/surface.h:30
 ui::FontProvider::~FontProvider()	function	ui	ui-fontprovider-tilde-fontprovider	ui.md	engine/ui/surface.h:33
 ui::FontProvider::Resolve(u32)	function	ui	ui-fontprovider-resolve-u32	ui.md	engine/ui/surface.h:39

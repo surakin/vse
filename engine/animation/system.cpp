@@ -73,7 +73,15 @@ void ApplyJointRotations(const JointRotations& rotations, LocalPose* pose)
 {
     for (usize k = 0; k < rotations.list.Size(); ++k)
     {
-        if (rotations.list[k].joint < pose->joint_count)
+        if (rotations.list[k].joint >= pose->joint_count)
+        {
+            continue;
+        }
+        if (rotations.list[k].replaces)
+        {
+            pose->rotation[rotations.list[k].joint] = rotations.list[k].rotation;
+        }
+        else
         {
             ComposeJointRotation(pose, rotations.list[k].joint, rotations.list[k].rotation);
         }
@@ -141,6 +149,7 @@ void SetHostJointRotation(JointRotations* rotations, u32 joint, const Array<f32,
     if (present)
     {
         rotations->list[at].rotation = rotation;
+        rotations->list[at].replaces = false;  // a host's rotation is added to the pose
         return;
     }
     JointRotation entry;

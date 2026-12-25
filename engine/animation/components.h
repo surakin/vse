@@ -90,14 +90,17 @@ struct JointRotation
 {
     u32 joint = 0;                                        ///< The joint's index in the skeleton.
     Array<f32, 4> rotation = {{0.0f, 0.0f, 0.0f, 1.0f}};  ///< A unit quaternion (x, y, z, w), never the identity.
+    /// Put in place of the pose's rotation, not composed with it: an arm held out whatever the clip does.
+    bool replaces = false;
 };
 
 /// Rotations a host adds to joints of a playing skeleton (a head that follows where the player looks), kept in order
 /// of joint, at most one per joint.
 ///
 /// After the entity's clips are sampled and blended, each joint's local rotation becomes the pose's rotation composed
-/// with this one (`pose * added`, so the rotation is about the joint's own axes whatever the clip does). The entity
-/// need not play a clip: the bind pose gets the rotations. Present on entities that have a
+/// with this one (`pose * added`, so the rotation is about the joint's own axes whatever the clip does), or is set to
+/// it when [[animation::JointRotation::replaces]] is set. The entity need not play a clip: the bind pose gets the
+/// rotations. Present on entities that have a
 /// [[animation::SkeletonInstance]]; derived (not saved).
 ///
 /// - Thread-safety: thread-compatible; the system reads it from a job that owns the entity's chunk.

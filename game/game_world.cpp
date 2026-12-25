@@ -49,6 +49,20 @@ constexpr f32 kFadeSeconds = 0.2f;
 constexpr f32 kHoldRight = 0.11f;
 constexpr f32 kHoldDown = 0.11f;
 constexpr f32 kHoldAhead = 0.36f;
+// The characters' right arm in the models' "holding-right" pose, and where its hand then is from the feet.
+constexpr u32 kGunArm = 5;
+constexpr f32 kArmHeld[4] = {0.0f, -0.5f, 0.0f, -0.8660254f};
+constexpr f32 kHandRight = 0.72f;
+constexpr f32 kHandUp = 0.69f;
+constexpr f32 kHandAhead = 0.46f;
+// How far ahead of the hand each model's origin goes: the rifle's is at its muzzle, the others' in their middle.
+constexpr f32 kRifleReach = 0.85f;
+constexpr f32 kRepeaterReach = 0.35f;
+// From the hand to the end of each barrel.
+constexpr f32 kRifleLength = 0.85f;
+constexpr f32 kRepeaterLength = 1.05f;
+// A shot drawn from the barrel has come onto its line after this far.
+constexpr f32 kShotJoins = 4.0f;
 constexpr const char* kGaitClips[4] = {"idle", "walk", "sprint", "die"};
 // The player's model, then the enemies' in the order of `EnemyKind`.
 constexpr const char* kModels[4] = {"character-male-a", "character-robot", "character-alien", "character-soldier"};
@@ -92,6 +106,7 @@ GameWorld::~GameWorld()
         for (UniquePtr<Actor>& enemy : enemies_)
         {
             destroy(enemy->prop);
+            destroy(enemy->gun);
         }
         for (Pickup& pickup : pickups_)
         {
@@ -104,6 +119,10 @@ GameWorld::~GameWorld()
         for (UniquePtr<Prop>& held : held_)
         {
             destroy(held);
+        }
+        for (UniquePtr<Prop>& carried : carried_)
+        {
+            destroy(carried);
         }
         scene::DestroyLevel(&station_, *world_, index_);
     }
@@ -385,6 +404,7 @@ UniquePtr<GameWorld::Prop> GameWorld::Spawn(const char* prefab)
 bool GameWorld::SpawnActor(Actor* actor, const char* prefab, const Vec3& feet, i32 health)
 {
     actor->prop = Spawn(prefab);
+    unposed_ = true;
     if (actor->prop.Get() == nullptr)
     {
         return false;
@@ -405,6 +425,16 @@ bool GameWorld::SpawnActor(Actor* actor, const char* prefab, const Vec3& feet, i
         return Fail("a character could not be described");
     }
     Place(actor->prop.Get(), feet, Quaternion::Identity());
+    if (actor != &player_ && kEnemyTypes[static_cast<u32>(actor->kind)].attack != EnemyAttack::Melee)
+    {
+        actor->gun = Spawn(actor->kind == EnemyKind::Drone ? "/prefabs/weapon_drone" : "/prefabs/weapon_trooper");
+        if (actor->gun.Get() == nullptr)
+        {
+            return false;
+        }
+        PlaceGun(actor->gun.Get(), feet, 0.0f, 0.0f);
+        HoldOut(*actor, true);
+    }
     return true;
 }
 
@@ -567,7 +597,91 @@ bool GameWorld::SpawnThings()
         }
         Show(held_[weapon].Get(), false);
     }
+    const char* const carried[kWeapons] = {"/prefabs/weapon_rifle", "/prefabs/weapon_repeater"};
+    for (u32 weapon = 0; weapon < kWeapons; ++weapon)
+    {
+        carried_[weapon] = Spawn(carried[weapon]);
+        if (carried_[weapon].Get() == nullptr)
+        {
+            return false;
+        }
+        PlaceGun(carried_[weapon].Get(), position_, yaw_, weapon == 0 ? kRifleReach : kRepeaterReach);
+        Show(carried_[weapon].Get(), static_cast<u32>(arsenal_.Current()) == weapon);
+    }
+    HoldOut(player_, true);
     return true;
+}
+
+void GameWorld::HoldOut(const Actor& actor, bool holding)
+{
+    for (const ecs::Entity part : actor.prop->parts)
+    {
+        if (!holding)
+        {
+            static_cast<void>(world_->Remove<animation::JointRotations>(part));
+            continue;
+        }
+        if (world_->Has<animation::JointRotations>(part))
+        {
+            continue;
+        }
+        animation::JointRotations arm;
+        arm.list.Push(animation::JointRotation{kGunArm, {{kArmHeld[0], kArmHeld[1], kArmHeld[2], kArmHeld[3]}}, true});
+        const ecs::Status status = world_->Add(part, Move(arm));
+        ENGINE_ASSERT(status == ecs::Status::Ok, "a character's arm could not be held out");
+    }
+}
+
+Vec3 GameWorld::GunPoint(const Vec3& feet, f32 yaw, f32 ahead)
+{
+    const Vec3 forward(Sin(yaw), 0.0f, Cos(yaw));
+    const Vec3 right(-forward.z, 0.0f, forward.x);
+    return feet + right * kHandRight + Vec3(0.0f, kHandUp, 0.0f) + forward * (kHandAhead + ahead);
+}
+
+void GameWorld::PlaceGuns()
+{
+    const auto snap = [&](Prop* prop)
+    {
+        history_.Snap(prop->root);
+        for (const ecs::Entity part : prop->parts)
+        {
+            history_.Snap(part);
+        }
+    };
+    for (u32 weapon = 0; weapon < kWeapons; ++weapon)
+    {
+        PlaceGun(carried_[weapon].Get(), position_, yaw_, weapon == 0 ? kRifleReach : kRepeaterReach);
+        Show(carried_[weapon].Get(), player_.health != 0 && static_cast<u32>(arsenal_.Current()) == weapon);
+    }
+    HoldOut(player_, player_.health != 0);
+    for (const UniquePtr<Actor>& enemy : enemies_)
+    {
+        if (enemy->gun.Get() != nullptr)
+        {
+            PlaceGun(enemy->gun.Get(), enemy->position, enemy->yaw, 0.0f);
+            Show(enemy->gun.Get(), enemy->health != 0);
+            HoldOut(*enemy, enemy->health != 0);
+        }
+    }
+    transforms_->RunSimulation(*world_, 0.0f);
+    for (const UniquePtr<Prop>& carried : carried_)
+    {
+        snap(carried.Get());
+    }
+    for (const UniquePtr<Actor>& enemy : enemies_)
+    {
+        if (enemy->gun.Get() != nullptr)
+        {
+            snap(enemy->gun.Get());
+        }
+    }
+}
+
+void GameWorld::PlaceGun(Prop* gun, const Vec3& feet, f32 yaw, f32 reach)
+{
+    // The models point along -Z.
+    Place(gun, GunPoint(feet, yaw, reach), Quaternion::FromAxisAngle(kUp, yaw + 3.14159265f));
 }
 
 void GameWorld::Show(Prop* prop, bool shown)
@@ -633,6 +747,15 @@ void GameWorld::PlacePlayer(const Vec3& feet)
     for (const ecs::Entity part : player_.prop->parts)
     {
         history_.Snap(part);
+    }
+    for (u32 weapon = 0; weapon < kWeapons; ++weapon)
+    {
+        PlaceGun(carried_[weapon].Get(), feet, yaw_, weapon == 0 ? kRifleReach : kRepeaterReach);
+        history_.Snap(carried_[weapon]->root);
+        for (const ecs::Entity part : carried_[weapon]->parts)
+        {
+            history_.Snap(part);
+        }
     }
 }
 
@@ -786,8 +909,11 @@ void GameWorld::Shoot(const PlayerControls& controls)
     heard.Set("position", script::Value::FromVec3(position_));
     heard.Set("weapon", script::Value::FromInt(static_cast<i64>(weapon) + 1));
     runtime_->Events().Emit(StringView("shot"), Move(heard), 0);
-    AddCue(weapon == Weapon::Rifle ? Cue::Kind::RifleShot : Cue::Kind::RepeaterShot, from + direction * 0.8f, direction,
-           true);
+    // From above the gun in the hand is seen, and the shot is drawn leaving it; through the eyes it has its own place.
+    const bool above = controls.shot_height < kHandUp + 0.5f;
+    const Vec3 muzzle = GunPoint(position_, yaw_, weapon == Weapon::Rifle ? kRifleLength : kRepeaterLength);
+    AddCue(weapon == Weapon::Rifle ? Cue::Kind::RifleShot : Cue::Kind::RepeaterShot,
+           above ? muzzle : from + direction * 0.8f, direction, true);
     if (spec.speed == 0.0f)
     {
         Actor* enemy = nullptr;
@@ -815,6 +941,9 @@ void GameWorld::Shoot(const PlayerControls& controls)
         projectile.velocity = direction * spec.speed;
         projectile.reach = spec.range;
         projectile.damage = spec.damage;
+        projectile.drawn_off = above ? muzzle - (from + direction * (kHandAhead + kRepeaterLength))
+                                     : Vec3(0.0f, 0.0f, 0.0f);
+        projectile.flown = 0.0f;
         Show(projectile.prop.Get(), true);
         history_.Snap(projectile.prop->root);
         for (const ecs::Entity part : projectile.prop->parts)
@@ -857,6 +986,7 @@ void GameWorld::StepProjectiles(f32 seconds)
         }
         projectile.position = projectile.position + direction * step;
         projectile.reach -= step;
+        projectile.flown += step;
         if (struck || !(projectile.reach > 0.0f))
         {
             projectile.live = false;
@@ -866,7 +996,8 @@ void GameWorld::StepProjectiles(f32 seconds)
         // The model stands along +Y: tipped onto the way it flies.
         const Quaternion turn = Quaternion::FromAxisAngle(kUp, Atan2(direction.x, direction.z)) *
                                 Quaternion::FromAxisAngle(Vec3(1.0f, 0.0f, 0.0f), 1.57079633f - Asin(direction.y));
-        Place(projectile.prop.Get(), projectile.position, turn);
+        const f32 off = projectile.flown < kShotJoins ? 1.0f - projectile.flown / kShotJoins : 0.0f;
+        Place(projectile.prop.Get(), projectile.position + projectile.drawn_off * off, turn);
     }
 }
 
@@ -1022,6 +1153,11 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
     TakePickups();
 
     Place(player_.prop.Get(), position_, Quaternion::FromAxisAngle(kUp, yaw_));
+    for (u32 weapon = 0; weapon < kWeapons; ++weapon)
+    {
+        PlaceGun(carried_[weapon].Get(), position_, yaw_, weapon == 0 ? kRifleReach : kRepeaterReach);
+    }
+    HoldOut(player_, player_.health != 0);
     spin_ += static_cast<f32>(seconds) * 1.5f;
     spin_ = spin_ > 6.2831853f ? spin_ - 6.2831853f : spin_;
     for (Pickup& pickup : pickups_)
@@ -1037,12 +1173,28 @@ void GameWorld::Tick(const PlayerControls& asked, f64 seconds, u64 nanos, jobs::
     {
         *self = ActorBody{yaw_, player_.health};
     }
+    PoseNewActors();
     transforms_->RunSimulation(*world_, static_cast<f32>(seconds));
+}
+
+void GameWorld::PoseNewActors()
+{
+    if (!unposed_ || animation_.Get() == nullptr)
+    {
+        return;
+    }
+    unposed_ = false;
+    animation_->Update(world_.Get(), nullptr, 0.0f);  // no time passes: those already posed stay as they were
 }
 
 void GameWorld::Hold(const renderer::Camera* held)
 {
     Show(player_.prop.Get(), held == nullptr);
+    for (u32 weapon = 0; weapon < kWeapons; ++weapon)
+    {
+        Show(carried_[weapon].Get(),
+             held == nullptr && player_.health != 0 && static_cast<u32>(arsenal_.Current()) == weapon);
+    }
     for (u32 weapon = 0; weapon < kWeapons; ++weapon)
     {
         Show(held_[weapon].Get(), held != nullptr && static_cast<u32>(arsenal_.Current()) == weapon);
@@ -1095,6 +1247,7 @@ void GameWorld::Rebind(rhi::Device* device)
 
 void GameWorld::PrepareMeshes()
 {
+    PoseNewActors();
     Vector<renderer::GpuMesh*> pending;
     world_->Query<ecs::Read<scene::MeshRenderer>>().ForEach(
         [&](const scene::MeshRenderer& mr)

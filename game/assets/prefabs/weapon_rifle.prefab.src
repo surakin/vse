@@ -1,0 +1,26 @@
+# A weapon as a body holds it, seen from outside (a prefab): one and a half times as thick as the model, shorter.
+id b1ac0b0000000020
+entity weapon
+  component local_transform
+    scale = 2.4 2.2 0.9
+entity weapon_gun
+  parent weapon
+  component local_transform
+    position = 0 0 0
+  component mesh_reference
+    mesh = /models/blaster-e/meshes/blaster-e
+    material = /models/blaster-e/materials/colormap
+entity weapon_scope
+  parent weapon
+  component local_transform
+    position = -0.045 0.08 0.73
+  component mesh_reference
+    mesh = /models/blaster-e/meshes/scope
+    material = /models/blaster-e/materials/colormap
+entity weapon_magazine
+  parent weapon
+  component local_transform
+    position = -0.045 -0.065 0.745
+  component mesh_reference
+    mesh = /models/blaster-e/meshes/magazine
+    material = /models/blaster-e/materials/colormap

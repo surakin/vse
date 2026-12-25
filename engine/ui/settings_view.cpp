@@ -36,6 +36,31 @@ String<HeapAllocator> Owned(StringView text)
     return String<HeapAllocator>(HeapAllocator::Default(), text);
 }
 
+// What a row is called: the declared label, or the key's last part with spaces and a capital ("Render scale").
+String<HeapAllocator> RowName(const settings::SettingDesc& desc)
+{
+    if (desc.label != nullptr)
+    {
+        return Owned(View(desc.label));
+    }
+    const char* last = desc.key;
+    for (const char* at = desc.key; *at != '\0'; ++at)
+    {
+        last = *at == '.' ? at + 1 : last;
+    }
+    char name[96];
+    usize length = 0;
+    for (; last[length] != '\0' && length + 1 < sizeof(name); ++length)
+    {
+        name[length] = last[length] == '_' ? ' ' : last[length];
+    }
+    if (length > 0 && name[0] >= 'a' && name[0] <= 'z')
+    {
+        name[0] = static_cast<char>(name[0] - 'a' + 'A');
+    }
+    return Owned(StringView(name, length));
+}
+
 const char* SetErrorText(settings::SetError error)
 {
     switch (error)
@@ -231,8 +256,8 @@ void SettingsView::AddRow(const settings::SettingDesc& desc, settings::SettingId
     UniquePtr<BoxLayout> line = MakeUnique<BoxLayout>(Orientation::Horizontal, StringView("row"));
     line->SetSpacing(kGap);
     row.row = line.Get();
-    UniquePtr<Label> label = MakeUnique<Label>(StringView("label"),
-                                               desc.label != nullptr ? View(desc.label) : View(desc.key));
+    UniquePtr<Label> label = MakeUnique<Label>(StringView("label"), RowName(desc).View());
+    label->SetEllipsis(true);  // never under the control
     LayoutProps label_props;
     label_props.min.w = kLabelWidth;
     label_props.max.w = kLabelWidth;
@@ -280,6 +305,9 @@ void SettingsView::AddRow(const settings::SettingDesc& desc, settings::SettingId
             spin->SetDecimals(kFloatDecimals);
         }
         row.spin = spin.Get();
+        LayoutProps spin_props;
+        spin_props.min.w = kSpinWidth;
+        spin->SetProps(spin_props);
         spin->OnChanged().Connect(&SettingsView::SpinChanged, link);
         line->AddChild(UniquePtr<Widget>(spin.Release()));
         break;
@@ -451,7 +479,7 @@ void SettingsView::Commit(usize index, const settings::Value& value)
         char line[320];
         const char* why = result.error == settings::SetError::BadValue ? settings::ValueErrorName(result.value)
                                                                        : SetErrorText(result.error);
-        FormatTo(line, sizeof(line), "%s: %s", desc->label != nullptr ? desc->label : desc->key, why);
+        FormatTo(line, sizeof(line), "%s: %s", RowName(*desc).CStr(), why);
         message_ = Owned(View(line));
     }
     else

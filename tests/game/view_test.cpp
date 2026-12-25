@@ -100,3 +100,17 @@ TEST_CASE("game: the view keeps the facing across a switch and moves as it looks
     view.Pointer(true, 0.3f, 0.2f);
     CHECK(view.Controls(0.0f, 0.0f, false, feet, kViewAspect).aiming);
 }
+
+TEST_CASE("game: from above, ahead is where the player faces", "[game]")
+{
+    game::PlayerView view;
+    const Vec3 feet(0.0f, 0.0f, 0.0f);
+    view.Pointer(true, 0.5f, 0.5f);
+    view.Pointer(true, 0.9f, 0.5f);  // to the east of the player
+    game::PlayerControls controls = view.Controls(0.0f, 1.0f, false, feet, kViewAspect);
+    REQUIRE(controls.aiming);
+    CHECK(controls.move_x > 0.9f);
+    CHECK(Abs(controls.move_z) < 0.3f);
+    controls = view.Controls(1.0f, 0.0f, false, feet, kViewAspect);  // its right is then south
+    CHECK(controls.move_z > 0.9f);
+}

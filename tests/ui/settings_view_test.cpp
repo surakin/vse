@@ -306,3 +306,35 @@ TEST_CASE("Rebuild from a handler during a dispatch ends, and the old controls d
     rig.ClickControl(rig.app.vsync);
     CHECK(rig.applied == 1);
 }
+
+TEST_CASE("SettingsView: a narrow screen keeps a spin box wide enough for its value", "[ui][settings]")
+{
+    settings::Registry registry;
+    settings::SettingDesc d = settings::MakeInt("game.crowd", 0, 0, 2000);
+    d.label = "Crowd";
+    d.flags = settings::kRestartRequired;
+    const settings::SettingId crowd = registry.Register(d);
+    const settings::SettingId long_key = registry.Register(
+        settings::MakeBool("game.a_very_long_setting_name_here", false));
+    settings::Settings settings(registry);
+    settings::LoadOptions o;
+    o.app_name = "ui-test";
+    o.use_environment = false;
+    o.use_policy = false;
+    settings.Load(o);
+    Harness h(460, 400, 1, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
+    UniquePtr<SettingsView> v = MakeUnique<SettingsView>(&settings, StringView("game."), StringView("view"));
+    SettingsView* view = v.Get();
+    LayoutProps fill;
+    fill.fill_parent = true;
+    view->SetProps(fill);
+    h.GetSurface().Root()->AddChild(UniquePtr<Widget>(v.Release()));
+    h.Advance(0);
+
+    SpinBox* spin = view->SpinOf(crowd);
+    CHECK(spin->Bounds().w >= spin->Measure(Constraints()).w);
+    CHECK(spin->Bounds().x + spin->Bounds().w <= 460.0f);
+    const Widget* row = view->RowOf(long_key);
+    const Label* label = static_cast<const Label*>(row->ChildAt(0));
+    CHECK(label->GetText() == StringView("A very long setting name here"));
+}

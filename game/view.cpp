@@ -13,6 +13,7 @@ namespace
 constexpr f32 kPi = 3.14159265f;
 constexpr f32 kGunHeight = 1.0f;
 constexpr f32 kShotFromEyes = 1.6f;
+constexpr f32 kAimAtFeet = 0.3f;  // metres: nearer, the direction to it means nothing
 constexpr f32 kMaxPitch = 85.0f * kPi / 180.0f;
 
 }  // namespace
@@ -73,14 +74,28 @@ PlayerControls PlayerView::Controls(f32 strafe, f32 forward, bool sprint, const 
         controls.shot_height = kShotFromEyes;
         return controls;
     }
-    controls.move_x = strafe;
-    controls.move_z = -forward;
     controls.shot_height = kGunHeight;
     if (aiming_)
     {
         controls.aiming = PointUnderPointer(TopDownCamera(feet, aspect), pointer_x_, pointer_y_, kGunHeight,
                                             &controls.aim);
     }
+    // Ahead is where the player faces: towards the pointer. Until it aims, or with the pointer on the player, up the
+    // screen is ahead.
+    Vec3 ahead(0.0f, 0.0f, -1.0f);
+    if (controls.aiming)
+    {
+        const Vec3 toward(controls.aim.x - feet.x, 0.0f, controls.aim.z - feet.z);
+        const f32 length = toward.Length();
+        if (length > kAimAtFeet)
+        {
+            ahead = toward * (1.0f / length);
+        }
+    }
+    const Vec3 right(-ahead.z, 0.0f, ahead.x);
+    const Vec3 move = ahead * forward + right * strafe;
+    controls.move_x = move.x;
+    controls.move_z = move.z;
     return controls;
 }
 

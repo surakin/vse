@@ -1,5 +1,6 @@
 // The game's weapons, health and pickups: the rules of the magazines, what a shot hits and what stops it, and what the
 // scripts hear of it.
+#include "animation/components.h"
 #include "game_rig.h"
 #include "game_world.h"
 #include "script/entity_bindings.h"
@@ -350,6 +351,24 @@ TEST_CASE("Game: a player put somewhere is drawn there at once", "[game][combat]
     game.world.Sync(0.5f);
     CHECK(game.world.DrawnPosition().x == -6.0f);
     CHECK(game.world.DrawnPosition().z == 6.0f);
+}
+
+TEST_CASE("Game: an enemy that comes while the game runs is posed before it is drawn", "[game][combat]")
+{
+    GameRig game;
+    REQUIRE(game.Load());
+    REQUIRE(game.world.AddCrowd(4) == 4);
+    usize unposed = 0;
+    usize skins = 0;
+    auto query = game.world.Entities().Query<ecs::Read<animation::SkeletonInstance>>();
+    query.ForEach(
+        [&](const animation::SkeletonInstance& skin)
+        {
+            ++skins;
+            unposed += skin.palette.Size() == 0 ? 1u : 0u;
+        });
+    CHECK(skins >= 10);  // the player's two and four enemies'
+    CHECK(unposed == 0);
 }
 
 TEST_CASE("Game: the weapon in hand is part of the state", "[game][combat]")

@@ -252,7 +252,8 @@ private:
     struct Actor
     {
         UniquePtr<Prop> prop;
-        ecs::Entity body;  // the physics character, at the capsule's centre
+        UniquePtr<Prop> gun;  // none for who claws
+        ecs::Entity body;     // the physics character, at the capsule's centre
         u32 model = 0;
         EnemyKind kind = EnemyKind::Drone;
         Gait gait = Gait::Idle;
@@ -303,6 +304,9 @@ private:
         Vec3 velocity = Vec3(0.0f, 0.0f, 0.0f);
         f32 reach = 0.0f;  // metres left
         i32 damage = 0;
+        // Drawn leaving the barrel and coming onto its line as it flies: where the barrel is from the line's start.
+        Vec3 drawn_off = Vec3(0.0f, 0.0f, 0.0f);
+        f32 flown = 0.0f;
     };
 
     bool Fail(const char* what);
@@ -346,6 +350,13 @@ private:
     void UseTerminal();
     void Hold(const renderer::Camera* held);
     void PrepareMeshes();
+    void HoldOut(const Actor& actor, bool holding);  // the gun arm, over whatever the clips do
+    // A point `ahead` metres before the hand that holds a gun: the end of its barrel.
+    static Vec3 GunPoint(const Vec3& feet, f32 yaw, f32 ahead);
+    void PlaceGuns();  // after a load: every gun with its body, drawn there at once
+    void PlaceGun(Prop* gun, const Vec3& feet, f32 yaw, f32 reach);
+    void PoseNewActors();  // one that spawned after the animation step has no pose to be drawn with
+    bool unposed_ = false;
 
     bool ticked_ = false;
     bool unharmed_ = false;
@@ -412,6 +423,7 @@ private:
     Vector<Pickup> pickups_;
     Vector<Projectile> projectiles_;
     Array<UniquePtr<Prop>, kWeapons> held_;
+    Array<UniquePtr<Prop>, kWeapons> carried_;  // as seen from above, in the body's hand
     Arsenal arsenal_;
     Deque<Cue> cues_;
     f32 stride_ = 0.0f;  // metres walked since the last footstep

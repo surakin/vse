@@ -4286,7 +4286,7 @@ class SettingsView : public BoxLayout { ... }
 
 A settings screen: groups of rows, built from the metadata of a [`settings::Registry`](foundation-settings.md#settings-registry).
 
-Rows are made for every setting whose key starts with the prefix, in key order, grouped by `SettingDesc::group` (a setting with no group is under "General"). `kHidden` settings are skipped; `kAdvanced` ones are in rows that stay collapsed until the "Show advanced settings" box is ticked. The widget follows the type: a bool is a check box; an int or float with a range is a slider and a spin box that show the same value; an enum is a combo box over its names; text is a text field (a password field for `kSecret`). Ranges, steps and the clamp-or-reject policy come from the declaration. A `kRestartRequired` setting has a note "restart required" in its row, and `RestartPending` says one was changed.
+Rows are made for every setting whose key starts with the prefix, in key order, grouped by `SettingDesc::group` (a setting with no group is under "General"). A setting with no `label` is named by the last part of its key, spelled out (`renderer.render_scale` is "Render scale"). `kHidden` settings are skipped; `kAdvanced` ones are in rows that stay collapsed until the "Show advanced settings" box is ticked. The widget follows the type: a bool is a check box; an int or float with a range is a slider and a spin box that show the same value; an enum is a combo box over its names; text is a text field (a password field for `kSecret`). Ranges, steps and the clamp-or-reject policy come from the declaration. A `kRestartRequired` setting has a note "restart required" in its row, and `RestartPending` says one was changed.
 
 A change goes through `Settings::Apply` (with the apply function given to `SetApply`). If it is refused, the widget goes back to the value in force and `Message` says why. A value that an environment variable, the command line or a policy layer decides is shown disabled with its source as a tooltip. The widgets show the current values, refreshed when a settings listener reports a change (from any thread) and never by polling: an idle screen reads nothing from the settings.
 
@@ -4353,7 +4353,17 @@ The gap between rows and between the label and the control.
 static constexpr f32 kSliderWidth;
 ```
 
-The width the sliders ask for.
+The narrowest a slider gets when a row has no room to spare.
+
+### `kSpinWidth` {#ui-settingsview-kspinwidth}
+
+`variable ui::SettingsView::kSpinWidth` — defined in `engine/ui/settings_view.h`
+
+```cpp
+static constexpr f32 kSpinWidth;
+```
+
+The width a spin box keeps however narrow the screen is.
 
 ### `kFloatDecimals` {#ui-settingsview-kfloatdecimals}
 

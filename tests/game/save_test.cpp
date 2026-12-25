@@ -2,6 +2,7 @@
 // fight as at the start, and damaged, older and foreign bytes are refused.
 #include "bytes/byte_writer.h"
 #include "cstr/mem_ops.h"
+#include "ecs/transform.h"
 #include "game_watch.h"
 #include "save_file.h"
 #include "temp_dir.h"
@@ -247,4 +248,27 @@ TEST_CASE("Game save: a file named without a folder is written beside the progra
     CHECK(written);
     CHECK(back);
     CHECK(read.Size() == 3);
+}
+
+TEST_CASE("Game save: the weapons come back with those who hold them", "[game][save]")
+{
+    Loaded saved;
+    Loaded loaded;
+    saved.world.PlacePlayer(saved.world.PlayerPosition() + Vec3(0.0f, 0.0f, -12.0f));
+    saved.Run(Play(0), 1);
+    bytes::ByteWriter bytes;
+    REQUIRE(saved.world.Save(&bytes));
+    REQUIRE(loaded.world.Restore(bytes.Bytes()));
+    const Vec3 player = loaded.world.PlayerPosition();
+    // Before any tick: a weapon is in the player's hand, not where it was spawned.
+    u32 near_player = 0;
+    auto query = loaded.world.Entities().Query<ecs::Read<asset::EntityName>, ecs::Read<ecs::LocalTransform>>();
+    query.ForEach(
+        [&](const asset::EntityName& name, const ecs::LocalTransform& at)
+        {
+            const f32 dx = static_cast<f32>(at.position.x) - player.x;
+            const f32 dz = static_cast<f32>(at.position.z) - player.z;
+            near_player += name.name.View() == StringView("weapon") && dx * dx + dz * dz < 4.0f ? 1u : 0u;
+        });
+    CHECK(near_player == 2);  // the rifle and the repeater
 }

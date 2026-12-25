@@ -29,7 +29,7 @@ public:
     /// The controls of one tick.
     ///
     /// - Param strafe: -1 (left) to 1.
-    /// - Param forward: -1 to 1: ahead in first person, up the screen from above.
+    /// - Param forward: -1 to 1: ahead, which is where the player faces.
     PlayerControls Controls(f32 strafe, f32 forward, bool sprint, const Vec3& feet, f32 aspect) const;
 
     renderer::Camera Camera(const Vec3& feet, f32 aspect) const;

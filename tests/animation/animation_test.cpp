@@ -842,6 +842,33 @@ TEST_CASE("animation: a host rotation composes onto a joint's own rotation and t
     CHECK(registry.FindByName("joint_rotations") != nullptr);
 }
 
+TEST_CASE("animation: a host rotation that replaces holds a joint whatever the clip does", "[animation]")
+{
+    AnSkeleton skeleton;
+    skeleton.Make(0xb0, 12);
+    AnClip clip;
+    clip.Make(skeleton, AnWaveClip(0xc0, 0xb0, 2.0f));  // turns the root (joint 0) as it plays
+    AnResolver resolver;
+    resolver.skeleton = &skeleton;
+    resolver.clip = &clip;
+    resolver.skeleton_id = 0xb0;
+    resolver.clip_id = 0xc0;
+    AnWorld w;
+    AnPopulate(&w, 1, 0xb0, 0xc0, 2.0f);
+    JointRotations held;
+    held.list.Push(JointRotation{0, {{0.0f, 0.0f, 0.70710678f, 0.70710678f}}, true});
+    REQUIRE(w.world.Add(w.entities[0], Move(held)) == ecs::Status::Ok);
+    AnimationSystem animator(&resolver);
+    animator.Update(&w.world, nullptr, 0.25f);
+    const Mat3x4 first = w.world.Get<SkeletonInstance>(w.entities[0])->palette[0];
+    animator.Update(&w.world, nullptr, 0.5f);
+    const Mat3x4 later = w.world.Get<SkeletonInstance>(w.entities[0])->palette[0];
+    for (u32 c = 0; c < 12; ++c)
+    {
+        CHECK(Abs(first.Data()[c] - later.Data()[c]) < 1e-5f);
+    }
+}
+
 TEST_CASE("animation: the components register with the storage registry", "[animation]")
 {
     storage::ComponentRegistry registry;

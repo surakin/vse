@@ -8,10 +8,30 @@ Find what is wrong by playing.
 ## Tasks
 
 - [ ] The user plays it; their findings become tasks, fixed or recorded.
+  - [x] Settings screen: a long setting name runs under its control (`renderer.fullscreen`).
+  - [x] Settings screen: the crowd spin box is too narrow to show its value.
+  - [x] View from above: the player's weapon is not visible.
+  - [x] View from above: movement follows the world's axes, not where the player faces.
+  - [x] Enemies hold weapons and shoot from them, not from their heads.
+  - [x] Console warning: `the skinned object in slot 158 has no joint palette`.
 - [x] Raise the enemy count until the frame budget breaks; record the numbers per thread count and fix what is cheap to fix.
 - [x] Window resize, fullscreen, device reset and focus loss while playing, with validation on.
 
 **Done:** The user's findings are dealt with and the scale numbers are recorded.
+
+## The first run (2026-12-25)
+
+The user's six findings and what was done:
+
+- A setting with no label showed its key, under the control: it is now named from the key's last part and cut with an ellipsis if still too long.
+- The spin box was squeezed by the "restart required" note: it keeps its width and the slider gives way.
+- The player's weapon from above, and weapons for the enemies (the user chose `blaster-d` for the trooper and `blaster-h` for the drone): each is a prefab in the character's right hand, the arm held out by a joint rotation that replaces the clip's (`animation::JointRotation::replaces`, new). Shots are seen, and projectiles leave, from the muzzle; the drone's ray still hits by the line from its eyes.
+- Movement from above is relative to the aim.
+- The palette warning was an enemy spawned after the animation step being drawn once without a pose.
+
+A game saved before this change is refused (the weapons are new entities).
+
+Code review (high) of these fixes, five findings, all fixed: projectiles from the muzzle could hit low cover the eyes see over (shots are simulated from the eyes again and only drawn leaving the barrel); the player's flash and shots did not leave the visible gun; a loaded game left weapons at their spawn places (test added, fails without the fix); the save version was not raised (now 2); `SetHostJointRotation` kept a replacing flag. Verification (Linux): `--affected` plain `ran 5613 of 5816`, three window tests failed there and passed rerun alone; game, animation and settings-view tests under ASan `ran 110 of 4947`, passing; docs `ran 13 of 5816`, passing.
 
 ## The scale numbers (Linux, 2026-12-24)
 

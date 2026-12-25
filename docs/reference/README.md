@@ -44,11 +44,11 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Networking](net.md) | 31 | 732 |
 | [Assets and resources](asset.md) | 42 | 1498 |
 | [glTF importer](asset_import.md) | 19 | 321 |
-| [Animation runtime](animation.md) | 4 | 104 |
+| [Animation runtime](animation.md) | 4 | 105 |
 | [Database](database.md) | 9 | 161 |
 | [Storage](storage.md) | 18 | 431 |
 | [Scene bridge](scene.md) | 6 | 122 |
-| [The UI Toolkit](ui.md) | 46 | 1424 |
+| [The UI Toolkit](ui.md) | 46 | 1425 |
 | [The UI Window Adapter](ui_window.md) | 2 | 27 |
 | [The Job System](jobs.md) | 13 | 206 |
 | [The Render Hardware Interface](rhi.md) | 21 | 873 |

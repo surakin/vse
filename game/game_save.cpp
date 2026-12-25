@@ -20,7 +20,7 @@ namespace
 {
 
 constexpr u32 kSaveMagic = 0x56535342;  // "BSSV"
-constexpr u32 kSaveVersion = 1;         // raise it whenever what follows changes: an older save is then refused
+constexpr u32 kSaveVersion = 2;         // raise it whenever what follows changes: an older save is then refused
 constexpr u32 kMostEnemies = 256;
 constexpr u32 kMostRoute = 64;
 constexpr u32 kMostEvents = 1024;
@@ -645,6 +645,7 @@ bool GameWorld::Restore(ByteSpan data)
     ticked_ = true;
     transforms_->RunSimulation(*world_, 0.0f);
     history_.Snap(player_.prop->root);
+    PlaceGuns();
     PrepareMeshes();
     return true;
 }

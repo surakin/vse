@@ -26,7 +26,9 @@ namespace vse::ui
 /// A settings screen: groups of rows, built from the metadata of a [[settings::Registry]].
 ///
 /// Rows are made for every setting whose key starts with the prefix, in key order, grouped by `SettingDesc::group` (a
-/// setting with no group is under "General"). `kHidden` settings are skipped; `kAdvanced` ones are in rows that stay
+/// setting with no group is under "General"). A setting with no `label` is named by the last part of its key, spelled
+/// out
+/// (`renderer.render_scale` is "Render scale"). `kHidden` settings are skipped; `kAdvanced` ones are in rows that stay
 /// collapsed until the "Show advanced settings" box is ticked. The widget follows the type: a bool is a check box; an
 /// int or float with a range is a slider and a spin box that show the same value; an enum is a combo box over its
 /// names; text is a text field (a password field for `kSecret`). Ranges, steps and the clamp-or-reject policy come from
@@ -54,8 +56,10 @@ public:
     static constexpr f32 kLabelWidth = 180.0f;
     /// The gap between rows and between the label and the control.
     static constexpr f32 kGap = 6.0f;
-    /// The width the sliders ask for.
-    static constexpr f32 kSliderWidth = 140.0f;
+    /// The narrowest a slider gets when a row has no room to spare.
+    static constexpr f32 kSliderWidth = 48.0f;
+    /// The width a spin box keeps however narrow the screen is.
+    static constexpr f32 kSpinWidth = 80.0f;
     /// The decimals a float spin box shows when the declaration gives no step.
     static constexpr int kFloatDecimals = 2;
 
