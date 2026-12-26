@@ -17,7 +17,8 @@ detail only once reached, against real priorities at that time.
   shadow maps are Phase 35's): ambient occlusion, global illumination, virtualized geometry/textures
   (Nanite/Lumen-class features), advanced shadowing.
 - World streaming / world partition for large open worlds.
-- Replication, prediction and matchmaking on top of Phase 20's transport layer (the sockets, TCP/UDP and the transport interface are Phase 20's).
+- Prediction, lag compensation and matchmaking on top of Phase 20's transport layer (the sockets, TCP/UDP and the transport interface are Phase 20's).
+  Replication and the dedicated server are projects of their own since 2026-12-26 (`replication.md`, `dedicated-server.md`).
 - Animation systems (blend trees, IK, state machines, retargeting, compute
   pre-skinning) beyond Phase 22's skeleton and clip formats, sampler,
   blending and GPU skinning. (Morph targets are built: the glTF coverage
