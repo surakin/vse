@@ -482,7 +482,13 @@ void SceneFrame::PrepareShadowTerrains(const RenderScene& scene, const Camera& c
             object.source->tiles.Select(local, &frustum, select, &tile_scratch_);
             terrain_->CountDroppedShadow(
                 object.source->tiles.KeepNearest(local, terrain_->ShadowTileRoom(), &tile_scratch_));
-            terrain_->AddShadow(view, draw, Span<const TerrainTile>(tile_scratch_.Data(), tile_scratch_.Size()), local);
+            const bool added = terrain_->AddShadow(
+                view, draw, Span<const TerrainTile>(tile_scratch_.Data(), tile_scratch_.Size()), local);
+            if (added && shadow_views_[view].perspective)
+            {
+                AppendTerrain(draw, local, Span<const TerrainTile>(tile_scratch_.Data(), tile_scratch_.Size()),
+                              &signatures_[view]);
+            }
         }
     }
     shadow_stats_.terrain_tiles = terrain_->ShadowTiles();
@@ -765,22 +771,73 @@ void SceneFrame::AddLocalViews(const RenderScene& scene, const Camera& camera, c
             ShadowView view = light.type == LightType::Spot ? SpotShadowView(light, grant.size, border)
                                                             : PointShadowView(light, face, grant.size, border);
             view.unused = light.type == LightType::Point && !PointFaceSeen(frustum, light, face);
-            if (view.unused)
-            {
-                ++shadow_stats_.atlas_faces_unused;  // the tile is cleared with the rest and nothing drawn into it
-            }
-            else
-            {
-                atlas_tiles_.Push(ShadowTile{first + face, grant.rects[face]});
-            }
+            // An unseen face keeps its tile: it is cleared like the others, and nothing is drawn into it.
+            shadow_stats_.atlas_faces_unused += view.unused ? 1u : 0u;
+            atlas_tiles_.Push(ShadowTile{first + face, grant.rects[face]});
             shadow_views_.Push(view);
             data->Push(MakeShadowViewData(view, grant.rects[face], plan.AtlasSize(), plan.AtlasSize(), preset));
         }
         light_shadows_.Push(LightShadow{grant.light, first, grant.tiles});
+        // The sun's views, before these, have none.
+        signatures_.Resize(shadow_views_.Size());
+        for (u32 face = 0; face < grant.tiles; ++face)
+        {
+            ShadowSignature& signature = signatures_[first + face];
+            signature.Clear();
+            signature.origin = scene.RenderOrigin();
+            if (shadow_views_[first + face].unused)
+            {
+                signature.Add(0);  // an empty tile, wherever the light is
+                continue;
+            }
+            signature.Add(1);
+            signature.places.Push(light.position);
+            signature.Add(static_cast<u32>(light.type));
+            signature.Add(face);
+            signature.AddFloat(light.radius);
+            if (light.type == LightType::Spot)
+            {
+                signature.AddBytes(&light.direction, sizeof(light.direction));
+                signature.AddFloat(light.outer_cone);
+            }
+            signature.Add(border);
+            signature.Add(static_cast<u32>(atlas_map_->Format()));
+            signature.Add(static_cast<u32>(preset.depth_bias));
+            signature.AddFloat(preset.depth_bias_slope);
+        }
         ++shadow_stats_.atlas_lights;
     }
     shadow_stats_.atlas_halved = planned.halved;
     shadow_stats_.atlas_dropped = planned.dropped;
+}
+
+rhi::TextureHandle SceneFrame::ShadowAtlas(Vector<rhi::ScissorRect>* tiles) const
+{
+    tiles->Clear();
+    for (const ShadowTile& tile : atlas_tiles_)
+    {
+        tiles->Push(tile.rect);
+    }
+    return atlas_map_ ? atlas_map_->Texture() : rhi::TextureHandle{};
+}
+
+void SceneFrame::AppendTerrain(const TerrainDraw& draw, const Vec3& camera, Span<const TerrainTile> tiles,
+                               ShadowSignature* out)
+{
+    const rhi::TextureHandle height = draw.height->Handle();
+    out->AddBytes(&height, sizeof(height));
+    out->Add(draw.samples_x);
+    out->Add(draw.samples_z);
+    out->AddFloat(draw.cell_size);
+    out->AddFloat(draw.range_min);
+    out->AddFloat(draw.range_max);
+    out->AddFloat(draw.select.first_range);
+    out->AddFloat(draw.select.morph_fraction);
+    out->AddFloat(draw.select.max_distance);
+    out->AddBytes(&draw.world.col[0], 3 * sizeof(draw.world.col[0]));
+    out->places.Push(Vec3(draw.world.col[3].x, draw.world.col[3].y, draw.world.col[3].z));
+    out->AddBytes(&camera, sizeof(camera));  // the tiles' morph follows the camera
+    out->AddBytes(tiles.Data(), tiles.Size() * sizeof(TerrainTile));
 }
 
 void SceneFrame::PrepareShadows(const RenderScene& scene, const Camera& camera, const FrameData& frame,
@@ -805,6 +862,10 @@ void SceneFrame::PrepareShadows(const RenderScene& scene, const Camera& camera, 
     }
     shadow_casters_->Gather(scene, Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()), gbuffer_.Get());
     PrepareShadowTerrains(scene, camera);
+    for (const ShadowTile& tile : atlas_tiles_)
+    {
+        shadow_casters_->AppendSignature(tile.view, scene, &signatures_[tile.view]);
+    }
     frame_->WriteShadowViews(Span<const ShadowViewData>(data.Data(), data.Size()));
     shadow_stats_.casters = shadow_casters_->Stats();
 }
@@ -815,20 +876,58 @@ GraphResource SceneFrame::AddAtlas(const FrameContext& context, const ShadowPres
     {
         return {};
     }
+    if (atlas_pass_->Recordings() < atlas_recordings_)  // a declared pass never ran: the tiles are not what they say
+    {
+        atlas_map_->ForgetContents();
+    }
+    atlas_recordings_ = atlas_pass_->Recordings();
+    const bool can_keep = atlas_pass_->CanKeepContents(atlas_map_->Format(), preset.depth_bias,
+                                                       preset.depth_bias_slope);
+    atlas_draw_tiles_.Clear();
+    for (const ShadowTile& tile : atlas_tiles_)
+    {
+        const bool same = atlas_map_->Drawn().Keep(tile.rect, signatures_[tile.view]);
+        if (!same || !keep_shadow_tiles_ || !can_keep)
+        {
+            atlas_draw_tiles_.Push(tile);
+        }
+    }
+    for (const ShadowTile& tile : atlas_tiles_)
+    {
+        shadow_stats_.atlas_tiles += shadow_views_[tile.view].unused ? 0u : 1u;
+    }
+    for (const ShadowTile& tile : atlas_draw_tiles_)
+    {
+        shadow_stats_.atlas_tiles_drawn += shadow_views_[tile.view].unused ? 0u : 1u;
+    }
+    shadow_stats_.atlas_tiles_kept = shadow_stats_.atlas_tiles - shadow_stats_.atlas_tiles_drawn;
+    const bool contents = atlas_map_->HasContents() && can_keep;
     ShadowTarget target;
     target.format = atlas_map_->Format();
     target.width = atlas_map_->Tiles().AtlasSize();
     target.height = target.width;
-    // Every tile is drawn every frame, so nothing of the last one is needed.
-    target.depth = context.graph->ImportTexture("shadow_atlas", atlas_map_->Texture(), rhi::ResourceState::Undefined,
+    target.depth = context.graph->ImportTexture("shadow_atlas", atlas_map_->Texture(),
+                                                contents ? rhi::ResourceState::ShaderRead
+                                                         : rhi::ResourceState::Undefined,
                                                 rhi::ResourceState::ShaderRead, false);
+    if (atlas_draw_tiles_.Empty())
+    {
+        return target.depth;
+    }
+    target.keep_contents = contents;  // without any, every tile is new: the whole texture is cleared
     target.depth_bias = preset.depth_bias;
     target.depth_bias_slope = preset.depth_bias_slope;
     target.name = "light_shadows";
     atlas_pass_->AddToGraph(context.graph, target, *context.scene, *shadow_casters_, gbuffer_.Get(),
                             Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()),
-                            Span<const ShadowTile>(atlas_tiles_.Data(), atlas_tiles_.Size()), terrain_.Get());
+                            Span<const ShadowTile>(atlas_draw_tiles_.Data(), atlas_draw_tiles_.Size()), terrain_.Get());
+    ++atlas_recordings_;
+    atlas_map_->SetHasContents();
     shadow_stats_.atlas = atlas_pass_->Stats();
+    for (const rhi::ScissorRect& tile : atlas_pass_->RefusedTiles())  // something is missing: draw those again
+    {
+        atlas_map_->Drawn().Forget(tile);
+    }
     return target.depth;
 }
 

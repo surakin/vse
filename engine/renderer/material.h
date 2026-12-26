@@ -415,6 +415,15 @@ public:
     /// - Aborts: `source` is invalid or stale.
     MaterialId CloneMaterial(MaterialId source, const char* name);
 
+    /// Appends the values a cut-out material's holes follow from: its variant, its parameter block and what it binds.
+    ///
+    /// - Param id: a live material.
+    /// - Param out: receives the words, appended. Must not be null.
+    /// - Returns: false if a texture is bound by a raw handle, whose contents can change without the material.
+    /// - Aborts: `id` is not a live material.
+    /// - Ownership: `out` is borrowed for the call.
+    bool AppendHoleKey(MaterialId id, Vector<u32>* out) const;
+
     /// Destroys a material and its GPU objects (the device defers the release).
     ///
     /// - Param id: a live material.

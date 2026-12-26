@@ -260,6 +260,9 @@ public:
     usize MemoryBytes() const;
     /// Returns the counter the last edit stamped on a chunk; it grows with every edit.
     u64 Version() const { return counter_; }
+    /// Returns a number no other set made by this process has, so that two sets are never taken for one.
+    /// - Fails: never.
+    u64 Serial() const { return serial_; }
     /// Returns how many times `Add` was called on this set (a set made by `FromChunks` starts at 0).
     u64 AddCalls() const { return add_calls_; }
 
@@ -287,6 +290,7 @@ public:
     explicit InstanceSet(const InstanceSetDesc& desc) : desc_(desc) {}
 
 private:
+    static u64 NextSerial();
     u64 KeyOf(const Vec3d& p) const;
     static bool ValidTransform(const InstanceTransform& t);
     bool Resolve(InstanceId id, u32* chunk, u32* pos) const;
@@ -303,6 +307,7 @@ private:
     InstanceSetDesc desc_;
     u32 count_ = 0;
     u64 counter_ = 0;
+    u64 serial_ = NextSerial();
     u64 add_calls_ = 0;
     Vector<Chunk_> chunks_;
     Vector<InstanceRecord> records_;

@@ -284,6 +284,32 @@ u32 ShadowPass::PipelineFor(const PipelineKey& key, MaterialId material)
     return static_cast<u32>(pipelines_.Size() - 1);
 }
 
+void ShadowPass::UseState(rhi::Format format, i32 depth_bias, f32 depth_bias_slope)
+{
+    if (format_ != format || depth_bias_ != depth_bias || depth_bias_slope_ != depth_bias_slope)
+    {
+        DestroyPipelines();
+        format_ = format;
+        depth_bias_ = depth_bias;
+        depth_bias_slope_ = depth_bias_slope;
+    }
+}
+
+bool ShadowPass::CanKeepContents(rhi::Format format, i32 depth_bias, f32 depth_bias_slope)
+{
+    UseState(format, depth_bias, depth_bias_slope);
+    if (!clear_pipeline_.IsValid())
+    {
+        clear_pipeline_ = MakeClearPipeline();
+        if (!clear_pipeline_.IsValid() && !clear_failed_)
+        {
+            clear_failed_ = true;
+            RenderLog(LogVerbosity::Error, "ShadowPass: the device made no pipeline to clear a tile; all are drawn");
+        }
+    }
+    return clear_pipeline_.IsValid();
+}
+
 void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, const RenderScene& scene,
                             const ShadowCasters& casters, const GBufferPass* gbuffer, Span<const ShadowView> views,
                             Span<const ShadowTile> tiles, TerrainPass* terrain)
@@ -291,19 +317,14 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
     ENGINE_ASSERT(graph != nullptr && Valid(), "ShadowPass::AddToGraph: graph is null or the pass is not valid");
     ENGINE_ASSERT(rhi::FormatInfo(target.format).is_depth, "ShadowPass::AddToGraph: the format is not a depth format");
     stats_ = ShadowPassStats{};
+    refused_tiles_.Clear();
     draws_.Clear();
     tiles_.Clear();
     if (tiles.Empty() && target.keep_contents)
     {
         return;
     }
-    if (format_ != target.format || depth_bias_ != target.depth_bias || depth_bias_slope_ != target.depth_bias_slope)
-    {
-        DestroyPipelines();
-        format_ = target.format;
-        depth_bias_ = target.depth_bias;
-        depth_bias_slope_ = target.depth_bias_slope;
-    }
+    UseState(target.format, target.depth_bias, target.depth_bias_slope);
     // Without the kept contents the whole texture is cleared at once.
     if (target.keep_contents && !clear_pipeline_.IsValid())
     {
@@ -377,6 +398,7 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
             if (!drawable || !pipelines_[pipeline].pipeline.IsValid())
             {
                 ++stats_.refused;
+                refused_tiles_.Push(r);
                 continue;
             }
             draw.key = MakeDrawSortKey(pipeline, holes.CutOut() ? caster.material.index : 0, object.mesh->SortId());
@@ -420,6 +442,7 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
             if (!drawable || !pipelines_[pipeline].pipeline.IsValid())
             {
                 ++stats_.refused;
+                refused_tiles_.Push(r);
                 continue;
             }
             draw.key = MakeDrawSortKey(pipeline, holes.CutOut() ? set.material.index : 0, mesh->SortId());
@@ -457,7 +480,8 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
 
 void ShadowPass::Record(const PassExecuteContext& context, void* user)
 {
-    const ShadowPass* self = static_cast<const ShadowPass*>(user);
+    ShadowPass* self = static_cast<ShadowPass*>(user);
+    ++self->recordings_;
     rhi::CommandList* list = context.list;
     rhi::RenderingDesc rd;
     rd.depth.texture = context.graph->ResolvedTexture(self->depth_);

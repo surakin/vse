@@ -199,6 +199,12 @@ struct SceneShadowStats
     u32 atlas_dropped = 0;
     /// Faces of point lights' tiles that the camera cannot see into, so nothing was drawn for them.
     u32 atlas_faces_unused = 0;
+    /// Tiles the frame's lights use.
+    u32 atlas_tiles = 0;
+    /// Of those, the ones drawn this frame.
+    u32 atlas_tiles_drawn = 0;
+    /// Of those, the ones left as they were because nothing they show had changed.
+    u32 atlas_tiles_kept = 0;
     /// Terrain tiles drawn into shadow views.
     u32 terrain_tiles = 0;
     /// Terrain tiles left out of them for lack of room: the farthest ones of the later views cast no shadow.
@@ -349,6 +355,21 @@ public:
     /// What the overlay drew: its renderer's counters.
     TextStats OverlayStats() const { return text_.Stats(); }
 
+    /// Sets whether a tile of a spot or point light whose light and casters did not change is left as it was; on at
+    /// first. The picture is the same either way: off draws every tile every frame, for comparing and measuring.
+    ///
+    /// - Param keep: whether to keep them.
+    /// - Fails: never.
+    void SetShadowTileKeeping(bool keep) { keep_shadow_tiles_ = keep; }
+
+    /// Returns the texture of the spot and point lights' shadows, for tests and tools that read it back.
+    ///
+    /// - Param tiles: receives the texels the last frame's lights use; cleared first. Must not be null.
+    /// - Returns: the texture, in `ShaderRead` state between frames; invalid while no light ever cast.
+    /// - Fails: never.
+    /// - Ownership: the texture stays the frame's; `tiles` is borrowed for the call.
+    rhi::TextureHandle ShadowAtlas(Vector<rhi::ScissorRect>* tiles) const;
+
     /// Opens the font the labels draw with from the bytes of a font file (copied) and makes the text renderer, when
     /// the frame has none yet (a frame made with `font_path` already has).
     ///
@@ -443,6 +464,8 @@ private:
                         const ShadowPreset& preset, f32 distance, u32 height);
     // Declares the pass that draws the atlas's tiles; returns the atlas, invalid when no light has a tile.
     GraphResource AddAtlas(const FrameContext& context, const ShadowPreset& preset);
+    static void AppendTerrain(const TerrainDraw& draw, const Vec3& camera, Span<const TerrainTile> tiles,
+                              ShadowSignature* out);
     // Declares the pass that draws the sun's map; returns the map, invalid when no light has one.
     GraphResource AddSunMap(const FrameContext& context, const ShadowPreset& preset);
     bool ShowsShadows() const { return gbuffer_layer_ == static_cast<int>(GBufferLayer::Shadows); }
@@ -456,6 +479,10 @@ private:
     Vector<ShadowTile> atlas_tiles_;
     Vector<u32> atlas_lights_;  // the slots of the lights the frame draws
     Vector<AtlasRequest> atlas_requests_;
+    Vector<ShadowSignature> signatures_;  // one for each of shadow_views_; a light's are filled
+    Vector<ShadowTile> atlas_draw_tiles_;
+    u64 atlas_recordings_ = 0;  // what atlas_pass_ will have recorded if every pass declared ran
+    bool keep_shadow_tiles_ = true;
     Vector<AtlasGrant> atlas_grants_;
     bool reported_atlas_full_ = false;
     Vector<LightShadow> light_shadows_;

@@ -12,6 +12,7 @@
 #include "renderer/instance_write.h"
 #include "renderer/material.h"
 #include "renderer/render_scene.h"
+#include "renderer/shadow_cache.h"
 #include "renderer/shadow_views.h"
 #include "types.h"
 
@@ -145,6 +146,16 @@ public:
     /// - Aborts: `view` is out of range.
     /// - Ownership: valid until the next `Gather`.
     Span<const ShadowInstances> InstancesInView(u32 view) const;
+
+    /// Appends what one spot or point light's view draws from objects and instances to its tile's signature.
+    ///
+    /// - Param view: an index into the views of the last `Gather`, of a `perspective` view.
+    /// - Param scene: the scene of that call.
+    /// - Param out: the signature, appended to; `volatile_` is set for a caster that may change unseen (a skinned one,
+    ///   or a cut-out one with a texture bound by raw handle).
+    /// - Aborts: `view` is out of range.
+    /// - Ownership: `scene` and `out` are borrowed for the call.
+    void AppendSignature(u32 view, const RenderScene& scene, ShadowSignature* out) const;
     /// Returns the counts of the last `Gather`.
     /// - Fails: never.
     const ShadowCasterStats& Stats() const { return stats_; }
@@ -161,6 +172,8 @@ private:
     void GatherInstanced(const RenderScene& scene, const ShadowView& view, GBufferPass* gbuffer);
     // Whether an instanced draw of this mesh and material casts.
     bool CastsInstanced(const GpuMesh* mesh, MaterialId material);
+    // Keeps what the last entry of `instances_` was written from; the words are in scratch_signature_.
+    void RecordWords(const InstancedObject& object, bool wanted, usize first_word);
     // Appends the draw and counts what had no room.
     void AddInstances(u32 slot, u32 tree_mesh, MaterialId material, const WrittenInstances& written);
 
@@ -170,6 +183,16 @@ private:
     Vector<u32> view_items_;    // the views' lists, one after another: slots while culling, then caster indices
     Vector<u32> view_begin_;    // where each view's list starts, and the end of the last one
     Vector<u32> cull_scratch_;  // one view's slots
+    // What each entry of `instances_` was written from, for the views of lights.
+    struct InstanceWords
+    {
+        u32 first_word = 0;  // in instance_words_
+        u32 end_word = 0;
+        Vec3 place;
+    };
+    Vector<InstanceWords> instance_signatures_;  // one for each of instances_
+    Vector<u32> instance_words_;
+    ShadowSignature scratch_signature_;
     Vector<ShadowInstances> instances_;
     Vector<u32> instance_begin_;  // where each view's draws start, and the end of the last one
     InstanceCullResult set_cull_;

@@ -1,3 +1,4 @@
+#include "sync/atomic.h"
 #include "renderer/instance_set.h"
 
 #include "algorithm.h"
@@ -66,6 +67,12 @@ struct InstanceRebuildEntry
 };
 
 }  // namespace
+
+u64 InstanceSet::NextSerial()
+{
+    static Atomic<u64> next{1};
+    return next.FetchAdd(1, MemoryOrder::Relaxed);
+}
 
 InstanceSetPtr InstanceSet::Create(const InstanceSetDesc& desc)
 {

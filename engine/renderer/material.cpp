@@ -1609,6 +1609,33 @@ void MaterialSystem::DestroyMaterialObjects(MaterialSlot& m)
     m.alive = false;
 }
 
+bool MaterialSystem::AppendHoleKey(MaterialId id, Vector<u32>* out) const
+{
+    const MaterialSlot& m = Get(id);
+    const auto add = [out](const void* data, usize size)
+    {
+        const usize at = out->Size();
+        out->Resize(at + (size + 3) / 4);  // the last word is zero past the data
+        MemCopy(out->Data() + at, data, size);
+    };
+    out->Push(m.template_index);
+    out->Push(m.variant_index);
+    add(m.shadow.Data(), m.shadow_size);
+    add(m.textures, sizeof(m.textures));
+    add(m.samplers, sizeof(m.samplers));
+    bool seen = true;
+    for (u32 i = 0; i < kMaxMaterialTextures; ++i)
+    {
+        bool built_in = !m.textures[i].IsValid() || m.texture_owners[i];
+        for (const rhi::TextureHandle texture : defaults_)
+        {
+            built_in = built_in || m.textures[i] == texture;
+        }
+        seen = seen && built_in;
+    }
+    return seen;
+}
+
 void MaterialSystem::DestroyMaterial(MaterialId id)
 {
     MaterialSlot& m = Get(id);

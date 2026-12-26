@@ -4,6 +4,7 @@
 
 #include "renderer/device_resources.h"
 #include "renderer/shadow_atlas.h"
+#include "renderer/shadow_cache.h"
 #include "renderer/shadows.h"
 #include "rhi/rhi.h"
 
@@ -73,6 +74,26 @@ public:
     /// - Fails: never.
     ShadowAtlasPlan& Tiles() { return plan_; }
 
+    /// Returns what the tiles were drawn from. `Drop` and a device reset forget it.
+    /// - Fails: never.
+    ShadowTileCache& Drawn() { return cache_; }
+
+    /// Returns whether the texture was drawn into since it was made, so that its contents can be kept.
+    /// - Fails: never.
+    bool HasContents() const { return has_contents_; }
+
+    /// Says that the texture is drawn into this frame.
+    /// - Fails: never.
+    void SetHasContents() { has_contents_ = true; }
+
+    /// Says that the texture does not hold what was declared for it, as when the pass never ran: nothing is kept.
+    /// - Fails: never.
+    void ForgetContents()
+    {
+        cache_.Clear();
+        has_contents_ = false;
+    }
+
 private:
     ScopedRegistration registration_;
     rhi::Device* device_ = nullptr;
@@ -80,6 +101,8 @@ private:
     rhi::Format format_ = rhi::Format::Undefined;
     u32 failed_size_ = 0;  // the side that found no room; 0 for none
     ShadowAtlasPlan plan_;
+    ShadowTileCache cache_;
+    bool has_contents_ = false;
 };
 
 }  // namespace vse::renderer

@@ -39,6 +39,8 @@ void ShadowAtlasMap::Drop()
     texture_ = {};
     format_ = rhi::Format::Undefined;
     failed_size_ = 0;
+    cache_.Clear();
+    has_contents_ = false;
 }
 
 bool ShadowAtlasMap::Ensure(const ShadowPreset& preset)
@@ -56,7 +58,7 @@ bool ShadowAtlasMap::Ensure(const ShadowPreset& preset)
     desc.width = preset.atlas_size;
     desc.height = preset.atlas_size;
     desc.format = ShadowMapFormat(*device_);
-    desc.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled;
+    desc.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | rhi::TextureUsage::CopySrc;
     desc.debug_name = "shadow_atlas";
     if (desc.format != rhi::Format::Undefined)
     {

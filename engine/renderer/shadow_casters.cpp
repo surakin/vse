@@ -40,6 +40,8 @@ void ShadowCasters::Gather(const RenderScene& scene, Span<const ShadowView> view
     view_begin_.Push(0);
     palettes_.Clear();
     instances_.Clear();
+    instance_signatures_.Clear();
+    instance_words_.Clear();
     instance_begin_.Clear();
     instance_begin_.Push(0);
     const u32 slots = scene.SlotCount();
@@ -262,11 +264,23 @@ void ShadowCasters::GatherInstanced(const RenderScene& scene, const ShadowView& 
                 }
                 CompactTreeNodes(tree, Span<const TreeVisibleNode>(tree_cull_.nodes.Data() + run.first, run.count),
                                  Vec3d(0, 0, 0), &tree_records_, &tree_extras_);
+                const usize first_word = instance_words_.Size();
+                if (view.perspective)
+                {
+                    scratch_signature_.Clear();
+                    scratch_signature_.AddBytes(tree_records_.Data(), tree_records_.Size() * sizeof(InstanceRecord));
+                    scratch_signature_.AddBytes(tree_extras_.Data(), tree_extras_.Size() * sizeof(InstanceExtra));
+                }
+                const usize before = instances_.Size();
                 AddInstances(slot, run.mesh, material,
                              WriteTreeInstances(frame_, object,
                                                 Span<const InstanceRecord>(tree_records_.Data(), tree_records_.Size()),
                                                 Span<const InstanceExtra>(tree_extras_.Data(), tree_extras_.Size()), 0,
                                                 InstanceRoom(*frame_, stream)));
+                if (instances_.Size() != before)
+                {
+                    RecordWords(object, view.perspective, first_word);
+                }
             }
             continue;
         }
@@ -286,11 +300,84 @@ void ShadowCasters::GatherInstanced(const RenderScene& scene, const ShadowView& 
         stats_.instance_chunks_tested += set_cull_.stats.chunks_tested;
         if (set_cull_.stats.instances_emitted != 0)
         {
+            const usize first_word = instance_words_.Size();
+            if (view.perspective)
+            {
+                scratch_signature_.Clear();
+                scratch_signature_.Add64(object.set->Serial());
+                scratch_signature_.Add64(object.set->Version());
+                scratch_signature_.AddBytes(set_cull_.runs.Data(), set_cull_.runs.Size() * sizeof(InstanceRun));
+            }
+            const usize before = instances_.Size();
             AddInstances(slot, kNoTreeMeshSlot, material,
                          WriteSetInstances(frame_, object,
                                            Span<const InstanceRun>(set_cull_.runs.Data(), set_cull_.runs.Size()),
                                            set_cull_.stats.instances_emitted, 0, InstanceRoom(*frame_, stream)));
+            if (instances_.Size() != before)
+            {
+                RecordWords(object, view.perspective, first_word);
+            }
         }
+    }
+}
+
+void ShadowCasters::RecordWords(const InstancedObject& object, bool wanted, usize first_word)
+{
+    InstanceWords entry;
+    entry.first_word = static_cast<u32>(first_word);
+    if (wanted)
+    {
+        const ShadowInstances& written = instances_[instances_.Size() - 1];
+        scratch_signature_.Add(written.count);
+        scratch_signature_.AddBytes(&object.rotation, sizeof(object.rotation));
+        scratch_signature_.AddFloat(object.scale);
+        instance_words_.Append(scratch_signature_.words.Data(), scratch_signature_.words.Size());
+        entry.place = object.position;
+    }
+    entry.end_word = static_cast<u32>(instance_words_.Size());
+    instance_signatures_.Push(entry);
+}
+
+void ShadowCasters::AppendSignature(u32 view, const RenderScene& scene, ShadowSignature* out) const
+{
+    for (const u32 index : InView(view))
+    {
+        const ShadowCaster& caster = casters_[index];
+        const RenderObject& object = scene.ObjectAt(caster.slot);
+        out->volatile_ = out->volatile_ || object.mesh->Skinned();
+        out->Add(caster.slot);
+        out->Add(object.mesh->SortId());
+        out->Add(object.first_index);
+        out->Add(object.index_count);
+        out->Add(static_cast<u32>(materials_->CullModeOf(caster.material)));
+        if (materials_->ShadowShadersOf(caster.material).CutOut())
+        {
+            out->volatile_ = !materials_->AppendHoleKey(caster.material, &out->words) || out->volatile_;
+        }
+        out->AddBytes(&object.transform.col[0], 3 * sizeof(object.transform.col[0]));
+        const Vec4& at = object.transform.col[3];
+        out->AddFloat(at.w);
+        out->places.Push(Vec3(at.x, at.y, at.z));
+        const u32 weights = object.morph_weights != nullptr ? object.morph_weight_count : 0;
+        out->Add(weights);
+        // With no room for the job this frame the mesh is drawn unmorphed: draw it again once there is.
+        out->Add(caster.morph_job != kNoMorphJob ? 1u : 0u);
+        out->AddBytes(object.morph_weights, static_cast<usize>(weights) * sizeof(f32));
+    }
+    const Span<const ShadowInstances> sets = InstancesInView(view);
+    for (usize i = 0; i < sets.Size(); ++i)
+    {
+        const ShadowInstances& set = sets[i];
+        const InstanceWords& words = instance_signatures_[instance_begin_[view] + i];
+        out->Add(set.slot);
+        out->Add(set.MeshIn(scene)->SortId());
+        out->Add(static_cast<u32>(materials_->CullModeOf(set.material)));
+        if (materials_->ShadowShadersOf(set.material).CutOut())
+        {
+            out->volatile_ = !materials_->AppendHoleKey(set.material, &out->words) || out->volatile_;
+        }
+        out->words.Append(instance_words_.Data() + words.first_word, words.end_word - words.first_word);
+        out->places.Push(words.place);
     }
 }
 

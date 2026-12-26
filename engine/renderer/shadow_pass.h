@@ -166,6 +166,25 @@ public:
                     const ShadowCasters& casters, const GBufferPass* gbuffer, Span<const ShadowView> views,
                     Span<const ShadowTile> tiles, TerrainPass* terrain = nullptr);
 
+    /// Returns how many times the pass was recorded since it was made: a caller that keeps what was drawn checks that
+    /// the pass it declared ran.
+    /// - Fails: never.
+    u64 Recordings() const { return recordings_; }
+
+    /// Returns the tiles of the last `AddToGraph` that lack a caster the device or a material refused.
+    /// - Fails: never.
+    /// - Ownership: valid until the next `AddToGraph`.
+    Span<const rhi::ScissorRect> RefusedTiles() const { return {refused_tiles_.Data(), refused_tiles_.Size()}; }
+
+    /// Returns whether tiles of a map of this format can be drawn over kept contents; without it the caller draws
+    /// every tile and clears the whole texture.
+    ///
+    /// - Param format: a depth format.
+    /// - Param depth_bias: as the `ShadowTarget` of the `AddToGraph` to come has it.
+    /// - Param depth_bias_slope: likewise.
+    /// - Fails: returns false, and logs once, if the device makes no pipeline to clear a tile.
+    bool CanKeepContents(rhi::Format format, i32 depth_bias, f32 depth_bias_slope);
+
     /// Returns the counts of the last `AddToGraph`.
     /// - Fails: never.
     const ShadowPassStats& Stats() const { return stats_; }
@@ -225,6 +244,8 @@ private:
     static void Record(const PassExecuteContext& context, void* user);
     void Build();
     void DestroyPipelines();
+    // Destroys the pipelines if they were made for something else.
+    void UseState(rhi::Format format, i32 depth_bias, f32 depth_bias_slope);
     // Takes what the module reads from a mesh's layout; false if something is missing or of another kind.
     static bool TakeInputs(const ShaderReflection& reads, const VertexLayoutData& layout, PipelineKey* key);
     // `material` gives a cut-out caster's bind group layout.
@@ -240,6 +261,8 @@ private:
     VertexModule opaque_[3];  // for rigid meshes, for skinned ones, for instanced ones
     rhi::PipelineHandle clear_pipeline_;
     Vector<PipelineEntry> pipelines_;
+    Vector<rhi::ScissorRect> refused_tiles_;
+    bool clear_failed_ = false;
     // What every pipeline above was made for; a change makes them all again.
     rhi::Format format_ = rhi::Format::Undefined;
     i32 depth_bias_ = 0;
@@ -257,6 +280,7 @@ private:
     Vector<Draw> draws_;
     Vector<TileDraws> tiles_;
     ShadowPassStats stats_;
+    u64 recordings_ = 0;
 };
 
 }  // namespace vse::renderer

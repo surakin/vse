@@ -816,6 +816,14 @@ void RendererDemo::OnRender(f32)
         {
             FormatTo(status_line_, sizeof(status_line_), "%.2f ms/frame | %s | %s", ms,
                      renderer.GetDevice()->Adapter().name, renderer.GetDevice()->BackendName());
+            const vse::renderer::SceneShadowStats& shadows = frame.Shadows();
+            if (shadows.atlas_tiles != 0)
+            {
+                const usize at = CStrLength(status_line_);
+                FormatTo(status_line_ + at, sizeof(status_line_) - at,
+                         " | shadow tiles %u: %u drawn, %u kept, %u left out", shadows.atlas_tiles,
+                         shadows.atlas_tiles_drawn, shadows.atlas_tiles_kept, shadows.atlas_faces_unused);
+            }
             SetOverlay();
         }
         window_start_ = now;

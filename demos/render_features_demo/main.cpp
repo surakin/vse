@@ -81,6 +81,13 @@ void OverlayText(const SceneFrame& frame, const FeaturesWorld& world, f64 frame_
              world.TreesPlaced(), s.draws, s.instances_visible, s.instance_tree_nodes, s.instance_chunks_tested,
              s.instance_chunks_skipped, frame_ms);
     *status = String<HeapAllocator>(HeapAllocator::Default(), StringView(line.Data()));
+    const renderer::SceneShadowStats& shadows = frame.Shadows();
+    if (shadows.atlas_tiles != 0)
+    {
+        FormatTo(line.Data(), line.Size(), "shadow tiles %u: %u drawn, %u kept, %u left out\n", shadows.atlas_tiles,
+                 shadows.atlas_tiles_drawn, shadows.atlas_tiles_kept, shadows.atlas_faces_unused);
+        status->Append(StringView(line.Data()));
+    }
     FormatTo(line.Data(), line.Size(), "%s sky; C: switch the sky, F1: overlay, Escape: quit",
              cube_sky ? "cube map" : "procedural");
     status->Append(StringView(line.Data()));
