@@ -71,6 +71,8 @@ Maintenance, SQLite files (2026-12-25, the user): database files go through SQLi
 
 **Phase 35, Day 650 (2026-12-25, Linux): the depth pass.** `renderer/shadow_pass.*` draws the rigid casters of any number of views into tiles of one depth texture, 16-bit where the device has it (`Format::D16_UNorm`), and keeps the other tiles; it survives a device reset. Checked on Vulkan texel by texel against depths computed on the CPU. No frame uses it yet, and skinned and morphed casters are left out until Day 653. Affected tests, all passed but one skipped under tsan: plain `ran 715 of 5862 tests (phases: 3 4 5 6 35; ...)`, asan `ran 636 of 4993`, tsan `ran 354 of 4547`. The code review found 2 important bugs, both fixed.
 
+**Visual scripting is a future project, after the editor (2026-12-26, the user):** graphs transpiled to Lua and to C++ under the scripting model; `plans/future/visual-scripting.md`, with a draft design (not approved) in `docs/superpowers/specs/2026-12-26-visual-scripting-design.md`.
+
 **The editor is a future project (2026-12-25, the user):** it was Phase 35; its design, Linux spike and 57 day files are kept in `plans/future/editor.md`.
 
 **Phase 34, Day 644 (done 2026-12-25 on Linux, ahead of Days 642-643): documentation, closing run and review.** A guide page (`docs/guide/game.md`) and a tutorial; the editor plan has what the game taught. The phase-wide review found 8 (7 fixed, 1 declined). Full run `ran 15278 of 15278` in all flavors, 2 window tests passing only alone; docs 13 of 13. **Phase 34 is complete:** the user ran the game on Windows and macOS (Days 642 and 643). No full closing run was recorded for Windows.
