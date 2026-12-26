@@ -385,6 +385,8 @@ Automated checks pass; nobody has looked at the real thing yet (from `STATUS.md`
 
 ## Deferred items
 
+- **Scripting, seen 2026-12-26 (Linux, the visual scripting spikes, `docs/superpowers/specs/2026-12-26-visual-scripting-spikes.md`):** (1) Lua's `x ^ 2` gives different last bits under LuaJIT's interpreter and under its JIT: 43 of 65,536 inputs differed in one run (once compiled, the JIT's results equal `x * x`; the interpreter's differ from `x * x` in 44); `x ^ 3` and `x ^ y` were equal in both. `docs/guide/scripting.md` ("JIT or interpreter") says every script gives the same results in every mode. No test covers it. (2) The random stream of a call resumed from a wait is seeded with the backend's coroutine id, which in LuaJIT counts every call made into the partition's state; nothing fails today, but the numbers depend on how many calls the partition's other scripts made.
+
 - **Phase 34 Day 640 (2026-12-24):** (1) the navigation crowd has no snapshot, so both saving and loading start it afresh: what enemies were walking is planned again, and the level's obstacles are looked at again one tile a tick. (2) Effects, sounds and animations' cursors are not saved: particles in the air and sounds playing at the save are not there after a load. (3) There is one saved game, in one file.
 
 - **Phase 34 Day 639 (2026-12-23):** `scripts/package-game.sh` makes a folder that runs on its own on Linux only; there is no Windows or macOS form of it, and the package was tried on the machine that built it only (a debug-information-free release program, not checked on another distribution or a machine without the build's system libraries).

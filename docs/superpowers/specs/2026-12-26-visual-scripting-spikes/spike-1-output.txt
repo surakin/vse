@@ -1,0 +1,35 @@
+== Spike 1: numbers, 65536 inputs per kernel ==
+    first difference in 'mod (fmod)' (interpreter): x=2.0119741482017326 y=-380345.22958094085 lua=-380343.21760679263 c++=2.0119741482017326
+    first difference in 'x ^ 3 vs x*x*x' (interpreter): x=5.8513786980334075 y=-1.0093779172074597 lua=200.34320584215058 c++=200.34320584215061
+    first difference in 'x ^ 2 vs x*x' (interpreter): x=-9.3481690652765952 y=-685579.36005565629 lua=87.388264872994299 c++=87.388264872994284
+    first difference in 'mod (fmod)' (jit): x=2.0119741482017326 y=-380345.22958094085 lua=-380343.21760679263 c++=2.0119741482017326
+    first difference in 'x ^ 3 vs x*x*x' (jit): x=5.8513786980334075 y=-1.0093779172074597 lua=200.34320584215058 c++=200.34320584215061
+    first difference in 'x ^ 2 vs x*x' (jit): x=-9.3481690652765952 y=-685579.36005565629 lua=87.388264872994299 c++=87.388264872994284
+jit state: enabled=1 traces=119; interpreter state: enabled=0 traces=0
+kernel (differences)          interpreter          jit
+add_mul                                 0            0
+div                                     0            0
+chain                                   0            0
+mod (x - floor(x/y)*y)                  0            0
+mod (fmod)                          42529        42529
+floor div                               0            0
+floor                                   0            0
+ceil                                    0            0
+sqrt                                    0            0
+sin                                     0            0
+cos                                     0            0
+tan                                     0            0
+exp                                     0            0
+log                                     0            0
+atan2                                   0            0
+fmod                                    0            0
+pow (^)                                 0            0
+pow (math.pow)                          0            0
+x ^ 3 vs Pow(x, 3)                      0            0
+x ^ 3 vs x*x*x                      14273        14273
+x ^ 2 vs x*x                           44            1
+x ^ 0.5 vs Pow                          0            0
+x ^ floor(y%8) vs Pow                   0            0
+tostring vs %.14g                       0            0   
+interpreter against JIT, results that differ per kernel: [x ^ 2 vs x*x: 43]
+digest of the C++ results (compare between compilers): 0e158bbe4bce938b

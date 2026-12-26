@@ -1,0 +1,385 @@
+// Visual scripting spike 3 (throwaway): a node canvas on the UI module. One widget draws every node and wire itself,
+// with pan and zoom; measured on the CPU side (the draw list), the way `renderer_bench --section ui` measures.
+#include "build_paths.h"
+#include "cstr/format.h"
+#include "lang/scalar.h"
+#include "log/output.h"
+#include "os/os.h"
+#include "text/font.h"
+#include "text/glyph_atlas.h"
+#include "text/layout.h"
+#include "ui/canvas.h"
+#include "ui/draw_list.h"
+#include "ui/testing/harness.h"
+#include "ui/text_run.h"
+#include "ui/widget.h"
+
+using namespace vse;
+
+namespace
+{
+
+constexpr f32 kNodeW = 180.0f;
+constexpr f32 kNodeH = 132.0f;
+constexpr f32 kTitleH = 24.0f;
+constexpr f32 kPinStep = 20.0f;
+constexpr u32 kInputs = 4;
+constexpr u32 kOutputs = 3;
+constexpr u32 kLabels = 1 + kInputs + kOutputs;
+constexpr u32 kWireSegments = 20;
+
+struct Node
+{
+    f32 x = 0;
+    f32 y = 0;
+    ui::TextRun labels[kLabels];
+};
+
+struct Wire
+{
+    u32 from = 0;
+    u32 from_pin = 0;
+    u32 to = 0;
+    u32 to_pin = 0;
+};
+
+class NodeCanvas : public ui::Widget
+{
+public:
+    NodeCanvas(u32 count, text::Font* font) : ui::Widget(StringView("graph")), font_(font)
+    {
+        const u32 columns = static_cast<u32>(Ceil(Sqrt(static_cast<f32>(count))));
+        nodes_.Resize(count);
+        for (u32 i = 0; i < count; ++i)
+        {
+            nodes_[i].x = static_cast<f32>(i % columns) * (kNodeW + 80.0f);
+            nodes_[i].y = static_cast<f32>(i / columns) * (kNodeH + 50.0f) + static_cast<f32>(i % 3) * 12.0f;
+            char text[32];
+            FormatTo(text, sizeof(text), "Set Position %u", i);
+            nodes_[i].labels[0].SetText(StringView(text));
+            static const char* const kIn[kInputs] = {"Exec", "Entity", "Position", "Relative"};
+            static const char* const kOut[kOutputs] = {"Then", "Moved", "Distance"};
+            for (u32 p = 0; p < kInputs; ++p)
+            {
+                nodes_[i].labels[1 + p].SetText(StringView(kIn[p]));
+            }
+            for (u32 p = 0; p < kOutputs; ++p)
+            {
+                nodes_[i].labels[1 + kInputs + p].SetText(StringView(kOut[p]));
+            }
+        }
+        for (u32 i = 0; i + 1 < count; ++i)
+        {
+            wires_.Push(Wire{i, 0, i + 1, 0});
+            if (i + columns < count)
+            {
+                wires_.Push(Wire{i, 1 + i % 2, i + columns, 1 + i % 3});
+            }
+        }
+    }
+
+    void SetView(f32 pan_x, f32 pan_y, f32 zoom)
+    {
+        pan_x_ = pan_x;
+        pan_y_ = pan_y;
+        zoom_ = zoom;
+        MarkDirty(ui::kDrawDirty);
+    }
+    f32 Zoom() const { return zoom_; }
+    f32 PanX() const { return pan_x_; }
+    usize Wires() const { return wires_.Size(); }
+    u32 drawn_nodes = 0;
+    u32 drawn_wires = 0;
+    i32 hit = -1;
+
+    void OnEvent(ui::Event& event) override
+    {
+        if (event.type == ui::EventType::PointerDown)
+        {
+            dragging_ = true;
+            last_ = event.position;
+            hit = HitTest(event.position);
+            event.handled = true;
+        }
+        else if (event.type == ui::EventType::PointerMove && dragging_)
+        {
+            SetView(pan_x_ + event.position.x - last_.x, pan_y_ + event.position.y - last_.y, zoom_);
+            last_ = event.position;
+            event.handled = true;
+        }
+        else if (event.type == ui::EventType::PointerUp)
+        {
+            dragging_ = false;
+            event.handled = true;
+        }
+        else if (event.type == ui::EventType::Wheel)
+        {
+            // Zoom about the pointer: the graph point under it stays under it.
+            const f32 factor = event.wheel_y < 0 ? 1.1f : 1.0f / 1.1f;
+            const f32 gx = (event.position.x - pan_x_) / zoom_;
+            const f32 gy = (event.position.y - pan_y_) / zoom_;
+            const f32 zoom = zoom_ * factor;
+            SetView(event.position.x - gx * zoom, event.position.y - gy * zoom, zoom);
+            event.handled = true;
+        }
+    }
+
+    i32 HitTest(ui::Point p) const
+    {
+        const f32 gx = (p.x - pan_x_) / zoom_;
+        const f32 gy = (p.y - pan_y_) / zoom_;
+        for (usize i = nodes_.Size(); i > 0; --i)
+        {
+            const Node& n = nodes_[i - 1];
+            if (gx >= n.x && gx < n.x + kNodeW && gy >= n.y && gy < n.y + kNodeH)
+            {
+                return static_cast<i32>(i - 1);
+            }
+        }
+        return -1;
+    }
+
+    ui::Point PinAt(const Node& n, bool output, u32 pin) const
+    {
+        ui::Point p;
+        p.x = pan_x_ + (n.x + (output ? kNodeW : 0.0f)) * zoom_;
+        p.y = pan_y_ + (n.y + kTitleH + 14.0f + static_cast<f32>(pin) * kPinStep) * zoom_;
+        return p;
+    }
+
+    void Draw(ui::Canvas& canvas) override
+    {
+        const ui::Rect view = Bounds();
+        canvas.DrawRect(view, 0xFF202020u);
+        drawn_nodes = 0;
+        drawn_wires = 0;
+        const f32 scale = canvas.Scale();
+        const f32 text_px = Floor(13.0f * zoom_ * scale + 0.5f);
+        const bool text = text_px >= 5.0f;  // below that the labels are not readable: leave them out
+        // Wires under the nodes.
+        for (usize w = 0; w < wires_.Size(); ++w)
+        {
+            const ui::Point a = PinAt(nodes_[wires_[w].from], true, wires_[w].from_pin);
+            const ui::Point d = PinAt(nodes_[wires_[w].to], false, wires_[w].to_pin);
+            const f32 minx = a.x < d.x ? a.x : d.x;
+            const f32 maxx = a.x < d.x ? d.x : a.x;
+            const f32 miny = a.y < d.y ? a.y : d.y;
+            const f32 maxy = a.y < d.y ? d.y : a.y;
+            const f32 bend = 60.0f * zoom_;
+            if (maxx + bend < view.x || minx - bend > view.x + view.w || maxy < view.y || miny > view.y + view.h)
+            {
+                continue;
+            }
+            ++drawn_wires;
+            const ui::Point b{a.x + bend, a.y};
+            const ui::Point c{d.x - bend, d.y};
+            ui::Point previous = a;
+            for (u32 s = 1; s <= kWireSegments; ++s)
+            {
+                const f32 t = static_cast<f32>(s) / static_cast<f32>(kWireSegments);
+                const f32 u = 1.0f - t;
+                ui::Point p;
+                p.x = u * u * u * a.x + 3.0f * u * u * t * b.x + 3.0f * u * t * t * c.x + t * t * t * d.x;
+                p.y = u * u * u * a.y + 3.0f * u * u * t * b.y + 3.0f * u * t * t * c.y + t * t * t * d.y;
+                canvas.DrawLine(previous, p, 2.0f * zoom_, 0xFFD0A040u);
+                previous = p;
+            }
+        }
+        for (usize i = 0; i < nodes_.Size(); ++i)
+        {
+            Node& n = nodes_[i];
+            ui::Rect r;
+            r.x = pan_x_ + n.x * zoom_;
+            r.y = pan_y_ + n.y * zoom_;
+            r.w = kNodeW * zoom_;
+            r.h = kNodeH * zoom_;
+            if (r.x + r.w < view.x || r.x > view.x + view.w || r.y + r.h < view.y || r.y > view.y + view.h)
+            {
+                continue;
+            }
+            ++drawn_nodes;
+            const f32 radius = 6.0f * zoom_;
+            canvas.DrawShadow(r, radius, 8.0f * zoom_, 0x80000000u);
+            canvas.DrawRoundedRect(r, ui::CornerRadii(radius), 0xFF3A3A3Au);
+            ui::Rect title = r;
+            title.h = kTitleH * zoom_;
+            canvas.DrawRoundedRect(title, ui::CornerRadii(radius, radius, 0, 0), 0xFF805030u);
+            canvas.DrawBorder(r, ui::CornerRadii(radius), 1.0f, static_cast<i32>(i) == hit ? 0xFF40C0FFu : 0xFF101010u);
+            if (text && n.labels[0].Ensure(font_, 0, text_px, 0, scale))
+            {
+                canvas.DrawText(n.labels[0].Full(), n.labels[0].Style(), ui::Point{r.x + 8.0f * zoom_, r.y + 4.0f * zoom_},
+                                0xFFFFFFFFu);
+            }
+            for (u32 p = 0; p < kInputs + kOutputs; ++p)
+            {
+                const bool output = p >= kInputs;
+                const ui::Point pin = PinAt(n, output, output ? p - kInputs : p);
+                const f32 half = 5.0f * zoom_;
+                ui::Rect dot;
+                dot.x = pin.x - half;
+                dot.y = pin.y - half;
+                dot.w = 2.0f * half;
+                dot.h = 2.0f * half;
+                canvas.DrawRoundedRect(dot, ui::CornerRadii(half), output ? 0xFF60D060u : 0xFFD0D0D0u);
+                ui::TextRun& label = n.labels[1 + p];
+                if (text && label.Ensure(font_, 0, text_px, 0, scale))
+                {
+                    const f32 x = output ? pin.x - 10.0f * zoom_ - label.Width() : pin.x + 10.0f * zoom_;
+                    canvas.DrawText(label.Full(), label.Style(), ui::Point{x, pin.y - label.Height() * 0.5f}, 0xFFE0E0E0u);
+                }
+            }
+        }
+    }
+
+private:
+    text::Font* font_;
+    Vector<Node> nodes_;
+    Vector<Wire> wires_;
+    f32 pan_x_ = 20.0f;
+    f32 pan_y_ = 20.0f;
+    f32 zoom_ = 1.0f;
+    bool dragging_ = false;
+    ui::Point last_;
+};
+
+f64 Ms(u64 from, u64 to)
+{
+    return static_cast<f64>(to - from) / 1.0e6;
+}
+
+void Measure(u32 count, bool write_image)
+{
+    ui::Harness h(1600, 900, 1.0f, StringView(vse::build_paths::LIBERATION_SANS_FONT_FILE));
+    if (!h.Valid())
+    {
+        out::Print("no font\n");
+        return;
+    }
+    UniquePtr<NodeCanvas> owned = MakeUnique<NodeCanvas>(count, h.GetFont());
+    NodeCanvas* graph = owned.Get();
+    ui::Rect full;
+    full.w = 1600;
+    full.h = 900;
+    graph->SetBounds(full);
+    h.GetSurface().Root()->AddChild(UniquePtr<ui::Widget>(owned.Release()));
+
+    u64 t0 = os::MonotonicTimeNanos();
+    h.Advance(0.016f);
+    u64 t1 = os::MonotonicTimeNanos();
+    const f64 first = Ms(t0, t1);
+    const usize vertices_1 = h.List().vertices.Size();
+    const usize commands_1 = h.List().commands.Size();
+    const u32 nodes_1 = graph->drawn_nodes;
+    const u32 wires_1 = graph->drawn_wires;
+
+    // Pan: the view moves every frame; the text layouts are kept.
+    f64 pan = 0.0;
+    for (int f = 0; f < 60; ++f)
+    {
+        graph->SetView(20.0f - static_cast<f32>(f) * 7.0f, 20.0f - static_cast<f32>(f) * 3.0f, 1.0f);
+        t0 = os::MonotonicTimeNanos();
+        h.Advance(0.016f);
+        t1 = os::MonotonicTimeNanos();
+        pan += Ms(t0, t1);
+    }
+    pan /= 60.0;
+
+    // Zoomed out so that everything is in view (no culling helps): the worst frame of a large graph.
+    const f32 columns = Ceil(Sqrt(static_cast<f32>(count)));
+    const f32 fit = 1560.0f / (columns * (kNodeW + 80.0f));
+    const f32 fit_zoom = fit < 1.0f ? fit : 1.0f;
+    graph->SetView(20.0f, 20.0f, fit_zoom);
+    h.Advance(0.016f);
+    f64 all = 0.0;
+    for (int f = 0; f < 20; ++f)
+    {
+        graph->SetView(20.0f + static_cast<f32>(f % 2), 20.0f, fit_zoom);
+        t0 = os::MonotonicTimeNanos();
+        h.Advance(0.016f);
+        t1 = os::MonotonicTimeNanos();
+        all += Ms(t0, t1);
+    }
+    all /= 20.0;
+    const usize vertices_all = h.List().vertices.Size();
+    const u32 nodes_all = graph->drawn_nodes;
+    const u64 overflowed = h.List().stats.overflowed;
+
+    // A zoom sweep: every frame has a new zoom, so every visible label is laid out again at a new pixel size.
+    const text::AtlasStats before = h.Atlas().Stats();
+    f64 zoom_total = 0.0;
+    f64 zoom_worst = 0.0;
+    const int steps = 120;
+    for (int f = 0; f < steps; ++f)
+    {
+        const f32 zoom = 0.3f + 2.2f * static_cast<f32>(f) / static_cast<f32>(steps - 1);
+        graph->SetView(20.0f, 20.0f, zoom);
+        t0 = os::MonotonicTimeNanos();
+        h.Advance(0.016f);
+        t1 = os::MonotonicTimeNanos();
+        const f64 ms = Ms(t0, t1);
+        zoom_total += ms;
+        zoom_worst = ms > zoom_worst ? ms : zoom_worst;
+    }
+    const text::AtlasStats after = h.Atlas().Stats();
+
+    out::Print("%5u nodes, %5u wires | first frame %6.2f ms (%u nodes, %u wires drawn, %u vertices, %u commands)\n", count,
+               static_cast<unsigned>(graph->Wires()), first, nodes_1, wires_1, static_cast<unsigned>(vertices_1),
+               static_cast<unsigned>(commands_1));
+    out::Print("            | pan frame %6.3f ms | all %u in view at zoom %.2f: %6.3f ms, %u vertices, overflowed %llu\n", pan,
+               nodes_all, static_cast<f64>(fit_zoom), all, static_cast<unsigned>(vertices_all),
+               static_cast<unsigned long long>(overflowed));
+    out::Print("            | zoom sweep 0.3 to 2.5 in %d frames: mean %6.3f ms, worst %6.3f ms; atlas glyphs %llu -> %llu, pages %llu -> %llu, failures %llu, dropped glyphs %llu\n",
+               steps, zoom_total / steps, zoom_worst, static_cast<unsigned long long>(before.glyphs),
+               static_cast<unsigned long long>(after.glyphs), static_cast<unsigned long long>(before.pages),
+               static_cast<unsigned long long>(after.pages), static_cast<unsigned long long>(after.failures),
+               static_cast<unsigned long long>(h.List().stats.glyphs_dropped));
+
+    if (write_image)
+    {
+        // Input through the surface: a drag pans, the wheel zooms about the pointer, a press selects.
+        graph->SetView(20.0f, 20.0f, 1.0f);
+        h.Advance(0.016f);
+        h.PointerDown(300, 200);
+        h.PointerMove(340, 230);
+        h.PointerUp(340, 230);
+        out::PrintError("after a drag by (40, 30): pan x %.1f, node under the press %d\n", static_cast<f64>(graph->PanX()),
+                        graph->hit);
+        h.Wheel(800, 450, 0, -1);
+        h.Wheel(800, 450, 0, -1);
+        out::PrintError("after two wheel notches: zoom %.3f\n", static_cast<f64>(graph->Zoom()));
+        ui::RasterImage image;
+        h.Render(&image, 0xFF000000u);
+        char header[64];
+        const int n = FormatTo(header, sizeof(header), "P6\n%u %u\n255\n", image.width, image.height);
+        out::PrintBytes(header, static_cast<usize>(n));
+        Vector<u8> rgb;
+        rgb.Resize(static_cast<usize>(image.width) * image.height * 3);
+        for (usize i = 0; i < static_cast<usize>(image.width) * image.height; ++i)
+        {
+            rgb[i * 3] = image.rgba[i * 4];
+            rgb[i * 3 + 1] = image.rgba[i * 4 + 1];
+            rgb[i * 3 + 2] = image.rgba[i * 4 + 2];
+        }
+        out::PrintBytes(rgb.Data(), rgb.Size());
+    }
+}
+
+}  // namespace
+
+int main(int argc, char**)
+{
+    if (argc > 1)
+    {
+        Measure(300, true);  // the image goes to the standard output
+        return 0;
+    }
+    out::Print("== Spike 3: a node canvas on the UI module (CPU side: events, drawing, the draw list) ==\n");
+    out::Print("view 1600x900 at scale 1; a node is a shadow, a body, a title bar, a border, 7 pins and 8 labels; a wire is %u line segments\n",
+               kWireSegments);
+    const u32 counts[] = {300, 1000, 3000, 10000};
+    for (u32 c : counts)
+    {
+        Measure(c, false);
+    }
+    return 0;
+}

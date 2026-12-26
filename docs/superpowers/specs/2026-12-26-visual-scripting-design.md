@@ -2,7 +2,7 @@
 
 A future project (`plans/future/visual-scripting.md`), after the editor.
 
-Status: **approved by the user, 2026-12-26**, as a design to pick up later. Every point was put to the user and decided ("Decided", 1 to 20). Its spikes are not done, and one question is left open. Facts about the engine were checked against the code and the guides on 2026-12-26 and are to be checked again when the project is scheduled.
+Status: **approved by the user, 2026-12-26**, as a design to pick up later. Every point was put to the user and decided ("Decided", 1 to 20). **Its three spikes were done on Linux the same day and none failed** (`2026-12-26-visual-scripting-spikes.md`); what they change is in "After the spikes" below. One question is left open. Facts about the engine were checked against the code and the guides on 2026-12-26 and are to be checked again when the project is scheduled.
 
 ## Intent
 
@@ -187,6 +187,16 @@ Checkpoints 1 to 4 need no editor and could be done before it; 5 and 6 need the 
 3. **The node canvas** on the UI module: a few hundred nodes and wires, pan and zoom, at frame rate.
 
 If 1 or 2 fails, this design comes back to the user.
+
+## After the spikes (2026-12-26, Linux; `2026-12-26-visual-scripting-spikes.md`)
+
+None failed. A C++ behavior ran in the partitions beside Lua ones with equal world hashes at 1 to 16 threads, alone and mixed; arithmetic and the libm functions agree to the bit between LuaJIT (interpreter and JIT), Clang and GCC; a node canvas drawn by one widget costs under half a millisecond a frame for a usual view. What the results change above:
+
+1. **Numbers** ("The two targets agree"): `+ - * /` are operators in both targets; Lua's `^` is never emitted (its interpreter and its JIT disagree on `x ^ 2`); modulo, powers, every math function and number-to-text are bindings, most of which do not exist yet in `num.*`.
+2. **Waits** ("The C++ target"): the runtime must seed the random stream of a resumed wait from its own count, not from the backend's coroutine id; otherwise the targets differ after any wait followed by a random draw.
+3. **Calls** ("The C++ target"): the binding functions are in anonymous namespaces today, so they are declared for generated code or called through the registry, which costs little more.
+4. **The canvas** ("The editor"): `ui::Canvas` has no transform, so the canvas widget draws its nodes itself and editing a value on a node is a popup.
+5. **Large graphs** need levels of detail when zoomed out.
 
 ## Risks
 

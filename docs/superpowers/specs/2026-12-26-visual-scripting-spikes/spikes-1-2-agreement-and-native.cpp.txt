@@ -1,0 +1,713 @@
+// Visual scripting spikes 1 and 2 (throwaway): do Lua and C++ agree to the bit, and can a C++ behavior run in the
+// partitions beside Lua ones.
+#include "cstr/cstr.h"
+#include "cstr/format.h"
+#include "cstr/mem_ops.h"
+#include "ecs/transform.h"
+#include "ecs/world.h"
+#include "jobs/coroutine.h"
+#include "jobs/scheduler.h"
+#include "lang/scalar.h"
+#include "log/output.h"
+#include "os/os.h"
+#include "script/bindings.h"
+#include "script/component_catalog.h"
+#include "script/luajit/luajit_backend.h"
+#include "script/partition_context.h"
+#include "script/script_runtime.h"
+#include "script/script_world.h"
+#include "storage/builtin_components.h"
+
+using namespace vse;
+using namespace vse::script;
+
+namespace vse::script
+{
+Vec3d SpikeTransformPosition(ecs::Entity e);
+void SpikeTransformSetPosition(ecs::Entity e, Vec3d position);
+Value SpikeComponentGet(ecs::Entity e, StringView name);
+void SpikeComponentSet(ecs::Entity e, StringView name, Value fields);
+i32 SpikeRandomInt(i32 lo, i32 hi);
+}  // namespace vse::script
+
+namespace
+{
+
+// ---------------------------------------------------------------------------------------------------------------
+// Spike 1: numbers
+// ---------------------------------------------------------------------------------------------------------------
+
+u64 Mix(u64* s)
+{
+    u64 z = (*s += 0x9E3779B97F4A7C15ull);
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    return z ^ (z >> 31);
+}
+
+f64 Unit(u64* s)
+{
+    return static_cast<f64>(Mix(s) >> 11) * (1.0 / 9007199254740992.0);
+}
+
+// A mix of magnitudes: small, large, whole numbers, values near 1.
+f64 Input(u64* s)
+{
+    const u64 pick = Mix(s) % 6;
+    const f64 u = Unit(s) * 2.0 - 1.0;
+    switch (pick)
+    {
+    case 0:
+        return u * 10.0;
+    case 1:
+        return u * 1.0e6;
+    case 2:
+        return Floor(u * 20.0);
+    case 3:
+        return u * 1.0e-3;
+    case 4:
+        return u * 3.2;
+    default:
+        return Floor(u * 9.0e15) / 1024.0;
+    }
+}
+
+u64 Bits(f64 v)
+{
+    u64 b = 0;
+    MemCopy(&b, &v, 8);
+    return b;
+}
+
+f64 LuaMod(f64 x, f64 y)
+{
+    return x - Floor(x / y) * y;
+}
+
+struct Kernel
+{
+    const char* name;
+    const char* lua;  // an expression in x and y
+    f64 (*cpp)(f64 x, f64 y);
+};
+
+const Kernel kKernels[] = {
+    {"add_mul", "x + y * x - y", [](f64 x, f64 y) { return x + y * x - y; }},
+    {"div", "x / y", [](f64 x, f64 y) { return x / y; }},
+    {"chain", "(x * 1.1 + y) * (x - y * 0.3) / (y * y + 1.0)",
+     [](f64 x, f64 y) { return (x * 1.1 + y) * (x - y * 0.3) / (y * y + 1.0); }},
+    {"mod (x - floor(x/y)*y)", "x % y", [](f64 x, f64 y) { return LuaMod(x, y); }},
+    {"mod (fmod)", "x % y", [](f64 x, f64 y) { return Fmod(x, y); }},
+    {"floor div", "math.floor(x / y)", [](f64 x, f64 y) { return Floor(x / y); }},
+    {"floor", "math.floor(x)", [](f64 x, f64) { return Floor(x); }},
+    {"ceil", "math.ceil(x)", [](f64 x, f64) { return Ceil(x); }},
+    {"sqrt", "math.sqrt(math.abs(x))", [](f64 x, f64) { return Sqrt(Abs(x)); }},
+    {"sin", "math.sin(x)", [](f64 x, f64) { return Sin(x); }},
+    {"cos", "math.cos(x)", [](f64 x, f64) { return Cos(x); }},
+    {"tan", "math.tan(x)", [](f64 x, f64) { return Tan(x); }},
+    {"exp", "math.exp(x * 0.0001)", [](f64 x, f64) { return Exp(x * 0.0001); }},
+    {"log", "math.log(math.abs(x) + 1e-9)", [](f64 x, f64) { return Ln(Abs(x) + 1e-9); }},
+    {"atan2", "math.atan2(x, y)", [](f64 x, f64 y) { return Atan2(x, y); }},
+    {"fmod", "math.fmod(x, y)", [](f64 x, f64 y) { return Fmod(x, y); }},
+    {"pow (^)", "math.abs(x) ^ (y * 0.001)", [](f64 x, f64 y) { return Pow(Abs(x), y * 0.001); }},
+    {"pow (math.pow)", "math.pow(math.abs(x), y * 0.001)", [](f64 x, f64 y) { return Pow(Abs(x), y * 0.001); }},
+    {"x ^ 3 vs Pow(x, 3)", "x ^ 3", [](f64 x, f64) { return Pow(x, 3.0); }},
+    {"x ^ 3 vs x*x*x", "x ^ 3", [](f64 x, f64) { return x * x * x; }},
+    {"x ^ 2 vs x*x", "x ^ 2", [](f64 x, f64) { return x * x; }},
+    {"x ^ 0.5 vs Pow", "math.abs(x) ^ 0.5", [](f64 x, f64) { return Pow(Abs(x), 0.5); }},
+    {"x ^ floor(y%8) vs Pow", "x ^ math.floor(y % 8)", [](f64 x, f64 y) { return Pow(x, Floor(LuaMod(y, 8.0))); }},
+};
+
+constexpr usize kBatch = 4096;
+constexpr usize kBatches = 16;
+
+void FillInputs(u64 seed, Vector<f64>* xs, Vector<f64>* ys)
+{
+    xs->Clear();
+    ys->Clear();
+    u64 s = seed;
+    for (usize i = 0; i < kBatch; ++i)
+    {
+        xs->Push(Input(&s));
+        ys->Push(Input(&s));
+    }
+}
+
+Value ArrayOf(const Vector<f64>& v)
+{
+    Value a = Value::MakeArray();
+    for (usize i = 0; i < v.Size(); ++i)
+    {
+        a.Push(Value::FromFloat(v[i]));
+    }
+    return a;
+}
+
+bool SameNumber(f64 a, f64 b)
+{
+    if (IsNaN(a) && IsNaN(b))
+    {
+        return true;
+    }
+    if (a == 0.0 && b == 0.0)
+    {
+        return true;  // an integral float crosses the boundary as an integer: the sign of zero is lost there
+    }
+    return Bits(a) == Bits(b);
+}
+
+struct ModeResult
+{
+    Vector<u64> lua_bits;  // every Lua result, to compare the interpreter with the JIT
+
+    usize mismatches[sizeof(kKernels) / sizeof(kKernels[0])] = {};
+    usize text_mismatches = 0;
+    char first_text[160] = {};
+    u32 traces = 0;
+    bool jit = false;
+};
+
+void RunNumbers(bool jit, ModeResult* result, u64* cpp_digest)
+{
+    luajit::LuaJitOptions options;
+    options.budgeted = false;
+    options.jit = jit;
+    UniquePtr<Backend> backend = luajit::CreateLuaJitBackend(options);
+    UniquePtr<State> state = backend->CreateState(0);
+    String<HeapAllocator> source(HeapAllocator::Default());
+    for (usize k = 0; k < sizeof(kKernels) / sizeof(kKernels[0]); ++k)
+    {
+        char head[64];
+        FormatTo(head, sizeof(head), "function k%u(a, b)\n", static_cast<unsigned>(k));
+        source.Append(StringView(head));
+        source.Append(StringView("  local r = {}\n  for i = 1, #a do\n    local x, y = a[i], b[i]\n    r[i] = "));
+        source.Append(StringView(kKernels[k].lua));
+        source.Append(StringView("\n  end\n  return r\nend\n"));
+    }
+    source.Append(StringView("function ktext(a)\n  local r = {}\n  for i = 1, #a do r[i] = tostring(a[i]) end\n  return r\nend\n"));
+    Outcome loaded = state->Load("kernels", source.View());
+    if (!loaded.IsOk())
+    {
+        out::Print("load failed: %s\n", loaded.message.CStr());
+        return;
+    }
+    Vector<f64> xs;
+    Vector<f64> ys;
+    u64 digest = 0xcbf29ce484222325ull;
+    for (usize batch = 0; batch < kBatches; ++batch)
+    {
+        FillInputs(1000 + batch, &xs, &ys);
+        Value args[2] = {ArrayOf(xs), ArrayOf(ys)};
+        for (usize k = 0; k < sizeof(kKernels) / sizeof(kKernels[0]); ++k)
+        {
+            char name[16];
+            FormatTo(name, sizeof(name), "k%u", static_cast<unsigned>(k));
+            CallOutput out;
+            Outcome o = state->Call(name, Span<const Value>(args, 2), Budget(), &out);
+            if (!o.IsOk() || out.results.Size() != 1 || out.results[0].Size() != kBatch)
+            {
+                out::Print("kernel %s failed: %s\n", kKernels[k].name, o.message.CStr());
+                result->mismatches[k] = kBatch * kBatches;
+                continue;
+            }
+            for (usize i = 0; i < kBatch; ++i)
+            {
+                const f64 mine = kKernels[k].cpp(xs[i], ys[i]);
+                const f64 theirs = out.results[0].At(i).ToDouble();
+                digest = (digest ^ Bits(mine)) * 0x100000001B3ull;
+                result->lua_bits.Push(theirs == 0.0 ? 0 : Bits(theirs));
+                if (!SameNumber(mine, theirs))
+                {
+                    if (result->mismatches[k] == 0 && batch == 0)
+                    {
+                        out::Print("    first difference in '%s' (%s): x=%.17g y=%.17g lua=%.17g c++=%.17g\n",
+                                   kKernels[k].name, jit ? "jit" : "interpreter", xs[i], ys[i], theirs, mine);
+                    }
+                    ++result->mismatches[k];
+                }
+            }
+        }
+        // Number to text: Lua's tostring against "%.14g".
+        CallOutput out;
+        Outcome o = state->Call("ktext", Span<const Value>(args, 1), Budget(), &out);
+        if (o.IsOk() && out.results.Size() == 1)
+        {
+            for (usize i = 0; i < kBatch; ++i)
+            {
+                char mine[64];
+                FormatTo(mine, sizeof(mine), "%.14g", xs[i]);
+                const Value& t = out.results[0].At(i);
+                if (t.Kind() != ValueKind::Text || t.Text() != StringView(mine))
+                {
+                    if (result->text_mismatches == 0 && t.Kind() == ValueKind::Text)
+                    {
+                        String<HeapAllocator> theirs(HeapAllocator::Default(), t.Text());
+                        FormatTo(result->first_text, sizeof(result->first_text), "lua '%s' c++ '%s'", theirs.CStr(),
+                                 mine);
+                    }
+                    ++result->text_mismatches;
+                }
+            }
+        }
+    }
+    JitStats stats;
+    state->JitReport(&stats);
+    result->traces = stats.traces;
+    result->jit = stats.enabled;
+    *cpp_digest = digest;
+}
+
+void SpikeNumbers()
+{
+    ModeResult interp;
+    ModeResult jit;
+    u64 digest_a = 0;
+    u64 digest_b = 0;
+    out::Print("== Spike 1: numbers, %u inputs per kernel ==\n", static_cast<unsigned>(kBatch * kBatches));
+    RunNumbers(false, &interp, &digest_a);
+    RunNumbers(true, &jit, &digest_b);
+    out::Print("jit state: enabled=%d traces=%u; interpreter state: enabled=%d traces=%u\n", jit.jit ? 1 : 0, jit.traces,
+               interp.jit ? 1 : 0, interp.traces);
+    out::Print("%-28s %12s %12s\n", "kernel (differences)", "interpreter", "jit");
+    for (usize k = 0; k < sizeof(kKernels) / sizeof(kKernels[0]); ++k)
+    {
+        out::Print("%-28s %12u %12u\n", kKernels[k].name, static_cast<unsigned>(interp.mismatches[k]),
+                   static_cast<unsigned>(jit.mismatches[k]));
+    }
+    out::Print("%-28s %12u %12u   %s\n", "tostring vs %.14g", static_cast<unsigned>(interp.text_mismatches),
+               static_cast<unsigned>(jit.text_mismatches), interp.first_text);
+    const usize kernels = sizeof(kKernels) / sizeof(kKernels[0]);
+    out::Print("interpreter against JIT, results that differ per kernel:");
+    for (usize k = 0; k < kernels; ++k)
+    {
+        usize differ = 0;
+        for (usize batch = 0; batch < kBatches; ++batch)
+        {
+            for (usize i = 0; i < kBatch; ++i)
+            {
+                const usize at = (batch * kernels + k) * kBatch + i;
+                const f64 a = 0.0;
+                (void)a;
+                differ += interp.lua_bits[at] != jit.lua_bits[at] &&
+                                  !(interp.lua_bits[at] >> 52 == 0x7FF && jit.lua_bits[at] >> 52 == 0x7FF) &&
+                                  !(interp.lua_bits[at] >> 52 == 0xFFF && jit.lua_bits[at] >> 52 == 0xFFF)
+                              ? 1
+                              : 0;
+            }
+        }
+        if (differ != 0)
+        {
+            out::Print(" [%s: %u]", kKernels[k].name, static_cast<unsigned>(differ));
+        }
+    }
+    out::Print("\n");
+    out::Print("digest of the C++ results (compare between compilers): %016llx\n",
+               static_cast<unsigned long long>(digest_a));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Spike 2: native behaviors
+// ---------------------------------------------------------------------------------------------------------------
+
+struct ParCounter
+{
+    i32 count = 0;
+    i32 noise = 0;
+};
+constexpr u32 kParCounterId = 2110;
+
+const char* const kScripts = R"LUA(
+behavior('mixer', {
+  on_update = function(self, dt)
+    local c = component.get(self.entity, 'par_counter')
+    component.set(self.entity, 'par_counter', { count = c.count + 1, noise = c.noise + random.int(0, 9) })
+    local p = transform.position(self.entity)
+    transform.set_position(self.entity, vec3.new(p.x + 1, p.y, p.z + random.int(0, 3)))
+  end,
+})
+behavior('lamp', {
+  on_create = function(self)
+    while true do
+      wait(0.25)
+      local c = component.get(self.entity, 'par_counter')
+      component.set(self.entity, 'par_counter', { count = c.count + 1, noise = c.noise + random.int(0, 9) })
+    end
+  end,
+})
+behavior('lamp_norandom', {
+  on_create = function(self)
+    while true do
+      wait(0.25)
+      local c = component.get(self.entity, 'par_counter')
+      component.set(self.entity, 'par_counter', { count = c.count + 1, noise = c.noise + 3 })
+    end
+  end,
+})
+behavior('mover', {
+  on_update = function(self, dt)
+    local p = transform.position(self.entity)
+    transform.set_position(self.entity, vec3.new(p.x + 1, p.y, p.z))
+  end,
+})
+behavior('lean', {
+  on_update = function(self, dt) self.n = (self.n or 0) + 1 end,
+})
+)LUA";
+
+// The chain of a native callback that can wait.
+struct Chain
+{
+    struct promise_type
+    {
+        NativeCall wait;
+        Chain get_return_object() { return Chain{CoroutineHandle<promise_type>::from_promise(*this)}; }
+        SuspendNever initial_suspend() noexcept { return {}; }
+        SuspendAlways final_suspend() noexcept { return {}; }
+        void return_void() {}
+        void unhandled_exception() {}
+    };
+    CoroutineHandle<promise_type> handle;
+};
+
+struct WaitSeconds
+{
+    f64 seconds;
+    bool await_ready() const noexcept { return false; }
+    void await_suspend(CoroutineHandle<Chain::promise_type> h) const noexcept
+    {
+        h.promise().wait.kind = WaitRequest::Kind::Seconds;
+        h.promise().wait.seconds = seconds;
+    }
+    void await_resume() const noexcept {}
+};
+
+NativeCall Settle(CoroutineHandle<Chain::promise_type> h)
+{
+    if (h.done())
+    {
+        h.destroy();
+        return NativeCall();
+    }
+    NativeCall r = h.promise().wait;
+    r.coroutine = h.address();
+    return r;
+}
+
+NativeCall ResumeChain(void* address)
+{
+    CoroutineHandle<Chain::promise_type> h = CoroutineHandle<Chain::promise_type>::from_address(address);
+    h.resume();
+    return Settle(h);
+}
+
+void AbandonChain(void* address)
+{
+    CoroutineHandle<Chain::promise_type>::from_address(address).destroy();
+}
+
+struct NativeSelf
+{
+    ecs::Entity entity;
+    i64 n = 0;
+};
+
+void* CreateSelf(ecs::Entity e)
+{
+    NativeSelf* self = new NativeSelf();
+    self->entity = e;
+    return self;
+}
+
+void DestroySelf(void* self)
+{
+    delete static_cast<NativeSelf*>(self);
+}
+
+void BumpCounter(ecs::Entity e, i32 noise_add)
+{
+    Value c = SpikeComponentGet(e, "par_counter");
+    Value fields = Value::MakeMap();
+    fields.Set("count", Value::FromInt(c.Find("count")->AsInt() + 1));
+    fields.Set("noise", Value::FromInt(c.Find("noise")->AsInt() + noise_add));
+    SpikeComponentSet(e, "par_counter", Move(fields));
+}
+
+// 'mixer' as a graph would be emitted: the same calls in the same order.
+NativeCall MixerCall(void* self_ptr, NativeCallback callback, f64)
+{
+    if (callback != NativeCallback::OnUpdate)
+    {
+        return NativeCall();
+    }
+    NativeSelf* self = static_cast<NativeSelf*>(self_ptr);
+    BumpCounter(self->entity, SpikeRandomInt(0, 9));
+    const Vec3d p = SpikeTransformPosition(self->entity);
+    SpikeTransformSetPosition(self->entity, Vec3d(p.x + 1.0, p.y, p.z + SpikeRandomInt(0, 3)));
+    return NativeCall();
+}
+
+Chain LampChain(NativeSelf* self, bool random)
+{
+    for (;;)
+    {
+        co_await WaitSeconds{0.25};
+        BumpCounter(self->entity, random ? SpikeRandomInt(0, 9) : 3);
+    }
+}
+
+NativeCall LampCall(void* self_ptr, NativeCallback callback, f64)
+{
+    if (callback != NativeCallback::OnCreate)
+    {
+        return NativeCall();
+    }
+    return Settle(LampChain(static_cast<NativeSelf*>(self_ptr), true).handle);
+}
+
+NativeCall LampNoRandomCall(void* self_ptr, NativeCallback callback, f64)
+{
+    if (callback != NativeCallback::OnCreate)
+    {
+        return NativeCall();
+    }
+    return Settle(LampChain(static_cast<NativeSelf*>(self_ptr), false).handle);
+}
+
+NativeCall MoverCall(void* self_ptr, NativeCallback callback, f64)
+{
+    if (callback != NativeCallback::OnUpdate)
+    {
+        return NativeCall();
+    }
+    NativeSelf* self = static_cast<NativeSelf*>(self_ptr);
+    const Vec3d p = SpikeTransformPosition(self->entity);
+    SpikeTransformSetPosition(self->entity, Vec3d(p.x + 1.0, p.y, p.z));
+    return NativeCall();
+}
+
+// 'mover' through the registry's invoke, with Value arguments: the uniform way to call a binding.
+const BindingRegistry* g_registry = nullptr;
+usize g_position = 0;
+usize g_set_position = 0;
+
+NativeCall MoverInvokeCall(void* self_ptr, NativeCallback callback, f64)
+{
+    if (callback != NativeCallback::OnUpdate)
+    {
+        return NativeCall();
+    }
+    NativeSelf* self = static_cast<NativeSelf*>(self_ptr);
+    static const InstallProfile profile = InstallProfile::Partition(ContextEntityCheck());
+    Vector<Value> results;
+    Value a[1] = {Value::FromEntity(self->entity)};
+    g_registry->SpikeInvoke(g_position, profile, Span<const Value>(a, 1), &results);
+    const Vec3d p = results[0].AsVec3d();
+    Value b[2] = {Value::FromEntity(self->entity), Value::FromVec3d(Vec3d(p.x + 1.0, p.y, p.z))};
+    results.Clear();
+    g_registry->SpikeInvoke(g_set_position, profile, Span<const Value>(b, 2), &results);
+    return NativeCall();
+}
+
+NativeCall LeanCall(void* self_ptr, NativeCallback callback, f64)
+{
+    if (callback == NativeCallback::OnUpdate)
+    {
+        ++static_cast<NativeSelf*>(self_ptr)->n;
+    }
+    return NativeCall();
+}
+
+NativeBehaviorDesc DescOf(NativeCall (*call)(void*, NativeCallback, f64))
+{
+    NativeBehaviorDesc d;
+    d.create = &CreateSelf;
+    d.destroy = &DestroySelf;
+    d.call = call;
+    d.resume = &ResumeChain;
+    d.abandon = &AbandonChain;
+    return d;
+}
+
+// Which entities run the C++ behavior.
+enum class Split
+{
+    AllLua,
+    AllNative,
+    Mixed,  // every third entity is native
+};
+
+struct Rig
+{
+    storage::ComponentRegistry registry;
+    ComponentCatalog catalog;
+    BindingRegistry bindings;
+    UniquePtr<Backend> backend;
+    ecs::World world;
+    UniquePtr<ScriptRuntime> runtime;
+
+    Rig(u32 entities, const char* behavior, const char* native_name, Split split, bool seed_by_instance)
+        : catalog(&registry)
+    {
+        luajit::LuaJitOptions options;
+        options.budgeted = false;
+        backend = luajit::CreateLuaJitBackend(options);
+        bool ok = storage::RegisterBuiltinComponents(&registry).Ok();
+        ok = ok && registry
+                       .Register<ParCounter>({.id = kParCounterId,
+                                              .name = "par_counter",
+                                              .fields = {storage::Field<&ParCounter::count>("count"),
+                                                         storage::Field<&ParCounter::noise>("noise")}})
+                       .Ok();
+        if (!ok)
+        {
+            out::Print("component registration failed\n");
+        }
+        RegisterStandardBindings(&bindings);
+        g_registry = &bindings;
+        g_position = bindings.SpikeIndexOf("transform.position");
+        g_set_position = bindings.SpikeIndexOf("transform.set_position");
+        ScriptRuntimeConfig config;
+        config.backend = backend.Get();
+        config.bindings = &bindings;
+        config.partitions = 64;
+        config.components = &catalog;
+        config.random_seed = 7;
+        config.budget = Budget();
+        runtime = MakeUnique<ScriptRuntime>(config);
+        runtime->SpikeSeedResumeByInstance(seed_by_instance);
+        runtime->AddScript("spike", CopyShared(ByteSpan(reinterpret_cast<const byte*>(kScripts), CStrLength(kScripts))));
+        runtime->SpikeRegisterNative("native_mixer", DescOf(&MixerCall));
+        runtime->SpikeRegisterNative("native_lamp", DescOf(&LampCall));
+        runtime->SpikeRegisterNative("native_lamp_norandom", DescOf(&LampNoRandomCall));
+        runtime->SpikeRegisterNative("native_mover", DescOf(&MoverCall));
+        runtime->SpikeRegisterNative("native_mover_invoke", DescOf(&MoverInvokeCall));
+        runtime->SpikeRegisterNative("native_lean", DescOf(&LeanCall));
+        for (u32 i = 0; i < entities; ++i)
+        {
+            const ecs::Entity e = ecs::CreateTransformEntity(world, ecs::LocalTransform());
+            world.Add(e, ParCounter());
+            const bool native = split == Split::AllNative || (split == Split::Mixed && i % 3 == 0);
+            world.Add(e, ScriptComponent(native ? native_name : behavior));
+        }
+    }
+
+    u64 Hash()
+    {
+        u64 sum = 0;
+        world.Query<ecs::Read<ParCounter>, ecs::Read<ecs::LocalTransform>>().ForEach(
+            [&](ecs::Entity e, const ParCounter& c, const ecs::LocalTransform& t)
+            {
+                u64 h = e.ToU64() * 0x9E3779B97F4A7C15ull;
+                h = (h ^ static_cast<u64>(c.count)) * 0x100000001B3ull;
+                h = (h ^ static_cast<u64>(c.noise)) * 0x100000001B3ull;
+                h = (h ^ Bits(static_cast<f64>(t.position.x))) * 0x100000001B3ull;
+                h = (h ^ Bits(static_cast<f64>(t.position.z))) * 0x100000001B3ull;
+                sum += h;
+            });
+        return sum;
+    }
+};
+
+struct RunResult
+{
+    u64 hash = 0;
+    f64 ns_per_update = 0.0;
+    ScriptRuntimeStats stats;
+};
+
+RunResult RunWorld(usize threads, u32 entities, u32 ticks, const char* behavior, const char* native_name, Split split,
+                   bool seed_by_instance = false)
+{
+    jobs::Scheduler::Config sc;
+    sc.participants = threads;
+    sc.pin = false;
+    jobs::Scheduler scheduler(sc);
+    Rig rig(entities, behavior, native_name, split, seed_by_instance);
+    rig.runtime->Tick(&rig.world, 0.1, &scheduler);  // the first tick makes the states and the instances
+    const u64 start = os::MonotonicTimeNanos();
+    for (u32 t = 1; t < ticks; ++t)
+    {
+        rig.runtime->Tick(&rig.world, 0.1, &scheduler);
+    }
+    const u64 end = os::MonotonicTimeNanos();
+    RunResult r;
+    r.hash = rig.Hash();
+    r.stats = rig.runtime->Stats();
+    r.ns_per_update = static_cast<f64>(end - start) / (static_cast<f64>(entities) * static_cast<f64>(ticks - 1));
+    return r;
+}
+
+void Compare(const char* title, const char* behavior, const char* native_name, u32 ticks, bool seed_by_instance)
+{
+    const usize threads[] = {1, 2, 4, 16};
+    out::Print("%s\n", title);
+    u64 base = 0;
+    for (Split split : {Split::AllLua, Split::AllNative, Split::Mixed})
+    {
+        const char* label = split == Split::AllLua ? "all Lua" : split == Split::AllNative ? "all C++" : "mixed";
+        out::Print("  %-8s", label);
+        for (usize t : threads)
+        {
+            const RunResult r = RunWorld(t, 6000, ticks, behavior, native_name, split, seed_by_instance);
+            if (split == Split::AllLua && t == 1)
+            {
+                base = r.hash;
+            }
+            out::Print(" %016llx%s", static_cast<unsigned long long>(r.hash), r.hash == base ? " =" : " X");
+        }
+        out::Print("\n");
+    }
+}
+
+void SpikeNative()
+{
+    out::Print("\n== Spike 2: native behaviors ==\n");
+    out::Print("world hashes at 1, 2, 4 and 16 threads; '=' equals all Lua on one thread, 'X' differs\n");
+    Compare("mixer (reads, two writes, two random draws per update), 5 ticks", "mixer", "native_mixer", 5, false);
+    Compare("lamp without random (a coroutine waiting 0.25 s in a loop), 40 ticks", "lamp_norandom",
+            "native_lamp_norandom", 40, false);
+    Compare("lamp with a random draw after each wait, 40 ticks; resumed stream seeded from the backend's coroutine id",
+            "lamp", "native_lamp", 40, false);
+    Compare("the same; resumed stream seeded from the instance's own count of waits", "lamp", "native_lamp", 40, true);
+
+    out::Print("\ncost per update, 100,000 entities, 1 thread, 6 ticks after the first (merge and tick overhead included)\n");
+    struct Case
+    {
+        const char* label;
+        const char* behavior;
+        const char* native_name;
+        Split split;
+    };
+    const Case cases[] = {
+        {"lean: Lua (JIT)", "lean", "native_lean", Split::AllLua},
+        {"lean: C++", "lean", "native_lean", Split::AllNative},
+        {"mover: Lua (JIT)", "mover", "native_mover", Split::AllLua},
+        {"mover: C++, binding functions called directly", "mover", "native_mover", Split::AllNative},
+        {"mover: C++, through the registry with Values", "mover", "native_mover_invoke", Split::AllNative},
+        {"mixer: Lua (JIT)", "mixer", "native_mixer", Split::AllLua},
+        {"mixer: C++ (component get/set as Value maps)", "mixer", "native_mixer", Split::AllNative},
+    };
+    for (const Case& c : cases)
+    {
+        f64 best = 0.0;
+        for (int run = 0; run < 3; ++run)
+        {
+            const RunResult r = RunWorld(1, 100000, 7, c.behavior, c.native_name, c.split);
+            best = run == 0 || r.ns_per_update < best ? r.ns_per_update : best;
+        }
+        out::Print("  %-48s %8.0f ns\n", c.label, best);
+    }
+}
+
+}  // namespace
+
+int main(int argc, char**)
+{
+    SpikeNumbers();
+    if (argc > 1)
+    {
+        return 0;  // any argument: the numbers only
+    }
+    SpikeNative();
+    return 0;
+}

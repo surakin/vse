@@ -42,7 +42,8 @@
 
 ## Before the day files
 
-- Three spikes: the two targets agreeing to the bit; a native behavior in a partition beside Lua ones; the node canvas on the UI module.
+- ~~Three spikes~~ **done on Linux, 2026-12-26, none failed**: `docs/superpowers/specs/2026-12-26-visual-scripting-spikes.md` (results, and the five changes they make to the design). The same runs on Windows, macOS and a second Linux machine are open.
+- The day files.
 
 ## Checkpoints
 

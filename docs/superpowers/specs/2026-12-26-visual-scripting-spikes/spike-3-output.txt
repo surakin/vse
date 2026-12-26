@@ -1,0 +1,14 @@
+== Spike 3: a node canvas on the UI module (CPU side: events, drawing, the draw list) ==
+view 1600x900 at scale 1; a node is a shadow, a body, a title bar, a border, 7 pins and 8 labels; a wire is 20 line segments
+  300 nodes,   581 wires | first frame   4.05 ms (35 nodes, 70 wires drawn, 13136 vertices, 1 commands)
+            | pan frame  0.248 ms | all 270 in view at zoom 0.33:  0.824 ms, 53612 vertices, overflowed 0
+            | zoom sweep 0.3 to 2.5 in 120 frames: mean  0.952 ms, worst 22.386 ms; atlas glyphs 32 -> 897, pages 1 -> 1, failures 0, dropped glyphs 0
+ 1000 nodes,  1967 wires | first frame   3.20 ms (35 nodes, 70 wires drawn, 13136 vertices, 1 commands)
+            | pan frame  0.317 ms | all 832 in view at zoom 0.19:  2.955 ms, 168204 vertices, overflowed 0
+            | zoom sweep 0.3 to 2.5 in 120 frames: mean  1.255 ms, worst 20.635 ms; atlas glyphs 32 -> 890, pages 1 -> 1, failures 0, dropped glyphs 0
+ 3000 nodes,  5944 wires | first frame   4.25 ms (35 nodes, 70 wires drawn, 13164 vertices, 1 commands)
+            | pan frame  0.382 ms | all 2475 in view at zoom 0.11: 10.932 ms, 498504 vertices, overflowed 0
+            | zoom sweep 0.3 to 2.5 in 120 frames: mean  1.092 ms, worst 17.690 ms; atlas glyphs 32 -> 888, pages 1 -> 1, failures 0, dropped glyphs 0
+10000 nodes, 19899 wires | first frame   4.64 ms (35 nodes, 70 wires drawn, 13172 vertices, 1 commands)
+            | pan frame  0.452 ms | all 8100 in view at zoom 0.06: 38.074 ms, 1646280 vertices, overflowed 0
+            | zoom sweep 0.3 to 2.5 in 120 frames: mean  1.177 ms, worst 18.801 ms; atlas glyphs 30 -> 803, pages 1 -> 1, failures 0, dropped glyphs 0

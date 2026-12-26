@@ -1,0 +1,26 @@
+== Spike 2: native behaviors ==
+world hashes at 1, 2, 4 and 16 threads; '=' equals all Lua on one thread, 'X' differs
+mixer (reads, two writes, two random draws per update), 5 ticks
+  all Lua  e445d66c476af505 = e445d66c476af505 = e445d66c476af505 = e445d66c476af505 =
+  all C++  e445d66c476af505 = e445d66c476af505 = e445d66c476af505 = e445d66c476af505 =
+  mixed    e445d66c476af505 = e445d66c476af505 = e445d66c476af505 = e445d66c476af505 =
+lamp without random (a coroutine waiting 0.25 s in a loop), 40 ticks
+  all Lua  3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 =
+  all C++  3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 =
+  mixed    3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 = 3fd1c99ce685c1a8 =
+lamp with a random draw after each wait, 40 ticks; resumed stream seeded from the backend's coroutine id
+  all Lua  15259f8c615a3dde = 15259f8c615a3dde = 15259f8c615a3dde = 15259f8c615a3dde =
+  all C++  4e639c424ec65a2b X 4e639c424ec65a2b X 4e639c424ec65a2b X 4e639c424ec65a2b X
+  mixed    9896534700cd13d2 X 9896534700cd13d2 X 9896534700cd13d2 X 9896534700cd13d2 X
+the same; resumed stream seeded from the instance's own count of waits
+  all Lua  4e639c424ec65a2b = 4e639c424ec65a2b = 4e639c424ec65a2b = 4e639c424ec65a2b =
+  all C++  4e639c424ec65a2b = 4e639c424ec65a2b = 4e639c424ec65a2b = 4e639c424ec65a2b =
+  mixed    4e639c424ec65a2b = 4e639c424ec65a2b = 4e639c424ec65a2b = 4e639c424ec65a2b =
+cost per update, 100,000 entities, 1 thread, 6 ticks after the first (merge and tick overhead included)
+  lean: Lua (JIT)                                      5189 ns
+  lean: C++                                             918 ns
+  mover: Lua (JIT)                                     9564 ns
+  mover: C++, binding functions called directly        1882 ns
+  mover: C++, through the registry with Values         2219 ns
+  mixer: Lua (JIT)                                    13404 ns
+  mixer: C++ (component get/set as Value maps)         3613 ns

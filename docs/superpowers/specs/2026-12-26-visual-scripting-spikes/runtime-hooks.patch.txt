@@ -1,0 +1,304 @@
+diff --git a/engine/script/bindings.h b/engine/script/bindings.h
+index b582b7f..44dfe8e 100644
+--- a/engine/script/bindings.h
++++ b/engine/script/bindings.h
+@@ -645,6 +645,27 @@ public:
+     /// - Fails: null, as described.
+     const BindingInfo* FindById(u32 id) const;
+ 
++    // SPIKE: calls a binding the way an installed state does, with `Value` arguments.
++    usize SpikeIndexOf(StringView full_name) const
++    {
++        for (usize i = 0; i < entries_.Size(); ++i)
++        {
++            if (entries_[i]->info.full_name.View() == full_name)
++            {
++                return i;
++            }
++        }
++        return entries_.Size();
++    }
++    Outcome SpikeInvoke(usize index, const InstallProfile& profile, Span<const Value> args,
++                        Vector<Value>* results) const
++    {
++        detail::CallEnv env;
++        env.info = &entries_[index]->info;
++        env.profile = &profile;
++        return entries_[index]->invoke(env, args, results);
++    }
++
+     /// Installs the bindings the profile allows into `state` under their full names.
+     ///
+     /// - Param state: the state; the calling thread owns it.
+diff --git a/engine/script/component_bindings.cpp b/engine/script/component_bindings.cpp
+index 5f580f6..4d5998a 100644
+--- a/engine/script/component_bindings.cpp
++++ b/engine/script/component_bindings.cpp
+@@ -1333,6 +1333,16 @@ bool ApplyComponentRemove(MergeContext& context, ecs::Entity target, Span<const
+ 
+ }  // namespace
+ 
++// SPIKE
++Value SpikeComponentGet(ecs::Entity e, StringView name)
++{
++    return ComponentGet(e, name);
++}
++void SpikeComponentSet(ecs::Entity e, StringView name, Value fields)
++{
++    ComponentSet(e, name, Move(fields));
++}
++
+ bool RegisterComponentCommandKinds(CommandKindTable* kinds)
+ {
+     bool ok = true;
+diff --git a/engine/script/entity_bindings.cpp b/engine/script/entity_bindings.cpp
+index 60f5acc..c6dddae 100644
+--- a/engine/script/entity_bindings.cpp
++++ b/engine/script/entity_bindings.cpp
+@@ -468,6 +468,16 @@ bool ApplySetParent(MergeContext& context, ecs::Entity child, Span<const u8> pay
+ 
+ }  // namespace
+ 
++// SPIKE: the binding functions, reachable from generated C++.
++Vec3d SpikeTransformPosition(ecs::Entity e)
++{
++    return TransformPosition(e);
++}
++void SpikeTransformSetPosition(ecs::Entity e, Vec3d position)
++{
++    TransformSetPosition(e, position);
++}
++
+ bool RegisterEntityCommandKinds(CommandKindTable* kinds)
+ {
+     bool ok = true;
+diff --git a/engine/script/runtime_bindings.cpp b/engine/script/runtime_bindings.cpp
+index a0cd98c..01331d0 100644
+--- a/engine/script/runtime_bindings.cpp
++++ b/engine/script/runtime_bindings.cpp
+@@ -132,6 +132,12 @@ Value TimeReal()
+ 
+ }  // namespace
+ 
++// SPIKE
++i32 SpikeRandomInt(i32 lo, i32 hi)
++{
++    return RandomInt(lo, hi);
++}
++
+ bool RegisterRuntimeBindings(BindingRegistry* registry)
+ {
+     bool ok = true;
+diff --git a/engine/script/script_runtime.cpp b/engine/script/script_runtime.cpp
+index 365907f..6f51597 100644
+--- a/engine/script/script_runtime.cpp
++++ b/engine/script/script_runtime.cpp
+@@ -50,6 +50,10 @@ struct Instance
+     /// Persistent fields a load gave this entity: a map, applied (with `on_load`) once the instance exists.
+     Value pending;
+     bool has_pending = false;
++    // SPIKE
++    const NativeBehaviorDesc* native = nullptr;
++    void* native_self = nullptr;
++    u32 waits_made = 0;
+ };
+ 
+ /// The persistent fields of an entity that a load queued, until its instance takes them.
+@@ -106,6 +110,8 @@ struct Waiter
+     String<HeapAllocator> event{HeapAllocator::Default()};
+     u32 sequence = 0;  // creation order, the last tie-break of the wake order
+     u64 task = 0;      // Task: the handle it waits for
++    bool native = false;  // SPIKE: `coroutine` is the address of a C++ coroutine
++    u32 instance_wait = 0;  // SPIKE: the instance's own count of waits when this one was made
+ };
+ 
+ /// The instances of one partition subscribed to one event name.
+@@ -244,6 +250,14 @@ struct ScriptRuntime::Impl
+     explicit Impl(const ScriptRuntimeConfig& cfg) : config(cfg), services(cfg.services), bus(cfg.event_chain_limit) {}
+ 
+     ScriptRuntimeConfig config;
++    struct NativeEntry
++    {
++        String<HeapAllocator> name{HeapAllocator::Default()};
++        NativeBehaviorDesc desc;
++    };
++    Vector<NativeEntry> natives;  // SPIKE
++    bool seed_by_instance = false;  // SPIKE
++    void ParkNative(PartitionData* data, Instance* in, const NativeCall& r, bool allow_wait);
+     UniquePtr<ScriptWorld> scripts;
+     CommandKindTable kinds;
+     MergeServices services;
+@@ -647,6 +661,20 @@ void ScriptRuntime::Impl::CheckReset(u32 p, PartitionData* data)
+ bool ScriptRuntime::Impl::Call(PartitionLease* lease, PartitionData* data, Instance* in, const char* callback, f64 dt,
+                                bool allow_wait)
+ {
++    if (in->native != nullptr)
++    {  // SPIKE
++        const StringView name(callback);
++        const NativeCallback which = name == StringView("on_update")         ? NativeCallback::OnUpdate
++                                     : name == StringView("on_fixed_update") ? NativeCallback::OnFixedUpdate
++                                     : name == StringView("on_create")       ? NativeCallback::OnCreate
++                                     : name == StringView("on_enable")       ? NativeCallback::OnEnable
++                                     : name == StringView("on_start")        ? NativeCallback::OnStart
++                                     : name == StringView("on_disable")      ? NativeCallback::OnDisable
++                                     : name == StringView("on_destroy")      ? NativeCallback::OnDestroy
++                                                                             : NativeCallback::Other;
++        ParkNative(data, in, in->native->call(in->native_self, which, dt), allow_wait);
++        return true;
++    }
+     Value args[3] = {Value::FromInt(static_cast<i64>(in->serial)), Value::FromText(StringView(callback)),
+                      Value::FromFloat(dt)};
+     CallOutput out;
+@@ -716,6 +744,7 @@ void ScriptRuntime::Impl::Park(PartitionLease* lease, PartitionData* data, Insta
+     w.event = String<HeapAllocator>(HeapAllocator::Default(), out.wait.event.View());
+     w.sequence = data->next_sequence++;
+     w.task = out.wait.task;
++    w.instance_wait = in->waits_made++;
+     if (w.kind == WaitRequest::Kind::Task)
+     {
+         data->task_waiters.Push(Move(w));
+@@ -730,6 +759,29 @@ void ScriptRuntime::Impl::Park(PartitionLease* lease, PartitionData* data, Insta
+     }
+ }
+ 
++void ScriptRuntime::Impl::ParkNative(PartitionData* data, Instance* in, const NativeCall& r, bool allow_wait)
++{
++    if (r.coroutine == nullptr)
++    {
++        return;
++    }
++    if (!allow_wait)
++    {
++        in->native->abandon(r.coroutine);
++        return;
++    }
++    Waiter w;
++    w.key = in->key;
++    w.coroutine = reinterpret_cast<u64>(r.coroutine);
++    w.kind = r.kind;
++    w.wake_time = sim_time + r.seconds;
++    w.wake_tick = tick + r.frames;
++    w.sequence = data->next_sequence++;
++    w.native = true;
++    w.instance_wait = in->waits_made++;
++    data->waiters.Push(Move(w));
++}
++
+ void ScriptRuntime::Impl::Resume(PartitionLease* lease, PartitionData* data, PartitionContext* context, const Waiter& w,
+                                  Span<const Value> values)
+ {
+@@ -741,9 +793,15 @@ void ScriptRuntime::Impl::Resume(PartitionLease* lease, PartitionData* data, Par
+     context->current_entity_key = in->key;
+     // The stream of a resumed wait: the entity, the tick and the wait's own id, so it does not depend on what ran
+     // before.
+-    context->random_state = RandomSeedFor(config.random_seed, in->key,
+-                                          tick + ((static_cast<u64>(w.coroutine) + 1) << 40));
++    const u64 wait_id = (w.native || seed_by_instance) ? w.instance_wait : w.coroutine;  // SPIKE
++    context->random_state = RandomSeedFor(config.random_seed, in->key, tick + ((wait_id + 1) << 40));
+     data->overlay.Clear();
++    if (w.native)
++    {  // SPIKE
++        ++data->stats.waits_resumed;
++        ParkNative(data, in, in->native->resume(reinterpret_cast<void*>(w.coroutine)), true);
++        return;
++    }
+     CallOutput out;
+     const Outcome outcome = lease->Resume(w.coroutine, values, config.budget, &out);
+     CheckReset(lease->Partition(), data);
+@@ -879,6 +937,23 @@ void ScriptRuntime::Impl::RunLive(PartitionLease* lease, PartitionData* data, In
+     {
+         return;
+     }
++    if (!in->created && in->native == nullptr)
++    {  // SPIKE
++        for (usize n = 0; n < natives.Size(); ++n)
++        {
++            if (natives[n].name.View() == in->behavior.View())
++            {
++                in->native = &natives[n].desc;
++            }
++        }
++        if (in->native != nullptr)
++        {
++            in->native_self = in->native->create(in->entity);
++            in->created = true;
++            ++data->stats.created;
++            Call(lease, data, in, "on_create", dt);
++        }
++    }
+     if (!in->created)
+     {
+         Value args[4] = {Value::FromInt(static_cast<i64>(in->serial)), Value::FromText(in->behavior.View()),
+@@ -1463,6 +1538,19 @@ ScriptRuntime::~ScriptRuntime() = default;
+ ScriptRuntime::ScriptRuntime(ScriptRuntime&& other) noexcept = default;
+ ScriptRuntime& ScriptRuntime::operator=(ScriptRuntime&& other) noexcept = default;
+ 
++void ScriptRuntime::SpikeRegisterNative(StringView name, const NativeBehaviorDesc& desc)
++{
++    Impl::NativeEntry e;
++    e.name = String<HeapAllocator>(HeapAllocator::Default(), name);
++    e.desc = desc;
++    impl_->natives.Push(Move(e));
++}
++
++void ScriptRuntime::SpikeSeedResumeByInstance(bool on)
++{
++    impl_->seed_by_instance = on;
++}
++
+ void ScriptRuntime::AddScript(StringView name, SharedBytesPtr source)
+ {
+     impl_->scripts->AddScript(name, Move(source));
+diff --git a/engine/script/script_runtime.h b/engine/script/script_runtime.h
+index dbeeafc..6788415 100644
+--- a/engine/script/script_runtime.h
++++ b/engine/script/script_runtime.h
+@@ -253,6 +253,35 @@ inline constexpr u32 kConsoleScratch = 0xFFFFFFFFu;
+ /// - Fails: never.
+ const char* LuaBehaviorHostSource();
+ 
++// SPIKE (visual scripting, spike 2): a behavior written in C++ that the partition jobs run beside the Lua ones.
++struct NativeCall
++{
++    void* coroutine = nullptr;  // a suspended chain, or null when the callback finished
++    WaitRequest::Kind kind = WaitRequest::Kind::None;
++    f64 seconds = 0.0;
++    u64 frames = 0;
++};
++enum class NativeCallback : u8
++{
++    OnCreate,
++    OnEnable,
++    OnStart,
++    OnFixedUpdate,
++    OnUpdate,
++    OnDisable,
++    OnDestroy,
++    Other,
++};
++struct NativeBehaviorDesc
++{
++    void* (*create)(ecs::Entity entity) = nullptr;
++    void (*destroy)(void* self) = nullptr;
++    NativeCall (*call)(void* self, NativeCallback callback, f64 dt) = nullptr;
++    NativeCall (*resume)(void* coroutine) = nullptr;
++    void (*abandon)(void* coroutine) = nullptr;
++};
++
++
+ /// The script world, the instances and the merge, as one world resource. Add it with
+ /// `world.SetResource(ScriptRuntime(config))` and run [[script::MakeScriptSystem]].
+ ///
+@@ -282,6 +311,12 @@ public:
+     /// - Param source: the script text, shared and immutable.
+     void AddScript(StringView name, SharedBytesPtr source);
+ 
++    // SPIKE: registers a C++ behavior under a name a `ScriptComponent` can use.
++    void SpikeRegisterNative(StringView name, const NativeBehaviorDesc& desc);
++    // SPIKE: seed the stream of a resumed wait from the instance's own count of waits, not from the backend's
++    // coroutine id.
++    void SpikeSeedResumeByInstance(bool on);
++
+     /// Sets how many fixed steps the next ticks hold and how long each is (`on_fixed_update(self, dt)` runs that many
+     /// times per tick); the host sets it from its physics step count each tick. The default is 0.
+     ///
