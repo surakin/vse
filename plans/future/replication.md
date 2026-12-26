@@ -24,7 +24,10 @@ what is far is late but never wrong for good; every data type has a declared way
 - **What a component is made of.** `storage::ComponentRegistry`: a permanent id, a name, a version and fields by pointer to member (integers, floats, `bool`, vectors,
   quaternions, matrices, `Vec3d`, checked enums, bounded strings, fixed arrays, `EntityRef`), with derived and skipped components declared as such.
 - **Names that outlive a process.** `storage::EntityKey` (128 bits), `KeyIndex`, references stored as keys and resolved after every entity exists.
-- **What changed.** `ecs::Changed<T>` and `Added<T>` (chunk stamps) and the removal log of components that ask for it.
+- **What changed, coarsely.** `ecs::Changed<T>` and `Added<T>` stamp a chunk (one store per written column per chunk; a stamp says "may have changed", for the whole
+  chunk, not which rows), component versions per type, and the removal log of components that ask for it.
+- **Places that already know a change when it is made:** scripts write the world only through command buffers merged at the sync point; the C API writes through its
+  own setters; a sleeping physics body is not integrated; the transform system stores a matrix only when it differs.
 - **What is near.** `engine/spatial`: `Overlap`, `Nearest` and the entity queries over the spatial world, fed by its sync system.
 - **A world as of the tick start**, and events that deliver at sync points (the scripting model), plus state hashes to compare two worlds.
 
@@ -45,6 +48,28 @@ what is far is late but never wrong for good; every data type has a declared way
 | Large data | terrain edits, an inventory, text | reliable, in pieces, low priority |
 
   Whether these are the right kinds is decision 2.
+
+## How the sender learns what changed (comparison is the last option)
+
+**The user, 2026-12-26: "Automatic detection of changed data should be the last option since it's the most CPU consuming. We need better methods."** So the sender
+does not find changes by comparing every replicated value with what it last sent. A component declares one of the methods below, tried in this order; the design
+studies and measures each (none is built):
+
+1. **Not state at all.** What happens once is an event, sent once (a shot, a hit, a cue). What the receiver can work out is not sent: a particle effect is a pure
+   function of its description, seed and time, so only its start travels; a projectile or a door in motion can travel as its start, its law and a tick.
+2. **The writer says so.** The code that changes a replicated value marks it: a setter or `MarkChanged(entity, field)` sets a bit per field. The cost is at the
+   write and is paid only for real changes; sending reads the bits and clears them per viewer on acknowledgement.
+3. **The choke point says so.** Where writes already pass through one place, that place marks them and the writer does nothing: the merge of the scripts' command
+   buffers, the C API's setters, spawn and destroy, the removal log.
+4. **The producer's own list.** A system that already knows what it moved hands that list over: physics its awake bodies (a sleeping body is never looked at), the
+   transform system the matrices it stored, navigation its moving agents. Fast state of awake bodies is not "detected" at all: it is sent by priority and rate.
+5. **Stamps that narrow.** The ECS chunk stamps and component versions cost one store per chunk and can say "nothing here was written"; they select chunks, not rows.
+6. **Comparison, last.** A component with no better method is compared with what was last sent, only in the chunks method 5 leaves, only when declared so, and
+   counted per component so the cost is seen. A component of the engine's own should not end here.
+
+Open in the design: where the bits live (a column beside the component, or a set per world), how they are kept per viewer without a copy per viewer (a change
+sequence number per field against each viewer's acknowledged one is the candidate), what a forgotten mark costs (a value that never arrives) and the debug check that
+finds it (comparison run in tests only, failing on a change nobody marked).
 
 ## Authority modes (candidates, to be studied in the design; none chosen)
 
@@ -89,6 +114,8 @@ what a mode costs in bytes and latency on the simulated network; which the engin
 
 ## Rules the design has to keep (from what is built)
 
+- Changes are told, not searched for: comparison against the last sent value is the last option, declared per component and counted (section above).
+
 - Received bytes are untrusted input: every length, id, range and reference is checked and a bad packet is refused, never trusted (as blobs, saves and scripts are).
 - Interest queries go through `engine/spatial`; no private grid in the replication module.
 - The sender's choices are deterministic: the same world, viewers, acknowledgements and budget give the same packets at any thread count (ordered merges, as everywhere).
@@ -99,11 +126,13 @@ what a mode costs in bytes and latency on the simulated network; which the engin
 
 1. **Design and spikes.** A spec under `docs/superpowers/specs/`, with the study of the authority modes. Spikes: the game's tick hashed on two machines and two
    processors from the same inputs (mode F); bytes per entity per tick for fast state with the existing quantized deltas; the cost of
-   priorities for 10,000 entities and 64 viewers on the scheduler; acknowledgement-based baselines over `UnreliableSequenced`.
-2. **Declarations.** How a component and its fields say their kind, quantization, rate and range; the checks at registration; generated documentation of what replicates.
+   priorities for 10,000 entities and 64 viewers on the scheduler; acknowledgement-based baselines over `UnreliableSequenced`; the cost per tick of each
+   change method (marks, the command-buffer merge, physics' awake list, chunk stamps, comparison) on the same 10,000-entity world.
+2. **Declarations.** How a component and its fields say their kind, their change method, quantization, rate and range; the checks at registration; generated documentation of what replicates.
 3. **Identity and existence.** Wire ids, spawn and destroy, entity references and parents across the wire, the order in which a client makes entities.
 4. **Fast state.** Snapshots per viewer, baselines and acknowledgements, quantized deltas, the packet writer inside the byte budget.
-5. **Slow state and large data.** Changed-until-acknowledged fields, pieces of large values, the reliable channels.
+5. **Slow state and large data.** The change marks and their sources (writers, choke points, producers' lists), the test-only comparison that finds a missing mark,
+   changed-until-acknowledged fields, pieces of large values, the reliable channels.
 6. **Interest and priority.** Viewers, ranges per kind, the priority function of decision 4, starvation tests, entering and leaving range, the per-kind rate limits.
 7. **Authority.** The owner per entity, hand-over, a vanished owner, and the modes the user chose from the study; a day file per mode.
 8. **Events and calls.** Declared events with a range, calls to and from one client, their checks.
