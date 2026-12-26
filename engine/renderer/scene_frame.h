@@ -7,6 +7,7 @@
 #include "containers/hash_map.h"
 #include "containers/unique_ptr.h"
 #include "renderer/antialiasing.h"
+#include "renderer/shadow_atlas_map.h"
 #include "renderer/shadow_casters.h"
 #include "renderer/shadow_debug.h"
 #include "renderer/shadow_pass.h"
@@ -188,6 +189,14 @@ struct SceneShadowStats
     ShadowCasterStats casters;
     /// What was drawn into the sun's map.
     ShadowPassStats sun;
+    /// What was drawn into the atlas.
+    ShadowPassStats atlas;
+    /// Spot lights with a tile in the atlas.
+    u32 atlas_lights = 0;
+    /// Of those, the ones with a smaller tile than their size on screen asks for.
+    u32 atlas_halved = 0;
+    /// Spot lights in view that cast no shadow because the atlas or the views are full.
+    u32 atlas_dropped = 0;
     /// Terrain tiles drawn into shadow views.
     u32 terrain_tiles = 0;
     /// Terrain tiles left out of them for lack of room: the farthest ones of the later views cast no shadow.
@@ -421,7 +430,16 @@ private:
     // Resolves the shadow settings and gives the frame's buffers the room they need; false: no shadows this frame.
     bool ResolveFrameShadows(const FrameContext& context, ShadowPreset* preset);
     // The sun's cascades, their casters and what the lighting shader reads of them. After the G-buffer's Prepare.
-    void PrepareSunShadow(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, f32 distance);
+    void AddSunViews(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, f32 distance,
+                     Vector<ShadowViewData>* data);
+    // The spot lights the camera sees, each with a tile of the atlas. `height`: the picture's, which sizes them.
+    void AddSpotViews(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, u32 height,
+                      Vector<ShadowViewData>* data);
+    // Every shadow view of the frame and their casters. After the G-buffer's Prepare and the terrains'.
+    void PrepareShadows(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, f32 distance,
+                        u32 height);
+    // Declares the pass that draws the atlas's tiles; returns the atlas, invalid when no light has a tile.
+    GraphResource AddAtlas(const FrameContext& context, const ShadowPreset& preset);
     // Declares the pass that draws the sun's map; returns the map, invalid when no light has one.
     GraphResource AddSunMap(const FrameContext& context, const ShadowPreset& preset);
     bool ShowsShadows() const { return gbuffer_layer_ == static_cast<int>(GBufferLayer::Shadows); }
@@ -430,6 +448,12 @@ private:
     UniquePtr<ShadowDebugView> shadow_debug_;
     Vector<ShadowView> shadow_views_;  // the frame's views, in the order the shaders index them
     Vector<ShadowTile> sun_tiles_;
+    UniquePtr<ShadowPass> atlas_pass_;
+    UniquePtr<ShadowAtlasMap> atlas_map_;
+    Vector<ShadowTile> atlas_tiles_;
+    Vector<AtlasRequest> atlas_requests_;
+    Vector<AtlasGrant> atlas_grants_;
+    bool reported_atlas_full_ = false;
     Vector<LightShadow> light_shadows_;
     SceneShadowStats shadow_stats_;
     bool

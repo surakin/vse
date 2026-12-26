@@ -368,6 +368,30 @@ TEST_CASE("A point is compared with the four texels around it, inside its tile",
     CHECK(ShadowCompare(map, data, Vec3(0.5f, -0.5f, 0.5f), Vec3(-1, 0, 0)) == 0.5f);
 }
 
+TEST_CASE("A light's view moves a point by its distance and shadows nothing beside its picture",
+          "[renderer][lighting][shadows]")
+{
+    const f32 near[] = {0.0f, 0.0f, 0.0f, 0.0f};
+    const ShadowTexels map{Span<const f32>(near, 4), 2, 2};
+    ShadowView view;
+    // Clip w is 2: a point two metres down the view's axis.
+    view.view_projection = Mat4::FromColumns(Vec4(1, 0, 0, 0), Vec4(0, 1, 0, 0), Vec4(0, 0, 1, 0), Vec4(0, 0, 0, 2));
+    view.texel_size = 0.25f;
+    view.perspective = true;
+    ShadowPreset preset;
+    preset.normal_offset = 2.0f;
+    const ShadowViewData data = MakeShadowViewData(view, rhi::ScissorRect{0, 0, 2, 2}, 2, 2, preset);
+    CHECK(data.range.z == 0.0f);
+    CHECK(data.range.w == 0.5f);
+    const Vec3 none(0, 0, 0);
+    CHECK(ShadowCompare(map, data, Vec3(0, 0, 0.5f), none) == 0.0f);
+    CHECK(ShadowCompare(map, data, Vec3(5.0f, 0, 0.5f), none) == 1.0f);  // beside the picture
+    // Behind the light.
+    ShadowViewData behind = data;
+    behind.to_map = Mat4::FromColumns(Vec4(1, 0, 0, 0), Vec4(0, 1, 0, 0), Vec4(0, 0, 1, 0), Vec4(0, 0, 0, -1));
+    CHECK(ShadowCompare(map, behind, Vec3(0, 0, 0.5f), none) == 1.0f);
+}
+
 TEST_CASE("A wide filter weighs the texels with a tent, inside its tile", "[renderer][lighting][shadows]")
 {
     // A tile of 8 x 8 texels, all far but one, and a neighbour that is near everywhere.

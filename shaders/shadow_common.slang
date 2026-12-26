@@ -18,19 +18,22 @@
 //
 // Bindings
 //   set 1, binding 8: storage buffer of ShadowViewData (112 bytes each); 9: the sun's map; 10: a comparison sampler (less or
-//   equal, linear). Without shadows 9 is a stand-in of one texel and no light names a view.
+//   equal, linear); 11: the atlas of the spot lights' tiles. Without shadows 9 and 11 are a stand-in of one texel and no
+//   light names a view.
 
 struct ShadowViewData {
     float4x4 to_map;  // scene space to the map: xy texture coordinates, z depth, all times w
     float4 bounds;    // the tile's part of the map a comparison may be centered in: smallest xy, largest xy
     float4 range;     // x: where the mix with the next begins; y: where the view ends (distances along the camera's axis);
-                      // z: how far a point is moved along its normal, metres; w: 0
+                      // z: how far a point is moved along its normal, metres;
+                      // w: the same for each metre from a spot or point light (0 for the sun)
     float4 texel;     // xy: one texel of the map in texture coordinates; z: the filter's width in texels: 1, 3 or 5; w: 0
 };
 
 [[vk::binding(8, 1)]] StructuredBuffer<ShadowViewData> shadow_views ENGINE_REGISTER(t8, space1);
 [[vk::binding(9, 1)]] DepthTexture2D sun_map ENGINE_REGISTER(t9, space1);
 [[vk::binding(10, 1)]] SamplerComparisonState shadow_smp ENGINE_REGISTER(s10, space1);
+[[vk::binding(11, 1)]] DepthTexture2D atlas_map ENGINE_REGISTER(t11, space1);
 
 // The part of a tent of area 1, from -half_width to half_width, that is left of x; for both axes.
 float2 TentBefore(float2 x, float half_width) {
@@ -72,8 +75,16 @@ float ShadowFilter(DepthTexture2D map, ShadowViewData view, float2 uv, float dep
 }
 
 float ShadowCompare(DepthTexture2D map, ShadowViewData view, float3 world, float3 normal) {
-    float4 m = mul(view.to_map, float4(world + normal * view.range.z, 1.0));
+    float offset = view.range.z;
+    if (view.range.w > 0.0) {  // a light's view: a texel grows with the distance, which is the clip space's w
+        offset += view.range.w * max(mul(view.to_map, float4(world, 1.0)).w, 0.0);
+    }
+    float4 m = mul(view.to_map, float4(world + normal * offset, 1.0));
     float3 p = m.xyz / m.w;
+    // Behind a light or beside its picture nothing was drawn, so nothing shadows.
+    if (view.range.w > 0.0 && (m.w <= 0.0 || any(p.xy < view.bounds.xy - view.texel.xy) || any(p.xy > view.bounds.zw + view.texel.xy))) {
+        return 1.0;
+    }
     return ShadowFilter(map, view, p.xy, saturate(p.z));
 }
 

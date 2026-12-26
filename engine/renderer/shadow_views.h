@@ -48,6 +48,8 @@ struct ShadowView
     f32 far_distance = 0.0f;
     /// Whether `frustum` has no near side.
     bool open_near = false;
+    /// Whether the view is a spot or point light's, whose texels grow with the distance from the light.
+    bool perspective = false;
 };
 
 /// One of the sun's cascades.

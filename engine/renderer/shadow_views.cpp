@@ -78,6 +78,7 @@ ShadowView PerspectiveView(const Vec3& position, const Basis& b, f64 tangent, f3
     out.texel_size = static_cast<f32>(2.0 * tangent / static_cast<f64>(tile_size));
     out.near_distance = near_plane;
     out.far_distance = radius;
+    out.perspective = true;
     return out;
 }
 
@@ -249,7 +250,9 @@ ShadowViewData MakeShadowViewData(const ShadowView& view, const rhi::ScissorRect
                                    Vec4(x + 0.5f * width, y + 0.5f * height, 0, 1)) *
                  view.view_projection;
     out.bounds = Vec4(x + 0.5f * texel_x, y + 0.5f * texel_y, x + width - 0.5f * texel_x, y + height - 0.5f * texel_y);
-    out.range = Vec4(0, 0, view.texel_size * preset.normal_offset, 0);
+    // z: a fixed offset (the sun's texels are one size); w: an offset for each metre of distance from a light
+    const f32 offset = view.texel_size * preset.normal_offset;
+    out.range = view.perspective ? Vec4(0, 0, 0, offset) : Vec4(0, 0, offset, 0);
     out.texel = Vec4(texel_x, texel_y, static_cast<f32>(preset.filter_width), 0);
     return out;
 }

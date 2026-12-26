@@ -353,6 +353,7 @@ public:
     /// - Param targets: the G-buffer targets; read as `Sampled`.
     /// - Param width: the target width in pixels (the G-buffer's).
     /// - Param height: the target height in pixels.
+    /// - Param atlas: the spot lights' shadow atlas; invalid for none (then no light may name a view in it).
     /// - Param sun_map: the depth texture with the sun's cascades, or invalid when no light has shadow views. It is
     ///   ignored on a device without [[renderer::HasShadowShaders]].
     /// - Returns: the `RGBA16_Float` accumulation resource, written as a color attachment.
@@ -360,7 +361,7 @@ public:
     /// `Prepare`.
     /// - Ownership: `graph` is borrowed; the pass keeps a pointer to this object until the graph is executed.
     GraphResource AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height,
-                             GraphResource sun_map = {});
+                             GraphResource sun_map = {}, GraphResource atlas = {});
 
 private:
     struct Push
@@ -423,6 +424,7 @@ private:
     bool shadow_bindings_ = false;  // the layout has the shadow bindings (the device's shaders are minted with them)
     BufferRegion shadow_views_;
     GraphResource sun_map_;
+    GraphResource atlas_;
     bool env_bindings_ = false;  // the layout has the cube and sampler bindings (the device has cube textures)
     f32 sky_reflection_ = 0.0f;
     Atomic<u32> point_draws_recorded_{0};

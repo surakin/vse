@@ -404,15 +404,21 @@ LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameDa
                                          Span<const LightShadow> shadows)
 {
     ENGINE_ASSERT(begun_, "FrameResources::WriteLights: BeginFrame was not called");
-    const auto give_shadow = [&shadows](LightData* light, u32 slot)
+    shadow_scratch_.Clear();
+    for (const LightShadow& shadow : shadows)
     {
-        for (const LightShadow& shadow : shadows)
+        shadow_scratch_.Push(shadow);
+    }
+    Sort(Span<LightShadow>(shadow_scratch_.Data(), shadow_scratch_.Size()),
+         [](const LightShadow& a, const LightShadow& b) { return a.slot < b.slot; });
+    const auto give_shadow = [this](LightData* light, u32 slot)
+    {
+        const usize at = LowerBound(shadow_scratch_, slot,
+                                    [](const LightShadow& shadow, u32 value) { return shadow.slot < value; });
+        if (at < shadow_scratch_.Size() && shadow_scratch_[at].slot == slot)
         {
-            if (shadow.slot == slot)
-            {
-                light->shadow_first = shadow.first_view;
-                light->shadow_count = shadow.view_count;
-            }
+            light->shadow_first = shadow_scratch_[at].first_view;
+            light->shadow_count = shadow_scratch_[at].view_count;
         }
     };
     LightSummary summary;

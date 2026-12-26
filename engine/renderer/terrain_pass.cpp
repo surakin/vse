@@ -281,7 +281,7 @@ void TerrainPass::Release()
     frame_group_ = {};
     DestroyShadowPipelines();
     shadow_entries_.Clear();
-    shadow_views_ = 0;
+    shadow_views_ = {};
     if (shadow_layout_.IsValid())
     {
         device_->DestroyBindGroupLayout(shadow_layout_);
@@ -308,7 +308,7 @@ void TerrainPass::Clear()
     tile_count_ = 0;
     dropped_tiles_ = 0;
     shadow_entries_.Clear();
-    shadow_views_ = 0;
+    shadow_views_ = {};
     shadow_cursor_ = 0;
     shadow_tile_count_ = 0;
     dropped_shadow_tiles_ = 0;
@@ -594,7 +594,7 @@ bool TerrainPass::AddShadow(u32 view, const TerrainDraw& draw, Span<const Terrai
     // the next entry's tiles start at a multiple of 8 instances, as for the camera's
     shadow_cursor_ += (count + 7u) & ~7u;
     shadow_tile_count_ += count;
-    shadow_views_ |= u64{1} << view;
+    shadow_views_[view / 64] |= u64{1} << (view % 64);
     shadow_entries_.Push(Move(entry));
     return true;
 }

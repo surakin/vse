@@ -12,11 +12,13 @@
 // Interface
 //   fragment input location 0: flat uint light index (from point_light.vert)
 //   set 0, binding 0: uniform buffer FrameData; set 1, bindings 0-3: albedo, normal, material, depth (sampled, read with Load);
-//   binding 4: storage buffer of LightData
+//   binding 4: storage buffer of LightData; bindings 8, 10 and 11: the shadow views, the sampler and the atlas
+//   (shadow_common.slang)
 
 #include "target_common.slang"  // ENGINE_REGISTER
 #include "gbuffer_common.slang"
 #include "lighting_common.slang"
+#include "shadow_common.slang"
 
 struct FrameData {
     float4x4 view;
@@ -97,6 +99,10 @@ FragmentOutput main(FragmentInput input) {
     float3 V = normalize(frame.camera_position.xyz - world);
     float3 L = to_light / max(dist, 1e-6);
     atten *= SpotFactor(L, light.direction.xyz, light.color.w);
+    // A spot light has one view, its cone's picture. Nothing to compare where no light arrives anyway.
+    if (light.shadow.y == 1u && atten > 0.0 && dot(s.normal, L) > 0.0) {
+        atten *= ShadowCompare(atlas_map, shadow_views[light.shadow.x], world, s.normal);
+    }
     FragmentOutput output;
     output.color = float4(ShadeLight(s, V, L, light.color.rgb * atten), 0.0);
     return output;

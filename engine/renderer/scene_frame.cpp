@@ -57,6 +57,9 @@ void SceneFrame::Destroy()
     terrain_.Reset();
     shadow_debug_.Reset();
     sun_pass_.Reset();
+    atlas_pass_.Reset();
+    atlas_map_.Reset();
+    reported_atlas_full_ = false;
     shadow_casters_.Reset();
     shadow_stats_ = SceneShadowStats{};
     shadow_room_failed_ = false;
@@ -129,6 +132,8 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
     terrain_ = MakeUnique<TerrainPass>(setup.device, materials_.Get(), frame_.Get());
     shadow_casters_ = MakeUnique<ShadowCasters>(materials_.Get(), frame_.Get());
     sun_pass_ = MakeUnique<ShadowPass>(setup.device, materials_.Get(), frame_.Get());
+    atlas_pass_ = MakeUnique<ShadowPass>(setup.device, materials_.Get(), frame_.Get());
+    atlas_map_ = MakeUnique<ShadowAtlasMap>(setup.device);
     debug_view_ = MakeUnique<GBufferDebugView>(setup.device);
     shadow_debug_ = MakeUnique<ShadowDebugView>(setup.device);
     const bool registered = lighting_->RegisterWith(setup.resources) && tonemap_->RegisterWith(setup.resources) &&
@@ -136,7 +141,8 @@ bool SceneFrame::Create(const SceneFrameSetup& setup)
                             scale_->RegisterWith(setup.resources) && smaa_->RegisterWith(setup.resources) &&
                             motion_background_->RegisterWith(setup.resources) &&
                             temporal_->RegisterWith(setup.resources) && views_->RegisterWith(setup.resources) &&
-                            sun_pass_->RegisterWith(setup.resources) && debug_view_->RegisterWith(setup.resources) &&
+                            sun_pass_->RegisterWith(setup.resources) && atlas_pass_->RegisterWith(setup.resources) &&
+                            atlas_map_->RegisterWith(setup.resources) && debug_view_->RegisterWith(setup.resources) &&
                             shadow_debug_->RegisterWith(setup.resources);
     if (!registered || !templates_.plain.IsValid() || !templates_.colored.IsValid() || !lighting_->Valid() ||
         !tonemap_->Valid() || !debug_view_->Valid())
@@ -538,12 +544,13 @@ bool SceneFrame::ResolveFrameShadows(const FrameContext& context, ShadowPreset* 
     *preset = shadows.preset;
     // The other debug layers show the G-buffer, which has no shadows.
     const bool on = shadows.quality != ShadowQuality::Off && (gbuffer_layer_ < 0 || ShowsShadows()) &&
-                    sun_pass_->Valid();
+                    sun_pass_->Valid() && atlas_pass_->Valid();
     // Every object may be out of the picture and cast into it, so the casters get as much room as what is drawn.
     const u32 joints = frame_->MaxJointMatrices();
     if (!on || shadow_room_failed_)
     {
         frame_->SetCasterRoom(0, 0);  // makes missing buffers again too; Build checks that there are some
+        atlas_map_->Drop();
         return false;
     }
     if (!frame_->SetCasterRoom(frame_->MaxObjects(), Min(joints, kMaxJointMatrices - joints)))
@@ -639,8 +646,8 @@ Aabb SceneFrame::ShadowCasterBounds(const RenderScene& scene)
     return around;
 }
 
-void SceneFrame::PrepareSunShadow(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset,
-                                  f32 distance)
+void SceneFrame::AddSunViews(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, f32 distance,
+                             Vector<ShadowViewData>* data)
 {
     u32 sun = 0;
     bool found = false;
@@ -691,22 +698,124 @@ void SceneFrame::PrepareSunShadow(const RenderScene& scene, const Camera& camera
     u32 width = 0;
     u32 height = 0;
     SunMapExtent(preset, &width, &height);
-    Array<ShadowViewData, kMaxShadowCascades> data;
     for (u32 i = 0; i < count; ++i)
     {
         const ShadowTile tile{i, SunTile(preset, i)};
         shadow_views_.Push(cascades[i].view);
         sun_tiles_.Push(tile);
-        data[i] = MakeShadowViewData(cascades[i].view, tile.rect, width, height, preset);
-        data[i].range.x = cascades[i].blend_distance;
-        data[i].range.y = cascades[i].far_distance;
+        ShadowViewData view = MakeShadowViewData(cascades[i].view, tile.rect, width, height, preset);
+        view.range.x = cascades[i].blend_distance;
+        view.range.y = cascades[i].far_distance;
+        data->Push(view);
+    }
+    light_shadows_.Push(LightShadow{sun, 0, count});
+    shadow_stats_.sun_cascades = count;
+}
+
+void SceneFrame::AddSpotViews(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset, u32 height,
+                              Vector<ShadowViewData>* data)
+{
+    // The same test as for the lights that are drawn (FrameResources::WriteLights).
+    const Frustum frustum = Frustum::FromViewProjection(camera.ViewProjection());
+    // Pixels a metre covers at a distance of one metre.
+    const f32 focal = 0.5f * static_cast<f32>(height) / Tan(0.5f * camera.fov_y);
+    atlas_requests_.Clear();
+    for (u32 slot = 0; slot < scene.LightSlotCount(); ++slot)
+    {
+        if (!scene.LightSlotAlive(slot))
+        {
+            continue;
+        }
+        const Light& light = scene.LightAt(slot);
+        if (light.type != LightType::Spot || !light.casts_shadows || !(light.intensity > 0.0f) ||
+            !(light.color.LengthSquared() > 0.0f) || !(light.radius > 0.0f) || !(light.outer_cone > 0.0f) ||
+            frustum.TestSphere(BoundingSphere{light.position, light.radius}) == Containment::Outside)
+        {
+            continue;
+        }
+        const f32 squared = (light.position - camera.position).LengthSquared();
+        const f32 outside = squared - light.radius * light.radius;
+        AtlasRequest request;
+        request.light = slot;
+        request.radius_pixels = outside > 0.0f ? light.radius / Sqrt(outside) * focal : 1.0e9f;  // inside it: all
+        atlas_requests_.Push(request);
+    }
+    if (atlas_requests_.Empty())
+    {
+        return;
+    }
+    if (!atlas_map_->Ensure(preset))
+    {
+        shadow_stats_.atlas_dropped = static_cast<u32>(atlas_requests_.Size());
+        return;
+    }
+    ShadowAtlasPlan& plan = atlas_map_->Tiles();
+    const u32 views_left = kMaxShadowViews - static_cast<u32>(shadow_views_.Size());
+    const AtlasPlanStats planned = plan.Plan(Span<const AtlasRequest>(atlas_requests_.Data(), atlas_requests_.Size()),
+                                             &atlas_grants_, views_left);
+    const u32 border = ShadowBorder(preset);
+    for (const AtlasGrant& grant : atlas_grants_)  // the most important first
+    {
+        const u32 first = static_cast<u32>(shadow_views_.Size());
+        const ShadowView view = SpotShadowView(scene.LightAt(grant.light), grant.size, border);
+        shadow_views_.Push(view);
+        atlas_tiles_.Push(ShadowTile{first, grant.rects[0]});
+        data->Push(MakeShadowViewData(view, grant.rects[0], plan.AtlasSize(), plan.AtlasSize(), preset));
+        light_shadows_.Push(LightShadow{grant.light, first, 1});
+        ++shadow_stats_.atlas_lights;
+    }
+    shadow_stats_.atlas_halved = planned.halved;
+    shadow_stats_.atlas_dropped = planned.dropped;
+}
+
+void SceneFrame::PrepareShadows(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset,
+                                f32 distance, u32 height)
+{
+    Vector<ShadowViewData> data;
+    AddSunViews(scene, camera, preset, distance, &data);
+    if (!ShowsShadows())  // that layer draws the sun's map only
+    {
+        AddSpotViews(scene, camera, preset, height, &data);
+    }
+    if (shadow_stats_.atlas_dropped != 0 && !reported_atlas_full_)
+    {
+        rhi::RhiLogV(LogVerbosity::Warn,
+                     "scene frame: no room for the shadows of %u spot lights, the least important first",
+
+                     shadow_stats_.atlas_dropped);
+    }
+    reported_atlas_full_ = shadow_stats_.atlas_dropped != 0;
+    if (shadow_views_.Empty())
+    {
+        return;
     }
     shadow_casters_->Gather(scene, Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()), gbuffer_.Get());
     PrepareShadowTerrains(scene, camera);
-    frame_->WriteShadowViews(Span<const ShadowViewData>(data.Data(), count));
-    light_shadows_.Push(LightShadow{sun, 0, count});
-    shadow_stats_.sun_cascades = count;
+    frame_->WriteShadowViews(Span<const ShadowViewData>(data.Data(), data.Size()));
     shadow_stats_.casters = shadow_casters_->Stats();
+}
+
+GraphResource SceneFrame::AddAtlas(const FrameContext& context, const ShadowPreset& preset)
+{
+    if (atlas_tiles_.Empty())
+    {
+        return {};
+    }
+    ShadowTarget target;
+    target.format = atlas_map_->Format();
+    target.width = atlas_map_->Tiles().AtlasSize();
+    target.height = target.width;
+    // Every tile is drawn every frame, so nothing of the last one is needed.
+    target.depth = context.graph->ImportTexture("spot_shadow_atlas", atlas_map_->Texture(),
+                                                rhi::ResourceState::Undefined, rhi::ResourceState::ShaderRead, false);
+    target.depth_bias = preset.depth_bias;
+    target.depth_bias_slope = preset.depth_bias_slope;
+    target.name = "spot_shadows";
+    atlas_pass_->AddToGraph(context.graph, target, *context.scene, *shadow_casters_, gbuffer_.Get(),
+                            Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()),
+                            Span<const ShadowTile>(atlas_tiles_.Data(), atlas_tiles_.Size()), terrain_.Get());
+    shadow_stats_.atlas = atlas_pass_->Stats();
+    return target.depth;
 }
 
 GraphResource SceneFrame::AddSunMap(const FrameContext& context, const ShadowPreset& preset)
@@ -758,6 +867,7 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     self->shadow_stats_ = SceneShadowStats{};
     self->shadow_views_.Clear();
     self->sun_tiles_.Clear();
+    self->atlas_tiles_.Clear();
     self->light_shadows_.Clear();
     ShadowPreset shadow_preset;
     const bool shadows = self->ResolveFrameShadows(context, &shadow_preset);
@@ -900,8 +1010,8 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     self->PrepareTerrains(*context.scene, *context.camera, context.frame_index);
     if (shadows)
     {
-        self->PrepareSunShadow(*context.scene, *context.camera, shadow_preset,
-                               wanted.GetFloat(settings::kShadowDistance));
+        self->PrepareShadows(*context.scene, *context.camera, shadow_preset, wanted.GetFloat(settings::kShadowDistance),
+                             scene_height);
     }
     self->light_summary_ = self->lighting_->Prepare(
         *context.scene, data, Span<const LightShadow>(self->light_shadows_.Data(), self->light_shadows_.Size()));
@@ -967,8 +1077,9 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
     else
     {
         const GraphResource sun_map = self->AddSunMap(context, shadow_preset);
+        const GraphResource atlas = self->AddAtlas(context, shadow_preset);
         const GraphResource accum = self->lighting_->AddToGraph(context.graph, targets, scene_width, scene_height,
-                                                                sun_map);
+                                                                sun_map, atlas);
         self->sky_->AddToGraph(context.graph, targets, accum);
         if (self->compose_.after_lighting != nullptr)
         {

@@ -213,8 +213,21 @@ f32 ShadowFilter(const ShadowTexels& map, const ShadowViewData& view, const Vec2
 
 f32 ShadowCompare(const ShadowTexels& map, const ShadowViewData& view, const Vec3& world, const Vec3& normal)
 {
-    const Vec4 m = view.to_map * Vec4(world + normal * view.range.z, 1.0f);
-    return ShadowFilter(map, view, Vec2(m.x / m.w, m.y / m.w), Saturate(m.z / m.w));
+    f32 offset = view.range.z;
+    if (view.range.w > 0.0f)  // a light's view: a texel grows with the distance, which is the clip space's w
+    {
+        offset += view.range.w * FMax((view.to_map * Vec4(world, 1.0f)).w, 0.0f);
+    }
+    const Vec4 m = view.to_map * Vec4(world + normal * offset, 1.0f);
+    const Vec2 uv(m.x / m.w, m.y / m.w);
+    // Behind a light or beside its picture nothing was drawn, so nothing shadows.
+    if (view.range.w > 0.0f &&
+        (!(m.w > 0.0f) || uv.x < view.bounds.x - view.texel.x || uv.y < view.bounds.y - view.texel.y ||
+         uv.x > view.bounds.z + view.texel.x || uv.y > view.bounds.w + view.texel.y))
+    {
+        return 1.0f;
+    }
+    return ShadowFilter(map, view, uv, Saturate(m.z / m.w));
 }
 
 f32 SunShadow(const ShadowTexels& map, Span<const ShadowViewData> cascades, f32 along, const Vec3& world,
@@ -499,7 +512,7 @@ void LightingPass::ReleaseMulti()
 
 rhi::BindGroupLayoutHandle LightingPass::CreateLayout(bool multisampled)
 {
-    rhi::BindingDesc bindings[11];
+    rhi::BindingDesc bindings[12];
     for (u32 i = 0; i < 4; ++i)
     {
         bindings[i] = {i, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
@@ -521,6 +534,7 @@ rhi::BindGroupLayoutHandle LightingPass::CreateLayout(bool multisampled)
                              static_cast<u32>(sizeof(ShadowViewData))};
         bindings[count++] = {9, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
         bindings[count++] = {10, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1};
+        bindings[count++] = {11, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1};
     }
     for (u32 i : {0u, 1u, 2u, 3u, 5u})  // the G-buffer's textures
     {
@@ -685,7 +699,7 @@ LightSummary LightingPass::Prepare(const RenderScene& scene, const FrameData& vi
 }
 
 GraphResource LightingPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets, u32 width, u32 height,
-                                       GraphResource sun_map)
+                                       GraphResource sun_map, GraphResource atlas)
 {
     ENGINE_ASSERT(graph != nullptr && width > 0 && height > 0,
                   "LightingPass::AddToGraph: graph is null or the size is zero");
@@ -715,10 +729,15 @@ GraphResource LightingPass::AddToGraph(RenderGraph* graph, const GBufferTargets&
     width_ = width;
     height_ = height;
     sun_map_ = shadow_bindings_ ? sun_map : GraphResource{};
+    atlas_ = shadow_bindings_ ? atlas : GraphResource{};
     PassBuilder pass = graph->AddPass("lighting", &LightingPass::Record, this);
     if (sun_map_.IsValid())
     {
         pass.Read(sun_map_, GraphUsage::Sampled);
+    }
+    if (atlas_.IsValid())
+    {
+        pass.Read(atlas_, GraphUsage::Sampled);
     }
     pass.Read(targets.albedo, GraphUsage::Sampled)
         .Read(targets.normal, GraphUsage::Sampled)
@@ -739,7 +758,7 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
     const rhi::PipelineHandle volume_pipeline = multisampled ? self->multi_.volume_pipeline : self->volume_pipeline_;
     if (pipeline.IsValid() && self->frame_group_.IsValid())
     {
-        rhi::BindGroupEntry e[11];
+        rhi::BindGroupEntry e[12];
         u32 count = self->env_bindings_ ? 8 : 6;
         e[0].binding = 0;
         e[0].texture = context.graph->ResolvedTexture(self->targets_.albedo);
@@ -774,6 +793,9 @@ void LightingPass::Record(const PassExecuteContext& context, void* user)
                                                           : self->dummy_map_;
             e[count].binding = 10;
             e[count++].sampler = self->shadow_sampler_;
+            e[count].binding = 11;
+            e[count++].texture = self->atlas_.IsValid() ? context.graph->ResolvedTexture(self->atlas_)
+                                                        : self->dummy_map_;
         }
         rhi::BindGroupDesc gd;
         gd.layout = multisampled ? self->multi_.layout : self->layout_;

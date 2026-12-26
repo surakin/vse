@@ -30,7 +30,7 @@ namespace vse::renderer
 inline constexpr u32 kMaxTerrainDrawTiles = 4096;
 
 /// The most shadow views a frame's terrain tiles can be for.
-inline constexpr u32 kMaxShadowTerrainViews = 64;
+inline constexpr u32 kMaxShadowTerrainViews = kMaxShadowViews;
 
 /// The most terrain tiles all shadow views of a frame draw together.
 inline constexpr u32 kMaxTerrainShadowTiles = 16384;
@@ -153,7 +153,10 @@ public:
 
     /// Returns whether a view has tiles to draw.
     /// - Fails: never; false for a view out of range.
-    bool HasShadow(u32 view) const { return view < kMaxShadowTerrainViews && (shadow_views_ & (u64{1} << view)) != 0; }
+    bool HasShadow(u32 view) const
+    {
+        return view < kMaxShadowTerrainViews && (shadow_views_[view / 64] & (u64{1} << (view % 64))) != 0;
+    }
 
     /// The shadow tiles the frame still has room for.
     /// - Fails: never.
@@ -283,7 +286,7 @@ private:
     };
     Vector<ShadowPipelines> shadow_pipelines_;  // one entry for each settings asked for
     Vector<ShadowEntry> shadow_entries_;
-    u64 shadow_views_ = 0;  // a bit per view that has tiles
+    Array<u64, kMaxShadowTerrainViews / 64> shadow_views_ = {};  // a bit per view that has tiles
     u32 shadow_cursor_ = 0;
     u32 shadow_tile_count_ = 0;
     u32 dropped_shadow_tiles_ = 0;

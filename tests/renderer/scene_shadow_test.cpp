@@ -5,6 +5,7 @@
 #include "renderer/device_resources.h"
 #include "renderer/mesh.h"
 #include "renderer/scene_frame.h"
+#include "renderer/shadow_atlas_map.h"
 #include "rhi/device_host.h"
 #include "rhi/null/null_device.h"
 
@@ -23,9 +24,11 @@ struct ShadowStage
     rhi::Device* device = nullptr;
     SceneFrame frame;
     GpuMesh cube;
-    RenderScene scene{RenderSceneDesc{}};
+    RenderScene scene;
     Camera camera = MakeLookAtCamera(Vec3(0, 1, 4), Vec3(0, 0, 0), Vec3(0, 1, 0));
     rhi::TextureHandle target;
+
+    explicit ShadowStage(u32 max_lights = 64) : scene(RenderSceneDesc{.max_lights = max_lights}) {}
 
     void Create(ShadowQuality quality, const rhi::NullDeviceOptions* options = nullptr, int gbuffer_layer = -1)
     {
@@ -245,4 +248,56 @@ TEST_CASE("A device without shadow shaders and the G-buffer view draw without sh
         CHECK(s.Draw().sun_cascades == 0);
         CHECK(s.Errors() == 0);
     }
+}
+
+TEST_CASE("Spot lights past the frame's shadow views make no other smaller, and the debug layer draws none",
+          "[renderer][shadows]")
+{
+    const auto add = [](ShadowStage& s, u32 count)
+    {
+        Light light;
+        light.type = LightType::Spot;
+        light.position = Vec3(0, 2, 2);  // the camera is inside its sphere: it wants the largest tile
+        light.radius = 30.0f;
+        for (u32 i = 0; i < count; ++i)
+        {
+            s.scene.AddLight(light);
+        }
+    };
+    ShadowStage s(512);
+    s.Create(ShadowQuality::Medium);
+    s.scene.AddLight(Sun());
+    add(s, 300);
+    const SceneShadowStats& stats = s.Draw();
+    const u32 room = kMaxShadowViews - stats.sun_cascades;
+    CHECK(stats.atlas_lights == room);
+    CHECK(stats.atlas_dropped == 300 - room);
+    // Only lights that have a tile are counted. 252 tiles of 256 and one of 512 fill the atlas exactly.
+    CHECK(stats.atlas_halved == room - 1);
+    CHECK(s.Errors() == 0);
+
+    ShadowStage debug;
+    debug.Create(ShadowQuality::Medium, nullptr, static_cast<int>(GBufferLayer::Shadows));
+    debug.scene.AddLight(Sun());
+    add(debug, 3);
+    CHECK(debug.Draw().atlas_lights == 0);
+}
+
+TEST_CASE("An atlas that finds no room is not asked for again until it is dropped", "[renderer][shadows]")
+{
+    rhi::NullDevicePtr device = rhi::CreateNullDevice(rhi::NullDeviceOptions{});
+    ShadowAtlasMap map(device.Get());
+    ShadowPreset preset;
+    preset.atlas_size = 1u << 30;  // past any device
+    preset.max_tile_size = 256;
+    CHECK_FALSE(map.Ensure(preset));
+    const u32 errors = device->ErrorCount();
+    CHECK(errors > 0);
+    CHECK_FALSE(map.Ensure(preset));
+    CHECK(device->ErrorCount() == errors);
+    map.Drop();
+    CHECK_FALSE(map.Ensure(preset));
+    CHECK(device->ErrorCount() > errors);
+    preset.atlas_size = 2048;
+    CHECK(map.Ensure(preset));
 }

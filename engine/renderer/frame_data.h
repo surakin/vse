@@ -158,7 +158,9 @@ struct ShadowViewData
     /// Where in the texture a comparison may be centered: the smallest xy, then the largest.
     Vec4 bounds;
     /// x: the distance along the camera's axis where the mix with the next view begins; y: where this view ends;
-    /// z: how far a lit point is moved along its normal, in metres. x and y are a sun cascade's.
+    /// z: how far a lit point is moved along its normal, in metres (the sun); w: the same for each metre along the
+    /// view's axis (a spot or point light, whose view has nothing beside its picture or behind it). x and y are a sun
+    /// cascade's.
     Vec4 range;
     /// x, y: the side of a texel in texture coordinates; z: the filter's width in texels: 1, 3 or 5.
     Vec4 texel;
@@ -462,8 +464,9 @@ private:
         f32 distance_squared;
         u32 slot;
     };
-    Vector<LightData> staged_;          // the written lights, in buffer order (the mapped memory is write-only)
-    Vector<PointEntry> point_scratch_;  // visible point lights while sorting; keeps its capacity between frames
+    Vector<LightData> staged_;            // the written lights, in buffer order (the mapped memory is write-only)
+    Vector<LightShadow> shadow_scratch_;  // the frame's shadows, sorted by slot
+    Vector<PointEntry> point_scratch_;    // visible point lights while sorting; keeps its capacity between frames
     u64 light_stride_ = 0;
     u32 max_lights_ = 0;
     u32 lights_written_ = 0;

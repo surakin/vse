@@ -727,14 +727,14 @@ after `ShadowCasters::Gather`; a [[renderer::ShadowTile]] names a view and the t
 
 With the setting `shadows` on, [[renderer::SceneFrame]] draws the shadows of one directional light: the first in the scene that has `Light::casts_shadows` and gives light. Any other lights everything; `SceneFrame::Shadows()` counts them in
 `suns_without_map`, and a warning is logged once. Meshes cast in the shape they are drawn with, skinned, morphed or with holes, and so do instanced sets, trees and terrain (`ObjectFlags::kNoShadow` on any of them turns that off);
-spot and point lights have no shadows.
+spot lights have their own (below) and point lights none yet.
 
 - **The map** is a transient texture of the frame, so every view, with its own camera, has its own. It holds a tile for each cascade (`SunTile`, `SunMapExtent`): 2 of 1024 x 1024 texels at `low` (4 MB in 16-bit depth), 3 or 4 of 2048 x 2048 at `medium` and `high` (32 MB).
 - **What the shader reads.** `LightData` names a light's first shadow view and how many it has; `ShadowViewData` (`MakeShadowViewData`, `FrameResources::WriteShadowViews`) is one view: the matrix from the scene to the texture, the part of the tile a comparison may touch,
   the distances the cascade serves. `shaders/shadow_common.slang` picks the cascade by the distance along the camera's axis, moves the point along its normal by `ShadowPreset::normal_offset` texels, and compares it with the texels around it (the filter, below). Over the last tenth of a cascade
   the answer is mixed with the next one's, and the last cascade fades to no shadow. A surface facing away from the sun skips all of it. `ShadowFilter`, `ShadowCompare` and `SunShadow` (`engine/renderer/lighting.h`) are the same on the CPU.
 - **The filter** (`ShadowFilter`, `ShadowPreset::filter_width`) makes the edge soft by a fixed number of texels: `low` weighs the four nearest texels bilinearly with one comparison, `medium` a tent 3 texels wide with 4, `high` a tent 5 texels wide with 9. A comparison never leaves the cascade's tile.
-- **The bias** is the same in every cascade, because everything in it is measured in texels. The depth pass moves casters away from the light by the depth they change over one texel (`depth_bias_slope` 1) and one step of the format; the point is moved along its normal by 1, 2 or 3 texels.
+- **The bias** is the same in every cascade, because everything in it is measured in texels. The depth pass moves casters away from the light by the depth they change over one texel (`depth_bias_slope` 1) and one step of the format; the point is moved along its normal by 1, 2 or 3 texels (a spot light's texel grows with the distance from it, and so does the offset).
   A plane needs 0.6, 1.4 and 2.3 texels to be free of its own shadow at every tilt up to 85 degrees; the rest is margin for normal maps, which lean the normal by up to 50, 45 and 40 degrees before the margin is used up. The price is at the foot of a thin wall: more than half of the light passes
   for at most 1.25 texels. **The constant part hardly matters**: on a device with depth clamp, a step of `D16_UNorm` is at most a 32nd of a texel in the sun's views, so a Vulkan driver that counts it in double steps (see the [RHI guide](rhi.md)) gives the same picture. Without depth clamp a view reaches back to the casters and its steps grow with that distance. `tests/rhi/shadow_bias_gpu_test.cpp` checks both step sizes.
 - **An edge keeps still** while the camera or the render origin moves: the texels are fixed in the world ("Shadow views").
@@ -744,6 +744,17 @@ spot and point lights have no shadows.
 - **Room for casters.** While shadows are on, `FrameResources` has room for as many casters out of the picture as `max_objects`, and as many joint matrices as for the drawn ones (`FrameResources::SetCasterRoom`): 1.3 MB for 1024 objects, and 48 MB with the default
   `joint_palette_bytes`. Switched off, it is given back.
 - **On a device without the shaders** (Direct3D 12 and Metal) the lighting pass has no shadow bindings and reads the first 48 bytes of each light (`LightDataStride`).
+
+### Spot lights' shadows
+
+With `shadows` on, every spot light in view that has `Light::casts_shadows` and gives light casts, from the same casters as the sun: meshes, instances and terrain.
+
+- **One atlas.** A square depth texture ([[renderer::ShadowAtlasMap]]; 2048, 4096 and 8192 texels at `low`, `medium` and `high`) holds a tile for each light. It is made when a light first needs it, and made again after a device reset or a change of preset. Every tile is drawn every frame.
+- **A tile's size** follows the radius of the light's sphere on screen (`ShadowTileSize`): a power of two from 128 texels to the preset's largest (256, 512 and 1024). A light keeps its size until the radius is more than a quarter past what the size serves, and keeps its place while its size is the same.
+- **A full atlas** ([[renderer::ShadowAtlasPlan]]) halves tiles one light at a time from the least important (smallest on screen) up, and when all are at 128 texels leaves lights without a shadow, again from the least important. Lights past the frame's `kMaxShadowViews` (256, shared with the sun) are left without first, so that none is made smaller for them.
+  `SceneFrame::Shadows()` counts them in `atlas_halved` and `atlas_dropped`, and leaving lights out is logged when it starts.
+- **Wide cones are coarse.** One picture covers the whole cone, so at a half-angle of 77 degrees and 256 texels a texel is a quarter of a metre across 7 m away, and the shadow's edge is that uncertain. A narrower cone or a higher preset sharpens it.
+- **Debugging.** `SceneFrame::Shadows().atlas` has the draws of the atlas's pass, which the GPU timings show as `spot_shadows`.
 
 ### The sky
 
