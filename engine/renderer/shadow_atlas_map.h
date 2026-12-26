@@ -1,6 +1,6 @@
 #pragma once
 
-//! The depth texture spot lights' shadows share, and the plan of its tiles.
+//! The depth texture spot and point lights' shadows share, and the plan of its tiles.
 
 #include "renderer/device_resources.h"
 #include "renderer/shadow_atlas.h"

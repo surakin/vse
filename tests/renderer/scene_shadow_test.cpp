@@ -28,7 +28,12 @@ struct ShadowStage
     Camera camera = MakeLookAtCamera(Vec3(0, 1, 4), Vec3(0, 0, 0), Vec3(0, 1, 0));
     rhi::TextureHandle target;
 
-    explicit ShadowStage(u32 max_lights = 64) : scene(RenderSceneDesc{.max_lights = max_lights}) {}
+    u32 buffer_lights;  // the light buffer's room
+
+    explicit ShadowStage(u32 max_lights = 64, u32 in_buffer = 4)
+        : scene(RenderSceneDesc{.max_lights = max_lights}), buffer_lights(in_buffer)
+    {
+    }
 
     void Create(ShadowQuality quality, const rhi::NullDeviceOptions* options = nullptr, int gbuffer_layer = -1)
     {
@@ -53,7 +58,7 @@ struct ShadowStage
         setup.device = device;
         setup.resources = &resources;
         setup.max_objects = 8;
-        setup.max_lights = 4;
+        setup.max_lights = buffer_lights;
         setup.gbuffer_layer = gbuffer_layer;
         setup.initial_settings = &settings;
         REQUIRE(frame.Create(setup));
@@ -264,7 +269,7 @@ TEST_CASE("Spot lights past the frame's shadow views make no other smaller, and 
             s.scene.AddLight(light);
         }
     };
-    ShadowStage s(512);
+    ShadowStage s(512, 512);
     s.Create(ShadowQuality::Medium);
     s.scene.AddLight(Sun());
     add(s, 300);
@@ -300,4 +305,31 @@ TEST_CASE("An atlas that finds no room is not asked for again until it is droppe
     CHECK(device->ErrorCount() > errors);
     preset.atlas_size = 2048;
     CHECK(map.Ensure(preset));
+}
+
+TEST_CASE("Lights the light buffer leaves out take no tile from those that are drawn", "[renderer][shadows]")
+{
+    ShadowStage s;
+    s.Create(ShadowQuality::Medium);
+    // Far lights that are large on screen first, then four near the camera: the buffer holds the nearest four.
+    for (u32 i = 0; i < 6; ++i)
+    {
+        Light light;
+        light.type = LightType::Point;
+        light.position = Vec3(0, 0, -200.0f - static_cast<f32>(i));
+        light.radius = 150.0f;
+        s.scene.AddLight(light);
+    }
+    for (u32 i = 0; i < 4; ++i)
+    {
+        Light light;
+        light.type = LightType::Point;
+        light.position = Vec3(static_cast<f32>(i) - 1.5f, 1.0f, 0.0f);
+        light.radius = 3.0f;
+        s.scene.AddLight(light);
+    }
+    const SceneShadowStats& stats = s.Draw();
+    CHECK(stats.atlas_lights == 4);
+    CHECK(stats.atlas_dropped == 0);
+    CHECK(s.Errors() == 0);
 }

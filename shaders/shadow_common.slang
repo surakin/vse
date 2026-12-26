@@ -18,7 +18,7 @@
 //
 // Bindings
 //   set 1, binding 8: storage buffer of ShadowViewData (112 bytes each); 9: the sun's map; 10: a comparison sampler (less or
-//   equal, linear); 11: the atlas of the spot lights' tiles. Without shadows 9 and 11 are a stand-in of one texel and no
+//   equal, linear); 11: the atlas of the spot and point lights' tiles. Without shadows 9 and 11 are a stand-in of one texel and no
 //   light names a view.
 
 struct ShadowViewData {
@@ -72,6 +72,18 @@ float ShadowFilter(DepthTexture2D map, ShadowViewData view, float2 uv, float dep
         }
     }
     return lit;
+}
+
+// The face of a point light's shadow a direction from the light looks into: ShadowFaceOf on the CPU.
+uint PointShadowFace(float3 d) {
+    float3 a = abs(d);
+    if (a.x >= a.y && a.x >= a.z) {
+        return d.x >= 0.0 ? 0u : 1u;
+    }
+    if (a.y >= a.z) {
+        return d.y >= 0.0 ? 2u : 3u;
+    }
+    return d.z >= 0.0 ? 4u : 5u;
 }
 
 float ShadowCompare(DepthTexture2D map, ShadowViewData view, float3 world, float3 normal) {

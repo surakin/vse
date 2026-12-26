@@ -727,7 +727,7 @@ after `ShadowCasters::Gather`; a [[renderer::ShadowTile]] names a view and the t
 
 With the setting `shadows` on, [[renderer::SceneFrame]] draws the shadows of one directional light: the first in the scene that has `Light::casts_shadows` and gives light. Any other lights everything; `SceneFrame::Shadows()` counts them in
 `suns_without_map`, and a warning is logged once. Meshes cast in the shape they are drawn with, skinned, morphed or with holes, and so do instanced sets, trees and terrain (`ObjectFlags::kNoShadow` on any of them turns that off);
-spot lights have their own (below) and point lights none yet.
+spot and point lights have their own (below).
 
 - **The map** is a transient texture of the frame, so every view, with its own camera, has its own. It holds a tile for each cascade (`SunTile`, `SunMapExtent`): 2 of 1024 x 1024 texels at `low` (4 MB in 16-bit depth), 3 or 4 of 2048 x 2048 at `medium` and `high` (32 MB).
 - **What the shader reads.** `LightData` names a light's first shadow view and how many it has; `ShadowViewData` (`MakeShadowViewData`, `FrameResources::WriteShadowViews`) is one view: the matrix from the scene to the texture, the part of the tile a comparison may touch,
@@ -745,16 +745,18 @@ spot lights have their own (below) and point lights none yet.
   `joint_palette_bytes`. Switched off, it is given back.
 - **On a device without the shaders** (Direct3D 12 and Metal) the lighting pass has no shadow bindings and reads the first 48 bytes of each light (`LightDataStride`).
 
-### Spot lights' shadows
+### Spot and point lights' shadows
 
-With `shadows` on, every spot light in view that has `Light::casts_shadows` and gives light casts, from the same casters as the sun: meshes, instances and terrain.
+With `shadows` on, every spot and point light in view that has `Light::casts_shadows` and gives light casts, from the same casters as the sun: meshes, instances and terrain.
 
-- **One atlas.** A square depth texture ([[renderer::ShadowAtlasMap]]; 2048, 4096 and 8192 texels at `low`, `medium` and `high`) holds a tile for each light. It is made when a light first needs it, and made again after a device reset or a change of preset. Every tile is drawn every frame.
+- **One atlas.** A square depth texture ([[renderer::ShadowAtlasMap]]; 2048, 4096 and 8192 texels at `low`, `medium` and `high`) holds one tile for each spot light and six for each point light. It is made when a light first needs it, and made again after a device reset or a change of preset. Every tile in use is drawn again every frame.
 - **A tile's size** follows the radius of the light's sphere on screen (`ShadowTileSize`): a power of two from 128 texels to the preset's largest (256, 512 and 1024). A light keeps its size until the radius is more than a quarter past what the size serves, and keeps its place while its size is the same.
 - **A full atlas** ([[renderer::ShadowAtlasPlan]]) halves tiles one light at a time from the least important (smallest on screen) up, and when all are at 128 texels leaves lights without a shadow, again from the least important. Lights past the frame's `kMaxShadowViews` (256, shared with the sun) are left without first, so that none is made smaller for them.
   `SceneFrame::Shadows()` counts them in `atlas_halved` and `atlas_dropped`, and leaving lights out is logged when it starts.
+- **A point light** has its six tiles or none. The shader picks the face from the largest axis of the direction from the light to the surface. A face the camera cannot see into (`PointFaceSeen`) has nothing drawn for it (`atlas_faces_unused`), and a face with nothing in it is only cleared.
+- **The offset is in world units.** A lit point is moved along its normal by the preset's texels, measured where the point is: a texel grows with the distance along the face's axis, so near and far surfaces are treated alike.
 - **Wide cones are coarse.** One picture covers the whole cone, so at a half-angle of 77 degrees and 256 texels a texel is a quarter of a metre across 7 m away, and the shadow's edge is that uncertain. A narrower cone or a higher preset sharpens it.
-- **Debugging.** `SceneFrame::Shadows().atlas` has the draws of the atlas's pass, which the GPU timings show as `spot_shadows`.
+- **Debugging.** `SceneFrame::Shadows().atlas` has the draws of the atlas's pass, which the GPU timings show as `light_shadows`.
 
 ### The sky
 

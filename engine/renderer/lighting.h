@@ -353,7 +353,7 @@ public:
     /// - Param targets: the G-buffer targets; read as `Sampled`.
     /// - Param width: the target width in pixels (the G-buffer's).
     /// - Param height: the target height in pixels.
-    /// - Param atlas: the spot lights' shadow atlas; invalid for none (then no light may name a view in it).
+    /// - Param atlas: the spot and point lights' shadow atlas; invalid for none (then no light may name a view in it).
     /// - Param sun_map: the depth texture with the sun's cascades, or invalid when no light has shadow views. It is
     ///   ignored on a device without [[renderer::HasShadowShaders]].
     /// - Returns: the `RGBA16_Float` accumulation resource, written as a color attachment.

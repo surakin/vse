@@ -50,6 +50,9 @@ struct ShadowView
     bool open_near = false;
     /// Whether the view is a spot or point light's, whose texels grow with the distance from the light.
     bool perspective = false;
+    /// Whether no lit point the camera sees can look into it: nothing is culled or drawn for it. It keeps its place
+    /// among a light's views.
+    bool unused = false;
 };
 
 /// One of the sun's cascades.
@@ -201,5 +204,16 @@ rhi::ScissorRect SunTile(const ShadowPreset& preset, u32 cascade);
 /// - Returns: 0 to 5, as for [[renderer::PointShadowView]]; 0 for the zero vector.
 /// - Fails: never.
 u32 ShadowFaceOf(const Vec3& direction);
+
+/// Returns whether the camera sees any of the space a point light's face serves: its pyramid of 90 degrees out to the
+/// light's radius.
+///
+/// - Param camera: the camera's frustum, its normals inward.
+/// - Param light: a point light.
+/// - Param face: 0 to 5, as for [[renderer::PointShadowView]].
+/// - Returns: false only if no point of the pyramid is inside; true for some faces just outside a corner of the
+///   frustum.
+/// - Aborts: `face` is out of range.
+bool PointFaceSeen(const Frustum& camera, const Light& light, u32 face);
 
 }  // namespace vse::renderer

@@ -594,3 +594,46 @@ TEST_CASE("The sun's tiles fill its map side by side", "[renderer][shadows]")
         }
     }
 }
+
+TEST_CASE("A face of a point light is left out only when the camera sees no point of it", "[renderer][shadows]")
+{
+    u64 seed = 7;
+    const auto next = [&seed](f32 low, f32 high)
+    {
+        seed = seed * 6364136223846793005ull + 1442695040888963407ull;
+        return low + (high - low) * static_cast<f32>(seed >> 40) / 16777216.0f;
+    };
+    Camera camera = MakeLookAtCamera(Vec3(0, 0, 0), Vec3(0, 0, -1), Vec3(0, 1, 0));
+    camera.far_plane = 50.0f;
+    const Frustum frustum = Frustum::FromViewProjection(camera.ViewProjection());
+    u32 unused = 0;
+    u32 checked = 0;
+    for (u32 i = 0; i < 400; ++i)
+    {
+        Light light;
+        light.type = LightType::Point;
+        light.position = Vec3(next(-30, 30), next(-30, 30), next(-60, 20));
+        light.radius = next(0.5f, 10.0f);
+        for (u32 face = 0; face < kPointShadowFaces; ++face)
+        {
+            unused += PointFaceSeen(frustum, light, face) ? 0u : 1u;
+        }
+        for (u32 k = 0; k < 200; ++k)
+        {
+            const Vec3 d(next(-1, 1), next(-1, 1), next(-1, 1));
+            const Vec3 p = light.position + d * (light.radius / 1.7320508f);
+            bool inside = true;
+            for (const Plane& plane : frustum.planes)
+            {
+                inside = inside && plane.Distance(p) >= 0.0f;
+            }
+            if (inside)
+            {
+                ++checked;
+                REQUIRE(PointFaceSeen(frustum, light, ShadowFaceOf(d)));
+            }
+        }
+    }
+    CHECK(checked > 1000);
+    CHECK(unused > 500);
+}

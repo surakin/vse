@@ -406,6 +406,16 @@ public:
     /// - Ownership: `shadows` is borrowed for the call.
     LightSummary WriteLights(const RenderScene& scene, const FrameData& view, Span<const LightShadow> shadows = {});
 
+    /// Lists the point and spot lights [[renderer::FrameResources::WriteLights]] would write for a view, nearest the
+    /// camera first. Shadows are planned for these only.
+    ///
+    /// - Param scene: the scene.
+    /// - Param view: as for [[renderer::FrameResources::WriteLights]].
+    /// - Param out: receives the lights' slots; cleared first. Must not be null.
+    /// - Fails: never.
+    /// - Ownership: `out` is borrowed for the call.
+    void LocalLightSlots(const RenderScene& scene, const FrameData& view, Vector<u32>* out);
+
     /// Writes the frame's shadow views, replacing those written before.
     ///
     /// - Param views: at most [[renderer::kMaxShadowViews]].
@@ -464,6 +474,9 @@ private:
         f32 distance_squared;
         u32 slot;
     };
+    // Fills `point_scratch_` with the point and spot lights in view, the first `room` of them the nearest in order;
+    // returns how many were outside the view.
+    u32 SelectPointLights(const RenderScene& scene, const FrameData& view, usize room);
     Vector<LightData> staged_;            // the written lights, in buffer order (the mapped memory is write-only)
     Vector<LightShadow> shadow_scratch_;  // the frame's shadows, sorted by slot
     Vector<PointEntry> point_scratch_;    // visible point lights while sorting; keeps its capacity between frames

@@ -57,7 +57,7 @@ bool ShadowAtlasMap::Ensure(const ShadowPreset& preset)
     desc.height = preset.atlas_size;
     desc.format = ShadowMapFormat(*device_);
     desc.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled;
-    desc.debug_name = "spot_shadow_atlas";
+    desc.debug_name = "shadow_atlas";
     if (desc.format != rhi::Format::Undefined)
     {
         texture_ = device_->CreateTexture(desc);

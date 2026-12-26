@@ -14,7 +14,7 @@ namespace
 
 constexpr f32 kMargin = 0.08f;  // metres: the map's texels, the normal offset and the bias
 
-bool HasShadows(const rhi::Device& device)
+bool SunHasShadows(const rhi::Device& device)
 {
     return HasShadowShaders(device.Caps().shader_format);
 }
@@ -43,7 +43,7 @@ TEST_CASE("The sun's shadow of a box is where a ray says it is", "[rhi][gpu][sha
     {
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
-        if (!HasShadows(*device))
+        if (!SunHasShadows(*device))
         {
             continue;
         }
@@ -68,7 +68,7 @@ TEST_CASE("The sun casts shadows under every anti-aliasing method", "[rhi][gpu][
     {
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
-        if (!HasShadows(*device))
+        if (!SunHasShadows(*device))
         {
             continue;
         }
@@ -91,7 +91,7 @@ TEST_CASE("Two views with their own cameras each have their own sun map", "[rhi]
     {
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
-        if (!HasShadows(*device))
+        if (!SunHasShadows(*device))
         {
             continue;
         }
@@ -139,7 +139,7 @@ TEST_CASE("Shadows switch on and off at run time and leave nothing behind, also 
             continue;
         }
         rhi::Device* device = host.GetDevice();
-        if (HasShadows(*device))
+        if (SunHasShadows(*device))
         {
             SunScene s;
             REQUIRE(s.Create(device, ShadowQuality::Off, AntiAliasing::Off, &host, &info, &registry));
@@ -181,7 +181,7 @@ TEST_CASE("A sun, an object or a distance that rules shadows out gives the pictu
     {
         gpu_test::BackendValidation validation(backend);
         rhi::DevicePtr device = MakeDevice(backend);
-        if (!HasShadows(*device))
+        if (!SunHasShadows(*device))
         {
             continue;
         }

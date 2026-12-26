@@ -22,7 +22,7 @@ using namespace gbuffer_rig;
 namespace
 {
 
-constexpr f32 kDegrees = 0.017453293f;
+constexpr f32 kShapeDegrees = 0.017453293f;
 
 // A 4 by 4 plane whose far half (z < 0) follows joint 1.
 void Skin(MeshData* mesh)
@@ -48,8 +48,8 @@ struct Pose
 
     explicit Pose(f32 degrees)
     {
-        const f32 c = Cos(degrees * kDegrees);
-        const f32 s = Sin(degrees * kDegrees);
+        const f32 c = Cos(degrees * kShapeDegrees);
+        const f32 s = Sin(degrees * kShapeDegrees);
         const f32 turned[12] = {1, 0, 0, 0, 0, c, -s, 0, 0, s, c, 0};
         MemCopy(rows + 12, turned, sizeof(turned));
     }
@@ -555,7 +555,7 @@ TEST_CASE("On the floor, holes let the sun through, and a pose or a morph weight
             // Straight down on 8 m of floor; the casters hang above the camera, out of its sight.
             s.camera = MakeLookAtCamera(Vec3(0, 4, 0), Vec3(0, 0, 0), Vec3(0, 0, -1));
             s.camera.aspect = 1.0f;
-            s.camera.fov_y = 90.0f * kDegrees;
+            s.camera.fov_y = 90.0f * kShapeDegrees;
             const f32 scale = static_cast<f32>(kSunSize) / 8.0f;  // pixels a metre
             const u32 full = static_cast<u32>(16.0f * scale * scale);
 

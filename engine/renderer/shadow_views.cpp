@@ -222,7 +222,10 @@ ShadowView SpotShadowView(const Light& light, u32 tile_size, u32 border)
                            tile_size);
 }
 
-ShadowView PointShadowView(const Light& light, u32 face, u32 tile_size, u32 border)
+namespace
+{
+
+Basis FaceBasis(u32 face)
 {
     ENGINE_ASSERT(face < kPointShadowFaces, "point shadow view: there are six faces");
     const f64 sign = (face & 1) == 0 ? 1.0 : -1.0;
@@ -230,6 +233,38 @@ ShadowView PointShadowView(const Light& light, u32 face, u32 tile_size, u32 bord
     b.forward = Vec3d(face / 2 == 0 ? sign : 0.0, face / 2 == 1 ? sign : 0.0, face / 2 == 2 ? sign : 0.0);
     b.up = face / 2 == 1 ? Vec3d(0, 0, 1) : Vec3d(0, 1, 0);
     b.right = b.forward.Cross(b.up);
+    return b;
+}
+
+}  // namespace
+
+bool PointFaceSeen(const Frustum& camera, const Light& light, u32 face)
+{
+    const Basis b = FaceBasis(face);
+    const Vec3 forward = b.forward.Narrow() * light.radius;
+    const Vec3 right = b.right.Narrow() * light.radius;
+    const Vec3 up = b.up.Narrow() * light.radius;
+    Array<Vec3, 5> corners = {light.position, light.position + forward + right + up,
+                              light.position + forward + right - up, light.position + forward - right + up,
+                              light.position + forward - right - up};
+    for (const Plane& plane : camera.planes)
+    {
+        bool outside = true;
+        for (const Vec3& corner : corners)
+        {
+            outside = outside && plane.Distance(corner) < 0.0f;
+        }
+        if (outside)
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+ShadowView PointShadowView(const Light& light, u32 face, u32 tile_size, u32 border)
+{
+    const Basis b = FaceBasis(face);
     return PerspectiveView(light.position, b, BorderScale(tile_size, border), light.radius, tile_size);
 }
 

@@ -583,6 +583,7 @@ tests/rhi/shadow_bias_gpu_test.cpp              35
 tests/rhi/shadow_instances_gpu_test.cpp         35
 tests/renderer/shadow_atlas_test.cpp            35
 tests/rhi/spot_shadow_gpu_test.cpp              35
+tests/rhi/point_shadow_gpu_test.cpp             35
 tests/rhi/shadow_shapes_gpu_test.cpp            35
 test:game_screenshot                              34   # Phase 34 Day 632: the game drawn offscreen
 test:game_title_screenshot                        34   # Phase 34 Day 639: the title menu over the level, offscreen

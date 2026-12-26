@@ -99,9 +99,11 @@ FragmentOutput main(FragmentInput input) {
     float3 V = normalize(frame.camera_position.xyz - world);
     float3 L = to_light / max(dist, 1e-6);
     atten *= SpotFactor(L, light.direction.xyz, light.color.w);
-    // A spot light has one view, its cone's picture. Nothing to compare where no light arrives anyway.
-    if (light.shadow.y == 1u && atten > 0.0 && dot(s.normal, L) > 0.0) {
-        atten *= ShadowCompare(atlas_map, shadow_views[light.shadow.x], world, s.normal);
+    // A spot light has one view, its cone's picture; a point light six, one of which the direction to the surface
+    // picks. Nothing to compare where no light arrives anyway.
+    if (light.shadow.y != 0u && atten > 0.0 && dot(s.normal, L) > 0.0) {
+        uint view = light.shadow.x + (light.shadow.y == 6u ? PointShadowFace(world - light.position_radius.xyz) : 0u);
+        atten *= ShadowCompare(atlas_map, shadow_views[view], world, s.normal);
     }
     FragmentOutput output;
     output.color = float4(ShadeLight(s, V, L, light.color.rgb * atten), 0.0);

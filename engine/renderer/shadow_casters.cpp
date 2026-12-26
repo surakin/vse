@@ -61,8 +61,9 @@ void ShadowCasters::Gather(const RenderScene& scene, Span<const ShadowView> view
 
     for (const ShadowView& view : views)
     {
-        const u32 found = scene.Cull(view.frustum, cull_scratch_.Data(), slots,
-                                     ObjectFlags::kHidden | ObjectFlags::kNoShadow);
+        const u32 found = view.unused ? 0
+                                      : scene.Cull(view.frustum, cull_scratch_.Data(), slots,
+                                                   ObjectFlags::kHidden | ObjectFlags::kNoShadow);
         for (u32 i = 0; i < found; ++i)
         {
             of_slot_[cull_scratch_[i]] = kSeen;
@@ -99,7 +100,10 @@ void ShadowCasters::Gather(const RenderScene& scene, Span<const ShadowView> view
     stats_.view_casters = kept;
     for (const ShadowView& view : views)
     {
-        GatherInstanced(scene, view, gbuffer);
+        if (!view.unused)
+        {
+            GatherInstanced(scene, view, gbuffer);
+        }
         instance_begin_.Push(static_cast<u32>(instances_.Size()));
     }
     stats_.instance_draws = static_cast<u32>(instances_.Size());

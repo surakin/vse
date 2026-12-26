@@ -108,7 +108,7 @@ The tiles of the texture that spot and point lights' shadows share: which light 
 
 [`renderer::ShadowAtlasTiles`](#renderer-shadowatlastiles) is the quadtree of power-of-two squares. [`renderer::ShadowAtlasPlan`](#renderer-shadowatlasplan) sizes each light by its radius on screen, keeps tiles where nothing changed, and when the atlas is full makes the least important lights smaller and then leaves them without. Neither needs a device, and the same requests in the same order of calls give the same places on every machine.
 
-The depth texture spot lights' shadows share, and the plan of its tiles.
+The depth texture spot and point lights' shadows share, and the plan of its tiles.
 
 Which objects cast into a frame's shadow views, with the data to draw them: also the ones the camera does not see.
 
@@ -2172,6 +2172,24 @@ Directional light directions are normalized (a zero direction lights nothing). A
 | Returns | the ambient sum, the counts written and the counts left out. |
 | Aborts | [`renderer::FrameResources::BeginFrame`](#renderer-frameresources-beginframe-u64) was not called. |
 | Ownership | `shadows` is borrowed for the call. |
+
+### `LocalLightSlots(const RenderScene&,const FrameData&,Vector<u32>*)` {#renderer-frameresources-locallightslots-const-renderscene-amp-const-framedata-amp-vector-lt-u32-gt-star}
+
+`method renderer::FrameResources::LocalLightSlots` — defined in `engine/renderer/frame_data.h`
+
+```cpp
+void LocalLightSlots(const RenderScene& scene, const FrameData& view, Vector<u32>* out);
+```
+
+Lists the point and spot lights [`renderer::FrameResources::WriteLights`](#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt) would write for a view, nearest the camera first. Shadows are planned for these only.
+
+| Field | Value |
+|---|---|
+| Parameter `scene` | the scene. |
+| Parameter `view` | as for [`renderer::FrameResources::WriteLights`](#renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt). |
+| Parameter `out` | receives the lights' slots; cleared first. Must not be null. |
+| Fails | never. |
+| Ownership | `out` is borrowed for the call. |
 
 ### `WriteShadowViews(Span<const ShadowViewData>)` {#renderer-frameresources-writeshadowviews-span-lt-const-shadowviewdata-gt}
 
@@ -7957,7 +7975,7 @@ Declares the accumulation target and the lighting pass.
 | Parameter `targets` | the G-buffer targets; read as `Sampled`. |
 | Parameter `width` | the target width in pixels (the G-buffer's). |
 | Parameter `height` | the target height in pixels. |
-| Parameter `atlas` | the spot lights' shadow atlas; invalid for none (then no light may name a view in it). |
+| Parameter `atlas` | the spot and point lights' shadow atlas; invalid for none (then no light may name a view in it). |
 | Parameter `sun_map` | the depth texture with the sun's cascades, or invalid when no light has shadow views. It is ignored on a device without [`renderer::HasShadowShaders`](#renderer-hasshadowshaders-rhi-shaderformat). |
 | Returns | the `RGBA16_Float` accumulation resource, written as a color attachment. |
 | Aborts | called twice since the last `Prepare`, `graph` is null, or the size differs from the viewport given to `Prepare`. |
@@ -18011,7 +18029,7 @@ What was drawn into the atlas.
 u32 atlas_lights;
 ```
 
-Spot lights with a tile in the atlas.
+Spot and point lights with tiles in the atlas.
 
 ### `atlas_halved` {#renderer-sceneshadowstats-atlas-halved}
 
@@ -18031,7 +18049,17 @@ Of those, the ones with a smaller tile than their size on screen asks for.
 u32 atlas_dropped;
 ```
 
-Spot lights in view that cast no shadow because the atlas or the views are full.
+Spot and point lights in view that cast no shadow because the atlas or the views are full.
+
+### `atlas_faces_unused` {#renderer-sceneshadowstats-atlas-faces-unused}
+
+`variable renderer::SceneShadowStats::atlas_faces_unused` — defined in `engine/renderer/scene_frame.h`
+
+```cpp
+u32 atlas_faces_unused;
+```
+
+Faces of point lights' tiles that the camera cannot see into, so nothing was drawn for them.
 
 ### `terrain_tiles` {#renderer-sceneshadowstats-terrain-tiles}
 
@@ -21685,6 +21713,16 @@ bool perspective;
 
 Whether the view is a spot or point light's, whose texels grow with the distance from the light.
 
+### `unused` {#renderer-shadowview-unused}
+
+`variable renderer::ShadowView::unused` — defined in `engine/renderer/shadow_views.h`
+
+```cpp
+bool unused;
+```
+
+Whether no lit point the camera sees can look into it: nothing is culled or drawn for it. It keeps its place among a light's views.
+
 ## `ShadowCascade` {#renderer-shadowcascade}
 
 `struct renderer::ShadowCascade` — defined in `engine/renderer/shadow_views.h`
@@ -22020,6 +22058,24 @@ Returns the face of a point light that a direction falls into: that of its large
 | Parameter `direction` | from the light to the lit point; any length. |
 | Returns | 0 to 5, as for [`renderer::PointShadowView`](#renderer-pointshadowview-const-light-amp-u32-u32-u32); 0 for the zero vector. |
 | Fails | never. |
+
+## `PointFaceSeen(const Frustum&,const Light&,u32)` {#renderer-pointfaceseen-const-frustum-amp-const-light-amp-u32}
+
+`function renderer::PointFaceSeen` — defined in `engine/renderer/shadow_views.h`
+
+```cpp
+bool PointFaceSeen(const Frustum& camera, const Light& light, u32 face);
+```
+
+Returns whether the camera sees any of the space a point light's face serves: its pyramid of 90 degrees out to the light's radius.
+
+| Field | Value |
+|---|---|
+| Parameter `camera` | the camera's frustum, its normals inward. |
+| Parameter `light` | a point light. |
+| Parameter `face` | 0 to 5, as for [`renderer::PointShadowView`](#renderer-pointshadowview-const-light-amp-u32-u32-u32). |
+| Returns | false only if no point of the pyramid is inside; true for some faces just outside a corner of the frustum. |
+| Aborts | `face` is out of range. |
 
 ## `ShadowQuality` {#renderer-shadowquality}
 

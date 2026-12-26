@@ -15192,16 +15192,17 @@ renderer::FrameResources::JointRegion() const	function	renderer	renderer-framere
 renderer::FrameResources::MaxJointMatrices() const	function	renderer	renderer-frameresources-maxjointmatrices-const	renderer.md	engine/renderer/frame_data.h:385
 renderer::FrameResources::JointsWritten() const	function	renderer	renderer-frameresources-jointswritten-const	renderer.md	engine/renderer/frame_data.h:388
 renderer::FrameResources::WriteLights(const RenderScene&,const FrameData&,Span<const LightShadow>)	function	renderer	renderer-frameresources-writelights-const-renderscene-amp-const-framedata-amp-span-lt-const-lightshadow-gt	renderer.md	engine/renderer/frame_data.h:407
-renderer::FrameResources::WriteShadowViews(Span<const ShadowViewData>)	function	renderer	renderer-frameresources-writeshadowviews-span-lt-const-shadowviewdata-gt	renderer.md	engine/renderer/frame_data.h:414
-renderer::FrameResources::ShadowViewRegion() const	function	renderer	renderer-frameresources-shadowviewregion-const	renderer.md	engine/renderer/frame_data.h:417
-renderer::FrameResources::WrittenLights() const	function	renderer	renderer-frameresources-writtenlights-const	renderer.md	engine/renderer/frame_data.h:424
-renderer::FrameResources::WrittenLightCount() const	function	renderer	renderer-frameresources-writtenlightcount-const	renderer.md	engine/renderer/frame_data.h:426
-renderer::FrameResources::Flush()	function	renderer	renderer-frameresources-flush	renderer.md	engine/renderer/frame_data.h:431
-renderer::FrameResources::FrameRegion() const	function	renderer	renderer-frameresources-frameregion-const	renderer.md	engine/renderer/frame_data.h:435
-renderer::FrameResources::ObjectRegion() const	function	renderer	renderer-frameresources-objectregion-const	renderer.md	engine/renderer/frame_data.h:439
-renderer::FrameResources::LightRegion() const	function	renderer	renderer-frameresources-lightregion-const	renderer.md	engine/renderer/frame_data.h:442
-renderer::FrameResources::MaxLights() const	function	renderer	renderer-frameresources-maxlights-const	renderer.md	engine/renderer/frame_data.h:444
-renderer::FrameResources::MaxObjects() const	function	renderer	renderer-frameresources-maxobjects-const	renderer.md	engine/renderer/frame_data.h:446
+renderer::FrameResources::LocalLightSlots(const RenderScene&,const FrameData&,Vector<u32>*)	function	renderer	renderer-frameresources-locallightslots-const-renderscene-amp-const-framedata-amp-vector-lt-u32-gt-star	renderer.md	engine/renderer/frame_data.h:417
+renderer::FrameResources::WriteShadowViews(Span<const ShadowViewData>)	function	renderer	renderer-frameresources-writeshadowviews-span-lt-const-shadowviewdata-gt	renderer.md	engine/renderer/frame_data.h:424
+renderer::FrameResources::ShadowViewRegion() const	function	renderer	renderer-frameresources-shadowviewregion-const	renderer.md	engine/renderer/frame_data.h:427
+renderer::FrameResources::WrittenLights() const	function	renderer	renderer-frameresources-writtenlights-const	renderer.md	engine/renderer/frame_data.h:434
+renderer::FrameResources::WrittenLightCount() const	function	renderer	renderer-frameresources-writtenlightcount-const	renderer.md	engine/renderer/frame_data.h:436
+renderer::FrameResources::Flush()	function	renderer	renderer-frameresources-flush	renderer.md	engine/renderer/frame_data.h:441
+renderer::FrameResources::FrameRegion() const	function	renderer	renderer-frameresources-frameregion-const	renderer.md	engine/renderer/frame_data.h:445
+renderer::FrameResources::ObjectRegion() const	function	renderer	renderer-frameresources-objectregion-const	renderer.md	engine/renderer/frame_data.h:449
+renderer::FrameResources::LightRegion() const	function	renderer	renderer-frameresources-lightregion-const	renderer.md	engine/renderer/frame_data.h:452
+renderer::FrameResources::MaxLights() const	function	renderer	renderer-frameresources-maxlights-const	renderer.md	engine/renderer/frame_data.h:454
+renderer::FrameResources::MaxObjects() const	function	renderer	renderer-frameresources-maxobjects-const	renderer.md	engine/renderer/frame_data.h:456
 renderer::kGBufferAlbedoFormat	variable	renderer	renderer-kgbufferalbedoformat	renderer.md	engine/renderer/gbuffer.h:38
 renderer::kGBufferNormalFormat	variable	renderer	renderer-kgbuffernormalformat	renderer.md	engine/renderer/gbuffer.h:40
 renderer::kGBufferMaterialFormat	variable	renderer	renderer-kgbuffermaterialformat	renderer.md	engine/renderer/gbuffer.h:42
@@ -16518,52 +16519,53 @@ renderer::SceneShadowStats::atlas	variable	renderer	renderer-sceneshadowstats-at
 renderer::SceneShadowStats::atlas_lights	variable	renderer	renderer-sceneshadowstats-atlas-lights	renderer.md	engine/renderer/scene_frame.h:195
 renderer::SceneShadowStats::atlas_halved	variable	renderer	renderer-sceneshadowstats-atlas-halved	renderer.md	engine/renderer/scene_frame.h:197
 renderer::SceneShadowStats::atlas_dropped	variable	renderer	renderer-sceneshadowstats-atlas-dropped	renderer.md	engine/renderer/scene_frame.h:199
-renderer::SceneShadowStats::terrain_tiles	variable	renderer	renderer-sceneshadowstats-terrain-tiles	renderer.md	engine/renderer/scene_frame.h:201
-renderer::SceneShadowStats::terrain_tiles_dropped	variable	renderer	renderer-sceneshadowstats-terrain-tiles-dropped	renderer.md	engine/renderer/scene_frame.h:203
-renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:212
-renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:216
-renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:218
-renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:219
-renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:220
-renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:226
-renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:230
-renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:232
-renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:238
-renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:243
-renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:245
-renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:248
-renderer::SceneFrame::SetFrameOverlay(void(*)(const FrameContext&,void*),void*)	function	renderer	renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star	renderer.md	engine/renderer/scene_frame.h:256
-renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:262
-renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:273
-renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:285
-renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:296
-renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:301
-renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:307
-renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:313
-renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:317
-renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:320
-renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:323
-renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:326
-renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:328
-renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:335
-renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:339
-renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:343
-renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:346
-renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:348
-renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:355
-renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:359
-renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:363
-renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:370
-renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:374
-renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:378
-renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:383
-renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:385
-renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:387
-renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:389
-renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:391
-renderer::SceneFrame::Shadows() const	function	renderer	renderer-sceneframe-shadows-const	renderer.md	engine/renderer/scene_frame.h:395
-renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:397
-renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:401
+renderer::SceneShadowStats::atlas_faces_unused	variable	renderer	renderer-sceneshadowstats-atlas-faces-unused	renderer.md	engine/renderer/scene_frame.h:201
+renderer::SceneShadowStats::terrain_tiles	variable	renderer	renderer-sceneshadowstats-terrain-tiles	renderer.md	engine/renderer/scene_frame.h:203
+renderer::SceneShadowStats::terrain_tiles_dropped	variable	renderer	renderer-sceneshadowstats-terrain-tiles-dropped	renderer.md	engine/renderer/scene_frame.h:205
+renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:214
+renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:218
+renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:220
+renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:221
+renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:222
+renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:228
+renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:232
+renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:234
+renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:240
+renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:245
+renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:247
+renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:250
+renderer::SceneFrame::SetFrameOverlay(void(*)(const FrameContext&,void*),void*)	function	renderer	renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star	renderer.md	engine/renderer/scene_frame.h:258
+renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:264
+renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:275
+renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:287
+renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:298
+renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:303
+renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:309
+renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:315
+renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:319
+renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:322
+renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:325
+renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:328
+renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:330
+renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:337
+renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:341
+renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:345
+renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:348
+renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:350
+renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:357
+renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:361
+renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:365
+renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:372
+renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:376
+renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:380
+renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:385
+renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:387
+renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:389
+renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:391
+renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:393
+renderer::SceneFrame::Shadows() const	function	renderer	renderer-sceneframe-shadows-const	renderer.md	engine/renderer/scene_frame.h:397
+renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:399
+renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:403
 renderer::kMaxPermutationOptions	variable	renderer	renderer-kmaxpermutationoptions	renderer.md	engine/renderer/shader_permutation.h:19
 renderer::kMaxPermutationKeys	variable	renderer	renderer-kmaxpermutationkeys	renderer.md	engine/renderer/shader_permutation.h:21
 renderer::PermutationKey	struct	renderer	renderer-permutationkey	renderer.md	engine/renderer/shader_permutation.h:26
@@ -16703,7 +16705,7 @@ renderer::AtlasPlanStats::halved	variable	renderer	renderer-atlasplanstats-halve
 renderer::AtlasPlanStats::dropped	variable	renderer	renderer-atlasplanstats-dropped	renderer.md	engine/renderer/shadow_atlas.h:116
 renderer::ShadowAtlasPlan	class	renderer	renderer-shadowatlasplan	renderer.md	engine/renderer/shadow_atlas.h:123
 renderer::ShadowAtlasPlan::Reset(u32,u32)	function	renderer	renderer-shadowatlasplan-reset-u32-u32	renderer.md	engine/renderer/shadow_atlas.h:131
-renderer::ShadowAtlasPlan::Plan(Span<const AtlasRequest>,Vector<AtlasGrant>*,u32)	function	renderer	renderer-shadowatlasplan-plan-span-lt-const-atlasrequest-gt-vector-lt-atlasgrant-gt-star-u32	renderer.md	engine/renderer/shadow_atlas.h:146
+renderer::ShadowAtlasPlan::Plan(Span<const AtlasRequest>,Vector<AtlasGrant>*,u32)	function	renderer	renderer-shadowatlasplan-plan-span-lt-const-atlasrequest-gt-vector-lt-atlasgrant-gt-star-u32	renderer.md	engine/renderer/shadow_atlas.h:147
 renderer::ShadowAtlasPlan::AtlasSize() const	function	renderer	renderer-shadowatlasplan-atlassize-const	renderer.md	engine/renderer/shadow_atlas.h:151
 renderer::ShadowAtlasPlan::MaxTile() const	function	renderer	renderer-shadowatlasplan-maxtile-const	renderer.md	engine/renderer/shadow_atlas.h:155
 renderer::ShadowAtlasMap	class	renderer	renderer-shadowatlasmap	renderer.md	engine/renderer/shadow_atlas_map.h:18
@@ -16822,30 +16824,32 @@ renderer::ShadowView::near_distance	variable	renderer	renderer-shadowview-near-d
 renderer::ShadowView::far_distance	variable	renderer	renderer-shadowview-far-distance	renderer.md	engine/renderer/shadow_views.h:48
 renderer::ShadowView::open_near	variable	renderer	renderer-shadowview-open-near	renderer.md	engine/renderer/shadow_views.h:50
 renderer::ShadowView::perspective	variable	renderer	renderer-shadowview-perspective	renderer.md	engine/renderer/shadow_views.h:52
-renderer::ShadowCascade	struct	renderer	renderer-shadowcascade	renderer.md	engine/renderer/shadow_views.h:58
-renderer::ShadowCascade::view	variable	renderer	renderer-shadowcascade-view	renderer.md	engine/renderer/shadow_views.h:61
-renderer::ShadowCascade::near_distance	variable	renderer	renderer-shadowcascade-near-distance	renderer.md	engine/renderer/shadow_views.h:63
-renderer::ShadowCascade::far_distance	variable	renderer	renderer-shadowcascade-far-distance	renderer.md	engine/renderer/shadow_views.h:65
-renderer::ShadowCascade::blend_distance	variable	renderer	renderer-shadowcascade-blend-distance	renderer.md	engine/renderer/shadow_views.h:67
-renderer::ShadowCascade::sphere	variable	renderer	renderer-shadowcascade-sphere	renderer.md	engine/renderer/shadow_views.h:69
-renderer::SunViewDesc	struct	renderer	renderer-sunviewdesc	renderer.md	engine/renderer/shadow_views.h:75
-renderer::SunViewDesc::to_light	variable	renderer	renderer-sunviewdesc-to-light	renderer.md	engine/renderer/shadow_views.h:78
-renderer::SunViewDesc::sphere	variable	renderer	renderer-sunviewdesc-sphere	renderer.md	engine/renderer/shadow_views.h:80
-renderer::SunViewDesc::render_origin	variable	renderer	renderer-sunviewdesc-render-origin	renderer.md	engine/renderer/shadow_views.h:83
-renderer::SunViewDesc::tile_size	variable	renderer	renderer-sunviewdesc-tile-size	renderer.md	engine/renderer/shadow_views.h:85
-renderer::SunViewDesc::border	variable	renderer	renderer-sunviewdesc-border	renderer.md	engine/renderer/shadow_views.h:87
-renderer::SunViewDesc::casters	variable	renderer	renderer-sunviewdesc-casters	renderer.md	engine/renderer/shadow_views.h:91
-renderer::ShadowBorder(const ShadowPreset&)	function	renderer	renderer-shadowborder-const-shadowpreset-amp	renderer.md	engine/renderer/shadow_views.h:100
-renderer::ShadowFrustum(const Mat4&,bool)	function	renderer	renderer-shadowfrustum-const-mat4-amp-bool	renderer.md	engine/renderer/shadow_views.h:109
-renderer::CascadeSplits(f32,f32,u32)	function	renderer	renderer-cascadesplits-f32-f32-u32	renderer.md	engine/renderer/shadow_views.h:119
-renderer::CascadeSphere(const Camera&,f32,f32)	function	renderer	renderer-cascadesphere-const-camera-amp-f32-f32	renderer.md	engine/renderer/shadow_views.h:129
-renderer::SunShadowView(const SunViewDesc&)	function	renderer	renderer-sunshadowview-const-sunviewdesc-amp	renderer.md	engine/renderer/shadow_views.h:137
-renderer::SunCascades(const Camera&,const Vec3&,const Vec3d&,const ShadowPreset&,f32,const Aabb*,Array<ShadowCascade,kMaxShadowCascades>*)	function	renderer	renderer-suncascades-const-camera-amp-const-vec3-amp-const-vec3d-amp-const-shadowpreset-amp-f32-const-aabb-star-array-lt-shadowcascade-kmaxshadowcascades-gt-star	renderer.md	engine/renderer/shadow_views.h:152
-renderer::SpotShadowView(const Light&,u32,u32)	function	renderer	renderer-spotshadowview-const-light-amp-u32-u32	renderer.md	engine/renderer/shadow_views.h:163
-renderer::PointShadowView(const Light&,u32,u32,u32)	function	renderer	renderer-pointshadowview-const-light-amp-u32-u32-u32	renderer.md	engine/renderer/shadow_views.h:174
-renderer::MakeShadowViewData(const ShadowView&,const rhi::ScissorRect&,u32,u32,const ShadowPreset&)	function	renderer	renderer-makeshadowviewdata-const-shadowview-amp-const-rhi-scissorrect-amp-u32-u32-const-shadowpreset-amp	renderer.md	engine/renderer/shadow_views.h:185
-renderer::SunTile(const ShadowPreset&,u32)	function	renderer	renderer-suntile-const-shadowpreset-amp-u32	renderer.md	engine/renderer/shadow_views.h:195
-renderer::ShadowFaceOf(const Vec3&)	function	renderer	renderer-shadowfaceof-const-vec3-amp	renderer.md	engine/renderer/shadow_views.h:203
+renderer::ShadowView::unused	variable	renderer	renderer-shadowview-unused	renderer.md	engine/renderer/shadow_views.h:55
+renderer::ShadowCascade	struct	renderer	renderer-shadowcascade	renderer.md	engine/renderer/shadow_views.h:61
+renderer::ShadowCascade::view	variable	renderer	renderer-shadowcascade-view	renderer.md	engine/renderer/shadow_views.h:64
+renderer::ShadowCascade::near_distance	variable	renderer	renderer-shadowcascade-near-distance	renderer.md	engine/renderer/shadow_views.h:66
+renderer::ShadowCascade::far_distance	variable	renderer	renderer-shadowcascade-far-distance	renderer.md	engine/renderer/shadow_views.h:68
+renderer::ShadowCascade::blend_distance	variable	renderer	renderer-shadowcascade-blend-distance	renderer.md	engine/renderer/shadow_views.h:70
+renderer::ShadowCascade::sphere	variable	renderer	renderer-shadowcascade-sphere	renderer.md	engine/renderer/shadow_views.h:72
+renderer::SunViewDesc	struct	renderer	renderer-sunviewdesc	renderer.md	engine/renderer/shadow_views.h:78
+renderer::SunViewDesc::to_light	variable	renderer	renderer-sunviewdesc-to-light	renderer.md	engine/renderer/shadow_views.h:81
+renderer::SunViewDesc::sphere	variable	renderer	renderer-sunviewdesc-sphere	renderer.md	engine/renderer/shadow_views.h:83
+renderer::SunViewDesc::render_origin	variable	renderer	renderer-sunviewdesc-render-origin	renderer.md	engine/renderer/shadow_views.h:86
+renderer::SunViewDesc::tile_size	variable	renderer	renderer-sunviewdesc-tile-size	renderer.md	engine/renderer/shadow_views.h:88
+renderer::SunViewDesc::border	variable	renderer	renderer-sunviewdesc-border	renderer.md	engine/renderer/shadow_views.h:90
+renderer::SunViewDesc::casters	variable	renderer	renderer-sunviewdesc-casters	renderer.md	engine/renderer/shadow_views.h:94
+renderer::ShadowBorder(const ShadowPreset&)	function	renderer	renderer-shadowborder-const-shadowpreset-amp	renderer.md	engine/renderer/shadow_views.h:103
+renderer::ShadowFrustum(const Mat4&,bool)	function	renderer	renderer-shadowfrustum-const-mat4-amp-bool	renderer.md	engine/renderer/shadow_views.h:112
+renderer::CascadeSplits(f32,f32,u32)	function	renderer	renderer-cascadesplits-f32-f32-u32	renderer.md	engine/renderer/shadow_views.h:122
+renderer::CascadeSphere(const Camera&,f32,f32)	function	renderer	renderer-cascadesphere-const-camera-amp-f32-f32	renderer.md	engine/renderer/shadow_views.h:132
+renderer::SunShadowView(const SunViewDesc&)	function	renderer	renderer-sunshadowview-const-sunviewdesc-amp	renderer.md	engine/renderer/shadow_views.h:140
+renderer::SunCascades(const Camera&,const Vec3&,const Vec3d&,const ShadowPreset&,f32,const Aabb*,Array<ShadowCascade,kMaxShadowCascades>*)	function	renderer	renderer-suncascades-const-camera-amp-const-vec3-amp-const-vec3d-amp-const-shadowpreset-amp-f32-const-aabb-star-array-lt-shadowcascade-kmaxshadowcascades-gt-star	renderer.md	engine/renderer/shadow_views.h:155
+renderer::SpotShadowView(const Light&,u32,u32)	function	renderer	renderer-spotshadowview-const-light-amp-u32-u32	renderer.md	engine/renderer/shadow_views.h:166
+renderer::PointShadowView(const Light&,u32,u32,u32)	function	renderer	renderer-pointshadowview-const-light-amp-u32-u32-u32	renderer.md	engine/renderer/shadow_views.h:177
+renderer::MakeShadowViewData(const ShadowView&,const rhi::ScissorRect&,u32,u32,const ShadowPreset&)	function	renderer	renderer-makeshadowviewdata-const-shadowview-amp-const-rhi-scissorrect-amp-u32-u32-const-shadowpreset-amp	renderer.md	engine/renderer/shadow_views.h:188
+renderer::SunTile(const ShadowPreset&,u32)	function	renderer	renderer-suntile-const-shadowpreset-amp-u32	renderer.md	engine/renderer/shadow_views.h:198
+renderer::ShadowFaceOf(const Vec3&)	function	renderer	renderer-shadowfaceof-const-vec3-amp	renderer.md	engine/renderer/shadow_views.h:206
+renderer::PointFaceSeen(const Frustum&,const Light&,u32)	function	renderer	renderer-pointfaceseen-const-frustum-amp-const-light-amp-u32	renderer.md	engine/renderer/shadow_views.h:217
 renderer::ShadowQuality	enum	renderer	renderer-shadowquality	renderer.md	engine/renderer/shadows.h:14
 renderer::ShadowQuality::Off	enumerator	renderer	renderer-shadowquality-off	renderer.md	engine/renderer/shadows.h:16
 renderer::ShadowQuality::Low	enumerator	renderer	renderer-shadowquality-low	renderer.md	engine/renderer/shadows.h:17

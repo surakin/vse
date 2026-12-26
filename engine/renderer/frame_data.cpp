@@ -400,6 +400,65 @@ BufferRegion FrameResources::InstanceRegion() const
                         static_cast<u64>(max_instances_) * sizeof(GpuInstance)};
 }
 
+u32 FrameResources::SelectPointLights(const RenderScene& scene, const FrameData& view, usize room)
+{
+    u32 culled = 0;
+    // Cull against the frustum and sort the rest by distance (nearest first), as far as there is room.
+    const Frustum frustum = Frustum::FromViewProjection(view.view_projection);
+    const Vec3 eye(view.camera_position.x, view.camera_position.y, view.camera_position.z);
+    point_scratch_.Clear();
+    for (u32 slot = 0; slot < scene.LightSlotCount(); ++slot)
+    {
+        if (!scene.LightSlotAlive(slot))
+        {
+            continue;
+        }
+        const Light& light = scene.LightAt(slot);
+        if (light.type != LightType::Point && light.type != LightType::Spot)
+        {
+            continue;  // spot lights are point lights with a cone: the same volumes (glTF coverage Day 11)
+        }
+        BoundingSphere sphere;
+        sphere.center = light.position;
+        sphere.radius = light.radius;
+        if (frustum.TestSphere(sphere) == Containment::Outside)
+        {
+            ++culled;
+            continue;
+        }
+        const Vec3 to = light.position - eye;
+        point_scratch_.Push(PointEntry{to.x * to.x + to.y * to.y + to.z * to.z, slot});
+    }
+    if (point_scratch_.Size() > 1)
+    {
+        // Only the nearest that fit are written: select and sort those (container audit Day 6: every visible light was
+        // sorted). The order is total (distance, then slot), so the lights and their order are those of a full sort.
+        PartialSort(Span<PointEntry>(point_scratch_.Data(), point_scratch_.Size()), room,
+                    [](const PointEntry& x, const PointEntry& y)
+                    {
+                        return x.distance_squared < y.distance_squared ||
+                               (x.distance_squared == y.distance_squared && x.slot < y.slot);
+                    });
+    }
+    return culled;
+}
+
+void FrameResources::LocalLightSlots(const RenderScene& scene, const FrameData& view, Vector<u32>* out)
+{
+    usize directional = 0;
+    for (u32 slot = 0; slot < scene.LightSlotCount(); ++slot)
+    {
+        directional += scene.LightSlotAlive(slot) && scene.LightAt(slot).type == LightType::Directional ? 1u : 0u;
+    }
+    const usize room = directional < max_lights_ ? max_lights_ - directional : 0;
+    SelectPointLights(scene, view, room);
+    out->Clear();
+    for (usize i = 0; i < point_scratch_.Size() && i < room; ++i)
+    {
+        out->Push(point_scratch_[i].slot);
+    }
+}
+
 LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameData& view,
                                          Span<const LightShadow> shadows)
 {
@@ -458,44 +517,7 @@ LightSummary FrameResources::WriteLights(const RenderScene& scene, const FrameDa
         out[n++] = d;
         ++summary.directional_count;
     }
-    // Point lights: cull against the frustum, sort the rest by distance (nearest first) and write what fits.
-    const Frustum frustum = Frustum::FromViewProjection(view.view_projection);
-    const Vec3 eye(view.camera_position.x, view.camera_position.y, view.camera_position.z);
-    point_scratch_.Clear();
-    for (u32 slot = 0; slot < scene.LightSlotCount(); ++slot)
-    {
-        if (!scene.LightSlotAlive(slot))
-        {
-            continue;
-        }
-        const Light& light = scene.LightAt(slot);
-        if (light.type != LightType::Point && light.type != LightType::Spot)
-        {
-            continue;  // spot lights are point lights with a cone: the same volumes (glTF coverage Day 11)
-        }
-        BoundingSphere sphere;
-        sphere.center = light.position;
-        sphere.radius = light.radius;
-        if (frustum.TestSphere(sphere) == Containment::Outside)
-        {
-            ++summary.point_culled;
-            continue;
-        }
-        const Vec3 to = light.position - eye;
-        point_scratch_.Push(PointEntry{to.x * to.x + to.y * to.y + to.z * to.z, slot});
-    }
-    if (point_scratch_.Size() > 1)
-    {
-        // Only the nearest that fit are written: select and sort those (container audit Day 6: every visible light was
-        // sorted). The order is total (distance, then slot), so the lights and their order are those of a full sort.
-        const usize room = n < max_lights_ ? max_lights_ - n : 0;
-        PartialSort(Span<PointEntry>(point_scratch_.Data(), point_scratch_.Size()), room,
-                    [](const PointEntry& x, const PointEntry& y)
-                    {
-                        return x.distance_squared < y.distance_squared ||
-                               (x.distance_squared == y.distance_squared && x.slot < y.slot);
-                    });
-    }
+    summary.point_culled = SelectPointLights(scene, view, n < max_lights_ ? max_lights_ - n : 0);
     for (usize i = 0; i < point_scratch_.Size(); ++i)
     {
         if (n == max_lights_)
