@@ -40,7 +40,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [Audio](audio.md) | 29 | 831 |
 | [Audio occlusion over physics](audio_physics.md) | 1 | 9 |
 | [Particle collision over physics](particles_physics.md) | 1 | 3 |
-| [Particles on the GPU](particles_render.md) | 9 | 341 |
+| [Particles on the GPU](particles_render.md) | 9 | 344 |
 | [Networking](net.md) | 31 | 732 |
 | [Assets and resources](asset.md) | 42 | 1498 |
 | [glTF importer](asset_import.md) | 19 | 321 |
@@ -52,7 +52,7 @@ Generated from the `///` comments on the public headers; see [Documentation Conv
 | [The UI Window Adapter](ui_window.md) | 2 | 27 |
 | [The Job System](jobs.md) | 13 | 206 |
 | [The Render Hardware Interface](rhi.md) | 21 | 879 |
-| [The renderer](renderer.md) | 53 | 2292 |
+| [The renderer](renderer.md) | 53 | 2299 |
 | [The Vulkan backend (loader, function tables, result helpers)](rhi-vulkan.md) | 17 | 466 |
 | [The Direct3D 12 backend (Windows)](rhi-dx12.md) | 12 | 340 |
 | [The Metal backend (macOS)](rhi-metal.md) | 1 | 1 |

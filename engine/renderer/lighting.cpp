@@ -367,24 +367,7 @@ void LightingPass::Build()
     }
     if (shadow_bindings_)
     {
-        rhi::TextureDesc md;
-        md.format = ShadowMapFormat(*device);
-        md.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | rhi::TextureUsage::CopyDst;
-        md.width = 1;
-        md.height = 1;
-        md.debug_name = "lighting dummy shadow map";
-        const u16 far16 = 0xffff;
-        const f32 far32 = 1.0f;
-        const void* far = md.format == rhi::Format::D16_UNorm ? static_cast<const void*>(&far16) : &far32;
-        if (md.format != rhi::Format::Undefined)
-        {
-            dummy_map_ = device->CreateTexture(md);
-        }
-        if (dummy_map_.IsValid() && !device->UploadTexture(dummy_map_, 0, 0, far, 0).ok)
-        {
-            device->DestroyTexture(dummy_map_);
-            dummy_map_ = {};
-        }
+        dummy_map_ = CreateShadowStandIn(device, "lighting dummy shadow map");
         shadow_sampler_ = CreateShadowSampler(device);
         if (!dummy_map_.IsValid() || !shadow_sampler_.IsValid())
         {

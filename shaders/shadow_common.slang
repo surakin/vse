@@ -30,10 +30,28 @@ struct ShadowViewData {
     float4 texel;     // xy: one texel of the map in texture coordinates; z: the filter's width in texels: 1, 3 or 5; w: 0
 };
 
-[[vk::binding(8, 1)]] StructuredBuffer<ShadowViewData> shadow_views ENGINE_REGISTER(t8, space1);
-[[vk::binding(9, 1)]] DepthTexture2D sun_map ENGINE_REGISTER(t9, space1);
-[[vk::binding(10, 1)]] SamplerComparisonState shadow_smp ENGINE_REGISTER(s10, space1);
-[[vk::binding(11, 1)]] DepthTexture2D atlas_map ENGINE_REGISTER(t11, space1);
+// An includer whose set 1 holds something else names the four bindings and their set before including.
+#ifndef ENGINE_SHADOW_SET
+#define ENGINE_SHADOW_SET 1
+#define ENGINE_SHADOW_SPACE space1
+#define ENGINE_SHADOW_VIEWS 8
+#define ENGINE_SHADOW_VIEWS_REGISTER t8
+#define ENGINE_SHADOW_SUN 9
+#define ENGINE_SHADOW_SUN_REGISTER t9
+#define ENGINE_SHADOW_SAMPLER 10
+#define ENGINE_SHADOW_SAMPLER_REGISTER s10
+#define ENGINE_SHADOW_ATLAS 11
+#define ENGINE_SHADOW_ATLAS_REGISTER t11
+#endif
+
+[[vk::binding(ENGINE_SHADOW_VIEWS, ENGINE_SHADOW_SET)]]
+StructuredBuffer<ShadowViewData> shadow_views ENGINE_REGISTER(ENGINE_SHADOW_VIEWS_REGISTER, ENGINE_SHADOW_SPACE);
+[[vk::binding(ENGINE_SHADOW_SUN, ENGINE_SHADOW_SET)]]
+DepthTexture2D sun_map ENGINE_REGISTER(ENGINE_SHADOW_SUN_REGISTER, ENGINE_SHADOW_SPACE);
+[[vk::binding(ENGINE_SHADOW_SAMPLER, ENGINE_SHADOW_SET)]]
+SamplerComparisonState shadow_smp ENGINE_REGISTER(ENGINE_SHADOW_SAMPLER_REGISTER, ENGINE_SHADOW_SPACE);
+[[vk::binding(ENGINE_SHADOW_ATLAS, ENGINE_SHADOW_SET)]]
+DepthTexture2D atlas_map ENGINE_REGISTER(ENGINE_SHADOW_ATLAS_REGISTER, ENGINE_SHADOW_SPACE);
 
 // The part of a tent of area 1, from -half_width to half_width, that is left of x; for both axes.
 float2 TentBefore(float2 x, float half_width) {

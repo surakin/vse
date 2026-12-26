@@ -36,6 +36,16 @@ rhi::Format ShadowMapFormat(const rhi::Device& device);
 /// - Ownership: the device is borrowed for the call.
 rhi::SamplerHandle CreateShadowSampler(rhi::Device* device);
 
+/// Makes the map that is bound where there is no shadow map: one texel of depth 1, behind which nothing lies.
+///
+/// - Param device: the device.
+/// - Param name: the texture's debug name.
+/// - Returns: the texture, ready to be sampled; the caller destroys it.
+/// - Fails: returns an invalid handle if the device refuses the texture or its upload.
+/// - Aborts: `device` is null.
+/// - Ownership: the device is borrowed for the call.
+rhi::TextureHandle CreateShadowStandIn(rhi::Device* device, const char* name);
+
 /// One shadow view's place in a depth texture.
 ///
 /// - Thread-safety: thread-compatible plain data.

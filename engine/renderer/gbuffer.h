@@ -284,6 +284,18 @@ MaterialId CreateGBufferMaterial(MaterialSystem* materials, const GBufferTemplat
 /// - Aborts: `materials` is null.
 void ApplyGBufferDefaults(MaterialSystem* materials, MaterialId id);
 
+/// The frame's shadows as a pass drawn over the lit picture reads them.
+///
+/// - Thread-safety: thread-compatible plain data.
+/// - Ownership: borrows everything for the frame.
+struct SceneShadows
+{
+    BufferRegion views;              ///< The `ShadowViewData` of the frame; invalid without shadows.
+    GraphResource sun_map;           ///< The sun's cascades; no resource without the sun's shadow.
+    GraphResource atlas;             ///< The spot and point lights' tiles; no resource without any.
+    Span<const LightShadow> lights;  ///< Which light has which views; valid until the frame's graph has run.
+};
+
 /// The graph resources of the G-buffer targets.
 ///
 /// - Thread-safety: thread-compatible plain data.
@@ -309,6 +321,8 @@ struct GBufferTargets
     u32 samples = 1;
     /// The offset the frame's projection was drawn with, in clip space: what tests against `depth` adds it too.
     Vec2 jitter = Vec2(0.0f, 0.0f);
+    /// What a pass after the lighting compares against for shadows; empty without them, and outside such a pass.
+    SceneShadows shadows;
 };
 
 /// What a prepared G-buffer pass will draw, and what went wrong.

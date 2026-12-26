@@ -33,6 +33,69 @@
 #include "target_common.slang"
 #include "particle_common.slang"
 
+#ifdef ENGINE_PARTICLE_LIT
+#include "particle_lighting.slang"
+#define ENGINE_SHADOW_SET 0
+#define ENGINE_SHADOW_SPACE space0
+#define ENGINE_SHADOW_VIEWS 7
+#define ENGINE_SHADOW_VIEWS_REGISTER t7
+#define ENGINE_SHADOW_SUN 8
+#define ENGINE_SHADOW_SUN_REGISTER t8
+#define ENGINE_SHADOW_SAMPLER 9
+#define ENGINE_SHADOW_SAMPLER_REGISTER s9
+#define ENGINE_SHADOW_ATLAS 10
+#define ENGINE_SHADOW_ATLAS_REGISTER t10
+#include "shadow_common.slang"
+
+// One cascade at a centre. Unlike a lit surface, a centre can lie beside the picture (a large particle around the
+// camera), where nothing was drawn: it is lit there, not given the edge texel's shadow.
+float ParticleCascade(ShadowViewData view, float3 centre, float3 to_light) {
+    const float4 m = mul(view.to_map, float4(centre + to_light * view.range.z, 1.0f));
+    const float2 uv = m.xy / m.w;
+    if (any(uv < view.bounds.xy - view.texel.xy) || any(uv > view.bounds.zw + view.texel.xy)) {
+        return 1.0f;
+    }
+    return ShadowCompare(sun_map, view, centre, to_light);
+}
+
+// renderer::SunShadow with the rule above.
+float ParticleSunShadow(uint first, uint count, float along, float3 centre, float3 to_light) {
+    const uint i = SunCascade(first, count, along);
+    if (i >= count) {
+        return 1.0f;
+    }
+    const ShadowViewData view = shadow_views[first + i];
+    float lit = ParticleCascade(view, centre, to_light);
+    if (along > view.range.x) {
+        const float next = i + 1u < count ? ParticleCascade(shadow_views[first + i + 1u], centre, to_light) : 1.0f;
+        lit = lerp(lit, next, (along - view.range.x) / (view.range.y - view.range.x));
+    }
+    return lit;
+}
+
+// How much of each light reaches the particle's centre. The offset a comparison moves its point by goes toward the
+// light: a particle has no surface of its own.
+void ParticleShadows(float3 centre, float3 eye, out float sun, out float4 points) {
+    const Lighting light = lighting_buf[0];
+    sun = 1.0f;
+    points = float4(1.0f, 1.0f, 1.0f, 1.0f);
+    if (light.sun_views.y > 0) {
+        sun = ParticleSunShadow(light.sun_views.x, light.sun_views.y, dot(centre - eye, light.forward.xyz), centre,
+                        light.sun_direction.xyz);
+    }
+    const uint count = min(uint(light.ambient.w), kParticlePointLights);
+    for (uint i = 0; i < count; ++i) {
+        const uint first = light.point_views[i];
+        const float3 d = centre - light.points[i].position_radius.xyz;
+        const float length_squared = dot(d, d);
+        if (first != kNoShadowViews && length_squared > 1.0e-12f) {
+            points[i] = ShadowCompare(atlas_map, shadow_views[first + PointShadowFace(d)], centre,
+                                      -d / sqrt(length_squared));
+        }
+    }
+}
+#endif
+
 struct VertexInput {
     uint vertex : ENGINE_VERTEX_ID;
 #ifdef ENGINE_OBJECT_INDEX_STREAM
@@ -50,6 +113,8 @@ struct VertexOutput {
     [[vk::location(3)]] float3 world : TEXCOORD3;    // the corner's position, for the point lights
     [[vk::location(4)]] float3 radial : TEXCOORD4;   // in the quad's plane, from its centre, in half sizes
     [[vk::location(5)]] float3 to_eye : TEXCOORD5;   // unit, from the particle's centre
+    [[vk::location(6)]] float4 points_lit : TEXCOORD6; // how much of each point light reaches the centre
+    [[vk::location(7)]] float sun_lit : TEXCOORD7;     // the same for the sun
 #endif
     float4 position : SV_Position;
 };
@@ -63,6 +128,8 @@ VertexOutput main(VertexInput input) {
     output.world = float3(0.0f, 0.0f, 0.0f);
     output.radial = float3(0.0f, 0.0f, 0.0f);
     output.to_eye = float3(0.0f, 0.0f, 1.0f);
+    output.points_lit = float4(1.0f, 1.0f, 1.0f, 1.0f);
+    output.sun_lit = 1.0f;
 #endif
     const uint slot = ParticleSlot(input.instance);
     if (ParticleDead(slot)) {
@@ -133,6 +200,7 @@ VertexOutput main(VertexInput input) {
         const float3 e = eye - position;
         const float el = sqrt(dot(e, e));
         output.to_eye = el > 1.0e-6f ? e / el : float3(0.0f, 0.0f, 1.0f);
+        ParticleShadows(position, eye, output.sun_lit, output.points_lit);
     }
 #endif
     output.position = ENGINE_CLIP(mul(push.view_projection, float4(world, 1.0f)));

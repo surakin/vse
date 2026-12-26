@@ -46,6 +46,31 @@ rhi::SamplerHandle CreateShadowSampler(rhi::Device* device)
     return device->CreateSampler(sd);
 }
 
+rhi::TextureHandle CreateShadowStandIn(rhi::Device* device, const char* name)
+{
+    ENGINE_ASSERT(device != nullptr, "CreateShadowStandIn: device is null");
+    rhi::TextureDesc desc;
+    desc.format = ShadowMapFormat(*device);
+    desc.usage = rhi::TextureUsage::DepthAttachment | rhi::TextureUsage::Sampled | rhi::TextureUsage::CopyDst;
+    desc.width = 1;
+    desc.height = 1;
+    desc.debug_name = name;
+    if (desc.format == rhi::Format::Undefined)
+    {
+        return {};
+    }
+    const u16 far16 = 0xffff;
+    const f32 far32 = 1.0f;
+    const void* far = desc.format == rhi::Format::D16_UNorm ? static_cast<const void*>(&far16) : &far32;
+    const rhi::TextureHandle texture = device->CreateTexture(desc);
+    if (texture.IsValid() && !device->UploadTexture(texture, 0, 0, far, 0).ok)
+    {
+        device->DestroyTexture(texture);
+        return {};
+    }
+    return texture;
+}
+
 ShadowPass::ShadowPass(rhi::Device* device, MaterialSystem* materials, FrameResources* frame)
     : device_(device), materials_(materials), frame_(frame)
 {

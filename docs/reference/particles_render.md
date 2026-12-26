@@ -2983,6 +2983,16 @@ inline constexpr u32 kParticlePointLights;
 
 The most point lights a lit particle reads.
 
+## `kNoParticleLightSlot` {#particles-render-knoparticlelightslot}
+
+`variable particles_render::kNoParticleLightSlot` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+inline constexpr u32 kNoParticleLightSlot;
+```
+
+No light of the scene: a light of a `ParticleLighting` that is given by hand has no shadow.
+
 ## `ParticlePointLight` {#particles-render-particlepointlight}
 
 `struct particles_render::ParticlePointLight` — defined in `engine/particles_render/particle_pass.h`
@@ -3026,6 +3036,16 @@ Vec3 radiance;
 ```
 
 Its colour times its intensity (linear).
+
+### `slot` {#particles-render-particlepointlight-slot}
+
+`variable particles_render::ParticlePointLight::slot` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+u32 slot;
+```
+
+Its slot in the scene, by which the frame's shadow of it is found.
 
 ## `ParticleLighting` {#particles-render-particlelighting}
 
@@ -3091,6 +3111,16 @@ u32 point_count;
 
 At most `kParticlePointLights`.
 
+### `sun_slot` {#particles-render-particlelighting-sun-slot}
+
+`variable particles_render::ParticleLighting::sun_slot` — defined in `engine/particles_render/particle_pass.h`
+
+```cpp
+u32 sun_slot;
+```
+
+The directional light's slot in the scene, for its shadow.
+
 ## `MakeParticleLighting(const renderer::RenderScene&,const Vec3&)` {#particles-render-makeparticlelighting-const-renderer-renderscene-amp-const-vec3-amp}
 
 `function particles_render::MakeParticleLighting` — defined in `engine/particles_render/particle_pass.h`
@@ -3099,7 +3129,7 @@ At most `kParticlePointLights`.
 ParticleLighting MakeParticleLighting(const renderer::RenderScene& scene, const Vec3& eye);
 ```
 
-Takes the lights of a scene: the ambient lights summed, the first directional light, and the point lights nearest to `eye` (at most `kParticlePointLights`). A light that gives nothing is skipped. Spot lights are left out, and so is a sky's ambient light: a host that draws a sky sets `ambient` itself. No shadows.
+Takes the lights of a scene: the ambient lights summed, the first directional light, and the point lights nearest to `eye` (at most `kParticlePointLights`). A light that gives nothing is skipped. Spot lights are left out, and so is a sky's ambient light: a host that draws a sky sets `ambient` itself. Each light's slot is kept, so that the pass finds its shadow in the targets it draws over ([`renderer::SceneShadows`](renderer.md#renderer-sceneshadows)).
 
 | Field | Value |
 |---|---|

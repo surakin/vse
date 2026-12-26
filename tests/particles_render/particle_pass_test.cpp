@@ -1269,6 +1269,189 @@ TEST_CASE("Particle pass: the scene frame hands the lighting result to the host'
     }
 }
 
+namespace particle_shadow_test
+{
+
+constexpr u32 kShot = 128;
+
+struct LitHook
+{
+    ParticlePass* pass = nullptr;
+    const ParticleDraw* draw = nullptr;
+    bool added = false;
+};
+
+void DrawLit(const renderer::FrameContext& context, void* user, const renderer::GBufferTargets& targets,
+             renderer::GraphResource accum)
+{
+    LitHook* hook = static_cast<LitHook*>(user);
+    ParticleView view = MakeParticleView(*context.camera);
+    view.lighting = MakeParticleLighting(*context.scene, context.camera->position);
+    hook->pass->Prepare(view, hook->draw, 1, context.frame_index);
+    hook->added = hook->pass->AddToGraph(context.graph, targets, accum);
+}
+
+// The red of the two puffs' centres: one under a board, one in the open, lit from above by a sun or a lamp.
+struct Puffs
+{
+    int under = 0;
+    int open = 0;
+    Vector<byte> pixels;  // the whole picture
+};
+
+bool SamePicture(const Puffs& a, const Puffs& b)
+{
+    return a.pixels.Size() == b.pixels.Size() && MemCompare(a.pixels.Data(), b.pixels.Data(), a.pixels.Size()) == 0;
+}
+
+Puffs Shoot(rhi::Device* device, renderer::ShadowQuality quality, renderer::LightType light_type, bool lit,
+            bool from_ring)
+{
+    renderer::DeviceResources resources;
+    renderer::RenderSettings settings;
+    settings.SetEnum(renderer::settings::kShadows, static_cast<u32>(quality));
+    renderer::SceneFrame frame;
+    renderer::SceneFrameSetup fs;
+    fs.device = device;
+    fs.resources = &resources;
+    fs.max_objects = 16;
+    fs.max_lights = 4;
+    fs.initial_settings = &settings;
+    REQUIRE(frame.Create(fs));
+    ParticlePass pass;
+    REQUIRE(pass.Init(nullptr, device) == particles::Status::Ok);
+
+    renderer::GpuMesh board;
+    {
+        renderer::MeshData data;
+        REQUIRE(renderer::MakePlaneMesh(1.6f, 1.6f, 1, 1, &data) == nullptr);
+        REQUIRE(board.Create(device, data, "board"));
+        device->BeginFrame();
+        rhi::CommandList* list = device->CreateCommandList();
+        list->Begin();
+        board.RecordPrepare(list);
+        list->End();
+        rhi::CommandList* lists[] = {list};
+        REQUIRE(device->Submit(lists, 1) != 0);
+        device->EndFrame();
+        device->WaitIdle();
+        board.MarkReady();
+    }
+    renderer::RenderScene scene(renderer::RenderSceneDesc{});
+    renderer::RenderObjectDesc od;
+    od.mesh = &board;
+    od.material = renderer::CreateGBufferMaterial(frame.Materials(), frame.Templates(), renderer::GBufferOptions{},
+                                                  "board")
+                      .index;
+    od.transform = Mat4::Identity();
+    od.transform.col[3] = Vec4(-1.6f, 1.5f, -8.0f, 1.0f);
+    REQUIRE(scene.AddObject(od).IsValid());
+    renderer::Light light;
+    light.type = light_type;
+    light.direction = Vec3(0.05f, 1.0f, 0.02f).Normalized();
+    light.position = Vec3(0.0f, 4.0f, -8.0f);
+    light.radius = 20.0f;
+    light.intensity = light_type == renderer::LightType::Point ? 20.0f : 1.0f;
+    REQUIRE(scene.AddLight(light).IsValid());
+
+    const HandParticle hand[2] = {{Vec3(-2, 0, -8), 1.5f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}},
+                                  {Vec3(2, 0, -8), 1.5f, 0.0f, {1.0f, 1.0f, 1.0f, 1.0f}}};
+    const particles::ParticleBuffer buffer = HandBuffer(hand, 2);
+    particles::EmitterDesc d;
+    d.capacity = 16;
+    ParticleDraw draw;
+    draw.desc = &d;
+    draw.blend = particles::BlendMode::Alpha;
+    draw.look.lit = lit;
+    GpuParticleBuffer ring;
+    rhi::ResourceState ring_state = rhi::ResourceState::CopyDst;
+    if (from_ring)
+    {
+        GpuParticleBufferConfig config;
+        config.capacity = 16;
+        REQUIRE(ring.Init(nullptr, device, config) == particles::Status::Ok);
+        REQUIRE(FillRing(device, ring, buffer, &draw.record));
+        draw.gpu = &ring;
+        draw.ring_state = &ring_state;
+    }
+    else
+    {
+        draw.cpu = &buffer;
+    }
+    LitHook hook;
+    hook.pass = &pass;
+    hook.draw = &draw;
+    renderer::SceneFrameCompose compose;
+    compose.after_lighting = &DrawLit;
+    compose.user = &hook;
+    frame.SetCompose(compose);
+
+    const Camera cam = FrontCamera(Vec3(0, 0, 0), Vec3(0, 0, -1));
+    rhi::TextureDesc td;
+    td.width = kShot;
+    td.height = kShot;
+    td.format = rhi::Format::RGBA8_SRGB;
+    td.usage = rhi::TextureUsage::ColorAttachment | rhi::TextureUsage::CopySrc;
+    const rhi::TextureHandle target = device->CreateTexture(td);
+    REQUIRE(target.IsValid());
+    renderer::FrameTarget ft;
+    ft.texture = target;
+    ft.width = kShot;
+    ft.height = kShot;
+    ft.format = rhi::Format::RGBA8_SRGB;
+    ft.initial = rhi::ResourceState::Undefined;
+    ft.final_state = rhi::ResourceState::CopySrc;
+    frame.SetTime(0.5f, 0.016f);
+    REQUIRE(frame.Render(&scene, &cam, &ft) == renderer::FrameStatus::Ok);
+    device->WaitIdle();
+    REQUIRE(hook.added);
+    Vector<byte> pixels;
+    pixels.Resize(static_cast<usize>(kShot) * kShot * 4);
+    REQUIRE(device->ReadbackTexture(target, 0, 0, pixels.Data(), pixels.Size(), rhi::ResourceState::CopySrc));
+    device->DestroyTexture(target);
+    const auto red_at = [&](f32 x)
+    {
+        const Vec4 clip = cam.ViewProjection() * Vec4(x, 0.0f, -8.0f, 1.0f);
+        const u32 column = static_cast<u32>((clip.x / clip.w * 0.5f + 0.5f) * static_cast<f32>(kShot));
+        return static_cast<int>(pixels[(static_cast<usize>(kShot / 2) * kShot + column) * 4]);
+    };
+    device->WaitIdle();
+    const int under = red_at(-2.0f);
+    const int open = red_at(2.0f);
+    return Puffs{under, open, Move(pixels)};
+}
+
+TEST_CASE("Particle pass: a lit particle takes the shadow of the place it is in", "[particles_render][gpu][shadows]")
+{
+    FOR_EACH_GPU_BACKEND(api)
+    {
+        PassDevice pd(api);
+        rhi::Device* device = pd.device.Get();
+        if (!renderer::HasShadowShaders(device->Caps().shader_format))
+        {
+            continue;
+        }
+        for (const renderer::LightType type : {renderer::LightType::Directional, renderer::LightType::Point})
+        {
+            INFO("light type " << static_cast<int>(type));
+            const Puffs off = Shoot(device, renderer::ShadowQuality::Off, type, true, false);
+            const Puffs on = Shoot(device, renderer::ShadowQuality::Medium, type, true, false);
+            const Puffs ring = Shoot(device, renderer::ShadowQuality::Medium, type, true, true);
+            CHECK(off.under > 40);  // both lit without shadows
+            CHECK(off.open > 40);
+            CHECK(on.under < off.under / 4);
+            CHECK(on.open == off.open);
+            CHECK(SamePicture(ring, on));
+            // An unlit particle looks the same either way.
+            const Puffs plain_off = Shoot(device, renderer::ShadowQuality::Off, type, false, false);
+            const Puffs plain_on = Shoot(device, renderer::ShadowQuality::Medium, type, false, false);
+            CHECK(SamePicture(plain_on, plain_off));
+        }
+    }
+}
+
+}  // namespace particle_shadow_test
+
 TEST_CASE("Particle pass: a premultiplied particle fades with its alpha curve, and a shared sorter sorts once",
           "[particles_render][gpu]")
 {

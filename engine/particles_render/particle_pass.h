@@ -53,6 +53,9 @@ namespace vse::particles_render
 /// The most point lights a lit particle reads.
 inline constexpr u32 kParticlePointLights = 4;
 
+/// No light of the scene: a light of a `ParticleLighting` that is given by hand has no shadow.
+inline constexpr u32 kNoParticleLightSlot = 0xffffffffu;
+
 /// One point light of a `ParticleLighting`.
 ///
 /// - Thread-safety: thread-compatible plain data.
@@ -61,6 +64,7 @@ struct ParticlePointLight
     Vec3 position = Vec3(0.0f, 0.0f, 0.0f);  ///< Where it is.
     f32 radius = 1.0f;                       ///< Where its light reaches zero, above 0.
     Vec3 radiance = Vec3(0.0f, 0.0f, 0.0f);  ///< Its colour times its intensity (linear).
+    u32 slot = kNoParticleLightSlot;         ///< Its slot in the scene, by which the frame's shadow of it is found.
 };
 
 /// The frame's lights as a lit particle sees them. The default is white ambient light alone, under which a lit particle
@@ -74,11 +78,13 @@ struct ParticleLighting
     Vec3 sun_radiance = Vec3(0.0f, 0.0f, 0.0f);       ///< Its colour times its intensity; zero for none.
     ParticlePointLight points[kParticlePointLights];  ///< The first `point_count` are used.
     u32 point_count = 0;                              ///< At most `kParticlePointLights`.
+    u32 sun_slot = kNoParticleLightSlot;              ///< The directional light's slot in the scene, for its shadow.
 };
 
 /// Takes the lights of a scene: the ambient lights summed, the first directional light, and the point lights nearest to
 /// `eye` (at most `kParticlePointLights`). A light that gives nothing is skipped. Spot lights are left out, and so is a
-/// sky's ambient light: a host that draws a sky sets `ambient` itself. No shadows.
+/// sky's ambient light: a host that draws a sky sets `ambient` itself. Each light's slot is kept, so that the pass
+/// finds its shadow in the targets it draws over ([[renderer::SceneShadows]]).
 ///
 /// - Param scene: the scene.
 /// - Param eye: the camera's position.
@@ -276,6 +282,7 @@ private:
     static bool MeshAttributes(const renderer::GpuMesh& mesh, const rhi::VertexAttributeDesc** position,
                                const rhi::VertexAttributeDesc** uv);
     static void Record(const renderer::PassExecuteContext& context, void* user);
+    void UploadShadows(const renderer::SceneShadows& shadows);
     void ReleaseBuffers();
 
     rhi::Device* device_ = nullptr;
@@ -285,6 +292,13 @@ private:
     rhi::BindGroupLayoutHandle layout_;
     rhi::SamplerHandle sampler_;
     rhi::TextureHandle white_;  // the sprite of a draw without a texture
+    bool shadows_ = false;      // the lit shaders read the frame's shadows (the device's are minted with them)
+    rhi::TextureHandle no_shadow_map_;
+    rhi::SamplerHandle shadow_sampler_;
+    // The scene slots of the lights in this frame's block.
+    u32 sun_slot_ = kNoParticleLightSlot;
+    u32 point_slots_[kParticlePointLights] = {};
+    u32 point_slot_count_ = 0;
     rhi::PipelineHandle pipeline_[3];
     // The same with the reactive mask as a second target; used together or not at all.
     rhi::ShaderHandle reactive_fragment_;

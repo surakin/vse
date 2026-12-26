@@ -43,24 +43,14 @@ struct FragmentInput {
     [[vk::location(3)]] float3 world : TEXCOORD3;
     [[vk::location(4)]] float3 radial : TEXCOORD4;
     [[vk::location(5)]] float3 to_eye : TEXCOORD5;
+    [[vk::location(6)]] float4 points_lit : TEXCOORD6; // how much of each point light passes to the particle's centre
+    [[vk::location(7)]] float sun_lit : TEXCOORD7;
 #endif
     float4 position : SV_Position;
 };
 
 #ifdef ENGINE_PARTICLE_LIT
-// The frame's lights as the pass wrote them (particles_render::ParticleLighting).
-static const uint kParticlePointLights = 4;
-struct PointLight {
-    float4 position_radius;
-    float4 radiance;
-};
-struct Lighting {
-    float4 ambient;        // w: the number of point lights
-    float4 sun_direction;  // from the surface to the light
-    float4 sun_radiance;
-    PointLight points[kParticlePointLights];
-};
-[[vk::binding(6, 0)]] StructuredBuffer<Lighting> lighting_buf ENGINE_REGISTER(t6, space0);
+#include "particle_lighting.slang"
 
 // Light wraps a little past the terminator, so that thin smoke is not black on the far side.
 static const float kWrap = 0.5f;
@@ -74,7 +64,7 @@ float3 ParticleLight(FragmentInput input) {
     const float3 across = input.radial - input.to_eye * dot(input.radial, input.to_eye);
     const float r2 = dot(across, across);
     const float3 n = normalize(across + input.to_eye * sqrt(max(1.0f - r2, 0.0f)));
-    float3 sum = light.ambient.xyz + light.sun_radiance.xyz * Wrapped(n, light.sun_direction.xyz);
+    float3 sum = light.ambient.xyz + light.sun_radiance.xyz * (input.sun_lit * Wrapped(n, light.sun_direction.xyz));
     const uint count = min(uint(light.ambient.w), kParticlePointLights);
     for (uint i = 0; i < count; ++i) {
         const float3 d = light.points[i].position_radius.xyz - input.world;
@@ -83,7 +73,7 @@ float3 ParticleLight(FragmentInput input) {
         const float window = saturate(1.0f - q * q * q * q);
         if (window > 0.0f && distance_to_light > 1.0e-6f) {
             const float attenuation = window * window / (distance_to_light * distance_to_light + 1.0f);
-            sum += light.points[i].radiance.xyz * attenuation * Wrapped(n, d / distance_to_light);
+            sum += light.points[i].radiance.xyz * (input.points_lit[i] * attenuation * Wrapped(n, d / distance_to_light));
         }
     }
     return sum;

@@ -1196,7 +1196,15 @@ bool SceneFrame::Build(const FrameContext& context, void* user)
         self->sky_->AddToGraph(context.graph, targets, accum);
         if (self->compose_.after_lighting != nullptr)
         {
-            self->compose_.after_lighting(context, self->compose_.user, targets, accum);
+            GBufferTargets lit = targets;
+            if (sun_map.IsValid() || atlas.IsValid())
+            {
+                lit.shadows.views = self->frame_->ShadowViewRegion();
+                lit.shadows.sun_map = sun_map;
+                lit.shadows.atlas = atlas;
+                lit.shadows.lights = {self->light_shadows_.Data(), self->light_shadows_.Size()};
+            }
+            self->compose_.after_lighting(context, self->compose_.user, lit, accum);
         }
         GraphResource light = accum;
         if (temporal)

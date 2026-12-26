@@ -9039,69 +9039,72 @@ particles_render::GpuWorldBackend::TakeReplayRequest(u32)	function	particles_ren
 particles_render::ParticleAssetResolver	alias	particles_render	particles-render-particleassetresolver	particles_render.md	engine/particles_render/particle_draws.h:17
 particles_render::CollectParticleDraws(const particles::ParticleWorld&,GpuWorldBackend*,Span<const particles::ParticleInstance>,ParticleAssetResolver,void*,Vector<ParticleDraw>*)	function	particles_render	particles-render-collectparticledraws-const-particles-particleworld-amp-gpuworldbackend-star-span-lt-const-particles-particleinstance-gt-particleassetresolver-void-star-vector-lt-particledraw-gt-star	particles_render.md	engine/particles_render/particle_draws.h:33
 particles_render::kParticlePointLights	variable	particles_render	particles-render-kparticlepointlights	particles_render.md	engine/particles_render/particle_pass.h:54
-particles_render::ParticlePointLight	struct	particles_render	particles-render-particlepointlight	particles_render.md	engine/particles_render/particle_pass.h:59
-particles_render::ParticlePointLight::position	variable	particles_render	particles-render-particlepointlight-position	particles_render.md	engine/particles_render/particle_pass.h:61
-particles_render::ParticlePointLight::radius	variable	particles_render	particles-render-particlepointlight-radius	particles_render.md	engine/particles_render/particle_pass.h:62
-particles_render::ParticlePointLight::radiance	variable	particles_render	particles-render-particlepointlight-radiance	particles_render.md	engine/particles_render/particle_pass.h:63
-particles_render::ParticleLighting	struct	particles_render	particles-render-particlelighting	particles_render.md	engine/particles_render/particle_pass.h:70
-particles_render::ParticleLighting::ambient	variable	particles_render	particles-render-particlelighting-ambient	particles_render.md	engine/particles_render/particle_pass.h:72
-particles_render::ParticleLighting::sun_direction	variable	particles_render	particles-render-particlelighting-sun-direction	particles_render.md	engine/particles_render/particle_pass.h:73
-particles_render::ParticleLighting::sun_radiance	variable	particles_render	particles-render-particlelighting-sun-radiance	particles_render.md	engine/particles_render/particle_pass.h:74
-particles_render::ParticleLighting::points	variable	particles_render	particles-render-particlelighting-points	particles_render.md	engine/particles_render/particle_pass.h:75
-particles_render::ParticleLighting::point_count	variable	particles_render	particles-render-particlelighting-point-count	particles_render.md	engine/particles_render/particle_pass.h:76
-particles_render::MakeParticleLighting(const renderer::RenderScene&,const Vec3&)	function	particles_render	particles-render-makeparticlelighting-const-renderer-renderscene-amp-const-vec3-amp	particles_render.md	engine/particles_render/particle_pass.h:86
-particles_render::ParticleView	struct	particles_render	particles-render-particleview	particles_render.md	engine/particles_render/particle_pass.h:91
-particles_render::ParticleView::view_projection	variable	particles_render	particles-render-particleview-view-projection	particles_render.md	engine/particles_render/particle_pass.h:93
-particles_render::ParticleView::right	variable	particles_render	particles-render-particleview-right	particles_render.md	engine/particles_render/particle_pass.h:94
-particles_render::ParticleView::up	variable	particles_render	particles-render-particleview-up	particles_render.md	engine/particles_render/particle_pass.h:95
-particles_render::ParticleView::eye	variable	particles_render	particles-render-particleview-eye	particles_render.md	engine/particles_render/particle_pass.h:96
-particles_render::ParticleView::forward	variable	particles_render	particles-render-particleview-forward	particles_render.md	engine/particles_render/particle_pass.h:97
-particles_render::ParticleView::near_plane	variable	particles_render	particles-render-particleview-near-plane	particles_render.md	engine/particles_render/particle_pass.h:98
-particles_render::ParticleView::far_plane	variable	particles_render	particles-render-particleview-far-plane	particles_render.md	engine/particles_render/particle_pass.h:99
-particles_render::ParticleView::lighting	variable	particles_render	particles-render-particleview-lighting	particles_render.md	engine/particles_render/particle_pass.h:100
-particles_render::MakeParticleView(const renderer::Camera&)	function	particles_render	particles-render-makeparticleview-const-renderer-camera-amp	particles_render.md	engine/particles_render/particle_pass.h:108
-particles_render::DefaultSortMode(particles::BlendMode)	function	particles_render	particles-render-defaultsortmode-particles-blendmode	particles_render.md	engine/particles_render/particle_pass.h:115
-particles_render::ParticleDraw	struct	particles_render	particles-render-particledraw	particles_render.md	engine/particles_render/particle_pass.h:121
-particles_render::ParticleDraw::desc	variable	particles_render	particles-render-particledraw-desc	particles_render.md	engine/particles_render/particle_pass.h:123
-particles_render::ParticleDraw::blend	variable	particles_render	particles-render-particledraw-blend	particles_render.md	engine/particles_render/particle_pass.h:124
-particles_render::ParticleDraw::sort	variable	particles_render	particles-render-particledraw-sort	particles_render.md	engine/particles_render/particle_pass.h:125
-particles_render::ParticleDraw::sort_by_blend	variable	particles_render	particles-render-particledraw-sort-by-blend	particles_render.md	engine/particles_render/particle_pass.h:126
-particles_render::ParticleDraw::priority	variable	particles_render	particles-render-particledraw-priority	particles_render.md	engine/particles_render/particle_pass.h:127
-particles_render::ParticleDraw::origin	variable	particles_render	particles-render-particledraw-origin	particles_render.md	engine/particles_render/particle_pass.h:129
-particles_render::ParticleDraw::look	variable	particles_render	particles-render-particledraw-look	particles_render.md	engine/particles_render/particle_pass.h:130
-particles_render::ParticleDraw::texture	variable	particles_render	particles-render-particledraw-texture	particles_render.md	engine/particles_render/particle_pass.h:131
-particles_render::ParticleDraw::mesh	variable	particles_render	particles-render-particledraw-mesh	particles_render.md	engine/particles_render/particle_pass.h:133
-particles_render::ParticleDraw::gpu	variable	particles_render	particles-render-particledraw-gpu	particles_render.md	engine/particles_render/particle_pass.h:139
-particles_render::ParticleDraw::record	variable	particles_render	particles-render-particledraw-record	particles_render.md	engine/particles_render/particle_pass.h:140
-particles_render::ParticleDraw::sorter	variable	particles_render	particles-render-particledraw-sorter	particles_render.md	engine/particles_render/particle_pass.h:141
-particles_render::ParticleDraw::ring_state	variable	particles_render	particles-render-particledraw-ring-state	particles_render.md	engine/particles_render/particle_pass.h:143
-particles_render::ParticleDraw::cpu	variable	particles_render	particles-render-particledraw-cpu	particles_render.md	engine/particles_render/particle_pass.h:146
-particles_render::ParticleFrameStats	struct	particles_render	particles-render-particleframestats	particles_render.md	engine/particles_render/particle_pass.h:152
-particles_render::ParticleFrameStats::draws	variable	particles_render	particles-render-particleframestats-draws	particles_render.md	engine/particles_render/particle_pass.h:154
-particles_render::ParticleFrameStats::instances	variable	particles_render	particles-render-particleframestats-instances	particles_render.md	engine/particles_render/particle_pass.h:155
-particles_render::ParticleFrameStats::sorted_draws	variable	particles_render	particles-render-particleframestats-sorted-draws	particles_render.md	engine/particles_render/particle_pass.h:156
-particles_render::ParticleFrameStats::sorted_instances	variable	particles_render	particles-render-particleframestats-sorted-instances	particles_render.md	engine/particles_render/particle_pass.h:157
-particles_render::ParticleFrameStats::bytes_uploaded	variable	particles_render	particles-render-particleframestats-bytes-uploaded	particles_render.md	engine/particles_render/particle_pass.h:158
-particles_render::ParticleFrameStats::skipped	variable	particles_render	particles-render-particleframestats-skipped	particles_render.md	engine/particles_render/particle_pass.h:159
-particles_render::ParticleFrameStats::mesh_draws	variable	particles_render	particles-render-particleframestats-mesh-draws	particles_render.md	engine/particles_render/particle_pass.h:160
-particles_render::ParticleFrameStats::lit_draws	variable	particles_render	particles-render-particleframestats-lit-draws	particles_render.md	engine/particles_render/particle_pass.h:161
-particles_render::ParticleFrameStats::trail_draws	variable	particles_render	particles-render-particleframestats-trail-draws	particles_render.md	engine/particles_render/particle_pass.h:162
-particles_render::ParticlePass	class	particles_render	particles-render-particlepass	particles_render.md	engine/particles_render/particle_pass.h:170
-particles_render::ParticlePass::kMaxDraws	variable	particles_render	particles-render-particlepass-kmaxdraws	particles_render.md	engine/particles_render/particle_pass.h:174
-particles_render::ParticlePass::ParticlePass()	function	particles_render	particles-render-particlepass-particlepass	particles_render.md	engine/particles_render/particle_pass.h:176
-particles_render::ParticlePass::~ParticlePass()	function	particles_render	particles-render-particlepass-tilde-particlepass	particles_render.md	engine/particles_render/particle_pass.h:178
-particles_render::ParticlePass::ParticlePass(const ParticlePass&)	function	particles_render	particles-render-particlepass-particlepass-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:179
-particles_render::ParticlePass::operator=(const ParticlePass&)	function	particles_render	particles-render-particlepass-operator-eq-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:180
-particles_render::ParticlePass::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-particlepass-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:191
-particles_render::ParticlePass::Prepare(const ParticleView&,const ParticleDraw*,u32,u64)	function	particles_render	particles-render-particlepass-prepare-const-particleview-amp-const-particledraw-star-u32-u64	particles_render.md	engine/particles_render/particle_pass.h:202
-particles_render::ParticlePass::AddToGraph(renderer::RenderGraph*,const renderer::GBufferTargets&,renderer::GraphResource)	function	particles_render	particles-render-particlepass-addtograph-renderer-rendergraph-star-const-renderer-gbuffertargets-amp-renderer-graphresource	particles_render.md	engine/particles_render/particle_pass.h:213
-particles_render::ParticlePass::Stats() const	function	particles_render	particles-render-particlepass-stats-const	particles_render.md	engine/particles_render/particle_pass.h:219
-particles_render::ParticlePass::SetDebugView(bool)	function	particles_render	particles-render-particlepass-setdebugview-bool	particles_render.md	engine/particles_render/particle_pass.h:226
-particles_render::ParticlePass::Valid() const	function	particles_render	particles-render-particlepass-valid-const	particles_render.md	engine/particles_render/particle_pass.h:231
-particles_render::ParticlePass::Release()	function	particles_render	particles-render-particlepass-release	particles_render.md	engine/particles_render/particle_pass.h:233
-particles_render::ParticlePass::Recreate(rhi::Device*)	function	particles_render	particles-render-particlepass-recreate-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:234
-particles_render::ParticlePass::Live() const	function	particles_render	particles-render-particlepass-live-const	particles_render.md	engine/particles_render/particle_pass.h:235
-particles_render::ParticlePass::RecreatableName() const	function	particles_render	particles-render-particlepass-recreatablename-const	particles_render.md	engine/particles_render/particle_pass.h:236
+particles_render::kNoParticleLightSlot	variable	particles_render	particles-render-knoparticlelightslot	particles_render.md	engine/particles_render/particle_pass.h:57
+particles_render::ParticlePointLight	struct	particles_render	particles-render-particlepointlight	particles_render.md	engine/particles_render/particle_pass.h:62
+particles_render::ParticlePointLight::position	variable	particles_render	particles-render-particlepointlight-position	particles_render.md	engine/particles_render/particle_pass.h:64
+particles_render::ParticlePointLight::radius	variable	particles_render	particles-render-particlepointlight-radius	particles_render.md	engine/particles_render/particle_pass.h:65
+particles_render::ParticlePointLight::radiance	variable	particles_render	particles-render-particlepointlight-radiance	particles_render.md	engine/particles_render/particle_pass.h:66
+particles_render::ParticlePointLight::slot	variable	particles_render	particles-render-particlepointlight-slot	particles_render.md	engine/particles_render/particle_pass.h:67
+particles_render::ParticleLighting	struct	particles_render	particles-render-particlelighting	particles_render.md	engine/particles_render/particle_pass.h:74
+particles_render::ParticleLighting::ambient	variable	particles_render	particles-render-particlelighting-ambient	particles_render.md	engine/particles_render/particle_pass.h:76
+particles_render::ParticleLighting::sun_direction	variable	particles_render	particles-render-particlelighting-sun-direction	particles_render.md	engine/particles_render/particle_pass.h:77
+particles_render::ParticleLighting::sun_radiance	variable	particles_render	particles-render-particlelighting-sun-radiance	particles_render.md	engine/particles_render/particle_pass.h:78
+particles_render::ParticleLighting::points	variable	particles_render	particles-render-particlelighting-points	particles_render.md	engine/particles_render/particle_pass.h:79
+particles_render::ParticleLighting::point_count	variable	particles_render	particles-render-particlelighting-point-count	particles_render.md	engine/particles_render/particle_pass.h:80
+particles_render::ParticleLighting::sun_slot	variable	particles_render	particles-render-particlelighting-sun-slot	particles_render.md	engine/particles_render/particle_pass.h:81
+particles_render::MakeParticleLighting(const renderer::RenderScene&,const Vec3&)	function	particles_render	particles-render-makeparticlelighting-const-renderer-renderscene-amp-const-vec3-amp	particles_render.md	engine/particles_render/particle_pass.h:92
+particles_render::ParticleView	struct	particles_render	particles-render-particleview	particles_render.md	engine/particles_render/particle_pass.h:97
+particles_render::ParticleView::view_projection	variable	particles_render	particles-render-particleview-view-projection	particles_render.md	engine/particles_render/particle_pass.h:99
+particles_render::ParticleView::right	variable	particles_render	particles-render-particleview-right	particles_render.md	engine/particles_render/particle_pass.h:100
+particles_render::ParticleView::up	variable	particles_render	particles-render-particleview-up	particles_render.md	engine/particles_render/particle_pass.h:101
+particles_render::ParticleView::eye	variable	particles_render	particles-render-particleview-eye	particles_render.md	engine/particles_render/particle_pass.h:102
+particles_render::ParticleView::forward	variable	particles_render	particles-render-particleview-forward	particles_render.md	engine/particles_render/particle_pass.h:103
+particles_render::ParticleView::near_plane	variable	particles_render	particles-render-particleview-near-plane	particles_render.md	engine/particles_render/particle_pass.h:104
+particles_render::ParticleView::far_plane	variable	particles_render	particles-render-particleview-far-plane	particles_render.md	engine/particles_render/particle_pass.h:105
+particles_render::ParticleView::lighting	variable	particles_render	particles-render-particleview-lighting	particles_render.md	engine/particles_render/particle_pass.h:106
+particles_render::MakeParticleView(const renderer::Camera&)	function	particles_render	particles-render-makeparticleview-const-renderer-camera-amp	particles_render.md	engine/particles_render/particle_pass.h:114
+particles_render::DefaultSortMode(particles::BlendMode)	function	particles_render	particles-render-defaultsortmode-particles-blendmode	particles_render.md	engine/particles_render/particle_pass.h:121
+particles_render::ParticleDraw	struct	particles_render	particles-render-particledraw	particles_render.md	engine/particles_render/particle_pass.h:127
+particles_render::ParticleDraw::desc	variable	particles_render	particles-render-particledraw-desc	particles_render.md	engine/particles_render/particle_pass.h:129
+particles_render::ParticleDraw::blend	variable	particles_render	particles-render-particledraw-blend	particles_render.md	engine/particles_render/particle_pass.h:130
+particles_render::ParticleDraw::sort	variable	particles_render	particles-render-particledraw-sort	particles_render.md	engine/particles_render/particle_pass.h:131
+particles_render::ParticleDraw::sort_by_blend	variable	particles_render	particles-render-particledraw-sort-by-blend	particles_render.md	engine/particles_render/particle_pass.h:132
+particles_render::ParticleDraw::priority	variable	particles_render	particles-render-particledraw-priority	particles_render.md	engine/particles_render/particle_pass.h:133
+particles_render::ParticleDraw::origin	variable	particles_render	particles-render-particledraw-origin	particles_render.md	engine/particles_render/particle_pass.h:135
+particles_render::ParticleDraw::look	variable	particles_render	particles-render-particledraw-look	particles_render.md	engine/particles_render/particle_pass.h:136
+particles_render::ParticleDraw::texture	variable	particles_render	particles-render-particledraw-texture	particles_render.md	engine/particles_render/particle_pass.h:137
+particles_render::ParticleDraw::mesh	variable	particles_render	particles-render-particledraw-mesh	particles_render.md	engine/particles_render/particle_pass.h:139
+particles_render::ParticleDraw::gpu	variable	particles_render	particles-render-particledraw-gpu	particles_render.md	engine/particles_render/particle_pass.h:145
+particles_render::ParticleDraw::record	variable	particles_render	particles-render-particledraw-record	particles_render.md	engine/particles_render/particle_pass.h:146
+particles_render::ParticleDraw::sorter	variable	particles_render	particles-render-particledraw-sorter	particles_render.md	engine/particles_render/particle_pass.h:147
+particles_render::ParticleDraw::ring_state	variable	particles_render	particles-render-particledraw-ring-state	particles_render.md	engine/particles_render/particle_pass.h:149
+particles_render::ParticleDraw::cpu	variable	particles_render	particles-render-particledraw-cpu	particles_render.md	engine/particles_render/particle_pass.h:152
+particles_render::ParticleFrameStats	struct	particles_render	particles-render-particleframestats	particles_render.md	engine/particles_render/particle_pass.h:158
+particles_render::ParticleFrameStats::draws	variable	particles_render	particles-render-particleframestats-draws	particles_render.md	engine/particles_render/particle_pass.h:160
+particles_render::ParticleFrameStats::instances	variable	particles_render	particles-render-particleframestats-instances	particles_render.md	engine/particles_render/particle_pass.h:161
+particles_render::ParticleFrameStats::sorted_draws	variable	particles_render	particles-render-particleframestats-sorted-draws	particles_render.md	engine/particles_render/particle_pass.h:162
+particles_render::ParticleFrameStats::sorted_instances	variable	particles_render	particles-render-particleframestats-sorted-instances	particles_render.md	engine/particles_render/particle_pass.h:163
+particles_render::ParticleFrameStats::bytes_uploaded	variable	particles_render	particles-render-particleframestats-bytes-uploaded	particles_render.md	engine/particles_render/particle_pass.h:164
+particles_render::ParticleFrameStats::skipped	variable	particles_render	particles-render-particleframestats-skipped	particles_render.md	engine/particles_render/particle_pass.h:165
+particles_render::ParticleFrameStats::mesh_draws	variable	particles_render	particles-render-particleframestats-mesh-draws	particles_render.md	engine/particles_render/particle_pass.h:166
+particles_render::ParticleFrameStats::lit_draws	variable	particles_render	particles-render-particleframestats-lit-draws	particles_render.md	engine/particles_render/particle_pass.h:167
+particles_render::ParticleFrameStats::trail_draws	variable	particles_render	particles-render-particleframestats-trail-draws	particles_render.md	engine/particles_render/particle_pass.h:168
+particles_render::ParticlePass	class	particles_render	particles-render-particlepass	particles_render.md	engine/particles_render/particle_pass.h:176
+particles_render::ParticlePass::kMaxDraws	variable	particles_render	particles-render-particlepass-kmaxdraws	particles_render.md	engine/particles_render/particle_pass.h:180
+particles_render::ParticlePass::ParticlePass()	function	particles_render	particles-render-particlepass-particlepass	particles_render.md	engine/particles_render/particle_pass.h:182
+particles_render::ParticlePass::~ParticlePass()	function	particles_render	particles-render-particlepass-tilde-particlepass	particles_render.md	engine/particles_render/particle_pass.h:184
+particles_render::ParticlePass::ParticlePass(const ParticlePass&)	function	particles_render	particles-render-particlepass-particlepass-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:185
+particles_render::ParticlePass::operator=(const ParticlePass&)	function	particles_render	particles-render-particlepass-operator-eq-const-particlepass-amp	particles_render.md	engine/particles_render/particle_pass.h:186
+particles_render::ParticlePass::Init(renderer::DeviceResources*,rhi::Device*)	function	particles_render	particles-render-particlepass-init-renderer-deviceresources-star-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:197
+particles_render::ParticlePass::Prepare(const ParticleView&,const ParticleDraw*,u32,u64)	function	particles_render	particles-render-particlepass-prepare-const-particleview-amp-const-particledraw-star-u32-u64	particles_render.md	engine/particles_render/particle_pass.h:208
+particles_render::ParticlePass::AddToGraph(renderer::RenderGraph*,const renderer::GBufferTargets&,renderer::GraphResource)	function	particles_render	particles-render-particlepass-addtograph-renderer-rendergraph-star-const-renderer-gbuffertargets-amp-renderer-graphresource	particles_render.md	engine/particles_render/particle_pass.h:219
+particles_render::ParticlePass::Stats() const	function	particles_render	particles-render-particlepass-stats-const	particles_render.md	engine/particles_render/particle_pass.h:225
+particles_render::ParticlePass::SetDebugView(bool)	function	particles_render	particles-render-particlepass-setdebugview-bool	particles_render.md	engine/particles_render/particle_pass.h:232
+particles_render::ParticlePass::Valid() const	function	particles_render	particles-render-particlepass-valid-const	particles_render.md	engine/particles_render/particle_pass.h:237
+particles_render::ParticlePass::Release()	function	particles_render	particles-render-particlepass-release	particles_render.md	engine/particles_render/particle_pass.h:239
+particles_render::ParticlePass::Recreate(rhi::Device*)	function	particles_render	particles-render-particlepass-recreate-rhi-device-star	particles_render.md	engine/particles_render/particle_pass.h:240
+particles_render::ParticlePass::Live() const	function	particles_render	particles-render-particlepass-live-const	particles_render.md	engine/particles_render/particle_pass.h:241
+particles_render::ParticlePass::RecreatableName() const	function	particles_render	particles-render-particlepass-recreatablename-const	particles_render.md	engine/particles_render/particle_pass.h:242
 particles_render::GpuTerrainCollider	struct	particles_render	particles-render-gputerraincollider	particles_render.md	engine/particles_render/terrain_collision.h:26
 particles_render::GpuTerrainCollider::origin	variable	particles_render	particles-render-gputerraincollider-origin	particles_render.md	engine/particles_render/terrain_collision.h:28
 particles_render::GpuTerrainCollider::cell	variable	particles_render	particles-render-gputerraincollider-cell	particles_render.md	engine/particles_render/terrain_collision.h:29
@@ -15266,89 +15269,95 @@ renderer::GBufferTemplates::instanced	variable	renderer	renderer-gbuffertemplate
 renderer::CreateGBufferTemplates(MaterialSystem*)	function	renderer	renderer-creategbuffertemplates-materialsystem-star	renderer.md	engine/renderer/gbuffer.h:245
 renderer::CreateGBufferMaterial(MaterialSystem*,const GBufferTemplates&,const GBufferOptions&,const char*)	function	renderer	renderer-creategbuffermaterial-materialsystem-star-const-gbuffertemplates-amp-const-gbufferoptions-amp-const-char-star	renderer.md	engine/renderer/gbuffer.h:273
 renderer::ApplyGBufferDefaults(MaterialSystem*,MaterialId)	function	renderer	renderer-applygbufferdefaults-materialsystem-star-materialid	renderer.md	engine/renderer/gbuffer.h:285
-renderer::GBufferTargets	struct	renderer	renderer-gbuffertargets	renderer.md	engine/renderer/gbuffer.h:290
-renderer::GBufferTargets::albedo	variable	renderer	renderer-gbuffertargets-albedo	renderer.md	engine/renderer/gbuffer.h:293
-renderer::GBufferTargets::normal	variable	renderer	renderer-gbuffertargets-normal	renderer.md	engine/renderer/gbuffer.h:295
-renderer::GBufferTargets::material	variable	renderer	renderer-gbuffertargets-material	renderer.md	engine/renderer/gbuffer.h:297
-renderer::GBufferTargets::emissive	variable	renderer	renderer-gbuffertargets-emissive	renderer.md	engine/renderer/gbuffer.h:299
-renderer::GBufferTargets::depth	variable	renderer	renderer-gbuffertargets-depth	renderer.md	engine/renderer/gbuffer.h:302
-renderer::GBufferTargets::motion	variable	renderer	renderer-gbuffertargets-motion	renderer.md	engine/renderer/gbuffer.h:304
-renderer::GBufferTargets::reactive	variable	renderer	renderer-gbuffertargets-reactive	renderer.md	engine/renderer/gbuffer.h:307
-renderer::GBufferTargets::samples	variable	renderer	renderer-gbuffertargets-samples	renderer.md	engine/renderer/gbuffer.h:309
-renderer::GBufferTargets::jitter	variable	renderer	renderer-gbuffertargets-jitter	renderer.md	engine/renderer/gbuffer.h:311
-renderer::GBufferStats	struct	renderer	renderer-gbufferstats	renderer.md	engine/renderer/gbuffer.h:317
-renderer::GBufferStats::visible	variable	renderer	renderer-gbufferstats-visible	renderer.md	engine/renderer/gbuffer.h:320
-renderer::GBufferStats::drawn_objects	variable	renderer	renderer-gbufferstats-drawn-objects	renderer.md	engine/renderer/gbuffer.h:322
-renderer::GBufferStats::draws	variable	renderer	renderer-gbufferstats-draws	renderer.md	engine/renderer/gbuffer.h:324
-renderer::GBufferStats::rejected	variable	renderer	renderer-gbufferstats-rejected	renderer.md	engine/renderer/gbuffer.h:326
-renderer::GBufferStats::pipeline_binds	variable	renderer	renderer-gbufferstats-pipeline-binds	renderer.md	engine/renderer/gbuffer.h:328
-renderer::GBufferStats::material_binds	variable	renderer	renderer-gbufferstats-material-binds	renderer.md	engine/renderer/gbuffer.h:330
-renderer::GBufferStats::skinned_dropped	variable	renderer	renderer-gbufferstats-skinned-dropped	renderer.md	engine/renderer/gbuffer.h:333
-renderer::GBufferStats::morphed_objects	variable	renderer	renderer-gbufferstats-morphed-objects	renderer.md	engine/renderer/gbuffer.h:337
-renderer::GBufferStats::morph_targets_dropped	variable	renderer	renderer-gbufferstats-morph-targets-dropped	renderer.md	engine/renderer/gbuffer.h:342
-renderer::GBufferStats::instanced_sets	variable	renderer	renderer-gbufferstats-instanced-sets	renderer.md	engine/renderer/gbuffer.h:344
-renderer::GBufferStats::instances_visible	variable	renderer	renderer-gbufferstats-instances-visible	renderer.md	engine/renderer/gbuffer.h:346
-renderer::GBufferStats::instance_trees	variable	renderer	renderer-gbufferstats-instance-trees	renderer.md	engine/renderer/gbuffer.h:348
-renderer::GBufferStats::instance_tree_runs	variable	renderer	renderer-gbufferstats-instance-tree-runs	renderer.md	engine/renderer/gbuffer.h:350
-renderer::GBufferStats::instance_tree_nodes	variable	renderer	renderer-gbufferstats-instance-tree-nodes	renderer.md	engine/renderer/gbuffer.h:352
-renderer::GBufferStats::instances_dropped	variable	renderer	renderer-gbufferstats-instances-dropped	renderer.md	engine/renderer/gbuffer.h:356
-renderer::GBufferStats::instance_chunks_tested	variable	renderer	renderer-gbufferstats-instance-chunks-tested	renderer.md	engine/renderer/gbuffer.h:358
-renderer::GBufferStats::instance_chunks_skipped	variable	renderer	renderer-gbufferstats-instance-chunks-skipped	renderer.md	engine/renderer/gbuffer.h:360
-renderer::GBufferStats::instance_chunks_accepted	variable	renderer	renderer-gbufferstats-instance-chunks-accepted	renderer.md	engine/renderer/gbuffer.h:362
-renderer::GBufferStats::instances_tested	variable	renderer	renderer-gbufferstats-instances-tested	renderer.md	engine/renderer/gbuffer.h:364
-renderer::kNoMorphJob	variable	renderer	renderer-knomorphjob	renderer.md	engine/renderer/gbuffer.h:368
-renderer::GBufferDrawn	struct	renderer	renderer-gbufferdrawn	renderer.md	engine/renderer/gbuffer.h:373
-renderer::GBufferDrawn::slot	variable	renderer	renderer-gbufferdrawn-slot	renderer.md	engine/renderer/gbuffer.h:375
-renderer::GBufferDrawn::joint_offset	variable	renderer	renderer-gbufferdrawn-joint-offset	renderer.md	engine/renderer/gbuffer.h:376
-renderer::GBufferDrawn::morph_job	variable	renderer	renderer-gbufferdrawn-morph-job	renderer.md	engine/renderer/gbuffer.h:377
-renderer::MotionHistory	struct	renderer	renderer-motionhistory	renderer.md	engine/renderer/gbuffer.h:383
-renderer::MotionHistory::Drawn	struct	renderer	renderer-motionhistory-drawn	renderer.md	engine/renderer/gbuffer.h:388
-renderer::MotionHistory::Drawn::key	variable	renderer	renderer-motionhistory-drawn-key	renderer.md	engine/renderer/gbuffer.h:390
-renderer::MotionHistory::Drawn::frame	variable	renderer	renderer-motionhistory-drawn-frame	renderer.md	engine/renderer/gbuffer.h:391
-renderer::MotionHistory::Drawn::world	variable	renderer	renderer-motionhistory-drawn-world	renderer.md	engine/renderer/gbuffer.h:392
-renderer::MotionHistory::DrawnPalette	struct	renderer	renderer-motionhistory-drawnpalette	renderer.md	engine/renderer/gbuffer.h:397
-renderer::MotionHistory::DrawnPalette::key	variable	renderer	renderer-motionhistory-drawnpalette-key	renderer.md	engine/renderer/gbuffer.h:399
-renderer::MotionHistory::DrawnPalette::frame	variable	renderer	renderer-motionhistory-drawnpalette-frame	renderer.md	engine/renderer/gbuffer.h:400
-renderer::MotionHistory::DrawnPalette::matrices	variable	renderer	renderer-motionhistory-drawnpalette-matrices	renderer.md	engine/renderer/gbuffer.h:401
-renderer::MotionHistory::frames	variable	renderer	renderer-motionhistory-frames	renderer.md	engine/renderer/gbuffer.h:403
-renderer::MotionHistory::scene	variable	renderer	renderer-motionhistory-scene	renderer.md	engine/renderer/gbuffer.h:404
-renderer::MotionHistory::objects	variable	renderer	renderer-motionhistory-objects	renderer.md	engine/renderer/gbuffer.h:405
-renderer::MotionHistory::sets	variable	renderer	renderer-motionhistory-sets	renderer.md	engine/renderer/gbuffer.h:406
-renderer::MotionHistory::palettes	variable	renderer	renderer-motionhistory-palettes	renderer.md	engine/renderer/gbuffer.h:407
-renderer::GBufferPass	class	renderer	renderer-gbufferpass	renderer.md	engine/renderer/gbuffer.h:415
-renderer::GBufferPass::GBufferPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-gbufferpass-gbufferpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/gbuffer.h:425
-renderer::GBufferPass::~GBufferPass()	function	renderer	renderer-gbufferpass-tilde-gbufferpass	renderer.md	engine/renderer/gbuffer.h:427
-renderer::GBufferPass::GBufferPass(const GBufferPass&)	function	renderer	renderer-gbufferpass-gbufferpass-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:428
-renderer::GBufferPass::operator=(const GBufferPass&)	function	renderer	renderer-gbufferpass-operator-eq-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:429
-renderer::GBufferPass::Prepare(const RenderScene&,const Frustum&)	function	renderer	renderer-gbufferpass-prepare-const-renderscene-amp-const-frustum-amp	renderer.md	engine/renderer/gbuffer.h:445
-renderer::GBufferPass::AddToGraph(RenderGraph*,u32,u32)	function	renderer	renderer-gbufferpass-addtograph-rendergraph-star-u32-u32	renderer.md	engine/renderer/gbuffer.h:456
-renderer::GBufferPass::SetMotion(MotionHistory*,const Vec3&)	function	renderer	renderer-gbufferpass-setmotion-motionhistory-star-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:466
-renderer::GBufferPass::SetSamples(u32)	function	renderer	renderer-gbufferpass-setsamples-u32	renderer.md	engine/renderer/gbuffer.h:477
-renderer::GBufferPass::SetExtraTargetUsage(rhi::TextureUsage)	function	renderer	renderer-gbufferpass-setextratargetusage-rhi-textureusage	renderer.md	engine/renderer/gbuffer.h:486
-renderer::GBufferPass::SetViewPosition(const Vec3&)	function	renderer	renderer-gbufferpass-setviewposition-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:493
-renderer::GBufferPass::ViewPosition() const	function	renderer	renderer-gbufferpass-viewposition-const	renderer.md	engine/renderer/gbuffer.h:496
-renderer::GBufferPass::Scheduler() const	function	renderer	renderer-gbufferpass-scheduler-const	renderer.md	engine/renderer/gbuffer.h:500
-renderer::GBufferPass::TreeLodOf(u32,const InstanceTree*)	function	renderer	renderer-gbufferpass-treelodof-u32-const-instancetree-star	renderer.md	engine/renderer/gbuffer.h:509
-renderer::GBufferPass::SetScheduler(jobs::Scheduler*)	function	renderer	renderer-gbufferpass-setscheduler-jobs-scheduler-star	renderer.md	engine/renderer/gbuffer.h:523
-renderer::GBufferPass::LastError() const	function	renderer	renderer-gbufferpass-lasterror-const	renderer.md	engine/renderer/gbuffer.h:528
-renderer::GBufferPass::Stats() const	function	renderer	renderer-gbufferpass-stats-const	renderer.md	engine/renderer/gbuffer.h:531
-renderer::GBufferPass::DrawnAt(u32) const	function	renderer	renderer-gbufferpass-drawnat-u32-const	renderer.md	engine/renderer/gbuffer.h:538
-renderer::GBufferPass::RequestMorph(const RenderObject&)	function	renderer	renderer-gbufferpass-requestmorph-const-renderobject-amp	renderer.md	engine/renderer/gbuffer.h:547
-renderer::GBufferPass::MorphedVertices() const	function	renderer	renderer-gbufferpass-morphedvertices-const	renderer.md	engine/renderer/gbuffer.h:553
-renderer::GBufferPass::MorphedOffset(u32) const	function	renderer	renderer-gbufferpass-morphedoffset-u32-const	renderer.md	engine/renderer/gbuffer.h:558
-renderer::GBufferDebugView	class	renderer	renderer-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:652
-renderer::GBufferDebugView::GBufferDebugView(rhi::Device*)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:660
-renderer::GBufferDebugView::~GBufferDebugView()	function	renderer	renderer-gbufferdebugview-tilde-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:662
-renderer::GBufferDebugView::GBufferDebugView(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:663
-renderer::GBufferDebugView::operator=(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-operator-eq-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:664
-renderer::GBufferDebugView::RegisterWith(DeviceResources*)	function	renderer	renderer-gbufferdebugview-registerwith-deviceresources-star	renderer.md	engine/renderer/gbuffer.h:672
-renderer::GBufferDebugView::Release()	function	renderer	renderer-gbufferdebugview-release	renderer.md	engine/renderer/gbuffer.h:675
-renderer::GBufferDebugView::Recreate(rhi::Device*)	function	renderer	renderer-gbufferdebugview-recreate-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:683
-renderer::GBufferDebugView::Live() const	function	renderer	renderer-gbufferdebugview-live-const	renderer.md	engine/renderer/gbuffer.h:684
-renderer::GBufferDebugView::RecreatableName() const	function	renderer	renderer-gbufferdebugview-recreatablename-const	renderer.md	engine/renderer/gbuffer.h:685
-renderer::GBufferDebugView::Valid() const	function	renderer	renderer-gbufferdebugview-valid-const	renderer.md	engine/renderer/gbuffer.h:689
-renderer::GBufferDebugView::SetInverseViewProjection(const Mat4&)	function	renderer	renderer-gbufferdebugview-setinverseviewprojection-const-mat4-amp	renderer.md	engine/renderer/gbuffer.h:697
-renderer::GBufferDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,GBufferLayer,GraphResource,rhi::Format,f32,f32)	function	renderer	renderer-gbufferdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-gbufferlayer-graphresource-rhi-format-f32-f32	renderer.md	engine/renderer/gbuffer.h:721
+renderer::SceneShadows	struct	renderer	renderer-sceneshadows	renderer.md	engine/renderer/gbuffer.h:291
+renderer::SceneShadows::views	variable	renderer	renderer-sceneshadows-views	renderer.md	engine/renderer/gbuffer.h:293
+renderer::SceneShadows::sun_map	variable	renderer	renderer-sceneshadows-sun-map	renderer.md	engine/renderer/gbuffer.h:294
+renderer::SceneShadows::atlas	variable	renderer	renderer-sceneshadows-atlas	renderer.md	engine/renderer/gbuffer.h:295
+renderer::SceneShadows::lights	variable	renderer	renderer-sceneshadows-lights	renderer.md	engine/renderer/gbuffer.h:296
+renderer::GBufferTargets	struct	renderer	renderer-gbuffertargets	renderer.md	engine/renderer/gbuffer.h:302
+renderer::GBufferTargets::albedo	variable	renderer	renderer-gbuffertargets-albedo	renderer.md	engine/renderer/gbuffer.h:305
+renderer::GBufferTargets::normal	variable	renderer	renderer-gbuffertargets-normal	renderer.md	engine/renderer/gbuffer.h:307
+renderer::GBufferTargets::material	variable	renderer	renderer-gbuffertargets-material	renderer.md	engine/renderer/gbuffer.h:309
+renderer::GBufferTargets::emissive	variable	renderer	renderer-gbuffertargets-emissive	renderer.md	engine/renderer/gbuffer.h:311
+renderer::GBufferTargets::depth	variable	renderer	renderer-gbuffertargets-depth	renderer.md	engine/renderer/gbuffer.h:314
+renderer::GBufferTargets::motion	variable	renderer	renderer-gbuffertargets-motion	renderer.md	engine/renderer/gbuffer.h:316
+renderer::GBufferTargets::reactive	variable	renderer	renderer-gbuffertargets-reactive	renderer.md	engine/renderer/gbuffer.h:319
+renderer::GBufferTargets::samples	variable	renderer	renderer-gbuffertargets-samples	renderer.md	engine/renderer/gbuffer.h:321
+renderer::GBufferTargets::jitter	variable	renderer	renderer-gbuffertargets-jitter	renderer.md	engine/renderer/gbuffer.h:323
+renderer::GBufferTargets::shadows	variable	renderer	renderer-gbuffertargets-shadows	renderer.md	engine/renderer/gbuffer.h:325
+renderer::GBufferStats	struct	renderer	renderer-gbufferstats	renderer.md	engine/renderer/gbuffer.h:331
+renderer::GBufferStats::visible	variable	renderer	renderer-gbufferstats-visible	renderer.md	engine/renderer/gbuffer.h:334
+renderer::GBufferStats::drawn_objects	variable	renderer	renderer-gbufferstats-drawn-objects	renderer.md	engine/renderer/gbuffer.h:336
+renderer::GBufferStats::draws	variable	renderer	renderer-gbufferstats-draws	renderer.md	engine/renderer/gbuffer.h:338
+renderer::GBufferStats::rejected	variable	renderer	renderer-gbufferstats-rejected	renderer.md	engine/renderer/gbuffer.h:340
+renderer::GBufferStats::pipeline_binds	variable	renderer	renderer-gbufferstats-pipeline-binds	renderer.md	engine/renderer/gbuffer.h:342
+renderer::GBufferStats::material_binds	variable	renderer	renderer-gbufferstats-material-binds	renderer.md	engine/renderer/gbuffer.h:344
+renderer::GBufferStats::skinned_dropped	variable	renderer	renderer-gbufferstats-skinned-dropped	renderer.md	engine/renderer/gbuffer.h:347
+renderer::GBufferStats::morphed_objects	variable	renderer	renderer-gbufferstats-morphed-objects	renderer.md	engine/renderer/gbuffer.h:351
+renderer::GBufferStats::morph_targets_dropped	variable	renderer	renderer-gbufferstats-morph-targets-dropped	renderer.md	engine/renderer/gbuffer.h:356
+renderer::GBufferStats::instanced_sets	variable	renderer	renderer-gbufferstats-instanced-sets	renderer.md	engine/renderer/gbuffer.h:358
+renderer::GBufferStats::instances_visible	variable	renderer	renderer-gbufferstats-instances-visible	renderer.md	engine/renderer/gbuffer.h:360
+renderer::GBufferStats::instance_trees	variable	renderer	renderer-gbufferstats-instance-trees	renderer.md	engine/renderer/gbuffer.h:362
+renderer::GBufferStats::instance_tree_runs	variable	renderer	renderer-gbufferstats-instance-tree-runs	renderer.md	engine/renderer/gbuffer.h:364
+renderer::GBufferStats::instance_tree_nodes	variable	renderer	renderer-gbufferstats-instance-tree-nodes	renderer.md	engine/renderer/gbuffer.h:366
+renderer::GBufferStats::instances_dropped	variable	renderer	renderer-gbufferstats-instances-dropped	renderer.md	engine/renderer/gbuffer.h:370
+renderer::GBufferStats::instance_chunks_tested	variable	renderer	renderer-gbufferstats-instance-chunks-tested	renderer.md	engine/renderer/gbuffer.h:372
+renderer::GBufferStats::instance_chunks_skipped	variable	renderer	renderer-gbufferstats-instance-chunks-skipped	renderer.md	engine/renderer/gbuffer.h:374
+renderer::GBufferStats::instance_chunks_accepted	variable	renderer	renderer-gbufferstats-instance-chunks-accepted	renderer.md	engine/renderer/gbuffer.h:376
+renderer::GBufferStats::instances_tested	variable	renderer	renderer-gbufferstats-instances-tested	renderer.md	engine/renderer/gbuffer.h:378
+renderer::kNoMorphJob	variable	renderer	renderer-knomorphjob	renderer.md	engine/renderer/gbuffer.h:382
+renderer::GBufferDrawn	struct	renderer	renderer-gbufferdrawn	renderer.md	engine/renderer/gbuffer.h:387
+renderer::GBufferDrawn::slot	variable	renderer	renderer-gbufferdrawn-slot	renderer.md	engine/renderer/gbuffer.h:389
+renderer::GBufferDrawn::joint_offset	variable	renderer	renderer-gbufferdrawn-joint-offset	renderer.md	engine/renderer/gbuffer.h:390
+renderer::GBufferDrawn::morph_job	variable	renderer	renderer-gbufferdrawn-morph-job	renderer.md	engine/renderer/gbuffer.h:391
+renderer::MotionHistory	struct	renderer	renderer-motionhistory	renderer.md	engine/renderer/gbuffer.h:397
+renderer::MotionHistory::Drawn	struct	renderer	renderer-motionhistory-drawn	renderer.md	engine/renderer/gbuffer.h:402
+renderer::MotionHistory::Drawn::key	variable	renderer	renderer-motionhistory-drawn-key	renderer.md	engine/renderer/gbuffer.h:404
+renderer::MotionHistory::Drawn::frame	variable	renderer	renderer-motionhistory-drawn-frame	renderer.md	engine/renderer/gbuffer.h:405
+renderer::MotionHistory::Drawn::world	variable	renderer	renderer-motionhistory-drawn-world	renderer.md	engine/renderer/gbuffer.h:406
+renderer::MotionHistory::DrawnPalette	struct	renderer	renderer-motionhistory-drawnpalette	renderer.md	engine/renderer/gbuffer.h:411
+renderer::MotionHistory::DrawnPalette::key	variable	renderer	renderer-motionhistory-drawnpalette-key	renderer.md	engine/renderer/gbuffer.h:413
+renderer::MotionHistory::DrawnPalette::frame	variable	renderer	renderer-motionhistory-drawnpalette-frame	renderer.md	engine/renderer/gbuffer.h:414
+renderer::MotionHistory::DrawnPalette::matrices	variable	renderer	renderer-motionhistory-drawnpalette-matrices	renderer.md	engine/renderer/gbuffer.h:415
+renderer::MotionHistory::frames	variable	renderer	renderer-motionhistory-frames	renderer.md	engine/renderer/gbuffer.h:417
+renderer::MotionHistory::scene	variable	renderer	renderer-motionhistory-scene	renderer.md	engine/renderer/gbuffer.h:418
+renderer::MotionHistory::objects	variable	renderer	renderer-motionhistory-objects	renderer.md	engine/renderer/gbuffer.h:419
+renderer::MotionHistory::sets	variable	renderer	renderer-motionhistory-sets	renderer.md	engine/renderer/gbuffer.h:420
+renderer::MotionHistory::palettes	variable	renderer	renderer-motionhistory-palettes	renderer.md	engine/renderer/gbuffer.h:421
+renderer::GBufferPass	class	renderer	renderer-gbufferpass	renderer.md	engine/renderer/gbuffer.h:429
+renderer::GBufferPass::GBufferPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-gbufferpass-gbufferpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/gbuffer.h:439
+renderer::GBufferPass::~GBufferPass()	function	renderer	renderer-gbufferpass-tilde-gbufferpass	renderer.md	engine/renderer/gbuffer.h:441
+renderer::GBufferPass::GBufferPass(const GBufferPass&)	function	renderer	renderer-gbufferpass-gbufferpass-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:442
+renderer::GBufferPass::operator=(const GBufferPass&)	function	renderer	renderer-gbufferpass-operator-eq-const-gbufferpass-amp	renderer.md	engine/renderer/gbuffer.h:443
+renderer::GBufferPass::Prepare(const RenderScene&,const Frustum&)	function	renderer	renderer-gbufferpass-prepare-const-renderscene-amp-const-frustum-amp	renderer.md	engine/renderer/gbuffer.h:459
+renderer::GBufferPass::AddToGraph(RenderGraph*,u32,u32)	function	renderer	renderer-gbufferpass-addtograph-rendergraph-star-u32-u32	renderer.md	engine/renderer/gbuffer.h:470
+renderer::GBufferPass::SetMotion(MotionHistory*,const Vec3&)	function	renderer	renderer-gbufferpass-setmotion-motionhistory-star-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:480
+renderer::GBufferPass::SetSamples(u32)	function	renderer	renderer-gbufferpass-setsamples-u32	renderer.md	engine/renderer/gbuffer.h:491
+renderer::GBufferPass::SetExtraTargetUsage(rhi::TextureUsage)	function	renderer	renderer-gbufferpass-setextratargetusage-rhi-textureusage	renderer.md	engine/renderer/gbuffer.h:500
+renderer::GBufferPass::SetViewPosition(const Vec3&)	function	renderer	renderer-gbufferpass-setviewposition-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:507
+renderer::GBufferPass::ViewPosition() const	function	renderer	renderer-gbufferpass-viewposition-const	renderer.md	engine/renderer/gbuffer.h:510
+renderer::GBufferPass::Scheduler() const	function	renderer	renderer-gbufferpass-scheduler-const	renderer.md	engine/renderer/gbuffer.h:514
+renderer::GBufferPass::TreeLodOf(u32,const InstanceTree*)	function	renderer	renderer-gbufferpass-treelodof-u32-const-instancetree-star	renderer.md	engine/renderer/gbuffer.h:523
+renderer::GBufferPass::SetScheduler(jobs::Scheduler*)	function	renderer	renderer-gbufferpass-setscheduler-jobs-scheduler-star	renderer.md	engine/renderer/gbuffer.h:537
+renderer::GBufferPass::LastError() const	function	renderer	renderer-gbufferpass-lasterror-const	renderer.md	engine/renderer/gbuffer.h:542
+renderer::GBufferPass::Stats() const	function	renderer	renderer-gbufferpass-stats-const	renderer.md	engine/renderer/gbuffer.h:545
+renderer::GBufferPass::DrawnAt(u32) const	function	renderer	renderer-gbufferpass-drawnat-u32-const	renderer.md	engine/renderer/gbuffer.h:552
+renderer::GBufferPass::RequestMorph(const RenderObject&)	function	renderer	renderer-gbufferpass-requestmorph-const-renderobject-amp	renderer.md	engine/renderer/gbuffer.h:561
+renderer::GBufferPass::MorphedVertices() const	function	renderer	renderer-gbufferpass-morphedvertices-const	renderer.md	engine/renderer/gbuffer.h:567
+renderer::GBufferPass::MorphedOffset(u32) const	function	renderer	renderer-gbufferpass-morphedoffset-u32-const	renderer.md	engine/renderer/gbuffer.h:572
+renderer::GBufferDebugView	class	renderer	renderer-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:666
+renderer::GBufferDebugView::GBufferDebugView(rhi::Device*)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:674
+renderer::GBufferDebugView::~GBufferDebugView()	function	renderer	renderer-gbufferdebugview-tilde-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:676
+renderer::GBufferDebugView::GBufferDebugView(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:677
+renderer::GBufferDebugView::operator=(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-operator-eq-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:678
+renderer::GBufferDebugView::RegisterWith(DeviceResources*)	function	renderer	renderer-gbufferdebugview-registerwith-deviceresources-star	renderer.md	engine/renderer/gbuffer.h:686
+renderer::GBufferDebugView::Release()	function	renderer	renderer-gbufferdebugview-release	renderer.md	engine/renderer/gbuffer.h:689
+renderer::GBufferDebugView::Recreate(rhi::Device*)	function	renderer	renderer-gbufferdebugview-recreate-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:697
+renderer::GBufferDebugView::Live() const	function	renderer	renderer-gbufferdebugview-live-const	renderer.md	engine/renderer/gbuffer.h:698
+renderer::GBufferDebugView::RecreatableName() const	function	renderer	renderer-gbufferdebugview-recreatablename-const	renderer.md	engine/renderer/gbuffer.h:699
+renderer::GBufferDebugView::Valid() const	function	renderer	renderer-gbufferdebugview-valid-const	renderer.md	engine/renderer/gbuffer.h:703
+renderer::GBufferDebugView::SetInverseViewProjection(const Mat4&)	function	renderer	renderer-gbufferdebugview-setinverseviewprojection-const-mat4-amp	renderer.md	engine/renderer/gbuffer.h:711
+renderer::GBufferDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,GBufferLayer,GraphResource,rhi::Format,f32,f32)	function	renderer	renderer-gbufferdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-gbufferlayer-graphresource-rhi-format-f32-f32	renderer.md	engine/renderer/gbuffer.h:735
 renderer::GlyphAtlasTexture	class	renderer	renderer-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:28
 renderer::GlyphAtlasTexture::GlyphAtlasTexture()	function	renderer	renderer-glyphatlastexture-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:31
 renderer::GlyphAtlasTexture::~GlyphAtlasTexture()	function	renderer	renderer-glyphatlastexture-tilde-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:33
@@ -16807,43 +16816,44 @@ renderer::ShadowDebugView::Valid() const	function	renderer	renderer-shadowdebugv
 renderer::ShadowDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,const FrameData&,const ShadowDebugInput&,GraphResource,rhi::Format)	function	renderer	renderer-shadowdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-const-framedata-amp-const-shadowdebuginput-amp-graphresource-rhi-format	renderer.md	engine/renderer/shadow_debug.h:91
 renderer::ShadowMapFormat(const rhi::Device&)	function	renderer	renderer-shadowmapformat-const-rhi-device-amp	renderer.md	engine/renderer/shadow_pass.h:28
 renderer::CreateShadowSampler(rhi::Device*)	function	renderer	renderer-createshadowsampler-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:37
-renderer::ShadowTile	struct	renderer	renderer-shadowtile	renderer.md	engine/renderer/shadow_pass.h:42
-renderer::ShadowTile::view	variable	renderer	renderer-shadowtile-view	renderer.md	engine/renderer/shadow_pass.h:45
-renderer::ShadowTile::rect	variable	renderer	renderer-shadowtile-rect	renderer.md	engine/renderer/shadow_pass.h:47
-renderer::ShadowTarget	struct	renderer	renderer-shadowtarget	renderer.md	engine/renderer/shadow_pass.h:54
-renderer::ShadowTarget::depth	variable	renderer	renderer-shadowtarget-depth	renderer.md	engine/renderer/shadow_pass.h:57
-renderer::ShadowTarget::format	variable	renderer	renderer-shadowtarget-format	renderer.md	engine/renderer/shadow_pass.h:59
-renderer::ShadowTarget::width	variable	renderer	renderer-shadowtarget-width	renderer.md	engine/renderer/shadow_pass.h:61
-renderer::ShadowTarget::height	variable	renderer	renderer-shadowtarget-height	renderer.md	engine/renderer/shadow_pass.h:63
-renderer::ShadowTarget::keep_contents	variable	renderer	renderer-shadowtarget-keep-contents	renderer.md	engine/renderer/shadow_pass.h:66
-renderer::ShadowTarget::depth_bias	variable	renderer	renderer-shadowtarget-depth-bias	renderer.md	engine/renderer/shadow_pass.h:68
-renderer::ShadowTarget::depth_bias_slope	variable	renderer	renderer-shadowtarget-depth-bias-slope	renderer.md	engine/renderer/shadow_pass.h:70
-renderer::ShadowTarget::name	variable	renderer	renderer-shadowtarget-name	renderer.md	engine/renderer/shadow_pass.h:72
-renderer::ShadowPassStats	struct	renderer	renderer-shadowpassstats	renderer.md	engine/renderer/shadow_pass.h:78
-renderer::ShadowPassStats::tiles	variable	renderer	renderer-shadowpassstats-tiles	renderer.md	engine/renderer/shadow_pass.h:81
-renderer::ShadowPassStats::draws	variable	renderer	renderer-shadowpassstats-draws	renderer.md	engine/renderer/shadow_pass.h:83
-renderer::ShadowPassStats::skinned	variable	renderer	renderer-shadowpassstats-skinned	renderer.md	engine/renderer/shadow_pass.h:85
-renderer::ShadowPassStats::morphed	variable	renderer	renderer-shadowpassstats-morphed	renderer.md	engine/renderer/shadow_pass.h:87
-renderer::ShadowPassStats::cut_out	variable	renderer	renderer-shadowpassstats-cut-out	renderer.md	engine/renderer/shadow_pass.h:89
-renderer::ShadowPassStats::instanced	variable	renderer	renderer-shadowpassstats-instanced	renderer.md	engine/renderer/shadow_pass.h:91
-renderer::ShadowPassStats::refused	variable	renderer	renderer-shadowpassstats-refused	renderer.md	engine/renderer/shadow_pass.h:94
-renderer::ShadowPass	class	renderer	renderer-shadowpass	renderer.md	engine/renderer/shadow_pass.h:109
-renderer::ShadowPass::ShadowPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-shadowpass-shadowpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/shadow_pass.h:119
-renderer::ShadowPass::~ShadowPass()	function	renderer	renderer-shadowpass-tilde-shadowpass	renderer.md	engine/renderer/shadow_pass.h:121
-renderer::ShadowPass::ShadowPass(const ShadowPass&)	function	renderer	renderer-shadowpass-shadowpass-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:122
-renderer::ShadowPass::operator=(const ShadowPass&)	function	renderer	renderer-shadowpass-operator-eq-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:123
-renderer::ShadowPass::RegisterWith(DeviceResources*)	function	renderer	renderer-shadowpass-registerwith-deviceresources-star	renderer.md	engine/renderer/shadow_pass.h:131
-renderer::ShadowPass::Release()	function	renderer	renderer-shadowpass-release	renderer.md	engine/renderer/shadow_pass.h:133
-renderer::ShadowPass::Recreate(rhi::Device*)	function	renderer	renderer-shadowpass-recreate-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:134
-renderer::ShadowPass::Live() const	function	renderer	renderer-shadowpass-live-const	renderer.md	engine/renderer/shadow_pass.h:135
-renderer::ShadowPass::RecreatableName() const	function	renderer	renderer-shadowpass-recreatablename-const	renderer.md	engine/renderer/shadow_pass.h:136
-renderer::ShadowPass::Valid() const	function	renderer	renderer-shadowpass-valid-const	renderer.md	engine/renderer/shadow_pass.h:140
-renderer::ShadowPass::AddToGraph(RenderGraph*,const ShadowTarget&,const RenderScene&,const ShadowCasters&,const GBufferPass*,Span<const ShadowView>,Span<const ShadowTile>,TerrainPass*)	function	renderer	renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-const-gbufferpass-star-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt-terrainpass-star	renderer.md	engine/renderer/shadow_pass.h:165
-renderer::ShadowPass::Recordings() const	function	renderer	renderer-shadowpass-recordings-const	renderer.md	engine/renderer/shadow_pass.h:172
-renderer::ShadowPass::RefusedTiles() const	function	renderer	renderer-shadowpass-refusedtiles-const	renderer.md	engine/renderer/shadow_pass.h:177
-renderer::ShadowPass::CanKeepContents(rhi::Format,i32,f32)	function	renderer	renderer-shadowpass-cankeepcontents-rhi-format-i32-f32	renderer.md	engine/renderer/shadow_pass.h:186
-renderer::ShadowPass::Stats() const	function	renderer	renderer-shadowpass-stats-const	renderer.md	engine/renderer/shadow_pass.h:190
-renderer::ShadowPass::PipelineCount() const	function	renderer	renderer-shadowpass-pipelinecount-const	renderer.md	engine/renderer/shadow_pass.h:193
+renderer::CreateShadowStandIn(rhi::Device*,const char*)	function	renderer	renderer-createshadowstandin-rhi-device-star-const-char-star	renderer.md	engine/renderer/shadow_pass.h:47
+renderer::ShadowTile	struct	renderer	renderer-shadowtile	renderer.md	engine/renderer/shadow_pass.h:52
+renderer::ShadowTile::view	variable	renderer	renderer-shadowtile-view	renderer.md	engine/renderer/shadow_pass.h:55
+renderer::ShadowTile::rect	variable	renderer	renderer-shadowtile-rect	renderer.md	engine/renderer/shadow_pass.h:57
+renderer::ShadowTarget	struct	renderer	renderer-shadowtarget	renderer.md	engine/renderer/shadow_pass.h:64
+renderer::ShadowTarget::depth	variable	renderer	renderer-shadowtarget-depth	renderer.md	engine/renderer/shadow_pass.h:67
+renderer::ShadowTarget::format	variable	renderer	renderer-shadowtarget-format	renderer.md	engine/renderer/shadow_pass.h:69
+renderer::ShadowTarget::width	variable	renderer	renderer-shadowtarget-width	renderer.md	engine/renderer/shadow_pass.h:71
+renderer::ShadowTarget::height	variable	renderer	renderer-shadowtarget-height	renderer.md	engine/renderer/shadow_pass.h:73
+renderer::ShadowTarget::keep_contents	variable	renderer	renderer-shadowtarget-keep-contents	renderer.md	engine/renderer/shadow_pass.h:76
+renderer::ShadowTarget::depth_bias	variable	renderer	renderer-shadowtarget-depth-bias	renderer.md	engine/renderer/shadow_pass.h:78
+renderer::ShadowTarget::depth_bias_slope	variable	renderer	renderer-shadowtarget-depth-bias-slope	renderer.md	engine/renderer/shadow_pass.h:80
+renderer::ShadowTarget::name	variable	renderer	renderer-shadowtarget-name	renderer.md	engine/renderer/shadow_pass.h:82
+renderer::ShadowPassStats	struct	renderer	renderer-shadowpassstats	renderer.md	engine/renderer/shadow_pass.h:88
+renderer::ShadowPassStats::tiles	variable	renderer	renderer-shadowpassstats-tiles	renderer.md	engine/renderer/shadow_pass.h:91
+renderer::ShadowPassStats::draws	variable	renderer	renderer-shadowpassstats-draws	renderer.md	engine/renderer/shadow_pass.h:93
+renderer::ShadowPassStats::skinned	variable	renderer	renderer-shadowpassstats-skinned	renderer.md	engine/renderer/shadow_pass.h:95
+renderer::ShadowPassStats::morphed	variable	renderer	renderer-shadowpassstats-morphed	renderer.md	engine/renderer/shadow_pass.h:97
+renderer::ShadowPassStats::cut_out	variable	renderer	renderer-shadowpassstats-cut-out	renderer.md	engine/renderer/shadow_pass.h:99
+renderer::ShadowPassStats::instanced	variable	renderer	renderer-shadowpassstats-instanced	renderer.md	engine/renderer/shadow_pass.h:101
+renderer::ShadowPassStats::refused	variable	renderer	renderer-shadowpassstats-refused	renderer.md	engine/renderer/shadow_pass.h:104
+renderer::ShadowPass	class	renderer	renderer-shadowpass	renderer.md	engine/renderer/shadow_pass.h:119
+renderer::ShadowPass::ShadowPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-shadowpass-shadowpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/shadow_pass.h:129
+renderer::ShadowPass::~ShadowPass()	function	renderer	renderer-shadowpass-tilde-shadowpass	renderer.md	engine/renderer/shadow_pass.h:131
+renderer::ShadowPass::ShadowPass(const ShadowPass&)	function	renderer	renderer-shadowpass-shadowpass-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:132
+renderer::ShadowPass::operator=(const ShadowPass&)	function	renderer	renderer-shadowpass-operator-eq-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:133
+renderer::ShadowPass::RegisterWith(DeviceResources*)	function	renderer	renderer-shadowpass-registerwith-deviceresources-star	renderer.md	engine/renderer/shadow_pass.h:141
+renderer::ShadowPass::Release()	function	renderer	renderer-shadowpass-release	renderer.md	engine/renderer/shadow_pass.h:143
+renderer::ShadowPass::Recreate(rhi::Device*)	function	renderer	renderer-shadowpass-recreate-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:144
+renderer::ShadowPass::Live() const	function	renderer	renderer-shadowpass-live-const	renderer.md	engine/renderer/shadow_pass.h:145
+renderer::ShadowPass::RecreatableName() const	function	renderer	renderer-shadowpass-recreatablename-const	renderer.md	engine/renderer/shadow_pass.h:146
+renderer::ShadowPass::Valid() const	function	renderer	renderer-shadowpass-valid-const	renderer.md	engine/renderer/shadow_pass.h:150
+renderer::ShadowPass::AddToGraph(RenderGraph*,const ShadowTarget&,const RenderScene&,const ShadowCasters&,const GBufferPass*,Span<const ShadowView>,Span<const ShadowTile>,TerrainPass*)	function	renderer	renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-const-gbufferpass-star-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt-terrainpass-star	renderer.md	engine/renderer/shadow_pass.h:175
+renderer::ShadowPass::Recordings() const	function	renderer	renderer-shadowpass-recordings-const	renderer.md	engine/renderer/shadow_pass.h:182
+renderer::ShadowPass::RefusedTiles() const	function	renderer	renderer-shadowpass-refusedtiles-const	renderer.md	engine/renderer/shadow_pass.h:187
+renderer::ShadowPass::CanKeepContents(rhi::Format,i32,f32)	function	renderer	renderer-shadowpass-cankeepcontents-rhi-format-i32-f32	renderer.md	engine/renderer/shadow_pass.h:196
+renderer::ShadowPass::Stats() const	function	renderer	renderer-shadowpass-stats-const	renderer.md	engine/renderer/shadow_pass.h:200
+renderer::ShadowPass::PipelineCount() const	function	renderer	renderer-shadowpass-pipelinecount-const	renderer.md	engine/renderer/shadow_pass.h:203
 renderer::kCascadeBlend	variable	renderer	renderer-kcascadeblend	renderer.md	engine/renderer/shadow_views.h:23
 renderer::kCascadeLogarithmic	variable	renderer	renderer-kcascadelogarithmic	renderer.md	engine/renderer/shadow_views.h:25
 renderer::kMaxSpotShadowAngle	variable	renderer	renderer-kmaxspotshadowangle	renderer.md	engine/renderer/shadow_views.h:28

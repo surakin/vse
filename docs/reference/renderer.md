@@ -2959,6 +2959,61 @@ Sets every parameter of a G-buffer material to its default (the ones [`renderer:
 | Aborts | `materials` is null. |
 | Ownership | borrows `materials` for the call only. |
 
+## `SceneShadows` {#renderer-sceneshadows}
+
+`struct renderer::SceneShadows` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+struct SceneShadows { ... }
+```
+
+The frame's shadows as a pass drawn over the lit picture reads them.
+
+| Field | Value |
+|---|---|
+| Thread-safety | thread-compatible plain data. |
+| Ownership | borrows everything for the frame. |
+
+### `views` {#renderer-sceneshadows-views}
+
+`variable renderer::SceneShadows::views` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+BufferRegion views;
+```
+
+The `ShadowViewData` of the frame; invalid without shadows.
+
+### `sun_map` {#renderer-sceneshadows-sun-map}
+
+`variable renderer::SceneShadows::sun_map` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+GraphResource sun_map;
+```
+
+The sun's cascades; no resource without the sun's shadow.
+
+### `atlas` {#renderer-sceneshadows-atlas}
+
+`variable renderer::SceneShadows::atlas` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+GraphResource atlas;
+```
+
+The spot and point lights' tiles; no resource without any.
+
+### `lights` {#renderer-sceneshadows-lights}
+
+`variable renderer::SceneShadows::lights` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+Span<const LightShadow> lights;
+```
+
+Which light has which views; valid until the frame's graph has run.
+
 ## `GBufferTargets` {#renderer-gbuffertargets}
 
 `struct renderer::GBufferTargets` — defined in `engine/renderer/gbuffer.h`
@@ -3062,6 +3117,16 @@ Vec2 jitter;
 ```
 
 The offset the frame's projection was drawn with, in clip space: what tests against `depth` adds it too.
+
+### `shadows` {#renderer-gbuffertargets-shadows}
+
+`variable renderer::GBufferTargets::shadows` — defined in `engine/renderer/gbuffer.h`
+
+```cpp
+SceneShadows shadows;
+```
+
+What a pass after the lighting compares against for shadows; empty without them, and outside such a pass.
 
 ## `GBufferStats` {#renderer-gbufferstats}
 
@@ -21584,6 +21649,25 @@ Makes the sampler the shaders compare shadow maps with: less or equal, bilinear,
 | Parameter `device` | the device. |
 | Returns | the sampler; the caller destroys it. |
 | Fails | returns an invalid handle, with the device's own message, if the device refuses. |
+| Aborts | `device` is null. |
+| Ownership | the device is borrowed for the call. |
+
+## `CreateShadowStandIn(rhi::Device*,const char*)` {#renderer-createshadowstandin-rhi-device-star-const-char-star}
+
+`function renderer::CreateShadowStandIn` — defined in `engine/renderer/shadow_pass.h`
+
+```cpp
+rhi::TextureHandle CreateShadowStandIn(rhi::Device* device, const char* name);
+```
+
+Makes the map that is bound where there is no shadow map: one texel of depth 1, behind which nothing lies.
+
+| Field | Value |
+|---|---|
+| Parameter `device` | the device. |
+| Parameter `name` | the texture's debug name. |
+| Returns | the texture, ready to be sampled; the caller destroys it. |
+| Fails | returns an invalid handle if the device refuses the texture or its upload. |
 | Aborts | `device` is null. |
 | Ownership | the device is borrowed for the call. |
 

@@ -21,6 +21,8 @@
 #include "particle_mesh.vert.dxil.inc"
 #include "renderer/lighting.h"
 #include "renderer/renderer_log.h"
+#include "renderer/shadow_pass.h"
+#include "renderer/shadows.h"
 
 namespace vse::particles_render
 {
@@ -72,8 +74,18 @@ struct LightingBlock
         f32 position_radius[4];
         f32 radiance[4];
     } points[kParticlePointLights];
+    f32 forward[4];  // the camera's forward
+    u32 sun_views[4];
+    u32 point_views[4];
 };
-static_assert(sizeof(LightingBlock) == 48 + 32 * kParticlePointLights, "the shader's lighting block");
+static_assert(kParticlePointLights == 4 && sizeof(LightingBlock) == 96 + 32 * kParticlePointLights,
+              "the shader's lighting block");
+
+// The block as the lit shaders declare it: those not yet minted with shadows end before `forward`.
+u32 LightingStride(bool shadows)
+{
+    return static_cast<u32>(shadows ? sizeof(LightingBlock) : offsetof(LightingBlock, forward));
+}
 
 void Put3(f32 (&out)[4], const Vec3& v)
 {
@@ -192,6 +204,7 @@ ParticleLighting MakeParticleLighting(const renderer::RenderScene& scene, const 
             {
                 out.sun_direction = light.direction * (1.0f / length);
                 out.sun_radiance = radiance;
+                out.sun_slot = slot;
             }
         }
         else if (light.type == renderer::LightType::Point)
@@ -212,7 +225,7 @@ ParticleLighting MakeParticleLighting(const renderer::RenderScene& scene, const 
                 out.points[k] = out.points[k - 1];
                 distance[k] = distance[k - 1];
             }
-            out.points[at] = {light.position, light.radius, radiance};
+            out.points[at] = {light.position, light.radius, radiance, slot};
             distance[at] = d;
             out.point_count = last + 1;
         }
@@ -394,6 +407,14 @@ void ParticlePass::Release()
         {
             device_->DestroyShader(mesh_vertex_);
         }
+        if (shadow_sampler_.IsValid())
+        {
+            device_->DestroySampler(shadow_sampler_);
+        }
+        if (no_shadow_map_.IsValid())
+        {
+            device_->DestroyTexture(no_shadow_map_);
+        }
         if (sampler_.IsValid())
         {
             device_->DestroySampler(sampler_);
@@ -434,6 +455,8 @@ void ParticlePass::Release()
     layout_ = rhi::BindGroupLayoutHandle();
     sampler_ = rhi::SamplerHandle();
     white_ = rhi::TextureHandle();
+    shadow_sampler_ = rhi::SamplerHandle();
+    no_shadow_map_ = rhi::TextureHandle();
     fragment_ = rhi::ShaderHandle();
     vertex_ = rhi::ShaderHandle();
     device_ = nullptr;
@@ -481,6 +504,12 @@ bool ParticlePass::Build(rhi::Device* device)
     dfs.SetCode(shaders::kParticleDebugFragShader.For(device->Caps().shader_format));
     dfs.debug_name = "particle_debug.frag";
     debug_fragment_ = device->CreateShader(dfs);
+    shadows_ = renderer::HasShadowShaders(device->Caps().shader_format);
+    if (shadows_)
+    {
+        no_shadow_map_ = renderer::CreateShadowStandIn(device, "particle stand-in shadow map");
+        shadow_sampler_ = renderer::CreateShadowSampler(device);
+    }
     BuildPipelines();
     rhi::SamplerDesc sd;
     sd.address_u = rhi::AddressMode::ClampToEdge;
@@ -504,7 +533,8 @@ bool ParticlePass::Build(rhi::Device* device)
                            ? 1
                            : device->Caps().min_storage_buffer_offset_alignment,
                        sizeof(GpuLookParams));
-    bool ok = PipelinesValid() && sampler_.IsValid() && white_.IsValid() && mesh_vertex_.IsValid();
+    bool ok = PipelinesValid() && (!shadows_ || (no_shadow_map_.IsValid() && shadow_sampler_.IsValid())) &&
+              sampler_.IsValid() && white_.IsValid() && mesh_vertex_.IsValid();
     for (u32 f = 0; ok && f < kFrames; ++f)
     {
         rhi::BufferDesc bd;
@@ -541,17 +571,21 @@ void ParticlePass::BuildPipelines()
                    .For(device->Caps().shader_format));
     fs.debug_name = "particle.frag";
     fragment_ = device->CreateShader(fs);
-    rhi::BindingDesc entries[7] = {
+    rhi::BindingDesc entries[11] = {
         {0, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
         {1, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, 4},
         {2, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, sizeof(GpuLookParams)},
         {3, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
         {4, rhi::BindingType::Sampler, rhi::ShaderStage::Fragment, 1},
         {5, rhi::BindingType::SampledTexture, rhi::ShaderStage::Fragment, 1},
-        {6, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Fragment, 1, sizeof(LightingBlock)}};
+        {6, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::AllGraphics, 1, LightingStride(shadows_)},
+        {7, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, sizeof(renderer::ShadowViewData)},
+        {8, rhi::BindingType::SampledTexture, rhi::ShaderStage::Vertex, 1},
+        {9, rhi::BindingType::Sampler, rhi::ShaderStage::Vertex, 1},
+        {10, rhi::BindingType::SampledTexture, rhi::ShaderStage::Vertex, 1}};
     entries[5].multisampled = samples_ > 1;  // the scene depth
     rhi::BindGroupLayoutDesc ld;
-    ld.entries = rhi::Span<rhi::BindingDesc>(entries, 7);
+    ld.entries = rhi::Span<rhi::BindingDesc>(entries, shadows_ ? 11 : 7);
     layout_ = device->CreateBindGroupLayout(ld);
     if (vertex_.IsValid() && fragment_.IsValid() && layout_.IsValid())
     {
@@ -818,7 +852,15 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
         Put3(lights.points[point_count].position_radius, light.position);
         lights.points[point_count].position_radius[3] = light.radius;
         Put3(lights.points[point_count].radiance, light.radiance);
+        point_slots_[point_count] = light.slot;
         ++point_count;
+    }
+    point_slot_count_ = point_count;
+    sun_slot_ = view.lighting.sun_slot;
+    Put3(lights.forward, view.forward);
+    for (u32 i = 0; i < kParticlePointLights; ++i)
+    {
+        lights.point_views[i] = kNoParticleLightSlot;  // no shadow until AddToGraph finds one
     }
     lights.ambient[3] = static_cast<f32>(point_count);
     // Without the block, lit emitters are drawn unlit; nothing else reads it.
@@ -1002,6 +1044,29 @@ void ParticlePass::Prepare(const ParticleView& view, const ParticleDraw* draws, 
     }
 }
 
+void ParticlePass::UploadShadows(const renderer::SceneShadows& shadows)
+{
+    u32 views[8] = {0, 0, 0, 0, kNoParticleLightSlot, kNoParticleLightSlot, kNoParticleLightSlot, kNoParticleLightSlot};
+    static_assert(sizeof(views) == sizeof(LightingBlock) - offsetof(LightingBlock, sun_views), "the block's tail");
+    for (const renderer::LightShadow& shadow : shadows.lights)
+    {
+        if (shadow.slot == sun_slot_ && shadows.sun_map.IsValid())
+        {
+            views[0] = shadow.first_view;
+            views[1] = shadow.view_count;
+        }
+        for (u32 i = 0; i < point_slot_count_; ++i)
+        {
+            if (shadow.slot == point_slots_[i] && shadows.atlas.IsValid())
+            {
+                views[4 + i] = shadow.first_view;
+            }
+        }
+    }
+    static_cast<void>(
+        device_->UploadBuffer(lights_[frame_slot_], offsetof(LightingBlock, sun_views), views, sizeof(views)).ok);
+}
+
 bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBufferTargets& targets,
                               renderer::GraphResource accum)
 {
@@ -1034,8 +1099,22 @@ bool ParticlePass::AddToGraph(renderer::RenderGraph* graph, const renderer::GBuf
     offset.col[3] = Vec4(targets.jitter.x, targets.jitter.y, 0.0f, 1.0f);
     jitter_ = offset;
     masked_ = targets.reactive.IsValid() && reactive_ok_ && !debug_view_ && samples_ == 1;
+    if (!shadows_ || !targets_.shadows.views.buffer.IsValid())
+    {
+        targets_.shadows = {};
+    }
+    UploadShadows(targets_.shadows);
+    targets_.shadows.lights = {};  // the frame's list: not kept past this call
     renderer::PassBuilder pass = graph->AddPass("particles", &ParticlePass::Record, this);
     pass.Read(targets.depth, renderer::GraphUsage::Sampled).ReadWrite(accum, renderer::GraphUsage::ColorAttachment);
+    if (targets_.shadows.sun_map.IsValid())
+    {
+        pass.Read(targets_.shadows.sun_map, renderer::GraphUsage::Sampled);
+    }
+    if (targets_.shadows.atlas.IsValid())
+    {
+        pass.Read(targets_.shadows.atlas, renderer::GraphUsage::Sampled);
+    }
     if (masked_)
     {
         pass.ReadWrite(targets.reactive, renderer::GraphUsage::ColorAttachment);
@@ -1102,7 +1181,7 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         const ParticleDraw& d = *p.draw;
         rhi::BufferHandle ring = p.cpu ? self->feed_[self->frame_slot_][p.look_index].buffer : d.gpu->Storage();
         rhi::BufferHandle indices = p.sorted ? d.sorter->Indices() : ring;
-        rhi::BindGroupEntry e[7];
+        rhi::BindGroupEntry e[11];
         e[0].binding = 0;
         e[0].buffer = ring;
         e[1].binding = 1;
@@ -1119,9 +1198,23 @@ void ParticlePass::Record(const renderer::PassExecuteContext& context, void* use
         e[5].texture = context.graph->ResolvedTexture(self->targets_.depth);
         e[6].binding = 6;
         e[6].buffer = self->lights_[self->frame_slot_];
+        e[6].size = LightingStride(self->shadows_);
+        const renderer::SceneShadows& shadows = self->targets_.shadows;
+        e[7].binding = 7;
+        // Without shadows no view is named: any buffer will do.
+        e[7].buffer = shadows.views.buffer.IsValid() ? shadows.views.buffer : self->lights_[self->frame_slot_];
+        e[7].offset = shadows.views.buffer.IsValid() ? shadows.views.offset : 0;
+        e[7].size = shadows.views.buffer.IsValid() ? shadows.views.size : sizeof(LightingBlock);
+        e[8].binding = 8;
+        e[8].texture = shadows.sun_map.IsValid() ? context.graph->ResolvedTexture(shadows.sun_map)
+                                                 : self->no_shadow_map_;
+        e[9].binding = 9;
+        e[9].sampler = self->shadow_sampler_;
+        e[10].binding = 10;
+        e[10].texture = shadows.atlas.IsValid() ? context.graph->ResolvedTexture(shadows.atlas) : self->no_shadow_map_;
         rhi::BindGroupDesc gd;
         gd.layout = self->layout_;
-        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, 7);
+        gd.entries = rhi::Span<rhi::BindGroupEntry>(e, self->shadows_ ? 11 : 7);
         gd.transient = true;
         const rhi::BindGroupHandle group = self->device_->CreateBindGroup(gd);
         if (!group.IsValid())
