@@ -71,8 +71,8 @@ built), and comparison exists only as the development check of point 6.
 
 Open in the design: where the bits live (a column beside the component, or a set per world), how they are kept per viewer without a copy per viewer (a change
 sequence number per field against each viewer's acknowledged one is the candidate), what a forgotten mark costs (a value that never arrives), and **what "a shipped game" is in the build**: today the build types are `debug`, `release`,
-`relwithdebinfo` and `minsizerel` and the only switch of this kind is `ENGINE_DEBUG_CHECKS` (`log/assert.h`); whether the verifier follows that switch or one of its
-own, and the gate or link check that proves it is absent, are to be settled.
+`relwithdebinfo` and `minsizerel` and the only switch of this kind is `ENGINE_DEBUG_CHECKS` (`log/assert.h`); whether the verifier follows that switch or the shipping type of
+the build-types project (`plans/future/build-types.md`), and the gate or link check that proves it is absent, are to be settled.
 
 ## Authority modes (candidates, to be studied in the design; none chosen)
 
