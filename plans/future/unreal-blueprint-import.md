@@ -3,16 +3,12 @@
 **Status: a future project, not scheduled (the user, 2026-12-26).** It was Phase 37. It takes the next phase number when it is scheduled, and its plan, `PLAN.md`'s roadmap and
 the references to it are updated then. Phase numbers below that name another phase are those phases' own.
 
-**Depends on:** the Unreal asset import project (Unreal asset & level import) for the shared
-Unreal DLL embedding/package-loading setup, and Phase 27 (Scripting:
-Lua/LuaJIT) as the execution target.
-**Goal:** bring in gameplay *logic* authored as Unreal Blueprints, not
-just static content — the other headline half of the Unreal import
-objective in root `PLAN.md`.
-**Definition of done:** a simple real Blueprint (a few event nodes, a
-branch, a non-timeline actor move/rotate) imported from a real Unreal
-project runs correctly in this engine, transpiled to Lua and executed via
-Phase 27's scripting subsystem.
+Revised against the engine on 2026-12-26.
+
+**Depends on:** the Unreal asset import project (the DLL, package loading, the space conversion, the EULA review). The target, Phase 27's scripting, is built (`docs/guide/scripting.md`, `docs/reference/script-api.md`).
+**Goal:** bring gameplay *logic* authored as Unreal Blueprints into the engine as Lua.
+**Definition of done:** a simple real Blueprint (a few event nodes, a branch, a non-timeline actor move or rotate) imported from a real Unreal project runs correctly, as readable Lua under Phase 27; every node it could not translate is reported
+and marked where it stands.
 
 ## Why this is the hardest sub-project in the whole plan
 
@@ -26,43 +22,40 @@ casts, latent/async nodes, timelines, interfaces, macros). Default to
 punting long-tail nodes** with a clear "unsupported node" marker, rather
 than chasing 100% coverage before anything ships.
 
-## Strategy decision (defer to when this phase starts)
+## Strategy
 
-Two candidate approaches — pick with real sample Blueprints in hand, not
-in the abstract:
+**Transpile the graph to Lua source** (the choice the engine now forces in practice): read `UEdGraph`/`UK2Node_*` objects through the Unreal DLL and write one Lua behavior per Blueprint class, minted like any script, with hot reload and the
+debugger. The alternative, interpreting Kismet at run time, would be a second script runtime beside the partitioned, deterministic one, and is dropped. Lua source rather than LuaJIT bytecode, so the result can be read and fixed.
 
-- **(a) Graph-level transpilation (recommended default).** Read the
-  Blueprint's node graph as live loaded `UEdGraph`/`UK2Node_*` objects
-  via the same Unreal DLL embedding the Unreal asset import project sets up — no raw byte parsing
-  needed, UE's own reflection gives us the graph structure directly — and
-  transpile it into Lua source (or precompiled LuaJIT bytecode), node by
-  node, run through Phase 27's scripting subsystem. Higher fidelity,
-  produces real inspectable/editable content in our own engine rather
-  than a permanent shim.
-- **(b) Reflection-driven interpretation.** Walk the graph at runtime
-  against an interpreter mimicking Kismet semantics directly, skipping
-  transpilation. Simpler to get started, likely slower, produces no
-  native/editable output, and sidesteps Phase 27's Lua backend entirely.
+## What a script can and cannot reach today
+
+Reachable: `entity`, `component` (every stored component, and ones the script defines), `transform`, `query`, `event`, `physics`, `character`, `nav`, `audio`, `particles`, `terrain`, `input`, `time`, `random`, `task`, `settings`, `log`, the math
+types. Lights, cameras, visibility and the animation player are reached through `component.*`.
+
+**Gaps a real Blueprint will hit early**, each a binding or a design decision before it can be transpiled:
+
+- **UI:** no script binding (UMG widgets have nowhere to go).
+- **Animation:** only `animation_player`'s stored fields; no montages, state machines, blend spaces or anim-notify callbacks. Animation Blueprints are out of scope.
+- **Materials:** no run-time material parameters.
+- **Level and game flow:** no `load level`; game instance and subsystems have no home (scripts share no state).
+- **Meshes and sounds:** a script names assets by id; there is no mesh swap on a stored component to rely on without checking.
+- **Script components** hold at most 32 fields and 256 bytes, no text and no entity references, and there are 32 of them per catalog. Blueprint variables of those types, and classes with many variables, need either engine work or a report.
 
 ## Sub-tracks (to be expanded into day-by-day tasks when started)
 
-1. Blueprint graph export (built on the Unreal asset import project's Unreal DLL embedding — walk
-   the loaded `UEdGraph`/`UK2Node_*` objects via UE's own reflection).
+1. Blueprint graph export through the asset import project's DLL, and a catalogue of the node types the sample projects use, which sets the order of the rest.
 2. Node coverage: start with event nodes (BeginPlay, Tick), flow control
    (branch, sequence), variable get/set, function calls, casts, basic math
    — expand breadth-first from there based on real Blueprints encountered.
-3. Transpiler (or interpreter, per the strategy decision) targeting
-   Phase 27's Lua/LuaJIT scripting subsystem.
+3. The transpiler, and the component and event declarations it generates for each Blueprint class.
 4. Unsupported-node reporting: a Blueprint that uses an unimplemented node
    should import with a clear, visible marker on the failure point, not
    silently produce wrong behavior.
+5. The bindings the sample Blueprints need from the gaps above.
 
 ## Explicitly out of scope initially
 
-Latent/async nodes (delays, timelines), Blueprint interfaces, macro
-libraries, and Blueprint-to-Blueprint communication — each adds real
-complexity and should be scoped in once the basic event/branch/function
-path is proven end to end.
+Animation and widget Blueprints, interfaces whose result is used, macro libraries from other packages, and direct synchronous communication between Blueprints. Delays and timelines are in scope after all: `wait` and `tween` take them.
 
 ## Landing notes from Phase 27 (written on Day 477): how Blueprint semantics map to the scripting model
 
@@ -98,11 +91,6 @@ What this means for fidelity: a Blueprint whose logic is "react to events, chang
 
 ## Notes / open questions
 
-- Inherits the Unreal asset import project's EULA review blocker (root `PLAN.md` assumption #6) —
-  this phase also links the Unreal DLL, so it can't start until that's
-  resolved either.
-- Full day-by-day breakdown deferred until Phase 27 is complete and real
-  sample Blueprints have been inspected.
-- This phase is the most likely candidate in the entire plan to need
-  splitting further once started — treat the sub-tracks above as a
-  starting decomposition, not a final one.
+- Inherits the EULA review blocker. An export-to-glTF route for assets would not carry Blueprints, so this project needs the DLL or another way to read graphs.
+- The table above was written from the Day 477 state; verify each row against `docs/reference/script-api.md` when the days are written.
+- The likeliest project in the plan to need splitting once started.

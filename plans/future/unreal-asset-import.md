@@ -3,110 +3,79 @@
 **Status: a future project, not scheduled (the user, 2026-12-26).** It was Phase 36. It takes the next phase number when it is scheduled, and its plan, `PLAN.md`'s roadmap and
 the references to it are updated then. Phase numbers below that name another phase are those phases' own.
 
-**Depends on:** Phase 22 (Asset pipeline) — this importer's job is to
-produce Phase 22's engine-native formats from Unreal source data. Also
-benefits from Phase 5 (Renderer) and Phase 17 (ECS) being real, since the
-definition of done requires an imported level to actually render.
-Deliberately sequenced after Phases 13, 21, 31 and 32 (Windows/macOS/iOS/Android/
-console ports) rather than right after Phase 22 — Unreal import starts
-once the engine has viable multiplatform support, not before.
-**Goal:** load geometry, textures, materials, and level layout authored in
-a real Unreal Engine project directly into this engine — no Epic editor
-tools, no cooked/shipped-game formats. The offline import tool links a
-DLL built from Unreal Engine's own source to do the actual parsing (root
-`PLAN.md` assumption #6) — that dependency is scoped to this tool only
-and never reaches the shipped engine/game runtime.
-**Definition of done:** point the importer at a real, unmodified UE 5.3+
-project's `Content/` folder; it produces engine-native assets (Phase 22
-formats) for that project's static meshes, textures, materials
-(best-effort), and at least one level, which then load and render
-correctly in this engine.
+Revised against the engine on 2026-12-26.
 
-This is one of the project's headline objectives (see root `PLAN.md`) —
-treat it as a first-class track, not a footnote of Phase 22.
+**Depends on:** built already: Phase 22 (asset pipeline and glTF import), Phase 17 (ECS), Phase 25 (physics), Phase 26 (audio), Phase 28 (sky, terrain, instances), Phase 30 (navigation), Phase 31 (particles), Phase 35 (shadows). Not a
+dependency: the editor (future), which would make imported content editable.
+**Goal:** load geometry, textures, materials, animation and level layout authored in a real Unreal Engine project into this engine, without Epic's editor tools and without cooked game formats. The offline import tool links a DLL built from
+Unreal's own source to parse (root `PLAN.md` assumption #6); that dependency stays in this tool.
+**Definition of done:** pointed at a real, unmodified UE 5.3+ project's `Content/` folder, the tool mints engine assets for its static and skeletal meshes, textures, materials (best effort), animations and at least one level, which load, render and
+collide correctly in this engine; everything it could not bring over is listed by name.
 
-## BLOCKING — Epic UE EULA review (do before any other work here)
+## BLOCKING — Epic UE EULA review (before any other work)
 
-Root `PLAN.md` assumption #6 flags this as an unresolved open risk:
-linking Unreal Engine's own source/binaries is governed by Epic's UE
-EULA, a source-available license with its own rules about use and
-redistribution — not permissively-licensed open source. Given this
-project's stated mission is to build a *competing* engine, don't assume
-building/linking a UE-derived DLL is fine by default. Review the actual
-EULA terms and get an explicit go/no-go before writing any code in this
-phase, including the DLL build spike below.
+Root `PLAN.md` assumption #6: Unreal's source is under Epic's UE EULA, a source-available licence with its own rules on use and redistribution, and this project builds a competing engine. Read the terms and get an explicit go or no-go from the user
+before writing any code here, the DLL build spike included.
 
-## Why this is still hard (read before estimating)
+## What the engine already gives the importer
 
-Linking Unreal's own code sidesteps reimplementing the `.uasset`/`.umap`
-binary format by hand — correctness comes from the source, not
-reverse-engineering guesswork. What's left is real work of a different
-kind:
+| Unreal | Engine | Notes |
+|---|---|---|
+| Static and skeletal mesh | `MESH` (`BuildMeshBlob`) | packed or full layout, vertex colours, skin, up to 64 morph targets, 8 LODs, 64 material slots |
+| Skeleton, `UAnimSequence` | `SKEL`, `ANIM` | 256 joints, 4 influences a vertex, 256 tracks |
+| `UTexture2D`, cube | `TEXR` through `MintTextureFromPixels` | the mint makes mips and BC1/4/5/7 itself; up to 16384 |
+| Material, material instance | `MATL` on the built-in G-buffer templates | base colour, normal, metallic-roughness, occlusion, emissive, alpha test, alpha blend, two-sided, unlit |
+| Level actors | `LEVL` | transforms in doubles, parents, names, includes, mesh and material slots, lights, camera, skeleton and clip, rigid bodies and static colliders, particle emitters, navigation |
+| Collision | `MCOL`, `HULL`, box, sphere, capsule | |
+| Sound wave | `ACLP` | |
+| Sky light, sky | cube map and sky settings | a program's setting, not a level component |
 
-- **Building a minimal, headless UE DLL.** Unreal's full engine/editor is
-  enormous; the goal is the smallest module set that can load packages
-  and give us `UObject` data (likely `Core`, `CoreUObject`, and enough of
-  `Engine`/`AssetRegistry` to resolve asset classes) without pulling in
-  rendering, editor UI, or a full engine startup. Scope unknown until
-  attempted — this is a build spike, not a known quantity.
-- **Version matching.** The DLL must be built from a UE version compatible
-  with a given target project (5.3+, per assumption #7). Whether one DLL
-  build handles the whole 5.3+ range or multiple builds are needed per
-  major version is unknown until real projects are tested against it.
-- **Translating UE's live `UObject` data into Phase 22's formats** still
-  requires understanding `UStaticMesh`/`UTexture2D`/`UMaterial`/`UWorld`
-  data shapes — the parsing is solved, the mapping to our own mesh/
-  texture/material/level formats is not.
-- We still target **uncooked, editor-format assets from a real project**
-  — not a shipped game's obfuscated IoStore runtime chunks, a different
-  and out-of-scope problem (root `PLAN.md` assumption #5).
+`engine/asset_import` (the glTF importer) is the model and supplies most of the machinery: blobs built in memory, `IdSource` and `ImportManifest` (a re-import keeps ids), `ImportIntoBackend`, limits, an error naming the source object, warnings
+for what was dropped. The Unreal tool writes through the same blob builders and behaves the same way; move what both need into a shared place rather than copying it. `engine/unreal_import/` is an empty placeholder: the importer is a tool, so it
+belongs under `tools/`, and no engine module may depend on it (add it to `asset_boundary_check`).
 
-## Sub-tracks (to be expanded into day-by-day tasks when started)
+## What the engine lacks (decide each: build it, or report it as not imported)
 
-1. **Unreal DLL build & embedding.** Build the minimal UE module set as a
-   DLL our offline import tool links against; drive it headlessly to load
-   a target project's `Content/` folder through UE's own package-loading
-   system. Establish the toolchain for this before anything else in the
-   phase.
-2. **Static mesh export.** Read a loaded `UStaticMesh` object's
-   vertex/index buffers (positions, normals, tangents, UVs, LOD levels)
-   via UE's own reflection/data access and write into the Phase 22 mesh
-   format.
-3. **Skeletal mesh, skeleton and animation export.** Bones, bind pose, skin
-   weights and `UAnimSequence` tracks, read the same way and written into
-   the Phase 22 skeleton, mesh (skin stream) and animation clip formats
-   (Days 318-320); a skeleton above 256 joints or a vertex with more than four
-   influences is reported by the importer (the formats' v1 limits), never
-   silently truncated.
-4. **Texture export.** Read `UTexture2D` GPU-native compressed payloads
-   (BCn/ASTC — hardware formats, not a library, per assumption #4)
-   straight into the Phase 22 texture format.
-5. **Material export.** Unreal materials are node graphs
-   (`UMaterial`/`UMaterialExpression*`), now walked as live loaded
-   objects via UE's reflection rather than parsed from raw bytes. Scope
-   is still a best-effort translator covering common nodes (texture
-   sample, constant, math ops, multiply/add/lerp, scalar/vector params),
-   with unsupported nodes producing a clearly-flagged placeholder
-   material rather than a failed import.
-6. **Level/world export.** Read a loaded `.umap`'s `UWorld`/`AActor`
-   placement data (transform, mesh reference, component data) via UE's
-   own objects and translate into Phase 17 ECS entities.
+- **A level cannot hold terrain, instanced meshes or sound sources.** `scene::Terrain`, `scene::InstancedMesh` and `audio::AudioSource` are not stored components (they hold shared pointers). The data formats exist (`HGHT`, `INST`, `ITRE`,
+  `ACLP`), so Landscape, foliage and ambient sounds each need a stored component that names the asset. This is new engine work this project has to do, or those actors are left out.
+- **Material graphs.** Materials name built-in templates; shaders are compiled offline and no asset brings its own. A graph is reduced to the template's inputs. Translating graphs to Slang would be a separate decision.
+- **Material slot overrides** in a level stop at 16; a mesh has 64.
+- **Lights:** directional, point and spot only. No rect lights, IES profiles or baked lighting.
+- **No decals, post-process volumes (beyond tonemap and anti-aliasing), reflection captures, volumetric fog, sequencer.**
+- **Limits:** a skeleton above 256 joints (MetaHuman) or more than 4 influences is reported (the extra influences dropped with a warning, as glTF does), never silently truncated.
 
-## Explicitly out of scope for this phase
+## Things the first plan had wrong
 
-Blueprint gameplay logic (the Unreal Blueprint import project), Landscape/terrain, foliage systems,
-Niagara/particle systems, Sequencer/cinematics, and cooked/shipped-game
-formats. Each of these would be its own follow-on import track, scoped
-against real demand once the core import path works.
+- **Textures:** an uncooked project holds source art, not GPU-compressed platform data, which the editor derives. The importer reads the source pixels and lets our minter compress them.
+- **Space:** Unreal is left-handed, Z up, in centimetres; the engine is right-handed, Y up, in metres. One conversion, applied to positions, normals, tangents, winding, joint transforms, clips, collision and lights, with a test per kind.
+- **Light units** differ too; the glTF importer's intensity scale settings are the precedent.
 
-## Notes / open questions
+## Still hard
 
-- **EULA review is a hard blocker — see above.** Nothing else in this
-  phase should start until it's resolved.
-- Target Unreal version pinned at 5.3+ for now (root `PLAN.md` assumption
-  #7) — revisit if an older/newer target becomes more useful.
-- Exact minimal UE module set needed for a headless DLL is unknown until
-  the Day 1 build spike is attempted.
-- Full day-by-day breakdown deferred until Phase 22 is complete; this
-  phase's sub-tracks are large enough that it may itself get split further
-  once the DLL embedding is working and the actual complexity is visible.
+- **A headless UE DLL.** The smallest module set that loads packages (`Core`, `CoreUObject`, parts of `Engine` and `AssetRegistry`) without the renderer or editor. Its size and feasibility are unknown until tried: a spike.
+- **Versions.** Whether one build covers 5.3 and later is unknown until real projects are tried.
+- **Mapping** `UStaticMesh`, `UTexture2D`, `UMaterial` and `UWorld` data to ours. UE 5 levels may keep each actor in its own file (World Partition); Nanite meshes need their fallback or source data. Check both against real projects.
+
+## Sub-tracks (day files are written when the project is scheduled)
+
+0. EULA review, then the DLL spike on one real sample project.
+1. The tool: DLL embedding, package loading, the shared import machinery, the space conversion, the report of what was skipped.
+2. Static meshes with their LODs, material slots and collision.
+3. Textures.
+4. Materials.
+5. Skeletal meshes, skeletons, morph targets and animation.
+6. Levels: actors, hierarchy, lights, cameras, streaming sublevels as includes.
+7. The engine gaps chosen above: stored components for terrain, instances and sounds; then Landscape, foliage and ambient sounds.
+8. Sounds and Niagara: waves mint directly; Niagara has no translation to our particle description worth promising and is reported.
+
+## Decisions for the user
+
+- **DLL or export from Unreal.** Assumption #6 (the tool links a UE-built DLL, no Epic editor) stands. The alternative worth weighing in the EULA review is to have the project's owner export from Unreal (to glTF, which we import today). It
+  removes the linking question and most of sub-track 1, and gives up "without Epic's tools". It does not cover Blueprints. Check what Unreal's exporter really carries before counting on it.
+- Which of the engine gaps are part of this project.
+- The sample project(s) to build against (the user's choice).
+
+## Notes
+
+- Uncooked, editor-format projects only (root `PLAN.md` assumption #5); UE 5.3+ (assumption #7).
+- Imported output is blobs, while the editor design edits `.src` sources. If both are built, decide whether the importer writes sources.
