@@ -49,11 +49,12 @@ what is far is late but never wrong for good; every data type has a declared way
 
   Whether these are the right kinds is decision 2.
 
-## How the sender learns what changed (comparison is the last option)
+## How the sender learns what changed (no comparison in a shipped game)
 
-**The user, 2026-12-26: "Automatic detection of changed data should be the last option since it's the most CPU consuming. We need better methods."** So the sender
-does not find changes by comparing every replicated value with what it last sent. A component declares one of the methods below, tried in this order; the design
-studies and measures each (none is built):
+**The user, 2026-12-26: "Automatic detection of changed data should be the last option since it's the most CPU consuming. We need better methods", then: "I
+would go as far as forbidding it for a shipped game."** So the sender never finds changes by comparing replicated values with what it last sent, in a shipped game:
+the comparing code is not in that build at all. Every replicated component declares one of the methods 1 to 5 below (the design studies and measures each; none is
+built), and comparison exists only as the development check of point 6.
 
 1. **Not state at all.** What happens once is an event, sent once (a shot, a hit, a cue). What the receiver can work out is not sent: a particle effect is a pure
    function of its description, seed and time, so only its start travels; a projectile or a door in motion can travel as its start, its law and a tick.
@@ -64,12 +65,14 @@ studies and measures each (none is built):
 4. **The producer's own list.** A system that already knows what it moved hands that list over: physics its awake bodies (a sleeping body is never looked at), the
    transform system the matrices it stored, navigation its moving agents. Fast state of awake bodies is not "detected" at all: it is sent by priority and rate.
 5. **Stamps that narrow.** The ECS chunk stamps and component versions cost one store per chunk and can say "nothing here was written"; they select chunks, not rows.
-6. **Comparison, last.** A component with no better method is compared with what was last sent, only in the chunks method 5 leaves, only when declared so, and
-   counted per component so the cost is seen. A component of the engine's own should not end here.
+6. **Comparison: a development check only, forbidden in a shipped game.** In development and test builds a verifier compares what was sent with the world and
+   fails on a change that no method reported; it is how a forgotten mark is found. It is compiled out of a shipped build, a replicated component cannot declare
+   comparison as its method, and a component with none of methods 1 to 5 is refused at registration.
 
 Open in the design: where the bits live (a column beside the component, or a set per world), how they are kept per viewer without a copy per viewer (a change
-sequence number per field against each viewer's acknowledged one is the candidate), what a forgotten mark costs (a value that never arrives) and the debug check that
-finds it (comparison run in tests only, failing on a change nobody marked).
+sequence number per field against each viewer's acknowledged one is the candidate), what a forgotten mark costs (a value that never arrives), and **what "a shipped game" is in the build**: today the build types are `debug`, `release`,
+`relwithdebinfo` and `minsizerel` and the only switch of this kind is `ENGINE_DEBUG_CHECKS` (`log/assert.h`); whether the verifier follows that switch or one of its
+own, and the gate or link check that proves it is absent, are to be settled.
 
 ## Authority modes (candidates, to be studied in the design; none chosen)
 
@@ -114,7 +117,7 @@ what a mode costs in bytes and latency on the simulated network; which the engin
 
 ## Rules the design has to keep (from what is built)
 
-- Changes are told, not searched for: comparison against the last sent value is the last option, declared per component and counted (section above).
+- Changes are told, not searched for: comparison against the last sent value is forbidden in a shipped game and exists only as a development check (section above).
 
 - Received bytes are untrusted input: every length, id, range and reference is checked and a bad packet is refused, never trusted (as blobs, saves and scripts are).
 - Interest queries go through `engine/spatial`; no private grid in the replication module.
@@ -127,11 +130,11 @@ what a mode costs in bytes and latency on the simulated network; which the engin
 1. **Design and spikes.** A spec under `docs/superpowers/specs/`, with the study of the authority modes. Spikes: the game's tick hashed on two machines and two
    processors from the same inputs (mode F); bytes per entity per tick for fast state with the existing quantized deltas; the cost of
    priorities for 10,000 entities and 64 viewers on the scheduler; acknowledgement-based baselines over `UnreliableSequenced`; the cost per tick of each
-   change method (marks, the command-buffer merge, physics' awake list, chunk stamps, comparison) on the same 10,000-entity world.
+   change method (marks, the command-buffer merge, physics' awake list, chunk stamps), with comparison measured as the figure to beat, on the same 10,000-entity world.
 2. **Declarations.** How a component and its fields say their kind, their change method, quantization, rate and range; the checks at registration; generated documentation of what replicates.
 3. **Identity and existence.** Wire ids, spawn and destroy, entity references and parents across the wire, the order in which a client makes entities.
 4. **Fast state.** Snapshots per viewer, baselines and acknowledgements, quantized deltas, the packet writer inside the byte budget.
-5. **Slow state and large data.** The change marks and their sources (writers, choke points, producers' lists), the test-only comparison that finds a missing mark,
+5. **Slow state and large data.** The change marks and their sources (writers, choke points, producers' lists), the development-only verifier that finds a missing mark and the check that it is not in a shipped build,
    changed-until-acknowledged fields, pieces of large values, the reliable channels.
 6. **Interest and priority.** Viewers, ranges per kind, the priority function of decision 4, starvation tests, entering and leaving range, the per-kind rate limits.
 7. **Authority.** The owner per entity, hand-over, a vanished owner, and the modes the user chose from the study; a day file per mode.
