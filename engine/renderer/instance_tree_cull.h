@@ -29,6 +29,9 @@ struct TreeCullParams
     Frustum frustum;       ///< The view volume, in the space whose origin is `render_origin`.
     Vec3d render_origin;   ///< The world position of that space's origin.
     Vec3 camera_position;  ///< The viewer's place in that space, for the levels of detail.
+    /// Reads the level state and does not change it: for a second view of what the camera has just culled (a shadow
+    /// map), which then draws the camera's levels.
+    bool keep_lod_state = false;
 };
 
 /// The level each node had when it was last culled, kept by the caller so that [[renderer::TreeLod::hysteresis]] has

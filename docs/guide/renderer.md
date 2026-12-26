@@ -693,6 +693,8 @@ must be an `*_SRGB` format, which is what the swapchain format is chosen to be, 
 [[renderer::ShadowCasters]] (`engine/renderer/shadow_casters.h`) finds the objects each shadow view sees and gives every one the data its draw needs, also the objects behind the camera. Call `Gather(scene, views, gbuffer)` once a frame, after
 `GBufferPass::Prepare` and before `FrameResources::Flush` and `GBufferPass::AddToGraph`.
 
+- **Instanced sets and trees** are culled once per view, by chunk or subtree, and their visible instances are appended to the frame's instance buffer after what the camera draws (`InstancesInView(i)` lists view `i`'s draws). Their `max_distance`,
+  `min_size_ratio` and levels of detail are the camera's, not the light's; a tree's level-of-detail state is read and left as the camera set it (`TreeCullParams::keep_lod_state`). Instances without room are counted in `instances_dropped`.
 - **One record an object**, however many views see it: `Casters()` lists each once, in slot order, and `InView(i)` lists view `i`'s as indices into it. An object the G-buffer draws keeps its record, its palette and its morph job (`GBufferPass::DrawnAt`). The others get
   a record (`FrameResources::WriteCaster`), a palette (`WriteCasterJoints`) and a morph job (`GBufferPass::RequestMorph`).
 - **Room of their own.** The last two arguments of the `FrameResources` constructor are the casters' records and joint matrices, both 0 by default. A shadow never takes a drawn object's place: without the room the casters in the highest slots are left out, counted in
@@ -715,13 +717,17 @@ after `ShadowCasters::Gather`; a [[renderer::ShadowTile]] names a view and the t
 - **Holes.** An alpha-tested material casts the shadow of what is left of it: the texture's, the base colour's and the vertex colours' alpha against `alpha_cutoff`, with the material's `albedo_uv`. The shaders are the template's
   (`MaterialTemplateDesc::shadow_vertex` and `shadow_fragment_permutations`); the G-buffer templates have them. **A template of your own without them casts as if its holes were filled**; give it the modules of `shadow.vert`
   (`ALPHA_TEST`) and `shadow.frag` if its material block starts as the G-buffer's does, or modules of its own with the same bind groups. `ShadowPassStats` counts the draws that were `skinned`, `morphed` and `cut_out`.
+- **Instances** are drawn in one instanced draw for each set, or each run of a tree, and view, with the `INSTANCED` permutation of `shadow.vert`.
+- **Terrain.** Give `AddToGraph` a [[renderer::TerrainPass]] as its last argument and the tiles it was given for a view with `AddShadow(view, draw, tiles, camera)` are drawn into that view's picture, by a depth-only variant of the terrain's own
+  vertex shader. Choose them from the camera's place and cull them by the view: where the camera and the shadow both have a surface it is then at one level of detail, with one morph.
 - **One texture an object.** A pass object holds one frame's draws for one texture; two shadow textures need two objects, each with its own `ShadowTarget::name`, the name the GPU timings show (`shadows` by default).
 - The pass is `Valid()` only where the shadow shaders are minted (`HasShadowShaders`, Vulkan).
 
 ### The sun's shadows
 
 With the setting `shadows` on, [[renderer::SceneFrame]] draws the shadows of one directional light: the first in the scene that has `Light::casts_shadows` and gives light. Any other lights everything; `SceneFrame::Shadows()` counts them in
-`suns_without_map`, and a warning is logged once. Meshes cast in the shape they are drawn with, skinned, morphed or with holes; terrain and instanced sets do not cast, and spot and point lights have no shadows.
+`suns_without_map`, and a warning is logged once. Meshes cast in the shape they are drawn with, skinned, morphed or with holes, and so do instanced sets, trees and terrain (`ObjectFlags::kNoShadow` on any of them turns that off);
+spot and point lights have no shadows.
 
 - **The map** is a transient texture of the frame, so every view, with its own camera, has its own. It holds a tile for each cascade (`SunTile`, `SunMapExtent`): 2 of 1024 x 1024 texels at `low` (4 MB in 16-bit depth), 3 or 4 of 2048 x 2048 at `medium` and `high` (32 MB).
 - **What the shader reads.** `LightData` names a light's first shadow view and how many it has; `ShadowViewData` (`MakeShadowViewData`, `FrameResources::WriteShadowViews`) is one view: the matrix from the scene to the texture, the part of the tile a comparison may touch,

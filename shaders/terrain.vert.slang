@@ -16,6 +16,11 @@
 //   normal     = normalize(-dh/dx, 1, -dh/dz) by central differences of the heights one texel of the mip either side
 //
 // Interface
+// With ENGINE_SHADOW (shadow_terrain.vert) it draws depth only into a shadow tile: the same vertices, so a surface does
+// not shadow itself. Then the only set is 0 (tiles, height texture, sampler) and the push constants are 112 bytes:
+// float4x4 view_projection (terrain space to the tile's clip space); grid; texture; float4 camera (the viewer's camera in
+// terrain space, which the morph is measured from, as distances do not change from world to terrain space).
+//
 //   vertex output location 0: float3 world normal; 1: float2 uv (the terrain's 0..1 across); 2: float4 (terrain x, terrain
 //                 z, distance to the camera, 0) in the place of gbuffer.frag's tangent
 //   set 0, binding 0: uniform buffer FrameData (renderer::FrameData)
@@ -46,16 +51,22 @@ struct TileInstance {
 };
 
 struct Push {
-    float4x4 world;
+    float4x4 world;  // with ENGINE_SHADOW: view_projection * world
     float4 grid;
     float4 tex;
-    float4 spare;
+    float4 spare;  // with ENGINE_SHADOW: xyz the camera in terrain space
 };
 
+#ifdef ENGINE_SHADOW
+[[vk::binding(0, 0)]] StructuredBuffer<TileInstance> tiles ENGINE_REGISTER(t0, space0);
+[[vk::binding(1, 0)]] Texture2D<float> height_tex ENGINE_REGISTER(t1, space0);
+[[vk::binding(2, 0)]] SamplerState height_sampler ENGINE_REGISTER(s2, space0);
+#else
 [[vk::binding(0, 0)]] ConstantBuffer<FrameData> frame ENGINE_REGISTER(b0, space0);
 [[vk::binding(0, 1)]] StructuredBuffer<TileInstance> tiles ENGINE_REGISTER(t0, space1);
 [[vk::binding(1, 1)]] Texture2D<float> height_tex ENGINE_REGISTER(t1, space1);
 [[vk::binding(2, 1)]] SamplerState height_sampler ENGINE_REGISTER(s2, space1);
+#endif
 [[vk::push_constant]] ConstantBuffer<Push> push ENGINE_REGISTER(b0, space15);
 
 #if defined(ENGINE_TARGET_D3D12) || defined(ENGINE_TARGET_METAL)
@@ -69,6 +80,11 @@ struct VertexInput {
     uint instance : TERRAIN_INSTANCE_ID;
 };
 
+#ifdef ENGINE_SHADOW
+struct VertexOutput {
+    float4 position : SV_Position;
+};
+#else
 struct VertexOutput {
     [[vk::location(0)]] float3 normal : NORMAL;
     [[vk::location(1)]] float2 uv : TEXCOORD0;
@@ -79,6 +95,13 @@ struct VertexOutput {
 #endif
     float4 position : SV_Position;
 };
+#endif
+
+#ifdef ENGINE_SHADOW
+#define TERRAIN_EYE push.spare.xyz
+#else
+#define TERRAIN_EYE frame.camera_position.xyz
+#endif
 
 float Height(float2 p, float mip) {
     float2 uv = (p / push.grid.x + 0.5) / push.tex.xy;
@@ -97,15 +120,24 @@ VertexOutput main(VertexInput input) {
     float2 extent = (push.tex.xy - 1.0) * push.grid.x;  // the map's far corner: cells of a clipped tile past it collapse
     float2 flat_p = min(tile.a.xy + g / 32.0 * size, extent);
     float y0 = Height(flat_p, level);
+#ifdef ENGINE_SHADOW
+    float3 world_flat = float3(flat_p.x, y0, flat_p.y);
+#else
     float3 world_flat = mul(push.world, float4(flat_p.x, y0, flat_p.y, 1.0)).xyz;
+#endif
     float range = push.tex.z * exp2(level);
     float below = level > 0.0 ? range * 0.5 : 0.0;
     float morph_start = range - (range - below) * push.tex.w;
-    float m = saturate((distance(frame.camera_position.xyz, world_flat) - morph_start) / max(range - morph_start, 1e-4));
+    float m = saturate((distance(TERRAIN_EYE, world_flat) - morph_start) / max(range - morph_start, 1e-4));
     float2 g2 = g - frac(g * 0.5) * 2.0 * m;
     float2 p = min(tile.a.xy + g2 / 32.0 * tile.a.z, extent);
     float mip = min(level + m, push.grid.w - 1.0);
     float h = Height(p, mip);
+#ifdef ENGINE_SHADOW
+    VertexOutput output;
+    output.position = ENGINE_CLIP(mul(push.world, float4(p.x, h, p.y, 1.0)));
+    return output;
+#else
     float d = exp2(mip) * push.grid.x;
     float dx = (Height(p + float2(d, 0.0), mip) - Height(p - float2(d, 0.0), mip)) / (2.0 * d);
     float dz = (Height(p + float2(0.0, d), mip) - Height(p - float2(0.0, d), mip)) / (2.0 * d);
@@ -122,4 +154,5 @@ VertexOutput main(VertexInput input) {
     // terrain-space x and z in metres (the layers tile over them) and the distance to the camera (the detail fade)
     output.tangent = float4(p.x, p.y, distance(frame.camera_position.xyz, mul(push.world, float4(local, 1.0)).xyz), 0.0);
     return output;
+#endif
 }

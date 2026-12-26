@@ -7,6 +7,8 @@
 #include "lang/scalar.h"
 #include "log/assert.h"
 #include "renderer/renderer_log.h"
+#include "renderer/shadows.h"
+#include "shadow_terrain.vert.spv.inc"
 #include "terrain.frag.dxil.inc"
 #include "terrain.vert.dxil.inc"
 #include "terrain_motion.frag.dxil.inc"
@@ -20,6 +22,8 @@ namespace
 
 constexpr u32 kTileInstanceBytes = 32;
 constexpr u64 kTileRegionBytes = static_cast<u64>(kMaxTerrainDrawTiles) * kTileInstanceBytes;
+// A frame slot's region: the camera's tiles, then those of the shadow views.
+constexpr u64 kSlotBytes = static_cast<u64>(kMaxTerrainDrawTiles + kMaxTerrainShadowTiles) * kTileInstanceBytes;
 constexpr u64 kParamsRegionBytes = 256;  // the uniform offset alignment
 
 GpuTexturePtr MakeFallback(rhi::Device* device, rhi::Format format, u32 layers, u8 r, u8 g, u8 b, u8 a,
@@ -116,7 +120,7 @@ void TerrainPass::Build()
         fallback_splat_ = MakeFallback(device, rhi::Format::RGBA8_UNorm, 1, 255, 0, 0, 0, "terrain fallback splat");
     }
     rhi::BufferDesc bd;
-    bd.size = kTileRegionBytes * FrameResources::kSlots;
+    bd.size = kSlotBytes * FrameResources::kSlots;
     bd.usage = rhi::BufferUsage::Storage;
     bd.location = rhi::MemoryLocation::CpuToGpu;
     bd.debug_name = "terrain tiles";
@@ -132,6 +136,7 @@ void TerrainPass::Build()
     }
     tile_mapped_ = static_cast<byte*>(device->MapBuffer(tile_buffer_));
     params_mapped_ = static_cast<byte*>(device->MapBuffer(params_buffer_));
+    BuildShadow();
     rhi::GraphicsPipelineDesc gp = PipelineDesc(1);
     pipeline_ = device->CreateGraphicsPipeline(gp);
     if (!pipeline_.IsValid())
@@ -274,6 +279,19 @@ void TerrainPass::Release()
     fragment_ = {};
     vertex_ = {};
     frame_group_ = {};
+    DestroyShadowPipelines();
+    shadow_entries_.Clear();
+    shadow_views_ = 0;
+    if (shadow_layout_.IsValid())
+    {
+        device_->DestroyBindGroupLayout(shadow_layout_);
+    }
+    if (shadow_vertex_.IsValid())
+    {
+        device_->DestroyShader(shadow_vertex_);
+    }
+    shadow_layout_ = {};
+    shadow_vertex_ = {};
 }
 
 bool TerrainPass::Recreate(rhi::Device* device)
@@ -289,6 +307,11 @@ void TerrainPass::Clear()
     tile_cursor_ = 0;
     tile_count_ = 0;
     dropped_tiles_ = 0;
+    shadow_entries_.Clear();
+    shadow_views_ = 0;
+    shadow_cursor_ = 0;
+    shadow_tile_count_ = 0;
+    dropped_shadow_tiles_ = 0;
 }
 
 void TerrainPass::BeginFrame(u64 frame_index)
@@ -376,34 +399,14 @@ bool TerrainPass::Add(const TerrainDraw& draw, Span<const TerrainTile> tiles)
     }
     entry.first_tile = tile_cursor_;
     entry.tile_count = count;
-    byte* base = tile_mapped_ + kTileRegionBytes * slot_ + static_cast<usize>(tile_cursor_) * kTileInstanceBytes;
-    for (u32 i = 0; i < count; ++i)
-    {
-        const f32 size = static_cast<f32>(kTerrainTileCells << tiles[i].level) * draw.cell_size;
-        const f32 origin_x = static_cast<f32>(tiles[i].x * (kTerrainTileCells << tiles[i].level)) * draw.cell_size;
-        const f32 origin_z = static_cast<f32>(tiles[i].z * (kTerrainTileCells << tiles[i].level)) * draw.cell_size;
-        const f32 instance[8] = {origin_x, origin_z, size, static_cast<f32>(tiles[i].level), 0.0f, 0.0f, 0.0f, 0.0f};
-        MemCopy(base + static_cast<usize>(i) * kTileInstanceBytes, instance, sizeof(instance));
-    }
-    device_->FlushMappedBuffer(tile_buffer_,
-                               kTileRegionBytes * slot_ + static_cast<u64>(tile_cursor_) * kTileInstanceBytes,
+    byte* base = tile_mapped_ + kSlotBytes * slot_ + static_cast<usize>(tile_cursor_) * kTileInstanceBytes;
+    WriteTiles(base, tiles, count, draw.cell_size);
+    device_->FlushMappedBuffer(tile_buffer_, kSlotBytes * slot_ + static_cast<u64>(tile_cursor_) * kTileInstanceBytes,
                                static_cast<u64>(count) * kTileInstanceBytes);
     // the next terrain's tiles start at a multiple of 8 instances: a storage buffer range starts at an aligned offset
     tile_cursor_ += (count + 7u) & ~7u;
     tile_count_ += count;
-    for (u32 i = 0; i < 16; ++i)
-    {
-        entry.push.world[i] = draw.world.col[i / 4][i % 4];
-    }
-    entry.push.grid[0] = draw.cell_size;
-    entry.push.grid[1] = draw.range_min;
-    entry.push.grid[2] = draw.range_max - draw.range_min;
-    entry.push.grid[3] = static_cast<f32>(draw.height->Desc().mip_levels);
-    entry.push.texture[0] = static_cast<f32>(draw.samples_x);
-    entry.push.texture[1] = static_cast<f32>(draw.samples_z);
-    entry.push.texture[2] = draw.select.first_range;
-    entry.push.texture[3] = draw.select.morph_fraction;
-    entry.push.spare[0] = entry.push.spare[1] = entry.push.spare[2] = entry.push.spare[3] = 0.0f;
+    SetTerrainPush(&entry.push, draw);
     f32 block[32] = {};
     for (u32 i = 0; i < kMaxTerrainLayers; ++i)
     {
@@ -428,6 +431,206 @@ bool TerrainPass::Add(const TerrainDraw& draw, Span<const TerrainTile> tiles)
     entries_.Push(Move(entry));
     frame_group_ = materials_->FrameBindGroup(frame_->FrameRegion());
     return true;
+}
+
+void TerrainPass::WriteTiles(byte* at, Span<const TerrainTile> tiles, u32 count, f32 cell_size)
+{
+    for (u32 i = 0; i < count; ++i)
+    {
+        const f32 size = static_cast<f32>(kTerrainTileCells << tiles[i].level) * cell_size;
+        const f32 origin_x = static_cast<f32>(tiles[i].x * (kTerrainTileCells << tiles[i].level)) * cell_size;
+        const f32 origin_z = static_cast<f32>(tiles[i].z * (kTerrainTileCells << tiles[i].level)) * cell_size;
+        const f32 instance[8] = {origin_x, origin_z, size, static_cast<f32>(tiles[i].level), 0.0f, 0.0f, 0.0f, 0.0f};
+        MemCopy(at + static_cast<usize>(i) * kTileInstanceBytes, instance, sizeof(instance));
+    }
+}
+
+void TerrainPass::SetTerrainPush(Push* push, const TerrainDraw& draw)
+{
+    for (u32 i = 0; i < 16; ++i)
+    {
+        push->world[i] = draw.world.col[i / 4][i % 4];
+    }
+    push->grid[0] = draw.cell_size;
+    push->grid[1] = draw.range_min;
+    push->grid[2] = draw.range_max - draw.range_min;
+    push->grid[3] = static_cast<f32>(draw.height->Desc().mip_levels);
+    push->texture[0] = static_cast<f32>(draw.samples_x);
+    push->texture[1] = static_cast<f32>(draw.samples_z);
+    push->texture[2] = draw.select.first_range;
+    push->texture[3] = draw.select.morph_fraction;
+    push->spare[0] = push->spare[1] = push->spare[2] = push->spare[3] = 0.0f;
+}
+
+void TerrainPass::BuildShadow()
+{
+    // Only SPIR-V is minted; without it terrain casts nothing, as the other casters do there.
+    if (!HasShadowShaders(device_->Caps().shader_format))
+    {
+        return;
+    }
+    rhi::ShaderDesc desc;
+    desc.stage = rhi::ShaderStage::Vertex;
+    desc.SetCode(rhi::SpirvBlob(shaders::kShadowTerrainVertSpv, shaders::kShadowTerrainVertSpvWordCount));
+    desc.debug_name = "shadow_terrain.vert";
+    shadow_vertex_ = device_->CreateShader(desc);
+    const rhi::BindingDesc bindings[3] = {
+        {0, rhi::BindingType::ReadOnlyStorageBuffer, rhi::ShaderStage::Vertex, 1, kTileInstanceBytes},
+        {1, rhi::BindingType::SampledTexture, rhi::ShaderStage::Vertex, 1},
+        {2, rhi::BindingType::Sampler, rhi::ShaderStage::Vertex, 1}};
+    rhi::BindGroupLayoutDesc ld;
+    ld.entries = rhi::Span<rhi::BindingDesc>(bindings, 3);
+    shadow_layout_ = device_->CreateBindGroupLayout(ld);
+}
+
+void TerrainPass::DestroyShadowPipelines()
+{
+    for (const ShadowPipelines& set : shadow_pipelines_)
+    {
+        for (const rhi::PipelineHandle pipeline : set.by_clamp)
+        {
+            if (pipeline.IsValid())
+            {
+                device_->DestroyPipeline(pipeline);
+            }
+        }
+    }
+    shadow_pipelines_.Clear();
+}
+
+u32 TerrainPass::PrepareShadowPipelines(rhi::Format format, i32 depth_bias, f32 depth_bias_slope)
+{
+    for (u32 i = 0; i < shadow_pipelines_.Size(); ++i)
+    {
+        const ShadowPipelines& set = shadow_pipelines_[i];
+        if (set.format == format && set.bias == depth_bias && set.slope == depth_bias_slope)
+        {
+            return i;
+        }
+    }
+    ShadowPipelines set;
+    set.format = format;
+    set.bias = depth_bias;
+    set.slope = depth_bias_slope;
+    for (u32 clamp = 0; clamp < 2 && shadow_vertex_.IsValid() && shadow_layout_.IsValid(); ++clamp)
+    {
+        if (clamp != 0 && !device_->Caps().depth_clamp)
+        {
+            continue;
+        }
+        rhi::GraphicsPipelineDesc pd;
+        pd.vertex_shader = shadow_vertex_;
+        pd.cull_mode = rhi::CullMode::None;
+        pd.depth_format = format;
+        pd.depth_test = true;
+        pd.depth_write = true;
+        pd.depth_compare = rhi::CompareOp::Less;
+        pd.depth_bias = depth_bias;
+        pd.depth_bias_slope = depth_bias_slope;
+        pd.depth_clamp = clamp != 0;
+        pd.bind_group_layouts[0] = shadow_layout_;
+        pd.bind_group_layout_count = 1;
+        pd.push_constant_bytes = sizeof(Push);
+        pd.push_constant_stages = rhi::ShaderStage::Vertex;
+        pd.debug_name = "shadow terrain";
+        set.by_clamp[clamp] = device_->CreateGraphicsPipeline(pd);
+        if (!set.by_clamp[clamp].IsValid())
+        {
+            RenderLog(LogVerbosity::Error, "TerrainPass: no shadow pipeline; the terrain casts no shadow");
+        }
+    }
+    shadow_pipelines_.Push(set);
+    return static_cast<u32>(shadow_pipelines_.Size()) - 1;
+}
+
+bool TerrainPass::AddShadow(u32 view, const TerrainDraw& draw, Span<const TerrainTile> tiles, const Vec3& camera)
+{
+    ENGINE_ASSERT(view < kMaxShadowTerrainViews, "TerrainPass::AddShadow: the view is out of range");
+    // `Add` reports what is wrong with a draw; here it is only left out.
+    if (!shadow_vertex_.IsValid() || tile_mapped_ == nullptr || tiles.Size() == 0 || !draw.height ||
+        !draw.height->Valid() || draw.height->Desc().format != rhi::Format::R16_UNorm ||
+        draw.height->Desc().dimension != rhi::TextureDimension::Tex2D || draw.samples_x < 2 || draw.samples_z < 2 ||
+        !(draw.cell_size > 0.0f))
+    {
+        return false;
+    }
+    const u32 room = shadow_cursor_ >= kMaxTerrainShadowTiles ? 0 : kMaxTerrainShadowTiles - shadow_cursor_;
+    const u32 count = static_cast<u32>(tiles.Size()) < room ? static_cast<u32>(tiles.Size()) : room;
+    dropped_shadow_tiles_ += static_cast<u32>(tiles.Size()) - count;
+    if (count == 0)
+    {
+        return false;
+    }
+    ShadowEntry entry;
+    entry.view = view;
+    entry.height = draw.height;
+    entry.tile_count = count;
+    SetTerrainPush(&entry.push, draw);
+    entry.push.spare[0] = camera.x;
+    entry.push.spare[1] = camera.y;
+    entry.push.spare[2] = camera.z;
+    const u64 offset = kSlotBytes * slot_ +
+                       static_cast<u64>(kMaxTerrainDrawTiles + shadow_cursor_) * kTileInstanceBytes;
+    WriteTiles(tile_mapped_ + offset, tiles, count, draw.cell_size);
+    device_->FlushMappedBuffer(tile_buffer_, offset, static_cast<u64>(count) * kTileInstanceBytes);
+    rhi::BindGroupEntry e[3];
+    e[0].binding = 0;
+    e[0].buffer = tile_buffer_;
+    e[0].offset = offset;
+    e[0].size = static_cast<u64>(count) * kTileInstanceBytes;
+    e[1].binding = 1;
+    e[1].texture = entry.height->Handle();
+    e[2].binding = 2;
+    e[2].sampler = sampler_;
+    rhi::BindGroupDesc gd;
+    gd.layout = shadow_layout_;
+    gd.entries = rhi::Span<rhi::BindGroupEntry>(e, 3);
+    gd.transient = true;
+    entry.group = device_->CreateBindGroup(gd);
+    if (!entry.group.IsValid())
+    {
+        return false;
+    }
+    // the next entry's tiles start at a multiple of 8 instances, as for the camera's
+    shadow_cursor_ += (count + 7u) & ~7u;
+    shadow_tile_count_ += count;
+    shadow_views_ |= u64{1} << view;
+    shadow_entries_.Push(Move(entry));
+    return true;
+}
+
+void TerrainPass::RecordShadow(rhi::CommandList* list, u32 view, const Mat4& view_projection, bool clamp,
+                               u32 pipelines) const
+{
+    const rhi::PipelineHandle pipeline = pipelines < shadow_pipelines_.Size()
+                                             ? shadow_pipelines_[pipelines].by_clamp[clamp ? 1 : 0]
+                                             : rhi::PipelineHandle{};
+    if (!pipeline.IsValid() || !HasShadow(view))
+    {
+        return;
+    }
+    list->SetPipeline(pipeline);
+    for (const ShadowEntry& entry : shadow_entries_)
+    {
+        if (entry.view != view)
+        {
+            continue;
+        }
+        Push push = entry.push;
+        Mat4 world;
+        for (u32 i = 0; i < 16; ++i)
+        {
+            world.col[i / 4][i % 4] = entry.push.world[i];
+        }
+        const Mat4 to_clip = view_projection * world;
+        for (u32 i = 0; i < 16; ++i)
+        {
+            push.world[i] = to_clip.col[i / 4][i % 4];
+        }
+        list->SetBindGroup(0, entry.group);
+        list->SetPushConstants(0, &push, sizeof(Push));
+        list->Draw(kTerrainTileCells * kTerrainTileCells * 6, entry.tile_count, 0, 0);
+    }
 }
 
 bool TerrainPass::AddToGraph(RenderGraph* graph, const GBufferTargets& targets)
@@ -511,7 +714,7 @@ void TerrainPass::Record(const PassExecuteContext& context, void* user)
         rhi::BindGroupEntry e[8];
         e[0].binding = 0;
         e[0].buffer = self->tile_buffer_;
-        e[0].offset = kTileRegionBytes * self->slot_ + static_cast<u64>(entry.first_tile) * kTileInstanceBytes;
+        e[0].offset = kSlotBytes * self->slot_ + static_cast<u64>(entry.first_tile) * kTileInstanceBytes;
         e[0].size = static_cast<u64>(entry.tile_count) * kTileInstanceBytes;
         e[1].binding = 1;
         e[1].texture = entry.height->Handle();  // read now: a reset may have remade it

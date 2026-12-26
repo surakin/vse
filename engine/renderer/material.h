@@ -672,6 +672,9 @@ public:
     /// Returns the layout of the joint palette's bind group ([[renderer::MaterialSystem::JointBindGroup]]).
     /// - Fails: never.
     rhi::BindGroupLayoutHandle JointLayout() const { return joint_layout_; }
+    /// Returns the layout of the instance records' bind group ([[renderer::MaterialSystem::InstanceBindGroup]]).
+    /// - Fails: never.
+    rhi::BindGroupLayoutHandle InstanceLayout() const { return instance_layout_; }
 
     /// Returns the object index stream: a vertex buffer holding the indices `0 .. kObjectIndexStreamEntries - 1` as
     /// `u32`, which a pass binds at [[renderer::MaterialSystem::ObjectIndexSlotFor]] once before drawing objects, on a

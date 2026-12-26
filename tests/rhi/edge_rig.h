@@ -38,7 +38,7 @@ struct EdgeScene
     {
         device = d;
         RenderSettings settings;
-        settings.SetEnum(settings::kAntiAliasing, static_cast<u32>(method));
+        settings.SetEnum(renderer::settings::kAntiAliasing, static_cast<u32>(method));
         SceneFrameSetup setup;
         setup.device = d;
         setup.resources = registry != nullptr ? registry : &resources;  // with a host, the one it tells

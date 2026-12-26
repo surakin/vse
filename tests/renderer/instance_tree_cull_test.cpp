@@ -390,6 +390,28 @@ TEST_CASE("Instance tree cull: hysteresis changes the level once at a boundary",
     CHECK(TcLevelAt(*tree, 8.5f, &state) == 0);   // beyond the margin: back
 }
 
+TEST_CASE("Instance tree cull: a second view reads the level state and leaves it", "[instance_tree_cull]")
+{
+    InstanceTreePtr tree = TcSingleLodNode();
+    const auto peek = [&tree](f32 distance, TreeLodState* state)
+    {
+        Camera cam = MakeLookAtCamera(Vec3(distance, 1.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f), Vec3(0.0f, 1.0f, 0.0f));
+        cam.far_plane = 500.0f;
+        TreeCullParams params = TcParams(cam, Vec3d());
+        params.keep_lod_state = true;
+        TreeCullResult out;
+        CullInstanceTree(*tree, params, state, nullptr, &out);
+        REQUIRE(out.nodes.Size() == 1);
+        return out.nodes[0].level;
+    };
+    TreeLodState state;
+    CHECK(peek(11.5f, &state) == 1);  // a state nothing has written yet: the plain rule
+    CHECK(TcLevelAt(*tree, 11.5f, &state) == 1);
+    CHECK(peek(9.5f, &state) == 1);  // the margin of the level the camera chose
+    CHECK(peek(8.5f, &state) == 0);
+    CHECK(TcLevelAt(*tree, 9.5f, &state) == 1);  // and the camera still has it
+}
+
 TEST_CASE("Instance tree cull: a stand-in replaces exactly its subtree", "[instance_tree_cull]")
 {
     Vector<TreeMeshInfo> meshes = TcMeshes();

@@ -1,4 +1,5 @@
 #include "renderer/scene_frame.h"
+#include "renderer/instance_write.h"
 
 #include "algorithm.h"
 #include "containers/hash.h"
@@ -403,6 +404,7 @@ FrameStatus SceneFrame::Render(const RenderScene* scene, const Camera* camera, c
 void SceneFrame::PrepareTerrains(const RenderScene& scene, const Camera& camera, u64 frame_index)
 {
     terrain_->BeginFrame(frame_index);
+    refused_terrains_.Clear();
     for (u32 slot = 0; slot < scene.TerrainSlotCount(); ++slot)
     {
         if (!scene.TerrainSlotAlive(slot))
@@ -415,34 +417,100 @@ void SceneFrame::PrepareTerrains(const RenderScene& scene, const Camera& camera,
             continue;
         }
         const TerrainSource& source = *object.source;
-        // The camera and the frustum in terrain space: the world matrix is a turn about y and a translation, so its
-        // inverse is the transposed turn.
-        const Mat4& w = object.world;
-        const Vec3 d = camera.position - Vec3(w.col[3][0], w.col[3][1], w.col[3][2]);
-        const Vec3 local(w.col[0][0] * d.x + w.col[0][1] * d.y + w.col[0][2] * d.z,
-                         w.col[1][0] * d.x + w.col[1][1] * d.y + w.col[1][2] * d.z,
-                         w.col[2][0] * d.x + w.col[2][1] * d.y + w.col[2][2] * d.z);
-        const Frustum frustum = Frustum::FromViewProjection(camera.ViewProjection() * w);
-        TerrainSelectSettings select = TerrainSelect();
-        select.first_range = FMax(select.first_range, 3.0f * static_cast<f32>(kTerrainTileCells) * source.cell_size);
-        // the morph the seams need (a setting above it would open cracks between tiles of different levels)
-        select.morph_fraction = FMin(select.morph_fraction,
-                                     TerrainMaxMorphFraction(select.first_range, source.cell_size));
+        TerrainDraw draw;
+        Vec3 local;
+        const TerrainSelectSettings select = TerrainDrawOf(object, camera, &local, &draw);
+        const Frustum frustum = Frustum::FromViewProjection(camera.ViewProjection() * object.world);
         tile_scratch_.Clear();
         source.tiles.Select(local, &frustum, select, &tile_scratch_);
         terrain_->CountDropped(source.tiles.KeepNearest(local, terrain_->TileRoom(), &tile_scratch_));
-        TerrainDraw draw;
-        draw.height = source.height;
-        draw.samples_x = source.samples_x;
-        draw.samples_z = source.samples_z;
-        draw.cell_size = source.cell_size;
-        draw.range_min = source.range_min;
-        draw.range_max = source.range_max;
-        draw.world = w;
-        draw.material = object.material;
-        draw.select = select;
-        terrain_->Add(draw, Span<const TerrainTile>(tile_scratch_.Data(), tile_scratch_.Size()));
+        const bool taken = terrain_->Add(draw, Span<const TerrainTile>(tile_scratch_.Data(), tile_scratch_.Size()));
+        if (!taken && tile_scratch_.Size() != 0)
+        {
+            refused_terrains_.Push(slot);
+        }
     }
+}
+
+void SceneFrame::PrepareShadowTerrains(const RenderScene& scene, const Camera& camera)
+{
+    for (u32 slot = 0; slot < scene.TerrainSlotCount(); ++slot)
+    {
+        if (!scene.TerrainSlotAlive(slot))
+        {
+            continue;
+        }
+        const TerrainObject& object = scene.TerrainAt(slot);
+        bool refused = false;
+        for (const u32 other : refused_terrains_)
+        {
+            refused = refused || other == slot;
+        }
+        if (refused || (object.flags & (ObjectFlags::kHidden | ObjectFlags::kNoShadow)) != 0)
+        {
+            continue;
+        }
+        TerrainDraw draw;
+        Vec3 local;
+        const TerrainSelectSettings select = TerrainDrawOf(object, camera, &local, &draw);
+        for (u32 view = 0; view < shadow_views_.Size() && view < kMaxShadowTerrainViews; ++view)
+        {
+            // Chosen from the camera's place, culled by the view: the levels are those the camera draws.
+            const Frustum& in_scene = shadow_views_[view].frustum;
+            Frustum frustum;
+            const Mat4& w = object.world;
+            for (u32 i = 0; i < 6; ++i)
+            {
+                const Plane& p = in_scene.planes[i];
+                const Vec3& n = p.normal;
+                frustum.planes[i].normal = Vec3(w.col[0][0] * n.x + w.col[0][1] * n.y + w.col[0][2] * n.z,
+                                                w.col[1][0] * n.x + w.col[1][1] * n.y + w.col[1][2] * n.z,
+                                                w.col[2][0] * n.x + w.col[2][1] * n.y + w.col[2][2] * n.z);
+                frustum.planes[i].d = n.Dot(Vec3(w.col[3][0], w.col[3][1], w.col[3][2])) + p.d;
+            }
+            tile_scratch_.Clear();
+            object.source->tiles.Select(local, &frustum, select, &tile_scratch_);
+            terrain_->CountDroppedShadow(
+                object.source->tiles.KeepNearest(local, terrain_->ShadowTileRoom(), &tile_scratch_));
+            terrain_->AddShadow(view, draw, Span<const TerrainTile>(tile_scratch_.Data(), tile_scratch_.Size()), local);
+        }
+    }
+    shadow_stats_.terrain_tiles = terrain_->ShadowTiles();
+    shadow_stats_.terrain_tiles_dropped = terrain_->DroppedShadowTiles();
+    if (shadow_stats_.terrain_tiles_dropped != 0 && !reported_shadow_tiles_)
+    {
+        rhi::RhiLogV(LogVerbosity::Warn,
+                     "scene frame: no room for %u terrain tiles in the shadow views: parts of the terrain cast nothing",
+                     shadow_stats_.terrain_tiles_dropped);
+    }
+    reported_shadow_tiles_ = shadow_stats_.terrain_tiles_dropped != 0;
+}
+
+TerrainSelectSettings SceneFrame::TerrainDrawOf(const TerrainObject& object, const Camera& camera, Vec3* local,
+                                                TerrainDraw* draw) const
+{
+    const TerrainSource& source = *object.source;
+    // The camera in terrain space: the world matrix is a turn about y and a translation, so its inverse is the
+    // transposed turn.
+    const Mat4& w = object.world;
+    const Vec3 d = camera.position - Vec3(w.col[3][0], w.col[3][1], w.col[3][2]);
+    *local = Vec3(w.col[0][0] * d.x + w.col[0][1] * d.y + w.col[0][2] * d.z,
+                  w.col[1][0] * d.x + w.col[1][1] * d.y + w.col[1][2] * d.z,
+                  w.col[2][0] * d.x + w.col[2][1] * d.y + w.col[2][2] * d.z);
+    TerrainSelectSettings select = TerrainSelect();
+    select.first_range = FMax(select.first_range, 3.0f * static_cast<f32>(kTerrainTileCells) * source.cell_size);
+    // the morph the seams need (a setting above it would open cracks between tiles of different levels)
+    select.morph_fraction = FMin(select.morph_fraction, TerrainMaxMorphFraction(select.first_range, source.cell_size));
+    draw->height = source.height;
+    draw->samples_x = source.samples_x;
+    draw->samples_z = source.samples_z;
+    draw->cell_size = source.cell_size;
+    draw->range_min = source.range_min;
+    draw->range_max = source.range_max;
+    draw->world = w;
+    draw->material = object.material;
+    draw->select = select;
+    return select;
 }
 
 bool SceneFrame::ResolveFrameShadows(const FrameContext& context, ShadowPreset* preset)
@@ -487,6 +555,90 @@ bool SceneFrame::ResolveFrameShadows(const FrameContext& context, ShadowPreset* 
     return true;
 }
 
+// What holds an instanced object in scene space, from its chunks' or roots' boxes (never one instance at a time).
+static Aabb InstancedBounds(const InstancedObject& object)
+{
+    Aabb local = Aabb::Empty();
+    const auto grow = [&local](const Vec3d& origin, const Aabb& box, f32 margin)
+    {
+        if (!box.IsEmpty())
+        {
+            const Vec3 o(static_cast<f32>(origin.x), static_cast<f32>(origin.y), static_cast<f32>(origin.z));
+            const Vec3 m(margin, margin, margin);
+            local = Union(local, Aabb{o + box.min - m, o + box.max + m});
+        }
+    };
+    if (object.tree.Get() != nullptr)
+    {
+        const InstanceTree& tree = *object.tree.Get();
+        for (u32 r = 0; r < tree.RootCount(); ++r)
+        {
+            const InstanceTreeNode& node = tree.Node(tree.RootIndex(r));
+            grow(node.origin, node.subtree_bounds, 0.0f);
+        }
+    }
+    else if (object.set.Get() != nullptr && object.mesh != nullptr)
+    {
+        for (u32 chunk = 0; chunk < object.set->ChunkCount(); ++chunk)
+        {
+            const InstanceChunkInfo info = object.set->Chunk(chunk);
+            grow(info.origin, info.box, InstanceMeshRadius(*object.mesh) * info.max_scale);
+        }
+    }
+    Aabb out = Aabb::Empty();
+    for (u32 corner = 0; corner < 8 && !local.IsEmpty(); ++corner)
+    {
+        const Vec3 p((corner & 1) != 0 ? local.max.x : local.min.x, (corner & 2) != 0 ? local.max.y : local.min.y,
+                     (corner & 4) != 0 ? local.max.z : local.min.z);
+        const Vec3 q = object.position + object.rotation.RotateVector(p * object.scale);
+        out = Union(out, Aabb{q, q});
+    }
+    return out;
+}
+
+Aabb SceneFrame::ShadowCasterBounds(const RenderScene& scene)
+{
+    constexpr u32 kSkip = ObjectFlags::kHidden | ObjectFlags::kNoShadow;
+    Aabb around = Aabb::Empty();
+    for (u32 slot = 0; slot < scene.SlotCount(); ++slot)
+    {
+        if (scene.SlotAlive(slot) && (scene.ObjectAt(slot).flags & kSkip) == 0)
+        {
+            around = Union(around, scene.ObjectAt(slot).bounds.box);
+        }
+    }
+    const auto add = [&around](const Aabb& box, const Mat4& world)
+    {
+        for (u32 corner = 0; corner < 8 && !box.IsEmpty(); ++corner)
+        {
+            const Vec3 p((corner & 1) != 0 ? box.max.x : box.min.x, (corner & 2) != 0 ? box.max.y : box.min.y,
+                         (corner & 4) != 0 ? box.max.z : box.min.z);
+            const Vec4 q = world * Vec4(p.x, p.y, p.z, 1.0f);
+            around = Union(around, Aabb{Vec3(q.x, q.y, q.z), Vec3(q.x, q.y, q.z)});
+        }
+    };
+    for (u32 slot = 0; slot < scene.TerrainSlotCount(); ++slot)
+    {
+        if (scene.TerrainSlotAlive(slot) && (scene.TerrainAt(slot).flags & kSkip) == 0)
+        {
+            const TerrainObject& object = scene.TerrainAt(slot);
+            const TerrainSource& source = *object.source;
+            const Vec3 far_corner(static_cast<f32>(source.samples_x - 1) * source.cell_size, source.range_max,
+                                  static_cast<f32>(source.samples_z - 1) * source.cell_size);
+            add(Aabb{Vec3(0.0f, source.range_min, 0.0f), far_corner}, object.world);
+        }
+    }
+    for (u32 slot = 0; slot < scene.InstancedSlotCount(); ++slot)
+    {
+        if (scene.InstancedSlotAlive(slot) && (scene.InstancedAt(slot).flags & kSkip) == 0)
+        {
+            const Aabb box = InstancedBounds(scene.InstancedAt(slot));
+            around = box.IsEmpty() ? around : Union(around, box);
+        }
+    }
+    return around;
+}
+
 void SceneFrame::PrepareSunShadow(const RenderScene& scene, const Camera& camera, const ShadowPreset& preset,
                                   f32 distance)
 {
@@ -527,14 +679,7 @@ void SceneFrame::PrepareSunShadow(const RenderScene& scene, const Camera& camera
     const bool clamp = renderer_->GetDevice()->Caps().depth_clamp;
     if (!clamp)  // else the map's near side need not reach the casters: they are flattened onto it
     {
-        for (u32 slot = 0; slot < scene.SlotCount(); ++slot)
-        {
-            if (scene.SlotAlive(slot) &&
-                (scene.ObjectAt(slot).flags & (ObjectFlags::kHidden | ObjectFlags::kNoShadow)) == 0)
-            {
-                around = Union(around, scene.ObjectAt(slot).bounds.box);
-            }
-        }
+        around = ShadowCasterBounds(scene);
     }
     Array<ShadowCascade, kMaxShadowCascades> cascades;
     const u32 count = SunCascades(camera, scene.LightAt(sun).direction, scene.RenderOrigin(), preset, distance,
@@ -557,6 +702,7 @@ void SceneFrame::PrepareSunShadow(const RenderScene& scene, const Camera& camera
         data[i].range.y = cascades[i].far_distance;
     }
     shadow_casters_->Gather(scene, Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()), gbuffer_.Get());
+    PrepareShadowTerrains(scene, camera);
     frame_->WriteShadowViews(Span<const ShadowViewData>(data.Data(), count));
     light_shadows_.Push(LightShadow{sun, 0, count});
     shadow_stats_.sun_cascades = count;
@@ -584,7 +730,7 @@ GraphResource SceneFrame::AddSunMap(const FrameContext& context, const ShadowPre
     target.name = "sun_shadows";
     sun_pass_->AddToGraph(context.graph, target, *context.scene, *shadow_casters_, gbuffer_.Get(),
                           Span<const ShadowView>(shadow_views_.Data(), shadow_views_.Size()),
-                          Span<const ShadowTile>(sun_tiles_.Data(), sun_tiles_.Size()));
+                          Span<const ShadowTile>(sun_tiles_.Data(), sun_tiles_.Size()), terrain_.Get());
     shadow_stats_.sun = sun_pass_->Stats();
     return target.depth;
 }

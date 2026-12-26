@@ -18,6 +18,8 @@
 namespace vse::renderer
 {
 
+class TerrainPass;
+
 /// Returns the depth format shadow maps have on a device: 16-bit where it can be drawn to and sampled, else 32-bit.
 ///
 /// - Param device: the device.
@@ -85,6 +87,8 @@ struct ShadowPassStats
     u32 morphed = 0;
     /// Of those, the ones whose material has holes ([[renderer::MaterialSystem::ShadowShadersOf]]).
     u32 cut_out = 0;
+    /// Of those, the instanced ones.
+    u32 instanced = 0;
     /// Casters left out, over all tiles, because the device made no pipeline or no bind group for them, or their mesh
     /// lacks something their vertex shader reads.
     u32 refused = 0;
@@ -93,9 +97,10 @@ struct ShadowPassStats
 /// Draws shadow casters, depth only, into tiles of one texture.
 ///
 /// Each tile is set to depth 1 and then holds the depth of the nearest caster, in the shape the G-buffer pass draws it:
-/// skinned, morphed, and with the holes of an alpha-tested material
-/// ([[renderer::MaterialTemplateDesc::shadow_vertex]]). A sun view (`ShadowView::open_near`) flattens casters in front
-/// of its picture onto depth 0 where the device has `DeviceCaps::depth_clamp`.
+/// skinned, morphed, instanced, and with the holes of an alpha-tested material
+/// ([[renderer::MaterialTemplateDesc::shadow_vertex]]), and the terrain tiles a [[renderer::TerrainPass]] has for it. A
+/// sun view (`ShadowView::open_near`) flattens casters in front of its picture onto depth 0 where the device has
+/// `DeviceCaps::depth_clamp`.
 ///
 /// One object draws into one texture per graph execution; a program with two shadow textures has two passes.
 ///
@@ -132,7 +137,11 @@ public:
 
     /// Returns whether the shaders were created: false on a device without [[renderer::HasShadowShaders]].
     /// - Fails: never.
-    bool Valid() const { return clear_vertex_.IsValid() && opaque_[0].vertex.IsValid() && opaque_[1].vertex.IsValid(); }
+    bool Valid() const
+    {
+        return clear_vertex_.IsValid() && opaque_[0].vertex.IsValid() && opaque_[1].vertex.IsValid() &&
+               opaque_[2].vertex.IsValid();
+    }
 
     /// Declares the pass that draws the tiles, and makes the pipelines it needs. Call it once a frame, after
     /// `ShadowCasters::Gather`.
@@ -146,6 +155,8 @@ public:
     ///   none was given.
     /// - Param tiles: the views to draw and where; a view may be left out. With none, a pass that keeps the contents
     ///   is not declared at all.
+    /// - Param terrain: the pass whose shadow tiles ([[renderer::TerrainPass::AddShadow]]) are drawn too, by view
+    ///   index; null for none. Its pipeline is made here.
     /// - Aborts: `graph` is null, the pass is not `Valid()`, the format is not a depth format, or a tile is empty,
     ///   leaves the texture or names a view that does not exist, or a caster morphs and `gbuffer` is null or not in the
     ///   graph.
@@ -153,7 +164,7 @@ public:
     ///   executed; the rest is borrowed for the call.
     void AddToGraph(RenderGraph* graph, const ShadowTarget& target, const RenderScene& scene,
                     const ShadowCasters& casters, const GBufferPass* gbuffer, Span<const ShadowView> views,
-                    Span<const ShadowTile> tiles);
+                    Span<const ShadowTile> tiles, TerrainPass* terrain = nullptr);
 
     /// Returns the counts of the last `AddToGraph`.
     /// - Fails: never.
@@ -182,6 +193,7 @@ private:
         rhi::CullMode cull = rhi::CullMode::Back;
         bool restart = false;
         bool clamp = false;
+        bool instanced = false;
         Array<rhi::VertexAttributeDesc, rhi::kMaxVertexAttributes> attributes;
         bool operator==(const PipelineKey& other) const;
     };
@@ -197,12 +209,16 @@ private:
         u32 record = 0;    // first_instance
         u32 pipeline = 0;  // index in pipelines_
         u32 morph_job = kNoMorphJob;
+        u32 instances = 0;  // above 0: an instanced draw, of the instanced object in `slot`
+        u32 tree_mesh = kNoTreeMeshSlot;
         rhi::BindGroupHandle material;  // of a cut-out caster
     };
     struct TileDraws
     {
         Mat4 view_projection;
         rhi::ScissorRect rect;
+        u32 view = 0;
+        bool clamp = false;
         u32 first = 0;  // in draws_
         u32 count = 0;
     };
@@ -221,7 +237,7 @@ private:
     MaterialSystem* materials_ = nullptr;
     FrameResources* frame_ = nullptr;
     rhi::ShaderHandle clear_vertex_;
-    VertexModule opaque_[2];  // for rigid meshes, for skinned ones
+    VertexModule opaque_[3];  // for rigid meshes, for skinned ones, for instanced ones
     rhi::PipelineHandle clear_pipeline_;
     Vector<PipelineEntry> pipelines_;
     // What every pipeline above was made for; a change makes them all again.
@@ -235,6 +251,9 @@ private:
     const GBufferPass* gbuffer_ = nullptr;
     rhi::BindGroupHandle object_group_;
     rhi::BindGroupHandle joint_group_;
+    rhi::BindGroupHandle instance_group_;
+    TerrainPass* terrain_ = nullptr;
+    u32 terrain_pipelines_ = 0;
     Vector<Draw> draws_;
     Vector<TileDraws> tiles_;
     ShadowPassStats stats_;

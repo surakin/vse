@@ -188,6 +188,10 @@ struct SceneShadowStats
     ShadowCasterStats casters;
     /// What was drawn into the sun's map.
     ShadowPassStats sun;
+    /// Terrain tiles drawn into shadow views.
+    u32 terrain_tiles = 0;
+    /// Terrain tiles left out of them for lack of room: the farthest ones of the later views cast no shadow.
+    u32 terrain_tiles_dropped = 0;
 };
 
 /// The frame of a lit scene: owns the material system, the per-frame buffers and the passes, and renders
@@ -435,7 +439,16 @@ private:
     TerrainSelectSettings terrain_select_;
     bool terrain_select_set_ = false;  // SetTerrainSelect was called: the render settings no longer decide
     Vector<TerrainTile> tile_scratch_;
+    Vector<u32> refused_terrains_;  // slots the camera's pass would not take this frame: they cast nothing either
+    bool reported_shadow_tiles_ = false;
     void PrepareTerrains(const RenderScene& scene, const Camera& camera, u64 frame_index);
+    // How one terrain is drawn from the camera: `local` the camera in terrain space.
+    TerrainSelectSettings TerrainDrawOf(const TerrainObject& object, const Camera& camera, Vec3* local,
+                                        TerrainDraw* draw) const;
+    // The terrain tiles of every shadow view, after PrepareTerrains and the casters.
+    void PrepareShadowTerrains(const RenderScene& scene, const Camera& camera);
+    // What holds everything that casts, for a sun on a device without depth clamp.
+    static Aabb ShadowCasterBounds(const RenderScene& scene);
     GpuTexturePtr environment_cube_;  // the procedural sky's cube, for the lighting pass
     bool environment_tried_ = false;  // the cube was built (or tried) from `environment_source_`
     SkySettings environment_source_;  // the settings it was made from

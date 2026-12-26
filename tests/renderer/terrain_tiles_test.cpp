@@ -624,4 +624,55 @@ TEST_CASE("terrain tiles: 1000 selections on a 4096 map (a bench line, not a lim
     CHECK(total > 0);
 }
 
+TEST_CASE("terrain tiles: culling by a frustum changes no tile's level", "[renderer][terrain]")
+{
+    // The camera's selection and a shadow view's are made from one place with different frusta: where both have a
+    // surface it must be at one level.
+    TerrainTilesDesc desc = TtDesc(1025, 1.0f, 0, 0);
+    u32 seed = 7;
+    const auto next = [&seed]()
+    {
+        seed = seed * 1664525u + 1013904223u;
+        return seed >> 16;
+    };
+    for (usize i = 0; i < desc.block_min.Size(); ++i)
+    {
+        const u32 a = next();
+        desc.block_min[i] = static_cast<u16>(a % 8 == 0 ? a % 2000 : 0);
+        desc.block_max[i] = static_cast<u16>(desc.block_min[i] + next() % 600);
+    }
+    desc.range_max = 4000.0f;
+    TerrainTiles tiles;
+    REQUIRE(tiles.Build(desc));
+    const TerrainSelectSettings settings = TtSettings(3.0f * static_cast<f32>(kTerrainTileCells));
+    u32 differing = 0;
+    u32 compared = 0;
+    for (u32 n = 0; n < 200; ++n)
+    {
+        const Vec3 eye(static_cast<f32>(next() % 1024), static_cast<f32>(next() % 300),
+                       static_cast<f32>(next() % 1024));
+        const Vec3 at(static_cast<f32>(next() % 1024), 0.0f, static_cast<f32>(next() % 1024));
+        Camera camera = MakeLookAtCamera(eye, at, Vec3(0.0f, 1.0f, 0.0f));
+        camera.far_plane = 100.0f + static_cast<f32>(next() % 900);
+        const Frustum frustum = Frustum::FromViewProjection(camera.ViewProjection());
+        Vector<TerrainTile> all;
+        Vector<TerrainTile> seen;
+        tiles.Select(eye, nullptr, settings, &all);
+        tiles.Select(eye, &frustum, settings, &seen);
+        for (const TerrainTile& a : seen)
+        {
+            bool found = false;
+            for (const TerrainTile& b : all)
+            {
+                found = found || (a.level == b.level && a.x == b.x && a.z == b.z);
+            }
+            differing += found ? 0u : 1u;
+            ++compared;
+        }
+    }
+    INFO(differing << " of " << compared);
+    CHECK(compared > 1000);
+    CHECK(differing == 0);
+}
+
 }  // namespace vse::renderer

@@ -63,7 +63,8 @@ TreeDecision TreeDecide(const TreeLod& lod, f32 d, u8* state)
 struct TreeCullContext
 {
     const TreeCullParams* params;
-    u8* levels;  // by node id, or null
+    u8* levels;         // by node id, or null
+    usize level_count;  // entries in `levels`
 };
 
 struct TreeGroupOut
@@ -140,7 +141,14 @@ void CullRoot(const InstanceTree& tree, const TreeCullContext& ctx, u32 root, Tr
             const TreeLod& lod = tree.Lod(node.lod);
             const Vec3 at = rel_root + node.world.position;
             const f32 d = (at - p.camera_position).Length();
-            const TreeDecision decision = TreeDecide(lod, d, ctx.levels != nullptr ? &ctx.levels[node.id] : nullptr);
+            u8 kept = 0;
+            u8* memory = node.id < ctx.level_count ? &ctx.levels[node.id] : nullptr;
+            if (memory != nullptr && p.keep_lod_state)
+            {
+                kept = *memory;
+                memory = &kept;
+            }
+            const TreeDecision decision = TreeDecide(lod, d, memory);
             if (decision.standin)
             {
                 EmitNode(node, i, lod.standin_mesh, kTreeStandinLevel, out);
@@ -219,7 +227,16 @@ void CullInstanceTree(const InstanceTree& tree, const TreeCullParams& params, Tr
         return;
     }
     u8* levels = nullptr;
-    if (state != nullptr)
+    usize level_count = 0;
+    if (state != nullptr && params.keep_lod_state)
+    {
+        if (state->tree_ == tree.Identity())
+        {
+            levels = state->levels_.Data();
+            level_count = state->levels_.Size();
+        }
+    }
+    else if (state != nullptr)
     {
         if (!state->IsFor(tree.Identity()))
         {
@@ -238,8 +255,9 @@ void CullInstanceTree(const InstanceTree& tree, const TreeCullParams& params, Tr
             }
         }
         levels = state->levels_.Data();
+        level_count = state->levels_.Size();
     }
-    const TreeCullContext ctx{&params, levels};
+    const TreeCullContext ctx{&params, levels, level_count};
     const u32 groups = (roots + kTreeCullGroup - 1) / kTreeCullGroup;
     Vector<TreeGroupOut> parts;
     parts.Resize(groups);

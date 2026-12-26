@@ -29,6 +29,12 @@ namespace vse::renderer
 /// The most tiles one frame draws, all terrains together; tiles beyond it are dropped (a log warning).
 inline constexpr u32 kMaxTerrainDrawTiles = 4096;
 
+/// The most shadow views a frame's terrain tiles can be for.
+inline constexpr u32 kMaxShadowTerrainViews = 64;
+
+/// The most terrain tiles all shadow views of a frame draw together.
+inline constexpr u32 kMaxTerrainShadowTiles = 16384;
+
 /// The most terrains one frame draws.
 inline constexpr u32 kMaxTerrainsPerFrame = 8;
 
@@ -127,6 +133,70 @@ public:
     /// - Fails: never.
     void Clear();
 
+    /// Adds the tiles of one terrain that a shadow view draws; call after the `Add` calls of the frame, once per view
+    /// and terrain, and draw them with a [[renderer::ShadowPass]] given this pass. The tiles are chosen from the
+    /// camera's place, as those the camera draws, so where both have a surface it is at one level of detail.
+    ///
+    /// - Param view: the view's index, below `kMaxShadowTerrainViews`.
+    /// - Param draw: as for `Add`; its material is not read.
+    /// - Param tiles: the tiles, in terrain space.
+    /// - Param camera: the viewer's camera in terrain space (the morph between levels is measured from it).
+    /// - Returns: false if nothing was added (no shadow shader, a bad texture, no tiles, no room).
+    /// - Fails: returns false as above; tiles without room are counted by `DroppedShadowTiles`.
+    /// - Aborts: `view` is out of range.
+    /// - Ownership: shares the height texture until the next `BeginFrame`; copies the tiles.
+    bool AddShadow(u32 view, const TerrainDraw& draw, Span<const TerrainTile> tiles, const Vec3& camera);
+
+    /// Returns whether shadow tiles can be drawn on this device.
+    /// - Fails: never.
+    bool CanCastShadows() const { return shadow_vertex_.IsValid(); }
+
+    /// Returns whether a view has tiles to draw.
+    /// - Fails: never; false for a view out of range.
+    bool HasShadow(u32 view) const { return view < kMaxShadowTerrainViews && (shadow_views_ & (u64{1} << view)) != 0; }
+
+    /// The shadow tiles the frame still has room for.
+    /// - Fails: never.
+    u32 ShadowTileRoom() const
+    {
+        return shadow_cursor_ >= kMaxTerrainShadowTiles ? 0 : kMaxTerrainShadowTiles - shadow_cursor_;
+    }
+
+    /// Adds to `DroppedShadowTiles` what the caller left out to fit `ShadowTileRoom`.
+    /// - Fails: never.
+    void CountDroppedShadow(u32 tiles) { dropped_shadow_tiles_ += tiles; }
+
+    /// The shadow tiles of the frame, over all views.
+    /// - Fails: never.
+    u32 ShadowTiles() const { return shadow_tile_count_; }
+
+    /// The shadow tiles of the frame left out for lack of room.
+    /// - Fails: never.
+    u32 DroppedShadowTiles() const { return dropped_shadow_tiles_; }
+
+    /// Makes the pipelines of the shadow tiles for a depth format and bias; a
+    /// [[renderer::ShadowPass]] calls it.
+    ///
+    /// - Returns: which pipelines to give `RecordShadow`; they stay until `Release`, also when other settings are
+    ///   asked for later.
+    /// - Param format: the shadow map's format.
+    /// - Param depth_bias: the constant bias.
+    /// - Param depth_bias_slope: the slope bias.
+    /// - Fails: never; without a pipeline nothing is drawn (logged).
+    u32 PrepareShadowPipelines(rhi::Format format, i32 depth_bias, f32 depth_bias_slope);
+
+    /// Records one view's tiles into the current rendering, whose viewport and scissor are the view's tile. Replaces
+    /// the bound pipeline and groups.
+    ///
+    /// - Param list: the command list.
+    /// - Param view: the view.
+    /// - Param view_projection: scene space to the tile's clip space.
+    /// - Param clamp: flatten what is in front of the near side onto it (the sun).
+    /// - Param pipelines: what `PrepareShadowPipelines` returned.
+    /// - Fails: never.
+    /// - Ownership: the list is borrowed.
+    void RecordShadow(rhi::CommandList* list, u32 view, const Mat4& view_projection, bool clamp, u32 pipelines) const;
+
     /// Declares the terrain pass over the G-buffer targets, after the mesh pass. Does nothing unless a terrain with at
     /// least one tile was prepared.
     ///
@@ -165,6 +235,10 @@ private:
     static void Record(const PassExecuteContext& context, void* user);
     rhi::GraphicsPipelineDesc PipelineDesc(u32 samples) const;
     void Build();
+    void BuildShadow();
+    void DestroyShadowPipelines();
+    static void WriteTiles(byte* at, Span<const TerrainTile> tiles, u32 count, f32 cell_size);
+    static void SetTerrainPush(Push* push, const TerrainDraw& draw);
 
     ScopedRegistration registration_;
     rhi::Device* device_ = nullptr;
@@ -189,6 +263,30 @@ private:
     rhi::BufferHandle tile_buffer_;
     byte* tile_mapped_ = nullptr;
     rhi::BindGroupHandle frame_group_;
+    // The shadow variant: its own layout (one set) and a region of the tile buffer after the camera's tiles.
+    struct ShadowEntry
+    {
+        u32 view = 0;
+        Push push = {};  // `world` holds the terrain's world matrix until it is recorded
+        GpuTexturePtr height;
+        rhi::BindGroupHandle group;
+        u32 tile_count = 0;
+    };
+    rhi::ShaderHandle shadow_vertex_;
+    rhi::BindGroupLayoutHandle shadow_layout_;
+    struct ShadowPipelines
+    {
+        rhi::Format format = rhi::Format::Undefined;
+        i32 bias = 0;
+        f32 slope = 0.0f;
+        rhi::PipelineHandle by_clamp[2];  // without and with the depth clamp
+    };
+    Vector<ShadowPipelines> shadow_pipelines_;  // one entry for each settings asked for
+    Vector<ShadowEntry> shadow_entries_;
+    u64 shadow_views_ = 0;  // a bit per view that has tiles
+    u32 shadow_cursor_ = 0;
+    u32 shadow_tile_count_ = 0;
+    u32 dropped_shadow_tiles_ = 0;
     struct Entry
     {
         Push push = {};

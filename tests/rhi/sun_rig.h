@@ -33,6 +33,7 @@ inline Vec3 SunAt(f32 degrees)
 struct SunScene
 {
     rhi::Device* device = nullptr;
+    jobs::Scheduler* scheduler = nullptr;  // set before Create to cull on it
     DeviceResources resources;
     SceneFrame frame;
     GpuMesh cube;
@@ -54,8 +55,8 @@ struct SunScene
         camera.aspect = 1.0f;
         camera.far_plane = 60.0f;
         RenderSettings settings;
-        settings.SetEnum(settings::kAntiAliasing, static_cast<u32>(method));
-        settings.SetEnum(settings::kShadows, static_cast<u32>(quality));
+        settings.SetEnum(renderer::settings::kAntiAliasing, static_cast<u32>(method));
+        settings.SetEnum(renderer::settings::kShadows, static_cast<u32>(quality));
         SceneFrameSetup setup;
         setup.device = d;
         setup.resources = registry != nullptr ? registry : &resources;  // with a host, the one it tells
@@ -64,6 +65,7 @@ struct SunScene
         {
             setup.create_info = *info;
         }
+        setup.scheduler = scheduler;
         setup.max_objects = 16;
         setup.max_lights = 4;
         setup.gbuffer_layer = gbuffer_layer;

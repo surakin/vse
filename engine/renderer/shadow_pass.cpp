@@ -8,6 +8,7 @@
 #include "log/assert.h"
 #include "renderer/renderer_log.h"
 #include "renderer/shadows.h"
+#include "renderer/terrain_pass.h"
 
 namespace vse::renderer
 {
@@ -62,13 +63,14 @@ void ShadowPass::Build()
 {
     clear_vertex_ = rhi::CreateShaderFromSet(*device_, shaders::kFullscreenVertShader, rhi::ShaderStage::Vertex);
     const rhi::ShaderFormat format = device_->Caps().shader_format;
-    const char* const skinned = "SKINNED";
-    for (u32 i = 0; i < 2 && HasShadowShaders(format); ++i)
+    const char* const options[3] = {nullptr, "SKINNED", "INSTANCED"};
+    for (u32 i = 0; i < 3 && HasShadowShaders(format); ++i)
     {
         PermutationKey key;
         ReflectionError error;
         const PermutationModule* module = nullptr;
-        if (MakePermutationKey(shaders::kShadowVertPermutations, &skinned, i, &key, &error))
+        if (MakePermutationKey(shaders::kShadowVertPermutations, i == 0 ? nullptr : &options[i], i == 0 ? 0 : 1, &key,
+                               &error))
         {
             module = FindPermutation(shaders::kShadowVertPermutations, key, &error);
         }
@@ -128,6 +130,7 @@ void ShadowPass::Release()
     clear_vertex_ = {};
     object_group_ = {};
     joint_group_ = {};
+    instance_group_ = {};
     device_ = nullptr;
 }
 
@@ -165,7 +168,7 @@ bool ShadowPass::PipelineKey::operator==(const PipelineKey& other) const
 {
     if (vertex != other.vertex || fragment != other.fragment || stride != other.stride ||
         skin_stride != other.skin_stride || attribute_count != other.attribute_count || topology != other.topology ||
-        cull != other.cull || restart != other.restart || clamp != other.clamp)
+        cull != other.cull || restart != other.restart || clamp != other.clamp || instanced != other.instanced)
     {
         return false;
     }
@@ -251,6 +254,10 @@ rhi::PipelineHandle ShadowPass::MakePipeline(const PipelineKey& key, MaterialId 
     {
         pd.bind_group_layouts[pd.bind_group_layout_count++] = materials_->JointLayout();
     }
+    if (key.instanced)
+    {
+        pd.bind_group_layouts[pd.bind_group_layout_count++] = materials_->InstanceLayout();
+    }
     pd.push_constant_bytes = sizeof(Mat4);
     pd.push_constant_stages = rhi::ShaderStage::Vertex;
     pd.debug_name = "shadow";
@@ -279,7 +286,7 @@ u32 ShadowPass::PipelineFor(const PipelineKey& key, MaterialId material)
 
 void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, const RenderScene& scene,
                             const ShadowCasters& casters, const GBufferPass* gbuffer, Span<const ShadowView> views,
-                            Span<const ShadowTile> tiles)
+                            Span<const ShadowTile> tiles, TerrainPass* terrain)
 {
     ENGINE_ASSERT(graph != nullptr && Valid(), "ShadowPass::AddToGraph: graph is null or the pass is not valid");
     ENGINE_ASSERT(rhi::FormatInfo(target.format).is_depth, "ShadowPass::AddToGraph: the format is not a depth format");
@@ -308,6 +315,13 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
     gbuffer_ = gbuffer;
     object_group_ = materials_->ObjectBindGroup(frame_->ObjectRegion());
     joint_group_ = {};
+    instance_group_ = {};
+    terrain_ = terrain;
+    if (terrain_ != nullptr)
+    {
+        terrain_pipelines_ = terrain_->PrepareShadowPipelines(target.format, target.depth_bias,
+                                                              target.depth_bias_slope);
+    }
 
     const bool can_clamp = device_->Caps().depth_clamp;
     const Span<const ShadowCaster> all = casters.Casters();
@@ -323,6 +337,8 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
         TileDraws out;
         out.view_projection = view.view_projection;
         out.rect = r;
+        out.view = tile.view;
+        out.clamp = view.open_near && can_clamp;
         out.first = static_cast<u32>(draws_.Size());
         for (const u32 index : casters.InView(tile.view))
         {
@@ -370,6 +386,49 @@ void ShadowPass::AddToGraph(RenderGraph* graph, const ShadowTarget& target, cons
             draw.morph_job = caster.morph_job;
             stats_.skinned += skinned ? 1u : 0u;
             stats_.morphed += morphed ? 1u : 0u;
+            stats_.cut_out += holes.CutOut() ? 1u : 0u;
+            draws_.Push(draw);
+        }
+        for (const ShadowInstances& set : casters.InstancesInView(tile.view))
+        {
+            const ShadowShaders holes = materials_->ShadowShadersOf(set.material);
+            const VertexModule& opaque = opaque_[2];
+            const GpuMesh* mesh = set.MeshIn(scene);
+            if (!instance_group_.IsValid())
+            {
+                instance_group_ = materials_->InstanceBindGroup(frame_->InstanceRegion());
+            }
+            Draw draw;
+            if (holes.CutOut())
+            {
+                draw.material = materials_->MaterialBindGroup(set.material);
+            }
+            const VertexLayoutData& layout = mesh->Layout();
+            PipelineKey key;
+            key.vertex = holes.CutOut() ? holes.vertex : opaque.vertex;
+            key.fragment = holes.fragment;
+            key.stride = layout.stride;
+            key.topology = mesh->Topology();
+            key.restart = mesh->HasPrimitiveRestart();
+            key.cull = materials_->CullModeOf(set.material);
+            key.clamp = out.clamp;
+            key.instanced = true;
+            const bool drawable = instance_group_.IsValid() && object_group_.IsValid() &&
+                                  (!holes.CutOut() || draw.material.IsValid()) &&
+                                  TakeInputs(holes.CutOut() ? *holes.reflection : opaque.reflection, layout, &key);
+            const u32 pipeline = drawable ? PipelineFor(key, set.material) : 0;
+            if (!drawable || !pipelines_[pipeline].pipeline.IsValid())
+            {
+                ++stats_.refused;
+                continue;
+            }
+            draw.key = MakeDrawSortKey(pipeline, holes.CutOut() ? set.material.index : 0, mesh->SortId());
+            draw.record = set.first;
+            draw.pipeline = pipeline;
+            draw.slot = set.slot;
+            draw.tree_mesh = set.tree_mesh;
+            draw.instances = set.count;
+            ++stats_.instanced;
             stats_.cut_out += holes.CutOut() ? 1u : 0u;
             draws_.Push(draw);
         }
@@ -431,7 +490,8 @@ void ShadowPass::Record(const PassExecuteContext& context, void* user)
     rhi::BindGroupHandle material;
     for (const TileDraws& tile : self->tiles_)
     {
-        if (tile.count == 0)
+        const bool ground = self->terrain_ != nullptr && self->terrain_->HasShadow(tile.view);
+        if (tile.count == 0 && !ground)
         {
             continue;
         }
@@ -448,10 +508,10 @@ void ShadowPass::Record(const PassExecuteContext& context, void* user)
                 {
                     list->SetBindGroup(kShadowObjectSet, self->object_group_);
                 }
-                if (key.skin_stride != 0)
+                if (key.skin_stride != 0 || key.instanced)
                 {
                     list->SetBindGroup(key.fragment.IsValid() ? kShadowMaterialSet + 1 : kShadowMaterialSet,
-                                       self->joint_group_);
+                                       key.instanced ? self->instance_group_ : self->joint_group_);
                 }
                 material = {};
                 bound = draw.pipeline;
@@ -471,6 +531,12 @@ void ShadowPass::Record(const PassExecuteContext& context, void* user)
                 list->SetVertexBuffer(slot, index_stream, 0);
                 index_slot = slot;
             }
+            if (draw.instances != 0)
+            {
+                const ShadowInstances set{draw.slot, draw.tree_mesh, MaterialId{}, draw.record, draw.instances};
+                set.MeshIn(*self->scene_)->Draw(list, draw.instances, draw.record, 0, 0);
+                continue;
+            }
             const RenderObject& object = self->scene_->ObjectAt(draw.slot);
             if (draw.morph_job != kNoMorphJob)
             {
@@ -481,6 +547,13 @@ void ShadowPass::Record(const PassExecuteContext& context, void* user)
             {
                 object.mesh->Draw(list, 1, draw.record, object.first_index, object.index_count);
             }
+        }
+        if (ground)
+        {
+            self->terrain_->RecordShadow(list, tile.view, tile.view_projection, tile.clamp, self->terrain_pipelines_);
+            // Its pipeline and groups replaced ours.
+            bound = 0xffffffffu;
+            index_slot = 0;
         }
     }
     list->EndRendering();

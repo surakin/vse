@@ -146,7 +146,7 @@ TEST_CASE("Shadows switch on and off at run time and leave nothing behind, also 
             const auto set = [&s](ShadowQuality quality)
             {
                 RenderSettings settings = s.frame.GetRenderer()->Settings();
-                settings.SetEnum(settings::kShadows, static_cast<u32>(quality));
+                settings.SetEnum(renderer::settings::kShadows, static_cast<u32>(quality));
                 REQUIRE(s.frame.GetRenderer()->ApplySettings(settings).ok);
             };
             const Vector<u8> plain = s.Draw();
@@ -207,7 +207,7 @@ TEST_CASE("A sun, an object or a distance that rules shadows out gives the pictu
         const Vector<u8> far_plain = off.Draw();
         CHECK_FALSE(Same(far_shadowed, far_plain));
         RenderSettings settings = s.frame.GetRenderer()->Settings();
-        settings.SetFloat(settings::kShadowDistance, 10.0f);
+        settings.SetFloat(renderer::settings::kShadowDistance, 10.0f);
         REQUIRE(s.frame.GetRenderer()->ApplySettings(settings).ok);
         CHECK(Same(s.Draw(), far_plain));
         s.camera = near;

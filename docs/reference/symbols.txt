@@ -15325,26 +15325,29 @@ renderer::GBufferPass::SetMotion(MotionHistory*,const Vec3&)	function	renderer	r
 renderer::GBufferPass::SetSamples(u32)	function	renderer	renderer-gbufferpass-setsamples-u32	renderer.md	engine/renderer/gbuffer.h:477
 renderer::GBufferPass::SetExtraTargetUsage(rhi::TextureUsage)	function	renderer	renderer-gbufferpass-setextratargetusage-rhi-textureusage	renderer.md	engine/renderer/gbuffer.h:486
 renderer::GBufferPass::SetViewPosition(const Vec3&)	function	renderer	renderer-gbufferpass-setviewposition-const-vec3-amp	renderer.md	engine/renderer/gbuffer.h:493
-renderer::GBufferPass::SetScheduler(jobs::Scheduler*)	function	renderer	renderer-gbufferpass-setscheduler-jobs-scheduler-star	renderer.md	engine/renderer/gbuffer.h:502
-renderer::GBufferPass::LastError() const	function	renderer	renderer-gbufferpass-lasterror-const	renderer.md	engine/renderer/gbuffer.h:507
-renderer::GBufferPass::Stats() const	function	renderer	renderer-gbufferpass-stats-const	renderer.md	engine/renderer/gbuffer.h:510
-renderer::GBufferPass::DrawnAt(u32) const	function	renderer	renderer-gbufferpass-drawnat-u32-const	renderer.md	engine/renderer/gbuffer.h:517
-renderer::GBufferPass::RequestMorph(const RenderObject&)	function	renderer	renderer-gbufferpass-requestmorph-const-renderobject-amp	renderer.md	engine/renderer/gbuffer.h:526
-renderer::GBufferPass::MorphedVertices() const	function	renderer	renderer-gbufferpass-morphedvertices-const	renderer.md	engine/renderer/gbuffer.h:532
-renderer::GBufferPass::MorphedOffset(u32) const	function	renderer	renderer-gbufferpass-morphedoffset-u32-const	renderer.md	engine/renderer/gbuffer.h:537
-renderer::GBufferDebugView	class	renderer	renderer-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:629
-renderer::GBufferDebugView::GBufferDebugView(rhi::Device*)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:637
-renderer::GBufferDebugView::~GBufferDebugView()	function	renderer	renderer-gbufferdebugview-tilde-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:639
-renderer::GBufferDebugView::GBufferDebugView(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:640
-renderer::GBufferDebugView::operator=(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-operator-eq-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:641
-renderer::GBufferDebugView::RegisterWith(DeviceResources*)	function	renderer	renderer-gbufferdebugview-registerwith-deviceresources-star	renderer.md	engine/renderer/gbuffer.h:649
-renderer::GBufferDebugView::Release()	function	renderer	renderer-gbufferdebugview-release	renderer.md	engine/renderer/gbuffer.h:652
-renderer::GBufferDebugView::Recreate(rhi::Device*)	function	renderer	renderer-gbufferdebugview-recreate-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:660
-renderer::GBufferDebugView::Live() const	function	renderer	renderer-gbufferdebugview-live-const	renderer.md	engine/renderer/gbuffer.h:661
-renderer::GBufferDebugView::RecreatableName() const	function	renderer	renderer-gbufferdebugview-recreatablename-const	renderer.md	engine/renderer/gbuffer.h:662
-renderer::GBufferDebugView::Valid() const	function	renderer	renderer-gbufferdebugview-valid-const	renderer.md	engine/renderer/gbuffer.h:666
-renderer::GBufferDebugView::SetInverseViewProjection(const Mat4&)	function	renderer	renderer-gbufferdebugview-setinverseviewprojection-const-mat4-amp	renderer.md	engine/renderer/gbuffer.h:674
-renderer::GBufferDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,GBufferLayer,GraphResource,rhi::Format,f32,f32)	function	renderer	renderer-gbufferdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-gbufferlayer-graphresource-rhi-format-f32-f32	renderer.md	engine/renderer/gbuffer.h:698
+renderer::GBufferPass::ViewPosition() const	function	renderer	renderer-gbufferpass-viewposition-const	renderer.md	engine/renderer/gbuffer.h:496
+renderer::GBufferPass::Scheduler() const	function	renderer	renderer-gbufferpass-scheduler-const	renderer.md	engine/renderer/gbuffer.h:500
+renderer::GBufferPass::TreeLodOf(u32,const InstanceTree*)	function	renderer	renderer-gbufferpass-treelodof-u32-const-instancetree-star	renderer.md	engine/renderer/gbuffer.h:509
+renderer::GBufferPass::SetScheduler(jobs::Scheduler*)	function	renderer	renderer-gbufferpass-setscheduler-jobs-scheduler-star	renderer.md	engine/renderer/gbuffer.h:523
+renderer::GBufferPass::LastError() const	function	renderer	renderer-gbufferpass-lasterror-const	renderer.md	engine/renderer/gbuffer.h:528
+renderer::GBufferPass::Stats() const	function	renderer	renderer-gbufferpass-stats-const	renderer.md	engine/renderer/gbuffer.h:531
+renderer::GBufferPass::DrawnAt(u32) const	function	renderer	renderer-gbufferpass-drawnat-u32-const	renderer.md	engine/renderer/gbuffer.h:538
+renderer::GBufferPass::RequestMorph(const RenderObject&)	function	renderer	renderer-gbufferpass-requestmorph-const-renderobject-amp	renderer.md	engine/renderer/gbuffer.h:547
+renderer::GBufferPass::MorphedVertices() const	function	renderer	renderer-gbufferpass-morphedvertices-const	renderer.md	engine/renderer/gbuffer.h:553
+renderer::GBufferPass::MorphedOffset(u32) const	function	renderer	renderer-gbufferpass-morphedoffset-u32-const	renderer.md	engine/renderer/gbuffer.h:558
+renderer::GBufferDebugView	class	renderer	renderer-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:652
+renderer::GBufferDebugView::GBufferDebugView(rhi::Device*)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:660
+renderer::GBufferDebugView::~GBufferDebugView()	function	renderer	renderer-gbufferdebugview-tilde-gbufferdebugview	renderer.md	engine/renderer/gbuffer.h:662
+renderer::GBufferDebugView::GBufferDebugView(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-gbufferdebugview-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:663
+renderer::GBufferDebugView::operator=(const GBufferDebugView&)	function	renderer	renderer-gbufferdebugview-operator-eq-const-gbufferdebugview-amp	renderer.md	engine/renderer/gbuffer.h:664
+renderer::GBufferDebugView::RegisterWith(DeviceResources*)	function	renderer	renderer-gbufferdebugview-registerwith-deviceresources-star	renderer.md	engine/renderer/gbuffer.h:672
+renderer::GBufferDebugView::Release()	function	renderer	renderer-gbufferdebugview-release	renderer.md	engine/renderer/gbuffer.h:675
+renderer::GBufferDebugView::Recreate(rhi::Device*)	function	renderer	renderer-gbufferdebugview-recreate-rhi-device-star	renderer.md	engine/renderer/gbuffer.h:683
+renderer::GBufferDebugView::Live() const	function	renderer	renderer-gbufferdebugview-live-const	renderer.md	engine/renderer/gbuffer.h:684
+renderer::GBufferDebugView::RecreatableName() const	function	renderer	renderer-gbufferdebugview-recreatablename-const	renderer.md	engine/renderer/gbuffer.h:685
+renderer::GBufferDebugView::Valid() const	function	renderer	renderer-gbufferdebugview-valid-const	renderer.md	engine/renderer/gbuffer.h:689
+renderer::GBufferDebugView::SetInverseViewProjection(const Mat4&)	function	renderer	renderer-gbufferdebugview-setinverseviewprojection-const-mat4-amp	renderer.md	engine/renderer/gbuffer.h:697
+renderer::GBufferDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,GBufferLayer,GraphResource,rhi::Format,f32,f32)	function	renderer	renderer-gbufferdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-gbufferlayer-graphresource-rhi-format-f32-f32	renderer.md	engine/renderer/gbuffer.h:721
 renderer::GlyphAtlasTexture	class	renderer	renderer-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:28
 renderer::GlyphAtlasTexture::GlyphAtlasTexture()	function	renderer	renderer-glyphatlastexture-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:31
 renderer::GlyphAtlasTexture::~GlyphAtlasTexture()	function	renderer	renderer-glyphatlastexture-tilde-glyphatlastexture	renderer.md	engine/renderer/glyph_atlas_texture.h:33
@@ -15591,34 +15594,45 @@ renderer::TreeCullParams	struct	renderer	renderer-treecullparams	renderer.md	eng
 renderer::TreeCullParams::frustum	variable	renderer	renderer-treecullparams-frustum	renderer.md	engine/renderer/instance_tree_cull.h:29
 renderer::TreeCullParams::render_origin	variable	renderer	renderer-treecullparams-render-origin	renderer.md	engine/renderer/instance_tree_cull.h:30
 renderer::TreeCullParams::camera_position	variable	renderer	renderer-treecullparams-camera-position	renderer.md	engine/renderer/instance_tree_cull.h:31
-renderer::TreeLodState	class	renderer	renderer-treelodstate	renderer.md	engine/renderer/instance_tree_cull.h:39
-renderer::TreeLodState::Reset()	function	renderer	renderer-treelodstate-reset	renderer.md	engine/renderer/instance_tree_cull.h:44
-renderer::TreeLodState::IsFor(u64) const	function	renderer	renderer-treelodstate-isfor-u64-const	renderer.md	engine/renderer/instance_tree_cull.h:53
-renderer::TreeVisibleNode	struct	renderer	renderer-treevisiblenode	renderer.md	engine/renderer/instance_tree_cull.h:65
-renderer::TreeVisibleNode::node	variable	renderer	renderer-treevisiblenode-node	renderer.md	engine/renderer/instance_tree_cull.h:67
-renderer::TreeVisibleNode::mesh	variable	renderer	renderer-treevisiblenode-mesh	renderer.md	engine/renderer/instance_tree_cull.h:68
-renderer::TreeVisibleNode::material_slot	variable	renderer	renderer-treevisiblenode-material-slot	renderer.md	engine/renderer/instance_tree_cull.h:69
-renderer::TreeVisibleNode::level	variable	renderer	renderer-treevisiblenode-level	renderer.md	engine/renderer/instance_tree_cull.h:70
-renderer::TreeDrawRun	struct	renderer	renderer-treedrawrun	renderer.md	engine/renderer/instance_tree_cull.h:76
-renderer::TreeDrawRun::mesh	variable	renderer	renderer-treedrawrun-mesh	renderer.md	engine/renderer/instance_tree_cull.h:78
-renderer::TreeDrawRun::material_slot	variable	renderer	renderer-treedrawrun-material-slot	renderer.md	engine/renderer/instance_tree_cull.h:79
-renderer::TreeDrawRun::level	variable	renderer	renderer-treedrawrun-level	renderer.md	engine/renderer/instance_tree_cull.h:80
-renderer::TreeDrawRun::first	variable	renderer	renderer-treedrawrun-first	renderer.md	engine/renderer/instance_tree_cull.h:81
-renderer::TreeDrawRun::count	variable	renderer	renderer-treedrawrun-count	renderer.md	engine/renderer/instance_tree_cull.h:82
-renderer::TreeCullStats	struct	renderer	renderer-treecullstats	renderer.md	engine/renderer/instance_tree_cull.h:88
-renderer::TreeCullStats::nodes_looked_at	variable	renderer	renderer-treecullstats-nodes-looked-at	renderer.md	engine/renderer/instance_tree_cull.h:90
-renderer::TreeCullStats::subtrees_skipped	variable	renderer	renderer-treecullstats-subtrees-skipped	renderer.md	engine/renderer/instance_tree_cull.h:91
-renderer::TreeCullStats::subtrees_accepted	variable	renderer	renderer-treecullstats-subtrees-accepted	renderer.md	engine/renderer/instance_tree_cull.h:93
-renderer::TreeCullStats::nodes_emitted	variable	renderer	renderer-treecullstats-nodes-emitted	renderer.md	engine/renderer/instance_tree_cull.h:94
-renderer::TreeCullStats::standins	variable	renderer	renderer-treecullstats-standins	renderer.md	engine/renderer/instance_tree_cull.h:95
-renderer::TreeCullStats::runs	variable	renderer	renderer-treecullstats-runs	renderer.md	engine/renderer/instance_tree_cull.h:96
-renderer::TreeCullResult	struct	renderer	renderer-treecullresult	renderer.md	engine/renderer/instance_tree_cull.h:102
-renderer::TreeCullResult::nodes	variable	renderer	renderer-treecullresult-nodes	renderer.md	engine/renderer/instance_tree_cull.h:104
-renderer::TreeCullResult::runs	variable	renderer	renderer-treecullresult-runs	renderer.md	engine/renderer/instance_tree_cull.h:105
-renderer::TreeCullResult::stats	variable	renderer	renderer-treecullresult-stats	renderer.md	engine/renderer/instance_tree_cull.h:106
-renderer::CullInstanceTree(const InstanceTree&,const TreeCullParams&,TreeLodState*,jobs::Scheduler*,TreeCullResult*)	function	renderer	renderer-cullinstancetree-const-instancetree-amp-const-treecullparams-amp-treelodstate-star-jobs-scheduler-star-treecullresult-star	renderer.md	engine/renderer/instance_tree_cull.h:122
-renderer::TreeLevelForDistance(const TreeLod&,f32)	function	renderer	renderer-treelevelfordistance-const-treelod-amp-f32	renderer.md	engine/renderer/instance_tree_cull.h:131
-renderer::CompactTreeNodes(const InstanceTree&,Span<const TreeVisibleNode>,const Vec3d&,Vector<InstanceRecord>*,Vector<InstanceExtra>*)	function	renderer	renderer-compacttreenodes-const-instancetree-amp-span-lt-const-treevisiblenode-gt-const-vec3d-amp-vector-lt-instancerecord-gt-star-vector-lt-instanceextra-gt-star	renderer.md	engine/renderer/instance_tree_cull.h:143
+renderer::TreeCullParams::keep_lod_state	variable	renderer	renderer-treecullparams-keep-lod-state	renderer.md	engine/renderer/instance_tree_cull.h:34
+renderer::TreeLodState	class	renderer	renderer-treelodstate	renderer.md	engine/renderer/instance_tree_cull.h:42
+renderer::TreeLodState::Reset()	function	renderer	renderer-treelodstate-reset	renderer.md	engine/renderer/instance_tree_cull.h:47
+renderer::TreeLodState::IsFor(u64) const	function	renderer	renderer-treelodstate-isfor-u64-const	renderer.md	engine/renderer/instance_tree_cull.h:56
+renderer::TreeVisibleNode	struct	renderer	renderer-treevisiblenode	renderer.md	engine/renderer/instance_tree_cull.h:68
+renderer::TreeVisibleNode::node	variable	renderer	renderer-treevisiblenode-node	renderer.md	engine/renderer/instance_tree_cull.h:70
+renderer::TreeVisibleNode::mesh	variable	renderer	renderer-treevisiblenode-mesh	renderer.md	engine/renderer/instance_tree_cull.h:71
+renderer::TreeVisibleNode::material_slot	variable	renderer	renderer-treevisiblenode-material-slot	renderer.md	engine/renderer/instance_tree_cull.h:72
+renderer::TreeVisibleNode::level	variable	renderer	renderer-treevisiblenode-level	renderer.md	engine/renderer/instance_tree_cull.h:73
+renderer::TreeDrawRun	struct	renderer	renderer-treedrawrun	renderer.md	engine/renderer/instance_tree_cull.h:79
+renderer::TreeDrawRun::mesh	variable	renderer	renderer-treedrawrun-mesh	renderer.md	engine/renderer/instance_tree_cull.h:81
+renderer::TreeDrawRun::material_slot	variable	renderer	renderer-treedrawrun-material-slot	renderer.md	engine/renderer/instance_tree_cull.h:82
+renderer::TreeDrawRun::level	variable	renderer	renderer-treedrawrun-level	renderer.md	engine/renderer/instance_tree_cull.h:83
+renderer::TreeDrawRun::first	variable	renderer	renderer-treedrawrun-first	renderer.md	engine/renderer/instance_tree_cull.h:84
+renderer::TreeDrawRun::count	variable	renderer	renderer-treedrawrun-count	renderer.md	engine/renderer/instance_tree_cull.h:85
+renderer::TreeCullStats	struct	renderer	renderer-treecullstats	renderer.md	engine/renderer/instance_tree_cull.h:91
+renderer::TreeCullStats::nodes_looked_at	variable	renderer	renderer-treecullstats-nodes-looked-at	renderer.md	engine/renderer/instance_tree_cull.h:93
+renderer::TreeCullStats::subtrees_skipped	variable	renderer	renderer-treecullstats-subtrees-skipped	renderer.md	engine/renderer/instance_tree_cull.h:94
+renderer::TreeCullStats::subtrees_accepted	variable	renderer	renderer-treecullstats-subtrees-accepted	renderer.md	engine/renderer/instance_tree_cull.h:96
+renderer::TreeCullStats::nodes_emitted	variable	renderer	renderer-treecullstats-nodes-emitted	renderer.md	engine/renderer/instance_tree_cull.h:97
+renderer::TreeCullStats::standins	variable	renderer	renderer-treecullstats-standins	renderer.md	engine/renderer/instance_tree_cull.h:98
+renderer::TreeCullStats::runs	variable	renderer	renderer-treecullstats-runs	renderer.md	engine/renderer/instance_tree_cull.h:99
+renderer::TreeCullResult	struct	renderer	renderer-treecullresult	renderer.md	engine/renderer/instance_tree_cull.h:105
+renderer::TreeCullResult::nodes	variable	renderer	renderer-treecullresult-nodes	renderer.md	engine/renderer/instance_tree_cull.h:107
+renderer::TreeCullResult::runs	variable	renderer	renderer-treecullresult-runs	renderer.md	engine/renderer/instance_tree_cull.h:108
+renderer::TreeCullResult::stats	variable	renderer	renderer-treecullresult-stats	renderer.md	engine/renderer/instance_tree_cull.h:109
+renderer::CullInstanceTree(const InstanceTree&,const TreeCullParams&,TreeLodState*,jobs::Scheduler*,TreeCullResult*)	function	renderer	renderer-cullinstancetree-const-instancetree-amp-const-treecullparams-amp-treelodstate-star-jobs-scheduler-star-treecullresult-star	renderer.md	engine/renderer/instance_tree_cull.h:125
+renderer::TreeLevelForDistance(const TreeLod&,f32)	function	renderer	renderer-treelevelfordistance-const-treelod-amp-f32	renderer.md	engine/renderer/instance_tree_cull.h:134
+renderer::CompactTreeNodes(const InstanceTree&,Span<const TreeVisibleNode>,const Vec3d&,Vector<InstanceRecord>*,Vector<InstanceExtra>*)	function	renderer	renderer-compacttreenodes-const-instancetree-amp-span-lt-const-treevisiblenode-gt-const-vec3d-amp-vector-lt-instancerecord-gt-star-vector-lt-instanceextra-gt-star	renderer.md	engine/renderer/instance_tree_cull.h:146
+renderer::InstanceMeshRadius(const GpuMesh&)	function	renderer	renderer-instancemeshradius-const-gpumesh-amp	renderer.md	engine/renderer/instance_write.h:23
+renderer::WrittenInstances	struct	renderer	renderer-writteninstances	renderer.md	engine/renderer/instance_write.h:28
+renderer::WrittenInstances::first	variable	renderer	renderer-writteninstances-first	renderer.md	engine/renderer/instance_write.h:30
+renderer::WrittenInstances::count	variable	renderer	renderer-writteninstances-count	renderer.md	engine/renderer/instance_write.h:31
+renderer::WrittenInstances::dropped	variable	renderer	renderer-writteninstances-dropped	renderer.md	engine/renderer/instance_write.h:32
+renderer::InstanceRoom(const FrameResources&,bool)	function	renderer	renderer-instanceroom-const-frameresources-amp-bool	renderer.md	engine/renderer/instance_write.h:41
+renderer::FrustumInInstanceSpace(const Frustum&,const InstancedObject&)	function	renderer	renderer-frustumininstancespace-const-frustum-amp-const-instancedobject-amp	renderer.md	engine/renderer/instance_write.h:48
+renderer::PointInInstanceSpace(const Vec3&,const InstancedObject&)	function	renderer	renderer-pointininstancespace-const-vec3-amp-const-instancedobject-amp	renderer.md	engine/renderer/instance_write.h:55
+renderer::WriteSetInstances(FrameResources*,const InstancedObject&,Span<const InstanceRun>,u32,u32,u32)	function	renderer	renderer-writesetinstances-frameresources-star-const-instancedobject-amp-span-lt-const-instancerun-gt-u32-u32-u32	renderer.md	engine/renderer/instance_write.h:70
+renderer::WriteTreeInstances(FrameResources*,const InstancedObject&,Span<const InstanceRecord>,Span<const InstanceExtra>,u32,u32)	function	renderer	renderer-writetreeinstances-frameresources-star-const-instancedobject-amp-span-lt-const-instancerecord-gt-span-lt-const-instanceextra-gt-u32-u32	renderer.md	engine/renderer/instance_write.h:85
 renderer::kLightAccumFormat	variable	renderer	renderer-klightaccumformat	renderer.md	engine/renderer/lighting.h:44
 renderer::SurfacePoint	struct	renderer	renderer-surfacepoint	renderer.md	engine/renderer/lighting.h:49
 renderer::SurfacePoint::albedo	variable	renderer	renderer-surfacepoint-albedo	renderer.md	engine/renderer/lighting.h:52
@@ -15799,21 +15813,22 @@ renderer::MaterialSystem::ParameterRegion(MaterialId) const	function	renderer	re
 renderer::MaterialSystem::FrameLayout() const	function	renderer	renderer-materialsystem-framelayout-const	renderer.md	engine/renderer/material.h:668
 renderer::MaterialSystem::ObjectLayout() const	function	renderer	renderer-materialsystem-objectlayout-const	renderer.md	engine/renderer/material.h:671
 renderer::MaterialSystem::JointLayout() const	function	renderer	renderer-materialsystem-jointlayout-const	renderer.md	engine/renderer/material.h:674
-renderer::MaterialSystem::ObjectIndexStream() const	function	renderer	renderer-materialsystem-objectindexstream-const	renderer.md	engine/renderer/material.h:685
-renderer::MaterialSystem::ObjectIndexSlot()	function	renderer	renderer-materialsystem-objectindexslot	renderer.md	engine/renderer/material.h:691
-renderer::MaterialSystem::ObjectIndexSlotFor(bool)	function	renderer	renderer-materialsystem-objectindexslotfor-bool	renderer.md	engine/renderer/material.h:698
-renderer::MaterialSystem::AddObjectIndexAttribute(const rhi::Device&,rhi::VertexBindingDesc*,u32*,u32,rhi::VertexAttributeDesc*,u32*,u32,u32)	function	renderer	renderer-materialsystem-addobjectindexattribute-const-rhi-device-amp-rhi-vertexbindingdesc-star-u32-star-u32-rhi-vertexattributedesc-star-u32-star-u32-u32	renderer.md	engine/renderer/material.h:716
-renderer::MaterialSystem::MaterialLayout(MaterialId) const	function	renderer	renderer-materialsystem-materiallayout-materialid-const	renderer.md	engine/renderer/material.h:723
-renderer::MaterialSystem::EffectiveTexture(MaterialId,const char*) const	function	renderer	renderer-materialsystem-effectivetexture-materialid-const-char-star-const	renderer.md	engine/renderer/material.h:733
-renderer::MaterialSystem::GetDefaultTexture(DefaultTexture) const	function	renderer	renderer-materialsystem-getdefaulttexture-defaulttexture-const	renderer.md	engine/renderer/material.h:741
-renderer::MaterialSystem::GetPipeline(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-getpipeline-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:761
-renderer::MaterialSystem::Warmup(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-warmup-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:775
-renderer::MaterialSystem::BindGroupRebuilds(MaterialId) const	function	renderer	renderer-materialsystem-bindgrouprebuilds-materialid-const	renderer.md	engine/renderer/material.h:782
-renderer::MaterialSystem::Stats() const	function	renderer	renderer-materialsystem-stats-const	renderer.md	engine/renderer/material.h:786
-renderer::MaterialSystem::Release()	function	renderer	renderer-materialsystem-release	renderer.md	engine/renderer/material.h:791
-renderer::MaterialSystem::Recreate(rhi::Device*)	function	renderer	renderer-materialsystem-recreate-rhi-device-star	renderer.md	engine/renderer/material.h:799
-renderer::MaterialSystem::Live() const	function	renderer	renderer-materialsystem-live-const	renderer.md	engine/renderer/material.h:800
-renderer::MaterialSystem::RecreatableName() const	function	renderer	renderer-materialsystem-recreatablename-const	renderer.md	engine/renderer/material.h:801
+renderer::MaterialSystem::InstanceLayout() const	function	renderer	renderer-materialsystem-instancelayout-const	renderer.md	engine/renderer/material.h:677
+renderer::MaterialSystem::ObjectIndexStream() const	function	renderer	renderer-materialsystem-objectindexstream-const	renderer.md	engine/renderer/material.h:688
+renderer::MaterialSystem::ObjectIndexSlot()	function	renderer	renderer-materialsystem-objectindexslot	renderer.md	engine/renderer/material.h:694
+renderer::MaterialSystem::ObjectIndexSlotFor(bool)	function	renderer	renderer-materialsystem-objectindexslotfor-bool	renderer.md	engine/renderer/material.h:701
+renderer::MaterialSystem::AddObjectIndexAttribute(const rhi::Device&,rhi::VertexBindingDesc*,u32*,u32,rhi::VertexAttributeDesc*,u32*,u32,u32)	function	renderer	renderer-materialsystem-addobjectindexattribute-const-rhi-device-amp-rhi-vertexbindingdesc-star-u32-star-u32-rhi-vertexattributedesc-star-u32-star-u32-u32	renderer.md	engine/renderer/material.h:719
+renderer::MaterialSystem::MaterialLayout(MaterialId) const	function	renderer	renderer-materialsystem-materiallayout-materialid-const	renderer.md	engine/renderer/material.h:726
+renderer::MaterialSystem::EffectiveTexture(MaterialId,const char*) const	function	renderer	renderer-materialsystem-effectivetexture-materialid-const-char-star-const	renderer.md	engine/renderer/material.h:736
+renderer::MaterialSystem::GetDefaultTexture(DefaultTexture) const	function	renderer	renderer-materialsystem-getdefaulttexture-defaulttexture-const	renderer.md	engine/renderer/material.h:744
+renderer::MaterialSystem::GetPipeline(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-getpipeline-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:764
+renderer::MaterialSystem::Warmup(MaterialId,const PipelineTarget&,const VertexLayoutData&,rhi::PrimitiveTopology,bool)	function	renderer	renderer-materialsystem-warmup-materialid-const-pipelinetarget-amp-const-vertexlayoutdata-amp-rhi-primitivetopology-bool	renderer.md	engine/renderer/material.h:778
+renderer::MaterialSystem::BindGroupRebuilds(MaterialId) const	function	renderer	renderer-materialsystem-bindgrouprebuilds-materialid-const	renderer.md	engine/renderer/material.h:785
+renderer::MaterialSystem::Stats() const	function	renderer	renderer-materialsystem-stats-const	renderer.md	engine/renderer/material.h:789
+renderer::MaterialSystem::Release()	function	renderer	renderer-materialsystem-release	renderer.md	engine/renderer/material.h:794
+renderer::MaterialSystem::Recreate(rhi::Device*)	function	renderer	renderer-materialsystem-recreate-rhi-device-star	renderer.md	engine/renderer/material.h:802
+renderer::MaterialSystem::Live() const	function	renderer	renderer-materialsystem-live-const	renderer.md	engine/renderer/material.h:803
+renderer::MaterialSystem::RecreatableName() const	function	renderer	renderer-materialsystem-recreatablename-const	renderer.md	engine/renderer/material.h:804
 renderer::StandardVertex	struct	renderer	renderer-standardvertex	renderer.md	engine/renderer/mesh.h:25
 renderer::StandardVertex::position	variable	renderer	renderer-standardvertex-position	renderer.md	engine/renderer/mesh.h:28
 renderer::StandardVertex::normal	variable	renderer	renderer-standardvertex-normal	renderer.md	engine/renderer/mesh.h:30
@@ -16499,50 +16514,52 @@ renderer::SceneShadowStats::suns_without_map	variable	renderer	renderer-scenesha
 renderer::SceneShadowStats::caster_room	variable	renderer	renderer-sceneshadowstats-caster-room	renderer.md	engine/renderer/scene_frame.h:186
 renderer::SceneShadowStats::casters	variable	renderer	renderer-sceneshadowstats-casters	renderer.md	engine/renderer/scene_frame.h:188
 renderer::SceneShadowStats::sun	variable	renderer	renderer-sceneshadowstats-sun	renderer.md	engine/renderer/scene_frame.h:190
-renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:199
-renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:203
-renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:205
-renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:206
-renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:207
-renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:213
-renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:217
-renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:219
-renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:225
-renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:230
-renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:232
-renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:235
-renderer::SceneFrame::SetFrameOverlay(void(*)(const FrameContext&,void*),void*)	function	renderer	renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star	renderer.md	engine/renderer/scene_frame.h:243
-renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:249
-renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:260
-renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:272
-renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:283
-renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:288
-renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:294
-renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:300
-renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:304
-renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:307
-renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:310
-renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:313
-renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:315
-renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:322
-renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:326
-renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:330
-renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:333
-renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:335
-renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:342
-renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:346
-renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:350
-renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:357
-renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:361
-renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:365
-renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:370
-renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:372
-renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:374
-renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:376
-renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:378
-renderer::SceneFrame::Shadows() const	function	renderer	renderer-sceneframe-shadows-const	renderer.md	engine/renderer/scene_frame.h:382
-renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:384
-renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:388
+renderer::SceneShadowStats::terrain_tiles	variable	renderer	renderer-sceneshadowstats-terrain-tiles	renderer.md	engine/renderer/scene_frame.h:192
+renderer::SceneShadowStats::terrain_tiles_dropped	variable	renderer	renderer-sceneshadowstats-terrain-tiles-dropped	renderer.md	engine/renderer/scene_frame.h:194
+renderer::SceneFrame	class	renderer	renderer-sceneframe	renderer.md	engine/renderer/scene_frame.h:203
+renderer::SceneFrame::SceneFrame()	function	renderer	renderer-sceneframe-sceneframe	renderer.md	engine/renderer/scene_frame.h:207
+renderer::SceneFrame::~SceneFrame()	function	renderer	renderer-sceneframe-tilde-sceneframe	renderer.md	engine/renderer/scene_frame.h:209
+renderer::SceneFrame::SceneFrame(const SceneFrame&)	function	renderer	renderer-sceneframe-sceneframe-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:210
+renderer::SceneFrame::operator=(const SceneFrame&)	function	renderer	renderer-sceneframe-operator-eq-const-sceneframe-amp	renderer.md	engine/renderer/scene_frame.h:211
+renderer::SceneFrame::Create(const SceneFrameSetup&)	function	renderer	renderer-sceneframe-create-const-sceneframesetup-amp	renderer.md	engine/renderer/scene_frame.h:217
+renderer::SceneFrame::Rebind(rhi::Device*,rhi::Swapchain*)	function	renderer	renderer-sceneframe-rebind-rhi-device-star-rhi-swapchain-star	renderer.md	engine/renderer/scene_frame.h:221
+renderer::SceneFrame::Destroy()	function	renderer	renderer-sceneframe-destroy	renderer.md	engine/renderer/scene_frame.h:223
+renderer::SceneFrame::GetRenderer()	function	renderer	renderer-sceneframe-getrenderer	renderer.md	engine/renderer/scene_frame.h:229
+renderer::SceneFrame::Materials()	function	renderer	renderer-sceneframe-materials	renderer.md	engine/renderer/scene_frame.h:234
+renderer::SceneFrame::Templates() const	function	renderer	renderer-sceneframe-templates-const	renderer.md	engine/renderer/scene_frame.h:236
+renderer::SceneFrame::SetCompose(const SceneFrameCompose&)	function	renderer	renderer-sceneframe-setcompose-const-sceneframecompose-amp	renderer.md	engine/renderer/scene_frame.h:239
+renderer::SceneFrame::SetFrameOverlay(void(*)(const FrameContext&,void*),void*)	function	renderer	renderer-sceneframe-setframeoverlay-void-star-const-framecontext-amp-void-star-void-star	renderer.md	engine/renderer/scene_frame.h:247
+renderer::SceneFrame::SetTime(f32,f32)	function	renderer	renderer-sceneframe-settime-f32-f32	renderer.md	engine/renderer/scene_frame.h:253
+renderer::SceneFrame::SetEnvironment(f32,const Vec3&,f32)	function	renderer	renderer-sceneframe-setenvironment-f32-const-vec3-amp-f32	renderer.md	engine/renderer/scene_frame.h:264
+renderer::SceneFrame::SetExposure(f32)	function	renderer	renderer-sceneframe-setexposure-f32	renderer.md	engine/renderer/scene_frame.h:276
+renderer::SceneFrame::SetSky(const SkySettings&,f32)	function	renderer	renderer-sceneframe-setsky-const-skysettings-amp-f32	renderer.md	engine/renderer/scene_frame.h:287
+renderer::SceneFrame::CutHistory()	function	renderer	renderer-sceneframe-cuthistory	renderer.md	engine/renderer/scene_frame.h:292
+renderer::SceneFrame::FollowSettings(const RenderSettings&)	function	renderer	renderer-sceneframe-followsettings-const-rendersettings-amp	renderer.md	engine/renderer/scene_frame.h:298
+renderer::SceneFrame::SetTerrainSelect(const TerrainSelectSettings&)	function	renderer	renderer-sceneframe-setterrainselect-const-terrainselectsettings-amp	renderer.md	engine/renderer/scene_frame.h:304
+renderer::SceneFrame::TerrainSelect() const	function	renderer	renderer-sceneframe-terrainselect-const	renderer.md	engine/renderer/scene_frame.h:308
+renderer::SceneFrame::TerrainTilesDrawn() const	function	renderer	renderer-sceneframe-terraintilesdrawn-const	renderer.md	engine/renderer/scene_frame.h:311
+renderer::SceneFrame::TerrainTilesDropped() const	function	renderer	renderer-sceneframe-terraintilesdropped-const	renderer.md	engine/renderer/scene_frame.h:314
+renderer::SceneFrame::Sky() const	function	renderer	renderer-sceneframe-sky-const	renderer.md	engine/renderer/scene_frame.h:317
+renderer::SceneFrame::Render(const RenderScene*,const Camera*,const FrameTarget*)	function	renderer	renderer-sceneframe-render-const-renderscene-star-const-camera-star-const-frametarget-star	renderer.md	engine/renderer/scene_frame.h:319
+renderer::SceneFrame::SetOverlay(bool,StringView,StringView)	function	renderer	renderer-sceneframe-setoverlay-bool-stringview-stringview	renderer.md	engine/renderer/scene_frame.h:326
+renderer::SceneFrame::OverlayAvailable() const	function	renderer	renderer-sceneframe-overlayavailable-const	renderer.md	engine/renderer/scene_frame.h:330
+renderer::SceneFrame::OverlayOn() const	function	renderer	renderer-sceneframe-overlayon-const	renderer.md	engine/renderer/scene_frame.h:334
+renderer::SceneFrame::SetOverlayScale(f32)	function	renderer	renderer-sceneframe-setoverlayscale-f32	renderer.md	engine/renderer/scene_frame.h:337
+renderer::SceneFrame::OverlayStats() const	function	renderer	renderer-sceneframe-overlaystats-const	renderer.md	engine/renderer/scene_frame.h:339
+renderer::SceneFrame::OpenLabelFont(ByteSpan)	function	renderer	renderer-sceneframe-openlabelfont-bytespan	renderer.md	engine/renderer/scene_frame.h:346
+renderer::SceneFrame::LabelsAvailable() const	function	renderer	renderer-sceneframe-labelsavailable-const	renderer.md	engine/renderer/scene_frame.h:350
+renderer::SceneFrame::BeginLabels()	function	renderer	renderer-sceneframe-beginlabels	renderer.md	engine/renderer/scene_frame.h:354
+renderer::SceneFrame::AddLabel(StringView,f32,f32,u32,u32,u32)	function	renderer	renderer-sceneframe-addlabel-stringview-f32-f32-u32-u32-u32	renderer.md	engine/renderer/scene_frame.h:361
+renderer::SceneFrame::LabelsQueued() const	function	renderer	renderer-sceneframe-labelsqueued-const	renderer.md	engine/renderer/scene_frame.h:365
+renderer::SceneFrame::LabelMissingGlyphs() const	function	renderer	renderer-sceneframe-labelmissingglyphs-const	renderer.md	engine/renderer/scene_frame.h:369
+renderer::SceneFrame::LastError() const	function	renderer	renderer-sceneframe-lasterror-const	renderer.md	engine/renderer/scene_frame.h:374
+renderer::SceneFrame::Stats() const	function	renderer	renderer-sceneframe-stats-const	renderer.md	engine/renderer/scene_frame.h:376
+renderer::SceneFrame::PoolStats() const	function	renderer	renderer-sceneframe-poolstats-const	renderer.md	engine/renderer/scene_frame.h:378
+renderer::SceneFrame::GBufferStatistics() const	function	renderer	renderer-sceneframe-gbufferstatistics-const	renderer.md	engine/renderer/scene_frame.h:380
+renderer::SceneFrame::Lights() const	function	renderer	renderer-sceneframe-lights-const	renderer.md	engine/renderer/scene_frame.h:382
+renderer::SceneFrame::Shadows() const	function	renderer	renderer-sceneframe-shadows-const	renderer.md	engine/renderer/scene_frame.h:386
+renderer::SceneFrame::PointDraws() const	function	renderer	renderer-sceneframe-pointdraws-const	renderer.md	engine/renderer/scene_frame.h:388
+renderer::SceneFrame::LastGBufferOk() const	function	renderer	renderer-sceneframe-lastgbufferok-const	renderer.md	engine/renderer/scene_frame.h:392
 renderer::kMaxPermutationOptions	variable	renderer	renderer-kmaxpermutationoptions	renderer.md	engine/renderer/shader_permutation.h:19
 renderer::kMaxPermutationKeys	variable	renderer	renderer-kmaxpermutationkeys	renderer.md	engine/renderer/shader_permutation.h:21
 renderer::PermutationKey	struct	renderer	renderer-permutationkey	renderer.md	engine/renderer/shader_permutation.h:26
@@ -16660,27 +16677,40 @@ renderer::VertexLayoutData::attribute_count	variable	renderer	renderer-vertexlay
 renderer::VertexLayoutData::stride	variable	renderer	renderer-vertexlayoutdata-stride	renderer.md	engine/renderer/shader_reflection.h:306
 renderer::VertexLayoutData::skin_stride	variable	renderer	renderer-vertexlayoutdata-skin-stride	renderer.md	engine/renderer/shader_reflection.h:309
 renderer::BuildVertexLayout(const ShaderReflection&,u32,VertexLayoutData*,ReflectionError*)	function	renderer	renderer-buildvertexlayout-const-shaderreflection-amp-u32-vertexlayoutdata-star-reflectionerror-star	renderer.md	engine/renderer/shader_reflection.h:325
-renderer::ShadowCaster	struct	renderer	renderer-shadowcaster	renderer.md	engine/renderer/shadow_casters.h:21
-renderer::ShadowCaster::slot	variable	renderer	renderer-shadowcaster-slot	renderer.md	engine/renderer/shadow_casters.h:23
-renderer::ShadowCaster::record	variable	renderer	renderer-shadowcaster-record	renderer.md	engine/renderer/shadow_casters.h:24
-renderer::ShadowCaster::joint_offset	variable	renderer	renderer-shadowcaster-joint-offset	renderer.md	engine/renderer/shadow_casters.h:25
-renderer::ShadowCaster::morph_job	variable	renderer	renderer-shadowcaster-morph-job	renderer.md	engine/renderer/shadow_casters.h:26
-renderer::ShadowCaster::material	variable	renderer	renderer-shadowcaster-material	renderer.md	engine/renderer/shadow_casters.h:27
-renderer::ShadowCasterStats	struct	renderer	renderer-shadowcasterstats	renderer.md	engine/renderer/shadow_casters.h:33
-renderer::ShadowCasterStats::casters	variable	renderer	renderer-shadowcasterstats-casters	renderer.md	engine/renderer/shadow_casters.h:36
-renderer::ShadowCasterStats::view_casters	variable	renderer	renderer-shadowcasterstats-view-casters	renderer.md	engine/renderer/shadow_casters.h:38
-renderer::ShadowCasterStats::shared	variable	renderer	renderer-shadowcasterstats-shared	renderer.md	engine/renderer/shadow_casters.h:40
-renderer::ShadowCasterStats::written	variable	renderer	renderer-shadowcasterstats-written	renderer.md	engine/renderer/shadow_casters.h:42
-renderer::ShadowCasterStats::blended	variable	renderer	renderer-shadowcasterstats-blended	renderer.md	engine/renderer/shadow_casters.h:44
-renderer::ShadowCasterStats::refused	variable	renderer	renderer-shadowcasterstats-refused	renderer.md	engine/renderer/shadow_casters.h:47
-renderer::ShadowCasterStats::records_dropped	variable	renderer	renderer-shadowcasterstats-records-dropped	renderer.md	engine/renderer/shadow_casters.h:50
-renderer::ShadowCasterStats::joints_dropped	variable	renderer	renderer-shadowcasterstats-joints-dropped	renderer.md	engine/renderer/shadow_casters.h:52
-renderer::ShadowCasters	class	renderer	renderer-shadowcasters	renderer.md	engine/renderer/shadow_casters.h:60
-renderer::ShadowCasters::ShadowCasters(MaterialSystem*,FrameResources*)	function	renderer	renderer-shadowcasters-shadowcasters-materialsystem-star-frameresources-star	renderer.md	engine/renderer/shadow_casters.h:69
-renderer::ShadowCasters::Gather(const RenderScene&,Span<const ShadowView>,GBufferPass*)	function	renderer	renderer-shadowcasters-gather-const-renderscene-amp-span-lt-const-shadowview-gt-gbufferpass-star	renderer.md	engine/renderer/shadow_casters.h:86
-renderer::ShadowCasters::Casters() const	function	renderer	renderer-shadowcasters-casters-const	renderer.md	engine/renderer/shadow_casters.h:91
-renderer::ShadowCasters::InView(u32) const	function	renderer	renderer-shadowcasters-inview-u32-const	renderer.md	engine/renderer/shadow_casters.h:97
-renderer::ShadowCasters::Stats() const	function	renderer	renderer-shadowcasters-stats-const	renderer.md	engine/renderer/shadow_casters.h:100
+renderer::ShadowCaster	struct	renderer	renderer-shadowcaster	renderer.md	engine/renderer/shadow_casters.h:24
+renderer::ShadowCaster::slot	variable	renderer	renderer-shadowcaster-slot	renderer.md	engine/renderer/shadow_casters.h:26
+renderer::ShadowCaster::record	variable	renderer	renderer-shadowcaster-record	renderer.md	engine/renderer/shadow_casters.h:27
+renderer::ShadowCaster::joint_offset	variable	renderer	renderer-shadowcaster-joint-offset	renderer.md	engine/renderer/shadow_casters.h:28
+renderer::ShadowCaster::morph_job	variable	renderer	renderer-shadowcaster-morph-job	renderer.md	engine/renderer/shadow_casters.h:29
+renderer::ShadowCaster::material	variable	renderer	renderer-shadowcaster-material	renderer.md	engine/renderer/shadow_casters.h:30
+renderer::kNoTreeMeshSlot	variable	renderer	renderer-knotreemeshslot	renderer.md	engine/renderer/shadow_casters.h:34
+renderer::ShadowInstances	struct	renderer	renderer-shadowinstances	renderer.md	engine/renderer/shadow_casters.h:39
+renderer::ShadowInstances::slot	variable	renderer	renderer-shadowinstances-slot	renderer.md	engine/renderer/shadow_casters.h:41
+renderer::ShadowInstances::tree_mesh	variable	renderer	renderer-shadowinstances-tree-mesh	renderer.md	engine/renderer/shadow_casters.h:42
+renderer::ShadowInstances::material	variable	renderer	renderer-shadowinstances-material	renderer.md	engine/renderer/shadow_casters.h:43
+renderer::ShadowInstances::first	variable	renderer	renderer-shadowinstances-first	renderer.md	engine/renderer/shadow_casters.h:44
+renderer::ShadowInstances::count	variable	renderer	renderer-shadowinstances-count	renderer.md	engine/renderer/shadow_casters.h:45
+renderer::ShadowInstances::MeshIn(const RenderScene&) const	function	renderer	renderer-shadowinstances-meshin-const-renderscene-amp-const	renderer.md	engine/renderer/shadow_casters.h:52
+renderer::ShadowCasterStats	struct	renderer	renderer-shadowcasterstats	renderer.md	engine/renderer/shadow_casters.h:62
+renderer::ShadowCasterStats::casters	variable	renderer	renderer-shadowcasterstats-casters	renderer.md	engine/renderer/shadow_casters.h:65
+renderer::ShadowCasterStats::view_casters	variable	renderer	renderer-shadowcasterstats-view-casters	renderer.md	engine/renderer/shadow_casters.h:67
+renderer::ShadowCasterStats::shared	variable	renderer	renderer-shadowcasterstats-shared	renderer.md	engine/renderer/shadow_casters.h:69
+renderer::ShadowCasterStats::written	variable	renderer	renderer-shadowcasterstats-written	renderer.md	engine/renderer/shadow_casters.h:71
+renderer::ShadowCasterStats::blended	variable	renderer	renderer-shadowcasterstats-blended	renderer.md	engine/renderer/shadow_casters.h:73
+renderer::ShadowCasterStats::refused	variable	renderer	renderer-shadowcasterstats-refused	renderer.md	engine/renderer/shadow_casters.h:76
+renderer::ShadowCasterStats::records_dropped	variable	renderer	renderer-shadowcasterstats-records-dropped	renderer.md	engine/renderer/shadow_casters.h:79
+renderer::ShadowCasterStats::joints_dropped	variable	renderer	renderer-shadowcasterstats-joints-dropped	renderer.md	engine/renderer/shadow_casters.h:81
+renderer::ShadowCasterStats::instance_draws	variable	renderer	renderer-shadowcasterstats-instance-draws	renderer.md	engine/renderer/shadow_casters.h:84
+renderer::ShadowCasterStats::instances	variable	renderer	renderer-shadowcasterstats-instances	renderer.md	engine/renderer/shadow_casters.h:86
+renderer::ShadowCasterStats::instances_dropped	variable	renderer	renderer-shadowcasterstats-instances-dropped	renderer.md	engine/renderer/shadow_casters.h:89
+renderer::ShadowCasterStats::instance_chunks_tested	variable	renderer	renderer-shadowcasterstats-instance-chunks-tested	renderer.md	engine/renderer/shadow_casters.h:91
+renderer::ShadowCasters	class	renderer	renderer-shadowcasters	renderer.md	engine/renderer/shadow_casters.h:99
+renderer::ShadowCasters::ShadowCasters(MaterialSystem*,FrameResources*)	function	renderer	renderer-shadowcasters-shadowcasters-materialsystem-star-frameresources-star	renderer.md	engine/renderer/shadow_casters.h:108
+renderer::ShadowCasters::Gather(const RenderScene&,Span<const ShadowView>,GBufferPass*)	function	renderer	renderer-shadowcasters-gather-const-renderscene-amp-span-lt-const-shadowview-gt-gbufferpass-star	renderer.md	engine/renderer/shadow_casters.h:130
+renderer::ShadowCasters::Casters() const	function	renderer	renderer-shadowcasters-casters-const	renderer.md	engine/renderer/shadow_casters.h:135
+renderer::ShadowCasters::InView(u32) const	function	renderer	renderer-shadowcasters-inview-u32-const	renderer.md	engine/renderer/shadow_casters.h:141
+renderer::ShadowCasters::InstancesInView(u32) const	function	renderer	renderer-shadowcasters-instancesinview-u32-const	renderer.md	engine/renderer/shadow_casters.h:147
+renderer::ShadowCasters::Stats() const	function	renderer	renderer-shadowcasters-stats-const	renderer.md	engine/renderer/shadow_casters.h:150
 renderer::ShadowDebugInput	struct	renderer	renderer-shadowdebuginput	renderer.md	engine/renderer/shadow_debug.h:21
 renderer::ShadowDebugInput::sun_map	variable	renderer	renderer-shadowdebuginput-sun-map	renderer.md	engine/renderer/shadow_debug.h:24
 renderer::ShadowDebugInput::map_width	variable	renderer	renderer-shadowdebuginput-map-width	renderer.md	engine/renderer/shadow_debug.h:26
@@ -16700,41 +16730,42 @@ renderer::ShadowDebugView::Live() const	function	renderer	renderer-shadowdebugvi
 renderer::ShadowDebugView::RecreatableName() const	function	renderer	renderer-shadowdebugview-recreatablename-const	renderer.md	engine/renderer/shadow_debug.h:74
 renderer::ShadowDebugView::Valid() const	function	renderer	renderer-shadowdebugview-valid-const	renderer.md	engine/renderer/shadow_debug.h:78
 renderer::ShadowDebugView::AddToGraph(RenderGraph*,const GBufferTargets&,const FrameData&,const ShadowDebugInput&,GraphResource,rhi::Format)	function	renderer	renderer-shadowdebugview-addtograph-rendergraph-star-const-gbuffertargets-amp-const-framedata-amp-const-shadowdebuginput-amp-graphresource-rhi-format	renderer.md	engine/renderer/shadow_debug.h:91
-renderer::ShadowMapFormat(const rhi::Device&)	function	renderer	renderer-shadowmapformat-const-rhi-device-amp	renderer.md	engine/renderer/shadow_pass.h:26
-renderer::CreateShadowSampler(rhi::Device*)	function	renderer	renderer-createshadowsampler-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:35
-renderer::ShadowTile	struct	renderer	renderer-shadowtile	renderer.md	engine/renderer/shadow_pass.h:40
-renderer::ShadowTile::view	variable	renderer	renderer-shadowtile-view	renderer.md	engine/renderer/shadow_pass.h:43
-renderer::ShadowTile::rect	variable	renderer	renderer-shadowtile-rect	renderer.md	engine/renderer/shadow_pass.h:45
-renderer::ShadowTarget	struct	renderer	renderer-shadowtarget	renderer.md	engine/renderer/shadow_pass.h:52
-renderer::ShadowTarget::depth	variable	renderer	renderer-shadowtarget-depth	renderer.md	engine/renderer/shadow_pass.h:55
-renderer::ShadowTarget::format	variable	renderer	renderer-shadowtarget-format	renderer.md	engine/renderer/shadow_pass.h:57
-renderer::ShadowTarget::width	variable	renderer	renderer-shadowtarget-width	renderer.md	engine/renderer/shadow_pass.h:59
-renderer::ShadowTarget::height	variable	renderer	renderer-shadowtarget-height	renderer.md	engine/renderer/shadow_pass.h:61
-renderer::ShadowTarget::keep_contents	variable	renderer	renderer-shadowtarget-keep-contents	renderer.md	engine/renderer/shadow_pass.h:64
-renderer::ShadowTarget::depth_bias	variable	renderer	renderer-shadowtarget-depth-bias	renderer.md	engine/renderer/shadow_pass.h:66
-renderer::ShadowTarget::depth_bias_slope	variable	renderer	renderer-shadowtarget-depth-bias-slope	renderer.md	engine/renderer/shadow_pass.h:68
-renderer::ShadowTarget::name	variable	renderer	renderer-shadowtarget-name	renderer.md	engine/renderer/shadow_pass.h:70
-renderer::ShadowPassStats	struct	renderer	renderer-shadowpassstats	renderer.md	engine/renderer/shadow_pass.h:76
-renderer::ShadowPassStats::tiles	variable	renderer	renderer-shadowpassstats-tiles	renderer.md	engine/renderer/shadow_pass.h:79
-renderer::ShadowPassStats::draws	variable	renderer	renderer-shadowpassstats-draws	renderer.md	engine/renderer/shadow_pass.h:81
-renderer::ShadowPassStats::skinned	variable	renderer	renderer-shadowpassstats-skinned	renderer.md	engine/renderer/shadow_pass.h:83
-renderer::ShadowPassStats::morphed	variable	renderer	renderer-shadowpassstats-morphed	renderer.md	engine/renderer/shadow_pass.h:85
-renderer::ShadowPassStats::cut_out	variable	renderer	renderer-shadowpassstats-cut-out	renderer.md	engine/renderer/shadow_pass.h:87
-renderer::ShadowPassStats::refused	variable	renderer	renderer-shadowpassstats-refused	renderer.md	engine/renderer/shadow_pass.h:90
-renderer::ShadowPass	class	renderer	renderer-shadowpass	renderer.md	engine/renderer/shadow_pass.h:104
-renderer::ShadowPass::ShadowPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-shadowpass-shadowpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/shadow_pass.h:114
-renderer::ShadowPass::~ShadowPass()	function	renderer	renderer-shadowpass-tilde-shadowpass	renderer.md	engine/renderer/shadow_pass.h:116
-renderer::ShadowPass::ShadowPass(const ShadowPass&)	function	renderer	renderer-shadowpass-shadowpass-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:117
-renderer::ShadowPass::operator=(const ShadowPass&)	function	renderer	renderer-shadowpass-operator-eq-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:118
-renderer::ShadowPass::RegisterWith(DeviceResources*)	function	renderer	renderer-shadowpass-registerwith-deviceresources-star	renderer.md	engine/renderer/shadow_pass.h:126
-renderer::ShadowPass::Release()	function	renderer	renderer-shadowpass-release	renderer.md	engine/renderer/shadow_pass.h:128
-renderer::ShadowPass::Recreate(rhi::Device*)	function	renderer	renderer-shadowpass-recreate-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:129
-renderer::ShadowPass::Live() const	function	renderer	renderer-shadowpass-live-const	renderer.md	engine/renderer/shadow_pass.h:130
-renderer::ShadowPass::RecreatableName() const	function	renderer	renderer-shadowpass-recreatablename-const	renderer.md	engine/renderer/shadow_pass.h:131
-renderer::ShadowPass::Valid() const	function	renderer	renderer-shadowpass-valid-const	renderer.md	engine/renderer/shadow_pass.h:135
-renderer::ShadowPass::AddToGraph(RenderGraph*,const ShadowTarget&,const RenderScene&,const ShadowCasters&,const GBufferPass*,Span<const ShadowView>,Span<const ShadowTile>)	function	renderer	renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-const-gbufferpass-star-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt	renderer.md	engine/renderer/shadow_pass.h:154
-renderer::ShadowPass::Stats() const	function	renderer	renderer-shadowpass-stats-const	renderer.md	engine/renderer/shadow_pass.h:160
-renderer::ShadowPass::PipelineCount() const	function	renderer	renderer-shadowpass-pipelinecount-const	renderer.md	engine/renderer/shadow_pass.h:163
+renderer::ShadowMapFormat(const rhi::Device&)	function	renderer	renderer-shadowmapformat-const-rhi-device-amp	renderer.md	engine/renderer/shadow_pass.h:28
+renderer::CreateShadowSampler(rhi::Device*)	function	renderer	renderer-createshadowsampler-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:37
+renderer::ShadowTile	struct	renderer	renderer-shadowtile	renderer.md	engine/renderer/shadow_pass.h:42
+renderer::ShadowTile::view	variable	renderer	renderer-shadowtile-view	renderer.md	engine/renderer/shadow_pass.h:45
+renderer::ShadowTile::rect	variable	renderer	renderer-shadowtile-rect	renderer.md	engine/renderer/shadow_pass.h:47
+renderer::ShadowTarget	struct	renderer	renderer-shadowtarget	renderer.md	engine/renderer/shadow_pass.h:54
+renderer::ShadowTarget::depth	variable	renderer	renderer-shadowtarget-depth	renderer.md	engine/renderer/shadow_pass.h:57
+renderer::ShadowTarget::format	variable	renderer	renderer-shadowtarget-format	renderer.md	engine/renderer/shadow_pass.h:59
+renderer::ShadowTarget::width	variable	renderer	renderer-shadowtarget-width	renderer.md	engine/renderer/shadow_pass.h:61
+renderer::ShadowTarget::height	variable	renderer	renderer-shadowtarget-height	renderer.md	engine/renderer/shadow_pass.h:63
+renderer::ShadowTarget::keep_contents	variable	renderer	renderer-shadowtarget-keep-contents	renderer.md	engine/renderer/shadow_pass.h:66
+renderer::ShadowTarget::depth_bias	variable	renderer	renderer-shadowtarget-depth-bias	renderer.md	engine/renderer/shadow_pass.h:68
+renderer::ShadowTarget::depth_bias_slope	variable	renderer	renderer-shadowtarget-depth-bias-slope	renderer.md	engine/renderer/shadow_pass.h:70
+renderer::ShadowTarget::name	variable	renderer	renderer-shadowtarget-name	renderer.md	engine/renderer/shadow_pass.h:72
+renderer::ShadowPassStats	struct	renderer	renderer-shadowpassstats	renderer.md	engine/renderer/shadow_pass.h:78
+renderer::ShadowPassStats::tiles	variable	renderer	renderer-shadowpassstats-tiles	renderer.md	engine/renderer/shadow_pass.h:81
+renderer::ShadowPassStats::draws	variable	renderer	renderer-shadowpassstats-draws	renderer.md	engine/renderer/shadow_pass.h:83
+renderer::ShadowPassStats::skinned	variable	renderer	renderer-shadowpassstats-skinned	renderer.md	engine/renderer/shadow_pass.h:85
+renderer::ShadowPassStats::morphed	variable	renderer	renderer-shadowpassstats-morphed	renderer.md	engine/renderer/shadow_pass.h:87
+renderer::ShadowPassStats::cut_out	variable	renderer	renderer-shadowpassstats-cut-out	renderer.md	engine/renderer/shadow_pass.h:89
+renderer::ShadowPassStats::instanced	variable	renderer	renderer-shadowpassstats-instanced	renderer.md	engine/renderer/shadow_pass.h:91
+renderer::ShadowPassStats::refused	variable	renderer	renderer-shadowpassstats-refused	renderer.md	engine/renderer/shadow_pass.h:94
+renderer::ShadowPass	class	renderer	renderer-shadowpass	renderer.md	engine/renderer/shadow_pass.h:109
+renderer::ShadowPass::ShadowPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-shadowpass-shadowpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/shadow_pass.h:119
+renderer::ShadowPass::~ShadowPass()	function	renderer	renderer-shadowpass-tilde-shadowpass	renderer.md	engine/renderer/shadow_pass.h:121
+renderer::ShadowPass::ShadowPass(const ShadowPass&)	function	renderer	renderer-shadowpass-shadowpass-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:122
+renderer::ShadowPass::operator=(const ShadowPass&)	function	renderer	renderer-shadowpass-operator-eq-const-shadowpass-amp	renderer.md	engine/renderer/shadow_pass.h:123
+renderer::ShadowPass::RegisterWith(DeviceResources*)	function	renderer	renderer-shadowpass-registerwith-deviceresources-star	renderer.md	engine/renderer/shadow_pass.h:131
+renderer::ShadowPass::Release()	function	renderer	renderer-shadowpass-release	renderer.md	engine/renderer/shadow_pass.h:133
+renderer::ShadowPass::Recreate(rhi::Device*)	function	renderer	renderer-shadowpass-recreate-rhi-device-star	renderer.md	engine/renderer/shadow_pass.h:134
+renderer::ShadowPass::Live() const	function	renderer	renderer-shadowpass-live-const	renderer.md	engine/renderer/shadow_pass.h:135
+renderer::ShadowPass::RecreatableName() const	function	renderer	renderer-shadowpass-recreatablename-const	renderer.md	engine/renderer/shadow_pass.h:136
+renderer::ShadowPass::Valid() const	function	renderer	renderer-shadowpass-valid-const	renderer.md	engine/renderer/shadow_pass.h:140
+renderer::ShadowPass::AddToGraph(RenderGraph*,const ShadowTarget&,const RenderScene&,const ShadowCasters&,const GBufferPass*,Span<const ShadowView>,Span<const ShadowTile>,TerrainPass*)	function	renderer	renderer-shadowpass-addtograph-rendergraph-star-const-shadowtarget-amp-const-renderscene-amp-const-shadowcasters-amp-const-gbufferpass-star-span-lt-const-shadowview-gt-span-lt-const-shadowtile-gt-terrainpass-star	renderer.md	engine/renderer/shadow_pass.h:165
+renderer::ShadowPass::Stats() const	function	renderer	renderer-shadowpass-stats-const	renderer.md	engine/renderer/shadow_pass.h:171
+renderer::ShadowPass::PipelineCount() const	function	renderer	renderer-shadowpass-pipelinecount-const	renderer.md	engine/renderer/shadow_pass.h:174
 renderer::kCascadeBlend	variable	renderer	renderer-kcascadeblend	renderer.md	engine/renderer/shadow_views.h:23
 renderer::kCascadeLogarithmic	variable	renderer	renderer-kcascadelogarithmic	renderer.md	engine/renderer/shadow_views.h:25
 renderer::kMaxSpotShadowAngle	variable	renderer	renderer-kmaxspotshadowangle	renderer.md	engine/renderer/shadow_views.h:28
@@ -16892,38 +16923,49 @@ renderer::TerrainMaterialInvalid(const TerrainMaterial&)	function	renderer	rende
 renderer::TerrainNormalizeWeights(u8[4])	function	renderer	renderer-terrainnormalizeweights-u8-4	renderer.md	engine/renderer/terrain_material.h:73
 renderer::TerrainLayerWeights(const TerrainMaterial&,const f32[4],f32,f32[4])	function	renderer	renderer-terrainlayerweights-const-terrainmaterial-amp-const-f32-4-f32-f32-4	renderer.md	engine/renderer/terrain_material.h:85
 renderer::kMaxTerrainDrawTiles	variable	renderer	renderer-kmaxterraindrawtiles	renderer.md	engine/renderer/terrain_pass.h:30
-renderer::kMaxTerrainsPerFrame	variable	renderer	renderer-kmaxterrainsperframe	renderer.md	engine/renderer/terrain_pass.h:33
-renderer::TerrainDraw	struct	renderer	renderer-terraindraw	renderer.md	engine/renderer/terrain_pass.h:38
-renderer::TerrainDraw::height	variable	renderer	renderer-terraindraw-height	renderer.md	engine/renderer/terrain_pass.h:40
-renderer::TerrainDraw::samples_x	variable	renderer	renderer-terraindraw-samples-x	renderer.md	engine/renderer/terrain_pass.h:41
-renderer::TerrainDraw::samples_z	variable	renderer	renderer-terraindraw-samples-z	renderer.md	engine/renderer/terrain_pass.h:42
-renderer::TerrainDraw::cell_size	variable	renderer	renderer-terraindraw-cell-size	renderer.md	engine/renderer/terrain_pass.h:43
-renderer::TerrainDraw::range_min	variable	renderer	renderer-terraindraw-range-min	renderer.md	engine/renderer/terrain_pass.h:44
-renderer::TerrainDraw::range_max	variable	renderer	renderer-terraindraw-range-max	renderer.md	engine/renderer/terrain_pass.h:45
-renderer::TerrainDraw::world	variable	renderer	renderer-terraindraw-world	renderer.md	engine/renderer/terrain_pass.h:46
-renderer::TerrainDraw::material	variable	renderer	renderer-terraindraw-material	renderer.md	engine/renderer/terrain_pass.h:47
-renderer::TerrainDraw::select	variable	renderer	renderer-terraindraw-select	renderer.md	engine/renderer/terrain_pass.h:48
-renderer::TerrainPass	class	renderer	renderer-terrainpass	renderer.md	engine/renderer/terrain_pass.h:55
-renderer::TerrainPass::TerrainPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-terrainpass-terrainpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/terrain_pass.h:66
-renderer::TerrainPass::~TerrainPass()	function	renderer	renderer-terrainpass-tilde-terrainpass	renderer.md	engine/renderer/terrain_pass.h:68
-renderer::TerrainPass::TerrainPass(const TerrainPass&)	function	renderer	renderer-terrainpass-terrainpass-const-terrainpass-amp	renderer.md	engine/renderer/terrain_pass.h:69
-renderer::TerrainPass::operator=(const TerrainPass&)	function	renderer	renderer-terrainpass-operator-eq-const-terrainpass-amp	renderer.md	engine/renderer/terrain_pass.h:70
-renderer::TerrainPass::RegisterWith(DeviceResources*)	function	renderer	renderer-terrainpass-registerwith-deviceresources-star	renderer.md	engine/renderer/terrain_pass.h:78
-renderer::TerrainPass::Release()	function	renderer	renderer-terrainpass-release	renderer.md	engine/renderer/terrain_pass.h:81
-renderer::TerrainPass::Recreate(rhi::Device*)	function	renderer	renderer-terrainpass-recreate-rhi-device-star	renderer.md	engine/renderer/terrain_pass.h:88
-renderer::TerrainPass::Live() const	function	renderer	renderer-terrainpass-live-const	renderer.md	engine/renderer/terrain_pass.h:89
-renderer::TerrainPass::RecreatableName() const	function	renderer	renderer-terrainpass-recreatablename-const	renderer.md	engine/renderer/terrain_pass.h:90
-renderer::TerrainPass::Valid() const	function	renderer	renderer-terrainpass-valid-const	renderer.md	engine/renderer/terrain_pass.h:94
-renderer::TerrainPass::CanWriteMotion() const	function	renderer	renderer-terrainpass-canwritemotion-const	renderer.md	engine/renderer/terrain_pass.h:99
-renderer::TerrainPass::BeginFrame(u64)	function	renderer	renderer-terrainpass-beginframe-u64	renderer.md	engine/renderer/terrain_pass.h:104
-renderer::TerrainPass::Add(const TerrainDraw&,Span<const TerrainTile>)	function	renderer	renderer-terrainpass-add-const-terraindraw-amp-span-lt-const-terraintile-gt	renderer.md	engine/renderer/terrain_pass.h:116
-renderer::TerrainPass::Prepare(const TerrainDraw&,Span<const TerrainTile>,u64)	function	renderer	renderer-terrainpass-prepare-const-terraindraw-amp-span-lt-const-terraintile-gt-u64	renderer.md	engine/renderer/terrain_pass.h:124
-renderer::TerrainPass::Clear()	function	renderer	renderer-terrainpass-clear	renderer.md	engine/renderer/terrain_pass.h:128
-renderer::TerrainPass::AddToGraph(RenderGraph*,const GBufferTargets&)	function	renderer	renderer-terrainpass-addtograph-rendergraph-star-const-gbuffertargets-amp	renderer.md	engine/renderer/terrain_pass.h:138
-renderer::TerrainPass::DrawnTiles() const	function	renderer	renderer-terrainpass-drawntiles-const	renderer.md	engine/renderer/terrain_pass.h:142
-renderer::TerrainPass::TileRoom() const	function	renderer	renderer-terrainpass-tileroom-const	renderer.md	engine/renderer/terrain_pass.h:146
-renderer::TerrainPass::DroppedTiles() const	function	renderer	renderer-terrainpass-droppedtiles-const	renderer.md	engine/renderer/terrain_pass.h:151
-renderer::TerrainPass::CountDropped(u32)	function	renderer	renderer-terrainpass-countdropped-u32	renderer.md	engine/renderer/terrain_pass.h:155
+renderer::kMaxShadowTerrainViews	variable	renderer	renderer-kmaxshadowterrainviews	renderer.md	engine/renderer/terrain_pass.h:33
+renderer::kMaxTerrainShadowTiles	variable	renderer	renderer-kmaxterrainshadowtiles	renderer.md	engine/renderer/terrain_pass.h:36
+renderer::kMaxTerrainsPerFrame	variable	renderer	renderer-kmaxterrainsperframe	renderer.md	engine/renderer/terrain_pass.h:39
+renderer::TerrainDraw	struct	renderer	renderer-terraindraw	renderer.md	engine/renderer/terrain_pass.h:44
+renderer::TerrainDraw::height	variable	renderer	renderer-terraindraw-height	renderer.md	engine/renderer/terrain_pass.h:46
+renderer::TerrainDraw::samples_x	variable	renderer	renderer-terraindraw-samples-x	renderer.md	engine/renderer/terrain_pass.h:47
+renderer::TerrainDraw::samples_z	variable	renderer	renderer-terraindraw-samples-z	renderer.md	engine/renderer/terrain_pass.h:48
+renderer::TerrainDraw::cell_size	variable	renderer	renderer-terraindraw-cell-size	renderer.md	engine/renderer/terrain_pass.h:49
+renderer::TerrainDraw::range_min	variable	renderer	renderer-terraindraw-range-min	renderer.md	engine/renderer/terrain_pass.h:50
+renderer::TerrainDraw::range_max	variable	renderer	renderer-terraindraw-range-max	renderer.md	engine/renderer/terrain_pass.h:51
+renderer::TerrainDraw::world	variable	renderer	renderer-terraindraw-world	renderer.md	engine/renderer/terrain_pass.h:52
+renderer::TerrainDraw::material	variable	renderer	renderer-terraindraw-material	renderer.md	engine/renderer/terrain_pass.h:53
+renderer::TerrainDraw::select	variable	renderer	renderer-terraindraw-select	renderer.md	engine/renderer/terrain_pass.h:54
+renderer::TerrainPass	class	renderer	renderer-terrainpass	renderer.md	engine/renderer/terrain_pass.h:61
+renderer::TerrainPass::TerrainPass(rhi::Device*,MaterialSystem*,FrameResources*)	function	renderer	renderer-terrainpass-terrainpass-rhi-device-star-materialsystem-star-frameresources-star	renderer.md	engine/renderer/terrain_pass.h:72
+renderer::TerrainPass::~TerrainPass()	function	renderer	renderer-terrainpass-tilde-terrainpass	renderer.md	engine/renderer/terrain_pass.h:74
+renderer::TerrainPass::TerrainPass(const TerrainPass&)	function	renderer	renderer-terrainpass-terrainpass-const-terrainpass-amp	renderer.md	engine/renderer/terrain_pass.h:75
+renderer::TerrainPass::operator=(const TerrainPass&)	function	renderer	renderer-terrainpass-operator-eq-const-terrainpass-amp	renderer.md	engine/renderer/terrain_pass.h:76
+renderer::TerrainPass::RegisterWith(DeviceResources*)	function	renderer	renderer-terrainpass-registerwith-deviceresources-star	renderer.md	engine/renderer/terrain_pass.h:84
+renderer::TerrainPass::Release()	function	renderer	renderer-terrainpass-release	renderer.md	engine/renderer/terrain_pass.h:87
+renderer::TerrainPass::Recreate(rhi::Device*)	function	renderer	renderer-terrainpass-recreate-rhi-device-star	renderer.md	engine/renderer/terrain_pass.h:94
+renderer::TerrainPass::Live() const	function	renderer	renderer-terrainpass-live-const	renderer.md	engine/renderer/terrain_pass.h:95
+renderer::TerrainPass::RecreatableName() const	function	renderer	renderer-terrainpass-recreatablename-const	renderer.md	engine/renderer/terrain_pass.h:96
+renderer::TerrainPass::Valid() const	function	renderer	renderer-terrainpass-valid-const	renderer.md	engine/renderer/terrain_pass.h:100
+renderer::TerrainPass::CanWriteMotion() const	function	renderer	renderer-terrainpass-canwritemotion-const	renderer.md	engine/renderer/terrain_pass.h:105
+renderer::TerrainPass::BeginFrame(u64)	function	renderer	renderer-terrainpass-beginframe-u64	renderer.md	engine/renderer/terrain_pass.h:110
+renderer::TerrainPass::Add(const TerrainDraw&,Span<const TerrainTile>)	function	renderer	renderer-terrainpass-add-const-terraindraw-amp-span-lt-const-terraintile-gt	renderer.md	engine/renderer/terrain_pass.h:122
+renderer::TerrainPass::Prepare(const TerrainDraw&,Span<const TerrainTile>,u64)	function	renderer	renderer-terrainpass-prepare-const-terraindraw-amp-span-lt-const-terraintile-gt-u64	renderer.md	engine/renderer/terrain_pass.h:130
+renderer::TerrainPass::Clear()	function	renderer	renderer-terrainpass-clear	renderer.md	engine/renderer/terrain_pass.h:134
+renderer::TerrainPass::AddShadow(u32,const TerrainDraw&,Span<const TerrainTile>,const Vec3&)	function	renderer	renderer-terrainpass-addshadow-u32-const-terraindraw-amp-span-lt-const-terraintile-gt-const-vec3-amp	renderer.md	engine/renderer/terrain_pass.h:148
+renderer::TerrainPass::CanCastShadows() const	function	renderer	renderer-terrainpass-cancastshadows-const	renderer.md	engine/renderer/terrain_pass.h:152
+renderer::TerrainPass::HasShadow(u32) const	function	renderer	renderer-terrainpass-hasshadow-u32-const	renderer.md	engine/renderer/terrain_pass.h:156
+renderer::TerrainPass::ShadowTileRoom() const	function	renderer	renderer-terrainpass-shadowtileroom-const	renderer.md	engine/renderer/terrain_pass.h:160
+renderer::TerrainPass::CountDroppedShadow(u32)	function	renderer	renderer-terrainpass-countdroppedshadow-u32	renderer.md	engine/renderer/terrain_pass.h:167
+renderer::TerrainPass::ShadowTiles() const	function	renderer	renderer-terrainpass-shadowtiles-const	renderer.md	engine/renderer/terrain_pass.h:171
+renderer::TerrainPass::DroppedShadowTiles() const	function	renderer	renderer-terrainpass-droppedshadowtiles-const	renderer.md	engine/renderer/terrain_pass.h:175
+renderer::TerrainPass::PrepareShadowPipelines(rhi::Format,i32,f32)	function	renderer	renderer-terrainpass-prepareshadowpipelines-rhi-format-i32-f32	renderer.md	engine/renderer/terrain_pass.h:186
+renderer::TerrainPass::RecordShadow(rhi::CommandList*,u32,const Mat4&,bool,u32) const	function	renderer	renderer-terrainpass-recordshadow-rhi-commandlist-star-u32-const-mat4-amp-bool-u32-const	renderer.md	engine/renderer/terrain_pass.h:198
+renderer::TerrainPass::AddToGraph(RenderGraph*,const GBufferTargets&)	function	renderer	renderer-terrainpass-addtograph-rendergraph-star-const-gbuffertargets-amp	renderer.md	engine/renderer/terrain_pass.h:208
+renderer::TerrainPass::DrawnTiles() const	function	renderer	renderer-terrainpass-drawntiles-const	renderer.md	engine/renderer/terrain_pass.h:212
+renderer::TerrainPass::TileRoom() const	function	renderer	renderer-terrainpass-tileroom-const	renderer.md	engine/renderer/terrain_pass.h:216
+renderer::TerrainPass::DroppedTiles() const	function	renderer	renderer-terrainpass-droppedtiles-const	renderer.md	engine/renderer/terrain_pass.h:221
+renderer::TerrainPass::CountDropped(u32)	function	renderer	renderer-terrainpass-countdropped-u32	renderer.md	engine/renderer/terrain_pass.h:225
 renderer::TerrainSource	class	renderer	renderer-terrainsource	renderer.md	engine/renderer/terrain_source.h:23
 renderer::TerrainSource::tiles	variable	renderer	renderer-terrainsource-tiles	renderer.md	engine/renderer/terrain_source.h:26
 renderer::TerrainSource::height	variable	renderer	renderer-terrainsource-height	renderer.md	engine/renderer/terrain_source.h:27

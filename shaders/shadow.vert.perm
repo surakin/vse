@@ -5,3 +5,6 @@ key ALPHA_TEST
 key ALPHA_TEST SKINNED
 key ALPHA_TEST VERTEX_COLOR
 key ALPHA_TEST VERTEX_COLOR SKINNED
+# Instanced casters (rigid meshes; the tint is their vertex alpha).
+key INSTANCED
+key ALPHA_TEST INSTANCED

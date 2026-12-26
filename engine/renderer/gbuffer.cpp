@@ -1,6 +1,7 @@
 #include "cstr/cstr.h"
 #include "cstr/mem_ops.h"
 #include "renderer/gbuffer.h"
+#include "renderer/instance_write.h"
 
 #include "algorithm.h"
 #include "containers/hash_map.h"
@@ -48,20 +49,6 @@ f32 SignNotZero(f32 v)
 
 static_assert(kObjectIndexStreamEntries >= kDefaultFrameInstances,
               "the object index stream covers a default frame's instances");
-
-// How many more instances this frame may write: what its instance buffer still holds, and, where the shaders read the
-// instance index from the object index stream (Direct3D 12), no index past the stream's end.
-u32 InstanceRoom(const FrameResources& frame, bool index_stream)
-{
-    const u32 written = frame.InstancesWritten();
-    u32 room = frame.MaxInstances() - written;
-    if (index_stream)
-    {
-        const u32 stream_room = written < kObjectIndexStreamEntries ? kObjectIndexStreamEntries - written : 0;
-        room = room < stream_room ? room : stream_room;
-    }
-    return room;
-}
 
 }  // namespace
 
@@ -330,8 +317,7 @@ GBufferTemplates CreateGBufferTemplates(MaterialSystem* materials)
                 shadow_names[1 + i] = names[i];
             }
             PermutationKey shadow_key;
-            if (!instanced &&
-                MakePermutationKey(shaders::kShadowVertPermutations, shadow_names, 1 + name_count, &shadow_key, &error))
+            if (MakePermutationKey(shaders::kShadowVertPermutations, shadow_names, 1 + name_count, &shadow_key, &error))
             {
                 if (const PermutationModule* casting = FindPermutation(shaders::kShadowVertPermutations, shadow_key,
                                                                        &error))
@@ -728,6 +714,7 @@ GBufferDrawn GBufferPass::DrawnAt(u32 record) const
 
 bool GBufferPass::Prepare(const RenderScene& scene, const Frustum& frustum)
 {
+    ++prepare_count_;
     stats_ = GBufferStats{};
     error_[0] = '\0';
     draw_count_ = 0;
@@ -1078,19 +1065,12 @@ void GBufferPass::PrepareInstanced(const RenderScene& scene, const Frustum& frus
         }
         // Cull in the set's own space: the planes and the camera are carried into it, so the records are read as
         // stored.
-        const Quaternion inverse = obj.rotation.Conjugate();
-        const f32 inverse_scale = 1.0f / obj.scale;
         InstanceCullParams params;
-        for (u32 i = 0; i < 6; ++i)
-        {
-            const Plane& p = frustum.planes[i];
-            params.frustum.planes[i].normal = inverse.RotateVector(p.normal);
-            params.frustum.planes[i].d = (p.normal.Dot(obj.position) + p.d) * inverse_scale;
-        }
+        params.frustum = FrustumInInstanceSpace(frustum, obj);
         params.render_origin = Vec3d(0, 0, 0);
-        params.camera_position = inverse.RotateVector(view_position_ - obj.position) * inverse_scale;
-        params.mesh_radius = mesh->GetBounds().sphere.radius;
-        params.max_distance = obj.max_distance * inverse_scale;
+        params.camera_position = PointInInstanceSpace(view_position_, obj);
+        params.mesh_radius = InstanceMeshRadius(*mesh);
+        params.max_distance = obj.max_distance / obj.scale;
         params.min_size_ratio = obj.min_size_ratio;
         CullInstances(*obj.set.Get(), params, scheduler_, &cull_result_);
         const InstanceCullStats& cs = cull_result_.stats;
@@ -1103,94 +1083,13 @@ void GBufferPass::PrepareInstanced(const RenderScene& scene, const Frustum& frus
             continue;
         }
         set_record_ = SetMotionRecord(slot, scene, obj);
-        // Compose each visible instance with the set's transform and write it: one contiguous range, one draw.
-        constexpr u32 kBatch = 256;
-        GpuInstance batch[kBatch];
-        u32 filled = 0;
-        u32 first = kNoInstances;
-        u32 written = 0;
-        bool full = false;
-        // The frame's buffer takes this many more; the rest of the visible instances is counted as dropped.
-        const u32 room = InstanceRoom(*frame_, object_index_stream_.IsValid());
-        const u32 limit = cs.instances_emitted < room ? cs.instances_emitted : room;
-        u32 produced = 0;
-        for (const InstanceRun& run : cull_result_.runs)
-        {
-            const InstanceChunkInfo info = obj.set->Chunk(run.chunk);
-            const Span<const InstanceRecord> records = obj.set->Records(run.chunk);
-            const Span<const InstanceExtra> extras = obj.set->Extras(run.chunk);
-            for (u32 k = 0; k < run.count && produced < limit; ++k)
-            {
-                ++produced;
-                const InstanceRecord& r = records[run.first + k];
-                const Vec3d local = info.origin + Vec3d(r.position);
-                const Vec3 world = obj.position +
-                                   obj.rotation.RotateVector(Vec3(static_cast<f32>(local.x), static_cast<f32>(local.y),
-                                                                  static_cast<f32>(local.z)) *
-                                                             obj.scale);
-                const Quaternion q = obj.rotation * r.rotation;
-                GpuInstance& g = batch[filled++];
-                g.position[0] = world.x;
-                g.position[1] = world.y;
-                g.position[2] = world.z;
-                g.rotation[0] = q.x;
-                g.rotation[1] = q.y;
-                g.rotation[2] = q.z;
-                g.rotation[3] = q.w;
-                g.scale[0] = r.scale.x * obj.scale;
-                g.scale[1] = r.scale.y * obj.scale;
-                g.scale[2] = r.scale.z * obj.scale;
-                if (extras.Size() != 0)
-                {
-                    const InstanceExtra& e = extras[run.first + k];
-                    g.tint[0] = e.tint.x;
-                    g.tint[1] = e.tint.y;
-                    g.tint[2] = e.tint.z;
-                    g.tint[3] = e.tint.w;
-                    g.custom = e.custom;
-                }
-                else
-                {
-                    g.tint[0] = g.tint[1] = g.tint[2] = g.tint[3] = 1.0f;
-                    g.custom = 0;
-                }
-                g.pad = set_record_;
-                if (filled == kBatch)
-                {
-                    const u32 at = frame_->WriteInstances(batch, filled);
-                    if (at == kNoInstances)
-                    {
-                        full = true;
-                        break;
-                    }
-                    first = first == kNoInstances ? at : first;
-                    written += filled;
-                    filled = 0;
-                }
-            }
-            if (full || produced == limit)
-            {
-                break;
-            }
-        }
-        if (!full && filled != 0)
-        {
-            const u32 at = frame_->WriteInstances(batch, filled);
-            if (at == kNoInstances)
-            {
-                full = true;
-            }
-            else
-            {
-                first = first == kNoInstances ? at : first;
-                written += filled;
-            }
-        }
-        stats_.instances_visible += written;
-        if (written < cs.instances_emitted)
-        {
-            stats_.instances_dropped += cs.instances_emitted - written;
-        }
+        const WrittenInstances out = WriteSetInstances(
+            frame_, obj, Span<const InstanceRun>(cull_result_.runs.Data(), cull_result_.runs.Size()),
+            cs.instances_emitted, set_record_, InstanceRoom(*frame_, object_index_stream_.IsValid()));
+        stats_.instances_visible += out.count;
+        stats_.instances_dropped += out.dropped;
+        const u32 written = out.count;
+        const u32 first = out.first;
         if (written == 0)
         {
             continue;
@@ -1236,27 +1135,22 @@ void GBufferPass::PrepareTree(u32 slot, const InstancedObject& obj, const Frustu
 {
     const InstanceTree& tree = *obj.tree.Get();
     // Cull in the tree's own space, like a set: the planes and the camera are carried into it.
-    const Quaternion inverse = obj.rotation.Conjugate();
-    const f32 inverse_scale = 1.0f / obj.scale;
     TreeCullParams params;
-    for (u32 i = 0; i < 6; ++i)
-    {
-        const Plane& p = frustum.planes[i];
-        params.frustum.planes[i].normal = inverse.RotateVector(p.normal);
-        params.frustum.planes[i].d = (p.normal.Dot(obj.position) + p.d) * inverse_scale;
-    }
+    params.frustum = FrustumInInstanceSpace(frustum, obj);
     params.render_origin = Vec3d(0, 0, 0);
-    params.camera_position = inverse.RotateVector(view_position_ - obj.position) * inverse_scale;
+    params.camera_position = PointInInstanceSpace(view_position_, obj);
     while (tree_lod_.Size() <= slot)
     {
         tree_lod_.Push(TreeLodState());
         tree_lod_owner_.Push(nullptr);
+        tree_lod_culled_.Push(0);
     }
     if (tree_lod_owner_[slot] != &tree)  // another tree took the slot: its hysteresis state starts fresh
     {
         tree_lod_[slot] = TreeLodState();
         tree_lod_owner_[slot] = &tree;
     }
+    tree_lod_culled_[slot] = prepare_count_;
     CullInstanceTree(tree, params, &tree_lod_[slot], scheduler_, &tree_cull_);
     stats_.instance_tree_nodes += tree_cull_.stats.nodes_emitted;
     if (tree_cull_.stats.nodes_emitted == 0)
@@ -1308,55 +1202,14 @@ void GBufferPass::PrepareTree(u32 slot, const InstancedObject& obj, const Frustu
         }
         CompactTreeNodes(tree, Span<const TreeVisibleNode>(tree_cull_.nodes.Data() + run.first, run.count),
                          Vec3d(0, 0, 0), &records, &extras);
-        constexpr u32 kBatch = 256;
-        GpuInstance batch[kBatch];
-        u32 filled = 0;
-        u32 first = kNoInstances;
-        u32 written = 0;
-        bool full = false;
-        const u32 room = InstanceRoom(*frame_, object_index_stream_.IsValid());
-        const u32 limit = records.Size() < room ? static_cast<u32>(records.Size()) : room;
-        for (u32 k = 0; k < limit && !full; ++k)
-        {
-            const InstanceRecord& r = records[k];
-            const Vec3 world = obj.position + obj.rotation.RotateVector(r.position * obj.scale);
-            const Quaternion q = obj.rotation * r.rotation;
-            const InstanceExtra& e = extras[k];
-            GpuInstance& g = batch[filled++];
-            g.position[0] = world.x;
-            g.position[1] = world.y;
-            g.position[2] = world.z;
-            g.rotation[0] = q.x;
-            g.rotation[1] = q.y;
-            g.rotation[2] = q.z;
-            g.rotation[3] = q.w;
-            g.scale[0] = r.scale.x * obj.scale;
-            g.scale[1] = r.scale.y * obj.scale;
-            g.scale[2] = r.scale.z * obj.scale;
-            g.tint[0] = e.tint.x;
-            g.tint[1] = e.tint.y;
-            g.tint[2] = e.tint.z;
-            g.tint[3] = e.tint.w;
-            g.custom = e.custom;
-            g.pad = set_record_;
-            if (filled == kBatch || k + 1 == limit)
-            {
-                const u32 at = frame_->WriteInstances(batch, filled);
-                if (at == kNoInstances)
-                {
-                    full = true;
-                    break;
-                }
-                first = first == kNoInstances ? at : first;
-                written += filled;
-                filled = 0;
-            }
-        }
-        stats_.instances_visible += written;
-        if (written < records.Size())
-        {
-            stats_.instances_dropped += static_cast<u32>(records.Size()) - written;
-        }
+        const WrittenInstances out = WriteTreeInstances(
+            frame_, obj, Span<const InstanceRecord>(records.Data(), records.Size()),
+            Span<const InstanceExtra>(extras.Data(), extras.Size()), set_record_,
+            InstanceRoom(*frame_, object_index_stream_.IsValid()));
+        stats_.instances_visible += out.count;
+        stats_.instances_dropped += out.dropped;
+        const u32 written = out.count;
+        const u32 first = out.first;
         if (written == 0)
         {
             continue;

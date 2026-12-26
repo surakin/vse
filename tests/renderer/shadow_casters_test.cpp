@@ -14,6 +14,7 @@
 #include "renderer/camera.h"
 #include "renderer/frame_data.h"
 #include "renderer/gbuffer.h"
+#include "renderer/instance_set.h"
 #include "renderer/material.h"
 #include "renderer/mesh.h"
 #include "renderer/render_scene.h"
@@ -34,6 +35,7 @@ struct Room
     u32 joints = 64;
     u32 casters = 32;
     u32 caster_joints = 64;
+    u32 instances = kDefaultFrameInstances;
 };
 
 struct CasterRig
@@ -52,8 +54,8 @@ struct CasterRig
         : device(rhi::CreateNullDevice(options))
     {
         sys = MakeUnique<MaterialSystem>(device.Get(), MaterialSystemDesc{});
-        frame = MakeUnique<FrameResources>(device.Get(), room.objects, 8, room.joints, kDefaultFrameInstances,
-                                           room.casters, room.caster_joints);
+        frame = MakeUnique<FrameResources>(device.Get(), room.objects, 8, room.joints, room.instances, room.casters,
+                                           room.caster_joints);
         templates = CreateGBufferTemplates(sys.Get());
         gbuffer = MakeUnique<GBufferPass>(device.Get(), sys.Get(), frame.Get());
         casters = MakeUnique<ShadowCasters>(sys.Get(), frame.Get());
@@ -530,4 +532,139 @@ TEST_CASE("A morphed caster shares the drawn object's job, and out of view it ge
     CHECK(c[3].morph_job == c[2].morph_job);
     CHECK(c[4].morph_job == kNoMorphJob);
     CHECK(rig.gbuffer->Stats().morphed_objects == 2);
+}
+
+namespace
+{
+
+// Cubes 10 m apart along x, from 0 to 10 * (count - 1), a chunk for every 100 m.
+InstanceSetPtr Row(u32 count)
+{
+    InstanceSetDesc desc;
+    desc.key_cell_size = 100.0;
+    InstanceSetPtr set = InstanceSet::Create(desc);
+    REQUIRE(set.Get() != nullptr);
+    for (u32 i = 0; i < count; ++i)
+    {
+        InstanceTransform t;
+        t.position = Vec3d(10.0 * static_cast<f64>(i), 0.0, 0.0);
+        REQUIRE(set->Add(t, nullptr, nullptr) == InstanceStatus::Ok);
+    }
+    return set;
+}
+
+}  // namespace
+
+TEST_CASE("Each view culls the instanced sets by chunk and writes what it sees", "[renderer][shadows][instancing]")
+{
+    CasterRig rig;
+    GBufferOptions options;
+    options.instanced = true;
+    const MaterialId material = CreateGBufferMaterial(rig.sys.Get(), rig.templates, options, "instanced");
+    InstancedObject object;
+    object.set = Row(1000);
+    object.mesh = &rig.cube;
+    object.material = material.index;
+    RenderScene scene(RenderSceneDesc{});
+    scene.AddInstanced(object);
+    object.flags = ObjectFlags::kNoShadow;
+    scene.AddInstanced(object);
+    object.flags = ObjectFlags::kHidden;
+    scene.AddInstanced(object);
+    const u32 chunks = object.set->ChunkCount();
+    REQUIRE(chunks >= 3);
+
+    const ShadowView views[] = {SunOver(Vec3(0, 0, 0), 25.0f), SunOver(Vec3(5000, 0, 0), 25.0f),
+                                SunOver(Vec3(0, 0, 900), 5.0f)};
+    rig.Frame(scene, Eye(), Span<const ShadowView>(views, 3));
+    const ShadowCasterStats stats = rig.casters->Stats();
+    // Only the set that casts is looked at, one box for each chunk and view.
+    CHECK(stats.instance_chunks_tested == 3 * chunks);
+    CHECK(stats.instance_draws == 2);
+    CHECK(stats.instances_dropped == 0);
+    REQUIRE(rig.casters->InstancesInView(0).Size() == 1);
+    REQUIRE(rig.casters->InstancesInView(1).Size() == 1);
+    CHECK(rig.casters->InstancesInView(2).Size() == 0);
+    const ShadowInstances near = rig.casters->InstancesInView(0)[0];
+    const ShadowInstances far = rig.casters->InstancesInView(1)[0];
+    CHECK(near.MeshIn(scene) == &rig.cube);
+    CHECK(near.tree_mesh == kNoTreeMeshSlot);
+    CHECK(near.material.index == material.index);
+    CHECK(near.count < 40);  // the few in the view, not the thousand
+    CHECK(far.count < 40);
+    CHECK(far.first == near.first + near.count);
+    CHECK(stats.instances == near.count + far.count);
+    CHECK(rig.device->ErrorCount() == 0);
+
+    // The distance limit is measured from the camera, not from the light: nothing far from the eye casts.
+    object.flags = 0;
+    object.max_distance = 100.0f;
+    RenderScene limited(RenderSceneDesc{});
+    limited.AddInstanced(object);
+    rig.Frame(limited, Eye(), Span<const ShadowView>(views, 3));
+    CHECK(rig.casters->InstancesInView(0).Size() == 1);
+    CHECK(rig.casters->InstancesInView(1).Size() == 0);
+}
+
+TEST_CASE("Shadow instances take the room the camera left, and the rest are counted", "[renderer][shadows][instancing]")
+{
+    Quiet quiet;
+    Room room;
+    room.instances = 64;
+    CasterRig rig(room);
+    GBufferOptions options;
+    options.instanced = true;
+    InstancedObject object;
+    object.set = Row(50);
+    object.mesh = &rig.cube;
+    object.material = CreateGBufferMaterial(rig.sys.Get(), rig.templates, options, "instanced").index;
+    RenderScene scene(RenderSceneDesc{});
+    scene.AddInstanced(object);
+    const ShadowView views[] = {SunOver(Vec3(250, 0, 0), 400.0f)};
+    Camera cam = MakeLookAtCamera(Vec3(250, 0, 200), Vec3(250, 0, 0), Vec3(0, 1, 0));
+    cam.aspect = 1.0f;
+    cam.far_plane = 1000.0f;
+    rig.Frame(scene, Frustum::FromViewProjection(cam.ViewProjection()), Span<const ShadowView>(views, 1));
+    const u32 seen = rig.gbuffer->Stats().instances_visible;
+    REQUIRE(seen > 14);
+    CHECK(rig.casters->Stats().instances == 64 - seen);
+    CHECK(rig.casters->Stats().instances_dropped == 50 - (64 - seen));
+    CHECK(rig.frame->InstancesWritten() <= 64);
+    CHECK(rig.device->ErrorCount() == 0);
+}
+
+TEST_CASE("A mesh that stands off its origin casts while any of it is in view", "[renderer][shadows][instancing]")
+{
+    CasterRig rig;
+    // The cube, moved 5 m along +x.
+    MeshData cube;
+    REQUIRE(MakeCubeMesh(1.0f, &cube) == nullptr);
+    Vector<u8> vertices;
+    vertices.Resize(static_cast<usize>(cube.VertexBytes()));
+    MemCopy(vertices.Data(), cube.Vertices(), vertices.Size());
+    for (u32 v = 0; v < cube.VertexCount(); ++v)
+    {
+        u8* at = vertices.Data() + static_cast<usize>(v) * cube.Layout().stride + cube.PositionOffset();
+        f32 x = 0.0f;
+        MemCopy(&x, at, sizeof(x));
+        x += 5.0f;
+        MemCopy(at, &x, sizeof(x));
+    }
+    MeshData moved;
+    REQUIRE(moved.Set(cube.Layout(), cube.PositionOffset(), vertices.Data(), cube.VertexCount(), cube.IndexFormat(),
+                      cube.Indices(), cube.IndexCount()) == nullptr);
+    GpuMesh mesh;
+    REQUIRE(mesh.Create(rig.device.Get(), moved, "moved cube"));
+    rig.MakeReady(&mesh);
+    GBufferOptions options;
+    options.instanced = true;
+    InstancedObject object;
+    object.set = Row(1);  // the instance's origin at 0, its mesh from 4.5 to 5.5
+    object.mesh = &mesh;
+    object.material = CreateGBufferMaterial(rig.sys.Get(), rig.templates, options, "instanced").index;
+    RenderScene scene(RenderSceneDesc{});
+    scene.AddInstanced(object);
+    const ShadowView views[] = {SunOver(Vec3(6, 0, 0), 1.0f)};
+    rig.Frame(scene, Eye(), Span<const ShadowView>(views, 1));
+    CHECK(rig.casters->InstancesInView(0).Size() == 1);
 }

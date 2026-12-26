@@ -26,6 +26,8 @@
 #include "renderer/instance_tree_cull.h"
 #include "renderer/render_settings.h"
 #include "renderer/scene_frame.h"
+#include "renderer/shadow_views.h"
+#include "renderer/shadows.h"
 #include "renderer/shared_settings.h"
 #include "renderer/terrain_tiles.h"
 #include "rhi/backend_registry.h"
@@ -135,6 +137,39 @@ CullResultSummary CullOnce(const InstanceSet& set, jobs::Scheduler* scheduler, f
     return s;
 }
 
+// What the sun's four views add for the same set: each cascade culls it with its own frustum, at the preset "high".
+void ShadowViews(const InstanceSet& set, jobs::Scheduler* scheduler, u32 threads, f64 side)
+{
+    const f32 mid = static_cast<f32>(side * 0.5);
+    const Camera camera = TopCamera(Vec3(mid, 60.0f, mid - 400.0f), Vec3(mid, 10.0f, mid + 200.0f), 3000.0f);
+    Array<ShadowCascade, kMaxShadowCascades> cascades;
+    const ShadowPreset preset = ShadowPresetOf(ShadowQuality::High);
+    for (const f32 distance : {80.0f, 1000.0f})
+    {
+        const u32 count = SunCascades(camera, Vec3(0.4f, 0.6f, 0.3f), Vec3d(0.0, 0.0, 0.0), preset, distance, nullptr,
+                                      &cascades);
+        InstanceCullResult result;
+        u32 emitted = 0;
+        const f64 ms = MedianMs(9,
+                                [&]()
+                                {
+                                    emitted = 0;
+                                    for (u32 i = 0; i < count; ++i)
+                                    {
+                                        InstanceCullParams p;
+                                        p.frustum = cascades[i].view.frustum;
+                                        p.render_origin = Vec3d(0.0, 0.0, 0.0);
+                                        p.camera_position = camera.position;
+                                        p.mesh_radius = 1.0f;
+                                        CullInstances(set, p, scheduler, &result);
+                                        emitted += result.stats.instances_emitted;
+                                    }
+                                });
+        out::Print("shadow views: %2u threads, %4.0f m, %u views: %8.3f ms (%u instances written)\n", threads,
+                   static_cast<f64>(distance), count, ms, emitted);
+    }
+}
+
 // Returns the milliseconds at 1 thread, and prints the rows. `ok` is false when the result differs between thread
 // counts.
 f64 SceneCull(u32 instances, bool print, bool* ok)
@@ -173,6 +208,7 @@ f64 SceneCull(u32 instances, bool print, bool* ok)
         {
             out::Print("cull: %2u threads %8.3f ms (%u visible in %u runs, %u chunks skipped)\n", threads, ms,
                        s.emitted, s.runs, s.chunks_skipped);
+            ShadowViews(*set, &scheduler, threads, side);
         }
     }
     return single;

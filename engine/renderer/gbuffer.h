@@ -491,6 +491,27 @@ public:
     /// - Param position: the camera's position.
     /// - Fails: never.
     void SetViewPosition(const Vec3& position) { view_position_ = position; }
+    /// Returns the camera's place as last set.
+    /// - Fails: never.
+    const Vec3& ViewPosition() const { return view_position_; }
+    /// Returns the scheduler that culls, or null.
+    /// - Fails: never.
+    /// - Ownership: borrowed.
+    jobs::Scheduler* Scheduler() const { return scheduler_; }
+    /// Returns the levels of detail the last `Prepare` chose for the instance tree of a scene slot, for a pass that
+    /// draws the same tree at the same levels; null when the tree was not culled for that slot.
+    ///
+    /// - Param slot: the instanced slot.
+    /// - Param tree: the tree in that slot now.
+    /// - Fails: never.
+    /// - Ownership: this pass's; valid until the next `Prepare`. A reader culls with
+    ///   `TreeCullParams::keep_lod_state`.
+    TreeLodState* TreeLodOf(u32 slot, const InstanceTree* tree)
+    {
+        return slot < tree_lod_.Size() && tree_lod_owner_[slot] == tree && tree_lod_culled_[slot] == prepare_count_
+                   ? &tree_lod_[slot]
+                   : nullptr;
+    }
 
     /// Sets the scheduler that culls the chunks of large instance sets in parallel; null (the default) culls on the
     /// calling thread. It must be called from the main thread (participant 0) outside any job, like
@@ -601,11 +622,13 @@ private:
     TreeCullResult tree_cull_;                    // reused by every instance tree
     Vector<TreeLodState> tree_lod_;               // hysteresis state of each instance tree entry, by scene slot
     Vector<const InstanceTree*> tree_lod_owner_;  // the tree each tree_lod_ entry belongs to
-    rhi::BindGroupHandle joint_group_;            // the frame's joint palette (set 3), bound for skinned draws only
-    Vector<MorphJob> morph_jobs_;                 // this frame's morphed objects (glTF coverage Day 7)
-    u64 morph_bytes_ = 0;                         // the size of the frame's morph buffer
-    GraphResource morph_buffer_;                  // the morphed vertices, written by the morph pass
-    rhi::BufferHandle object_index_stream_;       // MaterialSystem::ObjectIndexStream of this frame; invalid on Vulkan
+    Vector<u64> tree_lod_culled_;                 // the Prepare that last culled the slot's tree
+    u64 prepare_count_ = 0;
+    rhi::BindGroupHandle joint_group_;       // the frame's joint palette (set 3), bound for skinned draws only
+    Vector<MorphJob> morph_jobs_;            // this frame's morphed objects (glTF coverage Day 7)
+    u64 morph_bytes_ = 0;                    // the size of the frame's morph buffer
+    GraphResource morph_buffer_;             // the morphed vertices, written by the morph pass
+    rhi::BufferHandle object_index_stream_;  // MaterialSystem::ObjectIndexStream of this frame; invalid on Vulkan
     GBufferTargets targets_;
     rhi::TextureUsage extra_usage_ = rhi::TextureUsage::None;
     u32 width_ = 0;
