@@ -46,11 +46,35 @@ what is far is late but never wrong for good; every data type has a declared way
 
   Whether these are the right kinds is decision 2.
 
+## Authority modes (candidates, to be studied in the design; none chosen)
+
+"Authority" is who decides an entity's state. The plan treats it as a property the module carries per entity (or per world), so that more than one mode can exist.
+
+| Mode | Who decides | Needs from the engine | Known cost or risk |
+|---|---|---|---|
+| A. One authority | the headless server, or the hosting player, for everything | what this plan already outlines | the host can cheat; the world ends when it leaves |
+| B. One authority that moves | as A, and another peer takes over when the host leaves | every peer holds enough state to continue; an election rule | a gap at the hand-over; state the old host never sent is lost |
+| C. Ownership per entity | each peer for the entities it owns (its character, what it spawned); ownership can be asked for and handed over | an owner per entity on the wire, a hand-over protocol, rules for an owner that vanishes | each peer can cheat about its own; two owners interacting (a collision) need a rule |
+| D. Authority by interaction | as C, but ownership of a physics body goes to whoever touches or moves it, and returns when it rests | C, plus a tie-break and a hand-over inside the physics step | disputes when two peers touch the same body within the latency |
+| E. Authority by region | each peer for a part of the space; entities are handed over at the borders | regions from `engine/spatial`, border hand-over, a peer per region at all times | interactions across a border; a region whose peer leaves |
+| F. Everyone simulates, inputs only | no one: every peer runs the same deterministic tick on the same inputs, and hashes are compared | a bit-equal tick on every peer; input delay, or save and re-run for late input (rollback) | one differing bit splits the game; the slowest peer sets the pace; late joining needs a whole state |
+| G. Checked by the others | an owner as in C, with other peers re-running or bounding what it claims | C, plus the checks and what happens on a disagreement | cost on every peer; only catches what can be checked |
+
+What the engine has for each, as checked 2026-12-26:
+
+- **F** rests on determinism. Built: physics gives equal state hashes on Linux, Windows and macOS on x86-64; navigation's bake and queries use `+ - * /` only; scripts and
+  the game's world give the same result at any thread count; `GameWorld::Save` and `StateHash` exist for save, re-run and compare. Not established: equal hashes between
+  x86-64 and arm64, and between machines for scripts (LuaJIT) and for the game's whole tick. A spike has to measure those before F is offered.
+- **C, D, E, G** need an owner per entity and a hand-over, which nothing has today; D and the collision rule of C reach into `engine/physics`, E into `engine/spatial`.
+- **A and B** need only the session layer of the dedicated server plan; B also needs replication to send what a successor needs, not only what a viewer sees.
+
+Questions the study answers: which modes can share one wire format and one declaration per component; whether authority is per world, per entity or per component;
+what a mode costs in bytes and latency on the simulated network; which the engine's game would use.
+
 ## Decisions for the user, before day files
 
-1. **The model.** Authoritative state replication from one world (the headless server's or the hosting player's) with interest management per viewer (proposed; it is what "prioritized by distance" describes and it scales with
-   bandwidth, not with the world). The alternative for small games, sending only inputs and relying on the deterministic step, works today only across x86-64 machines of
-   one build and is not proposed as the main path.
+1. **The model: who has authority.** The user wants several modes of shared authority looked at for peer-to-peer play (2026-12-26: "finding different modes to handle
+   shared authority of the game world"). The candidates are in "Authority modes" below; which are built, and whether a game picks one or mixes them, is open.
 2. **The data kinds** of the table above, and whether a kind is declared per component or per field.
 3. **Where a component says how it replicates:** an extension of `storage::ComponentRegistry`'s field descriptions (one description for saving and sending; proposed, with
    per-field options for quantization, kind and range), or a registry of its own.
@@ -73,24 +97,26 @@ what is far is late but never wrong for good; every data type has a declared way
 
 ## Outline (to be expanded into day files, not before)
 
-1. **Design and spikes.** A spec under `docs/superpowers/specs/`. Spikes: bytes per entity per tick for fast state with the existing quantized deltas; the cost of
+1. **Design and spikes.** A spec under `docs/superpowers/specs/`, with the study of the authority modes. Spikes: the game's tick hashed on two machines and two
+   processors from the same inputs (mode F); bytes per entity per tick for fast state with the existing quantized deltas; the cost of
    priorities for 10,000 entities and 64 viewers on the scheduler; acknowledgement-based baselines over `UnreliableSequenced`.
 2. **Declarations.** How a component and its fields say their kind, quantization, rate and range; the checks at registration; generated documentation of what replicates.
 3. **Identity and existence.** Wire ids, spawn and destroy, entity references and parents across the wire, the order in which a client makes entities.
 4. **Fast state.** Snapshots per viewer, baselines and acknowledgements, quantized deltas, the packet writer inside the byte budget.
 5. **Slow state and large data.** Changed-until-acknowledged fields, pieces of large values, the reliable channels.
 6. **Interest and priority.** Viewers, ranges per kind, the priority function of decision 4, starvation tests, entering and leaving range, the per-kind rate limits.
-7. **Events and calls.** Declared events with a range, calls to and from one client, their checks.
-8. **The client side.** Applying state at the sync point, interpolation between received states (`scene::TransformHistory` is the existing blend), entities that leave range.
-9. **Scripts and the C API** (decision 7): script-visible replication declarations and events; what a host of `engine_c` sees.
-10. **Tools and measurements.** Counters per kind and per viewer, a recorded-traffic view, benchmarks at the target of decision 8, a fuzz of the packet reader, a soak on
+7. **Authority.** The owner per entity, hand-over, a vanished owner, and the modes the user chose from the study; a day file per mode.
+8. **Events and calls.** Declared events with a range, calls to and from one client, their checks.
+9. **The client side.** Applying state at the sync point, interpolation between received states (`scene::TransformHistory` is the existing blend), entities that leave range.
+10. **Scripts and the C API** (decision 7): script-visible replication declarations and events; what a host of `engine_c` sees.
+11. **Tools and measurements.** Counters per kind and per viewer, a recorded-traffic view, benchmarks at the target of decision 8, a fuzz of the packet reader, a soak on
     the simulated network at 0 to 30 percent loss.
-11. **Closing.** A demo of two worlds in one process and over real sockets, the guide page and tutorial (the closing day, not before), Windows and macOS runs, the
+12. **Closing.** A demo of two worlds in one process and over real sockets, the guide page and tutorial (the closing day, not before), Windows and macOS runs, the
     full-suite run and the phase review.
 
 ## Not in this project
 
-Matchmaking, NAT traversal, encryption (assumption #26's deferred decision), voice, host migration (decision 8 of the dedicated server plan), a mesh of peers with no authority, replays (a recorded packet stream may make them cheap later), and
+Matchmaking, NAT traversal, encryption (assumption #26's deferred decision), voice, replays (a recorded packet stream may make them cheap later), and
 anti-cheat beyond checking what is received.
 
 ## Notes / open questions

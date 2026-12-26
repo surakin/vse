@@ -57,8 +57,8 @@ survives hostile and vanishing clients, shuts down cleanly on a signal, and its 
 6. **Persistence:** whether a server's world is saved and restored (autosave through `engine/storage`), or every start is a fresh level.
 7. **Reaching a hosting player.** A player's machine is usually behind a router; NAT traversal and matchmaking are out of scope of the network layer (`PLAN.md`
    assumption #26). Either peer-to-peer play is for LAN and forwarded ports at first, or a traversal step (and the service it needs) becomes part of a project.
-8. **When the host leaves.** The world ends for everyone (proposed first version), or the host role moves to another player (host migration: every client must then
-   hold enough state to take over).
+8. **When the host leaves, and who has authority.** Part of the study of authority modes (`plans/future/replication.md`, "Authority modes": one authority, one that
+   moves, ownership per entity, by interaction, by region, everyone simulating, checked by the others). The session layer here must not assume one fixed server.
 9. **The game.** Whether the engine's game (`game/`) becomes multiplayer for this project, or a demo under `demos/` proves the mode and the game stays single-player.
 10. **Content checks:** whether a client must have the server's pak (compared by hash at join), or may fetch resources from the server (`asset::ResourceServer`).
 
@@ -85,8 +85,8 @@ survives hostile and vanishing clients, shuts down cleanly on a signal, and its 
 ## Not in this project
 
 Matchmaking, lobbies, server browsers, accounts, voice, anti-cheat beyond checking input, orchestration of many server processes, and hosting. Encryption is
-decision 3 and NAT traversal decision 7, neither assumed. Peer-to-peer here means one player's game is the server; a mesh with no authority, where every peer
-simulates and they agree, is not planned.
+decision 3 and NAT traversal decision 7, neither assumed. Peer-to-peer is not only one player's game being the server: the modes of shared authority the user wants
+studied (2026-12-26) are in `plans/future/replication.md`, "Authority modes".
 
 ## Notes / open questions
 

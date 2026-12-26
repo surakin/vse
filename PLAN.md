@@ -790,7 +790,7 @@ PLAN.md
 - [Unreal Blueprint import](plans/future/unreal-blueprint-import.md): Blueprint logic transpiled to Lua; needs the asset import.
 - [Feature-parity push](plans/future/feature-parity.md): advanced rendering, world streaming, prediction and matchmaking; scoped against real priorities when scheduled.
 - [Dedicated server mode](plans/future/dedicated-server.md): a game world run with no window, graphics device or sound, accepting remote clients; the same server role inside a player's game, for peer-to-peer play. Written down 2026-12-26 (the user); 10 decisions open, no day files.
-- [Replication](plans/future/replication.md): a world's state sent to each viewer inside a byte budget, prioritized by distance, with rules per kind of data (existence, fast state, slow state, events, calls, large data). Written down 2026-12-26 (the user); 8 decisions open, no day files.
+- [Replication](plans/future/replication.md): a world's state sent to each viewer inside a byte budget, prioritized by distance, with rules per kind of data (existence, fast state, slow state, events, calls, large data), and a study of seven modes of shared authority for peer-to-peer play. Written down 2026-12-26 (the user); 8 decisions open, no day files.
 
 ## Progress log
 
