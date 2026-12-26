@@ -2,7 +2,7 @@
 
 A future project (`plans/future/visual-scripting.md`), after the editor.
 
-Status: **approved by the user, 2026-12-26**, as a design to pick up later. Every point was put to the user and decided ("Decided", 1 to 20). **Its three spikes were done on Linux the same day and none failed** (`2026-12-26-visual-scripting-spikes.md`); what they change is in "After the spikes" below. One question is left open. Facts about the engine were checked against the code and the guides on 2026-12-26 and are to be checked again when the project is scheduled.
+Status: **approved by the user, 2026-12-26**, as a design to pick up later. Every point was put to the user and decided ("Decided", 1 to 20). **Its three spikes were done on Linux the same day and none failed** (`2026-12-26-visual-scripting-spikes.md`); what they change is in "After the spikes" below. The day files are written (`plans/future/visual-scripting/`, 46 days). One question is left open. Facts about the engine were checked against the code and the guides on 2026-12-26 and are to be checked again when the project is scheduled.
 
 ## Intent
 
